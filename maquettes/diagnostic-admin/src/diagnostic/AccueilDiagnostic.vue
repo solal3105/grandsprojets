@@ -45,7 +45,7 @@ const themeDe = (q) => (/vélo|cycl/i.test(q) ? 'velo' : /piéton|écoliers/i.te
     <section class="accueil-bloc flex flex-col gap-3" aria-labelledby="titre-enregistrees">
       <div>
         <h2 id="titre-enregistrees" class="text-sm font-medium">Réponses enregistrées</h2>
-        <p class="text-sm text-muted-foreground text-pretty">Trois vraies réponses du moteur sur Grenoble, rejouées à leur rythme réel.</p>
+        <p class="text-sm text-muted-foreground text-pretty">Trois vraies réponses du moteur sur Grenoble, rejouées en accéléré. Le compteur garde leur durée réelle.</p>
       </div>
       <ItemGroup class="gap-2">
         <Item v-for="e in enregistrements" :key="e.id" as-child variant="outline" size="sm" class="bg-card">
