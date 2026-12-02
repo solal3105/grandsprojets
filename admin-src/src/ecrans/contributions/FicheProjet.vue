@@ -1,11 +1,12 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Check, Clock, EyeOff, FileText, Link2, Pencil, Trash2 } from 'lucide-vue-next'
-import Bouton from '@console/ui/Bouton.vue'
-import Pastille from '@console/ui/Pastille.vue'
-import Tiroir from '@console/ui/Tiroir.vue'
+import { Badge } from '@console/components/ui/badge'
+import { Button } from '@console/components/ui/button'
+import { Skeleton } from '@console/components/ui/skeleton'
+import PanneauLateral from '@console/components/PanneauLateral.vue'
 import { couleurCategorie, nomCategorie, styleCategorie } from '@console/lib/categories.js'
-import { remplacerAdresse } from '@console/lib/navigation.js'
+import { remplacerAdresse, suivreLien } from '@console/lib/navigation.js'
 import { lienSur } from '@console/lib/securite.js'
 import { useTheme } from '@console/lib/theme.js'
 import { adresseFiche, donneesEspace, gestesProjet, peutModifier, vueEspace } from './projets.js'
@@ -116,53 +117,53 @@ async function supprimer() {
 </script>
 
 <template>
-  <Tiroir id="contrib-detail" v-model="ouvert" :titre="projet?.project_name || 'Projet'" :sous-titre="projet ? `Proposé le ${formatDate(projet.created_at)}` : ''" large>
+  <PanneauLateral id="contrib-detail" v-model="ouvert" :titre="projet?.project_name || 'Projet'" :sous-titre="projet ? `Proposé le ${formatDate(projet.created_at)}` : ''" large>
     <div v-if="!projet" class="space-y-4" aria-busy="true">
-      <div class="h-48 animate-pulse rounded-2xl bg-black/[0.05] dark:bg-white/[0.06]" />
-      <div class="h-4 w-2/3 animate-pulse rounded-full bg-black/[0.05] dark:bg-white/[0.06]" />
-      <div class="h-4 w-1/2 animate-pulse rounded-full bg-black/[0.04] dark:bg-white/[0.05]" />
+      <Skeleton class="h-48 w-full rounded-lg" />
+      <Skeleton class="h-4 w-2/3" />
+      <Skeleton class="h-4 w-1/2" />
     </div>
 
-    <div v-else class="space-y-7">
-      <img v-if="projet.cover_url" :src="projet.cover_url" alt="" class="sp-cover h-52 w-full rounded-2xl object-cover ring-1 ring-inset ring-black/5">
+    <div v-else class="space-y-6">
+      <img v-if="projet.cover_url && couvertureLisible" :src="projet.cover_url" alt="" class="sp-cover h-52 w-full rounded-lg border object-cover" @error="couvertureLisible = false">
 
       <div class="sp-badges flex flex-wrap items-center gap-2">
-        <Pastille v-if="projet.approved" ton="valide" class="adm-badge adm-badge--success"><Check class="h-3 w-3" aria-hidden="true" /> Publié sur la carte</Pastille>
-        <Pastille v-else ton="alerte" class="adm-badge adm-badge--warning"><Clock class="h-3 w-3" aria-hidden="true" /> À valider</Pastille>
-        <Pastille class="adm-badge adm-badge--info">
-          <span class="h-2 w-2 rounded-full bg-ink-muted" :style="couleurCategorie(categorie) ? { background: couleurCategorie(categorie) } : null" />
+        <Badge v-if="projet.approved" variant="success" class="adm-badge adm-badge--success"><Check aria-hidden="true" /> Publié sur la carte</Badge>
+        <Badge v-else variant="warning" class="adm-badge adm-badge--warning"><Clock aria-hidden="true" /> À valider</Badge>
+        <Badge variant="outline" class="adm-badge adm-badge--info">
+          <span class="size-2 rounded-full bg-muted-foreground" :style="couleurCategorie(categorie) ? { background: couleurCategorie(categorie) } : null" />
           {{ nomCategorie(categorie || projet.category) }}
-        </Pastille>
-        <Pastille v-if="etiquettes" class="adm-badge adm-badge--neutral">{{ etiquettes }}</Pastille>
+        </Badge>
+        <Badge v-if="etiquettes" variant="secondary" class="adm-badge adm-badge--neutral">{{ etiquettes }}</Badge>
       </div>
 
-      <p v-if="projet.description" class="sp-description whitespace-pre-line text-pretty text-[15px] leading-relaxed text-ink-soft dark:text-white/75">{{ projet.description }}</p>
+      <p v-if="projet.description" class="sp-description whitespace-pre-line text-pretty text-sm leading-relaxed text-muted-foreground">{{ projet.description }}</p>
 
-      <a v-if="lienSur(projet.official_url)" :href="lienSur(projet.official_url)" target="_blank" rel="noopener" class="sp-meta-item flex items-center gap-3 rounded-2xl border border-line px-4 py-3 text-[14px] transition-colors hover:bg-paper dark:border-white/10 dark:hover:bg-white/[0.04]">
-        <Link2 class="h-4 w-4 shrink-0 text-ink-muted dark:text-white/60" aria-hidden="true" />
+      <a v-if="lienSur(projet.official_url)" :href="lienSur(projet.official_url)" target="_blank" rel="noopener" class="sp-meta-item flex items-center gap-3 rounded-lg border px-4 py-3 text-sm transition-colors hover:bg-muted/50">
+        <Link2 class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span class="min-w-0">
-          <span class="block text-[12px] text-ink-muted dark:text-white/60">Site officiel du projet</span>
-          <span class="block truncate font-medium text-ink dark:text-white">{{ projet.official_url }}</span>
+          <span class="block text-xs text-muted-foreground">Site officiel du projet</span>
+          <span class="block truncate font-medium">{{ projet.official_url }}</span>
         </span>
       </a>
 
       <section v-if="projet.geojson_url">
-        <h3 class="text-[13px] font-semibold text-ink dark:text-white">Emplacement</h3>
-        <div ref="conteneurCarte" class="mt-2.5 h-72 overflow-hidden rounded-2xl bg-paper ring-1 ring-inset ring-black/5 dark:bg-white/[0.04] dark:ring-white/10" />
+        <h3 class="text-sm font-medium">Emplacement</h3>
+        <div ref="conteneurCarte" class="mt-2 h-72 overflow-hidden rounded-lg border bg-muted" />
       </section>
 
       <section v-if="article">
-        <h3 class="text-[13px] font-semibold text-ink dark:text-white">Article</h3>
+        <h3 class="text-sm font-medium">Article</h3>
         <!-- HTML nettoyé par MarkdownUtils (DOMPurify), comme sur la fiche publique -->
-        <div class="article-projet mt-2.5 rounded-2xl border border-line px-5 py-4 dark:border-white/10" v-html="article" />
+        <div class="article-projet mt-2 rounded-lg border px-5 py-4" v-html="article" />
       </section>
 
       <section v-if="dossiers.length">
-        <h3 class="text-[13px] font-semibold text-ink dark:text-white">Documents ({{ dossiers.length }})</h3>
-        <ul class="mt-2.5 space-y-2">
+        <h3 class="text-sm font-medium">Documents ({{ dossiers.length }})</h3>
+        <ul class="mt-2 space-y-2">
           <li v-for="d in dossiers" :key="d.id">
-            <a :href="lienSur(d.pdf_url)" target="_blank" rel="noopener" class="flex items-center gap-3 rounded-xl border border-line px-4 py-2.5 text-[14px] text-ink transition-colors hover:bg-paper dark:border-white/10 dark:text-white dark:hover:bg-white/[0.04]">
-              <FileText class="h-4 w-4 shrink-0 text-ink-muted dark:text-white/60" aria-hidden="true" />
+            <a :href="lienSur(d.pdf_url)" target="_blank" rel="noopener" class="flex items-center gap-3 rounded-md border px-3 py-2 text-sm transition-colors hover:bg-muted/50">
+              <FileText class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span class="min-w-0 truncate">{{ d.title || 'Document' }}</span>
             </a>
           </li>
@@ -171,19 +172,19 @@ async function supprimer() {
     </div>
 
     <template v-if="projet" #pied>
-      <Bouton v-if="modifiable" id="sp-delete" variante="danger" taille="sm" class="mr-auto -ml-2" :disabled="occupe" @click="supprimer">
-        <Trash2 class="h-4 w-4" aria-hidden="true" /> Supprimer
-      </Bouton>
+      <Button v-if="modifiable" id="sp-delete" variant="ghost" size="sm" class="-ml-2 mr-auto text-destructive hover:bg-destructive/10 hover:text-destructive" :disabled="occupe" @click="supprimer">
+        <Trash2 /> Supprimer
+      </Button>
       <span v-else class="mr-auto" />
       <!-- Un projet à valider n'a pas encore de fiche publique -->
-      <Bouton v-if="fichePublique && projet.approved" variante="fantome" taille="sm" :href="fichePublique">Fiche publique</Bouton>
-      <Bouton v-if="modifiable" id="sp-edit" variante="contour" taille="sm" :lien="`/admin/contributions/modifier/${projet.id}/`">
-        <Pencil class="h-4 w-4" aria-hidden="true" /> Modifier
-      </Bouton>
-      <Bouton v-if="store.isAdmin" id="sp-toggle-approve" :variante="projet.approved ? 'contour' : 'plein'" taille="sm" :disabled="occupe" @click="basculer">
-        <template v-if="projet.approved"><EyeOff class="h-4 w-4" aria-hidden="true" /> Retirer de la carte</template>
-        <template v-else><Check class="h-4 w-4" aria-hidden="true" /> Publier</template>
-      </Bouton>
+      <Button v-if="fichePublique && projet.approved" variant="ghost" size="sm" as="a" :href="fichePublique" target="_blank" rel="noopener">Fiche publique</Button>
+      <Button v-if="modifiable" id="sp-edit" variant="outline" size="sm" as="a" :href="`/admin/contributions/modifier/${projet.id}/`" @click="suivreLien($event, `/admin/contributions/modifier/${projet.id}/`, router)">
+        <Pencil /> Modifier
+      </Button>
+      <Button v-if="store.isAdmin" id="sp-toggle-approve" :variant="projet.approved ? 'outline' : 'default'" size="sm" :disabled="occupe" @click="basculer">
+        <template v-if="projet.approved"><EyeOff /> Retirer de la carte</template>
+        <template v-else><Check /> Publier</template>
+      </Button>
     </template>
-  </Tiroir>
+  </PanneauLateral>
 </template>

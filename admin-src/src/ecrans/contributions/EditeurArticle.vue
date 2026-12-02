@@ -1,6 +1,6 @@
 <script setup>
 import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { champ } from '@console/ui/classes.js'
+import { Textarea } from '@console/components/ui/textarea'
 import { useTheme } from '@console/lib/theme.js'
 
 /* L'article d'un projet, rédigé avec mise en forme dans l'éditeur Toast UI
@@ -66,13 +66,13 @@ onBeforeUnmount(() => { editeur?.destroy(); editeur = null })
   <!-- data-op-noreplay : l'éditeur écrit dans une zone éditable que le masquage
        des champs de la mesure d'audience ne couvre pas -->
   <div id="cw-md-body" data-op-noreplay class="editeur-article">
-    <textarea
+    <Textarea
       v-if="secours"
       id="cw-markdown"
       v-model="texte"
       rows="14"
       aria-label="Article du projet, en Markdown"
-      :class="[champ, 'min-h-[300px] py-3 font-mono text-[14px] leading-relaxed']"
+      class="min-h-[300px] font-mono leading-relaxed"
       placeholder="Rédigez l'article en Markdown : # pour un titre, **gras**, - pour une liste."
     />
     <div v-else id="cw-editor" ref="hote" />

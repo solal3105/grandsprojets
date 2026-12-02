@@ -14,7 +14,7 @@ import { renderModules } from './sections/modules.js';
 import { renderReferencement } from './sections/referencement.js';
 import { toast, esc } from './components/ui.js';
 import { initTheme } from './theme.js';
-import { vueActive, monterEcranVue, demonterEcranVue } from './vue-ecrans.js';
+import { vueActive, monterCadreVue, monterEcranVue, demonterEcranVue } from './vue-ecrans.js';
 
 // Les écrans Contributions et Utilisateurs existent aussi en Vue : ils ne remplacent
 // les anciens que sur demande (vue-ecrans.js). En Vue, les catégories sont un onglet
@@ -47,6 +47,7 @@ async function boot() {
 
     // 2. Sidebar (city selector, user info, role visibility)
     await initSidebar();
+    if (vueActive) await monterCadreVue();
 
     // Apply branding color for the initial city
     _loadAndApplyBrandColor();

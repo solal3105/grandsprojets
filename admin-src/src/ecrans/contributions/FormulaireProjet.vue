@@ -1,10 +1,16 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
-import { ArrowLeft, Check, Circle, Sparkles } from 'lucide-vue-next'
-import Bouton from '@console/ui/Bouton.vue'
-import EnTete from '@console/ui/EnTete.vue'
-import Interrupteur from '@console/ui/Interrupteur.vue'
-import { aide, bloc, champ, erreur, etiquette, titreBloc } from '@console/ui/classes.js'
+import { ArrowLeft, Check, Circle, Sparkles, AlertTriangle } from 'lucide-vue-next'
+import { Alert, AlertDescription } from '@console/components/ui/alert'
+import { Button } from '@console/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@console/components/ui/card'
+import { Input } from '@console/components/ui/input'
+import { Label } from '@console/components/ui/label'
+import { Skeleton } from '@console/components/ui/skeleton'
+import { Textarea } from '@console/components/ui/textarea'
+import ChampInterrupteur from '@console/components/ChampInterrupteur.vue'
+import EnTetePage from '@console/components/EnTetePage.vue'
+import { aide, erreur } from '@console/lib/formulaire.js'
 import { couleurCategorie, iconeCategorie, nomCategorie } from '@console/lib/categories.js'
 import { entitesDe } from '@console/lib/geo.js'
 import { remplacerAdresse, suivreLien } from '@console/lib/navigation.js'
@@ -219,7 +225,7 @@ async function enregistrer() {
       couverture: couverture.value, article: article.value, articleChange: articleChange.value,
       documents: choixDocuments.value, publier: publier.value,
     }, base, fait)
-    if (creation) toast(!store.isAdmin ? 'Projet proposé : un admin de l\'espace va le relire.' : publier.value ? 'Projet publié sur la carte' : 'Projet enregistré, pas encore sur la carte', 'success')
+    if (creation) toast(!store.isAdmin ? 'Projet proposé : un administrateur de l\'espace va le relire.' : publier.value ? 'Projet publié sur la carte' : 'Projet enregistré, pas encore sur la carte', 'success')
     else toast(publication ? (publier.value ? 'Modifications enregistrées, projet publié sur la carte' : 'Modifications enregistrées, projet retiré de la carte') : 'Modifications enregistrées', 'success')
     modifie.value = false
     router.navigate(`/admin/contributions/${id}/`)
@@ -236,60 +242,66 @@ async function enregistrer() {
 </script>
 
 <template>
-  <div ref="racine" class="relative mx-auto max-w-[1080px] pb-24 lg:pb-0">
-    <a :href="retour" class="cw-back-link relative z-[1] inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-muted transition-colors hover:text-ink dark:text-white/60 dark:hover:text-white" @click="annuler">
-      <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" /> {{ edition ? 'Retour au projet' : 'Contributions' }}
+  <div ref="racine" class="mx-auto max-w-6xl pb-24 lg:pb-0">
+    <a :href="retour" class="cw-back-link inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground" @click="annuler">
+      <ArrowLeft class="size-4" aria-hidden="true" /> {{ edition ? 'Retour au projet' : 'Contributions' }}
     </a>
-    <EnTete
-      class="mt-4"
-      :titre="edition ? 'Modifier le projet.' : 'Nouveau projet.'"
-      :suite="edition ? base.nom : ''"
-      :texte="edition ? '' : store.isAdmin ? 'Le nom, la catégorie et l\'emplacement suffisent. Le reste enrichit la fiche publique du projet.' : 'Le nom, la catégorie et l\'emplacement suffisent. Un admin de l\'espace relira le projet avant de le publier sur la carte.'"
+    <EnTetePage
+      class="mt-3"
+      :titre="edition ? `Modifier ${base.nom || 'le projet'}` : 'Nouveau projet'"
+      :texte="edition ? '' : store.isAdmin ? 'Le nom, la catégorie et l\'emplacement suffisent. Le reste enrichit la fiche publique du projet.' : 'Le nom, la catégorie et l\'emplacement suffisent. Un administrateur de l\'espace relira le projet avant de le publier sur la carte.'"
     />
 
-    <div v-if="chargement" class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]" aria-busy="true">
+    <div v-if="chargement" class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]" aria-busy="true">
       <div class="space-y-6">
-        <div v-for="n in 3" :key="n" :class="[bloc, 'h-56 animate-pulse']" />
+        <Skeleton v-for="n in 3" :key="n" class="h-56 w-full rounded-xl" />
       </div>
-      <div :class="[bloc, 'hidden h-80 animate-pulse lg:block']" />
+      <Skeleton class="hidden h-80 w-full rounded-xl lg:block" />
     </div>
 
     <!-- Pas de <form> : la touche Entrée dans un champ n'enregistre (et ne publie) jamais le projet par surprise -->
-    <div v-else class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+    <div v-else class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
       <div class="min-w-0 space-y-6">
         <!-- Le projet -->
-        <section id="cw-sect-identity" :class="[bloc, 'scroll-mt-6 p-5 sm:p-6']" aria-labelledby="cw-t-identity">
-          <h2 id="cw-t-identity" :class="titreBloc">Le projet</h2>
-          <div class="mt-5 space-y-6">
+        <Card id="cw-sect-identity" as="section" class="scroll-mt-6" aria-labelledby="cw-t-identity">
+          <CardHeader>
+            <CardTitle as="h2" id="cw-t-identity">Le projet</CardTitle>
+          </CardHeader>
+          <CardContent class="space-y-6">
             <div>
-              <label for="cw-name" :class="etiquette">Nom du projet</label>
-              <input id="cw-name" v-model="nom" type="text" maxlength="120" autocomplete="off" :aria-invalid="!!erreurs.nom" aria-describedby="cw-name-aide" :class="[champ, 'mt-2 h-12 text-[16px] font-medium']" placeholder="Ex. : Rénovation du parc central">
+              <Label for="cw-name">Nom du projet</Label>
+              <Input id="cw-name" v-model="nom" type="text" maxlength="120" autocomplete="off" :aria-invalid="!!erreurs.nom" aria-describedby="cw-name-aide" class="mt-2 font-medium" placeholder="Ex. : Rénovation du parc central" />
               <p v-if="erreurs.nom" :class="erreur">{{ erreurs.nom }}</p>
               <p v-else id="cw-name-aide" :class="aide">Affiché sur la carte et en titre de la fiche publique.</p>
             </div>
 
             <fieldset>
-              <legend :class="etiquette">Catégorie</legend>
-              <div v-if="choixCategories.length" id="cw-cat-pills" class="mt-2.5 flex flex-wrap gap-2">
+              <legend class="text-sm font-medium leading-none">Catégorie</legend>
+              <div v-if="choixCategories.length" id="cw-cat-pills" class="mt-3 flex flex-wrap gap-2">
                 <label
                   v-for="c in choixCategories"
                   :key="c.category"
                   :data-cat="c.category"
-                  :class="['cw-cat-pill inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-[14px] font-medium transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink/30 dark:has-[:focus-visible]:ring-white/40',
-                           categorie === c.category ? 'cw-cat-pill--selected border-ink bg-ink text-white dark:border-white dark:bg-white dark:text-ink' : 'border-black/10 bg-white text-ink hover:border-black/25 dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:border-white/30']"
+                  :class="['cw-cat-pill inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm font-medium shadow-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+                           categorie === c.category ? 'cw-cat-pill--selected border-primary bg-primary text-primary-foreground' : 'border-input bg-background hover:bg-accent hover:text-accent-foreground']"
                 >
                   <input v-model="categorie" type="radio" name="cw-categorie" :value="c.category" class="sr-only">
-                  <i :class="[iconeCategorie(c), 'text-[13px]']" :style="categorie === c.category ? null : { color: couleurCategorie(c) || undefined }" aria-hidden="true" />
+                  <i :class="[iconeCategorie(c), 'text-xs']" :style="categorie === c.category ? null : { color: couleurCategorie(c) || undefined }" aria-hidden="true" />
                   {{ nomCategorie(c) }}<span v-if="c.absente" class="font-normal opacity-70">(supprimée)</span>
                 </label>
               </div>
-              <p v-else class="mt-2 rounded-2xl bg-amber-soft px-4 py-3 text-[14px] text-amber-ink">
-                L'espace n'a encore aucune catégorie de projets.
-                <template v-if="store.isAdmin">
-                  Créez-en une dans <a href="/admin/contributions/categories/" class="font-medium underline underline-offset-2" @click="suivreLien($event, '/admin/contributions/categories/', router)">l'onglet Catégories</a>, puis revenez à ce projet.
-                </template>
-                <template v-else>Demandez à un admin de l'espace d'en créer une.</template>
-              </p>
+              <Alert v-else variant="warning" class="mt-3">
+                <AlertTriangle />
+                <AlertDescription>
+                  <p>
+                    L'espace n'a encore aucune catégorie de projets.
+                    <template v-if="store.isAdmin">
+                      Créez-en une dans <a href="/admin/contributions/categories/" class="font-medium underline underline-offset-4" @click="suivreLien($event, '/admin/contributions/categories/', router)">l'onglet Catégories</a>, puis revenez à ce projet.
+                    </template>
+                    <template v-else>Demandez à un administrateur de l'espace d'en créer une.</template>
+                  </p>
+                </AlertDescription>
+              </Alert>
               <input id="cw-category" type="hidden" :value="categorie">
               <p v-if="erreurs.categorie" :class="erreur">{{ erreurs.categorie }}</p>
               <p v-else-if="choixCategories.length" :class="aide">Elle donne au projet son icône et sa couleur sur la carte.</p>
@@ -297,107 +309,125 @@ async function enregistrer() {
 
             <div>
               <div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-                <label for="cw-description" :class="etiquette">Description <span class="font-normal text-ink-muted dark:text-white/60">(facultatif)</span></label>
-                <button type="button" class="cp-trigger inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline dark:text-white/70 dark:hover:text-white" @click="ouvrirAssistant('description')">
-                  <Sparkles class="h-3.5 w-3.5" aria-hidden="true" /> Rédiger avec l'assistant
-                </button>
+                <Label for="cw-description">Description <span class="font-normal text-muted-foreground">(facultatif)</span></Label>
+                <Button variant="link" size="sm" class="cp-trigger h-auto p-0 text-muted-foreground hover:text-foreground" @click="ouvrirAssistant('description')">
+                  <Sparkles /> Rédiger avec l'assistant
+                </Button>
               </div>
-              <textarea id="cw-description" v-model="description" rows="4" :maxlength="LIMITE_DESCRIPTION" aria-describedby="cw-desc-aide" :class="[champ, 'mt-2 resize-y py-3 leading-relaxed']" placeholder="En deux ou trois phrases : ce que fait le projet, où, et pour qui." />
+              <Textarea id="cw-description" v-model="description" rows="4" :maxlength="LIMITE_DESCRIPTION" aria-describedby="cw-desc-aide" class="mt-2 resize-y leading-relaxed" placeholder="En deux ou trois phrases : ce que fait le projet, où, et pour qui." />
               <div id="cw-desc-aide" :class="[aide, 'flex justify-between gap-3']">
                 <span>Montrée en tête de la fiche et dans les résultats de recherche.</span>
-                <span id="cw-desc-count" :class="['shrink-0 tabular-nums', description.length > LIMITE_DESCRIPTION - 50 ? 'font-medium text-amber-ink' : '']">{{ description.length }} / {{ LIMITE_DESCRIPTION }}</span>
+                <span id="cw-desc-count" :class="['shrink-0 tabular-nums', description.length > LIMITE_DESCRIPTION - 50 ? 'font-medium text-warning' : '']">{{ description.length }} / {{ LIMITE_DESCRIPTION }}</span>
               </div>
             </div>
 
             <div>
-              <label for="cw-official-url" :class="etiquette">Lien officiel <span class="font-normal text-ink-muted dark:text-white/60">(facultatif)</span></label>
-              <input id="cw-official-url" v-model="lien" type="url" inputmode="url" autocomplete="url" :aria-invalid="!!erreurs.lien" :class="[champ, 'mt-2 h-11']" placeholder="https://www.ville.fr/projets/parc-central">
+              <Label for="cw-official-url">Lien officiel <span class="font-normal text-muted-foreground">(facultatif)</span></Label>
+              <Input id="cw-official-url" v-model="lien" type="url" inputmode="url" autocomplete="url" :aria-invalid="!!erreurs.lien" class="mt-2" placeholder="https://www.ville.fr/projets/parc-central" />
               <p v-if="erreurs.lien" :class="erreur">{{ erreurs.lien }}</p>
               <p v-else :class="aide">La page de référence du projet : site de la collectivité, délibération, concertation.</p>
             </div>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
 
         <!-- Emplacement -->
-        <section id="cw-sect-location" :class="[bloc, 'scroll-mt-6 p-5 sm:p-6']" aria-labelledby="cw-t-location">
-          <h2 id="cw-t-location" :class="titreBloc">Emplacement</h2>
-          <p :class="aide">Le tracé du projet sur la carte publique : un ou plusieurs points, lignes ou zones.</p>
-          <p v-if="traceIllisible && !traceChange" class="mt-4 rounded-2xl bg-amber-soft px-4 py-3 text-[14px] text-amber-ink">
-            Le tracé actuel n'a pas pu être lu. Il reste en place tant que vous n'en dessinez ou n'en importez pas un autre.
-          </p>
-          <CarteTrace v-model="entites" class="mt-4" :centre="vue.centre" :zoom="vue.zoom" :couleur="couleur" :invalide="!!erreurs.trace" />
-          <p v-if="erreurs.trace" :class="erreur">{{ erreurs.trace }}</p>
-        </section>
+        <Card id="cw-sect-location" as="section" class="scroll-mt-6" aria-labelledby="cw-t-location">
+          <CardHeader>
+            <CardTitle as="h2" id="cw-t-location">Emplacement</CardTitle>
+            <CardDescription>Le tracé du projet sur la carte publique : un ou plusieurs points, lignes ou zones.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Alert v-if="traceIllisible && !traceChange" variant="warning" class="mb-4">
+              <AlertTriangle />
+              <AlertDescription><p>Le tracé actuel n'a pas pu être lu. Il reste en place tant que vous n'en dessinez ou n'en importez pas un autre.</p></AlertDescription>
+            </Alert>
+            <CarteTrace v-model="entites" :centre="vue.centre" :zoom="vue.zoom" :couleur="couleur" :invalide="!!erreurs.trace" />
+            <p v-if="erreurs.trace" :class="erreur">{{ erreurs.trace }}</p>
+          </CardContent>
+        </Card>
 
         <!-- Image -->
-        <section id="cw-sect-visual" :class="[bloc, 'scroll-mt-6 p-5 sm:p-6']" aria-labelledby="cw-t-visual">
-          <h2 id="cw-t-visual" :class="titreBloc">Image de couverture <span class="text-[14px] font-normal tracking-normal text-ink-muted dark:text-white/60">(facultatif)</span></h2>
-          <ImageCouverture v-model="couverture" class="mt-4" :actuelle="base.couverture" />
-        </section>
+        <Card id="cw-sect-visual" as="section" class="scroll-mt-6" aria-labelledby="cw-t-visual">
+          <CardHeader>
+            <CardTitle as="h2" id="cw-t-visual">Image de couverture <span class="text-sm font-normal text-muted-foreground">(facultatif)</span></CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ImageCouverture v-model="couverture" :actuelle="base.couverture" />
+          </CardContent>
+        </Card>
 
         <!-- Article -->
-        <section id="cw-sect-article" :class="[bloc, 'scroll-mt-6 p-5 sm:p-6']" aria-labelledby="cw-t-article">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 id="cw-t-article" :class="titreBloc">Article <span class="text-[14px] font-normal tracking-normal text-ink-muted dark:text-white/60">(facultatif)</span></h2>
-              <p :class="aide">Le texte long de la fiche publique : contexte, calendrier, chiffres clés, images.</p>
+        <Card id="cw-sect-article" as="section" class="scroll-mt-6" aria-labelledby="cw-t-article">
+          <CardHeader class="flex-row flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1.5">
+              <CardTitle as="h2" id="cw-t-article">Article <span class="text-sm font-normal text-muted-foreground">(facultatif)</span></CardTitle>
+              <CardDescription>Le texte long de la fiche publique : contexte, calendrier, chiffres clés, images.</CardDescription>
             </div>
-            <button v-if="articleOuvert" type="button" class="cp-trigger inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline dark:text-white/70 dark:hover:text-white" @click="ouvrirAssistant('article')">
-              <Sparkles class="h-3.5 w-3.5" aria-hidden="true" /> Rédiger avec l'assistant
-            </button>
-          </div>
-          <EditeurArticle v-if="articleOuvert" v-model="article" class="mt-4" :categorie="categorie" :nom="nom" />
-          <div v-else class="mt-4 flex flex-wrap gap-2">
-            <Bouton id="cw-md-toggle" variante="contour" taille="sm" @click="articleOuvert = true">Écrire l'article</Bouton>
-            <Bouton variante="fantome" taille="sm" class="cp-trigger" @click="ouvrirAssistant('article')">
-              <Sparkles class="h-4 w-4" aria-hidden="true" /> Le rédiger avec l'assistant
-            </Bouton>
-          </div>
-        </section>
+            <Button v-if="articleOuvert" variant="link" size="sm" class="cp-trigger h-auto p-0 text-muted-foreground hover:text-foreground" @click="ouvrirAssistant('article')">
+              <Sparkles /> Rédiger avec l'assistant
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <EditeurArticle v-if="articleOuvert" v-model="article" :categorie="categorie" :nom="nom" />
+            <div v-else class="flex flex-wrap gap-2">
+              <Button id="cw-md-toggle" variant="outline" size="sm" @click="articleOuvert = true">Écrire l'article</Button>
+              <Button variant="ghost" size="sm" class="cp-trigger" @click="ouvrirAssistant('article')">
+                <Sparkles /> Le rédiger avec l'assistant
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         <!-- Documents -->
-        <section id="cw-sect-docs" :class="[bloc, 'scroll-mt-6 p-5 sm:p-6']" aria-labelledby="cw-t-docs">
-          <h2 id="cw-t-docs" :class="titreBloc">Documents <span class="text-[14px] font-normal tracking-normal text-ink-muted dark:text-white/60">(facultatif)</span></h2>
-          <p :class="[aide, 'mb-4']">Plans, délibérations, dossiers de concertation, en PDF.</p>
-          <DocumentsProjet v-model="choixDocuments" :existants="documents" />
-        </section>
+        <Card id="cw-sect-docs" as="section" class="scroll-mt-6" aria-labelledby="cw-t-docs">
+          <CardHeader>
+            <CardTitle as="h2" id="cw-t-docs">Documents <span class="text-sm font-normal text-muted-foreground">(facultatif)</span></CardTitle>
+            <CardDescription>Plans, délibérations, dossiers de concertation, en PDF.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DocumentsProjet v-model="choixDocuments" :existants="documents" />
+          </CardContent>
+        </Card>
       </div>
 
       <!-- Publication et enregistrement -->
-      <aside id="cw-sect-publish" :class="[bloc, 'p-5 lg:sticky lg:top-6']" aria-labelledby="cw-t-publish">
-        <h2 id="cw-t-publish" :class="titreBloc">Publication</h2>
-        <div class="mt-4">
-          <Interrupteur v-if="store.isAdmin" id="cw-publish" v-model="publier" libelle="Publier sur la carte" :aide="aidePublication" />
-          <p v-else class="cw-notice--info text-[14px] leading-snug text-ink-soft dark:text-white/70">
-            {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Un admin de l\'espace relira le projet avant de le publier sur la carte.' }}
+      <Card id="cw-sect-publish" as="aside" class="lg:sticky lg:top-6" aria-labelledby="cw-t-publish">
+        <CardHeader class="pb-4">
+          <CardTitle as="h2" id="cw-t-publish">Publication</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ChampInterrupteur v-if="store.isAdmin" id="cw-publish" v-model="publier" libelle="Publier sur la carte" :aide="aidePublication" />
+          <p v-else class="cw-notice--info text-sm leading-snug text-muted-foreground">
+            {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Un administrateur de l\'espace relira le projet avant de le publier sur la carte.' }}
           </p>
-        </div>
 
-        <ul class="mt-5 space-y-0.5 border-t border-line pt-4 dark:border-white/10" aria-label="Contenu de la fiche">
-          <li v-for="r in reperes" :key="r.cle">
-            <button type="button" class="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1 text-left text-[13px] transition-colors hover:bg-paper dark:hover:bg-white/[0.04]" @click="aller(r.section)">
-              <Check v-if="r.ok" class="h-3.5 w-3.5 shrink-0 text-green-ink dark:text-green" aria-hidden="true" />
-              <Circle v-else :class="['h-3.5 w-3.5 shrink-0', r.requis ? 'text-amber-ink' : 'text-ink-muted/60 dark:text-white/30']" aria-hidden="true" />
-              <span :class="r.ok ? 'text-ink dark:text-white' : 'text-ink-muted dark:text-white/60'">{{ r.libelle }}</span>
-              <span v-if="r.requis && !r.ok" class="ml-auto text-[12px] font-medium text-amber-ink">À remplir</span>
-              <span class="sr-only">{{ r.ok ? ', rempli' : r.requis ? ', obligatoire' : ', facultatif' }}</span>
-            </button>
-          </li>
-        </ul>
+          <ul class="mt-5 space-y-0.5 border-t pt-4" aria-label="Contenu de la fiche">
+            <li v-for="r in reperes" :key="r.cle">
+              <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" @click="aller(r.section)">
+                <Check v-if="r.ok" class="size-4 shrink-0 text-success" aria-hidden="true" />
+                <Circle v-else :class="['size-4 shrink-0', r.requis ? 'text-warning' : 'text-muted-foreground/50']" aria-hidden="true" />
+                <span :class="r.ok ? '' : 'text-muted-foreground'">{{ r.libelle }}</span>
+                <span v-if="r.requis && !r.ok" class="ml-auto text-xs font-medium text-warning">À remplir</span>
+                <span class="sr-only">{{ r.ok ? ', rempli' : r.requis ? ', obligatoire' : ', facultatif' }}</span>
+              </button>
+            </li>
+          </ul>
 
-        <p v-if="echec" role="alert" class="mt-4 rounded-2xl bg-primary-light px-4 py-3 text-[13px] leading-snug text-primary-ink dark:bg-red-400/10 dark:text-red-300">
-          {{ echec }}. Ce qui a déjà été enregistré est gardé : réessayez, seul le reste sera envoyé.
-        </p>
+          <Alert v-if="echec" variant="destructive" class="mt-4">
+            <AlertTriangle />
+            <AlertDescription><p>{{ echec }}. Ce qui a déjà été enregistré est gardé : réessayez, seul le reste sera envoyé.</p></AlertDescription>
+          </Alert>
 
-        <div class="mt-5 hidden flex-col gap-2 lg:flex">
-          <Bouton id="cw-submit" class="w-full" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : libelleEnvoi }}</Bouton>
-          <Bouton variante="fantome" class="w-full" :disabled="envoi" @click="annuler">Annuler</Bouton>
-        </div>
-      </aside>
+          <div class="mt-5 hidden flex-col gap-2 lg:flex">
+            <Button id="cw-submit" class="w-full" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : libelleEnvoi }}</Button>
+            <Button variant="ghost" class="w-full" :disabled="envoi" @click="annuler">Annuler</Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <!-- Sur un téléphone : l'enregistrement reste à portée de pouce (on annule par le lien du haut) -->
-      <div class="fixed inset-x-0 bottom-0 z-[150] border-t border-line bg-white/95 px-4 py-3 backdrop-blur dark:border-white/10 dark:bg-nuit-carte/95 lg:hidden">
-        <Bouton class="w-full" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : libelleEnvoi }}</Bouton>
+      <div class="fixed inset-x-0 bottom-0 z-[150] border-t bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
+        <Button class="w-full" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : libelleEnvoi }}</Button>
       </div>
     </div>
 

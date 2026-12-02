@@ -2,50 +2,124 @@
 @tailwind components;
 @tailwind utilities;
 
-/* L'écran vit dans une ombre (shadow DOM) : la feuille de la console ne
- * l'atteint pas, et la sienne ne déborde pas sur le reste de la console. */
+/* Les jetons de shadcn-vue (style « new-york », base neutre), posés sur la
+ * racine de chaque écran : il vit dans une ombre (shadow DOM), la feuille de
+ * l'administration ne l'atteint pas et la sienne ne déborde pas. La racine
+ * porte data-theme, recopié de la page (src/lib/monter.js). */
 @layer base {
   :host { display: block; }
+
   .op-racine {
-    @apply font-body text-ink antialiased;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --radius: 0.5rem;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+    /* Hors shadcn : les états, et la couleur de chaque module (celles du
+     * site), toutes lisibles en texte sur blanc (5:1 au moins) */
+    --warning: 26 90% 37%;
+    --warning-foreground: 0 0% 100%;
+    --success: 161 94% 24%;
+    --success-foreground: 0 0% 100%;
+    --module-carte: 347 100% 38%;
+    --module-participer: 211 72% 38%;
+    --module-travaux: 26 90% 37%;
+    --module-diagnostic: 261 57% 54%;
+
+    @apply bg-transparent font-sans text-foreground antialiased;
     font-feature-settings: 'cv11', 'ss01';
   }
-  .op-racine:is([data-theme="dark"] *), .op-racine[data-theme="dark"] { @apply text-white; }
+
+  .op-racine[data-theme="dark"] {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 66%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 72% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 0 0% 98%;
+    --sidebar-primary-foreground: 240 5.9% 10%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+    --warning: 43 96% 56%;
+    --warning-foreground: 0 0% 9%;
+    --success: 158 64% 52%;
+    --success-foreground: 0 0% 9%;
+    --module-carte: 347 85% 68%;
+    --module-participer: 211 80% 70%;
+    --module-travaux: 30 85% 62%;
+    --module-diagnostic: 261 75% 76%;
+  }
+
+  .op-racine * { @apply border-border; }
 }
 
-/* L'article d'un projet (Markdown rendu par MarkdownUtils), lu dans la fiche :
- * la même typographie que le reste de l'écran, titres en Space Grotesk. */
+/* L'article d'un projet (Markdown rendu par MarkdownUtils), lu dans la fiche */
 @layer components {
-  .article-projet { @apply text-[15px] leading-relaxed text-ink-soft; }
-  .article-projet:is([data-theme="dark"] *) { @apply text-white/75; }
+  .article-projet { @apply text-sm leading-relaxed text-foreground; }
   .article-projet > :first-child { @apply mt-0; }
-  .article-projet :is(h1, h2, h3, h4) { @apply mb-2 mt-6 font-heading font-semibold tracking-titre text-ink; }
-  .article-projet :is(h1, h2, h3, h4):is([data-theme="dark"] *) { @apply text-white; }
-  .article-projet h1 { @apply text-[22px]; }
-  .article-projet h2 { @apply text-[19px]; }
-  .article-projet h3, .article-projet h4 { @apply text-[16px]; }
+  .article-projet :is(h1, h2, h3, h4) { @apply mb-2 mt-6 font-semibold tracking-tight; }
+  .article-projet h1 { @apply text-xl; }
+  .article-projet h2 { @apply text-lg; }
+  .article-projet h3, .article-projet h4 { @apply text-base; }
   .article-projet p { @apply my-3; }
-  .article-projet a { @apply text-ink underline decoration-black/25 underline-offset-4; }
-  .article-projet a:is([data-theme="dark"] *) { @apply text-white decoration-white/30; }
+  .article-projet a { @apply font-medium underline underline-offset-4; }
   .article-projet :is(ul, ol) { @apply my-3 pl-5; }
   .article-projet ul { @apply list-disc; }
   .article-projet ol { @apply list-decimal; }
   .article-projet li { @apply my-1; }
-  .article-projet img { @apply my-4 max-w-full rounded-xl; }
-  .article-projet blockquote { @apply my-4 border-l-2 border-ink/20 pl-4 italic; }
-  .article-projet blockquote:is([data-theme="dark"] *) { @apply border-white/25; }
-  .article-projet hr { @apply my-6 border-line; }
-  .article-projet table { @apply my-4 w-full border-collapse text-[14px]; }
-  .article-projet :is(th, td) { @apply border border-line px-3 py-2 text-left; }
-  .article-projet code { @apply rounded bg-black/[0.05] px-1.5 py-0.5 text-[0.9em]; }
-  .article-projet pre { @apply my-4 overflow-x-auto rounded-xl bg-black/[0.04] p-4; }
+  .article-projet img { @apply my-4 max-w-full rounded-lg; }
+  .article-projet blockquote { @apply my-4 border-l-2 pl-4 italic text-muted-foreground; }
+  .article-projet hr { @apply my-6; }
+  .article-projet table { @apply my-4 w-full border-collapse text-sm; }
+  .article-projet :is(th, td) { @apply border px-3 py-2 text-left; }
+  .article-projet code { @apply rounded bg-muted px-1.5 py-0.5 font-mono text-[0.9em]; }
+  .article-projet pre { @apply my-4 overflow-x-auto rounded-lg bg-muted p-4; }
 }
 
-/* L'éditeur d'article (Toast UI, chargé par la page) aux formes de l'écran :
- * mêmes coins, même bordure, même police que les champs voisins. */
+/* L'éditeur d'article (Toast UI, chargé par la page) aux formes des champs */
 @layer components {
-  .editeur-article .toastui-editor-defaultUI { @apply overflow-hidden rounded-2xl border-black/10 font-body; }
-  .editeur-article .toastui-editor-defaultUI:is([data-theme="dark"] *) { @apply border-white/15; }
+  .editeur-article .toastui-editor-defaultUI { @apply overflow-hidden rounded-md border-input font-sans shadow-sm; }
   .editeur-article .toastui-editor-defaultUI .toastui-editor-contents,
-  .editeur-article .toastui-editor-defaultUI .ProseMirror { @apply font-body text-[15px]; }
+  .editeur-article .toastui-editor-defaultUI .ProseMirror { @apply font-sans text-sm; }
 }

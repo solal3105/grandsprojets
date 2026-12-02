@@ -1,24 +1,23 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { FolderOpen, Plus, Tags } from 'lucide-vue-next'
-import Bouton from '@console/ui/Bouton.vue'
-import EnTete from '@console/ui/EnTete.vue'
-import Onglets from '@console/ui/Onglets.vue'
-import { remplacerAdresse } from '@console/lib/navigation.js'
+import { Button } from '@console/components/ui/button'
+import EnTetePage from '@console/components/EnTetePage.vue'
+import { remplacerAdresse, suivreLien } from '@console/lib/navigation.js'
 import ListeProjets from './ListeProjets.vue'
 import CategoriesProjets from './CategoriesProjets.vue'
 import FormulaireProjet from './FormulaireProjet.vue'
 
-/* La section Contributions de l'administration, réécrite en Vue : les projets
- * de la carte et, pour les admins, leurs catégories (onglet qui remplace
- * l'ancienne entrée Catégories du menu). L'adresse dit quelle page montrer :
+/* La section Contributions de l'administration : les projets de la carte et,
+ * pour les admins, leurs catégories (onglet qui remplace l'ancienne entrée
+ * Catégories du menu). L'adresse dit quelle page montrer :
  *   /admin/contributions/            la liste des projets
  *   /admin/contributions/123/        la liste, fiche du projet 123 ouverte
  *   /admin/contributions/categories/ les catégories (admins)
  *   /admin/contributions/nouveau/    un nouveau projet
  *   /admin/contributions/modifier/123/ la modification du projet 123 */
 const props = defineProps({ contexte: { type: Object, required: true } })
-const { store, api, parametres, router } = props.contexte
+const { store, parametres, router } = props.contexte
 
 const formulaire = parametres.id === 'nouveau' ? { id: null }
   : parametres.id === 'modifier' && /^\d+$/.test(parametres.sub || '') ? { id: Number(parametres.sub) }
@@ -32,37 +31,55 @@ const ADRESSES = { projets: '/admin/contributions/', categories: '/admin/contrib
 if (!formulaire && !ficheInitiale) remplacerAdresse(ADRESSES[onglet.value], router)
 watch(onglet, (o) => router.navigate(ADRESSES[o], { skipRender: true }))
 
-const nomEspace = ref(store.city)
-api.getBranding?.().then((b) => { if (b?.brand_name) nomEspace.value = b.brand_name }).catch(() => {})
-
+// Un clic avec une touche (nouvel onglet) garde le comportement du navigateur
+function changerOnglet(e, valeur) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  e.preventDefault()
+  onglet.value = valeur
+}
 const onglets = [
-  { valeur: 'projets', libelle: 'Projets', icone: FolderOpen, attrs: { 'data-tab': 'projets' } },
-  { valeur: 'categories', libelle: 'Catégories', icone: Tags, attrs: { 'data-tab': 'categories' } },
+  { valeur: 'projets', libelle: 'Projets', icone: FolderOpen },
+  { valeur: 'categories', libelle: 'Catégories', icone: Tags },
 ]
 const texte = computed(() => {
   if (onglet.value === 'categories') return 'Les catégories rangent les projets sur la carte : chacune a son icône, sa couleur et le style de ses tracés.'
   return store.isAdmin
-    ? 'Les contributeurs proposent des projets, un admin les relit puis les publie sur la carte.'
-    : 'Proposez un projet : un admin de l\'espace le relira avant de le publier sur la carte.'
+    ? 'Les contributeurs proposent des projets, un administrateur les relit puis les publie sur la carte.'
+    : 'Proposez un projet : un administrateur de l\'espace le relira avant de le publier sur la carte.'
 })
 const categories = ref(null)
 </script>
 
 <template>
   <FormulaireProjet v-if="formulaire" :id="formulaire.id" />
-  <div v-else class="relative mx-auto max-w-[1080px]">
-    <EnTete :chapeau="`Espace ${nomEspace}`" titre="Contributions." suite="Les projets de la carte." :texte="texte">
-      <Bouton v-if="onglet === 'projets'" id="contrib-new" lien="/admin/contributions/nouveau/">
-        <Plus class="h-4 w-4" aria-hidden="true" /> Nouveau projet
-      </Bouton>
-      <Bouton v-else id="cat-add-btn" @click="categories?.nouvelle()">
-        <Plus class="h-4 w-4" aria-hidden="true" /> Nouvelle catégorie
-      </Bouton>
-    </EnTete>
+  <div v-else class="mx-auto max-w-6xl">
+    <EnTetePage titre="Contributions" :texte="texte">
+      <Button v-if="onglet === 'projets'" id="contrib-new" as="a" href="/admin/contributions/nouveau/" @click="suivreLien($event, '/admin/contributions/nouveau/', router)">
+        <Plus /> Nouveau projet
+      </Button>
+      <Button v-else id="cat-add-btn" @click="categories?.nouvelle()">
+        <Plus /> Nouvelle catégorie
+      </Button>
+    </EnTetePage>
 
-    <Onglets v-if="store.isAdmin" v-model="onglet" :options="onglets" etiquette="Pages de la section Contributions" class="relative mt-8" />
+    <!-- Les deux pages de la section : des liens soulignés, distincts des filtres de la liste -->
+    <nav v-if="store.isAdmin" aria-label="Pages de la section Contributions" class="mt-6 flex gap-6 border-b">
+      <a
+        v-for="o in onglets"
+        :key="o.valeur"
+        :href="ADRESSES[o.valeur]"
+        :data-tab="o.valeur"
+        :aria-current="onglet === o.valeur ? 'page' : undefined"
+        :class="['-mb-px inline-flex h-10 items-center gap-2 border-b-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4',
+                 onglet === o.valeur ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground']"
+        @click="changerOnglet($event, o.valeur)"
+      >
+        <component :is="o.icone" aria-hidden="true" />
+        {{ o.libelle }}
+      </a>
+    </nav>
 
-    <ListeProjets v-if="onglet === 'projets'" :fiche-initiale="ficheInitiale" :class="store.isAdmin ? 'mt-6' : 'mt-10'" />
+    <ListeProjets v-if="onglet === 'projets'" :fiche-initiale="ficheInitiale" class="mt-6" />
     <CategoriesProjets v-else ref="categories" class="mt-6" />
   </div>
 </template>

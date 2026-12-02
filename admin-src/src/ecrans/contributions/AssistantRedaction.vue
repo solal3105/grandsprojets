@@ -1,10 +1,11 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
-import { Copy, Globe, Square, Sparkles } from 'lucide-vue-next'
-import Bouton from '@console/ui/Bouton.vue'
-import Interrupteur from '@console/ui/Interrupteur.vue'
-import Segments from '@console/ui/Segments.vue'
-import Tiroir from '@console/ui/Tiroir.vue'
+import { Copy, Globe, Square, Sparkles, AlertTriangle } from 'lucide-vue-next'
+import { Alert, AlertDescription } from '@console/components/ui/alert'
+import { Button } from '@console/components/ui/button'
+import ChampInterrupteur from '@console/components/ChampInterrupteur.vue'
+import ChoixSegments from '@console/components/ChoixSegments.vue'
+import PanneauLateral from '@console/components/PanneauLateral.vue'
 import { estAdresseWeb, lienSur } from '@console/lib/securite.js'
 
 /* L'assistant de rédaction : il propose la description ou l'article d'un
@@ -156,56 +157,58 @@ async function inserer() {
 </script>
 
 <template>
-  <Tiroir v-model="ouvert" titre="Assistant de rédaction" sous-titre="Il propose, vous relisez avant d'insérer.">
+  <PanneauLateral v-model="ouvert" titre="Assistant de rédaction" sous-titre="Il propose, vous relisez avant d'insérer.">
     <div class="space-y-6">
-      <Segments v-model="cible" :options="cibles" etiquette="Texte à rédiger" />
+      <ChoixSegments v-model="cible" :options="cibles" etiquette="Texte à rédiger" />
 
-      <p v-if="!pret" class="rounded-2xl bg-amber-soft px-4 py-3 text-[14px] text-amber-ink">
-        Donnez d'abord un nom et une catégorie au projet : l'assistant s'appuie dessus.
-      </p>
+      <Alert v-if="!pret" variant="warning">
+        <AlertTriangle />
+        <AlertDescription><p>Donnez d'abord un nom et une catégorie au projet : l'assistant s'appuie dessus.</p></AlertDescription>
+      </Alert>
       <template v-else>
-        <p class="text-[14px] leading-relaxed text-ink-soft dark:text-white/70">
+        <p class="text-sm leading-relaxed text-muted-foreground">
           L'assistant s'appuie sur {{ appui }} du projet.
           <template v-if="projet.lien.trim() && !lien"> Le lien officiel saisi n'est pas une adresse complète (https://…) : il n'est pas transmis.</template>
           <template v-else-if="!lien"> Ajoutez le lien officiel du projet pour un texte plus précis.</template>
         </p>
-        <Interrupteur id="cp-web" v-model="web" libelle="Chercher sur le web" aide="Il lit des pages publiques sur le projet avant d'écrire : plus lent, plus précis." />
+        <ChampInterrupteur id="cp-web" v-model="web" libelle="Chercher sur le web" aide="Il lit des pages publiques sur le projet avant d'écrire : plus lent, plus précis." />
       </template>
 
-      <Bouton v-if="!enCours" :variante="texte ? 'contour' : 'plein'" class="cp-generate w-full" :disabled="!pret" @click="lancer">
-        <Sparkles class="h-4 w-4" aria-hidden="true" /> {{ action }}
-      </Bouton>
+      <Button v-if="!enCours" :variant="texte ? 'outline' : 'default'" class="cp-generate w-full" :disabled="!pret" @click="lancer">
+        <Sparkles /> {{ action }}
+      </Button>
       <div v-else class="flex items-center gap-3">
-        <span class="h-2 w-2 animate-pulse rounded-full bg-ink dark:bg-white" aria-hidden="true" />
-        <p class="flex-1 text-[14px] text-ink-soft dark:text-white/70" aria-live="polite">
+        <span class="size-2 animate-pulse rounded-full bg-foreground" aria-hidden="true" />
+        <p class="flex-1 text-sm text-muted-foreground" aria-live="polite">
           {{ etat === 'recherche' ? 'Recherche sur le web…' : 'Rédaction en cours…' }}
         </p>
-        <Bouton variante="contour" taille="xs" @click="arreter"><Square class="h-3 w-3" aria-hidden="true" /> Arrêter</Bouton>
+        <Button variant="outline" size="sm" @click="arreter"><Square /> Arrêter</Button>
       </div>
 
-      <p v-if="etat === 'erreur'" role="alert" class="rounded-2xl bg-primary-light px-4 py-3 text-[14px] text-primary-ink dark:bg-red-400/10 dark:text-red-300">
-        La rédaction n'a pas abouti : {{ erreur }}
-      </p>
+      <Alert v-if="etat === 'erreur'" variant="destructive">
+        <AlertTriangle />
+        <AlertDescription><p>La rédaction n'a pas abouti : {{ erreur }}</p></AlertDescription>
+      </Alert>
 
-      <section v-if="texte" aria-label="Proposition de l'assistant" class="rounded-2xl border border-line px-5 py-4 dark:border-white/10">
+      <section v-if="texte" aria-label="Proposition de l'assistant" class="rounded-lg border px-5 py-4">
         <!-- HTML nettoyé par MarkdownUtils (DOMPurify) -->
         <div v-if="rendu" class="article-projet" v-html="rendu" />
-        <p v-else class="whitespace-pre-wrap text-pretty text-[15px] leading-relaxed text-ink dark:text-white/85">{{ texte }}</p>
+        <p v-else class="whitespace-pre-wrap text-pretty text-sm leading-relaxed">{{ texte }}</p>
       </section>
 
       <div v-if="sources.length && !enCours">
-        <h3 class="flex items-center gap-1.5 text-[13px] font-semibold text-ink dark:text-white"><Globe class="h-3.5 w-3.5" aria-hidden="true" /> Pages consultées</h3>
+        <h3 class="flex items-center gap-1.5 text-sm font-medium"><Globe class="size-4" aria-hidden="true" /> Pages consultées</h3>
         <ul class="mt-2 space-y-1">
           <li v-for="s in sources" :key="s.url">
-            <a :href="lienSur(s.url)" target="_blank" rel="noopener noreferrer" class="block truncate text-[13px] text-ink-soft underline-offset-2 hover:text-ink hover:underline dark:text-white/65 dark:hover:text-white">{{ s.title || s.url }}</a>
+            <a :href="lienSur(s.url)" target="_blank" rel="noopener noreferrer" class="block truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{{ s.title || s.url }}</a>
           </li>
         </ul>
       </div>
     </div>
 
     <template v-if="texte && !enCours" #pied>
-      <Bouton variante="fantome" taille="sm" class="mr-auto -ml-2" @click="copier"><Copy class="h-4 w-4" aria-hidden="true" /> Copier</Bouton>
-      <Bouton taille="sm" class="cp-insert" @click="inserer">{{ cible === 'description' ? 'Insérer la description' : 'Insérer l\'article' }}</Bouton>
+      <Button variant="ghost" size="sm" class="-ml-2 mr-auto" @click="copier"><Copy /> Copier</Button>
+      <Button size="sm" class="cp-insert" @click="inserer">{{ cible === 'description' ? 'Insérer la description' : 'Insérer l\'article' }}</Button>
     </template>
-  </Tiroir>
+  </PanneauLateral>
 </template>

@@ -92,19 +92,20 @@ function _renderUserInfo() {
   }
 }
 
+/** Ferme la session et ramène à la page de connexion (menu ancien et menu en Vue). */
+export async function logout() {
+  try {
+    const client = window.AuthModule?.getClient();
+    if (client) await client.auth.signOut();
+  } catch (e) { console.warn('[admin-sidebar] signOut', e); }
+  // Poste partagé : sans ce reset, la session suivante serait attribuée au
+  // compte qui vient de se déconnecter.
+  window.OPAnalytics?.reset();
+  window.location.href = '/login/';
+}
+
 function _bindLogout() {
-  const btn = document.getElementById('adm-logout');
-  if (!btn) return;
-  btn.addEventListener('click', async () => {
-    try {
-      const client = window.AuthModule?.getClient();
-      if (client) await client.auth.signOut();
-    } catch (e) { console.warn('[admin-sidebar] signOut', e); }
-    // Poste partagé : sans ce reset, la session suivante serait attribuée au
-    // compte qui vient de se déconnecter.
-    window.OPAnalytics?.reset();
-    window.location.href = '/login/';
-  });
+  document.getElementById('adm-logout')?.addEventListener('click', logout);
 }
 
 function _bindMobileToggle() {

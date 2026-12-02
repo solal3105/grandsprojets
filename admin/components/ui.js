@@ -2,9 +2,17 @@
    ADMIN UI - Shared UI primitives (toast, confirm, slide-panel, format)
    ============================================================================ */
 
+/* ── Messages et confirmation du cadre en Vue ──
+ * Quand le cadre de l'administration est en Vue (?vue=1), il affiche lui-même
+ * les messages et les confirmations de toutes les pages, anciennes comprises :
+ * il s'inscrit ici en montant (admin/vue-ecrans.js). */
+let _cadre = null;
+export function setCadreAffichage(cadre) { _cadre = cadre; }
+
 /* ── Toast ── */
 
 export function toast(message, type = 'info') {
+  if (_cadre) { _cadre.toast(message, type); return; }
   const container = document.getElementById('adm-toast-container');
   if (!container) return;
 
@@ -27,6 +35,7 @@ function _toastIcon(type) {
 /* ── Confirm dialog ── */
 
 export function confirm({ title, message, confirmLabel = 'Confirmer', danger = false }) {
+  if (_cadre) return _cadre.confirm({ title, message, confirmLabel, danger });
   return new Promise((resolve) => {
     const dialog = document.getElementById('adm-dialog');
     const body = document.getElementById('adm-dialog-body');

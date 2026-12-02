@@ -1,4 +1,5 @@
 import { createApp, h } from 'vue'
+import { ConfigProvider } from 'reka-ui'
 import '../style.css'
 
 // La feuille construite (Tailwind et styles des composants), posée à côté du
@@ -32,8 +33,14 @@ export function monterEcran(Ecran, conteneur, contexte) {
   lien.href = FEUILLE
   ombre.appendChild(lien)
 
+  // La racine porte les jetons du thème. Elle tient l'écran et, à côté, le
+  // portail où s'ouvrent ses menus, listes et panneaux : rendus hors de
+  // l'écran, ils restent dans l'ombre et gardent ses styles.
   const racine = document.createElement('div')
   racine.className = 'op-racine'
+  const scene = document.createElement('div')
+  const portail = document.createElement('div')
+  racine.append(scene, portail)
   ombre.appendChild(racine)
 
   const recopierTheme = () => {
@@ -43,11 +50,13 @@ export function monterEcran(Ecran, conteneur, contexte) {
   const observateur = new MutationObserver(recopierTheme)
   observateur.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
 
-  const app = createApp({ render: () => h(Ecran, { contexte }) })
+  const app = createApp({
+    render: () => h(ConfigProvider, { teleportTo: portail, locale: 'fr' }, () => h(Ecran, { contexte })),
+  })
   app.provide('contexte', contexte)
   // L'écran n'apparaît qu'une fois sa feuille chargée : pas d'éclair sans style
   let monte = false
-  const monter = () => { if (!monte) { monte = true; app.mount(racine) } }
+  const monter = () => { if (!monte) { monte = true; app.mount(scene) } }
   lien.addEventListener('load', monter, { once: true })
   lien.addEventListener('error', monter, { once: true })
 

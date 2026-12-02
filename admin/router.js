@@ -66,6 +66,8 @@ function _dispatch(pathname) {
   document.querySelectorAll('.adm-nav-item').forEach(el => {
     el.classList.toggle('active', el.dataset.section === section);
   });
+  // Le menu en Vue (admin/vue-ecrans.js) vit dans une ombre : il l'apprend ainsi
+  document.dispatchEvent(new CustomEvent('adm:navigation', { detail: { section } }));
 
   // Render section
   if (_container && handler) {

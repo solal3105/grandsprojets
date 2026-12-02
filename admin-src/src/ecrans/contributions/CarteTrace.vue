@@ -1,9 +1,9 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ArrowLeft, Check, FileUp, MapPin, MousePointerClick, Route, Shapes, Trash2, Undo2, X } from 'lucide-vue-next'
-import Bouton from '@console/ui/Bouton.vue'
-import Segments from '@console/ui/Segments.vue'
-import { boutonIcone } from '@console/ui/classes.js'
+import { Button } from '@console/components/ui/button'
+import ChoixSegments from '@console/components/ChoixSegments.vue'
+import ZoneDepot from '@console/components/ZoneDepot.vue'
 import { collection, emprise, entitesDe, resumeTrace } from '@console/lib/geo.js'
 
 /* L'emplacement d'un projet : on le dessine sur la carte (points, lignes,
@@ -31,7 +31,6 @@ const points = ref([])
 const fichier = ref(null)
 const conteneur = ref(null)
 const entreeFichier = ref(null)
-const survol = ref(false)
 let carte = null
 
 const modes = [
@@ -182,47 +181,41 @@ function lireFichier(f) {
   }
   lecteur.readAsText(f)
 }
-function deposer(e) { survol.value = false; lireFichier(e.dataTransfer?.files?.[0]) }
 function retirerFichier() { fichier.value = null; entites.value = [] }
 </script>
 
 <template>
   <div @keydown="touche">
-    <Segments v-model="mode" :options="modes" etiquette="Façon de donner l'emplacement" class="cw-loc-toggle" />
+    <ChoixSegments v-model="mode" :options="modes" etiquette="Façon de donner l'emplacement" class="cw-loc-toggle" />
 
     <div v-show="mode === 'file'" id="cw-loc-file" class="mt-4">
-      <div v-if="fichier" id="cw-geojson-result" class="flex items-center gap-3 rounded-2xl border border-line bg-paper px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
-        <FileUp class="h-5 w-5 shrink-0 text-ink-muted dark:text-white/60" aria-hidden="true" />
+      <div v-if="fichier" id="cw-geojson-result" class="flex items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3">
+        <FileUp class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div class="min-w-0 flex-1">
-          <p id="cw-geojson-name" class="truncate text-[14px] font-medium text-ink dark:text-white">{{ fichier.nom }}</p>
-          <p id="cw-geojson-meta" class="text-[13px] text-ink-muted dark:text-white/60">{{ resume }}, visible sur la carte ci-dessous</p>
+          <p id="cw-geojson-name" class="truncate text-sm font-medium">{{ fichier.nom }}</p>
+          <p id="cw-geojson-meta" class="text-[0.8rem] text-muted-foreground">{{ resume }}, visible sur la carte ci-dessous</p>
         </div>
-        <button id="cw-geojson-remove" type="button" :class="boutonIcone" aria-label="Retirer le fichier et son tracé" title="Retirer le fichier" @click="retirerFichier">
-          <X class="h-4 w-4" aria-hidden="true" />
-        </button>
+        <Button id="cw-geojson-remove" variant="ghost" size="icon-sm" aria-label="Retirer le fichier et son tracé" title="Retirer le fichier" @click="retirerFichier">
+          <X />
+        </Button>
       </div>
-      <button
+      <ZoneDepot
         v-else
         id="cw-geojson-drop"
-        type="button"
-        :class="['flex w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed px-6 py-7 text-center transition-colors duration-200', survol ? 'border-ink/50 bg-paper dark:border-white/50 dark:bg-white/[0.06]' : 'border-black/15 bg-paper/60 hover:border-black/30 dark:border-white/15 dark:bg-white/[0.03] dark:hover:border-white/30']"
-        @click="entreeFichier?.click()"
-        @dragover.prevent="survol = true"
-        @dragleave="survol = false"
-        @drop.prevent="deposer"
-      >
-        <FileUp class="h-5 w-5 text-ink-muted dark:text-white/60" aria-hidden="true" />
-        <span class="text-[14px] font-medium text-ink dark:text-white">Déposez un fichier GeoJSON, ou cliquez pour le choisir</span>
-        <span class="text-[13px] text-ink-muted dark:text-white/60">Fichier .geojson ou .json, coordonnées en degrés (WGS 84). Il remplace le tracé actuel.</span>
-      </button>
+        :icone="FileUp"
+        titre="Déposez un fichier GeoJSON, ou cliquez pour le choisir"
+        texte="Fichier .geojson ou .json, coordonnées en degrés (WGS 84). Il remplace le tracé actuel."
+        @choisir="entreeFichier?.click()"
+        @deposer="lireFichier"
+      />
       <input id="cw-geojson-file" ref="entreeFichier" type="file" accept=".geojson,.json,application/geo+json,application/json" class="hidden" @change="lireFichier($event.target.files?.[0]); $event.target.value = ''">
     </div>
 
     <div id="cw-loc-draw" class="mt-4">
-      <div :class="['relative h-[360px] overflow-hidden rounded-2xl ring-1 ring-inset sm:h-[420px]', invalide ? 'ring-primary-ink/50' : 'ring-black/[0.08] dark:ring-white/10']">
-        <div id="cw-map" ref="conteneur" class="absolute inset-0 bg-paper dark:bg-white/[0.04]" />
-        <p v-if="mode === 'draw' && !outil && !entites.length" class="pointer-events-none absolute left-1/2 top-4 z-[1] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-white/95 px-4 py-2 text-[13px] font-medium text-ink shadow-pill dark:bg-nuit-carte/95 dark:text-white">
-          <MousePointerClick class="h-4 w-4" aria-hidden="true" /> Choisissez Point, Ligne ou Zone sous la carte
+      <div :class="['relative h-[360px] overflow-hidden rounded-lg border sm:h-[420px]', invalide ? 'border-destructive' : '']">
+        <div id="cw-map" ref="conteneur" class="absolute inset-0 bg-muted" />
+        <p v-if="mode === 'draw' && !outil && !entites.length" class="pointer-events-none absolute left-1/2 top-4 z-[1] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-md border bg-background/95 px-3 py-1.5 text-sm font-medium shadow-sm">
+          <MousePointerClick class="size-4" aria-hidden="true" /> Choisissez Point, Ligne ou Zone sous la carte
         </p>
       </div>
 
@@ -230,33 +223,33 @@ function retirerFichier() { fichier.value = null; entites.value = [] }
       <div v-if="mode === 'draw'" id="cw-draw-toolbar" class="mt-3 flex min-h-[44px] flex-wrap items-center gap-2">
         <template v-if="!outil">
           <div class="flex gap-1.5" role="group" aria-label="Outils de dessin">
-            <Bouton v-for="(o, cle) in OUTILS" :key="cle" variante="contour" taille="xs" :class="'cw-dtb__tool'" :data-tool="cle" @click="choisir(cle)">
-              <component :is="o.icone" class="h-3.5 w-3.5" aria-hidden="true" /> {{ o.libelle }}
-            </Bouton>
+            <Button v-for="(o, cle) in OUTILS" :key="cle" variant="outline" size="sm" class="cw-dtb__tool" :data-tool="cle" @click="choisir(cle)">
+              <component :is="o.icone" aria-hidden="true" /> {{ o.libelle }}
+            </Button>
           </div>
           <div v-if="entites.length" class="ml-auto flex items-center gap-1">
-            <p class="mr-1 text-[13px] text-ink-muted dark:text-white/60">{{ resume }}</p>
-            <button id="cw-draw-undo-feat" type="button" :class="boutonIcone" aria-label="Retirer le dernier élément dessiné" title="Retirer le dernier élément" @click="retirerDernier">
-              <Undo2 class="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button id="cw-draw-clear-all" type="button" :class="[boutonIcone, 'hover:!bg-primary-light hover:!text-primary-ink']" aria-label="Effacer tout le tracé" title="Tout effacer" @click="toutEffacer">
-              <Trash2 class="h-4 w-4" aria-hidden="true" />
-            </button>
+            <p class="mr-1 text-sm text-muted-foreground">{{ resume }}</p>
+            <Button id="cw-draw-undo-feat" variant="ghost" size="icon-sm" aria-label="Retirer le dernier élément dessiné" title="Retirer le dernier élément" @click="retirerDernier">
+              <Undo2 />
+            </Button>
+            <Button id="cw-draw-clear-all" variant="ghost" size="icon-sm" class="hover:bg-destructive/10 hover:text-destructive" aria-label="Effacer tout le tracé" title="Tout effacer" @click="toutEffacer">
+              <Trash2 />
+            </Button>
           </div>
         </template>
         <template v-else>
-          <button id="cw-draw-cancel-tool" type="button" :class="boutonIcone" aria-label="Abandonner ce dessin" title="Abandonner (Échap)" @click="abandonner">
-            <ArrowLeft class="h-4 w-4" aria-hidden="true" />
-          </button>
-          <p class="flex-1 text-[13px] text-ink-soft dark:text-white/70" aria-live="polite">
-            <strong class="font-semibold text-ink dark:text-white">{{ OUTILS[outil].libelle }}.</strong> {{ consigne }}
+          <Button id="cw-draw-cancel-tool" variant="ghost" size="icon-sm" aria-label="Abandonner ce dessin" title="Abandonner (Échap)" @click="abandonner">
+            <ArrowLeft />
+          </Button>
+          <p class="flex-1 text-sm text-muted-foreground" aria-live="polite">
+            <strong class="font-semibold text-foreground">{{ OUTILS[outil].libelle }}.</strong> {{ consigne }}
           </p>
-          <Bouton v-if="points.length" id="cw-draw-undo-pt" variante="fantome" taille="xs" @click="retirerPoint">
-            <Undo2 class="h-3.5 w-3.5" aria-hidden="true" /> Retirer le dernier point
-          </Bouton>
-          <Bouton v-if="peutTerminer" id="cw-draw-finish-btn" taille="xs" @click="terminer">
-            <Check class="h-3.5 w-3.5" aria-hidden="true" /> Terminer
-          </Bouton>
+          <Button v-if="points.length" id="cw-draw-undo-pt" variant="ghost" size="sm" @click="retirerPoint">
+            <Undo2 /> Retirer le dernier point
+          </Button>
+          <Button v-if="peutTerminer" id="cw-draw-finish-btn" size="sm" @click="terminer">
+            <Check /> Terminer
+          </Button>
         </template>
       </div>
     </div>

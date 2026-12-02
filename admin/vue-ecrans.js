@@ -8,9 +8,10 @@
 import { store } from './store.js';
 import { router } from './router.js';
 import * as api from './api.js';
-import { toast, confirm, formatDate, formatRelativeDate } from './components/ui.js';
+import { toast, confirm, formatDate, formatRelativeDate, setCadreAffichage } from './components/ui.js';
 import { createMiniMap, pickBasemap, parseCategoryStyles } from './components/minimap.js';
 import { ICON_CATALOG, ICON_GROUPS } from './components/icon-picker.js';
+import { logout } from './components/sidebar.js';
 
 const CLE = 'adm-vue';
 let _demonter = null;
@@ -31,6 +32,20 @@ export const vueActive = _lireChoix();
 // Les écrans Vue rangent autrement certaines pages (les catégories vivent dans
 // Contributions) : la feuille de l'administration le sait par cette classe.
 if (vueActive) document.documentElement.classList.add('adm-vue');
+
+/**
+ * Monte le cadre en Vue (menu latéral, barre du téléphone) à la place de
+ * l'ancien, que la feuille de l'administration cache sous `.adm-vue`.
+ */
+export async function monterCadreVue() {
+  const module = await import('/admin/vue/cadre.js');
+  module.monter(document.body, {
+    store, api, router, toast, confirm,
+    compte: { deconnecter: logout, basculerTheme: () => window.ThemeManager?.toggle() },
+  });
+  // Les messages et confirmations de toutes les pages passent désormais par le cadre
+  setCadreAffichage({ toast: module.toast, confirm: module.confirm });
+}
 
 /** Démonte l'écran Vue affiché, s'il y en a un. */
 export function demonterEcranVue() {
