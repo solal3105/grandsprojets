@@ -440,3 +440,6 @@ function _positionPopover(trigger) {
 function _esc(str) {
   return String(str ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
+
+// Le catalogue et ses familles servent aussi au choix d'icône des écrans Vue (vue-ecrans.js).
+export { CATALOG as ICON_CATALOG, CATEGORIES as ICON_GROUPS };

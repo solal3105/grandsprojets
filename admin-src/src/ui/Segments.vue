@@ -3,11 +3,14 @@ import { ToggleGroupRoot, ToggleGroupItem } from 'reka-ui'
 
 /* Un choix parmi quelques options, posé en pilule (ToggleGroup de reka-ui,
  * la base de shadcn-vue : clavier et lecteurs d'écran inclus). Chaque option
- * peut porter des attributs (`attrs`) pour les essais automatiques. */
+ * peut porter des attributs (`attrs`) pour les essais automatiques. Quand
+ * les options sont trop nombreuses pour la largeur, `aLaLigne` les fait passer
+ * à la ligne plutôt que de cacher les dernières hors de vue. */
 const modele = defineModel({ type: String, required: true })
 defineProps({
   options: { type: Array, required: true },
   etiquette: { type: String, required: true },
+  aLaLigne: { type: Boolean, default: false },
 })
 function choisir(v) { if (v) modele.value = v }
 </script>
@@ -17,7 +20,7 @@ function choisir(v) { if (v) modele.value = v }
     type="single"
     :model-value="modele"
     :aria-label="etiquette"
-    class="inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-black/[0.07] bg-paper p-1 dark:border-white/10 dark:bg-white/[0.04]"
+    :class="['max-w-full gap-1 border border-black/[0.07] bg-paper p-1 dark:border-white/10 dark:bg-white/[0.04]', aLaLigne ? 'flex flex-wrap rounded-[20px]' : 'inline-flex overflow-x-auto rounded-full']"
     @update:model-value="choisir"
   >
     <ToggleGroupItem

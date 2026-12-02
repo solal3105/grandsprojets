@@ -25,6 +25,7 @@ export default defineConfig({
     lib: {
       entry: {
         utilisateurs: 'src/ecrans/utilisateurs.js',
+        contributions: 'src/ecrans/contributions/contributions.js',
         apercu: 'src/apercu/main.js',
       },
       formats: ['es'],

@@ -16,8 +16,14 @@ import { toast, esc } from './components/ui.js';
 import { initTheme } from './theme.js';
 import { vueActive, monterEcranVue, demonterEcranVue } from './vue-ecrans.js';
 
-// L'écran Utilisateurs existe aussi en Vue : il ne remplace l'ancien que sur demande (vue-ecrans.js)
-const renderUsersScreen = vueActive ? (c) => monterEcranVue('utilisateurs', c) : renderUsers;
+// Les écrans Contributions et Utilisateurs existent aussi en Vue : ils ne remplacent
+// les anciens que sur demande (vue-ecrans.js). En Vue, les catégories sont un onglet
+// de Contributions : leur ancienne adresse y mène.
+const renderUsersScreen = vueActive ? (c, p) => monterEcranVue('utilisateurs', c, p) : renderUsers;
+const renderContributionsScreen = vueActive ? (c, p) => monterEcranVue('contributions', c, p) : renderContributions;
+const renderCategoriesScreen = vueActive
+  ? () => router.navigate('/admin/contributions/categories/', { replace: true })
+  : renderCategories;
 
 async function boot() {
   const splash = document.getElementById('adm-splash');
@@ -52,9 +58,9 @@ async function boot() {
     const main = document.getElementById('adm-content');
     router.setContainer(main);
 
-    router.define('contributions',  (c, p) => renderContributions(c, p));
+    router.define('contributions',  (c, p) => renderContributionsScreen(c, p));
     router.define('participer',     (c, p) => renderParticiper(c, p));
-    router.define('categories',     (c, p) => renderCategories(c, p));
+    router.define('categories',     (c, p) => renderCategoriesScreen(c, p));
     router.define('utilisateurs',   (c, p) => renderUsersScreen(c, p));
     router.define('travaux',        (c, p) => renderTravaux(c, p));
     router.define('diagnostic',     (c, p) => renderDiagnostic(c, p));
@@ -69,9 +75,9 @@ async function boot() {
       _loadAndApplyBrandColor();
       const section = router.currentSection || 'contributions';
       const handler = {
-        contributions: renderContributions,
+        contributions: renderContributionsScreen,
         participer: renderParticiper,
-        categories: renderCategories,
+        categories: renderCategoriesScreen,
         utilisateurs: renderUsersScreen,
         travaux: renderTravaux,
         diagnostic: renderDiagnostic,

@@ -504,6 +504,11 @@ html[data-theme='dark'] .adm-sidebar__city-select {
 .adm-nav-item:active { transform: scale(0.96); transition-duration: 0.08s; }
 
 .adm-nav-item[hidden] { display: none; }
+/* Écrans Vue (?vue=1) : les catégories sont un onglet de Contributions */
+.adm-vue .adm-nav-item[data-section="categories"] { display: none; }
+/* La trame de fond de leur en-tête déborde dans la marge de la page : sur
+   téléphone, elle élargissait la page et décalait les panneaux fixes */
+.adm-vue .adm-main { overflow-x: clip; }
 
 /* ── Map card ── */
 .adm-sidebar__map-card {

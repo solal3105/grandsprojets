@@ -5,11 +5,18 @@ import '../style.css'
 // module par le build : admin/vue/style.css.
 const FEUILLE = new URL('./style.css', import.meta.url.replace(/[^/]*$/, '')).href
 
+// Les feuilles des bibliothèques que la page de l'administration charge déjà
+// (cartes MapLibre, éditeur d'article Toast UI, icônes Font Awesome des
+// catégories) : une ombre ne les reçoit pas, on y recopie les mêmes liens.
+const BIBLIOTHEQUES = /maplibre-gl|toastui-editor|font-awesome/
+
 /**
- * Monte un écran Vue dans un conteneur de la console actuelle.
- * L'écran vit dans une ombre : ni la feuille de la console ne le touche, ni la
- * sienne ne déborde. Le thème clair ou sombre de la console est recopié sur
- * sa racine. Rend une fonction qui démonte l'écran.
+ * Monte un écran Vue dans un conteneur de l'administration actuelle.
+ * L'écran vit dans une ombre : ni la feuille de l'administration ne le touche,
+ * ni la sienne ne déborde. Le thème clair ou sombre est recopié sur sa racine.
+ * Le contexte (compte, appels, messages, dialogue, routeur) est donné à tous
+ * les composants de l'écran par `inject('contexte')`. Rend une fonction qui
+ * démonte l'écran.
  */
 export function monterEcran(Ecran, conteneur, contexte) {
   const hote = document.createElement('div')
@@ -17,6 +24,9 @@ export function monterEcran(Ecran, conteneur, contexte) {
   conteneur.appendChild(hote)
   const ombre = hote.attachShadow({ mode: 'open' })
 
+  for (const l of document.head.querySelectorAll('link[rel="stylesheet"]')) {
+    if (BIBLIOTHEQUES.test(l.href)) ombre.appendChild(l.cloneNode())
+  }
   const lien = document.createElement('link')
   lien.rel = 'stylesheet'
   lien.href = FEUILLE
@@ -34,6 +44,7 @@ export function monterEcran(Ecran, conteneur, contexte) {
   observateur.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
 
   const app = createApp({ render: () => h(Ecran, { contexte }) })
+  app.provide('contexte', contexte)
   // L'écran n'apparaît qu'une fois sa feuille chargée : pas d'éclair sans style
   let monte = false
   const monter = () => { if (!monte) { monte = true; app.mount(racine) } }

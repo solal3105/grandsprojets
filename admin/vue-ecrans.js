@@ -6,8 +6,11 @@
    ============================================================================ */
 
 import { store } from './store.js';
+import { router } from './router.js';
 import * as api from './api.js';
-import { toast, confirm, formatDate } from './components/ui.js';
+import { toast, confirm, formatDate, formatRelativeDate } from './components/ui.js';
+import { createMiniMap, pickBasemap, parseCategoryStyles } from './components/minimap.js';
+import { ICON_CATALOG, ICON_GROUPS } from './components/icon-picker.js';
 
 const CLE = 'adm-vue';
 let _demonter = null;
@@ -25,15 +28,28 @@ function _lireChoix() {
 
 export const vueActive = _lireChoix();
 
+// Les écrans Vue rangent autrement certaines pages (les catégories vivent dans
+// Contributions) : la feuille de l'administration le sait par cette classe.
+if (vueActive) document.documentElement.classList.add('adm-vue');
+
 /** Démonte l'écran Vue affiché, s'il y en a un. */
 export function demonterEcranVue() {
   if (_demonter) { _demonter(); _demonter = null; }
 }
 
-/** Monte l'écran Vue `nom` dans le conteneur de la console. */
-export async function monterEcranVue(nom, conteneur) {
+/**
+ * Monte l'écran Vue `nom` dans le conteneur de l'administration. Il reçoit ce
+ * que l'administration partage : compte, appels, messages, dialogue, routeur,
+ * l'adresse demandée (`parametres`) et les outils déjà écrits pour elle (carte
+ * d'aperçu, catalogue d'icônes).
+ */
+export async function monterEcranVue(nom, conteneur, parametres = {}) {
   demonterEcranVue();
   conteneur.innerHTML = '';
   const module = await import(`/admin/vue/${nom}.js`);
-  _demonter = module.monter(conteneur, { store, api, toast, confirm, formatDate });
+  _demonter = module.monter(conteneur, {
+    store, api, router, toast, confirm, formatDate, formatRelativeDate, parametres,
+    carte: { createMiniMap, pickBasemap, parseCategoryStyles },
+    icones: { catalogue: ICON_CATALOG, groupes: ICON_GROUPS },
+  });
 }

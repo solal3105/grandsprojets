@@ -12,3 +12,40 @@
   }
   .op-racine:is([data-theme="dark"] *), .op-racine[data-theme="dark"] { @apply text-white; }
 }
+
+/* L'article d'un projet (Markdown rendu par MarkdownUtils), lu dans la fiche :
+ * la même typographie que le reste de l'écran, titres en Space Grotesk. */
+@layer components {
+  .article-projet { @apply text-[15px] leading-relaxed text-ink-soft; }
+  .article-projet:is([data-theme="dark"] *) { @apply text-white/75; }
+  .article-projet > :first-child { @apply mt-0; }
+  .article-projet :is(h1, h2, h3, h4) { @apply mb-2 mt-6 font-heading font-semibold tracking-titre text-ink; }
+  .article-projet :is(h1, h2, h3, h4):is([data-theme="dark"] *) { @apply text-white; }
+  .article-projet h1 { @apply text-[22px]; }
+  .article-projet h2 { @apply text-[19px]; }
+  .article-projet h3, .article-projet h4 { @apply text-[16px]; }
+  .article-projet p { @apply my-3; }
+  .article-projet a { @apply text-ink underline decoration-black/25 underline-offset-4; }
+  .article-projet a:is([data-theme="dark"] *) { @apply text-white decoration-white/30; }
+  .article-projet :is(ul, ol) { @apply my-3 pl-5; }
+  .article-projet ul { @apply list-disc; }
+  .article-projet ol { @apply list-decimal; }
+  .article-projet li { @apply my-1; }
+  .article-projet img { @apply my-4 max-w-full rounded-xl; }
+  .article-projet blockquote { @apply my-4 border-l-2 border-ink/20 pl-4 italic; }
+  .article-projet blockquote:is([data-theme="dark"] *) { @apply border-white/25; }
+  .article-projet hr { @apply my-6 border-line; }
+  .article-projet table { @apply my-4 w-full border-collapse text-[14px]; }
+  .article-projet :is(th, td) { @apply border border-line px-3 py-2 text-left; }
+  .article-projet code { @apply rounded bg-black/[0.05] px-1.5 py-0.5 text-[0.9em]; }
+  .article-projet pre { @apply my-4 overflow-x-auto rounded-xl bg-black/[0.04] p-4; }
+}
+
+/* L'éditeur d'article (Toast UI, chargé par la page) aux formes de l'écran :
+ * mêmes coins, même bordure, même police que les champs voisins. */
+@layer components {
+  .editeur-article .toastui-editor-defaultUI { @apply overflow-hidden rounded-2xl border-black/10 font-body; }
+  .editeur-article .toastui-editor-defaultUI:is([data-theme="dark"] *) { @apply border-white/15; }
+  .editeur-article .toastui-editor-defaultUI .toastui-editor-contents,
+  .editeur-article .toastui-editor-defaultUI .ProseMirror { @apply font-body text-[15px]; }
+}

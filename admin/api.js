@@ -16,8 +16,8 @@ function requireCity() {
   return city;
 }
 
-export async function listContributions({ search, category, page = 1, pageSize = 20, mineOnly = false, sortBy = 'created_at', sortDir = 'desc' } = {}) {
-  return svc().listContributions({ search, category, page, pageSize, mineOnly, sortBy, sortDir, city: requireCity() });
+export async function listContributions({ search, category, page = 1, pageSize = 20, mineOnly = false, sortBy = 'created_at', sortDir = 'desc', approved } = {}) {
+  return svc().listContributions({ search, category, page, pageSize, mineOnly, sortBy, sortDir, approved, city: requireCity() });
 }
 
 export async function getContribution(id) {
@@ -209,6 +209,10 @@ export async function insertConsultationDossiers(projectName, category, docs, ro
 
 export async function deleteConsultationDossier(id) {
   return svc().deleteConsultationDossier(id);
+}
+
+export async function renameConsultationDossiers(rowId, projectName) {
+  return svc().renameConsultationDossiers(rowId, projectName);
 }
 
 // ── City modules ──────────────────────────────────────────────────

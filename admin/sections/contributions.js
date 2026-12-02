@@ -1784,6 +1784,8 @@ async function _submitOnePage(container) {
         description: _wiz.description || null,
         official_url: _wiz.official_url || null,
       });
+      // La fiche publique retrouve les documents par le nom du projet
+      if (_wiz.project_name !== _wiz.editItem.project_name) await api.renameConsultationDossiers(rowId, _wiz.project_name);
     } else {
       rowId = await api.createContributionRow(
         _wiz.project_name, _wiz.category, null,

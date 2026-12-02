@@ -2,7 +2,7 @@
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import FondTrame from '@/components/ui/FondTrame.vue'
 
-/* L'ouverture d'un écran de la console, sur le modèle des pages du site :
+/* L'ouverture d'un écran de l'administration, sur le modèle des pages du site :
  * un chapeau, un titre en deux temps (la chose, puis ce qu'elle change),
  * une phrase, les actions à droite, et la trame de carte en fond. */
 defineProps({

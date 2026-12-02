@@ -355,6 +355,7 @@
      * @param {boolean} [params.mineOnly=true] - limiter aux contributions de l'utilisateur courant
      * @param {string} [params.sortBy='created_at']
      * @param {'asc'|'desc'} [params.sortDir='desc']
+     * @param {boolean} [params.approved] - true : publiées seulement, false : en attente seulement
      * @returns {Promise<{items:Array, count:number}>}
      */
     listContributions: async function(params) {
@@ -367,6 +368,7 @@
           mineOnly = false,
           sortBy = 'created_at',
           sortDir = 'desc',
+          approved,
           city
         } = params || {};
 
@@ -378,6 +380,8 @@
           .select('id, project_name, category, geojson_url, cover_url, markdown_url, meta, description, approved, created_at, created_by, ville', { count: 'exact' });
 
         if (category) query = query.eq('category', category);
+        // Filtre d'état facultatif (publiées ou en attente), appliqué par la base sur toutes les pages
+        if (typeof approved === 'boolean') query = query.eq('approved', approved);
 
         // Filtre par ville active (metropole-lyon par défaut)
         const activeCity = city !== undefined ? sanitizeCity(city) : getActiveCity();
@@ -1139,10 +1143,32 @@
           .insert(rows);
         if (error) {
           console.debug('[supabaseService] insertConsultationDossiers insert error:', error);
+          return { error };
         }
         return { error: null };
       } catch (e) {
         console.debug('[supabaseService] insertConsultationDossiers exception:', e);
+        return { error: e };
+      }
+    },
+
+    /**
+     * Reporte le nouveau nom d'un projet sur ses dossiers de concertation : la
+     * fiche publique les retrouve par ce nom, un projet renommé les perdait.
+     * La base n'accepte un dossier que s'il porte le nom du projet rattaché.
+     * @param {number} rowId
+     * @param {string} projectName - le nom actuel du projet
+     * @returns {Promise<{error: any}>}
+     */
+    renameConsultationDossiers: async function(rowId, projectName) {
+      try {
+        if (!rowId || !projectName) return { error: new Error('invalid args') };
+        const { error } = await supabaseClient
+          .from('consultation_dossiers')
+          .update({ project_name: projectName })
+          .eq('contribution_id', rowId);
+        return { error: error || null };
+      } catch (e) {
         return { error: e };
       }
     },
@@ -1537,7 +1563,14 @@
           } else if (existing.category_styles) {
             insertData.category_styles = existing.category_styles;
           }
-          
+
+          // Idem pour les étiquettes : un renommage ne les perd pas
+          if (updates.available_tags !== undefined) {
+            insertData.available_tags = Array.isArray(updates.available_tags) ? updates.available_tags : [];
+          } else if (existing.available_tags) {
+            insertData.available_tags = existing.available_tags;
+          }
+
           const { data, error: insertError } = await supabaseClient
             .from('category_icons')
             .insert([insertData])
@@ -1630,15 +1663,20 @@
           return { success: false, error: 'Ville et catégorie requises' };
         }
 
-        const { error } = await supabaseClient
+        const { data, error } = await supabaseClient
           .from('category_icons')
           .delete()
           .eq('ville', String(ville).toLowerCase().trim())
-          .eq('category', String(category).toLowerCase().trim());
+          .eq('category', String(category).toLowerCase().trim())
+          .select('category');
 
         if (error) {
           console.error('[supabaseService] deleteCategoryIcon error:', error);
           return { success: false, error: error.message };
+        }
+        // Une suppression refusée par les règles de la base ne lève pas d'erreur : elle ne supprime rien
+        if (!data || data.length === 0) {
+          return { success: false, error: 'aucune catégorie supprimée, vérifiez vos droits sur cet espace' };
         }
 
         return { success: true };

@@ -1,8 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { ArrowDown, ArrowUp, MailWarning, Send, ShieldCheck, User, UserPlus, Users, X } from 'lucide-vue-next'
-import BorderBeam from '@/components/inspira/BorderBeam.vue'
-import CardSpotlight from '@/components/inspira/CardSpotlight.vue'
 import Bouton from '@console/ui/Bouton.vue'
 import Chiffre from '@console/ui/Chiffre.vue'
 import EnTete from '@console/ui/EnTete.vue'
@@ -15,7 +13,7 @@ import Segments from '@console/ui/Segments.vue'
  * Il garde les identifiants et attributs de l'ancien écran (#users-*,
  * #invite-*, data-role, data-action, .adm-user-row…) : ce ne sont plus que
  * des repères pour les essais automatiques, aucune feuille ne les habille.
- * La console lui passe ce qu'elle partage : compte, appels, messages, dialogue. */
+ * L'administration lui passe ce qu'elle partage : compte, appels, messages, dialogue. */
 const props = defineProps({ contexte: { type: Object, required: true } })
 const { store, api, toast, confirm, formatDate } = props.contexte
 
@@ -57,9 +55,9 @@ const nombre = computed(() => ({
   jamais: comptes.value.filter((u) => u.last_sign_in_at === null).length,
 }))
 const chiffres = computed(() => [
-  { cle: 'all', valeur: nombre.value.all, libelle: nombre.value.all > 1 ? 'personnes dans l\'équipe' : 'personne dans l\'équipe', icone: Users, ton: 'text-ink dark:text-white', halo: 'rgba(0,0,0,0.05)' },
-  { cle: 'admin', valeur: nombre.value.admin, libelle: nombre.value.admin > 1 ? 'admins' : 'admin', icone: ShieldCheck, ton: 'text-ink dark:text-white', halo: 'rgba(0,0,0,0.05)' },
-  { cle: 'jamais', valeur: nombre.value.jamais, libelle: nombre.value.jamais > 1 ? 'invitations jamais ouvertes' : 'invitation jamais ouverte', icone: MailWarning, ton: nombre.value.jamais ? 'text-amber-ink dark:text-amber-200' : 'text-ink dark:text-white', halo: 'rgba(242,179,39,0.16)' },
+  { cle: 'all', valeur: nombre.value.all, libelle: nombre.value.all > 1 ? 'personnes dans l\'équipe' : 'personne dans l\'équipe', icone: Users, ton: 'text-ink dark:text-white' },
+  { cle: 'admin', valeur: nombre.value.admin, libelle: nombre.value.admin > 1 ? 'admins' : 'admin', icone: ShieldCheck, ton: 'text-ink dark:text-white' },
+  { cle: 'jamais', valeur: nombre.value.jamais, libelle: nombre.value.jamais > 1 ? 'invitations jamais ouvertes' : 'invitation jamais ouverte', icone: MailWarning, ton: nombre.value.jamais ? 'text-amber-ink dark:text-amber-200' : 'text-ink dark:text-white' },
 ])
 
 const filtres = computed(() => [
@@ -100,13 +98,13 @@ function fermerInvitation() {
   roleInvite.value = 'invited'
 }
 
-/** Ce que la console dit après une invitation : ce qui est réellement arrivé. */
+/** Ce que l'administration dit après une invitation : ce qui est réellement arrivé. */
 function annoncer(resultat) {
   const mail = resultat.email
   if (resultat.statut === 'invite') {
     toast(`Invitation envoyée à ${mail}`, 'success')
   } else if (resultat.statut === 'relance') {
-    toast(`${mail} n'avait jamais ouvert son accès : une nouvelle invitation vient de partir`, 'success')
+    toast(`${mail} n'avait jamais ouvert son accès : une nouvelle invitation vient de partir`, 'success')
     if (resultat.roleDemande && resultat.roleDemande !== resultat.role) {
       const actuel = resultat.role === 'admin' ? 'Admin' : 'Contributeur'
       toast(`${mail} garde son rôle ${actuel}. Pour le changer, utilisez le bouton Promouvoir ou Rétrograder de sa ligne.`, 'info')
@@ -156,7 +154,7 @@ async function changerRole(u) {
   if (!oui) return
   await pendant(u.id, async () => {
     await api.updateUserRole(u.id, nouveau)
-    toast(`Rôle mis à jour : ${nouveau}`, 'success')
+    toast(`Rôle mis à jour : ${nouveau}`, 'success')
     await charger()
   })
 }
@@ -177,7 +175,7 @@ async function changerRole(u) {
 
     <!-- Chiffres -->
     <div class="relative mt-8 grid grid-cols-3 gap-2 sm:gap-3">
-      <Chiffre v-for="c in chiffres" :key="c.cle" :valeur="c.valeur" :libelle="c.libelle" :icone="c.icone" :ton="c.ton" :halo="c.halo" />
+      <Chiffre v-for="c in chiffres" :key="c.cle" :valeur="c.valeur" :libelle="c.libelle" :icone="c.icone" :ton="c.ton" />
     </div>
 
     <!-- Invitation -->
@@ -187,7 +185,6 @@ async function changerRole(u) {
       :hidden="!invitationOuverte"
       class="relative mt-6 rounded-[20px] border border-line bg-white p-5 shadow-flottant dark:border-white/10 dark:bg-nuit-carte dark:shadow-none sm:p-7"
     >
-      <BorderBeam v-if="invitationOuverte" :size="260" :duration="9" />
       <form id="invite-form" @submit.prevent="inviter">
         <div class="flex items-start justify-between gap-4">
           <div>
@@ -240,12 +237,7 @@ async function changerRole(u) {
     </div>
 
     <!-- Liste -->
-    <CardSpotlight
-      id="users-list-body"
-      :gradient-size="420"
-      gradient-color="rgba(0,0,0,0.035)"
-      class="relative mt-4 rounded-[20px] border border-line bg-white dark:border-white/10 dark:bg-nuit-carte"
-    >
+    <div id="users-list-body" class="relative mt-4 rounded-[20px] border border-line bg-white dark:border-white/10 dark:bg-nuit-carte">
       <template v-if="chargement">
         <div v-for="n in 4" :key="n" class="adm-skeleton flex items-center gap-4 border-b border-line px-5 py-4 last:border-0 dark:border-white/[0.06]">
           <div class="h-10 w-10 animate-pulse rounded-full bg-black/[0.06] dark:bg-white/10" />
@@ -257,7 +249,7 @@ async function changerRole(u) {
       </template>
 
       <p v-else-if="erreur" class="px-5 py-6 text-[14px] text-mod-carte dark:text-red-300">
-        La liste n'a pas pu se charger : {{ erreur }}. Rechargez la page pour réessayer.
+        La liste n'a pas pu se charger : {{ erreur }}. Rechargez la page pour réessayer.
       </p>
 
       <div v-else-if="visibles.length === 0" class="adm-empty flex flex-col items-center px-6 py-16 text-center">
@@ -327,6 +319,6 @@ async function changerRole(u) {
           </div>
         </li>
       </ul>
-    </CardSpotlight>
+    </div>
   </div>
 </template>

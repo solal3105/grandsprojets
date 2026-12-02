@@ -339,7 +339,7 @@ function _bindForm(container) {
 
     try {
       if (_editingCategory) {
-        await api.updateCategory(_editingCategory, data);
+        _verifier(await api.updateCategory(_editingCategory, data), 'La catégorie n\'a pas pu être enregistrée');
         toast('Catégorie mise à jour', 'success');
       } else {
         // Append new category at end of list (start at 10 to avoid parseInt(0)||100 in supabaseservice)
@@ -347,7 +347,7 @@ function _bindForm(container) {
           ? Math.max(..._categories.map(c => c.display_order ?? 0))
           : 0;
         data.display_order = maxOrder + 10;
-        await api.createCategory(data);
+        _verifier(await api.createCategory(data), 'La catégorie n\'a pas pu être créée');
         toast('Catégorie créée', 'success');
       }
       formCard.hidden = true;
@@ -359,6 +359,12 @@ function _bindForm(container) {
       submitBtn.disabled = false;
     }
   });
+}
+
+// Le service rend { success, error } sans lever d'erreur : un refus de la base
+// (droits, nom déjà pris) devient ici une erreur, jamais un message de réussite
+function _verifier(resultat, phrase) {
+  if (!resultat?.success) throw new Error(`${phrase} : ${resultat?.error || 'la base l\'a refusé'}`);
 }
 
 function _collectFormData(container) {
@@ -585,9 +591,10 @@ async function _persistOrder(listEl) {
   });
 
   try {
-    await Promise.all(updates.map(({ name, newOrder }) =>
+    const results = await Promise.all(updates.map(({ name, newOrder }) =>
       api.updateCategory(name, { display_order: newOrder })
     ));
+    results.forEach((r) => _verifier(r, 'L\'ordre n\'a pas pu être enregistré'));
     toast('Ordre sauvegardé', 'success');
   } catch (err) {
     toast('Erreur lors de la sauvegarde de l\'ordre', 'error');
@@ -671,7 +678,7 @@ async function _handleDelete(container, categoryName) {
   if (!yes) return;
 
   try {
-    await api.deleteCategory(categoryName);
+    _verifier(await api.deleteCategory(categoryName), 'La catégorie n\'a pas pu être supprimée');
     toast('Catégorie supprimée', 'success');
     await _loadData(container);
   } catch (err) {
