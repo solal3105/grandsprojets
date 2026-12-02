@@ -687,10 +687,13 @@
     },
 
     /**
-     * Récupère un projet par catégorie ET nom exact (strict, sans normalisation)
+     * Récupère un projet de la ville active par catégorie et nom. Le nom est
+     * soit le nom exact (clic sur la carte), soit le slug que porte l'adresse
+     * partagée (?cat=&project=, écrite par uimodule avec SecurityUtils.slugify).
+     * La catégorie est comparée par son slug, comme dans l'adresse.
      * @param {string} category
-     * @param {string} projectName
-     * @returns {Promise<Object|null>}
+     * @param {string} projectName - nom exact ou slug
+     * @returns {Promise<Object|null>} la ligne, avec son id
      */
     fetchProjectByCategoryAndName: async function(category, projectName) {
       try {
@@ -706,22 +709,26 @@
           uid = userData?.user?.id || null;
         } catch { /* non bloquant */ }
 
-        let q = supabaseClient
-          .from('contribution_uploads')
-          .select('project_name, category, geojson_url, cover_url, markdown_url, meta, description, official_url, ville')
-          .eq('category', category)
-          .eq('project_name', projectName)
-          .limit(1);
-        q = uid
-          ? q.or(`approved.eq.true,created_by.eq.${uid}`)
-          : q.eq('approved', true);
-
-        const { data, error } = await q.maybeSingle();
-        if (error) {
-          console.debug('[supabaseService] fetchProjectByCategoryAndName error:', error);
-          return null;
-        }
-        return data || null;
+        const ville = getActiveCity();
+        const findBy = async (column, value) => {
+          let q = supabaseClient
+            .from('contribution_uploads')
+            .select('id, project_name, category, geojson_url, cover_url, markdown_url, meta, description, official_url, ville')
+            .eq('ville', ville)
+            .eq('category_slug', slugify(category))
+            .eq(column, value)
+            .order('created_at', { ascending: true })
+            .limit(1);
+          q = uid
+            ? q.or(`approved.eq.true,created_by.eq.${uid}`)
+            : q.eq('approved', true);
+          const { data, error } = await q.maybeSingle();
+          if (error) console.debug('[supabaseService] fetchProjectByCategoryAndName error:', error);
+          return data || null;
+        };
+        // Nom exact d'abord (deux projets peuvent partager un slug), puis slug
+        return await findBy('project_name', projectName)
+          || await findBy('slug', slugify(projectName));
       } catch (e) {
         console.debug('[supabaseService] fetchProjectByCategoryAndName exception:', e);
         return null;
