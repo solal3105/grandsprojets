@@ -46,12 +46,12 @@ const filtres = [
         <Bouton variante="contour" taille="xs" class="hidden sm:inline-flex"><CheckCheck class="h-3.5 w-3.5" aria-hidden="true" /> Tout relire</Bouton>
       </div>
       <div class="mt-5 grid gap-3 sm:grid-cols-3">
-        <CardSpotlight v-for="p in attente" :key="p.id" gradient-color="rgba(196,0,42,0.08)" class="rounded-2xl border border-line bg-white dark:border-white/10 dark:bg-nuit-carte">
+        <CardSpotlight v-for="p in attente" :key="p.id" gradient-color="rgba(196,0,42,0.08)" slot-class="flex flex-col" class="rounded-2xl border border-line bg-white dark:border-white/10 dark:bg-nuit-carte">
           <img :src="p.photo" alt="" class="h-28 w-full rounded-t-2xl object-cover" loading="lazy">
-          <div class="p-3.5">
+          <div class="flex flex-1 flex-col p-3.5">
             <p class="line-clamp-2 text-pretty text-[14px] font-medium leading-snug">{{ p.nom }}</p>
             <p class="mt-1.5 text-[12px] text-ink-muted dark:text-white/60">{{ p.auteur }}, {{ p.quand }}</p>
-            <div class="mt-3 flex gap-2">
+            <div class="mt-auto flex gap-2 pt-3">
               <Bouton taille="xs">Publier</Bouton>
               <Bouton variante="fantome" taille="xs"><Eye class="h-3.5 w-3.5" aria-hidden="true" /> Relire</Bouton>
             </div>

@@ -660,7 +660,10 @@ const Oe = o("UploadIcon", [
               e("div", ct, [
                 t[6] || (t[6] = e("span", { class: "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper font-heading text-[13px] font-semibold text-ink-soft ring-1 ring-inset ring-line dark:bg-white/[0.06] dark:text-white/80 dark:ring-white/10" }, "CD", -1)),
                 t[7] || (t[7] = e("span", { class: "min-w-0 flex-1" }, [
-                  e("span", { class: "block truncate text-[13px] font-medium" }, "camille.durand@ville-exemple.fr"),
+                  e("span", {
+                    class: "block truncate text-[13px] font-medium",
+                    title: "camille.durand@ville-exemple.fr"
+                  }, "camille.durand@ville-exemple.fr"),
                   e("span", { class: "block text-[12px] text-ink-muted dark:text-white/55" }, "Admin")
                 ], -1)),
                 e("button", {
@@ -717,7 +720,7 @@ const Oe = o("UploadIcon", [
       }, 8, ["theme"]);
     };
   }
-}, bt = { class: "mx-auto max-w-[1080px]" }, gt = { class: "mt-8 grid grid-cols-3 gap-2 sm:gap-3" }, vt = { class: "mt-10" }, ft = { class: "flex items-end justify-between gap-4" }, yt = { class: "mt-5 grid gap-3 sm:grid-cols-3" }, wt = ["src"], _t = { class: "p-3.5" }, Mt = { class: "line-clamp-2 text-pretty text-[14px] font-medium leading-snug" }, $t = { class: "mt-1.5 text-[12px] text-ink-muted dark:text-white/60" }, Ct = { class: "mt-3 flex gap-2" }, qt = { class: "mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" }, Lt = { class: "divide-y divide-line dark:divide-white/[0.06]" }, jt = ["src"], It = { class: "min-w-0 flex-1" }, zt = { class: "truncate text-[15px] font-medium" }, Vt = { class: "mt-1.5 flex flex-wrap items-center gap-1.5" }, St = { class: "text-[12px] text-ink-muted dark:text-white/60" }, Pt = {
+}, bt = { class: "mx-auto max-w-[1080px]" }, gt = { class: "mt-8 grid grid-cols-3 gap-2 sm:gap-3" }, vt = { class: "mt-10" }, ft = { class: "flex items-end justify-between gap-4" }, yt = { class: "mt-5 grid gap-3 sm:grid-cols-3" }, wt = ["src"], _t = { class: "flex flex-1 flex-col p-3.5" }, Mt = { class: "line-clamp-2 text-pretty text-[14px] font-medium leading-snug" }, $t = { class: "mt-1.5 text-[12px] text-ink-muted dark:text-white/60" }, Ct = { class: "mt-auto flex gap-2 pt-3" }, qt = { class: "mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" }, Lt = { class: "divide-y divide-line dark:divide-white/[0.06]" }, jt = ["src"], It = { class: "min-w-0 flex-1" }, zt = { class: "truncate text-[15px] font-medium" }, Vt = { class: "mt-1.5 flex flex-wrap items-center gap-1.5" }, St = { class: "text-[12px] text-ink-muted dark:text-white/60" }, Pt = {
   __name: "Contributions",
   setup(g) {
     const p = _("tous"), c = _(""), s = (u) => {
@@ -799,6 +802,7 @@ const Oe = o("UploadIcon", [
           (l(!0), x($, null, C(n(a), (r) => (l(), v(A, {
             key: r.id,
             "gradient-color": "rgba(196,0,42,0.08)",
+            "slot-class": "flex flex-col",
             class: "rounded-2xl border border-line bg-white dark:border-white/10 dark:bg-nuit-carte"
           }, {
             default: h(() => [

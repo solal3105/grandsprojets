@@ -99,7 +99,7 @@ const sombre = computed(() => theme.value === 'dark')
         <div class="flex items-center gap-3 rounded-xl px-2 py-2">
           <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper font-heading text-[13px] font-semibold text-ink-soft ring-1 ring-inset ring-line dark:bg-white/[0.06] dark:text-white/80 dark:ring-white/10">CD</span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-[13px] font-medium">camille.durand@ville-exemple.fr</span>
+            <span class="block truncate text-[13px] font-medium" title="camille.durand@ville-exemple.fr">camille.durand@ville-exemple.fr</span>
             <span class="block text-[12px] text-ink-muted dark:text-white/55">Admin</span>
           </span>
           <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-ink-muted hover:bg-black/[0.04] hover:text-ink dark:text-white/60 dark:hover:bg-white/[0.06] dark:hover:text-white" :aria-label="sombre ? 'Passer en thème clair' : 'Passer en thème sombre'" @click="theme = sombre ? 'light' : 'dark'">
