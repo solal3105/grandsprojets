@@ -2,7 +2,8 @@
   "ignorePatterns": [
     "home/assets/**",
     "_home/assets/**",
-    "node_modules/**"
+    "node_modules/**",
+    "maquettes/diagnostic/assets/**"
   ],
   "overrides": [
     {
