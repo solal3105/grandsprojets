@@ -72,9 +72,9 @@
         </div>
 
         <p class="mt-6 text-center text-[14px] text-white/50">
-          Vous préférez un espace déjà en service ?
+          Vous préférez un espace déjà rempli ?
           <a :href="MAP_LYON_URL" target="_blank" rel="noopener" class="font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">
-            Ouvrir la carte de la Métropole de Lyon
+            Ouvrir la démonstration de la Métropole de Lyon
           </a>
         </p>
       </form>

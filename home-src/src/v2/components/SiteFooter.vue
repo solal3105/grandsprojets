@@ -111,7 +111,7 @@ const reseaux = [
 const comparaisons = Object.values(alternatives).map((alt) => ({ slug: alt.slug, nom: alt.nom }))
 
 const vitrines = [
-  { label: 'La carte de la Métropole de Lyon', url: MAP_LYON_URL },
+  { label: 'La démonstration Métropole de Lyon', url: MAP_LYON_URL },
   { label: 'Construire la carte de votre commune', url: DEMO_KIOSK_URL },
   { label: 'Open Projets Chantiers', url: CHANTIERS_URL },
   { label: 'Générer un arrêté de voirie, sans compte', url: ARRETE_URL },

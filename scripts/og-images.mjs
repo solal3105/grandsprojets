@@ -14,7 +14,7 @@ const OUT = resolve(PUB, 'img/og')
 
 const dataUrl = (rel) => {
   const buf = readFileSync(resolve(PUB, rel))
-  const type = rel.endsWith('.png') ? 'image/png' : 'image/jpeg'
+  const type = rel.endsWith('.png') ? 'image/png' : rel.endsWith('.webp') ? 'image/webp' : 'image/jpeg'
   return `data:${type};base64,${buf.toString('base64')}`
 }
 
@@ -24,35 +24,35 @@ const MODULES = [
     side: 'Pour vos habitants',
     titre: 'Chaque projet de votre commune a sa fiche sur la carte',
     texte: 'Une carte à vos couleurs, consultée sans compte ni application.',
-    capture: 'img/modules/carte.jpg',
+    capture: 'img/modules/carte.webp',
   },
   {
     key: 'travaux', name: 'Travaux du quotidien', teinte: '#B45309',
     side: 'Pour vos habitants',
     titre: 'Les chantiers du quotidien, avec leurs dates',
     texte: "Sur une carte : les riverains savent ce qui se passe sans appeler la mairie.",
-    capture: 'img/modules/travaux.jpg',
+    capture: 'img/modules/travaux.webp',
   },
   {
     key: 'participer', name: 'Signalement', teinte: '#1B5FA8',
     side: 'Pour vos habitants',
     titre: 'Vos habitants vous signalent un problème',
     texte: 'En deux minutes et sans compte. Vous décidez de ce qui devient public.',
-    capture: 'img/modules/participer.jpg',
+    capture: 'img/modules/participer.webp',
   },
   {
     key: 'chantiers', name: 'Chantiers et arrêtés', teinte: '#0B7A4A',
     side: 'Pour vos services',
     titre: 'Les permissions de voirie et les arrêtés instruits en ligne',
     texte: "Les entreprises déposent, vos services instruisent dans un fil daté.",
-    capture: 'img/chantiers/instruction.png',
+    capture: 'img/chantiers/instruction.webp',
   },
   {
     key: 'diagnostic', name: 'Diagnostic terrain', teinte: '#7546CC',
     side: 'Pour vos services',
-    titre: "Un secteur analysé par l'IA avant d'arbitrer",
-    texte: 'Des constats appuyés sur les mots exacts de vos habitants.',
-    capture: 'img/modules/diagnostic/zone.jpg', zoom: 'scale(1.16)', origine: '50% 62%',
+    titre: 'Une question sur un lieu, une réponse sourcée',
+    texte: "L'assistant répond avec la carte, chaque phrase citant sa source.",
+    capture: 'img/assistant/reponse.webp', zoom: 'scale(1.3)', origine: '62% 30%',
   },
 ]
 

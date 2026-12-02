@@ -10,7 +10,7 @@
           </h2>
         </BlurReveal>
         <p class="texte max-w-[360px] lg:pb-2">
-          Les captures ci-dessous viennent des espaces en service de la Métropole de Lyon et de la
+          Les captures ci-dessous viennent des espaces de démonstration de la Métropole de Lyon et de la
           Ville de Lyon, tels qu'un habitant les ouvre dans son navigateur.
         </p>
       </div>

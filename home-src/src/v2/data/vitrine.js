@@ -5,26 +5,26 @@ import { bfm, lyonDemain, gazette } from './press.js'
  * textes) : les captures prises sur téléphone, les fonctions en quelques mots,
  * et les preuves qui font qu'une collectivité nous fait confiance.
  *
- * Les captures mobiles ont été prises le 2 décembre 2026 sur les espaces en
- * service (Métropole de Lyon, Ville de Lyon), en iPhone 15 Pro émulé.
+ * Les captures mobiles ont été prises le 2 décembre 2026 sur les espaces de
+ * démonstration (Métropole de Lyon, Ville de Lyon), en iPhone 15 Pro émulé.
  * Chaque fonction citée ici est décrite dans data/modules.js. */
 
 export const mobiles = {
   carte: {
-    src: 'img/mobile/carte-categorie.jpg',
-    alt: "La carte de la Métropole de Lyon sur téléphone, catégorie urbanisme ouverte : les projets en cartes illustrées, dont Gratte-Ciel centre-ville.",
+    src: 'img/mobile/carte-categorie.webp',
+    alt: "L'espace de démonstration de la Métropole de Lyon sur téléphone, catégorie urbanisme ouverte : les projets en cartes illustrées, dont Gratte-Ciel centre-ville.",
   },
   fiche: {
-    src: 'img/mobile/fiche.jpg',
+    src: 'img/mobile/fiche.webp',
     alt: "La fiche du projet Gratte-Ciel centre-ville sur téléphone : la vue en relief de son emprise, puis la photo du projet.",
   },
   travaux: {
-    src: 'img/mobile/travaux-chronologie.jpg',
-    alt: 'La chronologie des travaux de la Métropole de Lyon sur téléphone : 838 chantiers en cours le 3 décembre 2026, et la frise de mars 2019 à 2034.',
+    src: 'img/mobile/travaux-chronologie.webp',
+    alt: "La chronologie des travaux de l'espace de démonstration de la Métropole de Lyon sur téléphone : 838 chantiers en cours le 3 décembre 2026, et la frise de mars 2019 à 2034.",
   },
   participer: {
-    src: 'img/mobile/participer.jpg',
-    alt: "L'espace de la Ville de Lyon sur téléphone, panneau Participer ouvert : Signaler un problème ou une idée, et Explorer les signalements et leur avancement.",
+    src: 'img/mobile/participer.webp',
+    alt: "L'espace de démonstration de la Ville de Lyon sur téléphone, panneau Participer ouvert : Signaler un problème ou une idée, et Explorer les signalements et leur avancement.",
   },
 }
 
@@ -61,15 +61,15 @@ export const assistant = {
   question: 'Que disent les cyclistes sur le cours Jean Jaurès entre la gare et Alsace-Lorraine ?',
   captures: {
     reponse: {
-      src: 'img/assistant/reponse.jpg', largeur: 1800, hauteur: 1125,
+      src: 'img/assistant/reponse.webp', largeur: 1800, hauteur: 1125,
       alt: "La réponse de l'assistant sur le cours Jean Jaurès à Grenoble : une carte de la zone étudiée avec les aménagements cyclables, les accidents et les remarques, puis le texte de la réponse.",
     },
     sources: {
-      src: 'img/assistant/sources.jpg', largeur: 1800, hauteur: 1125,
+      src: 'img/assistant/sources.webp', largeur: 1800, hauteur: 1125,
       alt: "La carte agrandie à côté des sept sources citées : remontées de terrain et réponses du Baromètre vélo 2025, chacune située sur la carte.",
     },
     graphique: {
-      src: 'img/assistant/graphique.jpg', largeur: 1800, hauteur: 1125,
+      src: 'img/assistant/graphique.webp', largeur: 1800, hauteur: 1125,
       alt: "Les accidents impliquant un vélo à Grenoble de 2020 à 2024, en barres par gravité : 11, 14, 14, 13 puis 21.",
     },
   },
@@ -145,6 +145,6 @@ export const questions = [
   },
   {
     question: "Que fait l'intelligence artificielle, et que ne fait-elle pas ?",
-    reponse: "Elle lit les textes que vous lui confiez et vos données, puis répond en citant ses sources. Les chiffres, comme le nombre d'accidents ou la longueur des aménagements, sont calculés par le logiciel et non par l'IA. Elle ne note rien, ne classe rien et ne recommande aucun aménagement.",
+    reponse: "Elle sert à deux endroits. L'assistant de rédaction aide vos agents à écrire la fiche d'un projet, qu'ils relisent avant de la publier. L'assistant de diagnostic terrain répond à une question sur un lieu en cherchant dans les données du territoire, et cite chaque source. Les chiffres, comme le nombre d'accidents ou la longueur des aménagements, sont comptés sur les données et non estimés par l'IA, et l'assistant ne recommande aucun aménagement.",
   },
 ]

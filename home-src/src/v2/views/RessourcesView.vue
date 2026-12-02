@@ -3,7 +3,7 @@
     <section class="relative overflow-hidden pt-28 pb-6 sm:pt-36">
       <FondTrame class="inset-x-0 top-0 h-[560px]" foyer="30% 0%" etendue="70% 70%" />
       <div class="conteneur relative">
-        <BlurReveal class="max-w-[860px]" :delay="0.08">
+        <BlurReveal ouverture class="max-w-[860px]" :delay="0.08">
           <p class="chapeau">Ressources</p>
           <h1 class="titre-page mt-6">
             Communiquer sur les projets de votre territoire.

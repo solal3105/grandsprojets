@@ -36,7 +36,7 @@
         </div>
 
         <span ref="centre" class="relative z-10 flex h-20 w-20 items-center justify-center rounded-[22px] border border-line bg-white shadow-flottant sm:h-24 sm:w-24">
-          <img :src="`${base}img/logos/square_color.png`" alt="" class="h-11 w-11 sm:h-12 sm:w-12" />
+          <img :src="`${base}img/logos/square_color.png`" alt="" width="256" height="243" class="h-11 w-11 object-contain sm:h-12 sm:w-12" />
         </span>
 
         <div class="relative z-10 flex flex-col gap-7 sm:gap-9">
@@ -89,10 +89,10 @@ const publics = [
 ]
 
 // Trois liens réels entre modules, repris de data/modules.js
-const { carte, participer, diagnostic, chantiers, travaux } = moduleByKey
+const { carte, participer, chantiers, travaux } = moduleByKey
 const liens = [
   { modules: [participer, carte], texte: "Les signalements de vos habitants s'affichent par-dessus vos projets, sur la même carte, sans que l'une des couches remplace l'autre." },
   { modules: [chantiers, travaux], texte: "Les entreprises déposent leurs demandes de voirie dans Chantiers, et ce qui est autorisé a vocation à s'afficher du côté des habitants." },
-  { modules: [diagnostic, carte, participer], texte: "Vos projets publiés, vos chantiers et les signalements rendus publics se chargent d'un clic dans le Diagnostic, sans rien configurer." },
+  { modules: [participer, travaux], texte: "Un signalement qui concerne un chantier en cours se dépose sur la même carte que lui, au lieu d'arriver dans une boîte à part." },
 ]
 </script>

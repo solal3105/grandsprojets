@@ -6,7 +6,7 @@
     <section class="relative overflow-hidden pt-28 pb-14 sm:pt-36">
       <FondTrame class="inset-x-0 top-0 h-[620px]" />
       <div class="conteneur relative">
-        <BlurReveal class="mx-auto flex max-w-[860px] flex-col items-center text-center" :delay="0.08">
+        <BlurReveal ouverture class="mx-auto flex max-w-[860px] flex-col items-center text-center" :delay="0.08">
           <p class="chapeau">Tarification</p>
           <h1 class="titre-page mt-6">
             Estimez le prix d'Open Projets

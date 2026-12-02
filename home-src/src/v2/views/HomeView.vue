@@ -7,7 +7,6 @@
     <CoteHabitants />
     <AssistantDiagnostic />
     <ModulesRelies />
-    <FilmPresentation />
     <PresseSection />
     <AchatPublic />
     <DemoChoice />
@@ -23,7 +22,6 @@ import FonctionsDefilantes from '../sections/FonctionsDefilantes.vue'
 import CoteHabitants from '../sections/CoteHabitants.vue'
 import AssistantDiagnostic from '../sections/AssistantDiagnostic.vue'
 import ModulesRelies from '../sections/ModulesRelies.vue'
-import FilmPresentation from '../sections/FilmPresentation.vue'
 import PresseSection from '../sections/PresseSection.vue'
 import AchatPublic from '../sections/AchatPublic.vue'
 import DemoChoice from '../components/DemoChoice.vue'

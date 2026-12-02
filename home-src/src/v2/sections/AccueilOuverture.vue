@@ -3,7 +3,7 @@
     <FondTrame class="inset-x-0 top-0 h-[880px]" etendue="70% 60%" />
 
     <div class="conteneur relative">
-      <BlurReveal class="mx-auto flex max-w-[1040px] flex-col items-center text-center" :delay="0.1">
+      <BlurReveal ouverture class="mx-auto flex max-w-[1040px] flex-col items-center text-center" :delay="0.1">
         <a
           href="#achat-public"
           class="group inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-4 py-2 text-[13px] text-ink-soft shadow-sm backdrop-blur transition-colors hover:border-black/15 hover:text-ink"
@@ -41,7 +41,7 @@
         </ul>
       </BlurReveal>
 
-      <!-- La démonstration : l'espace en service de la Métropole de Lyon, sur
+      <!-- La démonstration : l'espace de démonstration de la Métropole de Lyon, sur
            ordinateur et sur téléphone. Les deux captures sont réelles. -->
       <ContainerScroll class="relative mx-auto mt-14 max-w-[1080px] pb-20 sm:mt-16 sm:pb-28">
         <div class="relative">

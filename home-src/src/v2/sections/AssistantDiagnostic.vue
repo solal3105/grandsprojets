@@ -75,8 +75,8 @@
 
       <div class="mx-auto mt-12 flex max-w-[1040px] flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p class="max-w-[560px] text-[14px] leading-relaxed text-white/50">
-          L'assistant décrit ce que disent les données. Il ne note rien, ne classe rien et ne
-          recommande aucun aménagement : la décision reste à vos services.
+          L'assistant décrit ce que disent les données et ne recommande aucun aménagement : la
+          décision reste à vos services.
         </p>
         <Bouton to="/diagnostic" variante="clair" fleche>Découvrir le Diagnostic</Bouton>
       </div>

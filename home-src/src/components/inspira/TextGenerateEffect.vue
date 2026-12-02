@@ -3,7 +3,7 @@
 // un quand le texte entre à l'écran, comme une question qu'on tape.
 import { computed, ref, watch } from 'vue'
 import { useElementVisibility } from '@vueuse/core'
-import { useReducedMotion } from '@/composables/useReducedMotion.js'
+import { useApparition } from '@/composables/useApparition.js'
 
 const props = defineProps({
   words: { type: String, required: true },
@@ -14,19 +14,21 @@ const props = defineProps({
 
 const bloc = ref(null)
 const visible = useElementVisibility(bloc)
-const reduit = useReducedMotion()
-const montres = ref(0)
+const anime = useApparition()
 const mots = computed(() => props.words.split(' '))
+const montres = ref(anime.value ? 0 : mots.value.length)
 
 watch(visible, (v) => {
   if (!v || montres.value) return
-  if (reduit.value) { montres.value = mots.value.length; return }
+  if (!anime.value) { montres.value = mots.value.length; return }
   mots.value.forEach((_, i) => setTimeout(() => { montres.value = i + 1 }, i * props.pas))
 }, { immediate: true })
 </script>
 
 <template>
-  <component :is="as" ref="bloc" :aria-label="words">
+  <!-- La phrase entière pour les lecteurs d'écran, les mots animés pour les yeux -->
+  <component :is="as" ref="bloc">
+    <span class="sr-only">{{ words }}</span>
     <span
       v-for="(mot, i) in mots" :key="i"
       aria-hidden="true"

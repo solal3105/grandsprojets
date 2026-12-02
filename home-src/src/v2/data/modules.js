@@ -58,17 +58,17 @@ export const modules = [
     teinte: '#C4002A',
     tone: { text: 'text-mod-carte', bg: 'bg-mod-carte-soft', socle: 'bg-mod-carte' },
     capture: {
-      src: 'img/modules/carte.jpg',
+      src: 'img/modules/carte.webp',
       largeur: 1800,
       hauteur: 1125,
-      alt: "La carte de la Métropole de Lyon ouverte sur la catégorie urbanisme : les projets en cartes illustrées à gauche, l'emprise de l'un d'eux tracée sur la carte.",
+      alt: "L'espace de démonstration de la Métropole de Lyon, ouvert sur la catégorie urbanisme : les projets en cartes illustrées à gauche, l'emprise de l'un d'eux tracée sur la carte.",
     },
-    live: { url: spaceUrl('metropole-lyon', 'carte'), label: 'Ouvrir un espace en service' },
+    live: { url: spaceUrl('metropole-lyon', 'carte'), label: "Ouvrir l'espace de démonstration" },
     showcase: 'carte',
     demo: {
       url: spaceUrl('metropole-lyon', 'carte'),
       titre: 'Carte des projets, espace de démonstration Métropole de Lyon',
-      consigne: "L'espace de la Métropole de Lyon, tel que ses habitants le consultent. Ouvrez une catégorie, puis un projet.",
+      consigne: "L'espace de démonstration de la Métropole de Lyon. Ouvrez une catégorie, puis un projet.",
     },
     h1: "Vos projets d'aménagement deviennent une carte que vos habitants consultent",
     tagline: "Chaque projet a sa fiche publique, avec sa propre adresse, référencée sur les moteurs de recherche.",
@@ -89,7 +89,7 @@ export const modules = [
           "Le tracé d'un projet est un point, une ligne ou une zone, selon ce qu'il est sur le terrain.",
         ],
         capture: {
-          src: 'img/modules/carte/navigation.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/carte/navigation.webp', largeur: 1800, hauteur: 1125,
           alt: "La carte ouverte sur la catégorie urbanisme : les projets en cartes illustrées à gauche, l'emprise de l'un d'eux tracée sur le plan.",
         },
       },
@@ -102,7 +102,7 @@ export const modules = [
           "La fin de page propose les autres projets de la même catégorie.",
         ],
         capture: {
-          src: 'img/modules/carte/fiche.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/carte/fiche.webp', largeur: 1800, hauteur: 1125,
           alt: "La fiche d'un projet : sa photo, son titre, sa description, et la carte de sa localisation en fond.",
         },
       },
@@ -114,7 +114,7 @@ export const modules = [
           "Vous réglez le fond par défaut de votre espace, et le visiteur en change quand il veut.",
         ],
         capture: {
-          src: 'img/modules/carte/fonds.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/carte/fonds.webp', largeur: 1800, hauteur: 1125,
           alt: 'Le sélecteur de fond de carte ouvert, avec ses vignettes.',
         },
       },
@@ -126,7 +126,7 @@ export const modules = [
           "La carte se tourne et s'incline, et la boussole la ramène au nord.",
         ],
         capture: {
-          src: 'img/modules/carte/relief.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/carte/relief.webp', largeur: 1800, hauteur: 1125,
           alt: 'Un quartier vu en relief : les bâtiments sortent du plan à leur hauteur réelle.',
         },
       },
@@ -138,7 +138,7 @@ export const modules = [
           "Le fond de carte bascule lui aussi, pas seulement l'interface autour.",
         ],
         capture: {
-          src: 'img/modules/carte/sombre.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/carte/sombre.webp', largeur: 1800, hauteur: 1125,
           alt: 'La même carte en mode sombre, fond de plan compris.',
         },
       },
@@ -150,7 +150,7 @@ export const modules = [
           "La position affiche son cercle de précision réel, sans faire croire à mieux.",
         ],
         capture: {
-          src: 'img/modules/carte/recherche.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/carte/recherche.webp', largeur: 1800, hauteur: 1125,
           alt: "La recherche d'adresse ouverte, avec ses propositions sous le champ.",
         },
       },
@@ -162,7 +162,7 @@ export const modules = [
           "Une recherche, un filtre par catégorie et un tri surmontent la liste.",
         ],
         capture: {
-          src: 'img/modules/carte/gestion.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/carte/gestion.webp', largeur: 1800, hauteur: 1125,
           alt: "La liste des projets d'un espace dans l'administration, avec leur vignette, leur catégorie et leur état.",
         },
       },
@@ -174,7 +174,7 @@ export const modules = [
           'Description, image de couverture et documents viennent après, ou jamais',
         ],
         capture: {
-          src: 'img/modules/carte/creation.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/carte/creation.webp', largeur: 1800, hauteur: 1125,
           alt: "Le formulaire de création d'un projet : son nom, ses catégories en pastilles, sa description courte.",
         },
       },
@@ -187,7 +187,7 @@ export const modules = [
           "Il propose au choix la description courte ou l'article complet.",
         ],
         capture: {
-          src: 'img/modules/carte/assistant.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/carte/assistant.webp', largeur: 1800, hauteur: 1125,
           alt: "Le panneau de l'assistant de rédaction : la complétion du dossier à 40%, la recherche web activée, et les deux boutons de génération.",
         },
       },
@@ -199,7 +199,7 @@ export const modules = [
           "Le code de votre espace devient l'adresse de votre carte.",
         ],
         capture: {
-          src: 'img/modules/carte/marque.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/carte/marque.webp', largeur: 1800, hauteur: 1125,
           alt: "L'écran d'identité de l'espace : le nom affiché, le code de la ville, et les deux logos clair et sombre.",
         },
       },
@@ -215,7 +215,6 @@ export const modules = [
     synergies: [
       { vers: 'participer', texte: "Les signalements de vos habitants s'affichent par-dessus vos projets, sur la même carte. Les deux couches coexistent, aucune ne remplace l'autre." },
       { vers: 'travaux', texte: "Les chantiers ont volontairement leur propre vue : un projet à dix ans et une rue barrée trois semaines ne se lisent pas de la même façon." },
-      { vers: 'diagnostic', texte: "Vos projets publiés se chargent d'un clic dans le Diagnostic, sans rien configurer : vous étudiez un secteur en voyant ce que vous y préparez." },
       { vers: 'chantiers', texte: "Une permission de voirie n'a rien à faire dans la carte des projets : elle s'instruit en amont, dans Chantiers, avec vos communes et les entreprises." },
     ],
   },
@@ -229,17 +228,17 @@ export const modules = [
     teinte: '#B45309',
     tone: { text: 'text-mod-travaux', bg: 'bg-mod-travaux-soft', socle: 'bg-mod-travaux' },
     capture: {
-      src: 'img/modules/travaux.jpg',
+      src: 'img/modules/travaux.webp',
       largeur: 1800,
       hauteur: 1125,
       alt: "Les chantiers d'une métropole entière sur une seule carte, chaque emprise colorée selon son avancement.",
     },
-    live: { url: spaceUrl('metropole-lyon', 'travaux'), label: 'Ouvrir un espace en service' },
+    live: { url: spaceUrl('metropole-lyon', 'travaux'), label: "Ouvrir l'espace de démonstration" },
     showcase: 'travaux',
     demo: {
       url: spaceUrl('metropole-lyon', 'travaux'),
       titre: 'Module Travaux, espace de démonstration Métropole de Lyon',
-      consigne: 'Le module Travaux de la Métropole de Lyon. Déplacez le curseur de la chronologie : la carte se filtre avec lui.',
+      consigne: "Le module Travaux sur l'espace de démonstration de la Métropole de Lyon. Déplacez le curseur de la chronologie : la carte se filtre avec lui.",
     },
     h1: "Vos riverains savent enfin quand la rue rouvre",
     tagline: "Chaque chantier affiche son emprise, ses dates et son avancement, sans que personne n'appelle la mairie.",
@@ -258,7 +257,7 @@ export const modules = [
           "Entrer dans Travaux nettoie la carte, qui ne montre plus que les chantiers.",
         ],
         capture: {
-          src: 'img/modules/travaux/ensemble.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/travaux/ensemble.webp', largeur: 1800, hauteur: 1125,
           alt: "Les chantiers d'une métropole entière sur une seule carte, chaque emprise colorée selon son avancement.",
         },
       },
@@ -270,7 +269,7 @@ export const modules = [
           "La période couvre tout ce que contiennent vos données, le passé comme les chantiers à venir.",
         ],
         capture: {
-          src: 'img/modules/travaux/chronologie.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/travaux/chronologie.webp', largeur: 1800, hauteur: 1125,
           alt: "La chronologie ouverte : le nombre de chantiers en cours à la date choisie, l'histogramme de la période et le curseur.",
         },
       },
@@ -282,7 +281,7 @@ export const modules = [
           "Les trois filtres se croisent, et se relâchent un par un.",
         ],
         capture: {
-          src: 'img/modules/travaux/filtres.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/travaux/filtres.webp', largeur: 1800, hauteur: 1125,
           alt: 'Le panneau des filtres : la nature des travaux, avec le nombre de chantiers en face de chaque valeur.',
         },
       },
@@ -294,7 +293,7 @@ export const modules = [
           "L'adresse exacte du chantier s'affiche quand vos données la portent.",
         ],
         capture: {
-          src: 'img/modules/travaux/fiche.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/travaux/fiche.webp', largeur: 1800, hauteur: 1125,
           alt: "La fiche d'un chantier ouverte sur la carte : sa nature, son état, sa période et son adresse.",
         },
       },
@@ -306,7 +305,7 @@ export const modules = [
           "L'espace de démonstration est branché sur les données ouvertes de la métropole.",
         ],
         capture: {
-          src: 'img/modules/travaux/configuration.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/travaux/configuration.webp', largeur: 1800, hauteur: 1125,
           alt: "La configuration du module : l'activation, puis le choix entre la base interne et un flux GeoJSON externe.",
         },
       },
@@ -318,7 +317,7 @@ export const modules = [
           "Son état, actif ou désactivé, se lit dans la liste.",
         ],
         capture: {
-          src: 'img/modules/travaux/activation.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/travaux/activation.webp', largeur: 1800, hauteur: 1125,
           alt: "La liste des modules d'un espace, chacun avec son interrupteur et son état.",
         },
       },
@@ -333,7 +332,6 @@ export const modules = [
     linkedTo: "Le module fonctionne seul, et se complète avec les autres.",
     synergies: [
       { vers: 'carte', texte: "La vue des chantiers est séparée de celle des projets, et c'est délibéré : entrer dans Travaux nettoie la carte pour ne laisser que ce qui gêne aujourd'hui." },
-      { vers: 'diagnostic', texte: "Les chantiers que vous publiez dans Travaux se chargent d'un clic dans le Diagnostic : vous étudiez un secteur en voyant les chantiers qui s'y trouvent." },
       { vers: 'participer', texte: "Un habitant qui signale un problème sur un chantier dépose au même endroit, sur la même carte." },
       { vers: 'chantiers', texte: "En amont, le module Chantiers instruit les permissions et les arrêtés. Travaux sait afficher un flux de chantiers extérieur : c'est le point de raccordement prévu entre les deux." },
     ],
@@ -357,7 +355,7 @@ export const modules = [
     teinte: '#0B7A4A',
     tone: { text: 'text-mod-chantiers', bg: 'bg-mod-chantiers-soft', socle: 'bg-mod-chantiers' },
     capture: {
-      src: 'img/chantiers/instruction.png',
+      src: 'img/chantiers/instruction.webp',
       largeur: 1440,
       hauteur: 900,
       alt: "L'écran d'instruction : le gestionnaire de voirie lit une demande de permission et choisit de l'approuver, de demander une modification ou de la refuser.",
@@ -390,7 +388,7 @@ export const modules = [
           "Le bas du dossier propose trois décisions : approuver, demander une modification ou refuser.",
         ],
         capture: {
-          src: 'img/modules/chantiers/instruction.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/chantiers/instruction.webp', largeur: 1800, hauteur: 1125,
           alt: "Un dossier ouvert : ses trois volets, le fil daté de la demande, et les trois décisions possibles.",
         },
       },
@@ -402,7 +400,7 @@ export const modules = [
           "Une entreprise invitée par plusieurs collectivités retrouve tout dans le même portail.",
         ],
         capture: {
-          src: 'img/modules/chantiers/demandeur.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/chantiers/demandeur.webp', largeur: 1800, hauteur: 1125,
           alt: "Le portail d'un demandeur : ses demandes, leur référence, leur date et leur état.",
         },
       },
@@ -414,7 +412,7 @@ export const modules = [
           "Deux onglets séparent les dossiers en instruction et ceux autorisés, et un filtre les trie par date.",
         ],
         capture: {
-          src: 'img/modules/chantiers/carte.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/chantiers/carte.webp', largeur: 1800, hauteur: 1125,
           alt: 'La carte des chantiers du territoire, avec la légende de leurs états.',
         },
       },
@@ -426,7 +424,7 @@ export const modules = [
           "Le dossier sort en huit pièces, avec des textes de loi datés du jour.",
         ],
         capture: {
-          src: 'img/modules/chantiers/generateur.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/chantiers/generateur.webp', largeur: 1800, hauteur: 1125,
           alt: "Le générateur d'arrêtés : le choix de la situation, de la tranchée à la manifestation.",
         },
       },
@@ -444,7 +442,6 @@ export const modules = [
       { vers: 'travaux', texte: "Travaux montre aux riverains ce que Chantiers a autorisé. Le module sait afficher un flux de chantiers extérieur : c'est le point de raccordement prévu entre les deux." },
       { vers: 'carte', texte: "Une rue barrée trois semaines et un projet d'aménagement à dix ans ne se lisent pas de la même façon. Ils gardent donc deux vues distinctes." },
       { vers: 'participer', texte: "Un riverain gêné par un chantier vous le signale au même endroit que le reste, sur la carte publique." },
-      { vers: 'diagnostic', texte: "Le Diagnostic ne lit pas les dossiers de voirie : il lit les chantiers déclarés dans le module Travaux." },
     ],
   },
   {
@@ -457,12 +454,12 @@ export const modules = [
     teinte: '#1B5FA8',
     tone: { text: 'text-mod-participer', bg: 'bg-mod-participer-soft', socle: 'bg-mod-participer' },
     capture: {
-      src: 'img/modules/participer.jpg',
+      src: 'img/modules/participer.webp',
       largeur: 1800,
       hauteur: 1125,
       alt: "Les signalements publiés d'une ville, listés avec leur statut à gauche et posés sur la carte à droite.",
     },
-    live: { url: spaceUrl('villedelyon', 'participer'), label: 'Ouvrir un espace en service' },
+    live: { url: spaceUrl('villedelyon', 'participer'), label: "Ouvrir l'espace de démonstration" },
     showcase: 'participer',
     demo: {
       url: spaceUrl('villedelyon', 'participer'),
@@ -485,7 +482,7 @@ export const modules = [
           "Le point se place au doigt, ou par la position du téléphone.",
         ],
         capture: {
-          src: 'img/modules/participer/formulaire.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/participer/formulaire.webp', largeur: 1800, hauteur: 1125,
           alt: 'Le formulaire de signalement : où placer le point, puis la catégorie du problème.',
         },
       },
@@ -497,7 +494,7 @@ export const modules = [
           "La tête de liste annonce combien de signalements sont affichés.",
         ],
         capture: {
-          src: 'img/modules/participer/explorer.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/participer/explorer.webp', largeur: 1800, hauteur: 1125,
           alt: 'La liste des signalements publiés avec leur statut, et leurs points sur la carte.',
         },
       },
@@ -509,7 +506,7 @@ export const modules = [
           "Chaque signalement publié porte un bouton de demande de retrait.",
         ],
         capture: {
-          src: 'img/modules/participer/detail.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/participer/detail.webp', largeur: 1800, hauteur: 1125,
           alt: "Le détail d'un signalement : sa référence, son adresse, sa description et la frise de son traitement.",
         },
       },
@@ -521,7 +518,7 @@ export const modules = [
           "Un export sort la file entière, et les catégories comme les statuts se règlent juste à côté.",
         ],
         capture: {
-          src: 'img/modules/participer/file.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/participer/file.webp', largeur: 1800, hauteur: 1125,
           alt: "La file de traitement des signalements dans l'administration, avec ses quatre onglets.",
         },
       },
@@ -533,7 +530,7 @@ export const modules = [
           "Cette adresse reçoit chaque dépôt, les rappels de non-traitement et les demandes de retrait.",
         ],
         capture: {
-          src: 'img/modules/participer/reglages.jpg', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/participer/reglages.webp', largeur: 1800, hauteur: 1125,
           alt: "Les réglages du module : les textes vus par l'habitant et l'adresse qui reçoit les notifications.",
         },
       },
@@ -548,7 +545,6 @@ export const modules = [
     linkedTo: "Ce que vos habitants remontent rejoint les autres modules, au lieu de rester dans une boîte à part.",
     synergies: [
       { vers: 'carte', texte: "Les signalements se superposent à vos projets sur la même carte : un habitant voit du même coup ce qu'il signale et ce que vous préparez." },
-      { vers: 'diagnostic', texte: "Les signalements que vous avez rendus publics se chargent d'un clic dans le Diagnostic, où l'IA les lit avec les autres textes du secteur étudié." },
       { vers: 'travaux', texte: "Un signalement qui concerne un chantier en cours se dépose sur la même carte que lui." },
       { vers: 'chantiers', texte: "Ce que vos habitants signalent sur un chantier vous parvient ici. L'autorisation de ce chantier, elle, se traite dans Chantiers." },
     ],
@@ -562,94 +558,74 @@ export const modules = [
     icon: ScanSearch,
     teinte: '#7546CC',
     tone: { text: 'text-mod-diagnostic', bg: 'bg-mod-diagnostic-soft', socle: 'bg-mod-diagnostic' },
+    /* L'assistant de diagnostic terrain, qui remplace l'ancien module de
+     * dossiers de zone : la vitrine ne parle plus que de lui. Les captures ont
+     * ete prises le 2/12/2026 sur l'espace d'essai de Grenoble-Alpes-Metropole
+     * (agente fictive « Camille Martin ») ; chaque phrase ci-dessous se lit
+     * sur elles. Il n'a pas d'espace public a ouvrir : pas de `live`. */
     capture: {
-      src: 'img/modules/diagnostic.jpg',
+      src: 'img/assistant/reponse.webp',
       largeur: 1800,
-      hauteur: 899,
-      alt: "La synthèse d'un dossier de zone : ce qui ressort des témoignages du secteur, à côté du périmètre étudié et de ses observations regroupées sur la carte.",
+      hauteur: 1125,
+      alt: "La réponse de l'assistant sur le cours Jean Jaurès à Grenoble : une carte de la zone étudiée avec les aménagements cyclables, les accidents et les remarques, puis le texte de la réponse.",
     },
     live: null,
-    showcase: 'diagnostic',
-    h1: "Vous entourez un secteur, et l'IA lit tous les textes qu'il contient",
-    tagline: "Vous obtenez un dossier de constats : ceux tirés des textes citent mot pour mot les observations qui les étayent, et les chiffres de la zone sont calculés à part.",
+    h1: "Vous posez une question sur un lieu, l'assistant répond avec la carte et ses sources",
+    tagline: "Une rue, un quartier, les abords d'une gare : l'assistant cherche dans les données de votre territoire et répond en quelques secondes, chaque phrase renvoyant à la source dont elle vient.",
     titres: { combine: "Ce module travaille avec les autres" },
-    problem: "Sur un même secteur, les signalements, les données publiques et vos propres fichiers s'accumulent chacun de leur côté, et personne n'a le temps de tout relire avant de décider.",
-    produces: "Le dossier du secteur réunit une synthèse, une analyse par source et la provenance des données, et il s'exporte en PDF. Il ne note rien, ne classe rien et ne recommande aucun aménagement.",
-    /* Les fonctions du module, une par planche. Chaque phrase se verifie dans
-     * admin/sections/diagnostic/ : sources.js et catalog.js pour le catalogue,
-     * analysis.js pour le panneau de la zone, dossier/ pour le dossier, ses
-     * versions et son PDF. Les captures ont ete prises le 23/09/2026 sur l'espace
-     * d'essai, avec des donnees publiques du centre de Lyon, un dossier analyse en
-     * production et le nom « Collectivite de demonstration » a l'affichage. */
+    problem: "Sur un même secteur, les remarques des habitants, les accidents, les comptages et les données ouvertes s'accumulent chacun de leur côté, et personne n'a le temps de tout relire avant de décider.",
+    produces: "L'assistant de diagnostic terrain les lit pour vous. Vous lui posez votre question en langage courant, il trace la zone étudiée sur une carte, y place ce qu'il a trouvé et répond en citant chaque source.",
     features: [
       {
-        titre: 'Vous ajoutez vos données depuis un catalogue de sources',
-        texte: "Chaque source du catalogue annonce ce qu'elle vous demande. La plupart ne demandent rien ; pour les autres, nous expliquons comment obtenir le fichier à déposer ou le lien à coller. Une fois ajoutée, une source s'affiche sur la carte, et vous la masquez ou la réaffichez d'un interrupteur.",
+        titre: 'Vous posez votre question comme à un collègue',
+        texte: "Vous écrivez le lieu et ce que vous cherchez, en langage courant. L'accueil propose des exemples de questions pour démarrer.",
         points: [
-          "Vos projets publiés, vos chantiers déclarés et les signalements que vous avez rendus publics se chargent d'un clic.",
-          "Le Baromètre vélo de la FUB, les aménagements cyclables d'OpenStreetMap, les accidents corporels du fichier national et les compteurs vélo publics se chargent aussi d'un clic : nous allons chercher ce qui existe sur votre territoire.",
-          "Si votre collectivité a accès à Strava Metro, vous déposez son export tel quel, et nous le reconnaissons et le réglons tout seuls. Si elle participe à Waze for Cities, vous collez le lien de son flux.",
-          "Tout autre fichier s'importe aussi, qu'il s'agisse d'un tableau avec des coordonnées, d'un fichier cartographique ou d'une archive.",
+          "Quatre façons de l'interroger : ce que disent les habitants d'une rue, l'évolution dans le temps, le classement des lieux et la comparaison de deux lieux.",
+          'Une question de suite garde le lieu en mémoire : vous précisez sans tout réécrire, ou vous passez à un autre lieu.',
+          'Vos conversations restent rangées par jour, pour y revenir.',
         ],
         capture: {
-          src: 'img/modules/diagnostic/couches.jpg', largeur: 1800, hauteur: 1125,
-          alt: "Le panneau des couches : les sources connectées rangées par famille, avec leur nombre de points, et leurs données sur la carte.",
+          src: 'img/assistant/accueil.webp', largeur: 1800, hauteur: 1125,
+          alt: "L'accueil de l'assistant : « Que voulez-vous savoir sur le territoire ? », quatre exemples de questions et le champ où l'on écrit la sienne.",
         },
       },
       {
-        titre: "Vous tracez la zone à main levée et voyez ce qu'elle contient avant l'analyse",
-        texte: "Le tracé se fait directement sur la carte. Le panneau donne aussitôt la surface de la zone, et combien de sources, d'observations et de textes à lire elle réunit.",
+        titre: 'Chaque phrase renvoie à sa source, placée sur la carte',
+        texte: "L'assistant trace la zone étudiée et y place ce qu'il a trouvé : aménagements cyclables, accidents, signalements, remarques. Les sources citées sont numérotées dans la réponse et sur la carte.",
         points: [
-          "Si la zone contient trop de textes pour un seul dossier, le panneau vous le dit avant l'analyse et vous propose de la réduire ou de masquer des sources.",
-          "Vous pouvez préciser l'objet de votre étude, par exemple la préparation d'une visite, pour orienter la synthèse.",
-          "Masquer une couche recalcule la sélection sur-le-champ.",
+          "Un clic sur un numéro ouvre le texte d'origine, tel qu'il a été écrit.",
+          'La liste des sources donne la provenance de chacune, par exemple le Baromètre vélo 2025 ou les remontées de terrain.',
+          'La légende dit ce que représente chaque point de la carte.',
         ],
         capture: {
-          src: 'img/modules/diagnostic/zone.jpg', largeur: 1800, hauteur: 1125,
-          alt: "Une zone entourée à main levée et le panneau qui annonce ses sources, ses observations et ses textes à lire, avec l'objet de l'étude et le bouton Analyser la zone.",
+          src: 'img/assistant/sources.webp', largeur: 1800, hauteur: 1125,
+          alt: "La carte agrandie à côté des sept sources citées : remontées de terrain et réponses du Baromètre vélo 2025, chacune située sur la carte.",
         },
       },
       {
-        titre: 'Chaque constat renvoie aux observations dont il vient',
-        texte: "L'IA lit les textes de la zone jusqu'au dernier et regroupe en constats ceux qui décrivent une même situation. Elle rédige ensuite une synthèse qui tient compte de l'objet de votre étude.",
+        titre: 'Les chiffres sont calculés, pas devinés',
+        texte: "Quand la question porte sur une évolution, l'assistant trace le graphique et cite le fichier dont il vient. Les nombres sont comptés sur les données, jamais estimés par l'IA.",
         points: [
-          "Chaque constat situe ses observations sur une carte et en cite des extraits mot pour mot ; tous les textes d'origine restent consultables.",
-          "Les chiffres de la zone, comme le nombre d'accidents, la fréquentation Strava, la longueur des aménagements cyclables ou les passages aux compteurs, sont calculés par nous, pas par l'IA.",
-          "Le dossier se lit dans une page à part, en trois onglets : la synthèse, les analyses par source, et les sources avec leur provenance, leur période et leurs limites.",
+          "L'exemple compte 73 accidents impliquant un vélo à Grenoble de 2020 à 2024, d'après le fichier national des accidents corporels.",
+          'Une réponse situe un lieu par rapport au territoire : 56,5 remarques par kilomètre sur le cours Jean Jaurès, contre 20,2 en moyenne sur les rues de Grenoble.',
+          'Chaque réponse rappelle de vérifier sur place avant de décider.',
         ],
         capture: {
-          src: 'img/modules/diagnostic/rapport.jpg', largeur: 1800, hauteur: 1125,
-          alt: "Un constat du dossier ouvert : ce que décrivent les témoignages, leur carte, deux citations mot pour mot et ce qu'il reste à vérifier sur le terrain.",
-        },
-      },
-      {
-        titre: "Vous retouchez le dossier avant de l'exporter en PDF",
-        texte: "Vous pouvez reformuler un constat, et la reformulation est alors attribuée à la collectivité. Vous choisissez les constats qui entrent dans le PDF, et vous écrivez si vous le souhaitez votre propre synthèse et vos observations de terrain.",
-        points: [
-          "Chaque version enregistrée se rouvre telle qu'elle a été enregistrée, et se supprime quand elle ne sert plus.",
-          "Le PDF sort au format A4, avec en annexe les textes d'origine des observations citées.",
-          "Le dossier ne note rien, ne classe rien et ne recommande aucun aménagement.",
-        ],
-        capture: {
-          src: 'img/modules/diagnostic/historique.jpg', largeur: 1800, hauteur: 1125,
-          alt: "La liste des dossiers enregistrés, avec la date, le numéro de version et le nombre de sources de chacun.",
+          src: 'img/assistant/graphique.webp', largeur: 1800, hauteur: 1125,
+          alt: 'Les accidents impliquant un vélo à Grenoble de 2020 à 2024, en barres par gravité : 11, 14, 14, 13 puis 21.',
         },
       },
     ],
     habitant: [
-      "Chaque constat renvoie aux observations qui l'étayent, et ses citations reprennent leurs textes mot pour mot.",
-      "Les chiffres de la zone, comme les accidents ou la longueur des aménagements cyclables, sont calculés par nous sur vos données, pas par l'IA.",
-      "Vous reformulez un constat, choisissez ceux qui entrent dans le PDF et écrivez votre propre synthèse.",
-      "Chaque version enregistrée se rouvre telle qu'elle a été enregistrée.",
-      "Le PDF sort au format A4, avec en annexe les textes d'origine des observations citées.",
+      "Il cherche dans les remarques des habitants, les accidents, les aménagements, les compteurs et OpenStreetMap.",
+      'Il répond en quelques secondes, avec une carte de la zone étudiée.',
+      'Chaque phrase de sa réponse renvoie à sa source.',
+      "Il décrit ce que disent les données et ne recommande aucun aménagement : la décision reste à vos services.",
     ],
-    linkedTo: "Le Diagnostic charge d'un clic ce que les autres modules ont déjà recueilli, et l'étudie avec vos autres sources.",
-    synergies: [
-      { vers: 'carte', texte: "Vos projets publiés se chargent d'un clic, sans configuration ni lien à copier." },
-      { vers: 'travaux', texte: "Les chantiers déclarés dans Travaux se chargent aussi d'un clic, avec leur nature, leur état et leur description." },
-      { vers: 'participer', texte: "Les signalements que vous avez rendus publics se chargent d'un clic, et l'IA lit leur description avec les autres textes de la zone." },
-      { vers: 'chantiers', texte: "Les dossiers de voirie ne sont pas une source du Diagnostic : il charge les chantiers déclarés dans le module Travaux." },
-    ],
+    // L'assistant vit encore à part des autres modules : aucune liaison n'est
+    // annoncée tant qu'elle n'existe pas dans le produit.
+    linkedTo: '',
+    synergies: [],
   },
 ]
 

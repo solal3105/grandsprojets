@@ -5,7 +5,7 @@
     <section class="relative overflow-hidden pt-28 sm:pt-36">
       <FondTrame class="inset-x-0 top-0 h-[760px]" />
       <div class="conteneur relative">
-        <BlurReveal class="mx-auto flex max-w-[900px] flex-col items-center text-center" :delay="0.08">
+        <BlurReveal ouverture class="mx-auto flex max-w-[900px] flex-col items-center text-center" :delay="0.08">
           <p class="chapeau">{{ alt.hero.eyebrow }}</p>
           <h1 class="titre-page mt-6">
             {{ alt.hero.titleLine1 }}
@@ -202,7 +202,7 @@ const piliers = [
  * modules les présentent : la capture et le texte viennent de data/modules.js. */
 const fonction = (cle, image) => {
   const module = moduleByKey[cle]
-  const f = module.features.find((x) => x.capture.src.endsWith(`/${cle}/${image}.jpg`))
+  const f = module.features.find((x) => x.capture.src.endsWith(`/${cle}/${image}.webp`))
   return { ...f, module }
 }
 const apercus = [

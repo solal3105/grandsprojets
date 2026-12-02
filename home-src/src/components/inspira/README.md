@@ -8,7 +8,7 @@ cible Tailwind 4).
 
 | Fichier | Composant d'origine | Ce qui change |
 |---|---|---|
-| `BlurReveal.vue` | Blur Reveal | une seule apparition, rien pour qui a coupé les animations |
+| `BlurReveal.vue` | Blur Reveal | transition CSS au lieu de `motion-v`, une seule apparition, rien au prérendu, en haut de la première page ni pour qui a coupé les animations (`useApparition`) |
 | `ContainerScroll.vue` | Container Scroll Animation | hauteur réduite, cadre clair au lieu du boîtier gris |
 | `SafariMockup.vue` | Safari Mockup | cadre en HTML, pour une vraie image avec texte alternatif et chargement différé |
 | `IphoneMockup.vue` | iPhone 15 Pro Mockup | texte alternatif |
@@ -20,6 +20,6 @@ cible Tailwind 4).
 | `FlickeringGrid.vue` | Flickering Grid | inchangé hors typage |
 | `NumberTicker.vue` | Number Ticker | nombres à la française |
 
-Les dépendances sont celles d'Inspira UI : `motion-v`, `@vueuse/core`, `clsx`,
+Les dépendances sont celles d'Inspira UI, sans `motion-v` : `@vueuse/core`, `clsx`,
 `tailwind-merge`. L'accordéon de la foire aux questions vient de `reka-ui`, la
 base des composants shadcn-vue.

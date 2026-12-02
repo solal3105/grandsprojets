@@ -9,7 +9,7 @@
           Les cinq modules
         </router-link>
 
-        <BlurReveal class="mt-10 max-w-[900px]" :delay="0.08">
+        <BlurReveal ouverture class="mt-10 max-w-[900px]" :delay="0.08">
           <p class="flex items-center gap-2.5">
             <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="mod.tone.bg">
               <component :is="mod.icon" class="h-4 w-4" :class="mod.tone.text" />
@@ -91,7 +91,7 @@
           <p class="chapeau">Les fonctions</p>
           <h2 class="titre-section mt-4">
             Ce que fait le module.
-            <span class="titre-suite">Chaque capture vient du produit en service.</span>
+            <span class="titre-suite">Chaque capture vient du produit, sur nos espaces de démonstration.</span>
           </h2>
         </div>
 
@@ -151,9 +151,8 @@
       </div>
     </section>
 
-    <!-- Le module en direct, ou l'assistant pour le Diagnostic -->
-    <AssistantDiagnostic v-if="mod.key === 'diagnostic'" />
-    <section v-else-if="showcases[mod.showcase]" class="py-24 sm:py-32">
+    <!-- Le module en direct, quand il a un espace public à ouvrir -->
+    <section v-if="showcases[mod.showcase]" class="py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
           <p class="chapeau">En direct</p>
@@ -169,7 +168,7 @@
     </section>
 
     <!-- Les autres modules, et ce qui les relie à celui-ci -->
-    <section class="border-t border-line py-24 sm:py-32">
+    <section v-if="autresModules.length" class="border-t border-line py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
           <p class="chapeau">Avec les autres modules</p>
@@ -214,7 +213,6 @@ import IphoneMockup from '@/components/inspira/IphoneMockup.vue'
 import SafariMockup from '@/components/inspira/SafariMockup.vue'
 import Bouton from '@/components/ui/Bouton.vue'
 import LecteurVideo from '@/components/ui/LecteurVideo.vue'
-import AssistantDiagnostic from '../sections/AssistantDiagnostic.vue'
 import DemoChoice from '../components/DemoChoice.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 import { modules, moduleByKey, SIDE_PUBLIC } from '../data/modules.js'
@@ -229,11 +227,15 @@ const router = useRouter()
 
 // La clé du module vient de la route (meta.moduleKey) : /carte, /travaux...
 const mod = computed(() => moduleByKey[route.meta.moduleKey] || null)
-const film = computed(() => filmsModules[mod.value?.key] || null)
+// Un film peut rester réservé à l'écran de salon (`pageDuModule: false`)
+const film = computed(() => {
+  const f = filmsModules[mod.value?.key]
+  return f && f.pageDuModule !== false ? f : null
+})
 if (!mod.value) router.replace('/')
 
 // L'adresse affichée dans la barre du navigateur dessiné : celle de l'espace
-// en service quand il y en a un, sinon le nom du module.
+// de démonstration quand il y en a un, sinon le nom du module.
 const urlAffichee = computed(() => (mod.value?.live?.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '') || mod.value?.name)
 
 /* Les autres modules, dans l'ordre du catalogue, chacun avec la phrase qui le
