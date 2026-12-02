@@ -79,10 +79,12 @@ export const modules = [
      * capture prise sur l'espace de demonstration. Ce que la page ne peut pas
      * montrer, elle ne le raconte pas : ces affirmations sont toutes visibles
      * a l'ecran d'a cote. `accueil` marque les trois que montre la page
-     * d'accueil et dit qui s'en sert (voir ACTEURS). */
+     * d'accueil et dit qui s'en sert (voir ACTEURS). `capture.loupe` met
+     * une loupe sur une capture dense, et `comparaison` remplace la capture
+     * par deux images du même cadrage que le visiteur compare au curseur
+     * (components/CaptureFonction.vue). */
     features: [
       {
-        accueil: 'habitants',
         titre: "Vos habitants trouvent un projet sans qu'on leur explique",
         texte: "La navigation tient en trois niveaux : les modules, puis vos catégories, puis les projets en cartes illustrées. Un clic sur une carte, et l'emprise s'affiche sur le plan.",
         points: [
@@ -97,6 +99,31 @@ export const modules = [
       },
       {
         accueil: 'habitants',
+        titre: "Le fond de carte se change, jusqu'aux photos aériennes de 1960 et 1980",
+        texte: "Le plan, le satellite, et deux photographies aériennes qui montrent le même quartier en 1960 et en 1980. De quoi expliquer un projet en montrant ce qu'il y avait avant.",
+        points: [
+          "Huit fonds sont disponibles : claire, sombre, couleur, bleu nuit, satellite, 1960, 1980 et transports.",
+          "Vous réglez le fond par défaut de votre espace, et le visiteur en change quand il veut.",
+          "Le curseur de la capture passe de 1960 à 2025 sur le périmètre du projet Lyon Confluence phase 2.",
+        ],
+        capture: {
+          src: 'img/modules/carte/fonds.webp', largeur: 1800, hauteur: 1125,
+          alt: 'Le sélecteur de fond de carte ouvert, avec ses vignettes.',
+        },
+        // Le même cadrage pris avec les deux fonds, sur l'espace de démonstration
+        comparaison: {
+          avant: {
+            libelle: '1960', src: 'img/modules/carte/comparaison-1960.webp', largeur: 1800, hauteur: 1125,
+            alt: "La carte de démonstration de la Métropole de Lyon sur la photographie aérienne de 1960 : le périmètre du projet Lyon Confluence phase 2 couvre des voies ferrées et des bâtiments industriels au bord du Rhône. La fiche du projet est ouverte à droite.",
+          },
+          apres: {
+            libelle: '2025', src: 'img/modules/carte/comparaison-2025.webp', largeur: 1800, hauteur: 1125,
+            alt: 'Le même cadrage sur la photographie satellite de 2025, avec le périmètre du projet Lyon Confluence phase 2 et sa fiche ouverte à droite.',
+          },
+        },
+      },
+      {
+        accueil: 'habitants',
         titre: 'Chaque projet a sa page, avec sa propre adresse',
         texte: "C'est la page que vos habitants partagent et que les moteurs de recherche indexent. Elle est rendue côté serveur, donc lisible même par un navigateur qui ne charge aucun script.",
         points: [
@@ -107,18 +134,6 @@ export const modules = [
         capture: {
           src: 'img/modules/carte/fiche.webp', largeur: 1800, hauteur: 1125,
           alt: "La fiche d'un projet : sa photo, son titre, sa description, et la carte de sa localisation en fond.",
-        },
-      },
-      {
-        titre: "Le fond de carte se change, jusqu'aux photos aériennes de 1960 et 1980",
-        texte: "Le plan, le satellite, et deux photographies aériennes qui montrent le même quartier en 1960 et en 1980. De quoi expliquer un projet en montrant ce qu'il y avait avant.",
-        points: [
-          "Huit fonds sont disponibles : claire, sombre, couleur, bleu nuit, satellite, 1960, 1980 et transports.",
-          "Vous réglez le fond par défaut de votre espace, et le visiteur en change quand il veut.",
-        ],
-        capture: {
-          src: 'img/modules/carte/fonds.webp', largeur: 1800, hauteur: 1125,
-          alt: 'Le sélecteur de fond de carte ouvert, avec ses vignettes.',
         },
       },
       {
@@ -396,7 +411,7 @@ export const modules = [
           "Le bas du dossier propose trois décisions : approuver, demander une modification ou refuser.",
         ],
         capture: {
-          src: 'img/modules/chantiers/instruction.webp', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/chantiers/instruction.webp', largeur: 1800, hauteur: 1125, loupe: true,
           alt: "Un dossier ouvert : ses trois volets, le fil daté de la demande, et les trois décisions possibles.",
         },
       },
@@ -434,8 +449,8 @@ export const modules = [
           "Le dossier sort en huit pièces, avec des textes de loi datés du jour.",
         ],
         capture: {
-          src: 'img/modules/chantiers/generateur.webp', largeur: 1800, hauteur: 1125,
-          alt: "Le générateur d'arrêtés : le choix de la situation, de la tranchée à la manifestation.",
+          src: 'img/modules/chantiers/arrete.webp', largeur: 1800, hauteur: 1125, loupe: true,
+          alt: "Le générateur d'arrêtés sur son exemple : deux actes rédigés, l'arrêté de circulation et la permission de voirie, avec l'en-tête de la commune, le titre de l'arrêté et ses visas.",
         },
       },
     ],
@@ -613,7 +628,7 @@ export const modules = [
           'La légende dit ce que représente chaque point de la carte.',
         ],
         capture: {
-          src: 'img/assistant/sources.webp', largeur: 1800, hauteur: 1125,
+          src: 'img/assistant/sources.webp', largeur: 1800, hauteur: 1125, loupe: true,
           alt: "La carte agrandie à côté des sept sources citées : remontées de terrain et réponses du Baromètre vélo 2025, chacune située sur la carte.",
         },
       },
@@ -627,7 +642,7 @@ export const modules = [
           'Chaque réponse rappelle de vérifier sur place avant de décider.',
         ],
         capture: {
-          src: 'img/assistant/graphique.webp', largeur: 1800, hauteur: 1125,
+          src: 'img/assistant/graphique.webp', largeur: 1800, hauteur: 1125, loupe: true,
           alt: 'Les accidents impliquant un vélo à Grenoble de 2020 à 2024, en barres par gravité : 11, 14, 14, 13 puis 21.',
         },
       },

@@ -2,6 +2,7 @@
   <div>
     <AccueilOuverture />
     <BandeauPreuves />
+    <PromesseCarte />
     <SuiteModules />
     <FonctionsDefilantes />
     <ModulesOnglets />
@@ -16,6 +17,7 @@
 <script setup>
 import AccueilOuverture from '../sections/AccueilOuverture.vue'
 import BandeauPreuves from '../sections/BandeauPreuves.vue'
+import PromesseCarte from '../sections/PromesseCarte.vue'
 import SuiteModules from '../sections/SuiteModules.vue'
 import FonctionsDefilantes from '../sections/FonctionsDefilantes.vue'
 import ModulesOnglets from '../sections/ModulesOnglets.vue'

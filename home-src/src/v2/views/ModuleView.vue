@@ -118,7 +118,9 @@
                 </ul>
               </div>
               <div class="mt-8 lg:hidden">
-                <SafariMockup :src="`${base}${f.capture.src}`" :alt="f.capture.alt" :width="f.capture.largeur" :height="f.capture.hauteur" />
+                <SafariMockup>
+                  <div class="relative aspect-[16/10] bg-white"><CaptureFonction :fonction="f" /></div>
+                </SafariMockup>
               </div>
             </li>
           </ol>
@@ -127,14 +129,7 @@
             <div class="sticky top-[max(96px,calc(50vh-280px))]">
               <div class="relative rounded-[16px] bg-white p-1.5 shadow-cadre">
                 <SafariMockup :url="urlAffichee">
-                  <div class="relative aspect-[16/10]">
-                    <img
-                      v-for="(f, i) in mod.features" :key="f.capture.src"
-                      :src="`${base}${f.capture.src}`" :alt="i === actif ? f.capture.alt : ''" loading="lazy"
-                      class="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500"
-                      :class="i === actif ? 'opacity-100' : 'opacity-0'"
-                    />
-                  </div>
+                  <CapturesEmpilees :fonctions="mod.features" :active="actif" />
                 </SafariMockup>
               </div>
               <!-- La progression : une marque par fonction -->
@@ -215,6 +210,8 @@ import Bouton from '@/components/ui/Bouton.vue'
 import LecteurVideo from '@/components/ui/LecteurVideo.vue'
 import DemoChoice from '../components/DemoChoice.vue'
 import ContactBlock from '../components/ContactBlock.vue'
+import CaptureFonction from '../components/CaptureFonction.vue'
+import CapturesEmpilees from '../components/CapturesEmpilees.vue'
 import { modules, moduleByKey, SIDE_PUBLIC, adresseAffichee } from '../data/modules.js'
 import { mobiles } from '../data/vitrine.js'
 import { filmsModules } from '../data/filmsModules.js'

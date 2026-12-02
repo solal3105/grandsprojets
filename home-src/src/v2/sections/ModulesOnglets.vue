@@ -45,15 +45,7 @@
           <!-- La capture : sous le texte sur téléphone, en face sur ordinateur -->
           <div class="rounded-[24px] p-2.5 sm:p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start" :class="m.tone.bg">
             <SafariMockup :url="adresseAffichee(m)">
-              <div class="relative aspect-[16/10] bg-white">
-                <img
-                  v-for="(f, i) in etapes[m.key]" :key="f.capture.src"
-                  :src="`${base}${f.capture.src}`" :alt="i === etape ? f.capture.alt : ''" :aria-hidden="i !== etape"
-                  width="1800" height="1125" loading="lazy" decoding="async"
-                  class="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500"
-                  :class="i === etape ? 'opacity-100' : 'opacity-0'"
-                />
-              </div>
+              <CapturesEmpilees :fonctions="etapes[m.key]" :active="m.key === ouvert ? etape : 0" />
             </SafariMockup>
           </div>
 
@@ -94,10 +86,9 @@ import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import SafariMockup from '@/components/inspira/SafariMockup.vue'
 import Bouton from '@/components/ui/Bouton.vue'
+import CapturesEmpilees from '../components/CapturesEmpilees.vue'
 import { useApparition } from '@/composables/useApparition.js'
 import { ACTEURS, SIDE_PUBLIC, adresseAffichee, modules } from '../data/modules.js'
-
-const base = import.meta.env.BASE_URL
 
 // Les trois fonctions que chaque module montre ici (data/modules.js, `accueil`)
 const etapes = Object.fromEntries(modules.map((m) => [m.key, m.features.filter((f) => f.accueil)]))
