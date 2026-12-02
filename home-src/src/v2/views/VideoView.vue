@@ -234,7 +234,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, defineAsyncComponent, markRaw } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Calculator, Clapperboard, Loader, MapPinned, Maximize, Minimize, Pause, Play, Stamp, Volume2, VolumeX } from 'lucide-vue-next'
-import { modules, ARRETE_URL, ARRETE_STAND_URL } from '../data/modules.js'
+import { modules, ARRETE_URL, ARRETE_STAND_URL, DIAGNOSTIC_ASSISTANT_URL } from '../data/modules.js'
 import { lotsRoue } from '../data/roue.js'
 import { videoAvantApres } from '../data/videoAvantApres.js'
 import { KIOSK_URL, SALON_COMMUNES_PATH, SITE_URL } from '@/data/siteUrls.js'
@@ -250,7 +250,16 @@ import SalonFilms from '../components/SalonFilms.vue'
  * montre les films des modules, sans cadre. `fond` est
  * la couleur sous le cadre pendant qu'il se charge. */
 
-const vuesModules = modules.map((m) => ({
+// Le Diagnostic n'a pas d'espace de démonstration public : sur le salon, son
+// bouton ouvre l'assistant de diagnostic terrain.
+const demosSalon = {
+  diagnostic: {
+    url: DIAGNOSTIC_ASSISTANT_URL,
+    consigne: "Cherchez votre commune, puis posez une question ou tracez une zone : l'assistant vous répond à partir des données publiques du territoire, avec ses sources.",
+  },
+}
+
+const vuesModules = modules.map((m) => ({ ...m, demo: m.demo || demosSalon[m.key] })).map((m) => ({
   key: m.key,
   court: m.short,
   titre: m.name,
