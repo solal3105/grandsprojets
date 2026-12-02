@@ -9,5 +9,7 @@ export const filmsModules = {
   travaux: { fichier: '/video/modules/travaux.mp4', affiche: '/video/modules/travaux.webp', sousTitres: '/video/modules/travaux.vtt', duree: 80 },
   chantiers: { fichier: '/video/modules/chantiers.mp4', affiche: '/video/modules/chantiers.webp', sousTitres: '/video/modules/chantiers.vtt', duree: 168 },
   participer: { fichier: '/video/modules/participer.mp4', affiche: '/video/modules/participer.webp', sousTitres: '/video/modules/participer.vtt', duree: 124 },
-  diagnostic: { fichier: '/video/modules/diagnostic.mp4', affiche: '/video/modules/diagnostic.webp', sousTitres: '/video/modules/diagnostic.vtt', duree: 116 },
+  // Ce film montre l'ancien diagnostic par dossiers de zone : il reste à l'écran
+  // de salon, la page du module ne présente plus que l'assistant.
+  diagnostic: { fichier: '/video/modules/diagnostic.mp4', affiche: '/video/modules/diagnostic.webp', sousTitres: '/video/modules/diagnostic.vtt', duree: 116, pageDuModule: false },
 }

@@ -3,14 +3,16 @@
     <!-- Ouverture : meme composition que les autres pages du site. La page
          est dans le menu et ouverte aux moteurs (titre et description dans le
          routeur, prérendu, JSON-LD par l'edge function home-seo). -->
-    <section class="relative pt-36 pb-14 overflow-hidden">
-      <HeroGround />
-      <div class="relative max-w-container mx-auto px-6">
-        <div class="max-w-[820px] mx-auto text-center">
-          <h1 class="font-heading font-bold text-4xl sm:text-5xl lg:text-[52px] leading-[1.06] tracking-tight-hero text-dark">
-            Estimez le prix d'Open Projets pour votre collectivité
+    <section class="relative overflow-hidden pt-28 pb-14 sm:pt-36">
+      <FondTrame class="inset-x-0 top-0 h-[620px]" />
+      <div class="conteneur relative">
+        <BlurReveal ouverture class="mx-auto flex max-w-[860px] flex-col items-center text-center" :delay="0.08">
+          <p class="chapeau">Tarification</p>
+          <h1 class="titre-page mt-6">
+            Estimez le prix d'Open Projets
+            <span class="titre-suite">pour votre collectivité.</span>
           </h1>
-          <p class="mt-6 text-gray-text text-base sm:text-lg leading-relaxed max-w-[640px] mx-auto">
+          <p class="texte-intro mt-7 max-w-[640px]">
             Trois réglages suffisent : votre collectivité, les modules que vous activez et la durée
             de votre engagement. Les montants sont hors taxes.
           </p>
@@ -19,51 +21,52 @@
           <router-link
             id="tarif-ugap-lien"
             :to="{ query: route.query, hash: '#ugap' }"
-            class="group mt-8 inline-flex items-center gap-2.5 bg-white text-dark text-sm font-medium text-left pl-4 pr-5 py-2.5 rounded-2xl sm:rounded-full border border-gray-border shadow-pill hover:border-gray-300 transition-colors"
+            class="group mt-8 inline-flex items-center gap-2 rounded-2xl border border-line bg-white/80 px-4 py-2 text-left text-[13px] text-ink-soft shadow-sm backdrop-blur transition-colors hover:border-black/15 hover:text-ink sm:rounded-full"
           >
-            <BadgeCheck class="w-4 h-4 text-primary shrink-0" />
-            Open Projets se commande aussi par l'UGAP, sans mise en concurrence
-            <ArrowRight class="w-3.5 h-3.5 text-gray-muted shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+            <span class="font-medium text-ink">Au catalogue de l'UGAP</span>
+            <span class="hidden h-3 w-px bg-black/15 sm:block" aria-hidden="true" />
+            <span>Votre collectivité commande sans mise en concurrence</span>
+            <ArrowRight class="h-3.5 w-3.5 shrink-0 opacity-50 transition-transform group-hover:translate-x-0.5" />
           </router-link>
-        </div>
+        </BlurReveal>
       </div>
     </section>
 
     <section class="pb-20 sm:pb-28 bg-white">
-      <div class="max-w-container mx-auto px-6">
+      <div class="conteneur">
         <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-6 lg:gap-10 items-start">
 
           <!-- Les trois réglages -->
           <div class="flex flex-col gap-6">
 
             <!-- 1. La population -->
-            <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
               <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-dark text-white font-heading font-bold text-sm flex items-center justify-center">1</span>
-                <h2 class="font-heading font-bold text-xl sm:text-2xl tracking-tight text-dark">Votre collectivité</h2>
+                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">1</span>
+                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">Votre collectivité</h2>
               </div>
 
               <!-- La collectivité choisie : sa population sert à tous les modules,
                    et ses données publiques chiffrent Chantiers -->
-              <div v-if="territoire" id="tarif-territoire" class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gray-bg p-4 sm:p-5">
+              <div v-if="territoire" id="tarif-territoire" class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-paper p-4 sm:p-5">
                 <span class="flex items-center gap-3.5 min-w-0">
-                  <span class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-pill"><MapPin class="w-[18px] h-[18px] text-dark" /></span>
+                  <span class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-pill"><MapPin class="w-[18px] h-[18px] text-ink" /></span>
                   <span class="min-w-0">
-                    <span class="block font-heading font-bold text-xl sm:text-2xl tracking-tight text-dark leading-tight">{{ territoire.nom }}</span>
-                    <span class="block mt-0.5 text-sm text-gray-text">{{ descriptionTerritoire }}</span>
+                    <span class="block font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink leading-tight">{{ territoire.nom }}</span>
+                    <span class="block mt-0.5 text-sm text-ink-soft">{{ descriptionTerritoire }}</span>
                   </span>
                 </span>
-                <button type="button" class="text-sm font-medium text-dark underline underline-offset-4 decoration-gray-300 hover:decoration-dark transition-colors" @click="effacerTerritoire">Changer de collectivité</button>
+                <button type="button" class="text-sm font-medium text-ink underline underline-offset-4 decoration-gray-300 hover:decoration-ink transition-colors" @click="effacerTerritoire">Changer de collectivité</button>
               </div>
 
               <template v-else>
                 <div class="mt-6">
                   <TerritoireRecherche id="tarif-collectivite" :departements="retenus.includes('chantiers')" @choisir="(p) => choisirTerritoire(p, null, true)" />
-                  <p v-if="chargementTerritoire && !parcoursOuvert" class="mt-3 inline-flex items-center gap-2 text-sm text-gray-muted" role="status"><Loader2 class="w-4 h-4 animate-spin" /> Lecture des chiffres publics de ce territoire</p>
+                  <p v-if="chargementTerritoire && !parcoursOuvert" class="mt-3 inline-flex items-center gap-2 text-sm text-ink-muted" role="status"><Loader2 class="w-4 h-4 animate-spin" /> Lecture des chiffres publics de ce territoire</p>
                   <p v-if="erreurTerritoire && !parcoursOuvert" class="mt-3 text-sm text-primary-ink" role="alert">{{ erreurTerritoire }}</p>
                 </div>
 
-                <p class="mt-6 text-sm text-gray-muted">Ou indiquez directement un nombre d'habitants :</p>
+                <p class="mt-6 text-sm text-ink-muted">Ou indiquez directement un nombre d'habitants :</p>
               <div class="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <label for="tarif-population" class="sr-only">Nombre d'habitants</label>
                 <!-- Le champ porte sa propre valeur (v-model) : lie directement a
@@ -77,11 +80,11 @@
                   type="text"
                   inputmode="numeric"
                   :style="{ width: `${Math.max(2, String(populationSaisie).length) + 0.5}ch` }"
-                  class="bg-transparent font-heading font-bold text-4xl sm:text-5xl tracking-tight text-dark tabular-nums outline-none border-b-2 border-transparent focus:border-primary transition-colors"
+                  class="bg-transparent font-heading font-semibold text-4xl sm:text-5xl tracking-tight text-ink tabular-nums outline-none border-b-2 border-transparent focus:border-ink transition-colors"
                   @blur="saisirPopulation()"
                   @keydown.enter.prevent="saisirPopulation(); $event.target.blur()"
                 />
-                <span class="text-gray-text text-lg">habitants</span>
+                <span class="text-ink-soft text-lg">habitants</span>
               </div>
 
               <!-- Le curseur parcourt la population en logarithme : la moitie du
@@ -96,7 +99,7 @@
                 @input="population = curseurVersPopulation($event.target.value / 1000)"
                 @change="mesurer('pricing_population_entered', { population, source: 'slider' })"
               />
-              <div class="mt-2 flex justify-between text-[11px] text-gray-muted tabular-nums">
+              <div class="mt-2 flex justify-between text-[11px] text-ink-muted tabular-nums">
                 <span>{{ nombre(POPULATION.min) }}</span>
                 <span>{{ nombre(POPULATION.max) }}</span>
               </div>
@@ -107,24 +110,24 @@
                   type="button"
                   class="inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm transition-colors"
                   :class="population === r.population
-                    ? 'border-dark bg-dark text-white'
-                    : 'border-gray-border bg-white text-dark hover:border-gray-300'"
+                    ? 'border-ink bg-ink text-white'
+                    : 'border-line bg-white text-ink hover:border-gray-300'"
                   @click="population = r.population; mesurer('pricing_population_entered', { population: r.population, source: 'preset' })"
                 >
                   <span class="font-medium">{{ r.nom }}</span>
-                  <span class="tabular-nums" :class="population === r.population ? 'text-white/70' : 'text-gray-muted'">{{ nombre(r.population) }}</span>
+                  <span class="tabular-nums" :class="population === r.population ? 'text-white/70' : 'text-ink-muted'">{{ nombre(r.population) }}</span>
                 </button>
               </div>
               </template>
             </div>
 
             <!-- 2. Les modules -->
-            <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
               <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-dark text-white font-heading font-bold text-sm flex items-center justify-center">2</span>
-                <h2 class="font-heading font-bold text-xl sm:text-2xl tracking-tight text-dark">Les modules que vous activez</h2>
+                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">2</span>
+                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">Les modules que vous activez</h2>
               </div>
-              <p class="mt-3 text-sm text-gray-text leading-relaxed">
+              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
                 Chaque module a son prix. Dès le deuxième, le plus cher d'entre eux baisse de 10 %
                 par module ajouté.
               </p>
@@ -138,8 +141,8 @@
                   :data-module="m.key"
                   class="group relative w-full h-full text-left rounded-2xl border-2 p-4 sm:p-5 transition duration-200"
                   :class="[retenus.includes(m.key)
-                    ? 'border-dark bg-white shadow-card'
-                    : 'border-gray-border bg-gray-bg hover:border-gray-300', m.key === 'chantiers' && retenus.includes(m.key) ? 'pb-16' : '']"
+                    ? 'border-ink bg-white shadow-card'
+                    : 'border-line bg-paper hover:border-gray-300', m.key === 'chantiers' && retenus.includes(m.key) ? 'pb-16' : '']"
                   @click="basculer(m.key)"
                 >
                   <span class="flex items-start justify-between gap-3">
@@ -148,22 +151,22 @@
                     </span>
                     <span
                       class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors"
-                      :class="retenus.includes(m.key) ? 'border-dark bg-dark' : 'border-gray-300 bg-white'"
+                      :class="retenus.includes(m.key) ? 'border-ink bg-ink' : 'border-gray-300 bg-white'"
                       aria-hidden="true"
                     >
                       <Check v-if="retenus.includes(m.key)" class="w-3.5 h-3.5 text-white" />
                     </span>
                   </span>
-                  <span class="mt-4 block font-heading font-bold text-base text-dark leading-tight">{{ m.name }}</span>
-                  <span class="mt-1 block text-xs text-gray-muted leading-snug">{{ m.key === 'chantiers' ? taglineChantiers : m.tagline }}</span>
+                  <span class="mt-4 block font-heading font-semibold text-base text-ink leading-tight">{{ m.name }}</span>
+                  <span class="mt-1 block text-xs text-ink-muted leading-snug">{{ m.key === 'chantiers' ? taglineChantiers : m.tagline }}</span>
                   <span v-if="m.key !== 'chantiers' || chiffrage" class="mt-4 flex flex-wrap items-baseline gap-x-1.5">
-                    <span class="font-heading font-semibold text-lg text-dark tabular-nums" :class="{ 'line-through text-gray-muted font-normal': remiseSur(m.key) }">
+                    <span class="font-heading font-semibold text-lg text-ink tabular-nums" :class="{ 'line-through text-ink-muted font-normal': remiseSur(m.key) }">
                       {{ euros(prixModule(m.key)) }}
                     </span>
                     <span v-if="remiseSur(m.key)" class="font-heading font-semibold text-lg tabular-nums" :class="m.tone.text">
                       {{ euros(prixModule(m.key) * (1 - estimation.remiseModules.taux)) }}
                     </span>
-                    <span class="text-xs text-gray-muted">/ mois HT</span>
+                    <span class="text-xs text-ink-muted">/ mois HT</span>
                   </span>
                   <span v-else-if="m.key === 'chantiers' && !retenus.includes('chantiers')" class="mt-4 block text-xs font-medium text-mod-chantiers">Se chiffre sur votre territoire, en quelques questions</span>
                   <span
@@ -179,7 +182,7 @@
                   v-if="m.key === 'chantiers' && retenus.includes('chantiers')"
                   id="tarif-chantiers-parametrer"
                   type="button"
-                  class="absolute left-4 sm:left-5 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-gray-border bg-white px-3 py-1.5 text-xs font-medium text-dark hover:border-dark transition-colors"
+                  class="absolute left-4 sm:left-5 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink hover:border-ink transition-colors"
                   @click="ouvrirParcours('edit')"
                 >
                   <SlidersHorizontal class="w-3.5 h-3.5" />
@@ -191,12 +194,12 @@
             </div>
 
             <!-- 3. L'engagement -->
-            <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
               <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-dark text-white font-heading font-bold text-sm flex items-center justify-center">3</span>
-                <h2 class="font-heading font-bold text-xl sm:text-2xl tracking-tight text-dark">La durée de votre engagement</h2>
+                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">3</span>
+                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">La durée de votre engagement</h2>
               </div>
-              <p class="mt-3 text-sm text-gray-text leading-relaxed">
+              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
                 Un engagement plus long baisse l'abonnement chaque année, pendant toute la durée.
               </p>
 
@@ -209,12 +212,12 @@
                   :data-annees="e.annees"
                   class="rounded-2xl border-2 px-3 py-4 text-center transition duration-200"
                   :class="annees === e.annees
-                    ? 'border-dark bg-dark text-white shadow-card'
-                    : 'border-gray-border bg-gray-bg text-dark hover:border-gray-300'"
+                    ? 'border-ink bg-ink text-white shadow-card'
+                    : 'border-line bg-paper text-ink hover:border-gray-300'"
                   @click="annees = e.annees"
                 >
-                  <span class="block font-heading font-bold text-lg leading-none">{{ e.annees }} {{ e.annees > 1 ? 'ans' : 'an' }}</span>
-                  <span class="mt-2 block text-xs" :class="annees === e.annees ? 'text-white/70' : 'text-gray-muted'">
+                  <span class="block font-heading font-semibold text-lg leading-none">{{ e.annees }} {{ e.annees > 1 ? 'ans' : 'an' }}</span>
+                  <span class="mt-2 block text-xs" :class="annees === e.annees ? 'text-white/70' : 'text-ink-muted'">
                     {{ e.remise ? `-${pourcent(e.remise)} par an` : 'Plein tarif' }}
                   </span>
                 </button>
@@ -224,36 +227,36 @@
             <!-- L'estimation à envoyer : un document A4 à enregistrer en PDF,
                  avec le destinataire et notre numéro de suivi. Rien n'est
                  enregistré : tout passe dans l'adresse du document. -->
-            <form v-if="commercial" id="estimation-form" class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill" @submit.prevent="ouvrirEstimation">
+            <form v-if="commercial" id="estimation-form" class="rounded-[22px] border border-line bg-white p-6 sm:p-7" @submit.prevent="ouvrirEstimation">
               <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-primary-ink text-white flex items-center justify-center"><FileText class="w-4 h-4" /></span>
-                <h2 class="font-heading font-bold text-xl sm:text-2xl tracking-tight text-dark">Préparer l'estimation à envoyer</h2>
+                <span class="w-8 h-8 rounded-full bg-ink text-white flex items-center justify-center"><FileText class="w-4 h-4" /></span>
+                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">Préparer l'estimation à envoyer</h2>
               </div>
-              <p class="mt-3 text-sm text-gray-text leading-relaxed">
+              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
                 Un document d'une page, aux réglages ci-dessus, à enregistrer en PDF. Il indique qu'il
                 s'agit d'une estimation, pas d'un devis.
               </p>
               <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label class="block">
-                  <span class="block text-xs font-medium text-gray-text mb-1.5">Collectivité destinataire</span>
+                  <span class="block text-xs font-medium text-ink-soft mb-1.5">Collectivité destinataire</span>
                   <input v-model="destinataire.collectivite" type="text" required maxlength="120" placeholder="Ville de ..." class="champ" />
                 </label>
                 <label class="block">
-                  <span class="block text-xs font-medium text-gray-text mb-1.5">À l'attention de <span class="text-gray-muted">(facultatif)</span></span>
+                  <span class="block text-xs font-medium text-ink-soft mb-1.5">À l'attention de <span class="text-ink-muted">(facultatif)</span></span>
                   <input v-model="destinataire.contact" type="text" maxlength="120" placeholder="Prénom Nom, fonction" class="champ" />
                 </label>
                 <label class="block">
-                  <span class="block text-xs font-medium text-gray-text mb-1.5">Notre numéro de suivi <span class="text-gray-muted">(facultatif)</span></span>
+                  <span class="block text-xs font-medium text-ink-soft mb-1.5">Notre numéro de suivi <span class="text-ink-muted">(facultatif)</span></span>
                   <input v-model="destinataire.suivi" type="text" maxlength="40" placeholder="EST-2026-001" class="champ" />
                 </label>
                 <label class="block">
-                  <span class="block text-xs font-medium text-gray-text mb-1.5">Valable jusqu'au</span>
+                  <span class="block text-xs font-medium text-ink-soft mb-1.5">Valable jusqu'au</span>
                   <input v-model="destinataire.valide" type="date" class="champ" />
                 </label>
               </div>
               <button
-                type="submit" v-tilt-btn
-                class="mt-6 inline-flex items-center gap-2.5 bg-dark text-white text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-black transition-colors"
+                type="submit"
+                class="mt-6 inline-flex items-center gap-2.5 bg-ink text-white text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-black transition-colors"
               >
                 Voir le document
                 <ArrowRight class="w-4 h-4" />
@@ -263,7 +266,7 @@
 
           <!-- Le résultat, qui suit le défilement -->
           <aside class="lg:sticky lg:top-24">
-            <div class="rounded-3xl bg-dark text-white p-6 sm:p-8 shadow-card">
+            <div class="rounded-[22px] bg-ink text-white p-6 sm:p-8 shadow-card">
               <div class="flex items-center justify-between gap-4">
                 <span class="text-xs font-semibold text-white/70">Votre estimation</span>
                 <div class="inline-flex rounded-full bg-white/10 p-1" role="radiogroup" aria-label="Période d'affichage">
@@ -271,14 +274,14 @@
                     v-for="p in PERIODES" :key="p.cle"
                     type="button" role="radio" :aria-checked="periode === p.cle"
                     class="rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
-                    :class="periode === p.cle ? 'bg-white text-dark' : 'text-white/70 hover:text-white'"
+                    :class="periode === p.cle ? 'bg-white text-ink' : 'text-white/70 hover:text-white'"
                     @click="periode = p.cle"
                   >{{ p.label }}</button>
                 </div>
               </div>
 
               <p class="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span id="tarif-principal" class="font-heading font-bold leading-none tracking-tight tabular-nums text-5xl sm:text-[56px]">{{ euros(principalAnime) }}</span>
+                <span id="tarif-principal" class="font-heading font-semibold leading-none tracking-tight tabular-nums text-5xl sm:text-[56px]">{{ euros(principalAnime) }}</span>
                 <span class="text-white/60 text-sm">HT {{ periode === 'mois' ? 'par mois' : 'par an' }}</span>
               </p>
               <p class="mt-2 text-sm text-white/60">
@@ -318,7 +321,7 @@
               <div class="mt-6">
                 <div class="flex items-baseline justify-between gap-4">
                   <span class="text-sm text-white/80">Total sur {{ annees }} {{ annees > 1 ? 'ans' : 'an' }}, mise en service comprise<br /><span class="text-xs text-white/50">C'est ce montant que la commande publique regarde</span></span>
-                  <span id="tarif-total" class="font-heading font-bold tabular-nums whitespace-nowrap text-2xl">{{ euros(totalAnime) }} <span class="text-sm font-normal text-white/60">HT</span></span>
+                  <span id="tarif-total" class="font-heading font-semibold tabular-nums whitespace-nowrap text-2xl">{{ euros(totalAnime) }} <span class="text-sm font-normal text-white/60">HT</span></span>
                 </div>
 
                 <div class="relative mt-4 h-2 rounded-full bg-white/10" aria-hidden="true">
@@ -382,7 +385,7 @@
                   </div>
                   <button
                     type="submit" :disabled="demande.envoi"
-                    class="mt-3 w-full inline-flex items-center justify-center gap-2.5 bg-white text-dark text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-gray-100 transition-colors disabled:opacity-60"
+                    class="mt-3 w-full inline-flex items-center justify-center gap-2.5 bg-white text-ink text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-gray-100 transition-colors disabled:opacity-60"
                   >
                     {{ demande.envoi ? 'Envoi en cours' : 'Recevoir l\'estimation par e-mail' }}
                     <ArrowRight v-if="!demande.envoi" class="w-4 h-4" />
@@ -393,8 +396,8 @@
               </div>
 
               <router-link
-                :to="{ hash: '#contact' }" v-tilt-btn
-                class="mt-6 w-full inline-flex items-center justify-center gap-2.5 bg-primary-ink text-white text-[15px] font-medium px-6 py-4 rounded-full hover:bg-red-700 transition-colors"
+                :to="{ hash: '#contact' }"
+                class="mt-6 w-full inline-flex items-center justify-center gap-2.5 border border-white/20 text-white text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-white/10 transition-colors"
               >
                 Nous écrire à propos de cette estimation
                 <ArrowRight class="w-4 h-4" />
@@ -409,24 +412,26 @@
          du code (voir data/tarification.mjs) : une collectivite lira cette
          page avec son service des marches. -->
     <section class="py-20 sm:py-28 bg-white">
-      <div class="max-w-container mx-auto px-6">
+      <div class="conteneur">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
           <div>
-            <h2 class="font-heading font-bold text-3xl sm:text-4xl leading-[1.08] tracking-tight text-dark">
-              Ce que regarde la commande publique
+            <p class="chapeau">Commande publique</p>
+            <h2 class="titre-bloc mt-4">
+              Ce que regarde la commande publique.
+              <span class="titre-suite">Le total du marché, pas le prix mensuel.</span>
             </h2>
-            <p class="mt-6 text-gray-text text-base sm:text-lg leading-relaxed max-w-[520px]">
+            <p class="texte-intro mt-6 max-w-[520px]">
               Votre collectivité n'apprécie pas un abonnement à son prix mensuel, mais à ce qu'il
               lui coûtera en tout : le montant hors taxes sur toute la durée du marché, mise en
               service et reconductions comprises. C'est ce total que l'estimation compare aux
               seuils. Un marché sans terme, ou de plus de quatre ans, compte pour quarante-huit mois.
             </p>
-            <p class="mt-5 text-gray-text text-base sm:text-lg leading-relaxed max-w-[520px]">
+            <p class="texte-intro mt-5 max-w-[520px]">
               Elle y ajoute les services de même nature qu'elle achète par ailleurs dans l'année :
               le seuil se juge sur son besoin, pas sur notre seule facture. Et dès 25 000 € HT, le
               marché est écrit.
             </p>
-            <p class="mt-5 text-xs text-gray-muted leading-relaxed max-w-[520px]">
+            <p class="mt-5 text-xs text-ink-muted leading-relaxed max-w-[520px]">
               Seuils en vigueur pour les collectivités depuis le 1er avril 2026 (décret 2025-1386,
               articles R2121-1 à R2121-7, R2122-8 et R2131-12 du code de la commande publique) et
               seuil européen 2026-2027. Ce n'est pas un conseil juridique : votre service des
@@ -434,19 +439,19 @@
             </p>
           </div>
 
-          <ol class="bg-gray-bg rounded-3xl border border-gray-border p-6 sm:p-8 flex flex-col gap-5">
+          <ol class="bg-paper rounded-[22px] border border-line p-6 sm:p-8 flex flex-col gap-5">
             <li class="flex gap-4">
               <span class="w-3 h-3 mt-1.5 rounded-full bg-green shrink-0" aria-hidden="true" />
               <span>
-                <span class="block font-heading font-bold text-base text-dark">Sous 60 000 € HT</span>
-                <span class="block mt-1 text-sm text-gray-text leading-relaxed">Commande sans publicité ni mise en concurrence préalables. La collectivité retient une offre pertinente, fait bon usage des deniers publics et ne contracte pas toujours avec le même fournisseur.</span>
+                <span class="block font-heading font-semibold text-base text-ink">Sous 60 000 € HT</span>
+                <span class="block mt-1 text-sm text-ink-soft leading-relaxed">Commande sans publicité ni mise en concurrence préalables. La collectivité retient une offre pertinente, fait bon usage des deniers publics et ne contracte pas toujours avec le même fournisseur.</span>
               </span>
             </li>
             <li v-for="s in SEUILS" :key="s.montant" class="flex gap-4">
               <span class="w-3 h-3 mt-1.5 rounded-full shrink-0" :class="s.montant === SEUILS[SEUILS.length - 1].montant ? 'bg-primary' : 'bg-amber'" aria-hidden="true" />
               <span>
-                <span class="block font-heading font-bold text-base text-dark">À partir de {{ s.court }} HT : {{ s.nom.toLowerCase() }}</span>
-                <span class="block mt-1 text-sm text-gray-text leading-relaxed">{{ s.texte }}</span>
+                <span class="block font-heading font-semibold text-base text-ink">À partir de {{ s.court }} HT : {{ s.nom.toLowerCase() }}</span>
+                <span class="block mt-1 text-sm text-ink-soft leading-relaxed">{{ s.texte }}</span>
               </span>
             </li>
           </ol>
@@ -461,8 +466,8 @@
          marché multi-éditeurs tenu par SCC. Rien ici sur le prix payé par
          l'UGAP : nous ne l'affichons pas tant qu'il n'est pas confirmé. -->
     <section id="ugap" class="pb-20 sm:pb-28 bg-white">
-      <div class="max-w-container mx-auto px-6">
-        <div class="rounded-3xl bg-dark text-white p-8 sm:p-12 lg:p-16 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
+      <div class="conteneur">
+        <div class="rounded-[22px] bg-ink text-white p-8 sm:p-12 lg:p-16 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
           <div>
             <img
               :src="`${base}img/partners/ugap-editeur-reference-blanc.png`"
@@ -470,7 +475,7 @@
               width="720" height="265" loading="lazy"
               class="h-16 sm:h-20 w-auto"
             />
-            <h2 class="mt-10 font-heading font-bold text-3xl sm:text-4xl leading-[1.08] tracking-tight">
+            <h2 class="mt-10 font-heading text-[28px] font-semibold leading-[1.1] tracking-titre sm:text-[36px]">
               La suite Open Projets est disponible au catalogue <span class="whitespace-nowrap">multi-éditeurs</span> de l'UGAP
             </h2>
             <p class="mt-6 text-white/70 text-base sm:text-lg leading-relaxed max-w-[520px]">
@@ -482,7 +487,7 @@
               id="tarif-ugap-devis"
               :href="UGAP_FICHE_URL" target="_blank" rel="noopener"
               aria-label="Demander un devis à l'UGAP (nouvel onglet)"
-              class="mt-8 w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-white text-dark text-sm sm:text-[15px] font-medium px-5 sm:px-6 py-3.5 rounded-full hover:bg-gray-100 transition-colors"
+              class="mt-8 w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white text-ink text-[15px] font-medium px-6 py-3 rounded-full hover:bg-white/90 transition-colors"
               @click="mesurer('pricing_ugap_quote_clicked')"
             >
               Demander un devis à l'UGAP
@@ -497,7 +502,7 @@
                   <component :is="a.icon" class="w-5 h-5 text-white" />
                 </span>
                 <span>
-                  <span class="block font-heading font-bold text-lg leading-snug">{{ a.titre }}</span>
+                  <span class="block font-heading font-semibold text-lg leading-snug">{{ a.titre }}</span>
                   <span class="block mt-1.5 text-[15px] text-white/70 leading-relaxed">{{ a.texte }}</span>
                 </span>
               </li>
@@ -530,8 +535,9 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, ArrowUpRight, Check, AlertTriangle, ShieldCheck, FileText, MapPin, Loader2, SlidersHorizontal, FileCheck, Scale, Clock, BadgeCheck } from 'lucide-vue-next'
-import HeroGround from '../components/HeroGround.vue'
+import { ArrowRight, ArrowUpRight, Check, AlertTriangle, ShieldCheck, FileText, MapPin, Loader2, SlidersHorizontal, FileCheck, Scale, Clock } from 'lucide-vue-next'
+import BlurReveal from '@/components/inspira/BlurReveal.vue'
+import FondTrame from '@/components/ui/FondTrame.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 import TerritoireRecherche from '../components/TerritoireRecherche.vue'
 import ChantiersParcours from '../components/ChantiersParcours.vue'

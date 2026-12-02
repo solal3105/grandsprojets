@@ -65,7 +65,7 @@ const PAGES = {
   '/diagnostic': {
     breadcrumb: 'Diagnostic terrain',
     title: "Le diagnostic de terrain assisté par l'IA | Open Projets",
-    description: "Tracez une zone : l'IA lit tous ses textes et en tire des constats illustrés de citations exactes, à côté des chiffres calculés sur vos données.",
+    description: "Posez une question sur une rue ou un quartier : l'assistant cherche dans les données du territoire et répond avec la carte, chaque phrase citant sa source.",
     canonical: `${BASE_ORIGIN}/diagnostic`,
     og: ogModule('diagnostic', 'Diagnostic terrain'),
   },

@@ -1,7 +1,6 @@
 import DemoLive from './DemoLive.vue'
-import DiagnosticShowcase from './DiagnosticShowcase.vue'
 
-/* Ce que la vitrine montre pour chaque module.
+/* Ce que la vitrine montre pour chaque module qui a un espace public.
  *
  * Quatre modules sont montres EN DIRECT : l'outil lui-meme, dans une iframe,
  * a l'adresse que porte leur fiche (`demo` dans data/modules.js). Trois
@@ -9,12 +8,10 @@ import DiagnosticShowcase from './DiagnosticShowcase.vue'
  * espace de travail, dont l'accueil propose une demonstration sans compte.
  * Rien a maintenir, rien qui puisse diverger du produit.
  *
- * Le Diagnostic ne peut pas l'etre, et sa vitrine le dit au lieu de le laisser
- * croire : il vit dans l'admin, derriere un compte. C'est une reproduction. */
+ * Le Diagnostic n'en a pas : sa page presente l'assistant par ses captures. */
 export const showcases = {
   carte: DemoLive,
   travaux: DemoLive,
   participer: DemoLive,
   chantiers: DemoLive,
-  diagnostic: DiagnosticShowcase,
 }

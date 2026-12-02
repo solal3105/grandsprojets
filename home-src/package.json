@@ -11,10 +11,14 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.98.0",
+    "@vueuse/core": "^15.1.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "lucide-vue-next": "^0.344.0",
-    "maplibre-gl": "^4.7.1",
     "marked": "^16.4.2",
     "qrcode-generator": "^2.0.4",
+    "reka-ui": "^2.12.0",
+    "tailwind-merge": "^3.7.3",
     "vue": "^3.4.0",
     "vue-router": "^4.3.0"
   },
