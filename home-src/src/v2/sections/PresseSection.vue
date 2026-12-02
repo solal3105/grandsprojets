@@ -5,7 +5,6 @@
         <p class="chapeau">Dans les médias</p>
         <h2 class="titre-section mt-4">
           Ils en ont parlé.
-          <span class="titre-suite">Une télévision, une radio et la presse des collectivités, en avril 2026.</span>
         </h2>
       </BlurReveal>
 

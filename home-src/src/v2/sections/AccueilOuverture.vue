@@ -20,9 +20,8 @@
         </h1>
 
         <p class="texte-intro mx-auto mt-7 max-w-[640px]">
-          Open Projets réunit cinq modules pour les collectivités. Vos habitants consultent vos
-          projets et vos travaux sans compte ni application, et vos services instruisent la voirie
-          ou analysent un secteur au même endroit.
+          Vos habitants y suivent vos projets et vos chantiers, sans créer de compte. Vos services y
+          instruisent la voirie et interrogent les données du territoire.
         </p>
 
         <div class="mt-9 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">

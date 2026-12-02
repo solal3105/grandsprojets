@@ -54,12 +54,6 @@
         </div>
         <div class="lg:pt-10">
           <p class="texte-intro">{{ mod.produces }}</p>
-          <ul class="mt-8 space-y-3">
-            <li v-for="p in mod.habitant" :key="p" class="flex gap-3 text-[15px] leading-relaxed text-ink-soft">
-              <Check class="mt-1 h-4 w-4 shrink-0" :class="mod.tone.text" />
-              {{ p }}
-            </li>
-          </ul>
         </div>
       </div>
 
@@ -91,7 +85,7 @@
           <p class="chapeau">Les fonctions</p>
           <h2 class="titre-section mt-4">
             Ce que fait le module.
-            <span class="titre-suite">Chaque capture vient du produit, sur nos espaces de démonstration.</span>
+            <span class="titre-suite">Toutes les captures viennent du produit.</span>
           </h2>
         </div>
 
@@ -108,9 +102,9 @@
               <div class="relative lg:pl-7">
                 <span class="absolute inset-y-0 left-0 hidden w-0.5 rounded-full transition-colors duration-500 lg:block" :class="i === actif ? mod.tone.socle : 'bg-line'" aria-hidden="true" />
                 <span class="font-heading text-[13px] font-medium tabular-nums" :class="mod.tone.text">{{ String(i + 1).padStart(2, '0') }}</span>
-                <h3 class="mt-3 font-heading text-[24px] font-medium leading-[1.2] tracking-[-0.02em] transition-colors duration-500" :class="i === actif ? 'text-ink' : 'text-ink lg:text-ink-muted'">{{ f.titre }}</h3>
+                <h3 class="mt-3 text-balance font-heading text-[24px] font-medium leading-[1.2] tracking-[-0.02em] transition-colors duration-500" :class="i === actif ? 'text-ink' : 'text-ink lg:text-ink-muted'">{{ f.titre }}</h3>
                 <p class="texte mt-4">{{ f.texte }}</p>
-                <ul class="mt-5 space-y-2.5">
+                <ul v-if="f.points.length" class="mt-5 space-y-2.5">
                   <li v-for="p in f.points" :key="p" class="flex gap-3 text-[14px] leading-relaxed text-ink-muted">
                     <span class="mt-2 h-1 w-1 shrink-0 rounded-full" :class="mod.tone.socle" />
                     {{ p }}
@@ -153,7 +147,7 @@
           <p class="chapeau">En direct</p>
           <h2 class="titre-section mt-4">
             Essayez-le ici.
-            <span class="titre-suite">Ce cadre ouvre le produit lui-même, pas une reproduction.</span>
+            <span class="titre-suite">C'est le vrai produit, pas une maquette.</span>
           </h2>
         </div>
         <div class="mx-auto mt-14 max-w-[1080px]">
@@ -168,7 +162,6 @@
         <div class="max-w-[760px]">
           <p class="chapeau">Avec les autres modules</p>
           <h2 class="titre-section mt-4">{{ mod.titres.combine }}.</h2>
-          <p class="texte-intro mt-6">{{ mod.linkedTo }}</p>
         </div>
         <div class="mt-14 grid gap-4 sm:grid-cols-2">
           <CardSpotlight
@@ -199,7 +192,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, Check } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import BorderBeam from '@/components/inspira/BorderBeam.vue'
 import CardSpotlight from '@/components/inspira/CardSpotlight.vue'

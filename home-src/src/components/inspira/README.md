@@ -13,8 +13,6 @@ cible Tailwind 4).
 | `SafariMockup.vue` | Safari Mockup | cadre en HTML, pour une vraie image avec texte alternatif et chargement différé, version claire seule |
 | `IphoneMockup.vue` | iPhone 15 Pro Mockup | texte alternatif |
 | `BorderBeam.vue` | Border Beam | styles écrits en CSS (les classes Tailwind 4 n'existent pas en 3) |
-| `Marquee.vue` | Marquee | inchangé hors classes |
-| `AnimatedBeam.vue` | Animated Beam | inchangé hors typage |
 | `CardSpotlight.vue` | Card Spotlight | couleur du halo réglable par module |
 | `Compare.vue` | Compare | un seul aller-retour d'invitation quand l'image est à l'écran au lieu d'une boucle, déplacement au doigt sans bloquer le défilement vertical, curseur au clavier (`role="slider"`), poignée qui nomme les deux images |
 | `Lens.vue` | Lens | souris seule (rien au doigt), second rendu créé au premier survol, disque découpé par un masque CSS |

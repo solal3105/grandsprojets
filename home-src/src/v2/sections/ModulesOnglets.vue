@@ -9,7 +9,6 @@
         <p class="chapeau">Les modules à l'œuvre</p>
         <h2 class="titre-section mt-4">
           Ce que voient vos habitants, ce que font vos services.
-          <span class="titre-suite">Un module à la fois, sur ses vrais écrans.</span>
         </h2>
       </BlurReveal>
 
@@ -54,7 +53,7 @@
               <li v-for="(f, i) in etapes[m.key]" :key="f.titre" class="relative border-b border-line">
                 <button
                   type="button" class="group w-full py-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
-                  :aria-expanded="i === etape" :aria-controls="`${m.key}-fonction-${i}`"
+                  :aria-pressed="i === etape"
                   @click="choisir(i)"
                 >
                   <span class="block text-[13px] text-ink-muted">{{ ACTEURS[f.accueil] }}</span>
@@ -63,7 +62,6 @@
                     :class="i === etape ? 'text-ink' : 'text-ink-muted group-hover:text-ink'"
                   >{{ f.titre }}</span>
                 </button>
-                <p v-show="i === etape" :id="`${m.key}-fonction-${i}`" class="texte -mt-1 pb-6">{{ f.texte }}</p>
                 <!-- Le temps qui reste avant la fonction suivante -->
                 <span
                   v-if="defile && i === etape" :key="`${m.key}-${i}`"

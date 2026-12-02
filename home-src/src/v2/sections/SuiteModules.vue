@@ -8,8 +8,7 @@
           <span class="titre-suite">Vous n'activez que ceux qui vous servent.</span>
         </h2>
         <p class="texte-intro mt-6 max-w-[620px]">
-          Trois modules s'adressent à vos habitants, deux à vos services. Ils partagent la même
-          carte, et un module ajouté plus tard rejoint les autres sans rien refaire.
+          Trois servent vos habitants, deux vos services.
         </p>
       </BlurReveal>
 
@@ -31,7 +30,7 @@
               </span>
               <span class="font-heading text-[15px] font-medium leading-tight" :class="c.m.tone.text">{{ c.m.name }}</span>
             </span>
-            <h3 class="mt-5 max-w-[440px] font-heading text-[20px] font-medium leading-[1.25] tracking-[-0.015em] text-ink">{{ c.m.h1 }}</h3>
+            <h3 class="mt-5 max-w-[440px] text-balance font-heading text-[20px] font-medium leading-[1.25] tracking-[-0.015em] text-ink">{{ c.m.h1 }}</h3>
             <p class="mt-3 text-[13px] text-ink-muted">{{ c.m.side === SIDE_PUBLIC ? 'Pour vos habitants' : 'Pour vos services' }}</p>
           </div>
 

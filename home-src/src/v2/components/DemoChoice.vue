@@ -11,8 +11,8 @@
           <span class="text-white/45">Construite sous vos yeux.</span>
         </h2>
         <p class="mx-auto mt-6 max-w-[560px] text-[17px] leading-relaxed text-white/60">
-          Tapez son nom. Nous cherchons ses projets sur le web public et construisons sa carte, sans
-          compte et sans installation.
+          Tapez son nom : nous cherchons ses projets sur le web et construisons sa carte devant vous,
+          sans compte.
         </p>
       </div>
 
