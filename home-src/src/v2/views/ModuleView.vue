@@ -14,8 +14,12 @@
             <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="mod.tone.bg">
               <component :is="mod.icon" class="h-4 w-4" :class="mod.tone.text" />
             </span>
-            <span class="font-heading text-[16px] font-medium" :class="mod.tone.text">{{ mod.name }}</span>
-            <span class="text-[13px] text-ink-muted">· {{ mod.side === SIDE_PUBLIC ? 'pour vos habitants' : 'pour vos services' }}</span>
+            <!-- Le nom et son public dans un même texte : sur un téléphone, le
+                 public passe à la ligne sous le nom au lieu de former une colonne. -->
+            <span class="leading-snug">
+              <span class="font-heading text-[16px] font-medium" :class="mod.tone.text">{{ mod.name }}</span>
+              <span class="whitespace-nowrap text-[13px] text-ink-muted"> · {{ mod.side === SIDE_PUBLIC ? 'pour vos habitants' : 'pour vos services' }}</span>
+            </span>
           </p>
           <h1 class="titre-page mt-7">{{ mod.h1 }}</h1>
           <p class="texte-intro mt-7 max-w-[640px]">{{ mod.tagline }}</p>
