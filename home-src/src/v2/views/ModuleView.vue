@@ -1,146 +1,194 @@
 <template>
-  <div v-if="mod">
-    <!-- Ouverture -->
-    <section class="relative pt-36 pb-20 overflow-hidden">
-      <HeroGround :teinte="mod.teinte" />
-      <div class="relative max-w-container mx-auto px-6">
-        <router-link to="/#modules" class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-text hover:text-dark transition-colors">
-          <ArrowLeft class="w-3.5 h-3.5" />
-          Tous les modules
+  <div v-if="mod" :style="{ '--teinte': mod.teinte }">
+    <!-- Ouverture : la couleur du module, un halo et rien d'autre -->
+    <section class="relative overflow-hidden pt-28 sm:pt-36">
+      <div class="halo pointer-events-none absolute inset-x-0 top-0 h-[760px]" aria-hidden="true" />
+      <div class="conteneur relative">
+        <router-link to="/#modules" class="inline-flex items-center gap-1.5 text-[13px] text-ink-muted transition-colors hover:text-ink">
+          <ArrowLeft class="h-3.5 w-3.5" />
+          Les cinq modules
         </router-link>
 
-        <div class="mt-8 max-w-[820px] mx-auto text-center">
-          <h1 class="font-heading font-bold text-4xl sm:text-5xl lg:text-[52px] leading-[1.06] tracking-tight-hero text-dark">
-            {{ mod.h1 }}
-          </h1>
-          <p class="mt-6 text-gray-text text-base sm:text-lg leading-relaxed max-w-[620px] mx-auto">{{ mod.tagline }}</p>
-
-          <div class="mt-10 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4">
-            <router-link
-              :to="{ hash: '#contact' }" v-tilt-btn
-              class="inline-flex items-center gap-2.5 bg-primary-ink text-white text-sm font-medium px-6 py-3.5 rounded-full hover:bg-red-700 transition-colors"
-            >
-              Demander une démo
-              <ArrowRight class="w-3.5 h-3.5" />
-            </router-link>
-            <a
-              v-if="mod.aussi" :href="mod.aussi.url"
-              target="_blank" rel="noopener" v-tilt-btn
-              class="inline-flex items-center gap-2.5 bg-white text-dark text-sm font-medium px-6 py-3.5 rounded-full border border-gray-border hover:border-gray-300 transition-colors"
-            >
-              {{ mod.aussi.label }}
-              <ArrowUpRight class="w-3.5 h-3.5 text-gray-400" />
-            </a>
-            <a
-              v-if="mod.live" :href="mod.live.url"
-              target="_blank" rel="noopener" v-tilt-btn
-              class="inline-flex items-center gap-2.5 bg-white text-dark text-sm font-medium px-6 py-3.5 rounded-full border border-gray-border hover:border-gray-300 transition-colors"
-            >
-              {{ mod.live.label }}
-              <ArrowUpRight class="w-3.5 h-3.5 text-gray-400" />
-            </a>
-          </div>
-
-          <!-- Un module dont l'espace de travail est ailleurs le dit ici, pas
-               dans une section separee qui en ferait un autre produit. -->
-          <p v-if="mod.note" class="mt-5 text-xs text-gray-muted leading-relaxed max-w-[560px] mx-auto">
-            {{ mod.note }}
+        <BlurReveal class="mt-10 max-w-[900px]" :delay="0.08">
+          <p class="flex items-center gap-2.5">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="mod.tone.bg">
+              <component :is="mod.icon" class="h-4 w-4" :class="mod.tone.text" />
+            </span>
+            <span class="font-heading text-[16px] font-medium" :class="mod.tone.text">{{ mod.name }}</span>
+            <span class="text-[13px] text-ink-muted">· {{ mod.side === SIDE_PUBLIC ? 'pour vos habitants' : 'pour vos services' }}</span>
           </p>
+          <h1 class="titre-page mt-7">{{ mod.h1 }}</h1>
+          <p class="texte-intro mt-7 max-w-[640px]">{{ mod.tagline }}</p>
+          <div class="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Bouton :to="CONTACT_ANCRE" taille="lg" fleche>Demander une démo</Bouton>
+            <Bouton v-if="mod.live" :href="mod.live.url" variante="contour" taille="lg">{{ mod.live.label }}</Bouton>
+            <Bouton v-if="mod.aussi" :href="mod.aussi.url" variante="contour" taille="lg">{{ mod.aussi.label }}</Bouton>
+          </div>
+          <p v-if="mod.note" class="mt-5 max-w-[560px] text-[13px] leading-relaxed text-ink-muted">{{ mod.note }}</p>
+        </BlurReveal>
+
+        <ContainerScroll class="relative mx-auto mt-16 sm:mt-20" :angle="12">
+          <div class="relative">
+            <div class="relative rounded-[16px] bg-white p-1.5 shadow-cadre">
+              <SafariMockup :url="urlAffichee" :src="`${base}${mod.capture.src}`" :alt="mod.capture.alt" :width="mod.capture.largeur" :height="mod.capture.hauteur" loading="eager" />
+              <BorderBeam :size="260" :duration="14" :color-from="mod.teinte" color-to="#ffffff" />
+            </div>
+            <div v-if="mobiles[mod.key]" class="absolute -bottom-10 -right-4 hidden w-[19%] drop-shadow-telephone md:block lg:-right-10">
+              <IphoneMockup :src="`${base}${mobiles[mod.key].src}`" :alt="mobiles[mod.key].alt" />
+            </div>
+          </div>
+        </ContainerScroll>
+      </div>
+    </section>
+
+    <!-- Le problème, puis ce que le module en fait -->
+    <section class="py-24 sm:py-32">
+      <div class="conteneur grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-20">
+        <div>
+          <p class="chapeau">Le constat</p>
+          <p class="titre-bloc mt-4">{{ mod.problem }}</p>
+        </div>
+        <div class="lg:pt-10">
+          <p class="texte-intro">{{ mod.produces }}</p>
+          <ul class="mt-8 space-y-3">
+            <li v-for="p in mod.habitant" :key="p" class="flex gap-3 text-[15px] leading-relaxed text-ink-soft">
+              <Check class="mt-1 h-4 w-4 shrink-0" :class="mod.tone.text" />
+              {{ p }}
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Le film du module, tourné sur une maquette de ville : la vidéo
+           n'est demandée qu'au clic. -->
+      <div v-if="film" class="conteneur mt-20 sm:mt-24">
+        <LecteurVideo
+          :key="mod.key"
+          class="mx-auto max-w-[1040px]"
+          :src="film.fichier"
+          :affiche="film.affiche"
+          :sous-titres="film.sousTitres"
+          :duree="film.duree"
+          :titre="`${mod.name}, le film du module`"
+          libelle="Regarder le film du module"
+          mention="sous-titré"
+          evenement="video_module_lancee"
+          :proprietes="{ module: mod.key }"
+        />
+      </div>
+    </section>
+
+    <!-- Les fonctions : la liste défile à gauche, la capture de celle qu'on lit
+         reste à l'écran à droite. Sur téléphone, chaque fonction porte la
+         sienne. -->
+    <section class="border-t border-line bg-paper py-24 sm:py-32">
+      <div class="conteneur">
+        <div class="max-w-[760px]">
+          <p class="chapeau">Les fonctions</p>
+          <h2 class="titre-section mt-4">
+            Ce que fait le module.
+            <span class="titre-suite">Chaque capture vient du produit en service.</span>
+          </h2>
         </div>
 
-        <div v-if="showcases[mod.showcase]" class="mt-14 sm:mt-16 max-w-[1040px] mx-auto">
+        <div class="mt-16 grid gap-16 lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-16">
+          <ol class="space-y-16 lg:space-y-0">
+            <li
+              v-for="(f, i) in mod.features" :key="f.titre"
+              :ref="(el) => (blocs[i] = el)"
+              :data-index="i"
+              class="lg:flex lg:min-h-[64vh] lg:flex-col lg:justify-center"
+            >
+              <!-- La fonction lue porte un trait à la couleur du module ; les
+                   autres restent lisibles, leur titre passe seulement en gris. -->
+              <div class="relative lg:pl-7">
+                <span class="absolute inset-y-0 left-0 hidden w-0.5 rounded-full transition-colors duration-500 lg:block" :class="i === actif ? mod.tone.socle : 'bg-line'" aria-hidden="true" />
+                <span class="font-heading text-[13px] font-medium tabular-nums" :class="mod.tone.text">{{ String(i + 1).padStart(2, '0') }}</span>
+                <h3 class="mt-3 font-heading text-[24px] font-medium leading-[1.2] tracking-[-0.02em] transition-colors duration-500" :class="i === actif ? 'text-ink' : 'text-ink lg:text-ink-muted'">{{ f.titre }}</h3>
+                <p class="texte mt-4">{{ f.texte }}</p>
+                <ul class="mt-5 space-y-2.5">
+                  <li v-for="p in f.points" :key="p" class="flex gap-3 text-[14px] leading-relaxed text-ink-muted">
+                    <span class="mt-2 h-1 w-1 shrink-0 rounded-full" :class="mod.tone.socle" />
+                    {{ p }}
+                  </li>
+                </ul>
+              </div>
+              <div class="mt-8 lg:hidden">
+                <SafariMockup :src="`${base}${f.capture.src}`" :alt="f.capture.alt" :width="f.capture.largeur" :height="f.capture.hauteur" />
+              </div>
+            </li>
+          </ol>
+
+          <div class="hidden lg:block">
+            <div class="sticky top-[max(96px,calc(50vh-280px))]">
+              <div class="relative rounded-[16px] bg-white p-1.5 shadow-cadre">
+                <SafariMockup :url="urlAffichee">
+                  <div class="relative aspect-[16/10]">
+                    <img
+                      v-for="(f, i) in mod.features" :key="f.capture.src"
+                      :src="`${base}${f.capture.src}`" :alt="i === actif ? f.capture.alt : ''" loading="lazy"
+                      class="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500"
+                      :class="i === actif ? 'opacity-100' : 'opacity-0'"
+                    />
+                  </div>
+                </SafariMockup>
+              </div>
+              <!-- La progression : une marque par fonction -->
+              <div class="mt-6 flex items-center gap-1.5" aria-hidden="true">
+                <span
+                  v-for="(f, i) in mod.features" :key="f.titre"
+                  class="h-1 rounded-full transition-all duration-500"
+                  :class="i === actif ? ['w-8', mod.tone.socle] : 'w-3 bg-black/10'"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Le module en direct, ou l'assistant pour le Diagnostic -->
+    <AssistantDiagnostic v-if="mod.key === 'diagnostic'" />
+    <section v-else-if="showcases[mod.showcase]" class="py-24 sm:py-32">
+      <div class="conteneur">
+        <div class="max-w-[760px]">
+          <p class="chapeau">En direct</p>
+          <h2 class="titre-section mt-4">
+            Essayez-le ici.
+            <span class="titre-suite">Ce cadre ouvre le produit lui-même, pas une reproduction.</span>
+          </h2>
+        </div>
+        <div class="mx-auto mt-14 max-w-[1080px]">
           <component :is="showcases[mod.showcase]" :key="mod.key" :module-key="mod.key" />
         </div>
       </div>
     </section>
 
-    <!-- Le problème -->
-    <section class="py-20 sm:py-28 bg-white">
-      <div class="max-w-container mx-auto px-6">
-        <p class="font-heading font-semibold text-2xl sm:text-3xl lg:text-[34px] text-dark leading-snug max-w-[820px]">
-          {{ mod.problem }}
-        </p>
-      </div>
-    </section>
-
-    <!-- Les fonctions, une par planche, dans la couleur et la figure du
-         module. Meme composition que l'accueil : ici aussi, ce qu'on montre
-         vaut mieux que ce qu'on decrit.
-
-         C'est la meme composition que l'accueil : ici aussi, ce qu'on
-         montre vaut mieux que ce qu'on decrit. -->
-    <div ref="conteneur">
-      <PlancheSection
-        v-for="(f, i) in mod.features" :key="f.titre"
-        :tone="mod.tone" :forme="mod.forme" :capture="f.capture" :inverse="i % 2 === 1"
-      >
-        <h2 class="font-heading font-bold text-2xl sm:text-3xl lg:text-[36px] leading-[1.1] tracking-tight text-dark max-w-[560px]">
-          {{ f.titre }}
-        </h2>
-        <p class="mt-5 text-gray-text text-base sm:text-lg leading-relaxed max-w-[520px]">{{ f.texte }}</p>
-        <ul class="mt-8 space-y-3.5 max-w-[520px]">
-          <li v-for="p in f.points" :key="p" class="flex items-start gap-3">
-            <Check class="w-4 h-4 shrink-0 mt-1" :class="mod.tone.text" />
-            <span class="text-base text-gray-text leading-relaxed">{{ p }}</span>
-          </li>
-        </ul>
-      </PlancheSection>
-    </div>
-
-    <!-- Ce que les modules se donnent les uns aux autres -->
-    <section class="py-20 sm:py-28 bg-gray-bg">
-      <div class="max-w-container mx-auto px-6">
-        <h2 class="font-heading font-bold text-3xl sm:text-4xl leading-[1.08] tracking-tight text-dark max-w-[720px]">
-          {{ mod.titres.combine }}
-        </h2>
-        <p class="mt-5 text-gray-text text-base leading-relaxed max-w-[720px]">{{ mod.linkedTo }}</p>
-
-        <!-- Les quatre autres modules, toujours les quatre et toujours dans le
-             meme ordre : d'une page module a l'autre, on retrouve la meme
-             table des matieres. Une ligne par module, la couleur seulement
-             sur la pastille et le nom, aucune illustration : cet encart est
-             un sommaire, pas une vitrine. -->
-        <div class="mt-12 sm:mt-14 bg-white rounded-3xl border border-gray-border overflow-hidden">
-          <router-link
+    <!-- Les autres modules, et ce qui les relie à celui-ci -->
+    <section class="border-t border-line py-24 sm:py-32">
+      <div class="conteneur">
+        <div class="max-w-[760px]">
+          <p class="chapeau">Avec les autres modules</p>
+          <h2 class="titre-section mt-4">{{ mod.titres.combine }}.</h2>
+          <p class="texte-intro mt-6">{{ mod.linkedTo }}</p>
+        </div>
+        <div class="mt-14 grid gap-4 sm:grid-cols-2">
+          <CardSpotlight
             v-for="autre in autresModules" :key="autre.key"
-            :to="`/${autre.key}`"
-            class="group relative overflow-hidden grid grid-cols-1 md:grid-cols-[236px_1fr_auto] items-start md:items-center gap-3 md:gap-8
-                   px-6 sm:px-8 py-6 border-b border-gray-border last:border-b-0 hover:border-transparent transition-colors duration-300"
+            :as="RouterLink" :to="`/${autre.key}`"
+            :gradient-color="`color-mix(in srgb, ${autre.teinte} 9%, transparent)`"
+            class="rounded-[20px] border border-line bg-white transition-colors hover:border-black/10"
+            slot-class="flex flex-col gap-5 p-7"
           >
-            <!-- Au survol, la ligne prend la couleur du module et sa figure,
-                 comme les socles de l'accueil. Au repos, rien : l'encart reste
-                 un sommaire. -->
-            <span
-              class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-              :class="autre.tone.socle"
-            >
-              <SocleFormes :forme="autre.forme" compact />
-              <!-- Voile pose par-dessus la figure : sans lui, une phrase en
-                   blanc qui traverse le triangle ou l'etoile tombe a 3,7 pour
-                   un sur l'ocre. Avec, le pire cas des cinq couleurs remonte a
-                   4,6 pour un, au-dessus du seuil de lisibilite. -->
-              <span class="absolute inset-0 bg-black/[0.12]" />
-            </span>
-
-            <span class="relative flex items-center gap-3">
-              <span
-                class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-300 group-hover:bg-white/20"
-                :class="autre.tone.bg"
-              >
-                <component :is="autre.icon" class="w-4 h-4 transition-colors duration-300 group-hover:text-white" :class="autre.tone.text" />
+            <span class="flex items-center gap-2.5">
+              <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="autre.tone.bg">
+                <component :is="autre.icon" class="h-4 w-4" :class="autre.tone.text" />
               </span>
-              <span
-                class="font-heading font-bold text-lg leading-none tracking-tight-name transition-colors duration-300 group-hover:text-white"
-                :class="autre.tone.text"
-              >
-                {{ autre.name }}
-              </span>
+              <span class="font-heading text-[16px] font-medium" :class="autre.tone.text">{{ autre.name }}</span>
+              <ArrowRight class="ml-auto h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" />
             </span>
-            <span class="relative text-base text-gray-text leading-relaxed transition-colors duration-300 group-hover:text-white">
-              {{ autre.lien }}
-            </span>
-            <ArrowRight class="relative hidden md:block w-4 h-4 text-gray-400 transition duration-200 group-hover:text-white group-hover:translate-x-1" />
-          </router-link>
+            <p class="text-[15px] leading-relaxed text-ink-soft">{{ autre.lien }}</p>
+          </CardSpotlight>
         </div>
       </div>
     </section>
@@ -151,31 +199,41 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check } from 'lucide-vue-next'
-import HeroGround from '../components/HeroGround.vue'
-import PlancheSection from '../components/PlancheSection.vue'
-import { useParallaxe } from '../composables/useParallaxe.js'
-import SocleFormes from '../components/SocleFormes.vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { ArrowLeft, ArrowRight, Check } from 'lucide-vue-next'
+import BlurReveal from '@/components/inspira/BlurReveal.vue'
+import BorderBeam from '@/components/inspira/BorderBeam.vue'
+import CardSpotlight from '@/components/inspira/CardSpotlight.vue'
+import ContainerScroll from '@/components/inspira/ContainerScroll.vue'
+import IphoneMockup from '@/components/inspira/IphoneMockup.vue'
+import SafariMockup from '@/components/inspira/SafariMockup.vue'
+import Bouton from '@/components/ui/Bouton.vue'
+import LecteurVideo from '@/components/ui/LecteurVideo.vue'
+import AssistantDiagnostic from '../sections/AssistantDiagnostic.vue'
 import DemoChoice from '../components/DemoChoice.vue'
 import ContactBlock from '../components/ContactBlock.vue'
-import { modules, moduleByKey } from '../data/modules.js'
+import { modules, moduleByKey, SIDE_PUBLIC } from '../data/modules.js'
+import { mobiles } from '../data/vitrine.js'
+import { filmsModules } from '../data/filmsModules.js'
+import { CONTACT_ANCRE } from '../data/nav.js'
 import { showcases } from '../components/showcases/index.js'
 
+const base = import.meta.env.BASE_URL
 const route = useRoute()
 const router = useRouter()
 
-const conteneur = ref(null)
-useParallaxe(conteneur)
-
-// La clé du module vient de la route (meta.moduleKey) : les cinq pages ont
-// chacune leur adresse en tête de site, /carte, /travaux, /chantiers...
+// La clé du module vient de la route (meta.moduleKey) : /carte, /travaux...
 const mod = computed(() => moduleByKey[route.meta.moduleKey] || null)
+const film = computed(() => filmsModules[mod.value?.key] || null)
+if (!mod.value) router.replace('/')
 
-/* Les autres modules, pris dans l'ordre du catalogue et non dans celui des
- * phrases : c'est ce qui fait que l'encart se lit pareil sur les cinq pages.
- * Chacun porte la phrase qui le relie a celui qu'on est en train de lire. */
+// L'adresse affichée dans la barre du navigateur dessiné : celle de l'espace
+// en service quand il y en a un, sinon le nom du module.
+const urlAffichee = computed(() => (mod.value?.live?.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '') || mod.value?.name)
+
+/* Les autres modules, dans l'ordre du catalogue, chacun avec la phrase qui le
+ * relie à celui qu'on lit. */
 const autresModules = computed(() => {
   const courant = mod.value
   if (!courant) return []
@@ -185,6 +243,26 @@ const autresModules = computed(() => {
     .filter((m) => m.lien)
 })
 
-// Clé inconnue : l'accueil plutôt qu'une page vide
-if (!mod.value) router.replace('/')
+/* La fonction lue : celle dont le bloc croise le milieu de l'écran. */
+const blocs = ref([])
+const actif = ref(0)
+let observateur
+function observer() {
+  observateur?.disconnect()
+  observateur = new IntersectionObserver((entrees) => {
+    entrees.forEach((e) => { if (e.isIntersecting) actif.value = Number(e.target.dataset.index) })
+  }, { rootMargin: '-50% 0px -50% 0px' })
+  blocs.value.filter(Boolean).forEach((b) => observateur.observe(b))
+}
+onMounted(observer)
+watch(() => route.meta.moduleKey, async () => { actif.value = 0; blocs.value = []; await nextTick(); observer() })
+onBeforeUnmount(() => observateur?.disconnect())
 </script>
+
+<style scoped>
+.halo {
+  background:
+    radial-gradient(ellipse 55% 50% at 85% 0%, color-mix(in srgb, var(--teinte) 10%, transparent), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 10% 10%, color-mix(in srgb, var(--teinte) 5%, transparent), transparent 70%);
+}
+</style>

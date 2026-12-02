@@ -1,143 +1,116 @@
 <template>
-  <header class="fixed top-0 left-0 right-0 z-50 bg-white/85 backdrop-blur-md border-b border-gray-border">
-    <div class="max-w-container mx-auto flex items-center justify-between h-16 px-6">
-      <router-link to="/" class="flex items-center gap-2" aria-label="Open Projets, accueil">
-        <LogoSvg :width="119" :height="46" />
+  <header
+    class="fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300"
+    :class="defile || ouvert || mobile ? 'border-b border-line bg-white/80 backdrop-blur-xl backdrop-saturate-150' : 'border-b border-transparent bg-transparent'"
+  >
+    <div class="conteneur flex h-16 items-center justify-between gap-6">
+      <router-link to="/" class="shrink-0" aria-label="Open Projets, accueil">
+        <LogoSvg :width="108" :height="42" />
       </router-link>
 
-      <!-- Navigation desktop -->
-      <nav class="hidden md:flex items-center gap-1" aria-label="Principale">
-        <!-- L'ordre suit celui de data/nav.js : le deroulant des modules est
-             rendu a sa place dans la liste, pas avant elle. -->
-        <template v-for="link in navLinks" :key="link.label">
-          <div v-if="link.menu" class="relative" @mouseenter="open = true" @mouseleave="open = false">
-            <button
-              type="button"
-              class="nav-link inline-flex items-center gap-1.5"
-              :class="{ 'nav-link--active': isModuleRoute }"
-              :aria-expanded="open"
-              aria-haspopup="true"
-              @click="open = !open"
-            >
-              Modules
-              <ChevronDown class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-180': open }" />
-            </button>
+      <!-- Navigation : les modules d'abord, parce que c'est ce qu'on vend, puis
+           ce qu'un acheteur public vient vérifier. -->
+      <nav class="hidden items-center gap-1 lg:flex" aria-label="Principale">
+        <div class="relative" @mouseenter="ouvrir" @mouseleave="fermerBientot">
+          <button
+            type="button"
+            class="lien-nav inline-flex items-center gap-1"
+            :class="{ 'lien-nav--actif': surModule }"
+            :aria-expanded="ouvert"
+            aria-controls="menu-modules"
+            @click="ouvert = !ouvert"
+          >
+            Modules
+            <ChevronDown class="h-3.5 w-3.5 opacity-50 transition-transform duration-200" :class="{ 'rotate-180': ouvert }" />
+          </button>
 
-            <Transition name="drop">
-              <div
-                v-if="open"
-                class="absolute left-0 top-full pt-2 w-[344px]"
-              >
-                <div class="bg-white border border-gray-border rounded-2xl shadow-card p-2">
-                  <router-link
-                    v-for="m in modules"
-                    :key="m.key"
-                    :to="`/${m.key}`"
-                    class="flex items-start gap-3 p-3 rounded-xl hover:bg-gray-bg transition-colors"
-                    @click="open = false"
-                  >
-                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" :class="m.tone.bg">
-                      <component :is="m.icon" class="w-4 h-4" :class="m.tone.text" />
-                    </span>
-                    <span class="min-w-0">
-                      <span class="block font-heading font-semibold text-sm text-dark">{{ m.name }}</span>
-                      <span class="block text-xs text-gray-text leading-snug mt-0.5">{{ m.tagline }}</span>
-                    </span>
-                  </router-link>
+          <div class="absolute left-1/2 top-full w-[760px] -translate-x-1/2 pt-3" :class="{ 'pointer-events-none': !ouvert }">
+          <Transition name="menu">
+              <div v-show="ouvert" id="menu-modules" class="grid grid-cols-[1fr_300px] overflow-hidden rounded-2xl border border-line bg-white shadow-flottant">
+                <ul class="p-2">
+                  <li v-for="m in modules" :key="m.key">
+                    <router-link
+                      :to="`/${m.key}`"
+                      class="flex items-start gap-3.5 rounded-xl p-3 transition-colors hover:bg-paper"
+                      @mouseenter="apercu = m.key"
+                      @focus="apercu = m.key"
+                    >
+                      <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" :class="m.tone.bg">
+                        <component :is="m.icon" class="h-4 w-4" :class="m.tone.text" />
+                      </span>
+                      <span class="min-w-0">
+                        <span class="block font-heading text-[15px] font-medium tracking-[-0.01em] text-ink">{{ m.name }}</span>
+                        <span class="mt-0.5 block text-[13px] leading-snug text-ink-muted">{{ m.tagline }}</span>
+                      </span>
+                    </router-link>
+                  </li>
+                </ul>
+                <!-- L'aperçu montre le module survolé tel qu'il est, sur sa vraie
+                     capture : on sait ce qu'on va trouver avant de cliquer. -->
+                <div class="relative flex flex-col justify-end overflow-hidden border-l border-line bg-paper p-5">
+                  <img
+                    v-for="m in modules" :key="m.key"
+                    :src="`${base}${m.capture.src}`" alt="" loading="lazy"
+                    class="absolute inset-0 h-full w-full object-cover object-left-top transition-opacity duration-300"
+                    :class="apercu === m.key ? 'opacity-100' : 'opacity-0'"
+                  />
+                  <span class="absolute inset-0 bg-gradient-to-t from-white via-white/70 to-transparent" />
+                  <p class="relative text-[13px] leading-snug text-ink-soft">
+                    Chaque module s'active séparément et rejoint la même carte que les autres.
+                  </p>
                 </div>
               </div>
-            </Transition>
+          </Transition>
           </div>
-
-          <router-link
-            v-else-if="link.to"
-            :to="link.to"
-            class="nav-link"
-            :active-class="link.exact ? '' : 'nav-link--active'"
-            exact-active-class="nav-link--active"
-          >{{ link.label }}</router-link>
-          <a
-            v-else
-            :href="link.href"
-            target="_blank" rel="noopener"
-            class="nav-link inline-flex items-center gap-1"
-          >
-            {{ link.label }}
-            <ArrowUpRight class="w-3 h-3 text-gray-400" />
-          </a>
-        </template>
+        </div>
 
         <router-link
-          :to="{ path: '/', hash: '#contact' }" v-tilt-btn
-          class="ml-2 inline-flex items-center gap-2 bg-primary-ink text-white text-[13px] font-medium px-5 py-2 rounded-full hover:bg-red-700 transition-colors"
-        >
-          Demander une démo
-        </router-link>
+          v-for="l in flatLinks.filter((l) => !l.exact)" :key="l.label"
+          :to="l.to" class="lien-nav" active-class="lien-nav--actif"
+        >{{ l.label }}</router-link>
       </nav>
 
-      <!-- Burger mobile -->
+      <div class="hidden items-center gap-2 lg:flex">
+        <Bouton :href="DEMO_KIOSK_URL" variante="fantome" taille="sm">La carte de ma commune</Bouton>
+        <Bouton :to="CONTACT_URL" taille="sm">Demander une démo</Bouton>
+      </div>
+
       <button
-        class="md:hidden flex flex-col gap-1.5 p-2"
-        :aria-expanded="mobileOpen"
-        aria-label="Menu"
-        @click="mobileOpen = !mobileOpen"
+        type="button"
+        class="-mr-2 flex h-10 w-10 items-center justify-center rounded-full lg:hidden"
+        :aria-expanded="mobile"
+        aria-controls="menu-mobile"
+        :aria-label="mobile ? 'Fermer le menu' : 'Ouvrir le menu'"
+        @click="mobile = !mobile"
       >
-        <span class="block w-5 h-0.5 bg-dark transition-transform" :class="{ 'rotate-45 translate-y-2': mobileOpen }" />
-        <span class="block w-5 h-0.5 bg-dark transition-opacity" :class="{ 'opacity-0': mobileOpen }" />
-        <span class="block w-5 h-0.5 bg-dark transition-transform" :class="{ '-rotate-45 -translate-y-2': mobileOpen }" />
+        <X v-if="mobile" class="h-5 w-5" />
+        <Menu v-else class="h-5 w-5" />
       </button>
     </div>
 
-    <!-- Menu mobile -->
-    <Transition name="drop">
-      <div v-if="mobileOpen" class="md:hidden bg-white border-t border-gray-border px-6 py-4 max-h-[80vh] overflow-y-auto">
-        <p class="text-[10px] font-bold uppercase tracking-widest text-gray-muted mb-2">Modules</p>
-        <router-link
-          v-for="m in modules"
-          :key="m.key"
-          :to="`/${m.key}`"
-          class="flex items-center gap-3 py-2.5"
-          @click="mobileOpen = false"
-        >
-          <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" :class="m.tone.bg">
-            <component :is="m.icon" class="w-3.5 h-3.5" :class="m.tone.text" />
-          </span>
-          <span class="font-heading font-medium text-sm text-dark">{{ m.name }}</span>
-        </router-link>
-
-        <div class="border-t border-gray-border mt-3 pt-3 flex flex-col">
-          <template v-for="link in flatLinks" :key="link.label">
-            <router-link
-              v-if="link.to"
-              :to="link.to"
-              class="nav-link text-base py-2"
-              :active-class="link.exact ? '' : 'nav-link--active'"
-              exact-active-class="nav-link--active"
-              @click="mobileOpen = false"
-            >{{ link.label }}</router-link>
-            <a
-              v-else
-              :href="link.href"
-              target="_blank" rel="noopener"
-              class="nav-link text-base py-2 inline-flex items-center gap-1.5"
-            >
-              {{ link.label }}
-              <ArrowUpRight class="w-3 h-3 text-gray-400" />
-            </a>
-          </template>
-          <router-link
-            :to="{ path: '/', hash: '#contact' }"
-            class="inline-flex items-center justify-center gap-2 bg-primary-ink text-white text-sm font-medium px-5 py-3 rounded-full mt-3"
-          >
-            Demander une démo
-          </router-link>
-          <a
-            :href="DEMO_KIOSK_URL"
-            target="_blank" rel="noopener"
-            class="inline-flex items-center justify-center gap-2 bg-white text-dark border border-gray-border text-sm px-5 py-3 rounded-full mt-2"
-          >
-            Générer la carte de ma commune
-          </a>
+    <Transition name="menu">
+      <div v-if="mobile" id="menu-mobile" class="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-white lg:hidden">
+        <div class="conteneur py-6">
+          <p class="chapeau">Les modules</p>
+          <ul class="mt-3 divide-y divide-line">
+            <li v-for="m in modules" :key="m.key">
+              <router-link :to="`/${m.key}`" class="flex items-center gap-3.5 py-3.5">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" :class="m.tone.bg">
+                  <component :is="m.icon" class="h-4 w-4" :class="m.tone.text" />
+                </span>
+                <span class="font-heading text-[17px] font-medium text-ink">{{ m.name }}</span>
+              </router-link>
+            </li>
+          </ul>
+          <ul class="mt-6 border-t border-line pt-4">
+            <li v-for="l in flatLinks" :key="l.label">
+              <router-link :to="l.to" class="block py-2.5 text-[17px] text-ink">{{ l.label }}</router-link>
+            </li>
+          </ul>
+          <div class="mt-8 flex flex-col gap-2.5">
+            <Bouton :to="CONTACT_URL" taille="lg">Demander une démo</Bouton>
+            <Bouton :href="DEMO_KIOSK_URL" variante="contour" taille="lg">La carte de ma commune</Bouton>
+          </div>
         </div>
       </div>
     </Transition>
@@ -145,36 +118,53 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronDown, ArrowUpRight } from 'lucide-vue-next'
+import { ChevronDown, Menu, X } from 'lucide-vue-next'
 import LogoSvg from '@/components/LogoSvg.vue'
+import Bouton from '@/components/ui/Bouton.vue'
 import { modules } from '../data/modules.js'
-import { flatLinks, navLinks } from '../data/nav.js'
+import { flatLinks, CONTACT_URL } from '../data/nav.js'
 import { DEMO_KIOSK_URL } from '@/data/siteUrls.js'
 
+const base = import.meta.env.BASE_URL
 const route = useRoute()
-const open = ref(false)
-const mobileOpen = ref(false)
+const ouvert = ref(false)
+const mobile = ref(false)
+const defile = ref(false)
+const apercu = ref(modules[0].key)
+const surModule = computed(() => !!route.meta.moduleKey)
 
-const isModuleRoute = computed(() => !!route.meta.moduleKey)
+let minuteur
+function ouvrir() { clearTimeout(minuteur); ouvert.value = true }
+// Un court délai : le pointeur qui traverse l'espace entre le bouton et le
+// panneau ne le referme pas.
+function fermerBientot() { minuteur = setTimeout(() => { ouvert.value = false }, 120) }
 
-// Refermer les menus à chaque navigation, sinon le survol laisse le panneau
-// ouvert par-dessus la nouvelle page.
-watch(() => route.fullPath, () => { open.value = false; mobileOpen.value = false })
+watch(() => route.fullPath, () => { ouvert.value = false; mobile.value = false })
+watch(mobile, (v) => { document.documentElement.style.overflow = v ? 'hidden' : '' })
 
-function onKey(e) { if (e.key === 'Escape') { open.value = false; mobileOpen.value = false } }
-onMounted(() => document.addEventListener('keydown', onKey))
-onUnmounted(() => document.removeEventListener('keydown', onKey))
+const surDefilement = () => { defile.value = window.scrollY > 8 }
+const surTouche = (e) => { if (e.key === 'Escape') { ouvert.value = false; mobile.value = false } }
+onMounted(() => {
+  surDefilement()
+  window.addEventListener('scroll', surDefilement, { passive: true })
+  document.addEventListener('keydown', surTouche)
+})
+onUnmounted(() => {
+  window.removeEventListener('scroll', surDefilement)
+  document.removeEventListener('keydown', surTouche)
+  document.documentElement.style.overflow = ''
+})
 </script>
 
 <style scoped>
-.nav-link {
-  @apply text-gray-text text-[13px] font-normal px-3.5 py-1.5 rounded-full transition-colors;
+.lien-nav {
+  @apply rounded-full px-3.5 py-2 text-[14px] text-ink-soft transition-colors duration-200;
 }
-.nav-link:hover { @apply text-dark bg-gray-100; }
-.nav-link--active { @apply text-primary-ink bg-primary-light; }
+.lien-nav:hover { @apply bg-black/[0.04] text-ink; }
+.lien-nav--actif { @apply text-ink; }
 
-.drop-enter-active, .drop-leave-active { transition: opacity .18s ease, transform .18s ease; }
-.drop-enter-from, .drop-leave-to { opacity: 0; transform: translateY(-6px); }
+.menu-enter-active, .menu-leave-active { transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.menu-enter-from, .menu-leave-to { opacity: 0; transform: translateY(-4px); }
 </style>

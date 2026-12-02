@@ -1,16 +1,17 @@
 <template>
   <div>
     <!-- Hero -->
-    <section class="relative bg-gray-bg pt-36 pb-20 overflow-hidden">
-      <PageBlobs top="blob-green" bottom="blob-amber" top-offset="-70px" />
+    <section class="relative overflow-hidden pt-28 pb-8 sm:pt-36">
+      <FondTrame class="inset-x-0 top-0 h-[560px]" foyer="30% 0%" etendue="70% 70%" />
 
-      <div class="relative max-w-container mx-auto px-6">
-        <div class="max-w-[768px]">
-          <h1 class="font-heading font-bold text-4xl sm:text-5xl lg:text-[64px] leading-[1.05] tracking-tight-hero text-dark">
+      <div class="conteneur relative">
+        <div class="max-w-[820px]">
+          <p class="chapeau">Confidentialité</p>
+          <h1 class="titre-page mt-6">
             Nous mesurons l'usage,
-            <span class="text-gradient-green"> vous gardez la main</span>
+            <span class="titre-suite">vous gardez la main.</span>
           </h1>
-          <p class="mt-8 text-gray-text text-base sm:text-lg leading-relaxed max-w-[600px]">
+          <p class="texte-intro mt-7 max-w-[640px]">
             Open Projets mesure la fréquentation de ses espaces pour savoir ce qui
             sert et ce qui gêne. Cette page dit exactement ce qui est collecté, et
             vous permet de refuser cette mesure en un clic, sans créer de compte.
@@ -21,12 +22,12 @@
 
     <!-- Le refus, en haut de page : ce que le visiteur vient chercher -->
     <section class="py-20 bg-white">
-      <div class="max-w-container mx-auto px-6">
-        <div class="max-w-[768px] rounded-2xl border border-gray-border p-8 sm:p-10">
-          <h2 class="font-heading font-bold text-2xl sm:text-3xl text-dark">
+      <div class="conteneur">
+        <div class="max-w-[768px] rounded-2xl border border-line p-8 sm:p-10">
+          <h2 class="font-heading font-semibold text-2xl sm:text-3xl text-ink">
             Vous pouvez refuser la mesure d'audience
           </h2>
-          <p class="mt-4 text-gray-text leading-relaxed max-w-[65ch]">
+          <p class="mt-4 text-ink-soft leading-relaxed max-w-[65ch]">
             Le refus s'applique immédiatement aux deux outils que nous utilisons,
             PostHog et Google Analytics, sur tous les espaces Open Projets ouverts
             depuis ce navigateur : le site vitrine, les cartes publiques, les
@@ -38,22 +39,22 @@
           <div class="mt-8 flex flex-col sm:flex-row sm:items-center gap-4">
             <button
               type="button"
-              class="inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 font-medium text-sm transition-colors duration-200"
+              class="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-7 py-3.5 font-medium text-sm transition-colors duration-200"
               :class="optedOut
-                ? 'bg-gray-bg text-dark border border-gray-border hover:bg-white'
-                : 'bg-primary-ink text-white hover:bg-red-700 shadow-lg shadow-primary/30'"
+                ? 'bg-paper text-ink border border-line hover:bg-white'
+                : 'bg-ink text-white hover:bg-ink/85'"
               @click="toggle"
             >
               <component :is="optedOut ? Check : Ban" class="w-4 h-4" />
               {{ optedOut ? 'Réactiver la mesure d\'audience' : 'Refuser la mesure d\'audience' }}
             </button>
 
-            <p class="text-sm font-medium" :class="optedOut ? 'text-primary-ink' : 'text-gray-text'">
+            <p class="text-sm font-medium" :class="optedOut ? 'text-ink font-semibold' : 'text-ink-soft'">
               {{ etat }}
             </p>
           </div>
 
-          <p class="mt-6 text-xs text-gray-text leading-relaxed max-w-[65ch]">
+          <p class="mt-6 text-xs text-ink-soft leading-relaxed max-w-[65ch]">
             Si votre navigateur envoie le signal « Do Not Track » ou « Global
             Privacy Control », la mesure est déjà désactivée sans aucune action de
             votre part. Vous pouvez aussi ajouter <code class="font-mono">?tracking=off</code>
@@ -65,9 +66,9 @@
     </section>
 
     <!-- Ce qui est mesuré, ce qui ne l'est pas -->
-    <section class="py-24 bg-gray-bg">
-      <div class="max-w-container mx-auto px-6">
-        <h2 class="font-heading font-bold text-3xl sm:text-4xl lg:text-[48px] leading-tight tracking-tight text-dark max-w-[768px]">
+    <section class="py-24 bg-paper">
+      <div class="conteneur">
+        <h2 class="font-heading font-semibold text-3xl sm:text-4xl lg:text-[48px] leading-tight tracking-tight text-ink max-w-[768px]">
           Voici ce que nous regardons
         </h2>
 
@@ -75,17 +76,17 @@
           <div
             v-for="block in blocks"
             :key="block.title"
-            class="rounded-2xl border border-gray-border bg-white p-8"
+            class="rounded-2xl border border-line bg-white p-8"
           >
             <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-6" :class="block.bgClass">
               <component :is="block.icon" class="w-6 h-6" :class="block.iconClass" />
             </div>
-            <h3 class="font-heading font-bold text-xl text-dark mb-3">{{ block.title }}</h3>
+            <h3 class="font-heading font-semibold text-xl text-ink mb-3">{{ block.title }}</h3>
             <ul class="space-y-2">
               <li
                 v-for="line in block.lines"
                 :key="line"
-                class="text-sm text-gray-text leading-relaxed max-w-[65ch]"
+                class="text-sm text-ink-soft leading-relaxed max-w-[65ch]"
               >
                 {{ line }}
               </li>
@@ -97,36 +98,36 @@
 
     <!-- Cadre technique et juridique -->
     <section class="py-24 bg-white">
-      <div class="max-w-container mx-auto px-6">
+      <div class="conteneur">
         <div class="max-w-[768px]">
-        <h2 class="font-heading font-bold text-3xl sm:text-4xl leading-tight tracking-tight text-dark">
+        <h2 class="font-heading font-semibold text-3xl sm:text-4xl leading-tight tracking-tight text-ink">
           Le cadre technique tient en cinq points
         </h2>
 
         <dl class="mt-10 space-y-8">
           <div v-for="item in details" :key="item.term">
-            <dt class="font-heading font-semibold text-lg text-dark">{{ item.term }}</dt>
-            <dd class="mt-2 text-gray-text leading-relaxed max-w-[65ch]">{{ item.desc }}</dd>
+            <dt class="font-heading font-semibold text-lg text-ink">{{ item.term }}</dt>
+            <dd class="mt-2 text-ink-soft leading-relaxed max-w-[65ch]">{{ item.desc }}</dd>
           </div>
         </dl>
 
-        <p class="mt-12 text-gray-text leading-relaxed max-w-[65ch]">
+        <p class="mt-12 text-ink-soft leading-relaxed max-w-[65ch]">
           Pour exercer vos droits d'accès, de rectification ou d'effacement, ou
           pour toute question sur ce traitement, écrivez-nous depuis la
-          <router-link to="/contact" class="text-primary-ink font-medium hover:underline">page contact</router-link>.
+          <router-link to="/contact" class="font-medium text-ink underline decoration-black/20 underline-offset-4 hover:decoration-ink">page contact</router-link>.
         </p>
         </div>
       </div>
     </section>
 
     <!-- Signalements citoyens (module Signalement, clé participer) -->
-    <section class="py-24 bg-gray-bg">
-      <div class="max-w-container mx-auto px-6">
+    <section class="py-24 bg-paper">
+      <div class="conteneur">
         <div class="max-w-[768px]">
-          <h2 class="font-heading font-bold text-3xl sm:text-4xl leading-tight tracking-tight text-dark">
+          <h2 class="font-heading font-semibold text-3xl sm:text-4xl leading-tight tracking-tight text-ink">
             Si vous déposez un signalement sur une carte
           </h2>
-          <p class="mt-6 text-gray-text leading-relaxed max-w-[65ch]">
+          <p class="mt-6 text-ink-soft leading-relaxed max-w-[65ch]">
             Certaines collectivités activent un module de signalement sur leur
             carte : vous pouvez y décrire un problème ou une idée, avec un point
             sur la carte, une photo et votre adresse email. Voici ce que devient
@@ -135,8 +136,8 @@
 
           <dl class="mt-10 space-y-8">
             <div v-for="item in participer" :key="item.term">
-              <dt class="font-heading font-semibold text-lg text-dark">{{ item.term }}</dt>
-              <dd class="mt-2 text-gray-text leading-relaxed max-w-[65ch]">{{ item.desc }}</dd>
+              <dt class="font-heading font-semibold text-lg text-ink">{{ item.term }}</dt>
+              <dd class="mt-2 text-ink-soft leading-relaxed max-w-[65ch]">{{ item.desc }}</dd>
             </div>
           </dl>
         </div>
@@ -148,7 +149,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { Ban, Check, BarChart3, ShieldOff } from 'lucide-vue-next'
-import PageBlobs from '@/components/PageBlobs.vue'
+import FondTrame from '@/components/ui/FondTrame.vue'
 
 const optedOut = ref(false)
 const actif = ref(false)
@@ -197,8 +198,8 @@ function toggle() {
 const blocks = [
   {
     icon: BarChart3,
-    bgClass: 'bg-primary/10',
-    iconClass: 'text-primary-ink',
+    bgClass: 'bg-paper',
+    iconClass: 'text-ink',
     title: 'Ce que nous mesurons',
     lines: [
       'Les pages consultées et l\'espace d\'où elles viennent.',
@@ -210,8 +211,8 @@ const blocks = [
   },
   {
     icon: ShieldOff,
-    bgClass: 'bg-amber/10',
-    iconClass: 'text-amber-ink',
+    bgClass: 'bg-paper',
+    iconClass: 'text-ink',
     title: 'Ce que nous ne faisons pas',
     lines: [
       'Aucune publicité, aucun reciblage, aucune revente de données.',

@@ -110,7 +110,7 @@ onUnmounted(() => {
   border-radius: 999px; padding: 5px 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
 .live-tag {
-  flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600;
+  flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
   color: #0E7C46; background: rgba(20, 174, 92, 0.12); border-radius: 999px; padding: 4px 10px;
 }
 .live-pip { width: 6px; height: 6px; border-radius: 50%; background: #14AE5C; animation: pip 2s ease-in-out infinite; }
@@ -122,7 +122,7 @@ onUnmounted(() => {
 .live-iframe { display: block; width: 100%; height: 100%; border: 0; }
 .live-wait {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 12px; font-size: 13px; color: #6B6B6B; pointer-events: none;
+  justify-content: center; gap: 12px; font-size: 13px; color: #4B4B50; pointer-events: none;
 }
 .live-spin {
   width: 26px; height: 26px; border-radius: 50%;

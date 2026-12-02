@@ -1,33 +1,28 @@
 <template>
-  <!-- Le point d'entree pour nous joindre : le formulaire lui-meme, sur
-       l'accueil, pas un lien discret en bas de section. -->
-  <section id="contact" class="relative py-20 sm:py-28 bg-white overflow-hidden">
-    <div class="absolute top-[-120px] left-[-100px] w-[620px] h-[620px] blob-red opacity-25 blur-[120px] rounded-full pointer-events-none" />
+  <!-- Le formulaire ferme chaque page : on y arrive par « Demander une démo ». -->
+  <section id="contact" class="border-t border-line bg-paper py-24 sm:py-32">
+    <div class="conteneur grid items-start gap-12 lg:grid-cols-[1fr_minmax(0,560px)] lg:gap-20">
+      <div class="lg:sticky lg:top-28">
+        <p class="chapeau">Démonstration</p>
+        <h2 class="titre-section mt-4">{{ titre }}</h2>
+        <p class="texte-intro mt-6 max-w-[480px]">{{ texte }}</p>
 
-    <div class="relative max-w-container mx-auto px-6">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
-        <div>
-          <h2 class="font-heading font-bold text-3xl sm:text-4xl lg:text-[44px] leading-[1.08] tracking-tight text-dark">
-            {{ titre }}
-          </h2>
+        <ol class="mt-10 space-y-4">
+          <li v-for="(e, i) in etapes" :key="e" class="flex gap-4">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-white text-[12px] font-medium tabular-nums text-ink">{{ i + 1 }}</span>
+            <p class="text-[15px] leading-relaxed text-ink-soft">{{ e }}</p>
+          </li>
+        </ol>
 
-          <p class="mt-5 text-gray-text text-base sm:text-lg leading-relaxed max-w-[480px]">
-            {{ texte }}
-          </p>
-
-          <ul class="mt-10 flex flex-col gap-4">
-            <li v-for="item in reassurance" :key="item.label" class="flex items-center gap-4">
-              <span class="w-10 h-10 rounded-2xl bg-gray-bg flex items-center justify-center shrink-0">
-                <component :is="item.icon" class="w-[18px] h-[18px] text-dark" />
-              </span>
-              <span class="text-sm text-gray-text">{{ item.label }}</span>
-            </li>
-          </ul>
-
-        </div>
-
-        <DemoRequestForm :referrer="referrer" :id-prefix="`${referrer}-contact`" :email-placeholder="emailPlaceholder" :org-placeholder="orgPlaceholder" />
+        <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-[13px] text-ink-muted">
+          <li v-for="r in reassurance" :key="r.label" class="flex items-center gap-2">
+            <component :is="r.icon" class="h-4 w-4" />
+            {{ r.label }}
+          </li>
+        </ul>
       </div>
+
+      <DemoRequestForm :referrer="referrer" :id-prefix="`${referrer}-contact`" :email-placeholder="emailPlaceholder" :org-placeholder="orgPlaceholder" />
     </div>
   </section>
 </template>
@@ -41,16 +36,20 @@ import DemoRequestForm from '@/components/DemoRequestForm.vue'
  * La valeur part avec la demande et dans la mesure. */
 defineProps({
   referrer: { type: String, default: 'home' },
-  // Le titre, le texte et les exemples des champs, propres à la page qui
-  // accueille le bloc quand elle ne s'adresse pas à une collectivité
-  titre: { type: String, default: 'Nous configurons votre espace avec vous' },
-  texte: { type: String, default: 'Dites-nous quel territoire vous représentez. Nous vous rappelons et montons votre espace ensemble, sur vos vraies données.' },
+  titre: { type: String, default: 'Nous montons votre espace avec vous' },
+  texte: { type: String, default: 'Dites-nous quel territoire vous représentez. Nous vous rappelons et préparons la démonstration sur vos vraies données.' },
   emailPlaceholder: { type: String, default: 'email@collectivite.fr' },
   orgPlaceholder: { type: String, default: 'Nom de la collectivité' },
 })
 
+const etapes = [
+  'Vous nous dites ce que vous cherchez à montrer ou à instruire.',
+  'Nous vous rappelons et préparons une démonstration sur votre territoire.',
+  'Vous activez les modules qui vous servent, quand vous êtes prêts.',
+]
+
 const reassurance = [
-  { icon: ShieldCheck, label: 'Hébergement en Europe, conforme au RGPD' },
+  { icon: ShieldCheck, label: "Hébergé dans l'Union européenne" },
   { icon: Unlock, label: 'Sans prestataire imposé' },
   { icon: Receipt, label: 'Sans frais caché' },
 ]

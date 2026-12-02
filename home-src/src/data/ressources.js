@@ -33,7 +33,7 @@ export const articles = Object.entries(files)
       updated: meta.updated || meta.date || '',
       tag: meta.tag || '',
       readingTime: meta.readingTime || '',
-      // Bloc solution contextualisé (SolutionShowcase) : intro libre +
+      // Bloc solution contextualisé (SuiteOutils) : intro libre +
       // points séparés par « | » dans le frontmatter
       solutionHeading: meta.solutionHeading || '',
       solutionIntro: meta.solutionIntro || '',

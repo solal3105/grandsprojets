@@ -4,14 +4,16 @@
          avec le montant du marché à la place des habitants (data/tarification.mjs,
          estimerMarche). Hors du menu, du plan du site et des moteurs : son
          adresse est donnée par nos partenaires. -->
-    <section class="relative pt-36 pb-14 overflow-hidden">
-      <HeroGround />
-      <div class="relative max-w-container mx-auto px-6">
-        <div class="max-w-[820px] mx-auto text-center">
-          <h1 class="font-heading font-bold text-4xl sm:text-5xl lg:text-[52px] leading-[1.06] tracking-tight-hero text-dark">
-            Chiffrez Open Projets dans votre réponse à un appel d'offres
+    <section class="relative overflow-hidden pt-28 pb-14 sm:pt-36">
+      <FondTrame class="inset-x-0 top-0 h-[620px]" />
+      <div class="conteneur relative">
+        <div class="mx-auto max-w-[860px] text-center">
+          <p class="chapeau">Appels d'offres</p>
+          <h1 class="titre-page mt-6">
+            Chiffrez Open Projets
+            <span class="titre-suite">dans votre réponse à un appel d'offres.</span>
           </h1>
-          <p class="mt-6 text-gray-text text-base sm:text-lg leading-relaxed max-w-[640px] mx-auto">
+          <p class="texte-intro mx-auto mt-7 max-w-[640px]">
             Le prix suit le montant du marché auquel vous répondez, avec la même grille que celle
             des collectivités. Vous ne payez que si vous remportez le marché. Les montants sont hors taxes.
           </p>
@@ -20,18 +22,18 @@
     </section>
 
     <section class="pb-20 sm:pb-28 bg-white">
-      <div class="max-w-container mx-auto px-6">
+      <div class="conteneur">
         <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-6 lg:gap-10 items-start">
 
           <div class="flex flex-col gap-6">
 
             <!-- 1. Le montant du marché -->
-            <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
               <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-dark text-white font-heading font-bold text-sm flex items-center justify-center">1</span>
-                <h2 class="font-heading font-bold text-xl sm:text-2xl tracking-tight text-dark">Le montant du marché</h2>
+                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">1</span>
+                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">Le montant du marché</h2>
               </div>
-              <p class="mt-3 text-sm text-gray-text leading-relaxed">
+              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
                 Le montant estimé hors taxes, tel qu'il figure dans l'avis de marché ou le règlement de la consultation.
               </p>
 
@@ -43,11 +45,11 @@
                   type="text"
                   inputmode="numeric"
                   :style="{ width: largeurMontant }"
-                  class="bg-transparent font-heading font-bold text-4xl sm:text-5xl tracking-tight text-dark tabular-nums outline-none border-b-2 border-transparent focus:border-primary transition-colors"
+                  class="bg-transparent font-heading font-semibold text-4xl sm:text-5xl tracking-tight text-ink tabular-nums outline-none border-b-2 border-transparent focus:border-ink transition-colors"
                   @blur="saisirMontant()"
                   @keydown.enter.prevent="saisirMontant(); $event.target.blur()"
                 />
-                <span class="text-gray-text text-lg">€ HT</span>
+                <span class="text-ink-soft text-lg">€ HT</span>
               </div>
 
               <label for="marche-curseur" class="sr-only">Montant du marché, au curseur</label>
@@ -59,19 +61,19 @@
                 :style="{ '--part': `${(curseur * 100).toFixed(2)}%` }"
                 @input="montant = curseurVersMarche($event.target.value / 1000)"
               />
-              <div class="mt-2 flex justify-between text-[11px] text-gray-muted tabular-nums">
+              <div class="mt-2 flex justify-between text-[11px] text-ink-muted tabular-nums">
                 <span>{{ euros(MARCHE.min) }}</span>
                 <span>{{ euros(MARCHE.max) }}</span>
               </div>
             </div>
 
             <!-- 2. Les modules -->
-            <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
               <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-dark text-white font-heading font-bold text-sm flex items-center justify-center">2</span>
-                <h2 class="font-heading font-bold text-xl sm:text-2xl tracking-tight text-dark">Les modules que vous proposez</h2>
+                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">2</span>
+                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">Les modules que vous proposez</h2>
               </div>
-              <p class="mt-3 text-sm text-gray-text leading-relaxed">
+              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
                 Chaque module a son prix. Dès le deuxième, le plus cher d'entre eux baisse de 10 %
                 par module ajouté.
               </p>
@@ -85,8 +87,8 @@
                   :data-module="m.key"
                   class="relative w-full h-full text-left rounded-2xl border-2 p-4 sm:p-5 transition duration-200"
                   :class="retenus.includes(m.key)
-                    ? 'border-dark bg-white shadow-card'
-                    : 'border-gray-border bg-gray-bg hover:border-gray-300'"
+                    ? 'border-ink bg-white shadow-card'
+                    : 'border-line bg-paper hover:border-gray-300'"
                   @click="basculer(m.key)"
                 >
                   <span class="flex items-start justify-between gap-3">
@@ -95,22 +97,22 @@
                     </span>
                     <span
                       class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors"
-                      :class="retenus.includes(m.key) ? 'border-dark bg-dark' : 'border-gray-300 bg-white'"
+                      :class="retenus.includes(m.key) ? 'border-ink bg-ink' : 'border-gray-300 bg-white'"
                       aria-hidden="true"
                     >
                       <Check v-if="retenus.includes(m.key)" class="w-3.5 h-3.5 text-white" />
                     </span>
                   </span>
-                  <span class="mt-4 block font-heading font-bold text-base text-dark leading-tight">{{ m.name }}</span>
-                  <span class="mt-1 block text-xs text-gray-muted leading-snug">{{ m.tagline }}</span>
+                  <span class="mt-4 block font-heading font-semibold text-base text-ink leading-tight">{{ m.name }}</span>
+                  <span class="mt-1 block text-xs text-ink-muted leading-snug">{{ m.tagline }}</span>
                   <span class="mt-4 flex flex-wrap items-baseline gap-x-1.5">
-                    <span class="font-heading font-semibold text-lg text-dark tabular-nums" :class="{ 'line-through text-gray-muted font-normal': remiseSur(m.key) }">
+                    <span class="font-heading font-semibold text-lg text-ink tabular-nums" :class="{ 'line-through text-ink-muted font-normal': remiseSur(m.key) }">
                       {{ euros(prixModule(m.key)) }}
                     </span>
                     <span v-if="remiseSur(m.key)" class="font-heading font-semibold text-lg tabular-nums" :class="m.tone.text">
                       {{ euros(prixModule(m.key) * (1 - estimation.remiseModules.taux)) }}
                     </span>
-                    <span class="text-xs text-gray-muted">/ mois HT</span>
+                    <span class="text-xs text-ink-muted">/ mois HT</span>
                   </span>
                   <span
                     v-if="remiseSur(m.key)"
@@ -124,12 +126,12 @@
             </div>
 
             <!-- 3. La durée du marché -->
-            <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
               <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-dark text-white font-heading font-bold text-sm flex items-center justify-center">3</span>
-                <h2 class="font-heading font-bold text-xl sm:text-2xl tracking-tight text-dark">La durée du marché</h2>
+                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">3</span>
+                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">La durée du marché</h2>
               </div>
-              <p class="mt-3 text-sm text-gray-text leading-relaxed">
+              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
                 Un marché plus long baisse l'abonnement chaque année, pendant toute sa durée.
               </p>
 
@@ -142,12 +144,12 @@
                   :data-annees="e.annees"
                   class="rounded-2xl border-2 px-3 py-4 text-center transition duration-200"
                   :class="annees === e.annees
-                    ? 'border-dark bg-dark text-white shadow-card'
-                    : 'border-gray-border bg-gray-bg text-dark hover:border-gray-300'"
+                    ? 'border-ink bg-ink text-white shadow-card'
+                    : 'border-line bg-paper text-ink hover:border-gray-300'"
                   @click="annees = e.annees"
                 >
-                  <span class="block font-heading font-bold text-lg leading-none">{{ e.annees }} {{ e.annees > 1 ? 'ans' : 'an' }}</span>
-                  <span class="mt-2 block text-xs" :class="annees === e.annees ? 'text-white/70' : 'text-gray-muted'">
+                  <span class="block font-heading font-semibold text-lg leading-none">{{ e.annees }} {{ e.annees > 1 ? 'ans' : 'an' }}</span>
+                  <span class="mt-2 block text-xs" :class="annees === e.annees ? 'text-white/70' : 'text-ink-muted'">
                     {{ e.remise ? `-${pourcent(e.remise)} par an` : 'Plein tarif' }}
                   </span>
                 </button>
@@ -155,33 +157,33 @@
             </div>
 
             <!-- 4. La formation -->
-            <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
               <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-dark text-white font-heading font-bold text-sm flex items-center justify-center">4</span>
-                <h2 class="font-heading font-bold text-xl sm:text-2xl tracking-tight text-dark">La formation</h2>
+                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">4</span>
+                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">La formation</h2>
               </div>
-              <p class="mt-3 text-sm text-gray-text leading-relaxed">
+              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
                 Une journée de formation est comprise. Si le marché en demande davantage, chaque journée
                 en plus est facturée {{ euros(FORMATION.prixJour) }} HT.
               </p>
 
               <div class="mt-6 flex flex-wrap items-center gap-4">
-                <div class="inline-flex items-center rounded-full border border-gray-border bg-gray-bg p-1">
+                <div class="inline-flex items-center rounded-full border border-line bg-paper p-1">
                   <button
                     id="marche-formation-moins"
                     type="button"
-                    class="w-10 h-10 rounded-full flex items-center justify-center text-dark hover:bg-white transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
+                    class="w-10 h-10 rounded-full flex items-center justify-center text-ink hover:bg-white transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
                     :disabled="joursFormation <= 0"
                     aria-label="Une journée de formation en moins"
                     @click="joursFormation = bornerJours(joursFormation - 1)"
                   >
                     <Minus class="w-4 h-4" />
                   </button>
-                  <span id="marche-formation-jours" class="min-w-[3ch] text-center font-heading font-bold text-xl text-dark tabular-nums" aria-live="polite">{{ joursFormation }}</span>
+                  <span id="marche-formation-jours" class="min-w-[3ch] text-center font-heading font-semibold text-xl text-ink tabular-nums" aria-live="polite">{{ joursFormation }}</span>
                   <button
                     id="marche-formation-plus"
                     type="button"
-                    class="w-10 h-10 rounded-full flex items-center justify-center text-dark hover:bg-white transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
+                    class="w-10 h-10 rounded-full flex items-center justify-center text-ink hover:bg-white transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
                     :disabled="joursFormation >= FORMATION.max"
                     aria-label="Une journée de formation en plus"
                     @click="joursFormation = bornerJours(joursFormation + 1)"
@@ -189,7 +191,7 @@
                     <Plus class="w-4 h-4" />
                   </button>
                 </div>
-                <span class="text-sm text-gray-text">
+                <span class="text-sm text-ink-soft">
                   {{ joursFormation === 0 ? 'Aucune journée en plus' : `${joursFormation} ${joursFormation > 1 ? 'journées' : 'journée'} en plus, ${euros(estimation.formation.montant)} HT` }}
                 </span>
               </div>
@@ -198,11 +200,11 @@
 
           <!-- Le résultat, qui suit le défilement -->
           <aside class="lg:sticky lg:top-24">
-            <div class="rounded-3xl bg-dark text-white p-6 sm:p-8 shadow-card">
+            <div class="rounded-[22px] bg-ink text-white p-6 sm:p-8 shadow-card">
               <span class="text-xs font-semibold text-white/70">Le prix à porter dans votre offre</span>
 
               <p class="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span id="marche-total" class="font-heading font-bold leading-none tracking-tight tabular-nums text-5xl sm:text-[56px]">{{ euros(totalAnime) }}</span>
+                <span id="marche-total" class="font-heading font-semibold leading-none tracking-tight tabular-nums text-5xl sm:text-[56px]">{{ euros(totalAnime) }}</span>
                 <span class="text-white/60 text-sm">HT</span>
               </p>
               <p class="mt-2 text-sm text-white/60">
@@ -252,8 +254,8 @@
               </p>
 
               <router-link
-                :to="{ hash: '#contact' }" v-tilt-btn
-                class="mt-6 w-full inline-flex items-center justify-center gap-2.5 bg-primary-ink text-white text-[15px] font-medium px-6 py-4 rounded-full hover:bg-red-700 transition-colors"
+                :to="{ hash: '#contact' }"
+                class="mt-6 w-full inline-flex items-center justify-center gap-2.5 bg-white text-ink text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-white/90 transition-colors"
               >
                 Préparer une offre avec nous
                 <ArrowRight class="w-4 h-4" />
@@ -265,16 +267,17 @@
     </section>
 
     <!-- Ce qui se passe avant, pendant et après le marché -->
-    <section class="py-20 sm:py-28 bg-gray-bg">
-      <div class="max-w-container mx-auto px-6">
-        <h2 class="font-heading font-bold text-3xl sm:text-4xl leading-[1.08] tracking-tight text-dark max-w-[720px]">
-          Ce que vous engagez, de la réponse à la fin du marché
+    <section class="py-20 sm:py-28 bg-paper">
+      <div class="conteneur">
+        <h2 class="titre-section max-w-[760px]">
+          Ce que vous engagez,
+          <span class="titre-suite">de la réponse à la fin du marché.</span>
         </h2>
         <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div v-for="e in ETAPES" :key="e.titre" class="rounded-3xl bg-white border border-gray-border p-6 sm:p-7 shadow-pill">
-            <span class="w-10 h-10 rounded-xl bg-gray-bg flex items-center justify-center"><component :is="e.icon" class="w-[18px] h-[18px] text-dark" /></span>
-            <h3 class="mt-5 font-heading font-bold text-lg text-dark leading-tight">{{ e.titre }}</h3>
-            <p class="mt-3 text-sm text-gray-text leading-relaxed">{{ e.texte }}</p>
+          <div v-for="e in ETAPES" :key="e.titre" class="rounded-[22px] bg-white border border-line p-6 sm:p-7">
+            <span class="w-10 h-10 rounded-xl bg-paper flex items-center justify-center"><component :is="e.icon" class="w-[18px] h-[18px] text-ink" /></span>
+            <h3 class="mt-5 font-heading font-semibold text-lg text-ink leading-tight">{{ e.titre }}</h3>
+            <p class="mt-3 text-sm text-ink-soft leading-relaxed">{{ e.texte }}</p>
           </div>
         </div>
       </div>
@@ -294,7 +297,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Check, ShieldCheck, FileText, HardHat, KeyRound, Minus, Plus } from 'lucide-vue-next'
-import HeroGround from '../components/HeroGround.vue'
+import FondTrame from '@/components/ui/FondTrame.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 import { modules, moduleByKey } from '../data/modules.js'
 import {

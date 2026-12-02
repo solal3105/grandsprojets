@@ -28,7 +28,7 @@
       >{{ tag }}</span>
       <component
         :is="niveau"
-        class="font-heading font-bold text-white leading-[1.12] tracking-tight text-balance"
+        class="font-heading font-semibold text-white leading-[1.12] tracking-tight text-balance"
         :class="taille"
       >{{ titre }}</component>
       <slot name="apres" />

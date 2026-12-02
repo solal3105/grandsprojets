@@ -1,0 +1,103 @@
+<template>
+  <section id="presse" class="border-t border-line bg-paper py-24 sm:py-32">
+    <div class="conteneur">
+      <BlurReveal class="max-w-[760px]" :delay="0.08">
+        <p class="chapeau">Dans les médias</p>
+        <h2 class="titre-section mt-4">
+          Ils en ont parlé.
+          <span class="titre-suite">Une télévision, une radio et la presse des collectivités, en avril 2026.</span>
+        </h2>
+      </BlurReveal>
+
+      <div class="mt-14 grid gap-4 sm:mt-16 lg:grid-cols-3">
+        <!-- Télévision : la citation en grand -->
+        <CardSpotlight
+          as="a" :href="bfm.url" target="_blank" rel="noopener"
+          class="rounded-[22px] border border-line bg-white lg:col-span-2"
+          slot-class="flex flex-col justify-between gap-12 p-8 sm:p-10"
+        >
+          <div class="flex items-center justify-between gap-6">
+            <img :src="`${base}${bfm.logo}`" :alt="bfm.logoAlt" class="h-10 w-auto" loading="lazy" />
+            <span class="text-[13px] text-ink-muted">{{ bfm.type }}, {{ bfm.date }}</span>
+          </div>
+          <blockquote class="font-heading text-[24px] font-medium leading-[1.25] tracking-[-0.02em] text-ink sm:text-[30px]">
+            « {{ bfm.citation }} »
+          </blockquote>
+          <span class="lien-carte">{{ bfm.cta }} <ArrowUpRight class="h-4 w-4" /></span>
+        </CardSpotlight>
+
+        <!-- Radio : l'extrait s'écoute sur place -->
+        <div class="flex flex-col justify-between gap-10 rounded-[22px] border border-line bg-white p-8 sm:p-10 lg:row-span-2">
+          <div class="flex items-center justify-between gap-6">
+            <img :src="`${base}${lyonDemain.logo}`" :alt="lyonDemain.logoAlt" class="h-9 w-auto" loading="lazy" />
+            <span class="text-[13px] text-ink-muted">{{ lyonDemain.type }}</span>
+          </div>
+          <blockquote>
+            <p class="text-[17px] leading-relaxed text-ink">« {{ lyonDemain.citation }} »</p>
+            <cite class="mt-4 block text-[14px] not-italic text-ink-muted">{{ lyonDemain.signature }}, {{ lyonDemain.date }}</cite>
+          </blockquote>
+
+          <div class="rounded-2xl bg-paper p-5">
+            <div class="flex items-center gap-3.5">
+              <button
+                type="button"
+                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-transform active:scale-95"
+                :aria-label="isPlaying ? 'Mettre en pause' : `Écouter l'extrait`"
+                @click="togglePlay"
+              >
+                <Pause v-if="isPlaying" class="h-4 w-4" />
+                <Play v-else class="ml-0.5 h-4 w-4" />
+              </button>
+              <span class="min-w-0">
+                <span class="block truncate text-[14px] font-medium text-ink">{{ lyonDemain.audio.emission }}</span>
+                <span class="mt-0.5 block text-[12px] text-ink-muted">{{ lyonDemain.audio.date }}, avec {{ lyonDemain.audio.invites }}</span>
+              </span>
+            </div>
+            <div class="mt-4 flex items-center gap-3">
+              <span class="w-10 shrink-0 text-right text-[12px] tabular-nums text-ink-muted">{{ formatTime(currentTime) }}</span>
+              <div ref="progressBar" class="relative h-1 flex-1 cursor-pointer rounded-full bg-black/10" @click="seek" @mousedown="startDrag">
+                <div class="absolute inset-y-0 left-0 rounded-full bg-ink" :style="{ width: progress + '%' }" />
+              </div>
+              <span class="w-10 shrink-0 text-[12px] tabular-nums text-ink-muted">{{ formatTime(duration) }}</span>
+            </div>
+          </div>
+
+          <a :href="lyonDemain.url" target="_blank" rel="noopener" class="lien-carte">{{ lyonDemain.cta }} <ArrowUpRight class="h-4 w-4" /></a>
+        </div>
+
+        <!-- Webinaire : son titre est sa meilleure citation -->
+        <CardSpotlight
+          as="a" :href="gazette.url" target="_blank" rel="noopener"
+          class="rounded-[22px] border border-line bg-white lg:col-span-2"
+          slot-class="grid gap-8 p-8 sm:p-10 md:grid-cols-[180px_1fr] md:gap-10"
+        >
+          <div class="flex flex-col justify-between gap-6">
+            <img :src="`${base}${gazette.logo}`" :alt="gazette.logoAlt" class="h-9 w-auto self-start" loading="lazy" />
+            <span class="text-[13px] text-ink-muted">{{ gazette.type }}, {{ gazette.date }}</span>
+          </div>
+          <div>
+            <h3 class="font-heading text-[20px] font-medium leading-snug tracking-[-0.015em] text-ink">{{ gazette.titre }}</h3>
+            <p class="mt-3 text-[15px] leading-relaxed text-ink-soft">« {{ gazette.citation }} »</p>
+            <span class="lien-carte mt-6">{{ gazette.cta }} <ArrowUpRight class="h-4 w-4" /></span>
+          </div>
+        </CardSpotlight>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { ArrowUpRight, Pause, Play } from 'lucide-vue-next'
+import BlurReveal from '@/components/inspira/BlurReveal.vue'
+import CardSpotlight from '@/components/inspira/CardSpotlight.vue'
+import { bfm, lyonDemain, gazette } from '../data/press.js'
+import { useAudioPlayer } from '@/composables/useAudioPlayer.js'
+
+const base = import.meta.env.BASE_URL
+const { isPlaying, currentTime, duration, progress, progressBar, togglePlay, seek, startDrag, formatTime } =
+  useAudioPlayer(lyonDemain.audio.src)
+</script>
+
+<style scoped>
+.lien-carte { @apply inline-flex items-center gap-1.5 text-[14px] font-medium text-ink; }
+</style>

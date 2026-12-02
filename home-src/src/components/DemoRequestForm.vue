@@ -1,9 +1,9 @@
 <template>
-  <div class="bg-white rounded-2xl border border-gray-border p-8 sm:p-10 shadow-lg shadow-black/5">
-    <form @submit.prevent="handleSubmit" class="space-y-6">
+  <div class="rounded-[22px] border border-line bg-white p-6 shadow-flottant sm:p-9">
+    <form @submit.prevent="handleSubmit" class="space-y-5">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label :for="`${idPrefix}-name`" class="block text-sm text-gray-text mb-1.5">Nom *</label>
+          <label :for="`${idPrefix}-name`" class="mb-2 block text-[13px] font-medium text-ink">Nom *</label>
           <input
             :id="`${idPrefix}-name`"
             v-model="form.name"
@@ -14,7 +14,7 @@
           />
         </div>
         <div>
-          <label :for="`${idPrefix}-email`" class="block text-sm text-gray-text mb-1.5">Adresse e-mail *</label>
+          <label :for="`${idPrefix}-email`" class="mb-2 block text-[13px] font-medium text-ink">Adresse e-mail *</label>
           <input
             :id="`${idPrefix}-email`"
             v-model="form.email"
@@ -28,7 +28,7 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label :for="`${idPrefix}-phone`" class="block text-sm text-gray-text mb-1.5">Téléphone</label>
+          <label :for="`${idPrefix}-phone`" class="mb-2 block text-[13px] font-medium text-ink">Téléphone</label>
           <input
             :id="`${idPrefix}-phone`"
             v-model="form.phone"
@@ -38,7 +38,7 @@
           />
         </div>
         <div>
-          <label :for="`${idPrefix}-org`" class="block text-sm text-gray-text mb-1.5">Organisation *</label>
+          <label :for="`${idPrefix}-org`" class="mb-2 block text-[13px] font-medium text-ink">Organisation *</label>
           <input
             :id="`${idPrefix}-org`"
             v-model="form.organization"
@@ -51,7 +51,7 @@
       </div>
 
       <div>
-        <label :for="`${idPrefix}-message`" class="block text-sm text-gray-text mb-1.5">Message</label>
+        <label :for="`${idPrefix}-message`" class="mb-2 block text-[13px] font-medium text-ink">Message</label>
         <!-- L'invite n'est pas le placeholder natif : Safari ne le fait pas
              revenir a la ligne, la phrase sortait du champ. Ce calque se
              comporte comme du texte ordinaire, et il disparait des le premier
@@ -72,14 +72,13 @@
       <button
         type="submit"
         :disabled="submitting"
-        class="w-full inline-flex items-center justify-center gap-2.5 bg-primary-ink text-white text-sm font-medium px-7 py-4 rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        class="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-ink px-7 text-[15px] font-medium text-white transition-colors hover:bg-ink-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <Send class="w-4 h-4" />
         {{ submitting ? 'Envoi en cours...' : submitLabel }}
-        <ArrowRight v-if="!submitting" class="w-4 h-4" />
+        <ArrowRight v-if="!submitting" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
       </button>
 
-      <p v-if="submitted" class="text-center text-sm text-green-600 font-medium">
+      <p v-if="submitted" class="rounded-xl bg-mod-chantiers-soft px-4 py-3 text-center text-sm font-medium text-mod-chantiers">
         Merci pour votre demande de démo. Nous reviendrons vers vous dans les meilleurs délais.
       </p>
 
@@ -92,7 +91,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
-import { Send, ArrowRight } from 'lucide-vue-next'
+import { ArrowRight } from 'lucide-vue-next'
 import { supabase } from '@/lib/supabase.js'
 
 /* Le champ message s'ecrit tout seul tant qu'on n'y a pas touche.
@@ -217,7 +216,7 @@ async function handleSubmit() {
 
 <style scoped>
 .form-input {
-  @apply w-full px-4 py-3.5 bg-gray-bg border border-gray-200 rounded-xl text-sm text-dark placeholder:text-gray-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors;
+  @apply w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-[15px] leading-6 text-ink placeholder:text-ink-muted/70 transition-[border-color,box-shadow] focus:border-ink/60 focus:outline-none focus:ring-4 focus:ring-black/[0.05];
 }
 
 /* Le champ message revenait a la ligne mais gardait une barre de defilement
@@ -234,8 +233,8 @@ textarea.form-input {
    la premiere lettre tombe au meme endroit. */
 .form-invite {
   position: absolute; inset: 0; margin: 0; pointer-events: none;
-  border: 1px solid transparent; padding: 14px 16px;
-  font-size: 0.875rem; line-height: 1.25rem; color: #71767F;
+  border: 1px solid transparent; padding: 12px 16px;
+  font-size: 15px; line-height: 1.5rem; color: #6B6B70;
   white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden;
 }
 </style>
