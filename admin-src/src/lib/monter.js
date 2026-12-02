@@ -1,18 +1,9 @@
 import { createApp, h } from 'vue'
-import feuille from '../style.css?inline'
+import '../style.css'
 
-const POLICES = 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap'
-
-// Les titres de la refonte sont en Space Grotesk ; une police se déclare dans
-// le document, l'ombre en hérite.
-function chargerPolices() {
-  if (document.querySelector('link[data-op-vue-polices]')) return
-  const lien = document.createElement('link')
-  lien.rel = 'stylesheet'
-  lien.href = POLICES
-  lien.dataset.opVuePolices = ''
-  document.head.appendChild(lien)
-}
+// La feuille construite (Tailwind et styles des composants), posée à côté du
+// module par le build : admin/vue/style.css.
+const FEUILLE = new URL('./style.css', import.meta.url.replace(/[^/]*$/, '')).href
 
 /**
  * Monte un écran Vue dans un conteneur de la console actuelle.
@@ -21,15 +12,15 @@ function chargerPolices() {
  * sa racine. Rend une fonction qui démonte l'écran.
  */
 export function monterEcran(Ecran, conteneur, contexte) {
-  chargerPolices()
   const hote = document.createElement('div')
   hote.className = 'op-vue-hote'
   conteneur.appendChild(hote)
   const ombre = hote.attachShadow({ mode: 'open' })
 
-  const style = document.createElement('style')
-  style.textContent = feuille
-  ombre.appendChild(style)
+  const lien = document.createElement('link')
+  lien.rel = 'stylesheet'
+  lien.href = FEUILLE
+  ombre.appendChild(lien)
 
   const racine = document.createElement('div')
   racine.className = 'op-racine'
@@ -43,11 +34,15 @@ export function monterEcran(Ecran, conteneur, contexte) {
   observateur.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
 
   const app = createApp({ render: () => h(Ecran, { contexte }) })
-  app.mount(racine)
+  // L'écran n'apparaît qu'une fois sa feuille chargée : pas d'éclair sans style
+  let monte = false
+  const monter = () => { if (!monte) { monte = true; app.mount(racine) } }
+  lien.addEventListener('load', monter, { once: true })
+  lien.addEventListener('error', monter, { once: true })
 
   return () => {
     observateur.disconnect()
-    app.unmount()
+    if (monte) app.unmount()
     hote.remove()
   }
 }

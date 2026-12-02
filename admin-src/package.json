@@ -7,12 +7,14 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@vueuse/core": "^15.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-vue-next": "^0.344.0",
     "reka-ui": "^2.12.0",
     "tailwind-merge": "^3.7.3",
-    "vue": "^3.4.0"
+    "vue": "^3.4.0",
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.0",
