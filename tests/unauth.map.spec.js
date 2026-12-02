@@ -702,6 +702,29 @@ test.describe('0.12 - Mode 3D', () => {
       if (order[k] > -1) expect(order.hillshade, `ombrage sous ${k}`).toBeLessThan(order[k]);
     }
   });
+
+  // Régression : la couche des bâtiments 3D était posée au chargement sans
+  // que la carte la sache affichée. Mode 3D coupé, les bâtiments restaient
+  // dessinés, et l'éteindre ne faisait rien tant qu'on ne l'avait pas allumé.
+  test('0.12.4 - RÉGRESSION : Mode 3D coupé au chargement, aucun bâtiment 3D dessiné', async ({ page }) => {
+    await waitForMapBoot(page);
+    await page.waitForFunction(() => window.MapModule?.map?._styleLoaded === true, null, { timeout: 20000 });
+    const btn = page.locator('#mode3d-toggle');
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    const etat = () => page.evaluate(() => ({
+      affiches: window.MapModule.map.getBuildings3D(),
+      couche: !!window.MapModule.map._mlMap.getLayer('3d-buildings'),
+    }));
+    expect(await etat()).toEqual({ affiches: false, couche: false });
+
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    expect(await etat()).toEqual({ affiches: true, couche: true });
+
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    expect(await etat()).toEqual({ affiches: false, couche: false });
+  });
 });
 
 // ─────────────────────────────────────────────────────────
@@ -1684,5 +1707,27 @@ test.describe('0.23 - Fiches ouvertes sur la carte', () => {
     await openProjetParNom(page, PROJET);
     await expect(panel).toBeVisible();
     await expect(panel.locator('.detail-title')).toHaveText('Projet témoin');
+  });
+
+  // Régression : l'adresse partagée d'un projet porte le slug de son nom
+  // (?cat=&project=), la base était interrogée sur le nom exact et la fiche
+  // ne s'ouvrait jamais. Le projet est pris dans la base, pas codé en dur.
+  test('0.23.13 - RÉGRESSION : un lien partagé vers un projet ouvre sa fiche', async ({ page }) => {
+    await waitForMapBoot(page);
+    const projet = await page.evaluate(async () => {
+      const { data } = await window.__supabaseClient
+        .from('contribution_uploads')
+        .select('project_name, category')
+        .eq('ville', 'metropole-lyon').eq('approved', true)
+        .order('created_at', { ascending: true }).limit(1).single();
+      return { ...data, slug: window.SecurityUtils.slugify(data.project_name) };
+    });
+    expect(projet.slug).not.toBe(projet.project_name);
+
+    const params = new URLSearchParams({ cat: projet.category, project: projet.slug });
+    await page.goto(`/ville/metropole-lyon/carte?${params}`, { waitUntil: 'domcontentloaded' });
+    const panel = page.locator('#project-detail');
+    await expect(panel).toBeVisible({ timeout: 20000 });
+    await expect(panel.locator('.detail-title')).toHaveText(projet.project_name);
   });
 });

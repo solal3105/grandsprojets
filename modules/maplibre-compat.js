@@ -1913,8 +1913,9 @@
         };
         _updateCompassVis();
         ['rotate', 'rotateend', 'pitch', 'pitchend'].forEach(evt => this._mlMap.on(evt, _updateCompassVis));
-        // Enable 3D buildings layer from OpenMapTiles
-        this._enable3DBuildings();
+        // Bâtiments 3D (OpenMapTiles) : l'état demandé avant le chargement
+        // (réglage « Mode 3D » de la carte) est appliqué ici
+        this.setBuildings3D(this._buildings3DWanted);
         
         // Auto-pitch removed: it fired easeTo() on every zoom event,
         // creating cascading animations that broke mouse wheel zoom.
@@ -1966,14 +1967,20 @@
 
     // ── 3D Buildings ──
     _buildings3DEnabled = false;
+    // État demandé : les bâtiments sont dessinés d'office (fiche), la carte
+    // applique son réglage « Mode 3D » par setBuildings3D()
+    _buildings3DWanted = true;
 
     /**
      * Active/désactive la couche 3D des bâtiments
      * Source : OpenFreeMap (OpenMapTiles schema, données OSM, gratuit, sans clé API)
+     * Appelé avant le chargement du style, l'état est retenu et appliqué au chargement.
      */
     setBuildings3D(enabled) {
       const mlMap = this._mlMap;
-      
+      this._buildings3DWanted = !!enabled;
+      if (this._styleLoaded === false) return this;
+
       if (enabled && !this._buildings3DEnabled) {
         this._addForest3DLayers();   // forests first - lower z-order than buildings
         this._addBuildings3DLayer();
@@ -2152,11 +2159,6 @@
       };
       apply();
       setTimeout(apply, 80);
-    }
-
-    _enable3DBuildings() {
-      this._addForest3DLayers();   // forests below buildings at init
-      this._addBuildings3DLayer();
     }
 
     // ── 3D Terrain ──
