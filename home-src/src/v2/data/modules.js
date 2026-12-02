@@ -1,15 +1,15 @@
 import { Map as MapIcon, HardHat, ClipboardCheck, Megaphone, ScanSearch } from 'lucide-vue-next'
 import { spaceUrl } from '@/data/siteUrls.js'
 
-/* Les quatre modules de la plateforme.
+/* Les cinq modules de la plateforme.
  *
  * Source unique : l'accueil et les pages de modules (/carte, /travaux...) lisent
  * toutes ce fichier. Chaque affirmation ici doit etre verifiable dans le code
  * du produit : une vitrine qui promet ce que le produit ne fait pas se retourne
  * contre nous au premier rendez-vous.
  *
- * `side` porte la distinction structurante : trois modules produisent une page
- * que l'habitant consulte, le quatrieme un rapport que seule l'equipe utilise.
+ * `side` porte la distinction structurante : trois modules servent les habitants,
+ * deux servent les services de la collectivite.
  *
  * Les classes Tailwind sont ecrites en toutes lettres : le scanner ne sait pas
  * reconstruire `text-${accent}`. */
@@ -27,7 +27,7 @@ export const ARRETE_URL = 'https://openprojets-chantiers.com/arrete/'
 export const ARRETE_STAND_URL = `${ARRETE_URL}?stand=1`
 
 // L'assistant de diagnostic terrain, en bêta : sur l'écran du salon, le bouton
-// Diagnostic l'ouvre directement, à la place de la reproduction de la vitrine.
+// Diagnostic l'ouvre directement.
 export const DIAGNOSTIC_ASSISTANT_URL = 'https://assistant-diagnostic-terrain.netlify.app/'
 /* L'espace de travail lui-meme. Son ecran d'accueil porte « Essayer la démo » :
  * sans compte, avec un jeu de donnees deja rempli, et rien qui sorte de
@@ -50,7 +50,6 @@ export const CHANTIERS_DEMO_URL = `${CHANTIERS_APP_URL}?demo`
 export const modules = [
   {
     key: 'carte',
-    forme: 'cercle',
     name: 'Carte des projets urbains',
     short: 'Carte',
     side: SIDE_PUBLIC,
@@ -64,7 +63,6 @@ export const modules = [
       alt: "L'espace de démonstration de la Métropole de Lyon, ouvert sur la catégorie urbanisme : les projets en cartes illustrées à gauche, l'emprise de l'un d'eux tracée sur la carte.",
     },
     live: { url: spaceUrl('metropole-lyon', 'carte'), label: "Ouvrir l'espace de démonstration" },
-    showcase: 'carte',
     demo: {
       url: spaceUrl('metropole-lyon', 'carte'),
       titre: 'Carte des projets, espace de démonstration Métropole de Lyon',
@@ -213,7 +211,6 @@ export const modules = [
   },
   {
     key: 'travaux',
-    forme: 'barre',
     name: 'Travaux du quotidien',
     short: 'Travaux',
     side: SIDE_PUBLIC,
@@ -227,7 +224,6 @@ export const modules = [
       alt: "Les chantiers d'une métropole entière sur une seule carte, chaque emprise colorée selon son avancement.",
     },
     live: { url: spaceUrl('metropole-lyon', 'travaux'), label: "Ouvrir l'espace de démonstration" },
-    showcase: 'travaux',
     demo: {
       url: spaceUrl('metropole-lyon', 'travaux'),
       titre: 'Module Travaux, espace de démonstration Métropole de Lyon',
@@ -326,7 +322,6 @@ export const modules = [
      * QR code, et la reprise automatique des chantiers autorises par le module
      * Travaux. */
     key: 'chantiers',
-    forme: 'triangle',
     name: 'Chantiers et arrêtés',
     short: 'Chantiers',
     side: SIDE_INTERNAL,
@@ -342,7 +337,6 @@ export const modules = [
     live: { url: CHANTIERS_URL, label: 'Ouvrir le site du module' },
     aussi: { url: ARRETE_URL, label: 'Générer un arrêté, sans compte' },
     note: "Ce module a son propre site et son propre abonnement. Son espace de travail est réservé à vos services, à vos communes et aux entreprises.",
-    showcase: 'chantiers',
     /* L'espace de travail est derriere invitation, mais il s'ouvre aussi en
      * demonstration sans compte, avec un jeu de donnees deja rempli : le
      * visiteur manipule le produit, pas une capture. */
@@ -415,7 +409,6 @@ export const modules = [
   },
   {
     key: 'participer',
-    forme: 'arche',
     name: 'Signalement',
     short: 'Signalement',
     side: SIDE_PUBLIC,
@@ -429,7 +422,6 @@ export const modules = [
       alt: "Les signalements publiés d'une ville, listés avec leur statut à gauche et posés sur la carte à droite.",
     },
     live: { url: spaceUrl('villedelyon', 'participer'), label: "Ouvrir l'espace de démonstration" },
-    showcase: 'participer',
     demo: {
       url: spaceUrl('villedelyon', 'participer'),
       titre: 'Module Signalement, espace de démonstration',
@@ -508,7 +500,6 @@ export const modules = [
   },
   {
     key: 'diagnostic',
-    forme: 'etoile',
     name: 'Diagnostic terrain',
     short: 'Diagnostic',
     side: SIDE_INTERNAL,
@@ -595,5 +586,3 @@ export const adresseAffichee = (m) => (m.live?.url || '').replace(/^https?:\/\//
  * tableau, en ajouter un ne laisse pas trois pages annoncer l'ancien compte. */
 const EN_LETTRES = ['Aucun', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit']
 export const compteEnLettres = EN_LETTRES[modules.length] || String(modules.length)
-export const publicModules = modules.filter((m) => m.side === SIDE_PUBLIC)
-export const internalModules = modules.filter((m) => m.side === SIDE_INTERNAL)

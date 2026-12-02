@@ -8,24 +8,10 @@ export default {
         // #FF0037 plafonne a 3,96:1 sur blanc : insuffisant pour du texte.
         // Cette declinaison tient 5,6:1 a teinte identique.
         'primary-ink': '#C4002A',
-        'primary-light': 'rgba(255, 0, 55, 0.06)',
-        'primary-10': 'rgba(255, 0, 55, 0.10)',
         amber: '#F2B327',
-        // Declinaisons lisibles : l'ambre et le vert de marque sont trop clairs
-        // pour du texte sur blanc, le violet trop sombre pour du texte sur noir.
-        'amber-ink': '#8A5D00',
         green: '#5AAB7D',
+        // Le vert de marque est trop clair pour du texte sur blanc
         'green-ink': '#2F7551',
-        purple: '#4E2BFF',
-        'purple-light': '#A594FF',
-        teal: '#0E7C86',
-        // La marque d'Open Projets Chantiers, reprise telle quelle de sa rampe
-        // (crans 500, 700, 200 et 50). Presenter ce produit en violet sur fond
-        // noir donnait une fausse idee de l'outil avant meme le clic.
-        chantiers: '#14AE5C',
-        'chantiers-ink': '#09773C', // 5,7:1 sur blanc : le seul cran lisible en texte
-        'chantiers-border': '#B9EFD2',
-        'chantiers-bg': '#F0FCF6',
         /* Les cinq modules, en une seule gamme. Meme profondeur, meme
          * intensite, cinq teintes assez espacees sur la roue pour qu'on ne
          * confonde jamais deux sections : cramoisi, ocre, emeraude, bleu,
@@ -74,10 +60,6 @@ export default {
         page: '1200px',
       },
       letterSpacing: {
-        'tight-hero': '-1.824px',
-        // Le nom d'un module, en gros et en Space Grotesk : resserre juste
-        // assez pour qu'il se tienne comme un logotype.
-        'tight-name': '-0.6px',
         // Les titres de la refonte, en Space Grotesk : serrés en proportion
         // de leur taille, pas d'une valeur fixe
         display: '-0.035em',
@@ -88,8 +70,6 @@ export default {
         // Sur le gris de fond, une pastille blanche sans ombre ne se detache
         // plus du tout : ce cran la repose sans la faire flotter.
         pill: '0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.05)',
-        // L'elevation d'une capture d'ecran presentee comme un objet.
-        capture: '0 32px 80px -16px rgba(0, 0, 0, 0.18), 0 8px 24px -8px rgba(0, 0, 0, 0.10)',
         // Le cadre d'une capture ou d'une vidéo posée sur la page, avec son filet
         cadre: '0 40px 100px -30px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.06)',
         // Ce qui flotte au-dessus du contenu : menu déroulant, formulaire, bouton de lecture

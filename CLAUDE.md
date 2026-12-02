@@ -66,7 +66,8 @@ La carte publique utilise un **système de modules enregistrables** piloté par 
 5. Ajouter le template dans `MODULE_TEMPLATES` de `admin/sections/modules.js`
 
 ### Site vitrine (`home-src/`)
-- Vue 3 Composition API (`<script setup>`), Tailwind 3.4, primary `#FF0037`, icônes `lucide-vue-next`
+- Vue 3 Composition API (`<script setup>`), Tailwind 3.4, icônes `lucide-vue-next`. Chrome à l'encre (`ink`, `paper`, `line`) et une couleur par module (`mod-carte`, `mod-travaux`, `mod-chantiers`, `mod-participer`, `mod-diagnostic`, chacune avec son `-soft`)
+- Composants animés repris d'Inspira UI dans `src/components/inspira/` (réécrits en JavaScript pour Tailwind 3, tableau des adaptations dans son `README.md`), accordéon et onglets par `reka-ui`
 - Entrée `index.html` → `src/v2/main.js` ; routeur `src/v2/router.js` (base `/`, titres et descriptions de chaque page) ; vues propres dans `src/v2/views/`, vues partagées héritées (aide, alternatives, confidentialité, ressources) dans `src/views/`
 - **Ne pas éditer `/home/`** - artefacts de build (prérendu)
 
@@ -78,15 +79,19 @@ La carte publique utilise un **système de modules enregistrables** piloté par 
 - Serveur de dev local : `cd home-src && npm run dev` → `:5173` (Vite HMR, pas Netlify Dev)
 
 **Composants et réutilisabilité**
-- Avant d'écrire du markup, chercher un composant existant : `TrustBar`, `CtaSection`, `HeroSection`, `TheHeader`, `TheFooter`, `LogoSvg`
-- Toute logique UI répétée (tilt 3D, scroll-reveal) → extraire en composable dans `src/composables/` (existants : `useTilt`, `useScrollReveal`)
-- Toute structure de données partagée entre vues (navLinks, catégories aide) → extraire dans `src/data/`
-- Ne jamais redéfinir `navLinks` - il est partagé entre header et footer via `src/data/navLinks.js`
+- Avant d'écrire du markup, chercher ce qui existe : les classes de `src/style.css` (`.conteneur`, `.titre-hero`, `.titre-page`, `.titre-section`, `.titre-bloc`, `.titre-suite`, `.chapeau`, `.texte-intro`, `.texte`), `SiteHeader`, `SiteFooter`, `ContactBlock`, `DemoChoice`, `CaptureFonction`, `components/ui/` (`Bouton`, `Accordeon`, `LecteurVideo`, `FondTrame`), `components/inspira/`, `LogoSvg`
+- Toute logique UI répétée → extraire en composable dans `src/composables/` (existants : `useApparition` pour les apparitions sans masquer le prérendu, `useReducedMotion`, `useAudioPlayer`)
+- Toute structure de données partagée entre vues → extraire dans `src/v2/data/` (ou `src/data/` pour les vues héritées)
+- Les modules (noms, textes, captures, fonctions, démonstrations) n'existent qu'une fois, dans `src/v2/data/modules.js` : accueil, pages de modules, menu, tarification et flux produits le lisent. La navigation est dans `src/v2/data/nav.js` (`flatLinks`, `CONTACT_ANCRE`), jamais recopiée
 
 **Couleurs et tokens**
-- Utiliser exclusivement les classes Tailwind définies dans `tailwind.config.js` : `text-primary`, `bg-dark`, `text-gray-text`, `border-gray-border`, etc.
+- Utiliser exclusivement les classes Tailwind définies dans `tailwind.config.js` : `text-ink`, `text-ink-soft`, `text-ink-muted`, `bg-paper`, `border-line`, `text-mod-*`, etc. (`gray-text`, `dark`, `primary` ne restent que dans les vues héritées et les écrans internes)
 - **Jamais** de couleur hexadécimale ou `rgba()` inline dans `style=` - si une couleur manque dans le config, l'y ajouter
-- La `box-shadow` de référence pour les cards est dans le config ou une classe utilitaire - ne pas la copier en inline
+- Les ombres sont dans le config (`shadow-card`, `shadow-pill`, `shadow-cadre`, `shadow-flottant`, `shadow-sombre`, `drop-shadow-telephone`) - ne pas les copier en inline
+
+**Textes**
+- Court et concret : on part du principe que le visiteur lit un tiers de la page. L'accueil reste bref et renvoie aux pages de modules pour le détail. Chaque phrase dit ce que voit l'habitant ou ce que fait l'agent, jamais une formule abstraite
+- Chaque affirmation sur un produit se vérifie dans son code avant d'être écrite (nombre de situations, formats livrés, ce qui est public ou réservé)
 
 **Flux produits (ChatGPT)**
 - `/flux-produits.jsonl` et `/flux-produits.csv` sont écrits au build par `scripts/flux-produits.mjs` depuis `src/v2/data/flux-produits.mjs` : textes de `modules.js`, prix plancher de la grille (`tarification.mjs`, `tarification-chantiers.mjs`), schéma « Product feed » d'OpenAI. Un module ou un prix qui change suit au prochain build, rien ne se recopie à la main (test `unauth.flux-produits.spec.js`)

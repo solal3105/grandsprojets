@@ -141,7 +141,7 @@
     </section>
 
     <!-- Le module en direct, quand il a un espace public à ouvrir -->
-    <section v-if="showcases[mod.showcase]" class="py-24 sm:py-32">
+    <section v-if="mod.demo" class="py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
           <p class="chapeau">En direct</p>
@@ -151,7 +151,7 @@
           </h2>
         </div>
         <div class="mx-auto mt-14 max-w-[1080px]">
-          <component :is="showcases[mod.showcase]" :key="mod.key" :module-key="mod.key" />
+          <DemoLive :key="mod.key" :module-key="mod.key" />
         </div>
       </div>
     </section>
@@ -209,7 +209,7 @@ import { modules, moduleByKey, SIDE_PUBLIC, adresseAffichee } from '../data/modu
 import { mobiles } from '../data/vitrine.js'
 import { filmsModules } from '../data/filmsModules.js'
 import { CONTACT_ANCRE } from '../data/nav.js'
-import { showcases } from '../components/showcases/index.js'
+import DemoLive from '../components/showcases/DemoLive.vue'
 
 const base = import.meta.env.BASE_URL
 const route = useRoute()
