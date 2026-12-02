@@ -54,32 +54,6 @@ export const fonctions = {
   ],
 }
 
-/* L'assistant de diagnostic terrain, sur l'espace d'essai de Grenoble-Alpes-
- * Métropole (agente fictive « Camille Martin »). Les nombres ci-dessous se
- * lisent tels quels sur les captures. */
-export const assistant = {
-  question: 'Que disent les cyclistes sur le cours Jean Jaurès entre la gare et Alsace-Lorraine ?',
-  captures: {
-    reponse: {
-      src: 'img/assistant/reponse.webp', largeur: 1800, hauteur: 1125,
-      alt: "La réponse de l'assistant sur le cours Jean Jaurès à Grenoble : une carte de la zone étudiée avec les aménagements cyclables, les accidents et les remarques, puis le texte de la réponse.",
-    },
-    sources: {
-      src: 'img/assistant/sources.webp', largeur: 1800, hauteur: 1125,
-      alt: "La carte agrandie à côté des sept sources citées : remontées de terrain et réponses du Baromètre vélo 2025, chacune située sur la carte.",
-    },
-    graphique: {
-      src: 'img/assistant/graphique.webp', largeur: 1800, hauteur: 1125,
-      alt: "Les accidents impliquant un vélo à Grenoble de 2020 à 2024, en barres par gravité : 11, 14, 14, 13 puis 21.",
-    },
-  },
-  chiffres: [
-    { valeur: 10.5, decimales: 1, unite: 's', libelle: 'pour chercher dans les données du territoire' },
-    { valeur: 7, decimales: 0, unite: '', libelle: 'sources citées, chacune placée sur la carte' },
-    { valeur: 56.5, decimales: 1, unite: '', libelle: 'remarques par kilomètre sur la rue, contre 20,2 en moyenne à Grenoble' },
-  ],
-}
-
 /* Les preuves, dans l'ordre où un acheteur public les cherche : peut-il
  * acheter simplement, qui en a parlé, à qui a-t-il affaire. */
 export const preuves = [

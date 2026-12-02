@@ -39,8 +39,8 @@ export const CHANTIERS_DEMO_URL = `${CHANTIERS_APP_URL}?demo`
 /* `demo` : l'outil lui-meme, tel qu'on le montre en direct. La page du module
  * l'embarque, et l'ecran du salon (/video) l'ouvre tel quel par-dessus sa
  * video. `titre` nomme le cadre, `consigne` dit au visiteur quoi y faire. Le
- * Diagnostic n'en a pas : il vit dans l'administration, derriere un compte, et
- * sa vitrine en montre une reproduction. */
+ * Diagnostic n'en a pas : l'assistant vit derriere un compte, la vitrine le
+ * montre par ses captures. */
 
 /* Les noms, arrêtés le 10 septembre 2026 : `name` est le nom complet (titres
  * de page, menus, document d'estimation, messages), `short` le nom d'usage
@@ -78,9 +78,11 @@ export const modules = [
     /* Les fonctions du module, une par planche, chacune montree par une
      * capture prise sur l'espace de demonstration. Ce que la page ne peut pas
      * montrer, elle ne le raconte pas : ces affirmations sont toutes visibles
-     * a l'ecran d'a cote. */
+     * a l'ecran d'a cote. `accueil` marque les trois que montre la page
+     * d'accueil et dit qui s'en sert (voir ACTEURS). */
     features: [
       {
+        accueil: 'habitants',
         titre: "Vos habitants trouvent un projet sans qu'on leur explique",
         texte: "La navigation tient en trois niveaux : les modules, puis vos catégories, puis les projets en cartes illustrées. Un clic sur une carte, et l'emprise s'affiche sur le plan.",
         points: [
@@ -94,6 +96,7 @@ export const modules = [
         },
       },
       {
+        accueil: 'habitants',
         titre: 'Chaque projet a sa page, avec sa propre adresse',
         texte: "C'est la page que vos habitants partagent et que les moteurs de recherche indexent. Elle est rendue côté serveur, donc lisible même par un navigateur qui ne charge aucun script.",
         points: [
@@ -179,6 +182,7 @@ export const modules = [
         },
       },
       {
+        accueil: 'services',
         titre: 'Un assistant écrit le premier jet, vous gardez la main',
         texte: "Il mesure d'abord ce qui manque au dossier, puis propose une description ou un article entier. Il cite ses sources et n'insère jamais rien sans votre accord.",
         points: [
@@ -250,6 +254,7 @@ export const modules = [
      * Ce que la page ne peut pas montrer, elle ne le raconte pas. */
     features: [
       {
+        accueil: 'habitants',
         titre: 'Tous les chantiers du territoire tiennent sur une seule carte',
         texte: "Chaque chantier porte son emprise réelle, et sa couleur dit où il en est : du rouge au vert au fil de son calendrier. Le riverain voit d'un coup d'oeil ce qui est ouvert autour de lui.",
         points: [
@@ -262,6 +267,7 @@ export const modules = [
         },
       },
       {
+        accueil: 'habitants',
         titre: 'Vos riverains remontent le temps avec un curseur',
         texte: "À chaque date, le curseur affiche le nombre de chantiers ouverts ce jour-là. L'histogramme montre les pics et les creux de la période, et un bouton ramène sur aujourd'hui.",
         points: [
@@ -298,6 +304,7 @@ export const modules = [
         },
       },
       {
+        accueil: 'services',
         titre: 'Vos agents saisissent, ou vous branchez un flux existant',
         texte: "Soit vos équipes créent les chantiers dans l'administration, soit vous collez l'adresse d'un flux GeoJSON et le module se remplit tout seul. C'est l'un ou l'autre, et le retour en arrière ne détruit rien.",
         points: [
@@ -381,6 +388,7 @@ export const modules = [
      * demonstration publique, celle qui s'ouvre sans compte. */
     features: [
       {
+        accueil: 'services',
         titre: "Un même dossier porte la permission, l'arrêté et le suivi de chantier",
         texte: "Permission de voirie, arrêté de circulation, suivi de chantier : le même dossier porte les trois, et tous ceux qui le traitent lisent le même fil.",
         points: [
@@ -393,6 +401,7 @@ export const modules = [
         },
       },
       {
+        accueil: 'entreprises',
         titre: "L'entreprise dépose et suit ses dossiers elle-même",
         texte: "Elle choisit au nom de qui elle dépose, retrouve ses demandes avec leur état, et voit à quelle étape chacune se trouve.",
         points: [
@@ -417,6 +426,7 @@ export const modules = [
         },
       },
       {
+        accueil: 'tous',
         titre: 'Une partie du module est ouverte à tous, sans compte',
         texte: "Vous dites votre situation, vous donnez une adresse, et l'acte arrive rédigé : visas, considérants, articles et signalisation.",
         points: [
@@ -475,6 +485,7 @@ export const modules = [
      * Ville de Lyon et dans son administration. */
     features: [
       {
+        accueil: 'habitants',
         titre: 'Un habitant dépose en deux minutes, sans créer de compte',
         texte: "Le formulaire demande où, quoi, quelques précisions et une adresse e-mail. L'habitant touche la carte pour placer le point, choisit une catégorie, et c'est parti.",
         points: [
@@ -499,6 +510,7 @@ export const modules = [
         },
       },
       {
+        accueil: 'habitants',
         titre: 'Le déposant voit ce que vous en avez fait',
         texte: "Chaque signalement porte sa référence, sa date, son adresse, sa description, et la frise de son traitement avec vos messages.",
         points: [
@@ -511,6 +523,7 @@ export const modules = [
         },
       },
       {
+        accueil: 'services',
         titre: 'Vos agents traitent dans une file à quatre onglets',
         texte: "Les quatre onglets sont à traiter, en cours, clos et tous. Chaque ligne porte sa référence, sa date, son adresse, son état, et indique si le signalement est publié.",
         points: [
@@ -577,6 +590,7 @@ export const modules = [
     produces: "L'assistant de diagnostic terrain les lit pour vous. Vous lui posez votre question en langage courant, il trace la zone étudiée sur une carte, y place ce qu'il a trouvé et répond en citant chaque source.",
     features: [
       {
+        accueil: 'services',
         titre: 'Vous posez votre question comme à un collègue',
         texte: "Vous écrivez le lieu et ce que vous cherchez, en langage courant. L'accueil propose des exemples de questions pour démarrer.",
         points: [
@@ -590,6 +604,7 @@ export const modules = [
         },
       },
       {
+        accueil: 'services',
         titre: 'Chaque phrase renvoie à sa source, placée sur la carte',
         texte: "L'assistant trace la zone étudiée et y place ce qu'il a trouvé : aménagements cyclables, accidents, signalements, remarques. Les sources citées sont numérotées dans la réponse et sur la carte.",
         points: [
@@ -603,6 +618,7 @@ export const modules = [
         },
       },
       {
+        accueil: 'services',
         titre: 'Les chiffres sont calculés, pas devinés',
         texte: "Quand la question porte sur une évolution, l'assistant trace le graphique et cite le fichier dont il vient. Les nombres sont comptés sur les données, jamais estimés par l'IA.",
         points: [
@@ -630,6 +646,17 @@ export const modules = [
 ]
 
 export const moduleByKey = Object.fromEntries(modules.map((m) => [m.key, m]))
+
+// Qui se sert d'une fonction marquée `accueil`
+export const ACTEURS = {
+  habitants: 'Vos habitants',
+  services: 'Vos services',
+  entreprises: 'Les entreprises de travaux',
+  tous: 'Tout le monde, sans compte',
+}
+
+// L'adresse écrite dans la barre du navigateur qui encadre une capture
+export const adresseAffichee = (m) => (m.live?.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '') || m.name
 
 /* Les titres disent le nombre de modules en toutes lettres. Le derivant du
  * tableau, en ajouter un ne laisse pas trois pages annoncer l'ancien compte. */

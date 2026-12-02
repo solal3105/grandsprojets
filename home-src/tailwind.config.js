@@ -44,8 +44,6 @@ export default {
           'participer-soft': '#E8EFF6',
           diagnostic: '#7546CC',
           'diagnostic-soft': '#F1ECFA',
-          // Le violet du Diagnostic en texte sur fond d'encre (9:1)
-          'diagnostic-light': '#C3B2F5',
         },
         /* La refonte : un noir d'encre pour le texte et les boutons pleins,
          * deux gris de texte qui tiennent 7:1 et 5:1 sur blanc, un blanc cassé
@@ -57,8 +55,8 @@ export default {
         line: 'rgba(0, 0, 0, 0.07)',
         // Le survol d'un bouton d'encre : un cran plus clair
         'ink-hover': '#2A2A2D',
-        // La barre du navigateur dessiné autour des captures, clair et sombre
-        chrome: { DEFAULT: '#F6F6F5', dark: '#232325', 'dark-frame': '#1C1C1E' },
+        // La barre du navigateur dessiné autour des captures
+        chrome: '#F6F6F5',
         dark: '#111111',
         'gray-text': '#555555',
         // Gris secondaire reellement lisible (5,3:1). Remplace les opacites
@@ -102,7 +100,6 @@ export default {
       dropShadow: {
         // Le téléphone dessiné, posé devant une capture ou sur le fond
         telephone: '0 30px 40px rgba(0, 0, 0, 0.28)',
-        'telephone-doux': '0 24px 32px rgba(0, 0, 0, 0.16)',
       },
     },
   },

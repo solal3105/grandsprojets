@@ -215,7 +215,7 @@ import Bouton from '@/components/ui/Bouton.vue'
 import LecteurVideo from '@/components/ui/LecteurVideo.vue'
 import DemoChoice from '../components/DemoChoice.vue'
 import ContactBlock from '../components/ContactBlock.vue'
-import { modules, moduleByKey, SIDE_PUBLIC } from '../data/modules.js'
+import { modules, moduleByKey, SIDE_PUBLIC, adresseAffichee } from '../data/modules.js'
 import { mobiles } from '../data/vitrine.js'
 import { filmsModules } from '../data/filmsModules.js'
 import { CONTACT_ANCRE } from '../data/nav.js'
@@ -236,7 +236,7 @@ if (!mod.value) router.replace('/')
 
 // L'adresse affichée dans la barre du navigateur dessiné : celle de l'espace
 // de démonstration quand il y en a un, sinon le nom du module.
-const urlAffichee = computed(() => (mod.value?.live?.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '') || mod.value?.name)
+const urlAffichee = computed(() => (mod.value ? adresseAffichee(mod.value) : ''))
 
 /* Les autres modules, dans l'ordre du catalogue, chacun avec la phrase qui le
  * relie à celui qu'on lit. */
