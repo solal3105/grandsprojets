@@ -18,7 +18,6 @@ cible Tailwind 4).
 | `CardSpotlight.vue` | Card Spotlight | couleur du halo réglable par module |
 | `Compare.vue` | Compare | un seul aller-retour d'invitation quand l'image est à l'écran au lieu d'une boucle, déplacement au doigt sans bloquer le défilement vertical, curseur au clavier (`role="slider"`), poignée qui nomme les deux images |
 | `Lens.vue` | Lens | souris seule (rien au doigt), second rendu créé au premier survol, disque découpé par un masque CSS |
-| `TextScrollReveal.vue` | Text Scroll Reveal | la phrase n'est écrite qu'une fois et chaque mot change d'opacité ; au prérendu et pour qui a coupé les animations, la phrase est écrite sans la hauteur de défilement |
 
 Les dépendances sont celles d'Inspira UI, sans `motion-v` : `@vueuse/core`, `clsx`,
 `tailwind-merge`. L'accordéon de la foire aux questions et les onglets des modules
