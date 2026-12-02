@@ -1,0 +1,106 @@
+/* ============================================================================
+   ESSAI - la langue de la refonte du site vitrine sur la console, en CSS seul
+   Aucune ligne de JavaScript ni de gabarit ne change : la feuille ne fait que
+   réhabiller les classes communes (.adm-btn, .adm-card, .adm-tabs, .adm-badge,
+   barre latérale…). Active seulement avec ?refonte=1 (classe html.adm-refonte),
+   ?refonte=0 revient à l'habillage actuel.
+   ============================================================================ */
+
+html.adm-refonte {
+  --op-ink: #0B0B0C;
+  --op-ink-soft: #4B4B50;
+  --op-ink-muted: #6B6B70;
+  --op-paper: #FAFAF8;
+  --op-line: rgba(0, 0, 0, 0.07);
+  --op-surface: #FFFFFF;
+  --adm-radius: 20px;
+  --adm-radius-lg: 20px;
+  --adm-radius-sm: 999px;
+  --adm-bg-mesh: var(--op-paper);
+  --adm-panel-bg: #FFFFFF;
+  --adm-glass: #FFFFFF;
+  --adm-glass-strong: #FFFFFF;
+  --adm-glass-inner: var(--op-paper);
+  --adm-glass-border: var(--op-line);
+  --adm-shadow: none;
+  --adm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+html.adm-refonte[data-theme='dark'] {
+  --op-ink: #FFFFFF;
+  --op-ink-soft: rgba(255, 255, 255, 0.68);
+  --op-ink-muted: rgba(255, 255, 255, 0.6);
+  --op-paper: #111113;
+  --op-line: rgba(255, 255, 255, 0.08);
+  --op-surface: #18181B;
+  --adm-panel-bg: #18181B;
+  --adm-glass: #18181B;
+  --adm-glass-strong: rgba(255, 255, 255, 0.12);
+  --adm-glass-inner: rgba(255, 255, 255, 0.04);
+  --adm-shadow-sm: none;
+}
+
+html.adm-refonte body { background: var(--op-paper); }
+
+/* Barre latérale : un panneau blanc à filet, sans verre ni reflet */
+html.adm-refonte .adm-sidebar {
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: 0 0 0 1px var(--op-line);
+}
+html.adm-refonte .adm-sidebar::after,
+html.adm-refonte .adm-mobile-header::after { display: none; }
+html.adm-refonte .adm-nav-item { color: var(--op-ink-soft); border-radius: 999px; }
+html.adm-refonte .adm-nav-item i { background: none; border: 0; box-shadow: none; color: var(--op-ink-muted); }
+html.adm-refonte .adm-nav-item.active { color: var(--op-ink); background: var(--op-paper); box-shadow: 0 0 0 1px var(--op-line); }
+html.adm-refonte .adm-nav-item.active::before,
+html.adm-refonte .adm-nav-item.active::after { display: none; }
+html.adm-refonte .adm-nav-item.active i { color: var(--op-ink); background: none; box-shadow: none; }
+
+/* Titres en Space Grotesk, sans icône */
+html.adm-refonte .adm-page-title {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: clamp(30px, 3.4vw, 40px); font-weight: 600; line-height: 1.05;
+  letter-spacing: -0.035em; color: var(--op-ink);
+}
+html.adm-refonte .adm-page-title > i { display: none; }
+html.adm-refonte .adm-page-subtitle { color: var(--op-ink-soft); font-size: 15px; margin-top: 6px; }
+
+/* Boutons : le plein est noir, les autres à contour, tous en pilule */
+html.adm-refonte .adm-btn { border-radius: 999px; font-weight: 500; }
+html.adm-refonte .adm-btn--primary {
+  background: var(--op-ink); color: var(--op-surface);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+html.adm-refonte .adm-btn--primary:hover { background: #2A2A2D; transform: none; }
+html.adm-refonte[data-theme='dark'] .adm-btn--primary:hover { background: rgba(255, 255, 255, 0.9); }
+html.adm-refonte .adm-btn--secondary {
+  background: var(--op-surface); color: var(--op-ink);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  border: 1px solid rgba(0, 0, 0, 0.1); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+html.adm-refonte[data-theme='dark'] .adm-btn--secondary { border-color: rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.04); }
+
+/* Onglets en pilule segmentée */
+html.adm-refonte .adm-tabs { border-radius: 999px; }
+html.adm-refonte .adm-tab { border-radius: 999px; font-weight: 500; color: var(--op-ink-muted); }
+html.adm-refonte .adm-tab.active { color: var(--op-ink); }
+
+/* Cartes et listes : blanc, filet, sans ombre */
+html.adm-refonte .adm-card { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--op-surface); }
+html.adm-refonte .adm-user-row { border-bottom-color: var(--op-line); }
+html.adm-refonte .adm-user-row__email { color: var(--op-ink); }
+html.adm-refonte .adm-user-row__avatar { background: var(--op-paper); color: var(--op-ink-soft); border-color: var(--op-line); }
+
+/* Étiquettes : une encre pour le rôle fort, le reste en neutre */
+html.adm-refonte .adm-badge { font-weight: 500; border: 1px solid var(--op-line); }
+html.adm-refonte .adm-badge--info { background: var(--op-ink); color: var(--op-surface); border-color: var(--op-ink); }
+html.adm-refonte .adm-badge--neutral { background: var(--op-paper); color: var(--op-ink-soft); }
+
+/* Champs */
+html.adm-refonte .adm-input,
+html.adm-refonte .cw-field__input {
+  background-color: var(--op-surface); border: 1px solid rgba(0, 0, 0, 0.1);
+  backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+}
+html.adm-refonte .adm-input--search { border-radius: 999px; }
+html.adm-refonte[data-theme='dark'] .adm-input,
+html.adm-refonte[data-theme='dark'] .cw-field__input { border-color: rgba(255, 255, 255, 0.15); }

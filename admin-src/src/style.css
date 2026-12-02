@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* L'écran vit dans une ombre (shadow DOM) : la feuille de la console ne
+ * l'atteint pas, et la sienne ne déborde pas sur le reste de la console. */
+@layer base {
+  :host { display: block; }
+  .op-racine {
+    @apply font-body text-ink antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  .op-racine:is([data-theme="dark"] *), .op-racine[data-theme="dark"] { @apply text-white; }
+}

@@ -14,6 +14,10 @@ import { renderModules } from './sections/modules.js';
 import { renderReferencement } from './sections/referencement.js';
 import { toast, esc } from './components/ui.js';
 import { initTheme } from './theme.js';
+import { vueActive, monterEcranVue, demonterEcranVue } from './vue-ecrans.js';
+
+// L'écran Utilisateurs existe aussi en Vue : il ne remplace l'ancien que sur demande (vue-ecrans.js)
+const renderUsersScreen = vueActive ? (c) => monterEcranVue('utilisateurs', c) : renderUsers;
 
 async function boot() {
   const splash = document.getElementById('adm-splash');
@@ -51,7 +55,7 @@ async function boot() {
     router.define('contributions',  (c, p) => renderContributions(c, p));
     router.define('participer',     (c, p) => renderParticiper(c, p));
     router.define('categories',     (c, p) => renderCategories(c, p));
-    router.define('utilisateurs',   (c, p) => renderUsers(c, p));
+    router.define('utilisateurs',   (c, p) => renderUsersScreen(c, p));
     router.define('travaux',        (c, p) => renderTravaux(c, p));
     router.define('diagnostic',     (c, p) => renderDiagnostic(c, p));
     router.define('structure',      (c, p) => renderStructure(c, p));
@@ -68,7 +72,7 @@ async function boot() {
         contributions: renderContributions,
         participer: renderParticiper,
         categories: renderCategories,
-        utilisateurs: renderUsers,
+        utilisateurs: renderUsersScreen,
         travaux: renderTravaux,
         diagnostic: renderDiagnostic,
         structure: renderStructure,
@@ -91,6 +95,7 @@ async function boot() {
     // Détruire la carte du diagnostic en quittant la section (WebGL + listeners)
     router.setBeforeNavigate((from, to) => {
       if (from === 'diagnostic' && to !== 'diagnostic') destroyDiagnostic();
+      demonterEcranVue();
     });
 
     // 4. Start
