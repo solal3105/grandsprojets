@@ -191,9 +191,11 @@ function baseSimulee(D, roleCompte) {
   let comptes = copie(D.COMPTES);
   let projets = copie(D.PROJETS);
   let categories = copie(D.CATEGORIES);
-  let signalements = copie(D.SIGNALEMENTS);
-  let sigCategories = copie(D.SIG_CATEGORIES);
-  let sigStatuts = copie(D.SIG_STATUTS);
+  // Un jeu de signalements plus fourni se pose avant le chargement (`window.__sigJeu`), pour regarder la page avec un vrai volume
+  const jeu = window.__sigJeu || {};
+  let signalements = copie(jeu.signalements || D.SIGNALEMENTS);
+  let sigCategories = copie(jeu.categories || D.SIG_CATEGORIES);
+  let sigStatuts = copie(jeu.statuts || D.SIG_STATUTS);
   let sigReglages = { ville: 'ville-exemple', intro_text: null, success_text: null, notify_email: 'participation@ville-exemple.fr', alerte_jours: 7, paused: false, pause_message: null, quota_email_jour: 5, quota_ip_jour: 20, retention_mois: 12 };
   let chantiers = copie(D.CHANTIERS);
   let suivant = 500;
@@ -345,13 +347,22 @@ function baseSimulee(D, roleCompte) {
     deleteCategoryIcon: async (ville, nom) => { note('cat-delete', nom); categories = categories.filter((c) => c.category !== nom); return { success: true }; },
 
     // Signalement
-    fetchParticiperSignalements: async (ville, { statutKeys, page = 1, pageSize = 20, search = '' }) => {
+    fetchParticiperSignalements: async (ville, { statutKeys, categoryKeys, page = 1, pageSize = 20, search = '' }) => {
       await attente(150);
       const q = search.toLowerCase();
-      const l = signalements.filter((s) => (!statutKeys || statutKeys.includes(s.statut_key)) && (!q || [s.reference, s.description, s.adresse].join(' ').toLowerCase().includes(q)))
+      const l = signalements.filter((s) => (!statutKeys || statutKeys.includes(s.statut_key)) && (!categoryKeys?.length || categoryKeys.includes(s.category_key))
+        && (!q || [s.reference, s.description, s.adresse].join(' ').toLowerCase().includes(q)))
         .sort((a, b) => b.created_at.localeCompare(a.created_at));
       return { rows: copie(l.slice((page - 1) * pageSize, page * pageSize)), total: l.length };
     },
+    // ?sig=panne : l'aperçu de la carte ne se lit pas
+    fetchParticiperApercu: async () => {
+      await attente(120);
+      if (adresse.get('sig') === 'panne') throw new Error('Lecture impossible');
+      const colonnes = ['id', 'reference', 'category_key', 'statut_key', 'lat', 'lng', 'adresse', 'published', 'created_at', 'closed_at'];
+      return signalements.map((s) => Object.fromEntries(colonnes.map((c) => [c, s[c]]))).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    fetchParticiperSignalement: async (ville, id) => { await attente(60); return copie(signalements.find((s) => s.id === id) || null); },
     fetchParticiperPendingCount: async () => signalements.filter((s) => s.statut_key === 'nouveau').length,
     fetchParticiperEvents: async (id) => {
       await attente(80);

@@ -8,6 +8,8 @@ import { ouvrirAdministration, journal, messages } from './fixtures/administrati
  * La file des signalements et leur fiche, puis les catégories, les statuts et
  * les réglages du module, sur la base simulée (tests/fixtures/administration-simulee.js).
  * Dans cette base, deux signalements sont à traiter, un en cours, un clos.
+ * Les files sont de grandes cartes chiffrées (`[data-tab]`), les catégories
+ * des pastilles (`#pt-categories`), la carte des signalements est à côté.
  */
 
 const lignes = (page) => page.locator('#pt-list-body [role="listitem"]');
@@ -36,8 +38,8 @@ test.describe('20.3 - Signalement', () => {
     await ligne(page, 'SIG-2611').getByRole('button').first().click();
     const fiche = page.locator('#pt-detail');
     await expect(fiche).toBeVisible();
-    await fiche.locator('#ptadm-statut').click();
-    await page.getByRole('option', { name: 'Non retenu' }).click();
+    await expect(fiche.getByLabel('Parcours du signalement').first()).toContainText('Reçu');
+    await fiche.locator('#ptadm-statut').getByRole('radio', { name: 'Non retenu' }).click();
     await fiche.locator('#ptadm-apply').click();
     await expect(fiche.getByText('Dites à l\'habitant pourquoi son signalement n\'est pas retenu.')).toBeVisible();
     expect(await actions(page, 'sig-action')).toHaveLength(0);
@@ -121,6 +123,49 @@ test.describe('20.3 - Signalement', () => {
     await expect(barre).toHaveCount(0);
     const [, reglages] = (await actions(page, 'sig-reglages'))[0];
     expect(reglages).toMatchObject({ quota_email_jour: 100, notify_email: 'participation@ville-exemple.fr' });
+  });
+
+  test('20.3.8 - Les chiffres de la file disent ce qui presse, les pastilles filtrent par catégorie', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/');
+    await expect(onglet(page, 'a-traiter')).toContainText('Le plus ancien attend depuis');
+    await expect(onglet(page, 'clos')).toContainText('Un résolu');
+    await expect(onglet(page, 'a-traiter')).toHaveAttribute('aria-selected', 'true');
+
+    const pastilles = page.locator('#pt-categories');
+    await expect(pastilles.locator('[data-categorie="chantier"]')).toContainText('1');
+    await pastilles.locator('[data-categorie="cheminement"]').click();
+    await expect(lignes(page)).toHaveCount(1);
+    await expect(lignes(page)).toContainText('SIG-2611');
+    await expect(onglet(page, 'a-traiter')).toContainText('1');
+    await expect(onglet(page, 'tous')).toContainText('1');
+
+    // Rien dans cette catégorie parmi les signalements clos : la liste le dit et propose de tout montrer
+    await onglet(page, 'clos').click();
+    await expect(page.locator('#pt-list-body')).toContainText('Aucun signalement ne correspond');
+    await page.getByRole('button', { name: 'Tout montrer' }).click();
+    await expect(lignes(page)).toHaveCount(1);
+    await expect(lignes(page)).toContainText('SIG-2590');
+  });
+
+  test('20.3.9 - La carte illisible le dit, la liste reste là', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/?sig=panne');
+    await expect(page.getByText('La carte ne s\'est pas chargée')).toBeVisible();
+    await expect(lignes(page)).toHaveCount(2);
+  });
+
+  test('20.3.10 - Catégories et statuts disent combien de signalements ils portent', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/categories/');
+    const autre = page.locator('#ptcat-list [role="listitem"]').filter({ hasText: 'Autre' });
+    await expect(autre).toContainText('2 signalements');
+    await expect(page.locator('#ptcat-list [role="listitem"]').filter({ hasText: 'Cheminement' })).toContainText('1 à traiter');
+
+    await onglet(page, 'statuts').click();
+    const parcours = page.locator('#ptst-list > li');
+    await expect(parcours).toHaveCount(3);
+    await expect(parcours.nth(0)).toContainText('Reçu');
+    await expect(parcours.nth(0)).toContainText('2 signalements');
+    await expect(parcours.nth(2)).toContainText('Résolu');
+    await expect(parcours.nth(2)).toContainText('Un signalement');
   });
 
   test('20.3.7 - Un contributeur traite la file, sans les onglets de réglage', async ({ page }) => {

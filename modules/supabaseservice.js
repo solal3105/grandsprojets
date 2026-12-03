@@ -2920,7 +2920,7 @@
      * @returns {Promise<{rows: Array, total: number}>}
      */
     fetchParticiperSignalements: async function(ville, opts = {}) {
-      const { statutKeys = null, page = 1, pageSize = 20, search = '' } = opts;
+      const { statutKeys = null, categoryKeys = null, page = 1, pageSize = 20, search = '' } = opts;
       try {
         if (!ville) return { rows: [], total: 0 };
         let query = supabaseClient
@@ -2931,6 +2931,7 @@
           .order('created_at', { ascending: false })
           .range((page - 1) * pageSize, page * pageSize - 1);
         if (Array.isArray(statutKeys) && statutKeys.length) query = query.in('statut_key', statutKeys);
+        if (Array.isArray(categoryKeys) && categoryKeys.length) query = query.in('category_key', categoryKeys);
         // Le texte saisi devient un motif, jamais de la grammaire de filtre
         const searchFilter = win.SecurityUtils.ilikeAny(['reference', 'description', 'adresse'], search);
         if (searchFilter) query = query.or(searchFilter);
@@ -2945,6 +2946,44 @@
         console.error('[supabaseService] fetchParticiperSignalements exception:', e);
         throw e;
       }
+    },
+
+    /** Un signalement confirmé de l'espace, par son identifiant (la carte de l'administration l'ouvre). */
+    fetchParticiperSignalement: async function(ville, id) {
+      const { data, error } = await supabaseClient
+        .from('participer_signalements')
+        .select(PARTICIPER_COLUMNS)
+        .eq('ville', ville)
+        .eq('id', id)
+        .eq('email_confirmed', true)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    },
+
+    /**
+     * Tous les signalements confirmés de l'espace, sans leur texte : de quoi
+     * les placer sur la carte de l'administration et en tirer les chiffres de
+     * la file. Lu par pages de 1 000 (PostgREST plafonne chaque réponse, en
+     * silence) jusqu'à `max`. Lève en cas d'erreur, comme la file.
+     */
+    fetchParticiperApercu: async function(ville, { max = 5000 } = {}) {
+      if (!ville) return [];
+      const colonnes = 'id,reference,category_key,statut_key,lat,lng,adresse,published,created_at,closed_at';
+      const lignes = [];
+      for (let debut = 0; debut < max; debut += 1000) {
+        const { data, error } = await supabaseClient
+          .from('participer_signalements')
+          .select(colonnes)
+          .eq('ville', ville)
+          .eq('email_confirmed', true)
+          .order('created_at', { ascending: false })
+          .range(debut, Math.min(debut + 1000, max) - 1);
+        if (error) throw new Error(error.message);
+        lignes.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      return lignes;
     },
 
     /** Nombre de signalements confirmés encore au statut « nouveau ». */
