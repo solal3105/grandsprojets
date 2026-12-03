@@ -1,26 +1,23 @@
 <script setup>
 import { computed, inject, onMounted, ref, watch } from 'vue'
-import { Alert02Icon, Database02Icon, Layers01Icon, PaintBoardIcon, ViewIcon } from '@hugeicons/core-free-icons'
+import { Alert02Icon, Database02Icon, Layers01Icon } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import BarreEnregistrement from '@/components/BarreEnregistrement.vue'
-import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
-import ChoixIcone from '@/components/ChoixIcone.vue'
 import ChoixPastilles from '@/components/ChoixPastilles.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
 import Icone from '@/components/Icone.vue'
 import { iconeDonnee } from '@/lib/presentation.js'
 import { estAdresseWeb } from '@/lib/securite.js'
-import { ICONE_CHANTIER } from './etat.js'
 
-/* Les réglages du module Travaux (onglet des administrateurs) : s'il paraît
- * sur la carte publique, d'où viennent ses chantiers (saisis ici, ou un flux
- * open data), l'icône de son bouton et les couches qui s'affichent avec lui.
- * Le libellé, la place et la couleur du module se règlent ailleurs : ils sont
- * renvoyés tels quels. */
+/* Les réglages propres au module Travaux (onglet des administrateurs) : d'où
+ * viennent ses chantiers (saisis ici, ou un flux open data) et les couches qui
+ * s'affichent avec lui. L'allumage, le nom, l'icône et la place du module se
+ * règlent dans la page Modules, sa couleur ailleurs : ils sont renvoyés tels
+ * quels. */
 const props = defineProps({ reglages: { type: Object, default: undefined } })
 const emit = defineEmits(['enregistre'])
 const { api, toast } = inject('contexte')
@@ -33,10 +30,8 @@ const SOURCES = {
 }
 
 const lire = (r) => ({
-  actif: !!r?.enabled,
   source: r?.source_type === 'url' ? 'url' : 'city_travaux',
   url: r?.url || '',
-  icone: r?.icon_class || ICONE_CHANTIER,
   couches: (r?.layers_to_display || []).filter((n) => n !== COUCHE_CHANTIERS),
 })
 const copie = (v) => ({ ...v, couches: [...v.couches] })
@@ -66,10 +61,10 @@ async function enregistrer() {
   envoi.value = true
   const { error } = await api.updateTravauxConfig({
     ...props.reglages,
-    enabled: f.value.actif,
+    // Un module jamais réglé naît éteint : c'est la page Modules qui l'allume
+    enabled: props.reglages?.enabled ?? false,
     source_type: f.value.source,
     url: f.value.source === 'url' ? url : null,
-    icon_class: f.value.icone || ICONE_CHANTIER,
     layers_to_display: [COUCHE_CHANTIERS, ...f.value.couches],
   })
   if (error) { envoi.value = false; toast(`Les réglages n'ont pas été enregistrés : ${error.message}`, 'error'); return }
@@ -88,15 +83,6 @@ function annuler() { f.value = copie(enPlace.value); erreurUrl.value = '' }
     </div>
 
     <div v-else class="space-y-6">
-      <SectionFormulaire id="twc-sect-activation" :icone="ViewIcon" titre="Sur la carte publique" description="Le module Travaux et son bouton dans la barre des modules.">
-        <ChampInterrupteur
-          id="twc-enabled"
-          v-model="f.actif"
-          libelle="Afficher le module Travaux"
-          :aide="f.actif ? 'Les habitants ouvrent les travaux depuis la carte publique de l\'espace.' : 'Le module est masqué : la carte publique ne montre aucun chantier.'"
-        />
-      </SectionFormulaire>
-
       <SectionFormulaire id="twc-sect-source" :icone="Database02Icon" titre="Source des chantiers" description="D'où la carte publique tire les chantiers qu'elle montre.">
         <FieldGroup>
           <RadioGroup v-model="f.source" class="grid gap-2 sm:grid-cols-2" aria-label="Source des chantiers">
@@ -127,11 +113,6 @@ function annuler() { f.value = copie(enPlace.value); erreurUrl.value = '' }
             </Alert>
           </template>
         </FieldGroup>
-      </SectionFormulaire>
-
-      <SectionFormulaire id="twc-sect-icone" :icone="PaintBoardIcon" titre="Icône du module" :description="`Celle du bouton « ${reglages?.label || 'Travaux'} », dans la barre des modules de la carte publique.`">
-        <ChoixIcone v-model="f.icone" />
-        <input id="twc-icon" type="hidden" :value="f.icone">
       </SectionFormulaire>
 
       <SectionFormulaire id="twc-sect-couches" :icone="Layers01Icon" titre="Couches affichées avec les chantiers" description="Elles s'ajoutent à la carte quand un habitant ouvre le module Travaux : déviations, périmètres, réseaux." facultatif>

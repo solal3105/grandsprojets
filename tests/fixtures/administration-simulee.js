@@ -121,6 +121,21 @@ const MARQUE_EXEMPLE = {
   enabled_toggles: ['filters', 'basemap', 'theme', 'search', 'location', 'city', 'info', 'contribute'], enabled_cities: ['ville-exemple', 'agglo-exemple'],
 };
 
+/* Le flux open data des chantiers (data.exemple.fr, data.ville-exemple.fr), à la
+ * manière de celui de la Métropole de Lyon : trois chantiers en cours (dont un
+ * sans dates et un sans nom, nommé par sa nature), un à venir, un terminé. */
+const point = (lng, lat) => ({ type: 'Point', coordinates: [lng, lat] });
+const FLUX = {
+  type: 'FeatureCollection',
+  features: [
+    { type: 'Feature', id: 'flux.1', geometry: point(4.836, 45.761), properties: { nature_travaux: 'Renouvellement du réseau d\'eau potable', nature_chantier: 'Réseau d\'eau potable', adresse: '12 rue Garibaldi', commune: 'Ville-Exemple', date_debut: date(30), date_fin: date(-30), etat: 'Ouvert' } },
+    { type: 'Feature', id: 'flux.2', geometry: point(4.842, 45.758), properties: { nature_chantier: 'Branchement réseau électrique', adresse: '3 cours Gambetta', commune: 'Ville-Exemple', date_debut: date(5), date_fin: date(-10), etat: 'Ouvert' } },
+    { type: 'Feature', id: 'flux.3', geometry: point(4.83, 45.765), properties: { nature_travaux: 'Pose de mobilier urbain', commune: 'Ville-Exemple', etat: 'Validé' } },
+    { type: 'Feature', id: 'flux.4', geometry: point(4.845, 45.77), properties: { nature_travaux: 'Création de trottoir', nature_chantier: 'Création et entretien de trottoir', adresse: '40 avenue Berthelot', commune: 'Ville-Exemple', date_debut: date(-20), date_fin: date(-60), etat: 'Validé' } },
+    { type: 'Feature', id: 'flux.5', geometry: point(4.825, 45.755), properties: { nature_travaux: 'Reprise de la chaussée', nature_chantier: 'Entretien des chaussées', adresse: 'Quai Perrache', commune: 'Ville-Exemple', date_debut: date(90), date_fin: date(10), etat: 'Ouvert' } },
+  ],
+};
+
 const DONNEES = { ESPACES, COMPTES, CATEGORIES, PROJETS, SIG_STATUTS, SIG_CATEGORIES, SIGNALEMENTS, CHANTIERS, BOUTONS, FONDS, MARQUE_EXEMPLE, STOCKAGE };
 
 /* ---------------------------------------------------------------------------
@@ -172,15 +187,16 @@ function baseSimulee(D, roleCompte) {
     { id: 1, ville: 'besancon', indexable: true, changed_at: '2026-09-14T09:50:00Z', changed_by_email: null },
   ];
 
-  // Le module Travaux, selon l'adresse : ?tw=absent|eteint|flux
+  // Le module Travaux, selon l'adresse : ?tw=absent|eteint|flux|flux-panne (un flux qui ne répond pas)
   const scenarioTravaux = adresse.get('tw');
+  const enFlux = scenarioTravaux?.startsWith('flux');
   let modules = [
     { ville: 'ville-exemple', module_key: 'carte', label: 'Carte', icon_class: 'fa-solid fa-map', sort_order: 0, enabled: true, config: {} },
     { ville: 'ville-exemple', module_key: 'participer', label: 'Signaler', icon_class: 'fa-solid fa-bullhorn', sort_order: 2, enabled: false, config: { photos: true } },
   ];
   if (scenarioTravaux !== 'absent') {
     modules.push({ ville: 'ville-exemple', module_key: 'travaux', label: 'Chantiers', icon_class: 'fa-solid fa-helmet-safety', sort_order: 1, enabled: scenarioTravaux !== 'eteint',
-      config: { source_type: scenarioTravaux === 'flux' ? 'url' : 'city_travaux', url: scenarioTravaux === 'flux' ? 'https://data.exemple.fr/chantiers.geojson' : null, color: '#E8590C', layers_to_display: ['travaux'] } });
+      config: { source_type: enFlux ? 'url' : 'city_travaux', url: enFlux ? `https://data.exemple.fr/${scenarioTravaux === 'flux-panne' ? 'panne' : 'chantiers'}.geojson` : null, color: '#E8590C', layers_to_display: ['travaux'] } });
   }
   const moduleTravaux = () => modules.find((m) => m.module_key === 'travaux') || null;
   chantiers.forEach((c, i) => {
@@ -410,6 +426,10 @@ export async function simulerAdministration(page, { role = 'admin' } = {}) {
     if (url.includes('/md/')) return route.fulfill({ contentType: 'text/markdown', body: '## Le projet\n\nLe chantier se déroule en trois phases.\n' });
     return route.fulfill({ status: 404, body: '' });
   });
+  // Les flux open data des chantiers ; une adresse qui contient « panne » ne répond pas
+  await page.route(/^https:\/\/data\.(ville-)?exemple\.fr\//, (route) => (route.request().url().includes('panne')
+    ? route.fulfill({ status: 503, body: '' })
+    : route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FLUX) })));
 }
 
 /** Ouvre une page de l'administration en Vue et attend que son écran soit monté. */

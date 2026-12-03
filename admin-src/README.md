@@ -170,13 +170,19 @@ carte publique et, en onglet pour les administrateurs, les réglages du module.
 
 | Adresse | Ce qui s'affiche |
 |---|---|
-| `/admin/travaux/` | les chantiers (Tous, À valider, Publiés, avec leur nombre), recherche, tri, pages ; un bandeau dit quand la carte publique ne les montre pas |
+| `/admin/travaux/` | les chantiers (Tous, À valider, Publiés, avec leur nombre), recherche, tri, pages ; un bandeau dit quand la carte publique ne les montre pas (module éteint ou absent : il mène à la page Modules) |
 | `/admin/travaux/nouveau/` | la création d'un chantier |
 | `/admin/travaux/123/` | la modification du chantier 123 |
-| `/admin/travaux/config/` | les réglages : module affiché, source des chantiers (saisis ici ou flux open data), icône, couches |
+| `/admin/travaux/config/` | les réglages propres au module : source des chantiers (saisis ici ou flux open data) et couches affichées avec eux |
 
-Quand la carte lit un flux open data, les chantiers saisis ici restent
-consultables mais ne se créent ni ne se modifient plus.
+Allumer, nommer, changer l'icône ou la place du module se fait seulement dans la
+page Modules (super administrateurs) : les réglages Travaux ne le répètent pas.
+Quand la carte lit un flux open data, la liste le lit comme elle (`flux.js`) :
+un encadré présente le flux, son nombre de chantiers et leur carte
+(`SourceFlux.vue`, ou ce qui l'empêche de se lire), puis ses chantiers se rangent
+par avancement, déduit des dates comme sur la frise de la carte publique (En
+cours, À venir, Terminés). Les chantiers saisis ici restent consultables dans un
+dernier onglet, mais ne se créent ni ne se modifient plus.
 
 **Utilisateurs** (`src/ecrans/utilisateurs/`) : onglets par rôle avec leur
 nombre (et « Jamais connectés » tant qu'il en reste), recherche, invitation dans
