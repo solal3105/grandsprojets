@@ -6,7 +6,7 @@
  * rattaché par une colonne commune, et un export connu (recettes.js) est
  * réglé d'office. Les messages disent quoi faire, jamais ce qui a planté.
  */
-import { chargerShapefile } from '../../lib/fichiers.js'
+import { chargerShapefile } from '../../lib/shapefile.js'
 import { applyJoin, buildJoinIndex, csvDistinct, csvHead, parseCsv, readTextFile, toNumber } from './csv.js'
 import { colonne, recetteDe } from './recettes.js'
 

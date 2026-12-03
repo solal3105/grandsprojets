@@ -145,6 +145,31 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(couches(page).filter({ hasText: 'Comptages manuels 2026' })).toBeVisible();
   });
 
+  test('20.10.6b - Un export Strava Metro (shapefile et tableau dans une archive) est reconnu et réglé d\'office', async ({ page }) => {
+    await ouvrir(page, '/admin/diagnostic/donnees/');
+    await page.locator('[data-action="ajouter-donnees"]').click();
+    await page.locator('[data-choix="fichier"]').click();
+    const formulaire = page.locator('[data-formulaire-fichier]');
+    await formulaire.locator('[data-champ-fichier]').setInputFiles('tests/fixtures/diagnostic-export-strava.zip');
+    const resume = formulaire.locator('[data-resume-depot]');
+    await expect(resume).toContainText('Nous avons reconnu un export Strava Metro par tronçon : l\'année 2025 est retenue');
+    await expect(formulaire.getByLabel('Nom', { exact: true })).toHaveValue('Flux Strava 2025');
+    await expect(formulaire.getByLabel('Description pour l\'assistant')).toHaveValue(/Strava Metro/);
+    await expect(formulaire.locator('[data-nature="reference"] [role="radio"]')).toHaveAttribute('data-state', 'checked');
+    await formulaire.locator('[data-action="ajouter-fichier"]').click();
+    await expect(messages(page).last()).toContainText('« Flux Strava 2025 » est ajouté');
+    expect(await ecrits(page, 'dg-ajout')).toHaveLength(1);
+  });
+
+  test('20.10.6c - Un tableau déposé avec sa carte lui est rattaché par la colonne commune', async ({ page }) => {
+    await ouvrir(page, '/admin/diagnostic/donnees/');
+    await page.locator('[data-action="ajouter-donnees"]').click();
+    await page.locator('[data-choix="fichier"]').click();
+    const formulaire = page.locator('[data-formulaire-fichier]');
+    await formulaire.locator('[data-champ-fichier]').setInputFiles(['tests/fixtures/diagnostic-troncons.zip', 'tests/fixtures/diagnostic-comptages.csv']);
+    await expect(formulaire.locator('[data-resume-depot]')).toContainText('rattachés au tableau « diagnostic-comptages.csv »');
+  });
+
   test('20.10.7 - Une donnée de l\'espace s\'allume, se renomme et se retire après confirmation', async ({ page }) => {
     await ouvrir(page, '/admin/diagnostic/donnees/');
     await couches(page).filter({ hasText: 'Remontées des agents' }).getByRole('switch').click();

@@ -9,16 +9,14 @@
  */
 import { chargerScript } from '@/lib/scripts.js'
 import { poidsFichier } from '@/lib/fichiers.js'
+import { chargerShapefile } from './shapefile.js'
 import { nombre } from './texte.js'
 
 const BIBLIOTHEQUES = {
-  shp: 'https://cdnjs.cloudflare.com/ajax/libs/shpjs/6.2.0/shp.min.js',
   kml: 'https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js',
   tableur: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
 }
-/** Le lecteur de shapefiles (shpjs, global `shp`), chargé au premier besoin : ici, et pour les données de l'espace. */
-export const chargerShapefile = () => chargerScript(BIBLIOTHEQUES.shp)
 export const FICHIERS_MAX = 6
 export const ACCEPTES = '.geojson,.json,.zip,.kml,.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.png,.jpg,.jpeg,.webp'
 const OBJETS_MAX = 20000, OCTETS_MAX = 15e6, LIGNES_MAX = 400
