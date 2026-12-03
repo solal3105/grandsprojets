@@ -58,7 +58,7 @@ function phrase(valeur) {
         <span
           :class="[
             'flex size-7 items-center justify-center rounded-xl [&_svg]:size-4',
-            f.valeur === 'a-traiter' && comptes[f.valeur] ? 'bg-warning/12 text-warning' : file === f.valeur ? 'bg-primary/12 text-primary' : 'bg-muted text-foreground/70',
+            file === f.valeur ? 'bg-primary/12 text-primary' : 'bg-muted text-foreground/70',
           ]"
         ><Icone :icone="ICONES[f.valeur]" /></span>
         {{ f.libelle }}
@@ -81,7 +81,7 @@ function phrase(valeur) {
       </span>
       <span
         v-else-if="chiffres"
-        :class="['mt-auto flex items-start gap-1.5 text-xs leading-snug text-pretty', f.valeur === 'a-traiter' && retard ? 'font-medium text-warning' : 'text-muted-foreground']"
+        :class="['mt-auto flex items-start gap-1.5 text-xs leading-snug text-pretty', f.valeur === 'a-traiter' && retard ? 'font-medium text-foreground' : 'text-muted-foreground']"
       >
         <Icone v-if="f.valeur === 'a-traiter' && retard" :icone="Alert02Icon" class="mt-px size-3.5 shrink-0" />
         {{ phrase(f.valeur) }}

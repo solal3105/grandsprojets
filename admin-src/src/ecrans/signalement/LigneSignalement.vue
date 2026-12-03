@@ -56,7 +56,7 @@ const enRetard = computed(() => attente.value != null && attente.value > props.a
       <p v-if="s.description" class="line-clamp-2 text-sm text-pretty text-foreground/80">{{ s.description }}</p>
       <ItemDescription class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8rem] [&_svg]:size-3.5">
         <span v-if="s.adresse" class="inline-flex min-w-0 items-center gap-1"><Icone :icone="Location01Icon" class="shrink-0" /><span class="truncate">{{ s.adresse }}</span></span>
-        <span :class="['inline-flex items-center gap-1 whitespace-nowrap', enRetard && 'font-medium text-warning']">
+        <span :class="['inline-flex items-center gap-1 whitespace-nowrap', enRetard && 'font-medium text-foreground']">
           <Icone :icone="Clock01Icon" />
           {{ enRetard ? `En attente depuis ${duree(attente)}` : ilYA(s.created_at, formatDate) }}
         </span>
