@@ -2,6 +2,7 @@ import { createApp, h } from 'vue'
 import { ConfigProvider } from 'reka-ui'
 import '../style.css'
 import { recopierReglesGlobales } from './regles-globales.js'
+import { refleterStore } from './store.js'
 
 // La feuille construite (Tailwind et styles des composants), posée à côté du
 // module par le build : admin/vue/style.css.
@@ -17,10 +18,14 @@ const BIBLIOTHEQUES = /maplibre-gl|toastui-editor|font-awesome/
  * L'écran vit dans une ombre : ni la feuille de l'administration ne le touche,
  * ni la sienne ne déborde. Le thème clair ou sombre est recopié sur sa racine.
  * Le contexte (compte, appels, messages, dialogue, routeur) est donné à tous
- * les composants de l'écran par `inject('contexte')`. Rend une fonction qui
- * démonte l'écran.
+ * les composants de l'écran par `inject('contexte')`, avec le store vu par Vue
+ * (lib/store.js) : ce qui s'y lit suit l'espace et le compte. Rend une
+ * fonction qui démonte l'écran.
  */
-export function monterEcran(Ecran, conteneur, contexte) {
+export function monterEcran(Ecran, conteneur, contexteRecu) {
+  const { reflet, arreter } = refleterStore(contexteRecu.store)
+  const contexte = { ...contexteRecu, store: reflet }
+
   const hote = document.createElement('div')
   hote.className = 'op-vue-hote'
   conteneur.appendChild(hote)
@@ -62,6 +67,7 @@ export function monterEcran(Ecran, conteneur, contexte) {
   lien.addEventListener('error', monter, { once: true })
 
   return () => {
+    arreter()
     observateur.disconnect()
     if (monte) app.unmount()
     hote.remove()

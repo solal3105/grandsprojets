@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Tick02Icon, UnfoldMoreIcon } from '@hugeicons/core-free-icons'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -23,8 +23,10 @@ const replie = computed(() => state.value === 'collapsed' && !isMobile.value)
 
 const espaces = ref([])
 const ouvert = ref(false)
-const ville = ref(store.city)
+const ville = computed(() => store.city)
 const logoLisible = ref(true)
+// Le logo du nouvel espace a sa chance, même si celui d'avant ne s'affichait pas
+watch(ville, () => { logoLisible.value = true })
 
 const nomAffiche = computed(() => props.nom || espaces.value.find((e) => e.value === ville.value)?.label || ville.value || 'Aucun espace')
 const plusieurs = computed(() => espaces.value.length > 1)
@@ -42,17 +44,14 @@ function choisir(code) {
   if (code && code !== store.city) emit('change', code)
 }
 
-let desabonner = null
 onMounted(() => {
   charger()
   document.addEventListener('adm:espaces', charger)
   document.addEventListener('adm:marque', charger)
-  desabonner = store.subscribe(() => { ville.value = store.city; logoLisible.value = true })
 })
 onBeforeUnmount(() => {
   document.removeEventListener('adm:espaces', charger)
   document.removeEventListener('adm:marque', charger)
-  desabonner?.()
 })
 </script>
 

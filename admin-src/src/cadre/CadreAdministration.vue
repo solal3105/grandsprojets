@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { Separator } from '@/components/ui/separator'
 import { Toaster } from '@/components/ui/sonner'
@@ -17,7 +17,6 @@ const { store, api, router } = inject('contexte')
 const theme = useTheme()
 
 const section = ref(router.currentSection || 'contributions')
-const version = ref(0)
 const marque = ref({ nom: '', logo: '', sombre: false })
 const page = computed(() => pageDe(section.value))
 
@@ -38,26 +37,26 @@ function changerEspace(code) {
   store.setCity(code)
 }
 
+// La marque est celle de l'espace : elle se relit quand on en change
+watch(() => store.city, lireMarque)
+
 const suivreNavigation = (e) => { section.value = e.detail?.section || section.value }
-let desabonner = null
 onMounted(() => {
   lireMarque()
   document.addEventListener('adm:navigation', suivreNavigation)
   document.addEventListener('adm:themechange', lireMarque)
   document.addEventListener('adm:marque', lireMarque)
-  desabonner = store.subscribe(() => { version.value++; lireMarque() })
 })
 onBeforeUnmount(() => {
   document.removeEventListener('adm:navigation', suivreNavigation)
   document.removeEventListener('adm:themechange', lireMarque)
   document.removeEventListener('adm:marque', lireMarque)
-  desabonner?.()
 })
 </script>
 
 <template>
   <SidebarProvider class="contents">
-    <MenuLateral :section="section" :marque="marque" :version="version" @espace="changerEspace" />
+    <MenuLateral :section="section" :marque="marque" @espace="changerEspace" />
 
     <!-- Sur téléphone : une barre en haut ouvre le menu -->
     <header class="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-xl backdrop-saturate-150 md:hidden">
@@ -67,6 +66,8 @@ onBeforeUnmount(() => {
     </header>
   </SidebarProvider>
 
-  <Toaster :theme="theme" position="bottom-right" close-button />
+  <!-- Les messages se posent au-dessus de la barre d'enregistrement, qui flotte
+       en bas des pages : un message d'erreur ne couvre plus son bouton -->
+  <Toaster :theme="theme" position="bottom-right" close-button :offset="{ bottom: '88px' }" :mobile-offset="{ bottom: '84px' }" />
   <Confirmation />
 </template>

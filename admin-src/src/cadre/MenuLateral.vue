@@ -19,8 +19,6 @@ import { TEINTES, groupesVisibles, pageDe } from './sections.js'
 const props = defineProps({
   section: { type: String, default: '' },
   marque: { type: Object, default: () => ({}) },
-  // Change à chaque changement de compte ou d'espace, pour relire les droits
-  version: { type: Number, default: 0 },
 })
 const emit = defineEmits(['espace'])
 // Servis par le site, hors du paquet de l'administration : le logo en couleur
@@ -30,10 +28,9 @@ const LOGO_SOMBRE = '/img/logos/square_white-4.png'
 const { store, router } = inject('contexte')
 const { setOpenMobile, state } = useSidebar()
 
-const groupes = computed(() => (props.version, groupesVisibles(store)))
+const groupes = computed(() => groupesVisibles(store))
 const active = computed(() => pageDe(props.section)?.section)
-// Le store n'est pas réactif : `version` change à chaque changement d'espace et force la relecture
-const carte = computed(() => (props.version, store.city ? `/ville/${encodeURIComponent(store.city)}/carte` : '/'))
+const carte = computed(() => (store.city ? `/ville/${encodeURIComponent(store.city)}/carte` : '/'))
 
 watch(state, (s) => document.documentElement.classList.toggle('adm-menu-replie', s === 'collapsed'), { immediate: true })
 
@@ -103,7 +100,7 @@ function changerEspace(code) {
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
-      <MenuCompte :version="version" />
+      <MenuCompte />
     </SidebarFooter>
     <SidebarRail />
   </Sidebar>

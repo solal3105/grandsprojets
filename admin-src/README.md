@@ -72,6 +72,14 @@ ordinateur et devient un panneau sur téléphone.
   catalogue Font Awesome des catégories). Il n'appelle jamais la base
   lui-même et lit toujours le vrai résultat d'un appel : une écriture refusée
   par les règles de la base ne devient jamais un message de réussite.
+- Le `store` du contexte est le store de l'administration (`admin/store.js`,
+  un objet à abonnés que Vue ne voit pas changer) vu à travers
+  `src/lib/store.js` : `monterEcran` le pose pour le cadre et pour chaque
+  écran. Toute lecture faite dans un gabarit, un `computed` ou un `watch`
+  (`store.city`, `store.isAdmin`, `store.user`...) se refait d'elle-même quand
+  l'espace ou le compte change. Aucun composant ne s'abonne lui-même au store
+  ni ne tient de compteur pour se relire : c'est ce qui laissait le lien de la
+  carte publique sur l'espace d'avant.
 - Un seul écran à la fois : `monterEcranVue` démonte le précédent et numérote
   chaque demande. Si une autre arrive pendant le chargement du code de l'écran
   (un changement d'espace suivi d'un clic dans le menu), la première
@@ -210,6 +218,21 @@ recherche, puis le journal des derniers changements (`city_indexing_log`). Les
 calculs et les textes de confirmation viennent de
 `admin/sections/referencement/model.js`, testé en pur JS ; la base garde le
 réglage et tient le journal.
+
+## Essais
+
+Chaque page a ses essais Playwright, sur `?vue=1` et une base simulée
+(`tests/fixtures/administration-simulee.js` : un compte du rôle voulu, un
+espace fictif, chaque écriture notée dans `window.__journal`, des pannes à la
+demande) : `tests/unauth.administration.*.spec.js`, section 20 (20.1 le cadre,
+puis une page par fichier). Aucun compte réel n'est nécessaire :
+
+```bash
+npx playwright test tests/unauth.administration. --no-deps
+```
+
+Une page qui change garde ses essais à jour ; un défaut corrigé y laisse le
+sien.
 
 ## Diagnostic terrain, seule page restante
 
