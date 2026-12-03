@@ -75,9 +75,12 @@
 
   let _layerCity = null;
 
+  // Le picto prend la couleur de sa catégorie : la carte montre d'un coup d'œil
+  // quels problèmes reviennent et où. Le statut se lit sur la fiche et dans le
+  // filtre (deux statuts partagent souvent la même couleur).
   function markerIcon(props) {
     return win.L.divIcon({
-      html: `<div class="pt-marker" style="--pt-color:${safeColor(props.statut_color)}"><i class="${safeIcon(props.category_icon)}"></i></div>`,
+      html: `<div class="pt-marker" style="--pt-color:${safeColor(props.category_color)}"><i class="${safeIcon(props.category_icon)}"></i></div>`,
       className: 'pt-marker-container',
       iconSize: [30, 30],
       iconAnchor: [15, 15],
