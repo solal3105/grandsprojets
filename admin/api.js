@@ -226,7 +226,7 @@ export async function renameConsultationDossiers(rowId, projectName) {
 // ── City modules ──────────────────────────────────────────────────
 
 export async function getCityModules() {
-  return svc().fetchCityModules(requireCity());
+  return svc().listCityModules(requireCity());
 }
 
 export async function upsertCityModule(moduleKey, fields) {

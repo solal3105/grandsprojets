@@ -2403,6 +2403,23 @@
     },
 
     /**
+     * Les modules d'une ville pour la page Modules de l'administration : une
+     * lecture en échec lève une erreur au lieu de rendre une liste vide, qui
+     * proposerait d'ajouter (et d'écraser) des modules déjà en place.
+     * @param {string} ville
+     * @returns {Promise<Array>}
+     */
+    listCityModules: async function(ville) {
+      const { data, error } = await supabaseClient
+        .from('city_modules')
+        .select('*')
+        .eq('ville', ville)
+        .order('sort_order', { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+
+    /**
      * Crée ou met à jour un module ville
      * @param {string} ville
      * @param {string} moduleKey

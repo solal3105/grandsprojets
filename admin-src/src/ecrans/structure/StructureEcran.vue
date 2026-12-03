@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import BarreEnregistrement from '@/components/BarreEnregistrement.vue'
 import ChoixCouleur from '@/components/ChoixCouleur.vue'
 import ChoixImage from '@/components/ChoixImage.vue'
+import ChoixVue from '@/components/ChoixVue.vue'
 import EnTete from '@/components/EnTete.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
@@ -20,8 +21,8 @@ import BoutonsCarte from './BoutonsCarte.vue'
 import { HEX6, contrasteAvecBlanc } from './couleur.js'
 
 /* La structure de l'espace, telle que la carte publique la montre : son nom,
- * ses logos et son icône d'onglet, sa couleur, son fond de carte à
- * l'ouverture, ses boutons et les espaces de son sélecteur. Une lecture en
+ * ses logos et son icône d'onglet, sa couleur, la vue et le fond sur lesquels
+ * elle s'ouvre, ses boutons et les espaces de son sélecteur. Une lecture en
  * échec ne montre pas de formulaire : enregistré, il effacerait les logos et
  * les réglages de l'espace. */
 const props = defineProps({ contexte: { type: Object, required: true } })
@@ -29,6 +30,7 @@ const { store, api, toast } = props.contexte
 
 const COULEUR_PAR_DEFAUT = '#14AE5C'
 const PLATEFORME = 'plateforme' // le fond de la plateforme, faute d'un choix (une liste n'accepte pas de valeur vide)
+const FRANCE = { centre: [2.35, 46.85], zoom: 5 } // la carte d'un espace dont la vue n'est pas réglée
 const SELECTEUR = 'city'
 const IMAGES = [
   { cle: 'logo', colonne: 'logo_url' },
@@ -57,10 +59,11 @@ const lire = (m) => ({
   nom: m.brand_name || '',
   couleur: HEX6.test(m.primary_color || '') ? m.primary_color.toLowerCase() : COULEUR_PAR_DEFAUT.toLowerCase(),
   fond: m.default_basemap || PLATEFORME,
+  vue: m.center_lng != null && m.center_lat != null ? { centre: [Number(m.center_lng), Number(m.center_lat)], zoom: Math.round(Number(m.zoom) || 12) } : null,
   boutons: [...(m.enabled_toggles || [])],
   espaces: [...(m.enabled_cities || [])],
 })
-const copie = (v) => ({ ...v, boutons: [...v.boutons], espaces: [...v.espaces] })
+const copie = (v) => ({ ...v, vue: v.vue && { ...v.vue }, boutons: [...v.boutons], espaces: [...v.espaces] })
 const empreinte = (v) => JSON.stringify({ ...v, nom: v.nom.trim(), boutons: [...v.boutons].sort() })
 
 function poser(m) {
@@ -121,6 +124,7 @@ async function enregistrer() {
       ...adresses,
       primary_color: v.couleur.toUpperCase(),
       default_basemap: v.fond === PLATEFORME ? null : v.fond,
+      ...(v.vue && { center_lng: v.vue.centre[0], center_lat: v.vue.centre[1], zoom: v.vue.zoom }),
       // Dans l'ordre du catalogue, et sans perdre ceux qu'il ne liste pas
       enabled_toggles: [
         ...catalogue.value.filter((b) => v.boutons.includes(b.key)).map((b) => b.key),
@@ -207,19 +211,26 @@ function annuler() { poser(marque.value) }
           </Field>
         </SectionFormulaire>
 
-        <SectionFormulaire id="st-sect-fond" :icone="MapsGlobal01Icon" titre="Fond de carte" description="Celui que la carte publique montre à l'ouverture." facultatif>
-          <Field>
-            <FieldLabel for="st-basemap">Fond à l'ouverture</FieldLabel>
-            <Select v-model="f.fond">
-              <SelectTrigger id="st-basemap" class="h-10! w-full sm:w-80!">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem :value="PLATEFORME">{{ fondPlateforme ? `Celui de la plateforme (${fondPlateforme})` : 'Celui de la plateforme' }}</SelectItem>
-                <SelectItem v-for="b in fonds" :key="b.name" :value="b.name">{{ b.label || b.name }}</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
+        <SectionFormulaire id="st-sect-carte" :icone="MapsGlobal01Icon" titre="Carte à l'ouverture" description="La vue et le fond sur lesquels s'ouvre la carte publique.">
+          <FieldGroup>
+            <Field>
+              <FieldLabel for="st-map-search">Vue</FieldLabel>
+              <ChoixVue id="st-map-search" v-model="f.vue" :fonds="fonds" :fond="f.fond === PLATEFORME ? null : f.fond" :repli="FRANCE" />
+              <FieldDescription>Déplacez la carte, ou cherchez une commune : la carte publique s'ouvre sur ce centre et ce zoom.</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel for="st-basemap">Fond de carte</FieldLabel>
+              <Select v-model="f.fond">
+                <SelectTrigger id="st-basemap" class="h-10! w-full sm:w-80!">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="PLATEFORME">{{ fondPlateforme ? `Celui de la plateforme (${fondPlateforme})` : 'Celui de la plateforme' }}</SelectItem>
+                  <SelectItem v-for="b in fonds" :key="b.name" :value="b.name">{{ b.label || b.name }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+          </FieldGroup>
         </SectionFormulaire>
 
         <SectionFormulaire id="st-sect-boutons" :icone="SlidersHorizontalIcon" titre="Boutons de la carte" description="Ceux que les visiteurs trouvent sur la carte publique.">

@@ -18,16 +18,17 @@ const theme = useTheme()
 
 const section = ref(router.currentSection || 'contributions')
 const version = ref(0)
-const marque = ref({ nom: '', logo: '' })
+const marque = ref({ nom: '', logo: '', sombre: false })
 const page = computed(() => pageDe(section.value))
 
 async function lireMarque() {
   try {
     const b = await api.getBranding()
-    marque.value = { nom: b?.brand_name || '', logo: (theme.value === 'dark' && b?.dark_logo_url) || b?.logo_url || '' }
+    const sombre = theme.value === 'dark' && !!b?.dark_logo_url
+    marque.value = { nom: b?.brand_name || '', logo: (sombre ? b.dark_logo_url : b?.logo_url) || '', sombre }
   } catch (e) {
     console.warn('[administration] marque de l\'espace', e)
-    marque.value = { nom: '', logo: '' }
+    marque.value = { nom: '', logo: '', sombre: false }
   }
 }
 

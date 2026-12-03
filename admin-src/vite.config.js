@@ -11,13 +11,17 @@ import { fileURLToPath, URL } from 'node:url'
  * src/lib/monter.js recopie dans chaque ombre. Les polices sont des fichiers
  * à part, servis depuis /admin/vue/ en adresse absolue, ce qui permet de les
  * déclarer aussi dans la page (src/lib/regles-globales.js). Le code est
- * minifié, commentaires des bibliothèques compris. `@` désigne src/. */
+ * minifié, commentaires des bibliothèques compris. `@` désigne src/, `@admin`
+ * l'ancienne administration, dont les écrans en Vue reprennent les fichiers
+ * purs (modèles de modules, calculs du référencement). */
 export default defineConfig({
   base: '/admin/vue/',
   plugins: [vue(), tailwindcss()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // Les fichiers sans écran de l'ancienne administration, partagés avec elle
+      '@admin': fileURLToPath(new URL('../admin', import.meta.url)),
     },
   },
   esbuild: { legalComments: 'none' },
@@ -34,6 +38,7 @@ export default defineConfig({
         signalement: 'src/ecrans/signalement/signalement.js',
         travaux: 'src/ecrans/travaux/travaux.js',
         structure: 'src/ecrans/structure/structure.js',
+        villes: 'src/ecrans/villes/villes.js',
       },
       preserveEntrySignatures: 'strict',
       output: {

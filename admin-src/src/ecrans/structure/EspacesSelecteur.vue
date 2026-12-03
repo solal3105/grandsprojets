@@ -1,10 +1,11 @@
 <script setup>
 import { inject, nextTick, reactive, ref, watch } from 'vue'
-import { Add01Icon, Building03Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
+import LogoEspace from '@/components/LogoEspace.vue'
 
 /* Les espaces que propose le sélecteur d'espace de la carte publique, dans
  * l'ordre où il les montre. Chacun se montre comme sur la carte, par son nom
@@ -28,7 +29,7 @@ function lireMarque(code) {
   if (code in marques) return Promise.resolve(marques[code])
   marques[code] = undefined
   return api.getBrandingForCity(code).catch(() => null).then((b) => {
-    marques[code] = b ? { nom: b.brand_name || code, logo: b.logo_url || '' } : null
+    marques[code] = b ? { nom: b.brand_name || code, logo: b.logo_url || '', logoSombre: b.dark_logo_url || '' } : null
     return marques[code]
   })
 }
@@ -57,10 +58,7 @@ function retirer(code) { espaces.value = espaces.value.filter((c) => c !== code)
   <div class="space-y-4">
     <ul v-if="espaces.length" id="st-enabled-cities" class="divide-y overflow-hidden rounded-2xl ring-1 ring-foreground/10" aria-label="Espaces proposés">
       <li v-for="code in espaces" :key="code" :data-city="code" class="flex items-center gap-3 py-2 pr-2 pl-3">
-        <span class="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-foreground/10 [&_svg]:size-4 [&_svg]:text-zinc-500">
-          <img v-if="marques[code]?.logo" :src="marques[code].logo" alt="" class="size-full object-contain p-0.5">
-          <Icone v-else :icone="Building03Icon" />
-        </span>
+        <LogoEspace :clair="marques[code]?.logo" :sombre="marques[code]?.logoSombre" class="size-8 rounded-lg [&_svg]:size-4" />
         <span class="min-w-0 flex-1">
           <span class="block truncate text-sm font-medium">{{ marques[code]?.nom || code }}</span>
           <span class="block truncate font-mono text-xs text-muted-foreground">

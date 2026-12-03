@@ -47,8 +47,14 @@ export async function monterCadreVue() {
   setCadreAffichage({ toast: module.toast, confirm: module.confirm });
 }
 
-/** Démonte l'écran Vue affiché, s'il y en a un. */
+// Chaque demande d'écran porte un numéro : un écran dont le module arrive
+// après qu'on a demandé une autre page (changement d'espace puis navigation)
+// n'est jamais monté, sinon deux écrans se superposeraient.
+let _demande = 0;
+
+/** Démonte l'écran Vue affiché, s'il y en a un, et annule celui qui se charge. */
 export function demonterEcranVue() {
+  _demande++;
   if (_demonter) { _demonter(); _demonter = null; }
 }
 
@@ -60,8 +66,10 @@ export function demonterEcranVue() {
  */
 export async function monterEcranVue(nom, conteneur, parametres = {}) {
   demonterEcranVue();
+  const numero = _demande;
   conteneur.innerHTML = '';
   const module = await import(`/admin/vue/${nom}.js`);
+  if (numero !== _demande) return;
   _demonter = module.monter(conteneur, {
     store, api, router, toast, confirm, formatDate, formatDateTime, formatRelativeDate, parametres,
     carte: { createMiniMap, pickBasemap, styleForBasemap },

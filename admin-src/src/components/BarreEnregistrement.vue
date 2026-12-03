@@ -5,12 +5,13 @@ import { Button } from '@/components/ui/button'
 /* La barre qui monte au bas de l'écran dès qu'un réglage a changé : on
  * enregistre, ou on revient à ce qui est en place. Tant que rien n'a changé,
  * elle reste cachée : la page dit d'elle-même que tout est enregistré. Un
- * formulaire de création la garde visible, avec son propre `message` et une
- * `annulation` qui ramène à la liste. */
+ * formulaire de création la garde visible, avec son propre `message`, une
+ * `annulation` qui ramène à la liste et, sur téléphone, son `libelleCourt`. */
 defineProps({
   visible: { type: Boolean, default: false },
   envoi: { type: Boolean, default: false },
   libelle: { type: String, default: 'Enregistrer' },
+  libelleCourt: { type: String, default: 'Enregistrer' },
   message: { type: String, default: 'Modifications non enregistrées' },
   annulation: { type: String, default: 'Annuler les modifications' },
 })
@@ -34,7 +35,7 @@ const emit = defineEmits(['enregistrer', 'annuler'])
         <Button variant="ghost" class="flex-1 sm:flex-none" :disabled="envoi" @click="emit('annuler')"><span class="sm:hidden">Annuler</span><span class="max-sm:hidden">{{ annulation }}</span></Button>
         <Button class="flex-1 sm:flex-none" :disabled="envoi" @click="emit('enregistrer')">
           <template v-if="envoi">Enregistrement…</template>
-          <template v-else><span class="sm:hidden">Enregistrer</span><span class="max-sm:hidden">{{ libelle }}</span></template>
+          <template v-else><span class="sm:hidden">{{ libelleCourt }}</span><span class="max-sm:hidden">{{ libelle }}</span></template>
         </Button>
       </Motion>
     </AnimatePresence>

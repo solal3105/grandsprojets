@@ -2,25 +2,7 @@ import { store } from '../store.js';
 import * as api from '../api.js';
 import { toast, confirm, esc, emptyState } from '../components/ui.js';
 import { renderIconField, bindIconField } from '../components/icon-picker.js';
-
-/* ── Module templates (known module types) ─────────────────────── */
-const MODULE_TEMPLATES = {
-  carte: {
-    label: 'Carte',
-    icon_class: 'fa-solid fa-map',
-    description: 'Module principal - carte interactive et catégories',
-  },
-  travaux: {
-    label: 'Travaux',
-    icon_class: 'fa-solid fa-helmet-safety',
-    description: 'Chantiers, travaux en cours et informations voirie',
-  },
-  participer: {
-    label: 'Signalement',
-    icon_class: 'fa-solid fa-bullhorn',
-    description: 'Signalements des habitants - dépôt sans compte, modération, suivi par email',
-  },
-};
+import { MODULE_TEMPLATES } from './module-templates.js';
 
 /* ── State ──────────────────────────────────────────────────────── */
 let _modules = [];

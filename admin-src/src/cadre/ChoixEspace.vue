@@ -8,10 +8,13 @@ import Icone from '@/components/Icone.vue'
 import { initialesNom } from '@/lib/texte.js'
 
 /* L'espace sur lequel on travaille : son nom, et la liste des autres espaces du
- * compte pour en changer. Au-delà de quelques espaces, un champ les filtre. */
+ * compte pour en changer. Au-delà de quelques espaces, un champ les filtre. La
+ * liste se relit quand une ville est créée ou supprimée (adm:espaces) et quand
+ * un espace change de nom (adm:marque). */
 const props = defineProps({
   nom: { type: String, default: '' },
   logo: { type: String, default: '' },
+  sombre: { type: Boolean, default: false }, // le logo est celui fait pour fond sombre
 })
 const emit = defineEmits(['change'])
 const { store, api } = inject('contexte')
@@ -42,9 +45,15 @@ function choisir(code) {
 let desabonner = null
 onMounted(() => {
   charger()
+  document.addEventListener('adm:espaces', charger)
+  document.addEventListener('adm:marque', charger)
   desabonner = store.subscribe(() => { ville.value = store.city; logoLisible.value = true })
 })
-onBeforeUnmount(() => desabonner?.())
+onBeforeUnmount(() => {
+  document.removeEventListener('adm:espaces', charger)
+  document.removeEventListener('adm:marque', charger)
+  desabonner?.()
+})
 </script>
 
 <template>
@@ -58,7 +67,7 @@ onBeforeUnmount(() => desabonner?.())
             class="h-14 gap-3 px-2.5 data-[state=open]:bg-sidebar-accent disabled:opacity-100 group-data-[collapsible=icon]:shadow-none!"
             :aria-label="plusieurs ? `Espace ${nomAffiche}. Changer d'espace` : `Espace ${nomAffiche}`"
           >
-            <span :class="['flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl text-xs font-semibold group-data-[collapsible=icon]:size-8', logo && logoLisible ? 'bg-white p-1 ring-1 ring-foreground/10' : 'bg-sidebar-primary text-sidebar-primary-foreground']">
+            <span :class="['flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl text-xs font-semibold group-data-[collapsible=icon]:size-8', logo && logoLisible ? [sombre ? 'bg-zinc-900' : 'bg-white', 'p-1 ring-1 ring-foreground/10'] : 'bg-sidebar-primary text-sidebar-primary-foreground']">
               <img v-if="logo && logoLisible" :src="logo" alt="" class="size-full object-contain" @error="logoLisible = false">
               <template v-else>{{ initialesNom(nomAffiche) }}</template>
             </span>
