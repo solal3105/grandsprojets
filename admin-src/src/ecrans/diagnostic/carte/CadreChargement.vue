@@ -107,11 +107,8 @@ watch(() => props.replie, (r) => { if (r) ouvert.value = false })
 </template>
 
 <style scoped>
-/* L'étape en cours brille doucement, comme une ligne qui s'écrit. */
-.reflet {
-  background: linear-gradient(90deg, var(--muted-foreground) 0%, var(--foreground) 50%, var(--muted-foreground) 100%) 0 0 / 200% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent; animation: reflet 2.2s linear infinite;
-}
-@keyframes reflet { to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .reflet { animation: none; color: var(--muted-foreground); background: none; } }
+/* L'étape en cours pulse doucement tant que le territoire se charge. */
+.reflet { animation: reflet 1.6s ease-in-out infinite alternate; }
+@keyframes reflet { from { opacity: 1; } to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .reflet { animation: none; } }
 </style>
