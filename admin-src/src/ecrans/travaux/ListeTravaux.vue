@@ -285,7 +285,7 @@ async function supprimer(c) {
             <SelectItem value="name:asc">Nom de A à Z</SelectItem>
           </SelectContent>
         </Select>
-        <ToggleGroup v-model="etat.vue" type="single" variant="outline" aria-label="Affichage des chantiers" class="h-10 shrink-0 rounded-3xl bg-input/40 p-1" @update:model-value="(v) => { if (!v) etat.vue = 'liste' }">
+        <ToggleGroup v-model="etat.vue" type="single" variant="outline" :spacing="1" aria-label="Affichage des chantiers" class="h-10 shrink-0 rounded-3xl bg-input/40 p-1" @update:model-value="(v) => { if (!v) etat.vue = 'liste' }">
           <ToggleGroupItem value="liste" data-vue="liste" class="h-8 gap-1.5 rounded-3xl border-0 px-3 data-[state=on]:bg-background data-[state=on]:shadow-sm">
             <Icone :icone="LeftToRightListBulletIcon" /> <span class="max-sm:sr-only">Liste et carte</span>
           </ToggleGroupItem>
