@@ -233,6 +233,51 @@ html[data-theme='dark'] {
 }
 
 /* ============================================================================
+   ADMINISTRATION EN VUE (?vue=1) - gris neutres du preset shadcn (Luma)
+   Les écrans en Vue de l'administration ont des gris neutres, sans la nuance
+   bleue de l'ardoise. Leurs anciennes pages (admin.css) les reprennent ici,
+   seul fichier qui redéfinit l'échelle et les alias. Limité à html.adm-vue,
+   posé par admin/vue-ecrans.js : la carte, les fiches et le reste du site
+   ne sont pas touchés. Le reste du pont est dans admin/admin-vue.css, et
+   ce bloc disparaît avec lui.
+   ============================================================================ */
+html.adm-vue {
+  --white: #ffffff;
+  --gray-50: #fafafa;
+  --gray-100: #f5f5f5;
+  --gray-200: #e5e5e5;
+  --gray-300: #d4d4d4;
+  --gray-400: #a3a3a3;
+  --gray-500: #737373;
+  --gray-600: #525252;
+  --gray-700: #404040;
+  --gray-800: #262626;
+  --gray-900: #171717;
+}
+html.adm-vue[data-theme='dark'] {
+  --white: #0a0a0a;
+  --gray-50: #0a0a0a;
+  --gray-100: #171717;
+  --gray-200: #262626;
+  --gray-300: #404040;
+  --gray-400: #737373;
+  --gray-500: #a3a3a3;
+  --gray-600: #d4d4d4;
+  --gray-700: #e5e5e5;
+  --gray-800: #f5f5f5;
+  --gray-900: #fafafa;
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d4;
+  --text-tertiary: #a3a3a3;
+  --text-disabled: #737373;
+  --border-light: #262626;
+  --border-medium: #404040;
+  --surface-base: #0a0a0a;
+  --surface-raised: #171717;
+  --surface-overlay: #262626;
+}
+
+/* ============================================================================
    CONFIGURATION UTILISATEUR (exemple)
    ============================================================================ */
 

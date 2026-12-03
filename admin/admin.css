@@ -504,21 +504,7 @@ html[data-theme='dark'] .adm-sidebar__city-select {
 .adm-nav-item:active { transform: scale(0.96); transition-duration: 0.08s; }
 
 .adm-nav-item[hidden] { display: none; }
-/* ── Administration en Vue (?vue=1) ──
-   Le cadre en Vue (admin-src/src/cadre) remplace le menu latéral et la barre du
-   téléphone : un menu de 16rem posé à gauche, une barre de 56px en haut sous
-   769px. Le fond est uni, celui des écrans shadcn-vue. */
-.adm-vue { --adm-vue-fond: #ffffff; --adm-vue-menu: 16rem; }
-[data-theme='dark'].adm-vue { --adm-vue-fond: #0a0a0a; }
-.adm-vue body { background: var(--adm-vue-fond); }
-.adm-vue .adm-sidebar,
-.adm-vue .adm-mobile-header,
-.adm-vue .adm-overlay { display: none; }
-.adm-vue .adm-main { margin-left: var(--adm-vue-menu); overflow-x: clip; }
-@media (max-width: 768px) {
-  .adm-vue .adm-main { margin-left: 0; }
-  .adm-vue .adm-main__inner { padding-top: 72px; }
-}
+/* L'administration en Vue (?vue=1) a sa feuille : admin/admin-vue.css */
 
 /* ── Map card ── */
 .adm-sidebar__map-card {
