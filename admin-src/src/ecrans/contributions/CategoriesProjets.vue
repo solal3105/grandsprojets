@@ -1,6 +1,6 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { Delete02Icon, DragDropVerticalIcon, MoreHorizontalIcon, PencilEdit02Icon, Tag01Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, Delete02Icon, DragDropVerticalIcon, MoreHorizontalIcon, PencilEdit02Icon, Tag01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -11,7 +11,7 @@ import Icone from '@/components/Icone.vue'
 import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
 import FormulaireCategorie from './FormulaireCategorie.vue'
 
-/* Les catégories des projets de l'espace (onglet de Contributions, admins) :
+/* Les catégories des projets de l'espace (onglet de la section Carte, admins) :
  * leur ordre sur la carte, qu'on change en glissant la poignée ou avec les
  * flèches du clavier, leur nombre de projets, et leur réglage en panneau. */
 const { api, toast, confirm } = inject('contexte')
@@ -154,11 +154,7 @@ async function supprimer(c) {
 
 <template>
   <div>
-    <p class="text-sm text-pretty text-muted-foreground">
-      Leur ordre est celui de la carte publique. Glissez une catégorie par sa poignée pour le changer.
-    </p>
-
-    <div class="mt-5 overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10" :aria-busy="chargement">
+    <div class="overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10" :aria-busy="chargement">
       <ul v-if="chargement" class="divide-y" aria-hidden="true">
         <li v-for="n in 4" :key="n" class="flex items-center gap-4 px-4 py-4 sm:px-5">
           <Skeleton class="size-11 rounded-2xl" />
@@ -176,12 +172,12 @@ async function supprimer(c) {
           v-for="(c, i) in categories"
           :key="c.category"
           :data-category="c.category"
-          :class="['adm-cat-card group flex items-center gap-3 py-3 pr-3 pl-2 transition-colors sm:gap-4 sm:pr-5 sm:pl-3', glisse === c.category ? 'relative z-[1] bg-muted shadow-lg' : 'hover:bg-muted/40']"
+          :class="['group flex items-center gap-3 py-3 pr-3 pl-2 transition-colors sm:gap-4 sm:pr-5 sm:pl-3', glisse === c.category ? 'relative z-[1] bg-muted shadow-lg' : 'hover:bg-muted/40']"
         >
           <Button
             variant="ghost"
             size="icon-sm"
-            :class="['adm-cat-card__drag touch-none text-muted-foreground', glisse === c.category ? 'cursor-grabbing' : 'cursor-grab']"
+            :class="['touch-none text-muted-foreground', glisse === c.category ? 'cursor-grabbing' : 'cursor-grab']"
             :aria-label="`Déplacer ${nomCategorie(c)}, ${i + 1}e sur ${total}. Flèches haut et bas pour changer sa place.`"
             title="Glisser pour changer l'ordre"
             @pointerdown="saisir($event, c)"
@@ -190,12 +186,12 @@ async function supprimer(c) {
             <Icone :icone="DragDropVerticalIcon" />
           </Button>
           <span
-            class="adm-cat-card__icon flex size-11 shrink-0 items-center justify-center rounded-2xl text-base text-white shadow-sm"
+            class="flex size-11 shrink-0 items-center justify-center rounded-2xl text-base text-white shadow-sm"
             :style="{ background: couleurCategorie(c, '#6B7280') }"
             aria-hidden="true"
           ><i :class="iconeCategorie(c)" /></span>
           <button type="button" class="min-w-0 flex-1 text-left outline-none focus-visible:underline" @click="modifier(c)">
-            <span class="adm-cat-card__name block truncate font-medium">{{ nomCategorie(c) }}</span>
+            <span class="block truncate font-medium">{{ nomCategorie(c) }}</span>
             <span class="mt-0.5 flex flex-wrap items-center gap-x-3 text-[0.8rem] text-muted-foreground">
               <span v-if="comptes[c.category] != null">{{ projets(comptes[c.category]) }}</span>
               <span v-if="nomsCouches(c)" class="truncate">Couches : {{ nomsCouches(c) }}</span>

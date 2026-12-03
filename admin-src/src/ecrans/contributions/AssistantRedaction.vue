@@ -5,7 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
-import ChoixSegments from '@/components/ChoixSegments.vue'
+import Onglets from '@/components/Onglets.vue'
 import Icone from '@/components/Icone.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import { estAdresseWeb, lienSur } from '@/lib/securite.js'
@@ -161,7 +161,7 @@ async function inserer() {
 <template>
   <PanneauLateral v-model="ouvert" titre="Assistant de rédaction" sous-titre="Il propose, vous relisez avant d'insérer.">
     <div class="space-y-6">
-      <ChoixSegments v-model="cible" :options="cibles" etiquette="Texte à rédiger" />
+      <Onglets v-model="cible" :options="cibles" etiquette="Texte à rédiger" />
 
       <Alert v-if="!pret" variant="warning">
         <Icone :icone="Alert02Icon" />

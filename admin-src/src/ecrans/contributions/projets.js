@@ -76,24 +76,3 @@ export function adresseFiche(projet) {
   if (!projet?.ville || !projet.category_slug || !projet.slug) return null
   return `/fiche/${encodeURIComponent(projet.ville)}/${encodeURIComponent(projet.category_slug)}/${encodeURIComponent(projet.slug)}`
 }
-
-// Les données de l'espace dont la fiche et le formulaire ont besoin pour leurs
-// cartes, lues une fois par espace et par visite de l'écran
-const espaces = new Map()
-export function donneesEspace(api, ville) {
-  if (!espaces.has(ville)) {
-    espaces.set(ville, Promise.all([
-      api.getBranding().catch(() => null),
-      api.getBasemaps().catch(() => []),
-    ]).then(([marque, fonds]) => ({ marque, fonds })))
-  }
-  return espaces.get(ville)
-}
-
-/** Le centre et le zoom de l'espace, ceux de sa carte publique. */
-export function vueEspace(marque) {
-  return {
-    centre: [parseFloat(marque?.center_lng) || 4.835, parseFloat(marque?.center_lat) || 45.764],
-    zoom: parseFloat(marque?.zoom) || 12,
-  }
-}

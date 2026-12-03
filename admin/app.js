@@ -16,14 +16,33 @@ import { toast, esc } from './components/ui.js';
 import { initTheme } from './theme.js';
 import { vueActive, monterCadreVue, monterEcranVue, demonterEcranVue } from './vue-ecrans.js';
 
-// Les écrans Contributions et Utilisateurs existent aussi en Vue : ils ne remplacent
-// les anciens que sur demande (vue-ecrans.js). En Vue, les catégories sont un onglet
-// de Contributions : leur ancienne adresse y mène.
-const renderUsersScreen = vueActive ? (c, p) => monterEcranVue('utilisateurs', c, p) : renderUsers;
-const renderContributionsScreen = vueActive ? (c, p) => monterEcranVue('contributions', c, p) : renderContributions;
-const renderCategoriesScreen = vueActive
-  ? () => router.navigate('/admin/contributions/categories/', { replace: true })
-  : renderCategories;
+// Les sections de l'administration et leur écran. Celles réécrites en Vue ne
+// remplacent les anciennes que sur demande (vue-ecrans.js) ; en Vue, les
+// catégories sont un onglet de la section Carte : leur ancienne adresse y mène.
+const ANCIENS_ECRANS = {
+  contributions: renderContributions,
+  participer: renderParticiper,
+  categories: renderCategories,
+  utilisateurs: renderUsers,
+  travaux: renderTravaux,
+  diagnostic: renderDiagnostic,
+  structure: renderStructure,
+  villes: renderVilles,
+  modules: renderModules,
+  referencement: renderReferencement,
+};
+const ECRANS_VUE = {
+  contributions: 'contributions',
+  participer: 'signalement',
+  utilisateurs: 'utilisateurs',
+};
+function ecranDe(section) {
+  if (!vueActive) return ANCIENS_ECRANS[section];
+  if (section === 'categories') return () => router.navigate('/admin/contributions/categories/', { replace: true });
+  const nom = ECRANS_VUE[section];
+  return nom ? (c, p) => monterEcranVue(nom, c, p) : ANCIENS_ECRANS[section];
+}
+const ECRANS = Object.fromEntries(Object.keys(ANCIENS_ECRANS).map((section) => [section, ecranDe(section)]));
 
 async function boot() {
   const splash = document.getElementById('adm-splash');
@@ -59,34 +78,14 @@ async function boot() {
     const main = document.getElementById('adm-content');
     router.setContainer(main);
 
-    router.define('contributions',  (c, p) => renderContributionsScreen(c, p));
-    router.define('participer',     (c, p) => renderParticiper(c, p));
-    router.define('categories',     (c, p) => renderCategoriesScreen(c, p));
-    router.define('utilisateurs',   (c, p) => renderUsersScreen(c, p));
-    router.define('travaux',        (c, p) => renderTravaux(c, p));
-    router.define('diagnostic',     (c, p) => renderDiagnostic(c, p));
-    router.define('structure',      (c, p) => renderStructure(c, p));
-    router.define('villes',         (c, p) => renderVilles(c, p));
-    router.define('modules',        (c, p) => renderModules(c, p));
-    router.define('referencement',  (c, p) => renderReferencement(c, p));
+    for (const [section, rendre] of Object.entries(ECRANS)) router.define(section, rendre);
 
     // Re-render current section when city changes
     store.subscribe(() => {
       window.OPAnalytics?.setCity(store.city);
       _loadAndApplyBrandColor();
       const section = router.currentSection || 'contributions';
-      const handler = {
-        contributions: renderContributionsScreen,
-        participer: renderParticiper,
-        categories: renderCategoriesScreen,
-        utilisateurs: renderUsersScreen,
-        travaux: renderTravaux,
-        diagnostic: renderDiagnostic,
-        structure: renderStructure,
-        villes: renderVilles,
-        modules: renderModules,
-        referencement: renderReferencement,
-      }[section];
+      const handler = ECRANS[section];
       if (handler && main) {
         main.innerHTML = '';
         const p = handler(main, { section, id: null, sub: null });

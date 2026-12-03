@@ -1,8 +1,8 @@
 <script setup>
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { Motion } from 'motion-v'
 import {
-  ArrowLeft01Icon, ArrowUpRight01Icon, Delete02Icon, File01Icon, Globe02Icon, Link01Icon, MoreHorizontalIcon,
+  ArrowUpRight01Icon, Delete02Icon, File01Icon, Globe02Icon, Link01Icon, MoreHorizontalIcon,
   PencilEdit02Icon, Tick02Icon, ViewOffSlashIcon,
 } from '@hugeicons/core-free-icons'
 import { Badge } from '@/components/ui/badge'
@@ -12,13 +12,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Skeleton } from '@/components/ui/skeleton'
 import EnTete from '@/components/EnTete.vue'
 import Icone from '@/components/Icone.vue'
+import LienRetour from '@/components/LienRetour.vue'
+import MiniCarte from '@/components/MiniCarte.vue'
 import { couleurCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
 import { ilYA } from '@/lib/dates.js'
 import { suivreLien } from '@/lib/navigation.js'
 import { lienSur } from '@/lib/securite.js'
-import { useTheme } from '@/lib/theme.js'
 import { adresses } from './adresses.js'
-import { adresseFiche, auteur, auteursEspace, donneesEspace, gestesProjet, peutModifier, vueEspace } from './projets.js'
+import { adresseFiche, auteur, auteursEspace, gestesProjet, peutModifier } from './projets.js'
 import ApercuCarte from './ApercuCarte.vue'
 import RepereCategorie from './RepereCategorie.vue'
 import VignetteProjet from './VignetteProjet.vue'
@@ -31,9 +32,8 @@ import VignetteProjet from './VignetteProjet.vue'
 const props = defineProps({ id: { type: Number, required: true } })
 const contexte = inject('contexte')
 const naviguer = inject('naviguer')
-const { store, api, toast, formatDate, carte } = contexte
+const { store, api, toast, formatDate } = contexte
 const gestes = gestesProjet(contexte)
-const theme = useTheme()
 
 const projet = ref(null)
 const categories = ref([])
@@ -41,10 +41,7 @@ const equipe = ref(null)
 const dossiers = ref([])
 const article = ref('')
 const occupe = ref(false)
-const conteneurCarte = ref(null)
-let apercu = null
-let fonds = []
-let fondVille = null
+const trace = ref(null)
 
 const categorie = computed(() => categories.value.find((c) => c.category === projet.value?.category) || null)
 const fichePublique = computed(() => (projet.value?.approved ? adresseFiche(projet.value) : null))
@@ -53,12 +50,12 @@ const etiquettes = computed(() => {
   const t = projet.value?.tags
   return (Array.isArray(t) ? t : String(t ?? '').split(',')).map((x) => String(x).trim()).filter(Boolean)
 })
-const ligne = computed(() => {
+// Qui l'a proposé et quand : dans la carte Publication, pas sous le titre
+const quand = computed(() => {
   const p = projet.value
   if (!p) return ''
   const qui = auteur(p, store, equipe.value)
-  const quand = `${p.approved ? 'Ajouté' : 'Proposé'} ${ilYA(p.created_at, formatDate)}${qui ? ` par ${qui}` : ''}.`
-  return `${quand} ${p.approved ? 'Visible sur la carte de l\'espace.' : 'Pas encore visible sur la carte.'}`
+  return `${p.approved ? 'Ajouté' : 'Proposé'} ${ilYA(p.created_at, formatDate)}${qui ? ` par ${qui}` : ''}.`
 })
 
 onMounted(async () => {
@@ -71,14 +68,13 @@ onMounted(async () => {
   categories.value = cats || []
   equipe.value = e
   projet.value = p
+  lireTrace(p)
   const [docs, md] = await Promise.all([
     api.getConsultationDossiers(p.project_name).catch(() => []),
     p.markdown_url ? fetch(p.markdown_url).then((r) => (r.ok ? r.text() : '')).catch(() => '') : '',
   ])
   dossiers.value = docs || []
   article.value = await rendreArticle(md)
-  await nextTick()
-  ouvrirCarte(p)
 })
 
 // L'article est rendu par MarkdownUtils, comme sur la fiche publique : HTML nettoyé
@@ -94,30 +90,15 @@ async function rendreArticle(md) {
   }
 }
 
-async function ouvrirCarte(p) {
-  if (!p.geojson_url || !conteneurCarte.value || !window.maplibregl) return
+// Le tracé du projet, montré par la carte d'aperçu dès qu'il est lu
+async function lireTrace(p) {
+  if (!p.geojson_url) return
   try {
-    const [{ marque, fonds: liste }, geo] = await Promise.all([
-      donneesEspace(api, store.city),
-      fetch(p.geojson_url).then((r) => { if (!r.ok) throw new Error(`tracé illisible (${r.status})`); return r.json() }),
-    ])
-    if (!conteneurCarte.value) return
-    fonds = liste; fondVille = marque?.default_basemap || null
-    apercu = await carte.createMiniMap({
-      container: conteneurCarte.value,
-      center: vueEspace(marque).centre,
-      basemap: carte.pickBasemap(fonds, { preferred: fondVille, theme: theme.value }),
-      geojson: geo,
-      trackStyles: styleCategorie(categorie.value),
-      fallbackColor: couleurCategorie(categorie.value, '#0B0B0C'),
-      theme: theme.value,
-    })
-    apercu.fitTo(geo)
-  } catch (e) { console.warn('[administration] carte du projet', e) }
+    const r = await fetch(p.geojson_url)
+    if (!r.ok) throw new Error(`tracé illisible (${r.status})`)
+    trace.value = await r.json()
+  } catch (e) { console.warn('[administration] tracé du projet', e) }
 }
-// Le fond configuré de l'espace prime sur le thème, comme sur la carte publique
-watch(theme, (t) => apercu?.setTheme(t, fondVille ? null : carte.pickBasemap(fonds, { theme: t })))
-onBeforeUnmount(() => { apercu?.destroy(); apercu = null })
 
 async function basculer() {
   occupe.value = true
@@ -146,12 +127,10 @@ const suivre = (e, adresse) => suivreLien(e, adresse, { navigate: naviguer })
     </div>
 
     <template v-else>
-      <EnTete :titre="projet.project_name || 'Sans nom'" :texte="ligne">
+      <EnTete :titre="projet.project_name || 'Sans nom'">
         <template #avant>
-          <a :href="adresses.liste" class="mb-6 flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-4" @click="suivre($event, adresses.liste)">
-            <Icone :icone="ArrowLeft01Icon" /> Contributions
-          </a>
-          <RepereCategorie :categorie="categorie" :nom="projet.category" class="text-sm font-medium text-muted-foreground" />
+          <LienRetour :adresse="adresses.liste" @click="suivre($event, adresses.liste)">Carte</LienRetour>
+          <RepereCategorie :categorie="categorie" :nom="projet.category" class="mb-1.5 text-sm font-medium text-muted-foreground" />
         </template>
         <Button v-if="modifiable" id="sp-edit" variant="outline" size="lg" as="a" :href="adresses.modifier(projet.id)" @click="suivre($event, adresses.modifier(projet.id))">
           <Icone :icone="PencilEdit02Icon" /> Modifier
@@ -179,17 +158,17 @@ const suivre = (e, adresse) => suivreLien(e, adresse, { navigate: naviguer })
             :animate="{ opacity: 1, scale: 1 }"
             :transition="{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }"
           >
-            <VignetteProjet :image="projet.cover_url" :categorie="categorie" grande class="sp-cover aspect-[16/9] w-full rounded-4xl ring-1 ring-foreground/5" />
+            <VignetteProjet :image="projet.cover_url" :categorie="categorie" grande class="aspect-[16/9] w-full rounded-4xl ring-1 ring-foreground/5" />
           </Motion>
 
           <Card v-if="projet.description || lienSur(projet.official_url) || etiquettes.length">
             <CardHeader><CardTitle as="h2">Le projet</CardTitle></CardHeader>
             <CardContent class="space-y-5">
-              <p v-if="projet.description" class="sp-description text-[0.95rem] leading-relaxed whitespace-pre-line text-pretty">{{ projet.description }}</p>
+              <p v-if="projet.description" class="text-[0.95rem] leading-relaxed whitespace-pre-line text-pretty">{{ projet.description }}</p>
               <div v-if="etiquettes.length" class="flex flex-wrap gap-1.5">
                 <Badge v-for="t in etiquettes" :key="t" variant="secondary">{{ t }}</Badge>
               </div>
-              <a v-if="lienSur(projet.official_url)" :href="lienSur(projet.official_url)" target="_blank" rel="noopener" class="sp-meta-item group/lien flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm transition-colors hover:bg-muted">
+              <a v-if="lienSur(projet.official_url)" :href="lienSur(projet.official_url)" target="_blank" rel="noopener" class="group/lien flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm transition-colors hover:bg-muted">
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-muted-foreground ring-1 ring-foreground/5 [&_svg]:size-4"><Icone :icone="Link01Icon" /></span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-xs text-muted-foreground">Site officiel du projet</span>
@@ -205,7 +184,7 @@ const suivre = (e, adresse) => suivreLien(e, adresse, { navigate: naviguer })
               <CardTitle as="h2">Emplacement</CardTitle>
               <CardDescription>Le tracé du projet, dans le style de sa catégorie sur la carte publique.</CardDescription>
             </CardHeader>
-            <div ref="conteneurCarte" class="h-80 bg-muted sm:h-96" />
+            <MiniCarte :geojson="trace" :styles="styleCategorie(categorie)" :couleur="couleurCategorie(categorie, '#0B0B0C')" :etiquette="`Tracé de ${projet.project_name || 'ce projet'}`" class="h-80 sm:h-96" />
           </Card>
 
           <Card v-if="article">
@@ -238,9 +217,10 @@ const suivre = (e, adresse) => suivreLien(e, adresse, { navigate: naviguer })
           <Card>
             <CardHeader><CardTitle as="h2">Publication</CardTitle></CardHeader>
             <CardContent>
-              <Badge v-if="projet.approved" variant="success" class="adm-badge adm-badge--success h-6 px-2.5"><Icone :icone="Tick02Icon" /> Publié sur la carte</Badge>
-              <Badge v-else variant="warning" class="adm-badge adm-badge--warning h-6 px-2.5">À valider</Badge>
-              <p class="mt-3 text-sm text-pretty text-muted-foreground">
+              <Badge v-if="projet.approved" variant="success" class="h-6 px-2.5"><Icone :icone="Tick02Icon" /> Publié sur la carte</Badge>
+              <Badge v-else variant="warning" class="h-6 px-2.5">À valider</Badge>
+              <p class="mt-3 text-sm text-pretty text-muted-foreground">{{ quand }}</p>
+              <p class="mt-2 text-sm text-pretty text-muted-foreground">
                 <template v-if="projet.approved">Les habitants le voient sur la carte et dans les résultats de recherche.</template>
                 <template v-else-if="store.isAdmin">Une fois publié, le projet apparaît sur la carte et dans les résultats de recherche.</template>
                 <template v-else>Un administrateur de l'espace le relira avant de le publier sur la carte.</template>

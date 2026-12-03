@@ -1,16 +1,17 @@
 import {
-  City03Icon, Folder01Icon, HardHatIcon, Megaphone02Icon, PaintBoardIcon, PuzzleIcon, SearchVisualIcon, UserGroupIcon, ScanIcon,
+  City03Icon, HardHatIcon, MapsLocation01Icon, Megaphone02Icon, PaintBoardIcon, PuzzleIcon, SearchVisualIcon, UserGroupIcon, ScanIcon,
 } from '@hugeicons/core-free-icons'
 
 /* Les pages de l'administration, rangées comme dans le menu. `module` donne la
  * couleur du module du site que la page sert ; `role` réserve la page aux
- * administrateurs (`admin`) ou aux super administrateurs (`global`). Les
- * catégories n'y sont plus : elles sont un onglet de Contributions. */
+ * administrateurs (`admin`) ou aux super administrateurs (`global`). La page
+ * Carte (section `contributions`) porte le nom du module : ses projets et,
+ * en onglet, ses catégories. */
 const GROUPES = [
   {
     titre: 'Modules',
     pages: [
-      { section: 'contributions', libelle: 'Contributions', icone: Folder01Icon, module: 'carte' },
+      { section: 'contributions', libelle: 'Carte', icone: MapsLocation01Icon, module: 'carte' },
       { section: 'participer', libelle: 'Signalement', icone: Megaphone02Icon, module: 'participer' },
       { section: 'travaux', libelle: 'Travaux', icone: HardHatIcon, module: 'travaux', role: 'admin' },
       { section: 'diagnostic', libelle: 'Diagnostic terrain', icone: ScanIcon, module: 'diagnostic', role: 'admin' },
@@ -49,7 +50,7 @@ export function groupesVisibles(store) {
     .filter((g) => g.pages.length)
 }
 
-/** La page du menu qui correspond à une section ouverte (les catégories vivent dans Contributions). */
+/** La page du menu qui correspond à une section ouverte (les catégories vivent dans Carte). */
 export function pageDe(section) {
   const cherchee = section === 'categories' ? 'contributions' : section
   return GROUPES.flatMap((g) => g.pages).find((p) => p.section === cherchee) || null

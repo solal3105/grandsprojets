@@ -64,7 +64,7 @@ function deposer(e) { survol.value = false; ajouter(e.dataTransfer?.files) }
           <Icone :icone="Cancel01Icon" />
         </Button>
       </li>
-      <li v-for="d in choix.nouveaux" :key="`n${d.cle}`" class="cw-doc-item flex items-center gap-3 rounded-2xl border border-dashed py-2 pr-2 pl-2.5">
+      <li v-for="d in choix.nouveaux" :key="`n${d.cle}`" class="flex items-center gap-3 rounded-2xl border border-dashed py-2 pr-2 pl-2.5">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive [&_svg]:size-4"><Icone :icone="Pdf01Icon" /></span>
         <div class="min-w-0 flex-1">
           <Input
@@ -72,7 +72,7 @@ function deposer(e) { survol.value = false; ajouter(e.dataTransfer?.files) }
             type="text"
             maxlength="200"
             :aria-label="`Titre affiché du document ${d.fichier.name}`"
-            class="cw-doc-title h-8"
+            class="h-8"
             placeholder="Titre affiché sur la fiche"
             @update:model-value="renommer(d.cle, $event)"
           />
@@ -83,7 +83,7 @@ function deposer(e) { survol.value = false; ajouter(e.dataTransfer?.files) }
         </Button>
       </li>
     </ul>
-    <p v-else class="cw-docs-empty text-sm text-pretty text-muted-foreground">
+    <p v-else class="text-sm text-pretty text-muted-foreground">
       Aucun document pour l'instant. Choisissez des PDF, ou déposez-les ici.
     </p>
 

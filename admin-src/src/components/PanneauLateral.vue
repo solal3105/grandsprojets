@@ -21,7 +21,7 @@ const props = defineProps({
       v-bind="$attrs"
       side="right"
       :aria-describedby="props.sousTitre ? undefined : null"
-      :class="cn('w-full gap-0 p-0', props.large ? 'sm:max-w-[640px]' : 'sm:max-w-[520px]')"
+      :class="cn('gap-0 p-0 data-[side=right]:w-full', props.large ? 'data-[side=right]:sm:max-w-[640px]' : 'data-[side=right]:sm:max-w-[520px]')"
     >
       <div class="px-6 pt-6 pb-4 pr-14">
         <SheetTitle class="font-heading text-xl leading-tight font-semibold tracking-tight text-balance">{{ props.titre }}</SheetTitle>

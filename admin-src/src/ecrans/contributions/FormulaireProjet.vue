@@ -1,7 +1,7 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import {
-  Alert02Icon, ArrowLeft01Icon, Attachment01Icon, Image02Icon, Location01Icon, News01Icon, Note01Icon, SparklesIcon, Tick02Icon,
+  Alert02Icon, Attachment01Icon, Image02Icon, Location01Icon, News01Icon, Note01Icon, SparklesIcon, Tick02Icon,
 } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -12,23 +12,26 @@ import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
+import ChoixPastilles from '@/components/ChoixPastilles.vue'
 import EnTete from '@/components/EnTete.vue'
 import Icone from '@/components/Icone.vue'
+import LienRetour from '@/components/LienRetour.vue'
 import { couleurCategorie, iconeCategorie, nomCategorie } from '@/lib/categories.js'
 import { useAdresseFichier } from '@/lib/fichiers.js'
 import { entitesDe } from '@/lib/geo.js'
 import { remplacerAdresse, suivreLien } from '@/lib/navigation.js'
 import { estAdresseWeb } from '@/lib/securite.js'
 import { adresses } from './adresses.js'
-import { donneesEspace, peutModifier, vueEspace } from './projets.js'
+import { donneesEspace, vueEspace } from '@/lib/espace.js'
+import { peutModifier } from './projets.js'
 import { enregistrerProjet } from './enregistrement.js'
 import ApercuCarte from './ApercuCarte.vue'
 import AssistantRedaction from './AssistantRedaction.vue'
-import CarteTrace from './CarteTrace.vue'
+import CarteTrace from '@/components/CarteTrace.vue'
 import DocumentsProjet from './DocumentsProjet.vue'
 import EditeurArticle from './EditeurArticle.vue'
 import ImageCouverture from './ImageCouverture.vue'
-import SectionProjet from './SectionProjet.vue'
+import SectionFormulaire from '@/components/SectionFormulaire.vue'
 
 /* Créer ou modifier un projet, sur une seule page : le projet (nom,
  * catégorie, description, lien officiel), son emplacement, son image, son
@@ -80,7 +83,13 @@ const couleur = computed(() => couleurCategorie(categorieChoisie.value, '#0B0B0C
 const choixCategories = computed(() => {
   const liste = [...categories.value]
   if (categorie.value && !categorieChoisie.value) liste.push({ category: categorie.value, absente: true })
-  return liste
+  return liste.map((c) => ({
+    valeur: c.category,
+    libelle: c.absente ? `${nomCategorie(c)} (supprimée)` : nomCategorie(c),
+    icone: iconeCategorie(c),
+    couleur: couleurCategorie(c) || undefined,
+    attrs: { 'data-cat': c.category },
+  }))
 })
 const aUnTrace = computed(() => entites.value.length > 0 || (base.trace && !traceChange.value))
 const nouvelleImage = useAdresseFichier(() => couverture.value.fichier)
@@ -108,12 +117,6 @@ const aidePublication = computed(() => {
   return 'Le projet reste à valider : il n\'apparaît pas sur la carte publique.'
 })
 const retour = computed(() => (edition.value ? adresses.projet(base.id) : adresses.liste))
-const texteEnTete = computed(() => {
-  if (edition.value) return ''
-  return store.isAdmin
-    ? 'Le nom, la catégorie et l\'emplacement suffisent. Le reste enrichit la fiche publique du projet.'
-    : 'Le nom, la catégorie et l\'emplacement suffisent. Un administrateur de l\'espace relira le projet avant de le publier sur la carte.'
-})
 
 /* ── Chargement ── */
 onMounted(async () => {
@@ -277,23 +280,16 @@ async function enregistrer() {
     </div>
 
     <template v-else>
-      <EnTete
-        :surtitre="edition ? 'Modification du projet' : ''"
-        :titre="edition ? (base.nom || 'Sans nom') : 'Nouveau projet.'"
-        :suite="edition ? '' : 'Ce que les habitants verront sur la carte.'"
-        :texte="texteEnTete"
-      >
+      <EnTete :titre="edition ? (base.nom || 'Sans nom') : 'Nouveau projet'">
         <template #avant>
-          <a :href="retour" class="cw-back-link mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-4" @click="annuler">
-            <Icone :icone="ArrowLeft01Icon" /> {{ edition ? 'Retour au projet' : 'Contributions' }}
-          </a>
+          <LienRetour :adresse="retour" @click="annuler">{{ edition ? 'Retour au projet' : 'Carte' }}</LienRetour>
         </template>
       </EnTete>
 
       <!-- Pas de <form> : la touche Entrée dans un champ n'enregistre (et ne publie) jamais le projet par surprise -->
       <div class="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div class="min-w-0 space-y-6">
-          <SectionProjet id="cw-sect-identity" :icone="Note01Icon" titre="Le projet" description="Ce que la carte et la fiche publique disent du projet.">
+          <SectionFormulaire id="cw-sect-identity" :icone="Note01Icon" titre="Le projet" description="Ce que la carte et la fiche publique disent du projet.">
             <FieldGroup>
               <Field :data-invalid="erreurs.nom ? true : undefined">
                 <FieldLabel for="cw-name">Nom du projet</FieldLabel>
@@ -304,19 +300,7 @@ async function enregistrer() {
 
               <FieldSet :data-invalid="erreurs.categorie ? true : undefined" class="gap-3">
                 <FieldLegend variant="label" class="mb-0">Catégorie</FieldLegend>
-                <div v-if="choixCategories.length" id="cw-cat-pills" class="flex flex-wrap gap-2">
-                  <label
-                    v-for="c in choixCategories"
-                    :key="c.category"
-                    :data-cat="c.category"
-                    :class="['cw-cat-pill inline-flex h-9 cursor-pointer items-center gap-2 rounded-4xl px-3.5 text-sm font-medium transition-all select-none active:translate-y-px has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30 [&_i]:text-[0.8rem]',
-                             categorie === c.category ? 'cw-cat-pill--selected bg-primary text-primary-foreground shadow-sm' : 'bg-input/50 hover:bg-input']"
-                  >
-                    <input v-model="categorie" type="radio" name="cw-categorie" :value="c.category" class="sr-only">
-                    <i :class="iconeCategorie(c)" :style="categorie === c.category ? null : { color: couleurCategorie(c) || undefined }" aria-hidden="true" />
-                    {{ nomCategorie(c) }}<span v-if="c.absente" class="font-normal opacity-70">(supprimée)</span>
-                  </label>
-                </div>
+                <ChoixPastilles v-if="choixCategories.length" id="cw-cat-pills" v-model="categorie" :options="choixCategories" etiquette="Catégorie du projet" />
                 <Alert v-else variant="warning">
                   <Icone :icone="Alert02Icon" />
                   <AlertDescription>
@@ -355,22 +339,22 @@ async function enregistrer() {
                 <FieldDescription v-else>La page de référence du projet : site de la collectivité, délibération, concertation.</FieldDescription>
               </Field>
             </FieldGroup>
-          </SectionProjet>
+          </SectionFormulaire>
 
-          <SectionProjet id="cw-sect-location" :icone="Location01Icon" titre="Emplacement" description="Le tracé du projet sur la carte publique : un ou plusieurs points, lignes ou zones.">
+          <SectionFormulaire id="cw-sect-location" :icone="Location01Icon" titre="Emplacement" description="Le tracé du projet sur la carte publique : un ou plusieurs points, lignes ou zones.">
             <Alert v-if="traceIllisible && !traceChange" variant="warning" class="mb-4">
               <Icone :icone="Alert02Icon" />
               <AlertDescription><p>Le tracé actuel n'a pas pu être lu. Il reste en place tant que vous n'en dessinez ou n'en importez pas un autre.</p></AlertDescription>
             </Alert>
             <CarteTrace v-model="entites" :espace="espace" :couleur="couleur" :invalide="!!erreurs.trace" />
             <FieldError v-if="erreurs.trace" class="mt-3">{{ erreurs.trace }}</FieldError>
-          </SectionProjet>
+          </SectionFormulaire>
 
-          <SectionProjet id="cw-sect-visual" :icone="Image02Icon" titre="Image de couverture" description="Elle illustre le projet dans la liste, sur la carte et en tête de sa fiche." facultatif>
+          <SectionFormulaire id="cw-sect-visual" :icone="Image02Icon" titre="Image de couverture" description="Elle illustre le projet dans la liste, sur la carte et en tête de sa fiche." facultatif>
             <ImageCouverture v-model="couverture" :actuelle="base.couverture" :apercu="image" />
-          </SectionProjet>
+          </SectionFormulaire>
 
-          <SectionProjet id="cw-sect-article" :icone="News01Icon" titre="Article" description="Le texte long de la fiche publique : contexte, calendrier, chiffres clés, images." facultatif>
+          <SectionFormulaire id="cw-sect-article" :icone="News01Icon" titre="Article" description="Le texte long de la fiche publique : contexte, calendrier, chiffres clés, images." facultatif>
             <template v-if="articleOuvert" #action>
               <Button variant="secondary" size="xs" class="cp-trigger" @click="ouvrirAssistant('article')">
                 <Icone :icone="SparklesIcon" class="text-primary" /> Rédiger avec l'assistant
@@ -383,11 +367,11 @@ async function enregistrer() {
                 <Icone :icone="SparklesIcon" class="text-primary" /> Le rédiger avec l'assistant
               </Button>
             </div>
-          </SectionProjet>
+          </SectionFormulaire>
 
-          <SectionProjet id="cw-sect-docs" :icone="Attachment01Icon" titre="Documents" description="Plans, délibérations, dossiers de concertation, en PDF, proposés au téléchargement sur la fiche." facultatif>
+          <SectionFormulaire id="cw-sect-docs" :icone="Attachment01Icon" titre="Documents" description="Plans, délibérations, dossiers de concertation, en PDF, proposés au téléchargement sur la fiche." facultatif>
             <DocumentsProjet v-model="choixDocuments" :existants="documents" />
-          </SectionProjet>
+          </SectionFormulaire>
         </div>
 
         <!-- Ce qui manque, la publication, et le projet tel qu'il paraîtra sur la carte -->
@@ -396,7 +380,7 @@ async function enregistrer() {
             <CardHeader><CardTitle as="h2">Publication</CardTitle></CardHeader>
             <CardContent>
               <ChampInterrupteur v-if="store.isAdmin" id="cw-publish" v-model="publier" libelle="Publier sur la carte" :aide="aidePublication" />
-              <p v-else class="cw-notice--info text-sm leading-snug text-pretty text-muted-foreground">
+              <p v-else class="text-sm leading-snug text-pretty text-muted-foreground">
                 {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Un administrateur de l\'espace relira le projet avant de le publier sur la carte.' }}
               </p>
 

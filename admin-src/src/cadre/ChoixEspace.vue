@@ -3,7 +3,7 @@ import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Tick02Icon, UnfoldMoreIcon } from '@hugeicons/core-free-icons'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar'
 import Icone from '@/components/Icone.vue'
 import { initialesNom } from '@/lib/texte.js'
 
@@ -15,6 +15,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['change'])
 const { store, api } = inject('contexte')
+const { state, isMobile } = useSidebar()
+const replie = computed(() => state.value === 'collapsed' && !isMobile.value)
 
 const espaces = ref([])
 const ouvert = ref(false)
@@ -53,10 +55,10 @@ onBeforeUnmount(() => desabonner?.())
           <SidebarMenuButton
             size="lg"
             variant="outline"
-            class="h-14 gap-3 px-2.5 data-[state=open]:bg-sidebar-accent disabled:opacity-100"
+            class="h-14 gap-3 px-2.5 data-[state=open]:bg-sidebar-accent disabled:opacity-100 group-data-[collapsible=icon]:shadow-none!"
             :aria-label="plusieurs ? `Espace ${nomAffiche}. Changer d'espace` : `Espace ${nomAffiche}`"
           >
-            <span :class="['flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl text-xs font-semibold', logo && logoLisible ? 'bg-white p-1 ring-1 ring-foreground/10' : 'bg-sidebar-primary text-sidebar-primary-foreground']">
+            <span :class="['flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl text-xs font-semibold group-data-[collapsible=icon]:size-8', logo && logoLisible ? 'bg-white p-1 ring-1 ring-foreground/10' : 'bg-sidebar-primary text-sidebar-primary-foreground']">
               <img v-if="logo && logoLisible" :src="logo" alt="" class="size-full object-contain" @error="logoLisible = false">
               <template v-else>{{ initialesNom(nomAffiche) }}</template>
             </span>
@@ -67,7 +69,7 @@ onBeforeUnmount(() => desabonner?.())
             <Icone v-if="plusieurs" :icone="UnfoldMoreIcon" class="ml-auto text-sidebar-foreground/60" />
           </SidebarMenuButton>
         </PopoverTrigger>
-        <PopoverContent align="start" :side-offset="6" class="w-(--reka-popover-trigger-width) min-w-64 p-0">
+        <PopoverContent :side="replie ? 'right' : 'bottom'" align="start" :side-offset="replie ? 12 : 6" class="w-(--reka-popover-trigger-width) min-w-64 p-0">
           <Command :model-value="ville" @update:model-value="choisir">
             <CommandInput v-if="espaces.length > 6" placeholder="Chercher un espace" aria-label="Chercher un espace" />
             <CommandList>

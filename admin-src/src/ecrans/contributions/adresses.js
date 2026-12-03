@@ -1,4 +1,4 @@
-/* Les adresses de la section Contributions, et la page que chacune montre :
+/* Les adresses de la section Carte, et la page que chacune montre :
  *   /admin/contributions/              la liste des projets
  *   /admin/contributions/categories/   les catégories (administrateurs)
  *   /admin/contributions/123/          la page du projet 123

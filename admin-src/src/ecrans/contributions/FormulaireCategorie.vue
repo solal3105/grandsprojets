@@ -4,11 +4,13 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
-import ChoixSegments from '@/components/ChoixSegments.vue'
+import ChoixCouleur from '@/components/ChoixCouleur.vue'
+import ChoixPastilles from '@/components/ChoixPastilles.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import { iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
-import ChoixIcone from './ChoixIcone.vue'
+import ChoixIcone from '@/components/ChoixIcone.vue'
 
 /* Créer ou régler une catégorie de projets : son nom, son icône, sa couleur,
  * le style de ses tracés (aperçu en direct) et les couches que la carte
@@ -26,12 +28,15 @@ const { api, toast } = inject('contexte')
 const COULEUR = '#6366f1' // celle de l'ancien écran pour une nouvelle catégorie
 // « plein » plutôt qu'une valeur vide : un choix vide ne se sélectionne pas
 const TRAITS = [
-  { valeur: 'plein', libelle: 'Plein', attrs: { class: 'cat-dash-btn', 'data-dash': '' } },
-  { valeur: '8,4', libelle: 'Tirets', attrs: { class: 'cat-dash-btn', 'data-dash': '8,4' } },
-  { valeur: '2,5', libelle: 'Points', attrs: { class: 'cat-dash-btn', 'data-dash': '2,5' } },
+  { valeur: 'plein', libelle: 'Plein', dash: '' },
+  { valeur: '8,4', libelle: 'Tirets', dash: '8,4' },
+  { valeur: '2,5', libelle: 'Points', dash: '2,5' },
 ]
 
 const f = ref({})
+const choixCouches = computed(() => props.couches.map((c) => ({
+  valeur: c.name, libelle: c.name, icone: iconeCategorie({ icon_class: c.icon }, 'fa-solid fa-layer-group'), attrs: { 'data-layer': c.name },
+})))
 const erreurNom = ref('')
 const envoi = ref(false)
 
@@ -61,9 +66,6 @@ const pourcent = (v) => `${Math.round(v * 100)} %`
 const pointilles = computed(() => (f.value.trait === 'plein' ? undefined : f.value.trait))
 
 watch(() => f.value.nom, () => { erreurNom.value = '' })
-function basculerCouche(nom) {
-  f.value.couches = f.value.couches.includes(nom) ? f.value.couches.filter((c) => c !== nom) : [...f.value.couches, nom]
-}
 
 async function enregistrer() {
   if (!cle.value) { erreurNom.value = 'Donnez un nom à la catégorie.'; return }
@@ -127,10 +129,7 @@ async function enregistrer() {
 
       <Field>
         <FieldLabel for="cat-color">Couleur</FieldLabel>
-        <label class="inline-flex h-10 w-fit cursor-pointer items-center gap-3 rounded-3xl bg-input/50 pr-4 pl-1.5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30">
-          <input id="cat-color" v-model="f.couleur" type="color" class="pastille-couleur">
-          <span class="font-mono text-xs text-muted-foreground uppercase">{{ f.couleur }}</span>
-        </label>
+        <ChoixCouleur id="cat-color" v-model="f.couleur" />
         <FieldDescription>Celle du repère, des tracés et du bouton de la catégorie sur la carte.</FieldDescription>
       </Field>
 
@@ -160,7 +159,9 @@ async function enregistrer() {
         </Field>
         <Field>
           <FieldLabel as="p">Trait</FieldLabel>
-          <ChoixSegments v-model="f.trait" :options="TRAITS" etiquette="Trait des lignes et des contours" />
+          <ToggleGroup type="single" variant="outline" :model-value="f.trait" aria-label="Trait des lignes et des contours" @update:model-value="(v) => { if (v) f.trait = v }">
+            <ToggleGroupItem v-for="t in TRAITS" :key="t.valeur" :value="t.valeur" :data-dash="t.dash" class="px-4">{{ t.libelle }}</ToggleGroupItem>
+          </ToggleGroup>
         </Field>
         <Field>
           <div class="flex justify-between"><FieldLabel for="cat-opacity">Opacité du trait</FieldLabel><span id="cat-opacity-val" class="text-xs text-muted-foreground tabular-nums">{{ pourcent(f.opacite) }}</span></div>
@@ -170,10 +171,7 @@ async function enregistrer() {
         <div v-if="f.remplir" id="cat-fill-options" class="space-y-6 rounded-3xl bg-muted/50 p-4">
           <Field>
             <FieldLabel for="cat-fill-color">Couleur du fond</FieldLabel>
-            <label class="inline-flex h-10 w-fit cursor-pointer items-center gap-3 rounded-3xl bg-background pr-4 pl-1.5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30">
-              <input id="cat-fill-color" :value="fond" type="color" class="pastille-couleur" @input="f.fond = $event.target.value">
-              <span class="font-mono text-xs text-muted-foreground uppercase">{{ fond }}</span>
-            </label>
+            <ChoixCouleur id="cat-fill-color" :model-value="fond" class="bg-background hover:bg-background" @update:model-value="f.fond = $event" />
           </Field>
           <Field>
             <div class="flex justify-between"><FieldLabel for="cat-fill-opacity">Opacité du fond</FieldLabel><span id="cat-fill-opacity-val" class="text-xs text-muted-foreground tabular-nums">{{ pourcent(f.opaciteFond) }}</span></div>
@@ -188,20 +186,7 @@ async function enregistrer() {
       <FieldSet class="gap-3">
         <FieldLegend class="mb-0">Couches affichées avec la catégorie</FieldLegend>
         <FieldDescription>Quand on ouvre la catégorie sur la carte, ces couches s'affichent avec ses projets.</FieldDescription>
-        <div v-if="couches.length" id="cat-layers" class="flex flex-wrap gap-2">
-          <button
-            v-for="c in couches"
-            :key="c.name"
-            type="button"
-            :aria-pressed="f.couches.includes(c.name)"
-            :data-layer="c.name"
-            :class="['adm-toggle-item inline-flex h-9 items-center gap-2 rounded-4xl px-3.5 text-sm font-medium transition-all outline-none select-none active:translate-y-px focus-visible:ring-3 focus-visible:ring-ring/30',
-                     f.couches.includes(c.name) ? 'active bg-primary text-primary-foreground shadow-sm' : 'bg-input/50 hover:bg-input']"
-            @click="basculerCouche(c.name)"
-          >
-            <i :class="[iconeCategorie({ icon_class: c.icon }, 'fa-solid fa-layer-group'), 'text-xs']" aria-hidden="true" /> {{ c.name }}
-          </button>
-        </div>
+        <ChoixPastilles v-if="couches.length" id="cat-layers" v-model="f.couches" :options="choixCouches" etiquette="Couches affichées avec la catégorie" multiple />
         <p v-else class="text-sm text-muted-foreground">L'espace n'a encore aucune couche.</p>
       </FieldSet>
     </FieldGroup>

@@ -60,7 +60,7 @@ async function inviter() {
               v-for="(r, cle) in ROLES"
               :key="cle"
               :data-invite-role="cle"
-              class="w-full cursor-pointer items-start gap-3 rounded-3xl bg-input/40 p-4 font-normal ring-1 ring-transparent transition-all hover:bg-input/60 has-data-checked:bg-primary/5 has-data-checked:ring-primary/40"
+              class="w-full cursor-pointer items-start gap-3 rounded-3xl bg-input/40 p-4 font-normal ring-1 ring-transparent transition-all hover:bg-input/60 has-data-[state=checked]:bg-primary/5 has-data-[state=checked]:ring-primary/40"
             >
               <RadioGroupItem :value="cle" class="mt-0.5" />
               <span class="grid gap-1">

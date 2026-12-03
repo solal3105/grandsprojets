@@ -31,6 +31,7 @@ export default defineConfig({
         cadre: 'src/cadre/cadre.js',
         utilisateurs: 'src/ecrans/utilisateurs/utilisateurs.js',
         contributions: 'src/ecrans/contributions/contributions.js',
+        signalement: 'src/ecrans/signalement/signalement.js',
       },
       preserveEntrySignatures: 'strict',
       output: {

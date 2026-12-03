@@ -17,17 +17,36 @@
    ============================================================================ */
 
 /* ── Le cadre en Vue (admin-src/src/cadre) ──
-   Il remplace le menu latéral et la barre du téléphone : un menu de 16rem
-   posé à gauche, une barre de 56px en haut sous 768px. */
+   Il remplace le menu latéral et la barre du téléphone. Sur ordinateur, le
+   menu (variante inset de shadcn-vue) occupe 16rem, ou 4rem replié en icônes
+   (html.adm-menu-replie, posée par le menu) ; la page est un panneau arrondi
+   posé sur le fond du menu, comme SidebarInset. Sous 768px, une barre de
+   56px en haut ouvre le menu en panneau. Les fonds reprennent --sidebar et
+   --background du preset (admin-src/src/style.css). */
 html.adm-vue {
   --adm-vue-menu: 16rem;
+  --adm-vue-fond-menu: oklch(0.985 0 0);
+  --adm-vue-fond-page: oklch(1 0 0);
 }
+html.adm-vue[data-theme='dark'] {
+  --adm-vue-fond-menu: oklch(0.205 0 0);
+  --adm-vue-fond-page: oklch(0.145 0 0);
+}
+html.adm-vue.adm-menu-replie { --adm-vue-menu: 4rem; }
 html.adm-vue .adm-sidebar,
 html.adm-vue .adm-mobile-header,
 html.adm-vue .adm-overlay { display: none; }
-html.adm-vue .adm-main { margin-left: var(--adm-vue-menu); overflow-x: clip; }
-@media (max-width: 768px) {
-  html.adm-vue .adm-main { margin-left: 0; }
+html.adm-vue .adm-main {
+  margin: 0.5rem 0.5rem 0.5rem var(--adm-vue-menu);
+  min-height: calc(100vh - 1rem);
+  border-radius: 1.125rem;
+  background: var(--adm-vue-fond-page);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  overflow-x: clip;
+  transition: margin-left 200ms linear;
+}
+@media (max-width: 767px) {
+  html.adm-vue .adm-main { margin: 0; min-height: 100vh; border-radius: 0; box-shadow: none; }
   html.adm-vue .adm-main__inner { padding-top: 72px; }
 }
 
@@ -86,7 +105,7 @@ html.adm-vue[data-theme='dark'] {
 
 /* ── Fond, police et verre dépoli ── */
 html.adm-vue body {
-  background: var(--adm-bg-mesh);
+  background: var(--adm-vue-fond-menu);
   font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 }
 /* Les fonds sont unis : le flou derrière eux ne se voit plus et coûte cher.

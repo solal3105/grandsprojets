@@ -27,7 +27,7 @@ const role = computed(() => libelleRole(store))
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <SidebarMenuButton size="lg" class="h-14 gap-3 px-2.5 data-[state=open]:bg-sidebar-accent" aria-label="Mon compte">
-            <Avatar class="size-9 rounded-xl">
+            <Avatar class="size-9 rounded-xl group-data-[collapsible=icon]:size-8">
               <AvatarFallback class="rounded-xl text-xs">{{ initiales(email) }}</AvatarFallback>
             </Avatar>
             <span class="grid min-w-0 flex-1 leading-tight">

@@ -33,18 +33,18 @@ const activite = computed(() => (u.value.last_sign_in_at
 </script>
 
 <template>
-  <li :data-user-id="u.id" class="adm-user-row flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:gap-4 sm:px-6">
+  <li :data-user-id="u.id" class="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:gap-4 sm:px-6">
     <div class="flex min-w-0 flex-1 items-center gap-3.5">
-      <Avatar class="adm-user-row__avatar size-11">
+      <Avatar class="size-11">
         <AvatarFallback :class="['font-medium', u.role === 'admin' ? 'bg-foreground text-background' : '']">{{ initiales(u.email) }}</AvatarFallback>
       </Avatar>
       <div class="min-w-0">
         <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span class="truncate font-medium">{{ nomLisible(u.email) || u.email }}</span>
           <Badge v-if="u.id === store.user?.id" variant="secondary">Vous</Badge>
-          <Badge v-if="jamaisConnecte(u)" variant="warning" class="adm-badge adm-badge--warning" title="Cette personne n'a jamais ouvert le lien de son invitation">Jamais connecté</Badge>
+          <Badge v-if="jamaisConnecte(u)" variant="warning"  title="Cette personne n'a jamais ouvert le lien de son invitation">Jamais connecté</Badge>
         </p>
-        <p class="adm-user-row__email mt-0.5 truncate text-sm text-muted-foreground">{{ u.email }}</p>
+        <p class="mt-0.5 truncate text-sm text-muted-foreground">{{ u.email }}</p>
         <p class="mt-1 text-xs text-muted-foreground">
           {{ activite }}<template v-if="ailleurs.length">. Aussi dans {{ ailleurs.join(', ') }}</template>
         </p>

@@ -11,8 +11,8 @@ import { pageDe } from './sections.js'
 /* Le cadre de l'administration : le menu latéral, posé à gauche sur ordinateur,
  * ouvert depuis une barre sur téléphone. Les pages, anciennes ou en Vue,
  * s'affichent à côté. Il porte aussi les messages et la fenêtre de
- * confirmation de toutes les pages. Le menu ne se replie pas sur ordinateur :
- * les anciennes pages sont posées à sa droite (admin/admin-vue.css). */
+ * confirmation de toutes les pages. Les pages, qui vivent hors de ce cadre,
+ * sont posées à droite du menu par admin/admin-vue.css. */
 const { store, api, router } = inject('contexte')
 const theme = useTheme()
 
@@ -53,7 +53,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <SidebarProvider :open="true" class="contents">
+  <SidebarProvider class="contents">
     <MenuLateral :section="section" :marque="marque" :version="version" @espace="changerEspace" />
 
     <!-- Sur téléphone : une barre en haut ouvre le menu -->

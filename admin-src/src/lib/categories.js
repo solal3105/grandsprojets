@@ -1,5 +1,7 @@
 /* Ce qu'un écran lit d'une catégorie de projets (table category_icons). */
 
+import { couleurDonnee, iconeDonnee } from './presentation.js'
+
 /** Le nom affiché, comme sur la carte : son libellé s'il en a un, sinon son nom, avec une majuscule. */
 export function nomCategorie(categorie) {
   const nom = String(categorie?.label || categorie?.category || categorie || '')
@@ -13,12 +15,12 @@ export function styleCategorie(categorie) {
   try { return typeof brut === 'string' ? JSON.parse(brut) : brut } catch { return {} }
 }
 
-/** La couleur de la catégorie, seulement si c'est une vraie couleur (SecurityUtils.safeColor). */
+/** La couleur de la catégorie, seulement si c'est une vraie couleur. */
 export function couleurCategorie(categorie, repli = '') {
-  return window.SecurityUtils?.safeColor?.(styleCategorie(categorie).color, repli) || repli
+  return couleurDonnee(styleCategorie(categorie).color, repli)
 }
 
-/** La classe d'icône Font Awesome, nettoyée (normalizeIconClass de security-utils.js). */
+/** La classe d'icône Font Awesome, nettoyée. */
 export function iconeCategorie(categorie, repli = 'fa-solid fa-folder') {
-  return window.normalizeIconClass ? window.normalizeIconClass(categorie?.icon_class, repli) : repli
+  return iconeDonnee(categorie?.icon_class, repli)
 }
