@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn-vue/tailwind.css";
 @import "vue-sonner/style.css";
+/* Les repères de la carte publique, repris tels quels sur les cartes de projets */
+@import "../../styles/gp-custom-markers.css";
 
 /* Le design system de l'administration : shadcn-vue, style Luma, avec le
  * preset choisi pour les deux produits (b2pjI13qd : gris neutres, thème

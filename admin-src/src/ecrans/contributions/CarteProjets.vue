@@ -3,18 +3,22 @@ import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { MapsOffIcon } from '@hugeicons/core-free-icons'
 import EtatVide from '@/components/EtatVide.vue'
 import { couleurCategorie, iconeCategorie, styleCategorie } from '@/lib/categories.js'
+import { couleurDonnee } from '@/lib/presentation.js'
 import { donneesEspace, vueEspace } from '@/lib/espace.js'
-import { emprise, pointRepere } from '@/lib/geo.js'
+import { emprise } from '@/lib/geo.js'
 import { useTheme } from '@/lib/theme.js'
 import { cn } from '@/lib/utils.js'
 import { lireTrace } from './traces.js'
 
-/* Les projets de la liste sur la carte de l'espace : chaque tracé au style de
- * sa catégorie, et un repère à l'icône de la catégorie, plein quand le projet
- * est publié, évidé quand il attend sa validation. Survoler une ligne de la
- * liste éclaire son projet ici, survoler un repère éclaire sa ligne
- * (`survol`), cliquer un repère ouvre la page du projet. La carte se recadre
- * sur les projets montrés à chaque changement de page ou de filtre. */
+/* Les projets de la liste sur la carte de l'espace, dessinés comme sur la
+ * carte publique : chaque tracé au style de sa catégorie (couleur, épaisseur,
+ * opacité, pointillés), chaque point sous le même repère en goutte (feuille
+ * partagée styles/gp-custom-markers.css). Un projet qui attend sa validation
+ * garde ce dessin, son tracé pâli et son repère marqué d'un point orange.
+ * Survoler une ligne de la liste éclaire son projet ici et estompe les autres,
+ * comme la carte publique ; survoler un tracé ou un repère éclaire sa ligne
+ * (`survol`), cliquer dessus ouvre la page du projet. La carte se recadre sur
+ * les projets montrés à chaque changement de page ou de filtre. */
 const props = defineProps({
   // [{ id, nom, categorie, nomCategorie, publie, trace }]
   projets: { type: Array, required: true },
@@ -33,6 +37,11 @@ let fonds = []
 let fondVille = null
 let fondActuel = null
 let entites = { type: 'FeatureCollection', features: [] }
+// Les motifs de pointillés présents : une couche de lignes par motif, MapLibre
+// ne sachant pas lire un motif dans la donnée
+let motifs = []
+let couchesLignes = []
+let ids = []
 const reperes = new Map()
 let taille = null
 
@@ -50,58 +59,93 @@ function style(t) {
   return outils.styleForBasemap(fondActuel)
 }
 
-// Les couches des tracés, reposées sur chaque nouveau fond
+// Les valeurs de la carte publique (maplibre-compat.js, _createDirectSource)
+const eclaire = ['boolean', ['feature-state', 'survol'], false]
+const estompe = ['boolean', ['feature-state', 'estompe'], false]
+
+function motifDe(s) {
+  const brut = typeof s.dashArray === 'string' ? s.dashArray.split(/[, ]+/).map(Number) : s.dashArray
+  return Array.isArray(brut) && brut.length && brut.every((n) => Number.isFinite(n) && n >= 0) ? brut.join(' ') : ''
+}
+
+// Les couches des tracés, reposées sur chaque nouveau fond et à chaque nouveau motif
 function poserCouches() {
-  if (carte.getSource('projets')) return
-  carte.addSource('projets', { type: 'geojson', data: entites, promoteId: 'id' })
-  const eclaire = ['boolean', ['feature-state', 'survol'], false]
-  carte.addLayer({
-    id: 'projets-surface', type: 'fill', source: 'projets',
-    filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
-    paint: { 'fill-color': ['get', 'couleur'], 'fill-opacity': ['case', eclaire, 0.32, 0.14] },
-  })
-  carte.addLayer({
-    id: 'projets-ligne', type: 'line', source: 'projets',
-    filter: ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString', 'Polygon', 'MultiPolygon']]],
-    layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: {
-      'line-color': ['get', 'couleur'],
-      'line-width': ['case', eclaire, ['+', ['get', 'epaisseur'], 3], ['get', 'epaisseur']],
-      'line-opacity': ['case', eclaire, 1, ['get', 'opacite']],
-    },
+  if (!carte.getSource('projets')) {
+    carte.addSource('projets', { type: 'geojson', data: entites, promoteId: 'id' })
+    carte.addLayer({
+      id: 'projets-surface', type: 'fill', source: 'projets',
+      filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
+      paint: {
+        'fill-color': ['get', 'remplissage'],
+        'fill-opacity': ['case', eclaire, ['min', ['+', ['get', 'opaciteSurface'], 0.2], 0.6], estompe, 0.05, ['get', 'opaciteSurface']],
+      },
+    })
+  }
+  for (const id of couchesLignes) if (carte.getLayer(id)) carte.removeLayer(id)
+  couchesLignes = motifs.map((m, i) => {
+    const id = `projets-ligne-${i}`
+    carte.addLayer({
+      id, type: 'line', source: 'projets',
+      filter: ['all', ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString', 'Polygon', 'MultiPolygon']]], ['==', ['get', 'motif'], m]],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['get', 'couleur'],
+        'line-width': ['case', eclaire, ['+', ['get', 'epaisseur'], 2], ['get', 'epaisseur']],
+        'line-opacity': ['case', eclaire, 1, estompe, 0.15, ['get', 'opacite']],
+        ...(m ? { 'line-dasharray': m.split(' ').map(Number) } : {}),
+      },
+    })
+    return id
   })
   eclairer(survol.value, null)
 }
 
-/* Un repère : un bouton rond à l'icône de la catégorie. Construit hors de Vue
- * (MapLibre le déplace lui-même), sans aucun texte interprété : le nom passe
- * par aria-label, l'icône et la couleur sont nettoyées par leurs lecteurs. */
+/* Un repère : le même que sur la carte publique (goutte blanche bordée de la
+ * couleur de la catégorie, son icône au centre), dans un bouton pour le
+ * clavier. Construit hors de Vue (MapLibre le déplace lui-même), sans aucun
+ * texte interprété : le nom passe par aria-label, l'icône et la couleur sont
+ * nettoyées par leurs lecteurs. MapLibre place le bouton par transform :
+ * l'éclairage agrandit le cadre intérieur, jamais le bouton. */
 function creerRepere(p) {
-  const couleur = couleurCategorie(p.categorie, '#52525B')
   const el = document.createElement('button')
   el.type = 'button'
   el.dataset.repere = String(p.id)
   el.setAttribute('aria-label', `${p.nom}, ${p.publie ? 'publié' : 'à valider'}`)
-  el.className = cn(
-    'flex size-8 items-center justify-center rounded-full text-[13px] shadow-md ring-2 transition-transform duration-200 outline-none',
-    'hover:scale-115 focus-visible:scale-115 data-[survol=true]:scale-125',
-    p.publie ? 'ring-white dark:ring-neutral-900' : 'bg-background ring-warning',
-  )
-  if (p.publie) { el.style.background = couleur; el.style.color = '#fff' } else el.style.color = couleur
+  el.className = 'relative block cursor-pointer rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 has-[.is-highlighted]:z-10'
+  const cadre = document.createElement('div')
+  cadre.className = 'gp-marker-container'
+  const goutte = document.createElement('div')
+  goutte.className = 'gp-custom-marker'
+  goutte.style.setProperty('--marker-color', couleurCategorie(p.categorie, '#52525B'))
   const icone = document.createElement('i')
   icone.className = iconeCategorie(p.categorie)
   icone.setAttribute('aria-hidden', 'true')
-  el.append(icone)
+  goutte.append(icone)
+  cadre.append(goutte)
+  el.append(cadre)
+  if (!p.publie) {
+    const marque = document.createElement('span')
+    marque.className = 'absolute -top-1 -right-1 z-10 size-3 rounded-full bg-warning ring-2 ring-background'
+    marque.setAttribute('aria-hidden', 'true')
+    el.append(marque)
+  }
   el.addEventListener('mouseenter', () => { survol.value = p.id })
   el.addEventListener('mouseleave', () => { if (survol.value === p.id) survol.value = null })
   el.addEventListener('focus', () => { survol.value = p.id })
   el.addEventListener('blur', () => { if (survol.value === p.id) survol.value = null })
   el.addEventListener('click', (e) => { e.stopPropagation(); emit('ouvrir', p.id) })
-  // MapLibre place le repère par transform : l'agrandir sur ce même élément le déplacerait
-  const cadre = document.createElement('div')
-  cadre.className = 'has-data-[survol=true]:z-10'
-  cadre.append(el)
-  return cadre
+  return el
+}
+
+// Les points d'un tracé, un repère chacun comme sur la carte publique
+function points(features) {
+  const liste = []
+  for (const f of features) {
+    const g = f.geometry
+    if (g?.type === 'Point') liste.push(g.coordinates)
+    else if (g?.type === 'MultiPoint') liste.push(...g.coordinates)
+  }
+  return liste
 }
 
 let jeton = 0
@@ -110,37 +154,60 @@ async function dessiner(liste) {
   const traces = await Promise.all(liste.map((p) => lireTrace(p.trace)))
   if (n !== jeton || !carte) return
   const features = []
-  for (const r of reperes.values()) r.remove()
+  for (const marqueurs of reperes.values()) marqueurs.forEach((m) => m.remove())
   reperes.clear()
+  const vus = new Set()
   liste.forEach((p, i) => {
     const s = styleCategorie(p.categorie)
+    const couleur = couleurCategorie(p.categorie, '#52525B')
+    const opacite = s.opacity !== undefined && Number.isFinite(Number(s.opacity)) ? Number(s.opacity) : 0.8
     const proprietes = {
       id: p.id,
-      couleur: couleurCategorie(p.categorie, '#52525B'),
-      epaisseur: Number(s.weight) || 4,
-      opacite: s.opacity !== undefined ? Number(s.opacity) || 0.9 : 0.9,
+      couleur,
+      remplissage: couleurDonnee(s.fillColor, couleur),
+      epaisseur: Number(s.weight) || 3,
+      // Un projet à valider n'est pas encore sur la carte publique : son tracé est pâli
+      opacite: p.publie ? opacite : opacite * 0.5,
+      opaciteSurface: s.fillOpacity !== undefined && Number.isFinite(Number(s.fillOpacity)) ? Number(s.fillOpacity) : 0.2,
+      motif: motifDe(s),
     }
-    traces[i].forEach((f) => features.push({ type: 'Feature', geometry: f.geometry, properties: proprietes }))
-    const point = pointRepere(traces[i])
-    if (point) reperes.set(p.id, new window.maplibregl.Marker({ element: creerRepere(p) }).setLngLat(point).addTo(carte))
+    vus.add(proprietes.motif)
+    traces[i].forEach((f) => { if (f.geometry) features.push({ type: 'Feature', geometry: f.geometry, properties: proprietes }) })
+    const marqueurs = points(traces[i]).map((c) => new window.maplibregl.Marker({ element: creerRepere(p), anchor: 'bottom' }).setLngLat(c).addTo(carte))
+    if (marqueurs.length) reperes.set(p.id, marqueurs)
   })
+  ids = liste.map((p) => p.id)
   entites = { type: 'FeatureCollection', features }
+  const nouveaux = [...vus].sort()
+  if (nouveaux.join('|') !== motifs.join('|')) { motifs = nouveaux; if (carte.getSource('projets')) poserCouches() }
   carte.getSource('projets')?.setData(entites)
+  eclairer(survol.value, null)
   const b = emprise(features)
   carte.resize()
   if (b) carte.fitBounds(b, { padding: { top: 80, bottom: 56, left: 56, right: 56 }, maxZoom: 15, duration: pret.value ? 600 : 0 })
   pret.value = true
 }
 
-function eclairer(id, avant) {
-  if (avant != null) {
-    reperes.get(avant)?.getElement().firstChild.removeAttribute('data-survol')
-    if (carte?.getSource('projets')) carte.setFeatureState({ source: 'projets', id: avant }, { survol: false })
+/* Un projet éclairé, les autres estompés, comme quand on survole un projet
+ * de la carte publique ; personne d'éclairé, tout revient. */
+function eclairer(id) {
+  const avecSource = !!carte?.getSource('projets')
+  for (const autre of ids) {
+    const etat = { survol: autre === id, estompe: id != null && autre !== id }
+    if (avecSource) carte.setFeatureState({ source: 'projets', id: autre }, etat)
+    for (const m of reperes.get(autre) || []) {
+      const cadre = m.getElement().firstChild
+      cadre.classList.toggle('is-highlighted', etat.survol)
+      cadre.classList.toggle('is-dimmed', etat.estompe)
+    }
   }
-  if (id != null) {
-    reperes.get(id)?.getElement().firstChild.setAttribute('data-survol', 'true')
-    if (carte?.getSource('projets')) carte.setFeatureState({ source: 'projets', id }, { survol: true })
-  }
+}
+
+// Les tracés répondent au survol et au clic comme les repères
+function projetSous(e) {
+  if (!couchesLignes.length) return null
+  const couches = ['projets-surface', ...couchesLignes].filter((c) => carte.getLayer(c))
+  return carte.queryRenderedFeatures(e.point, { layers: couches })[0]?.properties?.id ?? null
 }
 
 onMounted(async () => {
@@ -164,6 +231,14 @@ onMounted(async () => {
     carte.on('style.load', poserCouches)
     taille = new ResizeObserver(() => carte?.resize())
     taille.observe(conteneur.value)
+    carte.on('mousemove', (e) => {
+      const id = projetSous(e)
+      carte.getCanvas().style.cursor = id != null ? 'pointer' : ''
+      if (id != null) survol.value = id
+      else if (survol.value != null && e.originalEvent?.target === carte.getCanvas()) survol.value = null
+    })
+    carte.on('mouseout', () => { carte.getCanvas().style.cursor = ''; survol.value = null })
+    carte.on('click', (e) => { const id = projetSous(e); if (id != null) emit('ouvrir', id) })
     carte.on('error', (e) => console.debug('[administration] carte des projets', e?.error?.message))
     dessiner(props.projets)
   } catch (e) {
@@ -190,10 +265,9 @@ watch(theme, (t) => {
     <template v-else>
       <!-- La carte pose position: relative sur son conteneur, hors couche : il remplit donc un cadre placé -->
       <div class="absolute inset-0"><div ref="conteneur" class="size-full" role="region" aria-label="Carte des projets de la liste" /></div>
-      <!-- Ce que disent les repères -->
-      <div class="pointer-events-none absolute top-4 left-4 flex items-center gap-3 rounded-full bg-background/80 px-3.5 py-2 text-xs font-medium shadow-sm ring-1 ring-foreground/5 backdrop-blur-md">
-        <span class="inline-flex items-center gap-1.5"><span class="size-3 rounded-full bg-foreground/70 ring-2 ring-background" /> Publié</span>
-        <span class="inline-flex items-center gap-1.5"><span class="size-3 rounded-full bg-background ring-2 ring-warning" /> À valider</span>
+      <!-- Seuls les projets à valider sont marqués : le reste est dessiné comme sur la carte publique -->
+      <div class="pointer-events-none absolute top-4 left-4 flex items-center gap-2 rounded-full bg-background/80 px-3.5 py-2 text-xs font-medium shadow-sm ring-1 ring-foreground/5 backdrop-blur-md">
+        <span class="size-3 rounded-full bg-warning ring-2 ring-background" /> À valider, pas encore sur la carte publique
       </div>
     </template>
   </div>
