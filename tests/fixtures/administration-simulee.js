@@ -15,6 +15,8 @@
  * avant l'appel (`__stRefus`, `__modPanne`...), comme décrit à chaque méthode.
  */
 
+import { readFileSync } from 'node:fs';
+
 const STOCKAGE = 'https://faux.supabase.co/storage/v1/object/public';
 const jours = (n) => new Date(Date.now() - n * 86400000).toISOString();
 const date = (n) => jours(n).slice(0, 10);
@@ -62,9 +64,22 @@ const PROJETS = [
 ];
 // Assez de projets publiés pour qu'il y ait une deuxième page (vingt par page)
 for (let i = 0; i < 20; i++) PROJETS.push({ id: 200 + i, project_name: `Abri vélo sécurisé n° ${i + 1}`, category: 'vélo', description: 'Un abri fermé de dix places.', approved: true, created_at: jours(70 + i * 5), created_by: 'u3', official_url: null });
+// Le tracé de chaque projet, dispersé autour du centre de l'espace : une zone,
+// des lignes, des points, pour que la carte de la liste montre chaque forme
+const C = [4.835, 45.764];
+const decale = (dx, dy) => [+(C[0] + dx).toFixed(5), +(C[1] + dy).toFixed(5)];
+const TRACES = {
+  101: { type: 'Polygon', coordinates: [[decale(-0.004, -0.002), decale(0.002, -0.003), decale(0.003, 0.002), decale(-0.003, 0.003), decale(-0.004, -0.002)]] },
+  102: { type: 'LineString', coordinates: [decale(-0.03, -0.012), decale(-0.018, -0.006), decale(-0.008, -0.004), decale(0.001, 0.0)] },
+  103: { type: 'LineString', coordinates: [decale(0.012, 0.018), decale(0.02, 0.024), decale(0.03, 0.022), decale(0.036, 0.03)] },
+  104: { type: 'LineString', coordinates: [decale(0.003, 0.002), decale(0.012, -0.004), decale(0.022, -0.012), decale(0.03, -0.02)] },
+};
+export const traceProjet = (id) => TRACES[id] || { type: 'Point', coordinates: decale(Math.cos(id) * 0.025, Math.sin(id * 1.7) * 0.018) };
+// Quelques couvertures, servies depuis tests/fixtures/couvertures (chemin lu depuis la racine du dépôt)
+const COUVERTURES = { 101: 'mairie', 103: 'coteaux', 104: 'bourg' };
 for (const p of PROJETS) {
   Object.assign(p, {
-    ville: 'ville-exemple', cover_url: null, tags: null, meta: null,
+    ville: 'ville-exemple', cover_url: COUVERTURES[p.id] ? `${STOCKAGE}/uploads/img/${COUVERTURES[p.id]}.jpg` : null, tags: null, meta: null,
     slug: p.project_name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
     category_slug: p.category.normalize('NFD').replace(/[̀-ͯ]/g, ''),
     geojson_url: `${STOCKAGE}/uploads/geojson/projects/${p.id}.geojson`,
@@ -421,8 +436,10 @@ export async function simulerAdministration(page, { role = 'admin' } = {}) {
     if (depose) return route.fulfill({ contentType: 'application/geo+json', body: depose });
     const projet = PROJETS.find((p) => p.geojson_url === url);
     if (projet) {
-      return route.fulfill({ contentType: 'application/geo+json', body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [4.835, 45.764] } }] }) });
+      return route.fulfill({ contentType: 'application/geo+json', body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: traceProjet(projet.id) }] }) });
     }
+    const couverture = url.match(/\/uploads\/img\/(\w+)\.jpg$/);
+    if (couverture) return route.fulfill({ contentType: 'image/jpeg', body: readFileSync(`tests/fixtures/couvertures/${couverture[1]}.jpg`) });
     if (url.includes('/md/')) return route.fulfill({ contentType: 'text/markdown', body: '## Le projet\n\nLe chantier se déroule en trois phases.\n' });
     return route.fulfill({ status: 404, body: '' });
   });
