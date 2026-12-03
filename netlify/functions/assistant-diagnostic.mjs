@@ -27,8 +27,8 @@ import { svcSelect, svcUpdate, svcRpc, storageUpload, storageDownload, storageSi
 import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-feed.mjs';
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
 import {
-  RESERVE_MICRO, PLAFOND_REPONSE, ENVELOPPE_MICRO, estUuid, territoireDeLaCommune, coucheDeLespace,
-  couchesDesModules, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
+  RESERVE_MICRO, PLAFOND_REPONSE, ENVELOPPE_MICRO, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
+  couchesDesModules, legendeDeLespace, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
 } from './lib/assistant-diagnostic.mjs';
 
 const BUCKET = 'diagnostic';
@@ -128,10 +128,14 @@ const ROUTES = {
     if (!t) return json({ territoire: null });
     const [description, lignes, modules] = await Promise.all([
       moteur.territoire(t.ville),
-      svcSelect('diagnostic_layers', { select: 'id,label,group_label,source_type,popup,enabled', ville: `eq.${ville}`, order: 'sort_order.asc' }),
+      svcSelect('diagnostic_layers', { select: 'id,label,group_label,source_type,popup,ai_context,enabled,updated_at', ville: `eq.${ville}`, order: 'sort_order.asc' }),
       svcSelect('city_modules', { select: 'module_key,label', ville: `eq.${ville}`, enabled: 'eq.true' }),
     ]);
-    return json({ territoire: description, espace: { couches: lignes, modules } });
+    const cles = modules.map((m) => m.module_key);
+    return json({
+      territoire: { ...description, layers: { ...description.layers, ...legendeDeLespace(lignes, cles, ville) } },
+      espace: { couches: lignes.map((l) => ({ ...l, cle: cleDeCouche(l.id) })), modules },
+    });
   },
 
   async 'GET apercu'({ moteur, ville, req }) {

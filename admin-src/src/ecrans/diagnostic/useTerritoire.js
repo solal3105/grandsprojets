@@ -1,0 +1,106 @@
+import { computed, markRaw, onBeforeUnmount, ref, shallowRef } from 'vue'
+import { decoderApercu, clesApercu, couleursApercu } from './lib/apercu.js'
+import { avancement, nouveauChargement, recevoir } from './lib/chargement.js'
+import { prechauffer } from './lib/suivi.js'
+import { nomsDuTerritoire } from './lib/territoire.js'
+
+/* Le territoire de l'assistant qui couvre l'espace : sa description (couches,
+ * champs, lieux), l'aperçu de ses données et le contour de ses communes pour
+ * la carte d'accueil, et son chargement par le moteur, demandé dès l'ouverture
+ * puis rappelé toutes les quatre minutes tant que la page est visible, pour
+ * que la première question ne l'attende pas.
+ *
+ * `etat` : lecture, pret, absent (aucun territoire ne couvre l'espace),
+ * indisponible (l'assistant n'est pas configuré sur ce site) ou erreur. */
+
+const RAPPEL = 4 * 60 * 1000
+
+export function useTerritoire(api) {
+  const etat = ref('lecture')
+  const message = ref('')
+  const territoire = shallowRef(null)
+  const espace = shallowRef(null)
+  const apercu = shallowRef(null)
+  const contour = shallowRef(null)
+  const noms = computed(() => nomsDuTerritoire(territoire.value))
+  const cles = computed(() => (apercu.value ? clesApercu(apercu.value) : []))
+  const couleurs = computed(() => couleursApercu(cles.value))
+
+  // Le chargement est un objet que les événements du moteur modifient : `tic` avance pour qu'on le relise.
+  const chargement = shallowRef(null)
+  const tic = ref(0)
+  const avance = computed(() => {
+    void tic.value
+    return chargement.value ? avancement(chargement.value, { apercu: apercu.value, layers: territoire.value?.layers }) : null
+  })
+
+  const controle = new AbortController()
+  let rappel = null, image = 0
+  const animer = () => {
+    cancelAnimationFrame(image)
+    const pas = () => {
+      tic.value++
+      if (chargement.value?.phase === 'charge' || chargement.value?.phase === 'attente') image = requestAnimationFrame(pas)
+    }
+    image = requestAnimationFrame(pas)
+  }
+
+  async function charger({ discret = false } = {}) {
+    if (document.visibilityState !== 'visible') return
+    const et = nouveauChargement(territoire.value.ville, territoire.value.nom)
+    if (!discret) { chargement.value = markRaw(et); animer() }
+    try {
+      const ok = await prechauffer(api, {
+        signal: controle.signal,
+        recevoir: (e) => {
+          // Un rappel discret ne se montre que si le moteur recharge vraiment le territoire.
+          if (discret && e.etape === 'debut') { chargement.value = markRaw(et); animer() }
+          const fini = recevoir(et, e)
+          tic.value++
+          return fini
+        },
+      })
+      if (!ok && !discret) et.phase = 'echec'
+    } catch (e) {
+      if (e.name === 'AbortError') return
+      // Le chargement n'a pas pu être suivi : la première question chargera elle-même le territoire.
+      if (!discret) et.phase = 'echec'
+    }
+    if (et.phase !== 'pret') et.phase = 'echec'
+    tic.value++
+  }
+
+  const visible = () => {
+    clearInterval(rappel)
+    if (document.visibilityState !== 'visible' || etat.value !== 'pret') return
+    rappel = setInterval(() => charger({ discret: true }), RAPPEL)
+  }
+
+  async function lire() {
+    try {
+      const d = await api.getDiagnosticTerritory()
+      if (!d?.territoire) { etat.value = 'absent'; return }
+      territoire.value = markRaw(d.territoire)
+      espace.value = markRaw(d.espace || { couches: [], modules: [] })
+      etat.value = 'pret'
+      api.getDiagnosticOverview().then((a) => { apercu.value = markRaw(decoderApercu(a) || { couches: {}, voies: null }) }).catch(() => { apercu.value = markRaw({ couches: {}, voies: null }) })
+      api.getDiagnosticOutline().then((c) => { contour.value = markRaw(c) }).catch(() => {})
+      charger()
+      visible()
+      document.addEventListener('visibilitychange', visible)
+    } catch (e) {
+      etat.value = e.statut === 503 ? 'indisponible' : e.statut === 409 ? 'absent' : 'erreur'
+      message.value = e.message
+    }
+  }
+
+  onBeforeUnmount(() => {
+    controle.abort()
+    clearInterval(rappel)
+    cancelAnimationFrame(image)
+    document.removeEventListener('visibilitychange', visible)
+  })
+
+  lire()
+  return { etat, message, territoire, espace, apercu, contour, noms, cles, couleurs, chargement, avance, tic, relire: lire }
+}

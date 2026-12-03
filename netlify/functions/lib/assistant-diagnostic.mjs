@@ -78,6 +78,16 @@ export function couchesDesModules(origine, ville, modules) {
 }
 
 /**
+ * Les couches que l'espace apporte au moteur, décrites comme celles du
+ * territoire (layers de sa description) : la page nomme ainsi ses étapes, sa
+ * légende et ses sources sans connaître la clé que le moteur leur donne.
+ */
+export function legendeDeLespace(lignes, modules, ville) {
+  const couches = [...lignes.filter((l) => l.enabled !== false).map((l) => coucheDeLespace(l, null)), ...couchesDesModules('', ville, modules)];
+  return Object.fromEntries(couches.map((c) => [c.cle, { label: c.nom, short: c.nom, source: c.source, kind: 'donnees', origine: 'espace', nature: c.nature }]));
+}
+
+/**
  * La demande d'une question, bornée avant tout appel. Lève une erreur au
  * message lisible si elle est invalide.
  */
