@@ -162,6 +162,34 @@ test.describe('16.1 Participer - carte publique', () => {
     expect(envois.every((e) => e.email === 'habitant@example.org')).toBe(true);
   });
 
+  /* Non-régression : les pictos étaient colorés par statut. « Reçu » et « Pris
+     en compte » partagent le même bleu dans chaque espace, si bien que les 398
+     contributions de Lyon sortaient presque toutes de la même couleur (03/12/2026).
+     Le picto suit maintenant sa catégorie. Configuration et points simulés. */
+  test('16.1.8 un picto prend la couleur de sa catégorie, pas de son statut', async ({ page }) => {
+    const point = (id, categorie, couleur, lng) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [lng, 45.76] },
+      properties: {
+        id, reference: id, category_key: categorie, category_label: categorie,
+        category_icon: 'fa-solid fa-car', category_color: couleur,
+        statut_key: 'pris_en_compte', statut_label: 'Pris en compte', statut_color: '#2563eb',
+        description: 'Point simulé.', adresse: 'Lyon', photo_url: null,
+      },
+    });
+    await page.route('**/api/participer/config*', (r) => r.fulfill({ json: { enabled: true, categories: [], statuts: [] } }));
+    await page.route('**/api/participer/geojson*', (r) => r.fulfill({ json: {
+      type: 'FeatureCollection',
+      features: [point('sim-1', 'embouteillages', '#dc2626', 4.83), point('sim-2', 'acces-difficile', '#7c3aed', 4.84)],
+    } }));
+
+    await openParticiperPanel(page);
+    const pictos = page.locator('.pt-marker');
+    await expect(pictos).toHaveCount(2, { timeout: 15000 });
+    const couleurs = await pictos.evaluateAll((els) => els.map((el) => el.style.getPropertyValue('--pt-color')).sort());
+    expect(couleurs).toEqual(['#7c3aed', '#dc2626']);
+  });
+
   /* Non-régression : le détail s'ouvre dans le panneau #project-detail. Une
      variable manquante dans le rendu du suivi a déjà fait échouer l'ouverture
      en silence, sans que le rendu de la liste ne le révèle. */
