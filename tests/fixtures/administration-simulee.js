@@ -105,6 +105,14 @@ const CHANTIERS = [
   geojson_url: `${STOCKAGE}/travaux-geojson/ville-exemple/c${i}.geojson`,
 }));
 
+// Les tracés des chantiers saisis (c0 à c3), servis par le stockage simulé
+const TRACES_CHANTIERS = [
+  { type: 'LineString', coordinates: [[4.8357, 45.7605], [4.8362, 45.7638], [4.8352, 45.7672]] },
+  { type: 'LineString', coordinates: [[4.8286, 45.7612], [4.8298, 45.7655], [4.8305, 45.7698]] },
+  { type: 'LineString', coordinates: [[4.8452, 45.7528], [4.8471, 45.7575], [4.8494, 45.7618]] },
+  { type: 'Polygon', coordinates: [[[4.8327, 45.7666], [4.8346, 45.7666], [4.8346, 45.7680], [4.8327, 45.7680], [4.8327, 45.7666]]] },
+];
+
 const BOUTONS = [
   ['filters', 'Filtres de carte', 'fa-map'], ['basemap', 'Fond de carte', 'fa-globe'], ['theme', 'Thème clair/sombre', 'fa-moon'],
   ['search', 'Recherche', 'fa-search'], ['location', 'Ma position', 'fa-location-arrow'], ['city', 'Sélecteur d\'espace', 'fa-city'],
@@ -423,6 +431,8 @@ export async function simulerAdministration(page, { role = 'admin' } = {}) {
     if (projet) {
       return route.fulfill({ contentType: 'application/geo+json', body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [4.835, 45.764] } }] }) });
     }
+    const chantier = url.match(/\/travaux-geojson\/ville-exemple\/c(\d)\.geojson$/);
+    if (chantier) return route.fulfill({ contentType: 'application/geo+json', body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: TRACES_CHANTIERS[chantier[1]] }] }) });
     if (url.includes('/md/')) return route.fulfill({ contentType: 'text/markdown', body: '## Le projet\n\nLe chantier se déroule en trois phases.\n' });
     return route.fulfill({ status: 404, body: '' });
   });
