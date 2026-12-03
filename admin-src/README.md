@@ -32,13 +32,16 @@ La CLI de shadcn-vue ne connaît pas encore tout le preset : `ui:corriger`
 menus inversés et translucides, et retire les classes propres à la version
 React. Elle ne change pas un fichier déjà corrigé. Les valeurs du thème sont
 celles du preset, recopiées dans `src/style.css` (la CLI refuse le code du
-preset). Les composants d'Inspira UI s'ajoutent par la même CLI
-(`npx shadcn-vue@2.9.0 add https://registry.inspira-ui.com/<nom>.json`, rendus en
-JavaScript) et la même passe de correction leur donne notre `cn`, les nombres à
-la française et la couleur du texte de leur parent (Number Ticker pour
-l'instant). Deux ajouts maison seulement, signalés dans leur fichier : la variante
-`warning` d'`Alert` et la propriété `as` de `CardTitle`. Un composant qui ne
+preset). Trois ajouts maison seulement, signalés dans leur fichier : la variante
+`warning` d'`Alert`, la propriété `as` de `CardTitle` et les noms français des
+flèches de `RangeCalendar` (reka les nomme en anglais). Un composant qui ne
 sert plus est retiré.
+
+Les composants animés d'Inspira UI s'ajoutent par la même CLI, depuis leur
+registre (`npx shadcn-vue@2.9.0 add https://registry.inspira-ui.com/<nom>.json`),
+et `npm run ui:corriger` leur donne notre `cn`, les nombres à la française et la
+couleur du texte de leur parent. Seul `NumberTicker` sert pour l'instant (les
+chiffres des pages Travaux et Signalement).
 
 ## Le cadre
 

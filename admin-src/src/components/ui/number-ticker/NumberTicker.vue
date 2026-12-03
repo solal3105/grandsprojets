@@ -1,5 +1,6 @@
 <script setup>
-import { cn } from '@/lib/utils.js';
+// Inspira UI (NumberTicker), deux retouches maison : cn de l'administration, nombres à la française
+import { cn } from "@/lib/utils.js";
 import {
   TransitionPresets,
   useElementVisibility,
@@ -12,7 +13,7 @@ const props = defineProps({
   direction: { type: String, required: false, default: "up" },
   duration: { type: Number, required: false, default: 1e3 },
   delay: { type: Number, required: false, default: 0 },
-  decimalPlaces: { type: Number, required: false, default: 2 },
+  decimalPlaces: { type: Number, required: false, default: 0 },
   class: { type: String, required: false },
   transition: { type: null, required: false, default: "easeOutCubic" },
 });
@@ -28,7 +29,7 @@ const transitionOutput = useTransition(transitionValue, {
 });
 
 const output = computed(() => {
-  return new Intl.NumberFormat('fr-FR', {
+  return new Intl.NumberFormat("fr-FR", {
     minimumFractionDigits: props.decimalPlaces,
     maximumFractionDigits: props.decimalPlaces,
   }).format(Number(transitionOutput.value.toFixed(props.decimalPlaces)));
@@ -65,7 +66,7 @@ watch(
     ref="spanRef"
     :class="
       cn(
-        `inline-block tracking-wider tabular-nums`,
+        `inline-block tabular-nums`,
         props.class,
       )
     "
