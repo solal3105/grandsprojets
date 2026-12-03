@@ -14,6 +14,21 @@ const lignes = (page) => page.locator('#travaux-list-body [role="listitem"]');
 const champErreur = (page, texte) => page.locator('[data-slot="field-error"]').filter({ hasText: texte });
 const barre = (page) => page.getByText('Modifications non enregistrées');
 const ecrits = async (page, type) => (await journal(page)).filter((l) => l[0] === type);
+// Un jour « 2027-03-10 » à n jours d'aujourd'hui
+const dansJours = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString('sv-SE');
+
+/** Choisit la période du chantier sur le calendrier : un clic pour le début, un pour la fin. */
+async function choisirPeriode(page, debut, fin) {
+  await page.locator('#tw-periode').click();
+  const calendrier = page.locator('[data-slot="range-calendar"]');
+  await expect(calendrier).toBeVisible();
+  for (const jour of [debut, fin]) {
+    const cellule = calendrier.locator(`[data-value="${jour}"]:not([data-outside-view])`).first();
+    for (let i = 0; i < 24 && !(await cellule.isVisible()); i++) await calendrier.getByRole('button', { name: 'Mois suivant' }).click();
+    await cellule.click();
+  }
+  await page.getByRole('button', { name: 'Valider' }).click();
+}
 
 test.describe('20.4 - Travaux', () => {
 
@@ -29,21 +44,26 @@ test.describe('20.4 - Travaux', () => {
 
     await page.getByLabel('Nom du chantier').fill('Reprise des trottoirs, rue Garibaldi');
     await page.getByLabel('Nature des travaux').fill('Voirie');
-    await page.locator('[data-val="a_venir"]').click();
-    await page.getByLabel('Début').fill('2027-03-10');
-    await page.getByLabel('Fin').fill('2027-02-01');
+    // Des dates à venir sur un chantier « En cours » : la page propose de le passer « À venir »
+    const [debut, fin] = [dansJours(20), dansJours(75)];
+    await choisirPeriode(page, debut, fin);
+    await expect(page.locator('#tw-periode')).toContainText('8 semaines');
+    await expect(page.locator('#tw-etat-suggestion')).toContainText('D\'après ses dates, ce chantier est « À venir ».');
+    await page.locator('#tw-etat-suggestion').getByRole('button').click();
+    await expect(page.locator('#tw-etat-suggestion')).toHaveCount(0);
+    await expect(page.locator('[data-val="a_venir"]')).toHaveAttribute('data-state', 'on');
     await page.locator('#cw-geojson-file').setInputFiles(TRACE);
     await expect(champErreur(page, 'Donnez un nom')).toHaveCount(0);
-    await publier.click();
-    await expect(champErreur(page, 'La fin ne peut pas précéder le début.')).toBeVisible();
-    await page.getByLabel('Fin').fill('2027-06-30');
+    // L'aperçu suit la saisie
+    await expect(page.getByLabel('Aperçu du chantier sur la carte publique')).toContainText('Reprise des trottoirs, rue Garibaldi');
+    await expect(page.getByLabel('Aperçu du chantier sur la carte publique')).toContainText('Commence dans 20 jours');
     await publier.click();
 
     await expect(messages(page).filter({ hasText: 'Chantier publié sur la carte.' })).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/travaux\/$/);
     expect(await journal(page)).toContainEqual(['tw-geojson', 1]);
     const [, cree] = (await ecrits(page, 'tw-create'))[0];
-    expect(cree).toMatchObject({ name: 'Reprise des trottoirs, rue Garibaldi', etat: 'a_venir', approved: true, date_debut: '2027-03-10', date_fin: '2027-06-30' });
+    expect(cree).toMatchObject({ name: 'Reprise des trottoirs, rue Garibaldi', etat: 'a_venir', approved: true, date_debut: debut, date_fin: fin });
     expect(cree.geojson_url).toMatch(/^https:\/\//);
     await expect(page.getByText('Reprise des trottoirs, rue Garibaldi')).toBeVisible();
   });
@@ -166,7 +186,7 @@ test.describe('20.4 - Travaux', () => {
     await page.getByRole('searchbox').fill('electrique');
     await expect(lignes(page)).toHaveCount(1);
     await expect(lignes(page)).toContainText('Branchement réseau électrique');
-    await expect(page.locator('#tw-flux').getByRole('link', { name: 'Voir sur la carte publique' })).toHaveAttribute('href', '/ville/ville-exemple/travaux');
+    await expect(page.getByRole('link', { name: 'Voir sur la carte publique' })).toHaveAttribute('href', '/ville/ville-exemple/travaux');
   });
 
   test('20.4.8 - Un flux qui ne répond pas est dit, avec sa conséquence', async ({ page }) => {
@@ -175,5 +195,72 @@ test.describe('20.4 - Travaux', () => {
     await expect(page.locator('#tw-flux')).toContainText('la carte publique n\'affiche aucun chantier');
     await expect(page.locator('#travaux-list-body')).toContainText('Les chantiers du flux paraîtront ici dès qu\'il répondra.');
     await expect(page.locator('#tw-flux').getByRole('button', { name: 'Réessayer' })).toBeVisible();
+  });
+
+  test('20.4.9 - Les tuiles comptent et filtrent ; la liste et la carte se répondent', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/');
+    await expect(page.locator('[data-status=""]')).toContainText('4');
+    await expect(page.locator('[data-status=""]')).toContainText('3 publiés sur la carte');
+    await expect(page.locator('[data-status="en-cours"]')).toContainText('2');
+    // « Prévu » se range avec « À venir »
+    await page.locator('[data-status="a-venir"]').click();
+    await expect(lignes(page)).toHaveCount(1);
+    await expect(lignes(page)).toContainText('Création d\'une piste cyclable');
+    await expect(lignes(page)).toContainText('Commence dans 40 jours');
+    await page.locator('[data-status=""]').click();
+    // Choisir une ligne ouvre sa fiche sur la carte, la refermer retire le choix
+    await lignes(page).filter({ hasText: 'Remplacement des conduites' }).locator('[data-slot="item-description"]').click();
+    await expect(lignes(page).filter({ hasText: 'Remplacement des conduites' })).toHaveAttribute('aria-current', 'true');
+    const fiche = page.locator('#tw-apercu');
+    await expect(fiche).toContainText('Remplacement des conduites d\'eau potable');
+    await expect(fiche).toContainText('Finit dans 20 jours');
+    await expect(fiche.getByRole('link', { name: 'Modifier le chantier' })).toHaveAttribute('href', '/admin/travaux/00000001-aaaa-4bbb-8ccc-000000000001/');
+    await fiche.getByRole('button', { name: 'Fermer la fiche du chantier' }).click();
+    await expect(fiche).toHaveCount(0);
+    await expect(lignes(page).filter({ hasText: 'Remplacement des conduites' })).not.toHaveAttribute('aria-current', 'true');
+  });
+
+  test('20.4.10 - La frise place chaque chantier du flux entre ses dates', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/?tw=flux');
+    await page.locator('[data-vue="frise"]').click();
+    const frise = page.getByRole('list', { name: 'Frise des chantiers' });
+    await expect(frise.getByRole('listitem')).toHaveCount(5);
+    await expect(frise).toContainText('Aujourd\'hui');
+    await expect(frise.getByRole('listitem').filter({ hasText: 'Pose de mobilier urbain' })).toContainText('Sans dates');
+    await expect(frise.getByRole('listitem').filter({ hasText: 'Création de trottoir' })).toContainText('Commence dans 20 jours');
+    // Les tuiles filtrent aussi la frise
+    await page.locator('[data-status="termines"]').click();
+    await expect(frise.getByRole('listitem')).toHaveCount(1);
+    await expect(frise).toContainText('Reprise de la chaussée');
+  });
+
+  test('20.4.11 - Réglages : un flux s\'essaie avant d\'être enregistré', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/config/');
+    await page.locator('[data-source="url"]').click();
+    const adresse = page.getByLabel('Adresse du flux GeoJSON');
+    await adresse.fill('https://data.exemple.fr/panne.geojson');
+    await page.locator('#twc-essayer').click();
+    await expect(page.locator('#twc-essai')).toContainText('Le flux ne s\'est pas lu : le service répond 503.');
+    await adresse.fill('https://data.exemple.fr/chantiers.geojson');
+    // Une autre adresse efface l'essai précédent
+    await expect(page.locator('#twc-essai')).toHaveCount(0);
+    await adresse.press('Enter');
+    await expect(page.locator('#twc-essai')).toContainText('Le flux répond : 5 chantiers.');
+    await expect(page.locator('[data-mesure="emplacement"]')).toContainText('5 sur 5');
+    await expect(page.locator('[data-mesure="dates"]')).toContainText('4 sur 5');
+    // Essayer n'enregistre rien
+    expect(await ecrits(page, 'module')).toHaveLength(0);
+  });
+
+  test('20.4.12 - L\'avancement d\'un chantier se lit dans ses dates', async () => {
+    const { avancementDe } = await import('../admin-src/src/ecrans/travaux/etat.js');
+    const maintenant = new Date('2026-12-03T10:00:00');
+    expect(avancementDe({ etat: 'en_cours', date_debut: '2026-11-23', date_fin: '2026-12-13' }, maintenant)).toEqual({ part: 0.5, texte: 'Finit dans 10 jours', depasse: false });
+    expect(avancementDe({ etat: 'a_venir', date_debut: '2026-12-04', date_fin: '2027-01-04' }, maintenant)).toMatchObject({ part: null, texte: 'Commence demain' });
+    expect(avancementDe({ etat: 'termine', date_debut: '2026-10-01', date_fin: '2026-11-30' }, maintenant)).toMatchObject({ part: 1, texte: 'Fini il y a 3 jours', depasse: false });
+    // Encore « En cours » après sa fin : la liste le signale
+    expect(avancementDe({ etat: 'en_cours', date_debut: '2026-10-01', date_fin: '2026-12-02' }, maintenant)).toMatchObject({ texte: 'Fini hier', depasse: true });
+    expect(avancementDe({ etat: 'en_cours', date_debut: '2026-11-01' }, maintenant)).toMatchObject({ part: null, texte: 'Commencé il y a 32 jours' });
+    expect(avancementDe({ etat: 'en_cours' }, maintenant)).toMatchObject({ texte: 'Sans dates' });
   });
 });

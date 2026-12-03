@@ -18,7 +18,7 @@ export function etatParDates(debut, fin, maintenant = new Date()) {
   return 'en_cours'
 }
 
-/** Les chantiers d'un GeoJSON de flux, dans la forme des chantiers saisis (nom, nature, dates, lieu, état). */
+/** Les chantiers d'un GeoJSON de flux, dans la forme des chantiers saisis (nom, nature, dates, lieu, état), avec leur géométrie pour la carte. */
 export function chantiersDuFlux(geo, maintenant = new Date()) {
   const entites = Array.isArray(geo?.features) ? geo.features : []
   return entites.map((f, i) => {
@@ -35,6 +35,7 @@ export function chantiersDuFlux(geo, maintenant = new Date()) {
       date_fin: jour(p.date_fin) || null,
       etat: etatParDates(p.date_debut, p.date_fin, maintenant),
       approved: true,
+      geometrie: f?.geometry || null,
     }
   })
 }

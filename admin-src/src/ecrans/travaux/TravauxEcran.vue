@@ -1,7 +1,7 @@
 <script setup>
 import { computed, provide, ref } from 'vue'
 import { AnimatePresence, Motion } from 'motion-v'
-import { Add01Icon, HardHatIcon, Settings02Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, ArrowUpRight01Icon, HardHatIcon, Settings02Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import EnTete from '@/components/EnTete.vue'
 import Icone from '@/components/Icone.vue'
@@ -56,6 +56,8 @@ const onglet = computed({
   get: () => vue.value.page,
   set: (page) => naviguer(page === 'reglages' ? adresses.reglages : adresses.liste, { remplacer: true }),
 })
+// La page Travaux de la carte publique de l'espace, que l'agent compare à ce qu'il saisit
+const carte = computed(() => (store.city ? `/ville/${encodeURIComponent(store.city)}/travaux` : null))
 const peutCreer = computed(() => reglages.value !== undefined && mode.value.source === 'saisie')
 </script>
 
@@ -70,8 +72,11 @@ const peutCreer = computed(() => reglages.value !== undefined && mode.value.sour
     >
       <FormulaireChantier v-if="vue.page === 'formulaire'" :id="vue.id" :reglages="reglages ?? null" />
 
-      <div v-else class="mx-auto max-w-6xl">
+      <div v-else class="mx-auto max-w-7xl">
         <EnTete titre="Travaux">
+          <Button v-if="carte" as="a" :href="carte" target="_blank" rel="noopener" variant="outline">
+            Voir sur la carte publique <Icone :icone="ArrowUpRight01Icon" />
+          </Button>
           <Button v-if="vue.page === 'liste' && peutCreer" id="tw-new" as="a" :href="adresses.nouveau" @click="suivreLien($event, adresses.nouveau, { navigate: naviguer })">
             <Icone :icone="Add01Icon" /> Nouveau chantier
           </Button>
