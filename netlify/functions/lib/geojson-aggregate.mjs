@@ -11,22 +11,7 @@
 
 import { enrichGeoJSON } from '../../../modules/feature-enrich.js';
 import { isValidCityCode, SUPABASE_URL, SUPABASE_ANON_KEY } from './http.mjs';
-
-/**
- * Un tracé ne se télécharge que depuis les fichiers publics de notre stockage,
- * là où la console les dépose (relevé du 10/11/2026 : c'est le cas de toutes
- * les lignes des deux tables). La fonction ne va chercher aucune autre adresse
- * au nom d'une ligne de la base.
- */
-const STORAGE_PUBLIC = new URL('/storage/v1/object/public/', SUPABASE_URL);
-export function isStoredFile(address) {
-  try {
-    const url = new URL(String(address ?? ''));
-    return url.origin === STORAGE_PUBLIC.origin && url.pathname.startsWith(STORAGE_PUBLIC.pathname);
-  } catch {
-    return false;
-  }
-}
+import { isStoredFile } from './supabase-service.mjs';
 
 const BASE_HEADERS = {
   'Access-Control-Allow-Origin': '*',

@@ -1,0 +1,43 @@
+/**
+ * netlify/functions/lib/assistant-moteur.mjs
+ *
+ * Le moteur de l'assistant du Diagnostic terrain vu du relais : un site à part
+ * (ASSISTANT_URL), qui reconnaît l'administration à une clé partagée
+ * (CLE_ADMINISTRATION, la même des deux côtés, jamais envoyée au navigateur).
+ * Une question y est calculée en arrière-plan, puis ses événements se lisent
+ * par morceaux.
+ */
+
+const base = () => (process.env.ASSISTANT_URL || '').replace(/\/$/, '');
+export const cleAdministration = () => process.env.CLE_ADMINISTRATION || '';
+export const moteurConfigure = () => Boolean(base() && cleAdministration().length >= 32);
+
+/**
+ * @param {typeof fetch} [fetcher] - un faux fetch dans les essais
+ */
+export function creerMoteur(fetcher = fetch) {
+  const appel = async (chemin, { method = 'GET', body, cle = true, timeout = 9000 } = {}) => {
+    const res = await fetcher(`${base()}${chemin}`, {
+      method,
+      headers: { ...(cle ? { 'x-cle-administration': cleAdministration() } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(timeout),
+    });
+    if (!res.ok && res.status !== 202) throw Object.assign(new Error(`moteur ${chemin.split('?')[0]} : HTTP ${res.status}`), { status: res.status });
+    return res;
+  };
+  const json = async (chemin, options) => (await appel(chemin, options)).json();
+  return {
+    territoires: () => json('/api/administration/territoires'),
+    territoire: (t) => json(`/api/administration/territoire?ville=${encodeURIComponent(t)}`),
+    apercu: (t) => json(`/api/administration/apercu?ville=${encodeURIComponent(t)}`),
+    contour: (t) => json(`/api/contour?territoire=${encodeURIComponent(t)}`, { cle: false }),
+    /** Lance un calcul en arrière-plan (question, carte, chiffres d'une zone, préchauffage) : le moteur répond 202. */
+    lancer: (body) => appel('/.netlify/functions/ask-background', { method: 'POST', body }),
+    /** Événements d'un calcul à partir du morceau `depuis` : { events, done, next }. */
+    evenements: (job, depuis = 0) => json(`/api/events?job=${encodeURIComponent(job)}&from=${depuis}`, { cle: false }),
+    /** Tous les événements d'un calcul (le moteur rend d'un coup tous les morceaux demandés). */
+    tous: async (job) => (await json(`/api/events?job=${encodeURIComponent(job)}&from=0`, { cle: false })).events || [],
+    arreter: (job) => appel(`/api/stop?job=${encodeURIComponent(job)}`, { method: 'POST', cle: false }),
+  };
+}

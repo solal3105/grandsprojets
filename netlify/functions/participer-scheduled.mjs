@@ -13,10 +13,14 @@
         rappel (au plus un tous les 6 jours, jalonné par last_alert_at).
    ============================================================================ */
 
+import { BUCKET_PHOTOS, PURGE_AFTER_DAYS, mailMairie } from './lib/participer-common.mjs';
 import {
-  BUCKET_PHOTOS, PURGE_AFTER_DAYS, hasServiceKey,
-  svcSelect, svcUpdate, svcDelete, storageDelete, mailMairie,
-} from './lib/participer-common.mjs';
+  hasServiceKey,
+  svcSelect,
+  svcUpdate,
+  svcDelete,
+  storageDelete,
+} from './lib/supabase-service.mjs';
 
 const DAYS_BETWEEN_ALERTS = 6;
 // Une URL PostgREST porte ~37 octets par identifiant : au-delà, la requête est

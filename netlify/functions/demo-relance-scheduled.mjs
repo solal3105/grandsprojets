@@ -14,7 +14,7 @@
    `DEMO_RELANCE_ACTIVE=false` coupe l'envoi sans redéploiement.
    ============================================================================ */
 
-import { hasServiceKey, svcSelect, svcUpdate } from './lib/participer-common.mjs';
+import { hasServiceKey, svcSelect, svcUpdate } from './lib/supabase-service.mjs';
 import { echeance, envoyerRelance, motifDExclusion } from './lib/demo-relance.mjs';
 
 const normaliser = (email) => String(email || '').trim().toLowerCase();

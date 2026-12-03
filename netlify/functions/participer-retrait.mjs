@@ -9,9 +9,16 @@
 
 import { isValidCityCode } from './lib/http.mjs';
 import {
-  EMAIL_RE, UUID_RE, jsonResp, hasServiceKey, hashIp, lireDepotPublic,
-  svcSelect, svcCount, insertEvent, loadContext, mailMairie,
+  EMAIL_RE,
+  UUID_RE,
+  jsonResp,
+  hashIp,
+  lireDepotPublic,
+  insertEvent,
+  loadContext,
+  mailMairie,
 } from './lib/participer-common.mjs';
+import { hasServiceKey, svcSelect, svcCount } from './lib/supabase-service.mjs';
 
 // Borne par signalement et par jour : de quoi exercer un droit, pas de quoi inonder
 const MAX_PER_REPORT_PER_DAY = 5;

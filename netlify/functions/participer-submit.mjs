@@ -23,12 +23,31 @@
 
 import { isValidCityCode } from './lib/http.mjs';
 import {
-  EMAIL_RE, PHOTO_MIMES, PHOTO_MAX_BYTES, BUCKET_PHOTOS, SITE,
-  UUID_RE, LOT_FENETRE_MINUTES,
-  jsonResp, hasServiceKey, hashIp, hashAppareil, loadContext, loadCategories, lireDepotPublic,
-  svcInsert, svcCount, svcDelete, svcRpc, storageUpload, storageDelete,
-  mailConfirmation, transmettreDepots,
+  EMAIL_RE,
+  PHOTO_MIMES,
+  PHOTO_MAX_BYTES,
+  BUCKET_PHOTOS,
+  SITE,
+  UUID_RE,
+  LOT_FENETRE_MINUTES,
+  jsonResp,
+  hashIp,
+  hashAppareil,
+  loadContext,
+  loadCategories,
+  lireDepotPublic,
+  mailConfirmation,
+  transmettreDepots,
 } from './lib/participer-common.mjs';
+import {
+  hasServiceKey,
+  svcInsert,
+  svcCount,
+  svcDelete,
+  svcRpc,
+  storageUpload,
+  storageDelete,
+} from './lib/supabase-service.mjs';
 
 const DATA_URL_RE = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/;
 const PHOTO_EXT = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' };

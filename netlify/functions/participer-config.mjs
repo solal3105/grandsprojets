@@ -9,9 +9,14 @@
 
 import {
   isValidCityCode,
-  PUBLIC_GET_CORS, jsonResp, hasServiceKey,
-  loadContext, loadCategories, loadStatuts, publicSettings,
+  PUBLIC_GET_CORS,
+  jsonResp,
+  loadContext,
+  loadCategories,
+  loadStatuts,
+  publicSettings,
 } from './lib/participer-common.mjs';
+import { hasServiceKey } from './lib/supabase-service.mjs';
 
 export default async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: PUBLIC_GET_CORS });

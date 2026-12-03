@@ -1,0 +1,145 @@
+/**
+ * netlify/functions/lib/assistant-diagnostic.mjs
+ *
+ * Assistant du Diagnostic terrain dans l'administration : ce que le relais
+ * (assistant-diagnostic.mjs) décide sans réseau. Le budget d'un espace, le
+ * territoire de l'assistant qui couvre un espace, les couches de l'espace
+ * telles que le moteur les lit, la mémoire d'une conversation, les jobs signés
+ * et le bilan d'une réponse terminée.
+ */
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+/** Réserve d'une question, en millionièmes de dollar : sa réponse et sa carte. */
+export const RESERVE_MICRO = 500_000;
+/** Plafond de la réponse envoyé au moteur, en dollars : le reste de la réserve couvre la carte. */
+export const PLAFOND_REPONSE = 0.4;
+/** Enveloppe d'un espace pour une journée (heure de Paris), toutes ses questions comprises. */
+export const ENVELOPPE_MICRO = 5_000_000;
+/** Longueur maximale d'une question, en caractères (contrainte de la base). */
+export const QUESTION_MAX = 2000;
+/** Tours précédents donnés au moteur pour comprendre une suite. */
+const MEMOIRE = 4;
+/** Fichiers joints à une question, et taille maximale de l'ensemble, en caractères de JSON. */
+const FICHIERS_MAX = 6, FICHIERS_TAILLE_MAX = 4_000_000;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const estUuid = (v) => typeof v === 'string' && UUID.test(v);
+
+/**
+ * Le territoire de l'assistant qui couvre une commune : la commune elle-même
+ * quand elle en est un, sinon son intercommunalité, sinon son département.
+ * @param {{code: string, codeEpci?: string, codeDepartement?: string}|null} commune
+ * @param {{ville: string, commune?: string, epci?: string, departement?: string}[]} territoires
+ */
+export function territoireDeLaCommune(commune, territoires) {
+  if (!commune?.code) return null;
+  return territoires.find((t) => t.commune === commune.code)
+    || (commune.codeEpci && territoires.find((t) => t.epci === commune.codeEpci))
+    || (commune.codeDepartement && territoires.find((t) => t.departement === commune.codeDepartement))
+    || null;
+}
+
+/** Clé d'une couche de l'espace pour le moteur : stable tant que la couche existe. */
+export const cleDeCouche = (id) => `espace_${String(id).replace(/-/g, '').slice(0, 12)}`;
+
+const ORIGINES = { strava: 'Strava Metro', waze: 'Waze for Cities' };
+
+/**
+ * Une couche de diagnostic_layers telle que le moteur la lit. `url` est
+ * l'adresse où il la télécharge (calculée par le relais : fichier public,
+ * lien signé du compartiment privé, ou relais d'un flux).
+ */
+export function coucheDeLespace(row, url) {
+  const popup = row.popup || {};
+  return {
+    cle: cleDeCouche(row.id),
+    nom: row.label,
+    groupe: row.group_label || 'Données de la collectivité',
+    nature: popup.kind === 'reference' ? 'reference' : 'temoignages',
+    titre: popup.title_field ?? '',
+    champs: Array.isArray(popup.fields) ? popup.fields : [],
+    mesures: (Array.isArray(popup.metrics) ? popup.metrics : []).map((m) => ({ champ: m.field, agregat: m.agg })),
+    ...(popup.count_by ? { compter_par: popup.count_by } : {}),
+    contexte: row.ai_context || row.label,
+    source: ORIGINES[popup.source] || 'Données de la collectivité',
+    url,
+    version: row.updated_at,
+  };
+}
+
+/** Modules Open Projets d'un espace, lus par le moteur à leurs adresses publiques (ce qui est publié seulement). */
+export function couchesDesModules(origine, ville, modules) {
+  const v = encodeURIComponent(ville), actifs = new Set(modules);
+  return [
+    actifs.has('carte') && { cle: 'projets', nom: 'Projets publiés sur la carte de l\'espace', groupe: 'Open Projets', nature: 'reference', titre: 'project_name', champs: ['category', 'name', 'description'], contexte: 'Projets d\'aménagement publiés par la collectivité sur sa carte Open Projets', source: 'Open Projets', url: `${origine}/.netlify/functions/contributions-geojson?ville=${v}` },
+    actifs.has('travaux') && { cle: 'travaux', nom: 'Travaux publiés par l\'espace', groupe: 'Open Projets', nature: 'reference', titre: 'project_name', champs: ['nature_travaux', 'etat', 'date_debut', 'date_fin', 'description'], contexte: 'Chantiers publiés par la collectivité sur Open Projets', source: 'Open Projets', url: `${origine}/.netlify/functions/travaux-geojson?ville=${v}` },
+    actifs.has('participer') && { cle: 'signalements', nom: 'Signalements des habitants', groupe: 'Open Projets', nature: 'temoignages', titre: 'category_label', champs: ['description', 'statut_label', 'adresse'], contexte: 'Signalements déposés par les habitants sur la carte Participer de l\'espace et publiés par la collectivité', source: 'Open Projets', url: `${origine}/api/participer/geojson?ville=${v}` },
+  ].filter(Boolean).map((c) => ({ ...c, version: new Date().toISOString().slice(0, 13) }));
+}
+
+/**
+ * La demande d'une question, bornée avant tout appel. Lève une erreur au
+ * message lisible si elle est invalide.
+ */
+export function lireDemande(body) {
+  const b = body && typeof body === 'object' ? body : {};
+  const question = typeof b.question === 'string' ? b.question.trim() : '';
+  if (!question) throw new Error('La question est vide.');
+  if (question.length > QUESTION_MAX) throw new Error(`La question dépasse ${QUESTION_MAX} caractères.`);
+  if (!estUuid(b.id) || !estUuid(b.conversation)) throw new Error('Identifiants de question invalides.');
+  const tour = Number(b.tour);
+  if (!Number.isInteger(tour) || tour < 1 || tour > 200) throw new Error('Numéro de tour invalide.');
+  const fichiers = Array.isArray(b.fichiers) ? b.fichiers.slice(0, FICHIERS_MAX) : [];
+  if (JSON.stringify(fichiers).length > FICHIERS_TAILLE_MAX) throw new Error('Les fichiers joints sont trop lourds pour une question (4 Mo au plus).');
+  const zone = b.zone_tracee?.geometry?.type === 'Polygon' ? { geometry: b.zone_tracee.geometry, label: String(b.zone_tracee.label || 'Zone tracée sur la carte').slice(0, 120) } : null;
+  const lieu = b.place && typeof b.place === 'object' ? { place: String(b.place.place || '').slice(0, 200), commune: b.place.commune ? String(b.place.commune).slice(0, 120) : undefined, pres_de: b.place.pres_de ? String(b.place.pres_de).slice(0, 200) : undefined } : null;
+  return { id: b.id.toLowerCase(), conversation: b.conversation.toLowerCase(), tour, question, fichiers, zone, lieu, note: b.note === true, web: b.web === true };
+}
+
+/** Résumé d'une réponse pour la mémoire de la conversation : sans renvois aux objets. */
+export const resumeDe = (answer, max = 600) => String(answer || '').replace(/\s*\[\[[^\]]+\]\]/g, '').slice(0, max);
+
+/**
+ * Ce que le moteur retient des tours précédents d'une conversation, lus dans
+ * la base : les derniers tours terminés avant celui-ci.
+ */
+export function memoireDe(lignes, tour) {
+  const faits = lignes.filter((l) => l.tour < tour && l.status === 'complete').sort((a, b) => a.tour - b.tour).slice(-MEMOIRE);
+  const dernier = faits.at(-1);
+  return {
+    history: faits.map((l) => ({ question: l.question, zone: l.zone || undefined, answer_summary: resumeDe(l.answer) })),
+    previous: dernier ? { question: dernier.question, zone: dernier.zone || undefined } : undefined,
+  };
+}
+
+/** Bilan d'une réponse à partir de ses événements : état, coût, lieu étudié, texte. */
+export function bilanDe(events) {
+  let total = 0, zone = null, final = null, erreur = null;
+  for (const e of events) {
+    if (e.type === 'model' && Number.isFinite(e.total)) total = e.total;
+    if (e.type === 'zone' && e.label) zone = e.label;
+    if (e.type === 'final') final = e;
+    if (e.type === 'error') erreur = e;
+  }
+  if (final && Number.isFinite(final.total)) total = final.total;
+  const cout = Math.ceil(total * 1e6);
+  if (final) return { status: 'complete', cout, zone, answer: String(final.answer || '') };
+  if (erreur?.message === 'Réponse arrêtée.') return { status: 'stopped', cout, zone, answer: null };
+  return { status: 'failed', cout, zone, answer: null };
+}
+
+/**
+ * Jobs du moteur qui ne sont pas des questions (chiffres d'une zone tracée,
+ * préchauffage) : leur identifiant porte une signature liée à l'espace, pour
+ * qu'un administrateur ne lise que ceux de ses espaces.
+ */
+const signature = (secret, alea, ville) => createHmac('sha256', secret).update(`${alea}:${ville}`).digest('hex').slice(0, 16);
+export function jobSigne(secret, ville, alea) {
+  return `j-${alea}-${signature(secret, alea, ville)}`;
+}
+export function jobValide(secret, ville, job) {
+  const m = /^j-([0-9a-f]{24})-([0-9a-f]{16})$/.exec(String(job || ''));
+  if (!m) return false;
+  const attendue = Buffer.from(signature(secret, m[1], ville)), recue = Buffer.from(m[2]);
+  return attendue.length === recue.length && timingSafeEqual(attendue, recue);
+}
