@@ -7,7 +7,7 @@ tag: SIG
 readingTime: 12
 solutionHeading: Quatre besoins déjà outillés, sur un socle commun
 solutionIntro: Open Projets n'est pas un SIG et ne cherche pas à en devenir un : ni WFS, ni WMS, ni Shapefile, ni analyse spatiale. C'est un outil métier qui arrive avec ses objets déjà modélisés, pour les quatre besoins décrits ici, et qui coexiste avec le SIG d'une intercommunalité ou d'un département.
-solutionPoints: Carte des projets : chaque projet a sa fiche publique, avec sa propre adresse et son référencement | Travaux : emprise, dates, état, et une chronologie que le riverain fait glisser jour par jour | Participer : signalement géolocalisé sans compte, double opt-in, rien de public sans décision d'un administrateur | Diagnostic terrain : lecture d'une zone entourée à main levée, réservée à l'équipe, sans page publique
+solutionPoints: Carte des projets : chaque projet a sa fiche publique, avec sa propre adresse et son référencement | Travaux : emprise, dates, état, et une chronologie que le riverain fait glisser jour par jour | Participer : signalement géolocalisé sans compte, double opt-in, rien de public sans décision d'un administrateur | Diagnostic terrain : un assistant qui répond à une question sur un lieu en citant chaque source, pour vos services, sans page publique
 ---
 
 Il y a un moment, dans la vie d'une commune, où quelqu'un dit en réunion : « il nous faudrait une carte ». Le sujet peut être les projets du mandat, les chantiers de l'été, les signalements des habitants ou l'état d'un quartier. La phrase est la même, et la réponse aussi : « il faudrait voir avec le SIG ».

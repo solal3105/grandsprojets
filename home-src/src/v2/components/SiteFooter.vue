@@ -1,36 +1,34 @@
 <template>
-  <!-- Pied de page partagé par toutes les vues de la v2 : il n'existe qu'ici,
-       App.vue le monte une fois sous le router-view. Les colonnes lisent les
-       mêmes sources que le reste du site (data/modules.js, data/nav.js,
-       data/siteUrls.js) : aucun lien n'est recopié à la main. -->
-  <footer class="bg-dark text-white">
-    <div class="max-w-container mx-auto px-6 pt-20 pb-10">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-10 gap-y-14">
-        <!-- La marque, ce qu'on fait, et où nous suivre. -->
-        <div class="lg:col-span-4">
-          <LogoSvg variant="white" :width="46" :height="46" />
-          <p class="mt-6 text-sm leading-relaxed text-white/60 max-w-sm">
+  <!-- Pied de page partagé par toutes les vues : il n'existe qu'ici. Les
+       colonnes lisent les mêmes sources que le reste du site (data/modules.js,
+       data/nav.js, data/siteUrls.js) : aucun lien n'est recopié à la main. -->
+  <footer class="border-t border-line bg-white">
+    <div class="conteneur pb-10 pt-16 sm:pt-20">
+      <div class="grid grid-cols-2 gap-x-8 gap-y-12 lg:grid-cols-12">
+        <div class="col-span-2 lg:col-span-4">
+          <LogoSvg :width="108" :height="42" />
+          <p class="mt-6 max-w-[340px] text-pretty text-[14px] leading-relaxed text-ink-muted">
             La plateforme cartographique des collectivités. Vous activez les modules dont vous avez
             besoin, vos habitants consultent sans compte ni application.
           </p>
-
-          <div class="mt-8 flex items-center gap-3">
+          <div class="mt-7 flex items-center gap-2">
             <a
-              v-for="s in reseaux" :key="s.label"
-              :href="s.url" target="_blank" rel="noopener"
-              :aria-label="s.label" :title="s.label"
-              class="w-10 h-10 rounded-full border border-white/15 flex items-center justify-center text-white/70 hover:text-white hover:border-white/40 hover:bg-white/5 transition-colors duration-200"
+              v-for="r in reseaux" :key="r.label"
+              :href="r.url" target="_blank" rel="noopener"
+              :aria-label="r.label" :title="r.label"
+              class="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink-muted transition-colors hover:border-black/20 hover:text-ink"
             >
-              <component :is="s.icon" class="w-[18px] h-[18px]" />
+              <component :is="r.icon" class="h-4 w-4" />
             </a>
           </div>
         </div>
 
-        <div class="lg:col-span-2">
-          <h3 class="text-[13px] font-semibold uppercase tracking-wider text-white/40 mb-5">Les modules</h3>
-          <ul class="space-y-3">
+        <div class="lg:col-span-3">
+          <h3 class="titre-colonne">Les modules</h3>
+          <ul class="space-y-2.5">
             <li v-for="m in modules" :key="m.key">
-              <router-link :to="`/${m.key}`" class="text-sm text-white/70 hover:text-white transition-colors duration-200">
+              <router-link :to="`/${m.key}`" class="lien-pied inline-flex items-center gap-2">
+                <span class="h-1.5 w-1.5 rounded-full" :class="m.tone.socle" />
                 {{ m.name }}
               </router-link>
             </li>
@@ -38,81 +36,67 @@
         </div>
 
         <div class="lg:col-span-2">
-          <h3 class="text-[13px] font-semibold uppercase tracking-wider text-white/40 mb-5">Open Projets</h3>
-          <ul class="space-y-3">
+          <h3 class="titre-colonne">Open Projets</h3>
+          <ul class="space-y-2.5">
             <li v-for="link in flatLinks" :key="link.label">
-              <router-link :to="link.to" class="text-sm text-white/70 hover:text-white transition-colors duration-200">
-                {{ link.label }}
-              </router-link>
+              <router-link :to="link.to" class="lien-pied">{{ link.label }}</router-link>
             </li>
-            <li>
-              <router-link :to="CONTACT_URL" class="text-sm text-white/70 hover:text-white transition-colors duration-200">
-                Nous écrire
-              </router-link>
-            </li>
-            <li>
-              <router-link to="/aide" class="text-sm text-white/70 hover:text-white transition-colors duration-200">
-                Centre d'aide
-              </router-link>
-            </li>
-            <li>
-              <router-link to="/confidentialite" class="text-sm text-white/70 hover:text-white transition-colors duration-200">
-                Confidentialité
-              </router-link>
-            </li>
+            <li><router-link :to="CONTACT_URL" class="lien-pied">Nous écrire</router-link></li>
+            <li><router-link to="/aide" class="lien-pied">Centre d'aide</router-link></li>
+            <li><router-link to="/confidentialite" class="lien-pied">Confidentialité</router-link></li>
           </ul>
         </div>
 
-        <!-- Le produit en service, plutôt qu'une page qui en parle. -->
-        <div class="lg:col-span-4">
-          <h3 class="text-[13px] font-semibold uppercase tracking-wider text-white/40 mb-5">Voir le produit</h3>
-          <ul class="space-y-3">
+        <div class="col-span-2 lg:col-span-3">
+          <h3 class="titre-colonne">Voir le produit</h3>
+          <ul class="space-y-2.5">
             <li v-for="v in vitrines" :key="v.url">
-              <a
-                :href="v.url" target="_blank" rel="noopener"
-                class="group inline-flex items-baseline gap-1.5 text-sm text-white/70 hover:text-white transition-colors duration-200"
-              >
-                {{ v.label }}
-                <ArrowUpRight class="w-3.5 h-3.5 shrink-0 self-center text-white/40 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <a :href="v.url" target="_blank" rel="noopener" class="lien-pied group">
+                <!-- La flèche reste collée au dernier mot : seule à la ligne, elle ne se lit plus -->
+                {{ debut(v.label) }}<span class="whitespace-nowrap">{{ dernierMot(v.label) }}<ArrowUpRight class="ml-1 inline h-3.5 w-3.5 -translate-y-px opacity-50 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-px" /></span>
               </a>
             </li>
           </ul>
         </div>
       </div>
 
-      <!-- Les pages de comparaison n'ont pas d'autre porte d'entrée dans le site :
-           une phrase, pas une colonne, elles s'adressent à qui a déjà un outil. -->
-      <p class="mt-16 text-sm text-white/60">
+      <!-- Les pages de comparaison n'ont pas d'autre porte d'entrée : une
+           phrase, elles s'adressent à qui a déjà un outil. -->
+      <p class="mt-14 text-[14px] text-ink-muted">
         Vous utilisez déjà
         <template v-for="(alt, i) in comparaisons" :key="alt.slug">
           <router-link
             :to="`/${alt.slug}`"
             :aria-label="`Ce qu'Open Projets ajoute à ${alt.nom}`"
-            class="text-white/80 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white transition-colors duration-200"
+            class="text-ink underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-ink"
           >{{ alt.nom }}</router-link>{{ i < comparaisons.length - 2 ? ', ' : i === comparaisons.length - 2 ? ' ou ' : '' }}
         </template>
         ? Lisez ce qu'Open Projets y ajoute.
       </p>
 
-      <div class="mt-6 border-t border-white/10 pt-6 flex flex-col items-center gap-4 text-xs text-white/60 sm:flex-row sm:justify-between">
-        <p>© {{ year }} Open Projets by VAZY, société à mission inscrite au RCS de Lyon.</p>
-        <p class="group inline-flex items-center gap-1.5">
-          Fait à Villeurbanne avec
-          <Heart class="w-3.5 h-3.5 text-primary fill-current transition-transform duration-300 group-hover:scale-125" />
-        </p>
+      <div class="mt-8 flex flex-col gap-6 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-5">
+          <img :src="`${base}img/partners/ugap-editeur-reference.png`" alt="Éditeur référencé UGAP-SCC" width="720" height="265" class="h-8 w-auto" loading="lazy" />
+          <p class="text-[13px] leading-snug text-ink-muted">
+            © {{ year }} Open Projets, édité par VAZY,<br class="sm:hidden" />
+            société à mission inscrite au RCS de Lyon.
+          </p>
+        </div>
+        <p class="text-[13px] text-ink-muted">Conçu et développé à Villeurbanne.</p>
       </div>
     </div>
   </footer>
 </template>
 
 <script setup>
-import { ArrowUpRight, Heart, Linkedin, Github } from 'lucide-vue-next'
+import { ArrowUpRight, Linkedin, Github } from 'lucide-vue-next'
 import LogoSvg from '@/components/LogoSvg.vue'
 import { modules, CHANTIERS_URL, ARRETE_URL } from '../data/modules.js'
 import { flatLinks, CONTACT_URL } from '../data/nav.js'
 import { DEMO_KIOSK_URL, MAP_LYON_URL } from '@/data/siteUrls.js'
 import { alternatives } from '@/data/alternatives.js'
 
+const base = import.meta.env.BASE_URL
 const year = new Date().getFullYear()
 
 /* Les deux comptes qui existent réellement. On n'affiche pas une icône vers un
@@ -127,9 +111,17 @@ const reseaux = [
 const comparaisons = Object.values(alternatives).map((alt) => ({ slug: alt.slug, nom: alt.nom }))
 
 const vitrines = [
-  { label: 'La carte de la Métropole de Lyon', url: MAP_LYON_URL },
+  { label: 'La démonstration Métropole de Lyon', url: MAP_LYON_URL },
   { label: 'Construire la carte de votre commune', url: DEMO_KIOSK_URL },
   { label: 'Open Projets Chantiers', url: CHANTIERS_URL },
   { label: 'Générer un arrêté de voirie, sans compte', url: ARRETE_URL },
 ]
+
+const debut = (texte) => texte.slice(0, texte.lastIndexOf(' ') + 1)
+const dernierMot = (texte) => texte.slice(texte.lastIndexOf(' ') + 1)
 </script>
+
+<style scoped>
+.titre-colonne { @apply mb-4 text-[13px] font-medium text-ink; }
+.lien-pied { @apply text-[14px] text-ink-muted transition-colors duration-200 hover:text-ink; }
+</style>

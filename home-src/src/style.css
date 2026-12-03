@@ -5,89 +5,54 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 88px;
+  }
+  body {
+    @apply bg-white text-ink;
+    font-feature-settings: 'cv11', 'ss01';
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: rgba(255, 0, 55, 0.14); }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
   }
 }
 
-@layer utilities {
-  .text-gradient {
-    background: linear-gradient(180deg, #FF0037 0%, #F2B327 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+/* La grammaire de la refonte : un conteneur, trois tailles de titre, un
+ * chapeau. Les pages composent avec ces classes plutôt qu'avec des tailles
+ * recopiées d'une section à l'autre. */
+@layer components {
+  .conteneur { @apply mx-auto w-full max-w-page px-5 sm:px-8; }
+  .titre-hero {
+    @apply font-heading font-semibold text-ink tracking-display;
+    font-size: clamp(2.375rem, 5.4vw, 4.25rem);
+    line-height: 1.02;
+    text-wrap: balance;
   }
-
-  .text-gradient-purple {
-    background: linear-gradient(180deg, #4E2BFF 0%, #FF0037 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+  /* L'ouverture des pages intérieures : un cran sous celle de l'accueil */
+  .titre-page {
+    @apply font-heading font-semibold text-ink tracking-display;
+    font-size: clamp(2.25rem, 4.8vw, 3.75rem);
+    line-height: 1.04;
+    text-wrap: balance;
   }
-
-  .text-gradient-green {
-    background: linear-gradient(180deg, #F2B327 0%, #5AAB7D 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+  .titre-section {
+    @apply font-heading font-semibold text-ink tracking-titre;
+    font-size: clamp(2rem, 4.2vw, 3.25rem);
+    line-height: 1.05;
+    text-wrap: balance;
   }
-
-  .text-gradient-contact {
-    background: linear-gradient(180deg, #FF0037 0%, #4E2BFF 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+  .titre-bloc {
+    @apply font-heading font-semibold text-ink tracking-titre;
+    font-size: clamp(1.5rem, 2.6vw, 2.125rem);
+    line-height: 1.12;
+    text-wrap: balance;
   }
-
-  .blob-red {
-    background: radial-gradient(
-      circle,
-      rgba(255, 0, 55, 0.125) 0%,
-      rgba(242, 179, 39, 0.063) 50%,
-      transparent 70%
-    );
-  }
-
-  .blob-purple {
-    background: radial-gradient(
-      circle,
-      rgba(78, 43, 255, 0.082) 0%,
-      rgba(90, 171, 125, 0.063) 50%,
-      transparent 70%
-    );
-  }
-
-  .blob-amber {
-    background: radial-gradient(
-      circle,
-      rgba(242, 179, 39, 0.125) 0%,
-      rgba(90, 171, 125, 0.063) 50%,
-      transparent 70%
-    );
-  }
-
-  .blob-green {
-    background: radial-gradient(
-      circle,
-      rgba(90, 171, 125, 0.082) 0%,
-      rgba(242, 179, 39, 0.063) 50%,
-      transparent 70%
-    );
-  }
-
-  .blob-contact-1 {
-    background: radial-gradient(
-      circle,
-      rgba(255, 0, 55, 0.125) 0%,
-      rgba(78, 43, 255, 0.063) 50%,
-      transparent 70%
-    );
-  }
-
-  .blob-contact-2 {
-    background: radial-gradient(
-      circle,
-      rgba(78, 43, 255, 0.082) 0%,
-      rgba(255, 0, 55, 0.063) 50%,
-      transparent 70%
-    );
-  }
+  /* La seconde moitié d'un titre, en gris : le titre dit la chose, puis
+   * ce qu'elle change. */
+  .titre-suite { @apply text-ink-muted; }
+  .chapeau { @apply text-[13px] font-medium text-ink-muted; }
+  .texte-intro { @apply text-[17px] leading-[1.6] text-ink-soft sm:text-lg; text-wrap: pretty; }
+  .texte { @apply text-[15px] leading-relaxed text-ink-soft; text-wrap: pretty; }
 }
+

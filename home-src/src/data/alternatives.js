@@ -19,11 +19,9 @@ export const alternatives = {
       canonical: `${BASE}/alternative-panneaupocket`,
     },
     hero: {
-      eyebrow: 'La carte interactive des projets de territoire',
       titleLine1: "L'alternative à PanneauPocket",
       titleLine2: 'pour la carte de vos projets',
 
-      gradient: 'text-gradient',
       intro:
         "PanneauPocket diffuse très bien vos alertes et vos actualités du quotidien. Open Projets répond à un autre besoin : montrer où se passent vos projets d'aménagement et vos travaux, sur une carte publique à vos couleurs - consultable par tous, sans application à télécharger.",
     },
@@ -81,11 +79,9 @@ export const alternatives = {
       canonical: `${BASE}/alternative-cityall-lumiplan`,
     },
     hero: {
-      eyebrow: 'La carte interactive des projets de territoire',
       titleLine1: "L'alternative à CityAll",
       titleLine2: 'pour la carte web de vos projets',
 
-      gradient: 'text-gradient-green',
       intro:
         "CityAll est l'application citoyenne de Lumiplan, pensée pour donner une présence mobile aux communes. Open Projets répond à un autre besoin : une carte web de vos projets d'aménagement et de vos chantiers, à votre nom, consultable par tous sans installer d'application.",
     },
@@ -141,11 +137,9 @@ export const alternatives = {
       canonical: `${BASE}/alternative-neocity`,
     },
     hero: {
-      eyebrow: 'La carte interactive des projets de territoire',
       titleLine1: "L'alternative à Neocity",
       titleLine2: 'pour une carte sans application',
 
-      gradient: 'text-gradient',
       intro:
         "Neocity est une application citoyenne riche, idéale pour entretenir une relation mobile avec ses habitants. Open Projets répond à un besoin plus précis : rendre vos projets et chantiers visibles sur une carte web, ouverte d'un simple lien ou QR code - sans demander à personne d'installer une application.",
     },

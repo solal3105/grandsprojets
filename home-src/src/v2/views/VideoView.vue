@@ -1,9 +1,9 @@
 <template>
   <!-- L'écran de salon. Un seul accueil : la vidéo en boucle et les icônes des
        écrans à ouvrir. Chaque icône ouvre la chose elle-même, jamais une page de
-       présentation : l'outil d'un module, sa reproduction quand il n'a pas de
-       démonstration publique, l'écran des communes, le générateur d'arrêtés, la
-       roue des lots, l'estimation des prix. L'écran ouvert prend tout l'écran,
+       présentation : l'outil d'un module (l'assistant pour le Diagnostic),
+       l'écran des communes, le générateur d'arrêtés, la roue des lots,
+       l'estimation des prix. L'écran ouvert prend tout l'écran,
        sous une barre unique dont le seul bouton de retour remonte d'un cran, et
        tout se referme quand plus personne n'y touche. On ne change jamais de
        page, et rien de ce que montrent les écrans ne peut en faire sortir : le
@@ -181,13 +181,6 @@
         />
         <!-- Les films des modules : le choix, puis le film choisi. -->
         <SalonFilms v-else-if="ouverte.liens === 'films'" ref="ecranFilms" @etat="suivreFilms" @geste="toucher" />
-        <!-- Un module sans démonstration publique montre la reproduction de sa
-             vitrine, sans la page qui l'entoure. -->
-        <div v-else class="absolute inset-0 overflow-y-auto text-dark">
-          <div class="max-w-[1040px] mx-auto px-4 sm:px-8 py-8 sm:py-12">
-            <component :is="ouverte.composant" :module-key="ouverte.key" />
-          </div>
-        </div>
 
         <p
           v-if="ouverte.url && !chargee"
@@ -231,7 +224,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, defineAsyncComponent, markRaw } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Calculator, Clapperboard, Loader, MapPinned, Maximize, Minimize, Pause, Play, Stamp, Volume2, VolumeX } from 'lucide-vue-next'
 import { modules, ARRETE_URL, ARRETE_STAND_URL, DIAGNOSTIC_ASSISTANT_URL } from '../data/modules.js'
@@ -268,10 +261,6 @@ const vuesModules = modules.map((m) => ({ ...m, demo: m.demo || demosSalon[m.key
   url: m.demo?.url || null,
   lien: m.demo?.url || `/${m.key}`,
   consigne: m.demo?.consigne || null,
-  // Sans démonstration publique (le Diagnostic), la reproduction de la vitrine
-  composant: m.demo
-    ? null
-    : markRaw(defineAsyncComponent(() => import('../components/showcases/index.js').then((s) => s.showcases[m.showcase]))),
   liens: 'outil',
   fond: 'clair',
 }))
