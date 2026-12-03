@@ -32,7 +32,11 @@ La CLI de shadcn-vue ne connaît pas encore tout le preset : `ui:corriger`
 menus inversés et translucides, et retire les classes propres à la version
 React. Elle ne change pas un fichier déjà corrigé. Les valeurs du thème sont
 celles du preset, recopiées dans `src/style.css` (la CLI refuse le code du
-preset). Deux ajouts maison seulement, signalés dans leur fichier : la variante
+preset). Les composants d'Inspira UI s'ajoutent par la même CLI
+(`npx shadcn-vue@2.9.0 add https://registry.inspira-ui.com/<nom>.json`, rendus en
+JavaScript) et la même passe de correction leur donne notre `cn`, les nombres à
+la française et la couleur du texte de leur parent (Number Ticker pour
+l'instant). Deux ajouts maison seulement, signalés dans leur fichier : la variante
 `warning` d'`Alert` et la propriété `as` de `CardTitle`. Un composant qui ne
 sert plus est retiré.
 
@@ -155,11 +159,19 @@ vraie barrière.
 
 | Adresse | Ce qui s'affiche |
 |---|---|
-| `/admin/participer/` | la file (À traiter, En cours, Clos, Tous, avec leur nombre), recherche, export tableur ; un signalement s'ouvre en panneau (`FicheSignalement.vue`) |
-| `/admin/participer/categories/` | ce que les habitants peuvent signaler |
-| `/admin/participer/statuts/` | les mots, couleurs et courriels des statuts |
+| `/admin/participer/` | les quatre files en grandes cartes chiffrées (`SyntheseFiles.vue` : À traiter dit depuis quand le plus ancien attend, Clos combien sont résolus et en combien de temps, Tous les arrivées sur douze mois), la recherche, les catégories en pastilles qui filtrent (`FiltreCategories.vue`), puis la liste et la carte côte à côte (l'une ou l'autre sur téléphone), export tableur ; un signalement s'ouvre en panneau depuis sa ligne ou son point (`FicheSignalement.vue`, avec son parcours en quatre étapes, `ParcoursSignalement.vue`) |
+| `/admin/participer/categories/` | ce que les habitants peuvent signaler, en cartes avec leur nombre de signalements et ceux à traiter |
+| `/admin/participer/statuts/` | les mots, couleurs et courriels des statuts, rangés sur le parcours (arrivée, traitement, clôture) |
 | `/admin/participer/config/` | les réglages du module (textes, alertes, pause des dépôts, garde-fous) |
 
+- La carte et les chiffres lisent l'aperçu de tous les signalements de
+  l'espace, sans texte ni photo (`getParticiperApercu`, par pages de 1 000
+  jusqu'à 5 000), relu après chaque changement ; les calculs sont dans
+  `apercu.js`. La carte (`CarteSignalements.vue`) groupe les points proches en
+  pastilles dont l'anneau se partage entre les couleurs des catégories (des
+  `Marker`, pas une couche de texte : elles ne dépendent pas des polices du
+  fond). Survoler une ligne grossit son point ; un point cliqué relit le
+  signalement complet (`getParticiperSignalement`).
 - L'export (`export.js`) ne contient ni courriel ni empreinte de connexion, et
   chaque cellule passe par `SecurityUtils.csvCell`.
 - Une lecture des réglages en échec ne montre pas de formulaire : enregistré,
