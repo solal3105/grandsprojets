@@ -16,8 +16,7 @@
  * src/lib/regles-globales.js. */
 
 /* Geist, la police du preset, en variable : seuls ses jeux latin et latin
- * étendu (le français, les noms propres d'Europe). La feuille d'un module
- * embarque ses polices, chaque jeu de plus l'alourdirait pour rien. Les
+ * étendu, qui couvrent le français et les noms propres d'Europe. Les
  * déclarations sont celles de @fontsource-variable/geist. */
 @font-face {
   font-family: 'Geist Variable';

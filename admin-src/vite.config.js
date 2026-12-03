@@ -4,11 +4,14 @@ import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
 /* L'administration en Vue, livrée en modules ES dans admin/vue/ : le cadre
- * (menu, messages, confirmation) et un module par écran converti. Ils partagent
- * leurs morceaux communs (Vue, reka-ui, composants shadcn-vue). Les fichiers
- * sont servis depuis /admin/vue/ : les polices de la feuille y pointent en
- * adresse absolue, ce qui permet de les déclarer aussi dans la page
- * (src/lib/regles-globales.js). `@` désigne src/. */
+ * (menu, messages, confirmation) et un module par écran converti, chacun
+ * importé par admin/vue-ecrans.js sous son nom fixe (cadre.js, …) et gardant
+ * ses exports. Ils partagent leurs morceaux communs (Vue, reka-ui, composants
+ * shadcn-vue), nommés par leur empreinte. Une seule feuille, style.css, que
+ * src/lib/monter.js recopie dans chaque ombre. Les polices sont des fichiers
+ * à part, servis depuis /admin/vue/ en adresse absolue, ce qui permet de les
+ * déclarer aussi dans la page (src/lib/regles-globales.js). Le code est
+ * minifié, commentaires des bibliothèques compris. `@` désigne src/. */
 export default defineConfig({
   base: '/admin/vue/',
   plugins: [vue(), tailwindcss()],
@@ -17,19 +20,24 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+  esbuild: { legalComments: 'none' },
   build: {
     outDir: '../admin/vue',
     emptyOutDir: true,
-    lib: {
-      entry: {
+    cssCodeSplit: false,
+    modulePreload: false,
+    rollupOptions: {
+      input: {
         cadre: 'src/cadre/cadre.js',
         utilisateurs: 'src/ecrans/utilisateurs/utilisateurs.js',
         contributions: 'src/ecrans/contributions/contributions.js',
       },
-      formats: ['es'],
-      // La feuille que monter.js recopie dans chaque ombre : admin/vue/style.css
-      cssFileName: 'style',
+      preserveEntrySignatures: 'strict',
+      output: {
+        entryFileNames: '[name].js',
+        chunkFileNames: '[name]-[hash].js',
+        assetFileNames: (fichier) => (fichier.names?.[0]?.endsWith('.css') ? 'style.css' : '[name]-[hash][extname]'),
+      },
     },
   },
 })
