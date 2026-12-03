@@ -58,6 +58,24 @@ test.describe('20.2 - Carte', () => {
     await expect(ligne(page, 103).getByText('À valider')).toHaveCount(0);
   });
 
+  test('20.2.11 - La carte montre tous les projets de l\'onglet, pas seulement la page de la liste', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/');
+    await expect(lignes(page)).toHaveCount(20);
+    const nombre = page.locator('#contrib-carte-nombre');
+    test.skip(!(await nombre.isVisible({ timeout: 8000 }).catch(() => false)), 'carte indisponible dans ce navigateur (MapLibre ou WebGL absent)');
+    await expect(nombre).toHaveText('24 projets');
+    // Changer de page ne change pas la carte
+    await page.locator('#contrib-pagination').getByText('2', { exact: true }).click();
+    await expect(lignes(page)).toHaveCount(4);
+    await expect(nombre).toHaveText('24 projets');
+    // L'onglet et la catégorie, eux, la filtrent
+    await onglet(page, 'pending').click();
+    await expect(nombre).toHaveText('2 projets');
+    await onglet(page, '').click();
+    await page.locator('#contrib-filter-cat [data-categorie="mobilité"]').click();
+    await expect(nombre).toHaveText('1 projet');
+  });
+
   test('20.2.8 - Sur un écran étroit, la liste laisse la place à la carte des projets', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await ouvrirAdministration(page, '/admin/contributions/');

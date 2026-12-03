@@ -24,7 +24,7 @@ import LigneProjet from './LigneProjet.vue'
 /* Les projets de l'espace, en liste à côté de leur carte : onglets par état
  * (avec leur nombre), recherche, tri, catégories en pastilles avec le nombre
  * de projets de chacune, « mes projets » pour un contributeur, pages de
- * vingt. La carte montre les projets de la page ; survoler l'une éclaire
+ * vingt. La carte montre tous les projets de l'onglet et des filtres ; survoler l'une éclaire
  * l'autre. Sur un écran étroit, on bascule entre la liste et la carte. Les
  * repères des essais de l'ancien écran (#contrib-*) sont gardés. */
 const contexte = inject('contexte')
@@ -53,6 +53,8 @@ const segments = computed(() => [
 ])
 // Le nombre de projets de chaque catégorie dans l'onglet ouvert, avec la recherche
 const repartition = ref(null)
+// Tous les projets de l'onglet et des filtres, sans la pagination de la liste
+const projetsCarte = ref([])
 // Les nombres de l'onglet sans la catégorie choisie : ceux de la pastille « Toutes »
 const chiffresOnglet = ref({ attente: null, publies: null })
 const totalOnglet = computed(() => {
@@ -65,7 +67,7 @@ const totalOnglet = computed(() => {
 const large = useMediaQuery('(min-width: 1280px)')
 const affichage = ref('liste')
 const survol = ref(null)
-const surCarte = computed(() => projets.value.map((p) => ({
+const surCarte = computed(() => projetsCarte.value.map((p) => ({
   id: p.id,
   nom: p.project_name || 'Sans nom',
   categorie: parCategorie.value[p.category] || null,
@@ -104,6 +106,32 @@ async function chargerRepartition() {
   }
 }
 
+/* La carte montre tous les projets de l'onglet ouvert, de la catégorie et de
+ * la recherche, quelle que soit la page de la liste : une carte découpée en
+ * pages de vingt ne dirait rien du territoire. Lus par paquets, la base
+ * plafonnant chaque réponse. */
+const PAQUET = 500
+let jetonCarte = 0
+async function chargerCarte() {
+  const n = ++jetonCarte
+  const approved = { attente: false, publies: true }[etat.statut]
+  const filtres = { search: etat.recherche, category: etat.categorie, mineOnly: etat.miens, approved, pageSize: PAQUET }
+  try {
+    const tous = []
+    for (let page = 1; ; page++) {
+      const { items, count } = await api.listContributions({ ...filtres, page })
+      if (n !== jetonCarte) return
+      tous.push(...items)
+      if (!items.length || tous.length >= count) break
+    }
+    projetsCarte.value = tous
+  } catch (e) {
+    if (n !== jetonCarte) return
+    console.warn('[administration] projets de la carte', e)
+    projetsCarte.value = []
+  }
+}
+
 let jeton = 0
 async function charger() {
   const n = ++jeton
@@ -133,12 +161,14 @@ async function charger() {
 }
 
 let minuterie
-watch(() => etat.recherche, () => { clearTimeout(minuterie); minuterie = setTimeout(() => { etat.page = 1; charger(); chargerRepartition() }, 350) })
+watch(() => etat.recherche, () => { clearTimeout(minuterie); minuterie = setTimeout(() => { etat.page = 1; charger(); chargerCarte(); chargerRepartition() }, 350) })
 watch(() => [etat.statut, etat.miens], chargerRepartition)
 watch(() => [etat.statut, etat.categorie, etat.tri, etat.miens], () => { etat.page = 1; charger() })
+watch(() => [etat.statut, etat.categorie, etat.miens], chargerCarte)
 watch(() => etat.page, charger)
 onMounted(() => {
   charger()
+  chargerCarte()
   chargerChiffres()
   api.getCategories().then((c) => { categories.value = c || []; chargerRepartition() }).catch(() => {})
   auteursEspace(api, store).then((e) => { equipe.value = e })
@@ -151,7 +181,7 @@ async function pendant(id, action) {
     const suite = new Set(enCours.value); suite.delete(id); enCours.value = suite
   }
 }
-const rafraichir = () => Promise.all([charger(), chargerChiffres(), chargerRepartition()])
+const rafraichir = () => Promise.all([charger(), chargerCarte(), chargerChiffres(), chargerRepartition()])
 const publier = (p, oui) => pendant(p.id, async () => { if (await gestes.publier(p, oui)) await rafraichir() })
 const supprimer = (p) => pendant(p.id, async () => { if (await gestes.supprimer(p)) await rafraichir() })
 
