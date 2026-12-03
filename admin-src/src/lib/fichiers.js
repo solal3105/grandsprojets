@@ -9,6 +9,20 @@ export function poidsFichier(octets) {
 }
 
 /**
+ * Pourquoi une image choisie ne convient pas (type, poids), en une phrase à
+ * montrer telle quelle, ou '' si elle convient. `types` associe chaque type
+ * accepté au nom qu'on lui donne (« JPG », « PNG »).
+ */
+export function refusImage(fichier, types, maxMo) {
+  if (!types[fichier.type]) {
+    const noms = [...new Set(Object.values(types))]
+    return `L'image doit être un fichier ${noms.slice(0, -1).join(', ')} ou ${noms.at(-1)}.`
+  }
+  if (fichier.size > maxMo * 1024 * 1024) return `Cette image pèse ${poidsFichier(fichier.size)} : la limite est de ${maxMo} Mo.`
+  return ''
+}
+
+/**
  * L'adresse locale d'un fichier choisi, pour le montrer avant son envoi. Elle
  * est rendue au navigateur quand le fichier change ou que l'écran se ferme.
  */

@@ -43,11 +43,13 @@ onMounted(() => {
   lireMarque()
   document.addEventListener('adm:navigation', suivreNavigation)
   document.addEventListener('adm:themechange', lireMarque)
+  document.addEventListener('adm:marque', lireMarque)
   desabonner = store.subscribe(() => { version.value++; lireMarque() })
 })
 onBeforeUnmount(() => {
   document.removeEventListener('adm:navigation', suivreNavigation)
   document.removeEventListener('adm:themechange', lireMarque)
+  document.removeEventListener('adm:marque', lireMarque)
   desabonner?.()
 })
 </script>

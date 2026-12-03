@@ -136,8 +136,16 @@ export async function getBranding() {
   return svc().getCityBranding(requireCity());
 }
 
+export async function getBrandingForCity(ville) {
+  return svc().getCityBranding(ville);
+}
+
 export async function getBasemaps() {
   return svc().fetchBasemaps();
+}
+
+export async function getUIToggles() {
+  return svc().fetchUIToggles();
 }
 
 export async function updateBranding(data) {

@@ -12,6 +12,7 @@ import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
+import ChoixImage from '@/components/ChoixImage.vue'
 import ChoixPastilles from '@/components/ChoixPastilles.vue'
 import EnTete from '@/components/EnTete.vue'
 import Icone from '@/components/Icone.vue'
@@ -30,7 +31,6 @@ import AssistantRedaction from './AssistantRedaction.vue'
 import CarteTrace from '@/components/CarteTrace.vue'
 import DocumentsProjet from './DocumentsProjet.vue'
 import EditeurArticle from './EditeurArticle.vue'
-import ImageCouverture from './ImageCouverture.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
 
 /* Créer ou modifier un projet, sur une seule page : le projet (nom,
@@ -61,6 +61,7 @@ const lien = ref('')
 const entites = shallowRef([])
 const traceChange = ref(false)
 const couverture = ref({ fichier: null, retiree: false })
+const TYPES_COUVERTURE = { 'image/jpeg': 'JPG', 'image/png': 'PNG', 'image/webp': 'WebP' }
 const article = ref('')
 const articleChange = ref(false)
 const articleOuvert = ref(false)
@@ -351,7 +352,19 @@ async function enregistrer() {
           </SectionFormulaire>
 
           <SectionFormulaire id="cw-sect-visual" :icone="Image02Icon" titre="Image de couverture" description="Elle illustre le projet dans la liste, sur la carte et en tête de sa fiche." facultatif>
-            <ImageCouverture v-model="couverture" :actuelle="base.couverture" :apercu="image" />
+            <ChoixImage
+              id="cw-cover-file"
+              v-model="couverture"
+              :actuelle="base.couverture"
+              description="Image de couverture du projet"
+              :types="TYPES_COUVERTURE"
+              :max-mo="10"
+              conseil="Une photo en largeur rend le mieux."
+            >
+              <template #apercu="{ adresse }">
+                <img id="cw-cover-img" :src="adresse" alt="Image de couverture du projet" class="aspect-[16/9] w-full bg-muted object-cover">
+              </template>
+            </ChoixImage>
           </SectionFormulaire>
 
           <SectionFormulaire id="cw-sect-article" :icone="News01Icon" titre="Article" description="Le texte long de la fiche publique : contexte, calendrier, chiffres clés, images." facultatif>

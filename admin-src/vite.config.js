@@ -33,6 +33,7 @@ export default defineConfig({
         contributions: 'src/ecrans/contributions/contributions.js',
         signalement: 'src/ecrans/signalement/signalement.js',
         travaux: 'src/ecrans/travaux/travaux.js',
+        structure: 'src/ecrans/structure/structure.js',
       },
       preserveEntrySignatures: 'strict',
       output: {

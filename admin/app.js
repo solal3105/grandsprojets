@@ -36,6 +36,7 @@ const ECRANS_VUE = {
   participer: 'signalement',
   travaux: 'travaux',
   utilisateurs: 'utilisateurs',
+  structure: 'structure',
 };
 function ecranDe(section) {
   if (!vueActive) return ANCIENS_ECRANS[section];

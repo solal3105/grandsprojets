@@ -872,7 +872,8 @@
         // CityBrandingModule.init), chacune repartant sur le réseau parce que
         // le prefetch n'est consommable qu'une fois. On mémoïse la PROMESSE :
         // les appels concurrents partagent la même requête au lieu d'en lancer
-        // trois. Le branding ne change pas en cours de session.
+        // trois. Quand l'administration change une marque (updateCity), la
+        // mémoire prend la ligne enregistrée.
         if (_brandingCache.has(v)) return _brandingCache.get(v);
 
         const p = (async () => {
@@ -888,6 +889,8 @@
 
           if (error) {
             console.debug('[supabaseService] getCityBranding error:', error);
+            // Une lecture en échec n'est pas mémorisée : la suivante retente
+            _brandingCache.delete(v);
             return null;
           }
           return data || null;
@@ -1999,6 +2002,8 @@
           throw error;
         }
 
+        // La marque mémorisée pour la session (getCityBranding) devient celle enregistrée
+        _brandingCache.set(String(ville).trim(), Promise.resolve(data));
         return data;
       } catch (e) {
         console.error('[supabaseService] updateCity exception:', e);
