@@ -1,22 +1,26 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
-import { Delete02Icon, Location01Icon, ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
+import { Delete02Icon, Location01Icon, Mail01Icon, ViewIcon, ViewOffSlashIcon, ZoomInAreaIcon } from '@hugeicons/core-free-icons'
+import { AspectRatio } from '@/components/ui/aspect-ratio'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import Icone from '@/components/Icone.vue'
 import MiniCarte from '@/components/MiniCarte.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
-import PastilleEtat from '@/components/PastilleEtat.vue'
+import { duree, joursDepuis } from './apercu.js'
+import ParcoursSignalement from './ParcoursSignalement.vue'
 import {
   AVANT_PUBLICATION, EVENEMENTS, couleurCategorieSignalement, couleurStatut, libelleCategorie, libelleStatut, statutDe,
 } from './referentiel.js'
 
-/* Un signalement ouvert en panneau : ce que l'habitant a écrit et
- * photographié, où, ce qui lui est arrivé depuis, et ce qu'on en fait.
+/* Un signalement ouvert en panneau : son parcours (reçu, pris en compte, en
+ * cours, clos), ce que l'habitant a écrit et photographié (la photo
+ * s'agrandit), où, la réponse qu'on lui fait, ce qui lui est arrivé depuis.
  * Toute l'équipe change son statut (le rejet est réservé aux
  * administrateurs) ; les administrateurs le publient sur la carte, l'en
  * retirent ou le suppriment. Le serveur revérifie chacun de ces droits. */
@@ -37,6 +41,7 @@ const statut = ref('')
 const message = ref('')
 const erreurMessage = ref('')
 const occupe = ref(false)
+const agrandie = ref(false)
 
 const statuts = computed(() => referentiel.statuts.filter((x) => store.isAdmin || x.statut_key !== 'rejete' || x.statut_key === s.value?.statut_key))
 const notifie = computed(() => !!statutDe(referentiel, statut.value)?.notify)
@@ -45,7 +50,7 @@ const point = computed(() => (s.value?.lat == null || s.value?.lng == null ? nul
   features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [s.value.lng, s.value.lat] }, properties: {} }],
 }))
 const dates = computed(() => [
-  `Déposé le ${formatDate(s.value.created_at)}`,
+  `Déposé le ${formatDate(s.value.created_at)}, il y a ${duree(joursDepuis(s.value.created_at))}`,
   s.value.closed_at && `clos le ${formatDate(s.value.closed_at)}`,
   s.value.anonymized_at && 'données personnelles effacées',
 ].filter(Boolean).join(', '))
@@ -154,54 +159,69 @@ async function supprimer() {
     :titre="s ? libelleCategorie(referentiel, s.category_key) : ''"
     :sous-titre="s ? `Référence ${s.reference}` : ''"
   >
-    <div v-if="s" class="space-y-8">
+    <div v-if="s" class="space-y-7">
       <!-- Où il en est -->
-      <div class="space-y-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <PastilleEtat :libelle="libelleStatut(referentiel, s.statut_key)" :couleur="couleurStatut(referentiel, s.statut_key)" />
+      <section aria-label="Parcours du signalement" class="space-y-5 rounded-3xl bg-muted/50 px-3 pt-5 pb-4">
+        <ParcoursSignalement :statut="s.statut_key" />
+        <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-foreground/5 px-2 pt-4 text-xs text-muted-foreground">
           <Badge v-if="s.published" variant="success"><Icone :icone="ViewIcon" /> Publié sur la carte</Badge>
-          <Badge v-else variant="outline" class="text-muted-foreground"><Icone :icone="ViewOffSlashIcon" /> Visible de l'équipe seulement</Badge>
+          <Badge v-else variant="outline" class="bg-background text-muted-foreground"><Icone :icone="ViewOffSlashIcon" /> Visible de l'équipe seulement</Badge>
+          <span>{{ dates }}.</span>
         </div>
-        <p class="text-sm text-muted-foreground">{{ dates }}.</p>
-      </div>
+      </section>
 
       <!-- Ce que l'habitant a déposé -->
       <section aria-labelledby="pt-detail-depot" class="space-y-4">
-        <h3 id="pt-detail-depot" class="sr-only">Ce que l'habitant a déposé</h3>
-        <p v-if="s.description" class="text-[0.95rem] leading-relaxed whitespace-pre-line text-pretty">{{ s.description }}</p>
-        <p v-else class="text-sm text-muted-foreground">L'habitant n'a pas écrit de description.</p>
-        <Skeleton v-if="photo.etat === 'lecture'" class="aspect-[4/3] w-full rounded-3xl" />
-        <img v-else-if="photo.etat === 'lue'" id="pt-photo" :src="photo.adresse" alt="Photo jointe au signalement" class="max-h-72 w-full rounded-3xl bg-muted object-cover">
+        <h3 id="pt-detail-depot" class="text-sm font-semibold">Ce que l'habitant a signalé</h3>
+        <Skeleton v-if="photo.etat === 'lecture'" class="aspect-[16/10] w-full rounded-3xl" />
+        <button
+          v-else-if="photo.etat === 'lue'"
+          type="button"
+          class="group relative block w-full overflow-hidden rounded-3xl bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-label="Agrandir la photo"
+          @click="agrandie = true"
+        >
+          <AspectRatio :ratio="16 / 10">
+            <img id="pt-photo" :src="photo.adresse" alt="Photo jointe au signalement" class="size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]">
+          </AspectRatio>
+          <span class="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-full bg-background/85 px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur [&_svg]:size-3.5">
+            <Icone :icone="ZoomInAreaIcon" /> Agrandir
+          </span>
+        </button>
         <p v-else-if="photo.etat === 'echec'" class="rounded-3xl bg-muted/50 px-4 py-3 text-sm text-muted-foreground">La photo jointe n'a pas pu être chargée. Rouvrez le signalement pour réessayer.</p>
+        <blockquote v-if="s.description" class="border-l-2 border-foreground/15 pl-4 text-[0.95rem] leading-relaxed whitespace-pre-line text-pretty">{{ s.description }}</blockquote>
+        <p v-else class="text-sm text-muted-foreground">L'habitant n'a pas écrit de description.</p>
       </section>
 
       <!-- Où -->
       <section v-if="s.adresse || point" aria-labelledby="pt-detail-lieu" class="space-y-3">
         <h3 id="pt-detail-lieu" class="text-sm font-semibold">Lieu</h3>
-        <p v-if="s.adresse" class="flex items-start gap-2 text-sm"><Icone :icone="Location01Icon" class="mt-0.5 size-4 shrink-0 text-muted-foreground" />{{ s.adresse }}</p>
-        <div v-if="point" class="overflow-hidden rounded-3xl ring-1 ring-foreground/5">
-          <MiniCarte :key="s.id" :geojson="point" :centre="[s.lng, s.lat]" :zoom="16.5" aplat :couleur="couleurCategorieSignalement(referentiel, s.category_key)" etiquette="Emplacement du signalement" class="h-56" />
+        <div class="overflow-hidden rounded-3xl ring-1 ring-foreground/5">
+          <MiniCarte v-if="point" :key="s.id" :geojson="point" :centre="[s.lng, s.lat]" :zoom="16.5" aplat :couleur="couleurCategorieSignalement(referentiel, s.category_key)" etiquette="Emplacement du signalement" class="h-52" />
+          <p v-if="s.adresse" class="flex items-start gap-2 bg-muted/40 px-4 py-3 text-sm"><Icone :icone="Location01Icon" class="mt-0.5 size-4 shrink-0 text-muted-foreground" />{{ s.adresse }}</p>
         </div>
       </section>
 
       <!-- Faire avancer -->
-      <section aria-labelledby="pt-detail-statut" class="space-y-4 rounded-3xl bg-muted/50 p-4 sm:p-5">
-        <h3 id="pt-detail-statut" class="text-sm font-semibold">Faire avancer</h3>
-        <FieldGroup class="gap-4">
-          <Field>
-            <FieldLabel for="ptadm-statut">Statut</FieldLabel>
-            <Select v-model="statut">
-              <SelectTrigger id="ptadm-statut" class="w-full bg-background">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="x in statuts" :key="x.statut_key" :value="x.statut_key">
-                  <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: couleurStatut(referentiel, x.statut_key) }" aria-hidden="true" />
-                  {{ x.label }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
+      <section aria-labelledby="pt-detail-statut" class="space-y-4 rounded-3xl p-4 ring-1 ring-foreground/8 sm:p-5">
+        <h3 id="pt-detail-statut" class="text-sm font-semibold">Répondre à l'habitant</h3>
+        <FieldGroup class="gap-5">
+          <FieldSet class="gap-3">
+            <FieldLegend variant="label" class="mb-0">Nouveau statut</FieldLegend>
+            <RadioGroup id="ptadm-statut" v-model="statut" class="grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label="Nouveau statut">
+              <FieldLabel
+                v-for="x in statuts"
+                :key="x.statut_key"
+                :data-statut="x.statut_key"
+                class="w-full cursor-pointer items-center gap-3 rounded-2xl bg-input/40 px-3.5 py-3 font-normal ring-1 ring-transparent transition-all hover:bg-input/60 has-data-[state=checked]:bg-primary/5 has-data-[state=checked]:ring-primary/40"
+              >
+                <RadioGroupItem :value="x.statut_key" :aria-label="x.label" />
+                <span class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: couleurStatut(referentiel, x.statut_key) }" aria-hidden="true" />
+                <span class="min-w-0 flex-1 text-sm font-medium">{{ x.label }}</span>
+                <Icone v-if="x.notify" :icone="Mail01Icon" class="size-3.5 shrink-0 text-muted-foreground" title="Prévient l'habitant par courriel" />
+              </FieldLabel>
+            </RadioGroup>
+          </FieldSet>
           <Field :data-invalid="erreurMessage ? true : undefined">
             <FieldLabel for="ptadm-message">Message à l'habitant</FieldLabel>
             <Textarea
@@ -209,7 +229,6 @@ async function supprimer() {
               v-model="message"
               rows="3"
               maxlength="1000"
-              class="bg-background"
               :aria-invalid="!!erreurMessage"
               placeholder="Ce qui va être fait, et sous quel délai."
             />
@@ -240,7 +259,7 @@ async function supprimer() {
                 <span :class="['font-medium', ev.type === 'retrait_demande' && 'text-destructive']">{{ libelleEvenement(ev) }}</span>
                 <time :datetime="ev.created_at" class="text-xs text-muted-foreground">{{ formatDateTime(ev.created_at) }}</time>
               </p>
-              <p v-if="ev.message_public" class="mt-1 text-sm whitespace-pre-line text-muted-foreground">{{ ev.message_public }}</p>
+              <p v-if="ev.message_public" class="mt-1.5 rounded-2xl rounded-tl-md bg-muted/60 px-3 py-2 text-sm whitespace-pre-line">{{ ev.message_public }}</p>
             </div>
           </li>
         </ol>
@@ -257,5 +276,14 @@ async function supprimer() {
         </div>
       </section>
     </div>
+
+    <!-- La photo en grand -->
+    <Dialog v-model:open="agrandie">
+      <DialogContent class="max-w-[min(92vw,64rem)] gap-3 p-3 sm:max-w-[min(92vw,64rem)]">
+        <DialogTitle class="sr-only">Photo du signalement {{ s?.reference }}</DialogTitle>
+        <DialogDescription class="sr-only">La photo jointe par l'habitant, en grand.</DialogDescription>
+        <img v-if="photo.etat === 'lue'" :src="photo.adresse" alt="Photo jointe au signalement, en grand" class="max-h-[80vh] w-full rounded-2xl object-contain">
+      </DialogContent>
+    </Dialog>
   </PanneauLateral>
 </template>

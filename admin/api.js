@@ -318,6 +318,14 @@ export async function listParticiperSignalements(opts) {
   return svc().fetchParticiperSignalements(requireCity(), opts);
 }
 
+export async function getParticiperSignalement(id) {
+  return svc().fetchParticiperSignalement(requireCity(), id);
+}
+
+export async function getParticiperApercu() {
+  return svc().fetchParticiperApercu(requireCity());
+}
+
 export async function getParticiperPendingCount() {
   return svc().fetchParticiperPendingCount(requireCity());
 }

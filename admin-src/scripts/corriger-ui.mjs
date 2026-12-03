@@ -54,6 +54,12 @@ for (const f of fichiers) {
   }
   s = s.replace(/ ?cn-rtl-flip ?/g, (m) => (m.startsWith(' ') && m.endsWith(' ') ? ' ' : ''))
   s = s.replace(/cn-font-heading/g, 'font-heading')
+  /* Composants d'Inspira UI (ajoutés par la même CLI depuis registry.inspira-ui.com) :
+   * leur `cn` vient de notre utilitaire, les nombres s'écrivent à la française,
+   * et le texte prend la couleur de son parent plutôt qu'un noir ou un blanc fixe. */
+  s = s.replace(/from ["']@inspira-ui\/plugins["']/g, "from '@/lib/utils.js'")
+  s = s.replace(/Intl\.NumberFormat\(["']en-US["']/g, "Intl.NumberFormat('fr-FR'")
+  s = s.replace(/ ?\b(?:dark:)?text-(?:black|white)\b/g, '')
   s = s.replace(/ class=""/g, '')
   if (s !== avant) { writeFileSync(f, s); console.log('corrigé', f.slice(racine.length + 1)) }
 }
