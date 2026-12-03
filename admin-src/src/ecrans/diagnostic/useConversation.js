@@ -12,7 +12,7 @@ import { descriptionPourComposer, planDeCarte } from './lib/carte.js'
  * ensuite composée par le moteur (couches retenues, cadrage).
  *
  * Échange : { r, v, vc, arret }. `r.demande` garde ce qui est parti avec la
- * question (fichiers, zone, lieu, note, web), pour la reposer à l'identique ;
+ * question (fichiers, zone, lieu, note, web, rapport), pour la reposer à l'identique ;
  * `r.finiLe` dit quand la réponse s'est terminée. */
 
 const INTERROMPUE = 'La réponse s\'est interrompue avant la fin. Réessayez.'
@@ -80,12 +80,13 @@ export function useConversation(api, { store, noms }) {
    * Pose une question à la suite de la conversation. `fichiers` : les fichiers
    * lus par fichiers.js ({ joint, resume, nom }) ; `zone` : la zone tracée
    * ({ geometry, label }) ; `lieu` : le lieu choisi parmi ceux que l'assistant
-   * propose ({ place, commune, pres_de }) avec son `libelle`.
+   * propose ({ place, commune, pres_de }) avec son `libelle` ; `rapport` : le
+   * rapport de diagnostic de la zone tracée.
    */
-  async function poser(question, { fichiers = [], zone = null, lieu = null, libelle = '', note = false, web = false } = {}) {
+  async function poser(question, { fichiers = [], zone = null, lieu = null, libelle = '', note = false, web = false, rapport = false } = {}) {
     const tour = Math.max(0, ...echanges.map((x) => x.r.tour)) + 1
     const r = nouvelleReponse({ id: crypto.randomUUID(), question, tour, conversation: conversation.value, auteur: store.user?.id || null })
-    r.demande = { fichiers, zone, lieu, libelle, note, web }
+    r.demande = { fichiers, zone, lieu, libelle, note, web, rapport }
     const e = echange(r)
     echanges.push(e)
     try {
@@ -94,7 +95,7 @@ export function useConversation(api, { store, noms }) {
         ...(fichiers.length ? { fichiers: fichiers.map((f) => f.joint) } : {}),
         ...(zone ? { zone_tracee: { geometry: zone.geometry, label: zone.label } } : {}),
         ...(lieu ? { place: lieu } : {}),
-        ...(note ? { note: true } : {}), ...(web ? { web: true } : {}),
+        ...(note ? { note: true } : {}), ...(web ? { web: true } : {}), ...(rapport && zone ? { rapport: true } : {}),
       })
     } catch (err) {
       terminer(e, err.message)

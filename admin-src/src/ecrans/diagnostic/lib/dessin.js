@@ -59,6 +59,26 @@ export function preparer(map, { sombre = false } = {}) {
   ajouter({ id: 'dg-renvois', type: 'circle', source: 'dg-renvois', paint: { 'circle-radius': ['case', ['to-boolean', ['get', 'focus']], 13, 10], 'circle-color': ['get', 'color'], 'circle-stroke-color': ['case', ['to-boolean', ['get', 'focus']], VIOLET, '#ffffff'], 'circle-stroke-width': ['case', ['to-boolean', ['get', 'focus']], 3, 2] } })
   ajouter({ id: 'dg-renvois-n', type: 'symbol', source: 'dg-renvois-n', layout: { 'text-field': ['get', 'n'], 'text-size': 11, 'text-allow-overlap': true, 'text-font': POLICE }, paint: { 'text-color': '#ffffff' } })
   map.__donnees = new Set()
+  map.__signature = null
+  map.__renvois = []
+}
+
+/** Retire ce qu'une réponse a posé sur la carte : elle revient à l'accueil. */
+export function viderReponse(map) {
+  const style = map.getStyle()
+  if (!style) return
+  for (const l of [...style.layers].reverse()) if (l.id.startsWith('dg-') || l.id.includes('~')) map.removeLayer(l.id)
+  for (const s of Object.keys(style.sources)) if (s.startsWith('dg-')) map.removeSource(s)
+  map.__donnees = new Set()
+  map.__signature = null
+  map.__renvois = []
+}
+
+/** Agrandit les repères des renvois `refs` (celui qu'on survole, celui qu'on a choisi), sans redessiner le reste. */
+export function marquerRenvois(map, refs) {
+  if (!map.__renvois?.length) return
+  map.__renvois = map.__renvois.map((p) => ({ ...p, properties: { ...p.properties, focus: refs.includes(p.properties.ref) } }))
+  eventail(map)
 }
 
 /** Retire les calques des couches de données d'une réponse précédente. */

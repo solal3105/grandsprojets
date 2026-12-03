@@ -1,11 +1,13 @@
 /**
- * L'image de la carte d'une réponse, pour la note PDF : une carte MapLibre
- * posée hors de l'écran, sur le fond clair, dessinée et cadrée comme à
- * l'écran, puis photographiée une fois ses tuiles chargées (quinze secondes
- * au plus). Rend { image, legende, titre }, ou null si la carte n'a pas pu se
- * faire : la note part alors sans elle.
+ * L'image de la carte d'une réponse, pour un document PDF : une carte
+ * MapLibre posée hors de l'écran, sur le fond clair, dessinée et cadrée comme
+ * à l'écran, puis photographiée une fois ses tuiles chargées (quinze secondes
+ * au plus). Avec `couches`, la carte ne montre que ces couches, toutes au
+ * premier plan, cadrée sur la zone étudiée (la carte d'un thème du rapport ;
+ * une liste vide : la zone seule). Rend { image, legende, titre }, ou null si
+ * la carte n'a pas pu se faire : le document part alors sans elle.
  */
-import { legendeDe, nomDeZoneAffiche } from './carte.js'
+import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte } from './carte.js'
 import { cadrer, dessiner, preparer } from './dessin.js'
 import { fondDeCarte } from './fond.js'
 
@@ -15,7 +17,21 @@ const attendre = (map, evenement, ms) => new Promise((resolu) => {
   map.once(evenement, () => { clearTimeout(t); resolu() })
 })
 
-export async function imageDeCarte(r, plan, T) {
+// La réponse réduite aux couches d'un thème, chacune montrée en entier, et cadrée sur la zone.
+function reduite(r, T, couches) {
+  const base = (k) => String(k).replace(/__ctx$/, '')
+  const vue = { ...r, ov: r.ov.filter((f) => couches.includes(base(f.properties.layer))), pins: [], refs: [], composition: { cadrage: 'zone' }, reglages: {} }
+  const toutes = planDeCarte(vue, T).couches
+  vue.reglages = Object.fromEntries(Object.entries(toutes).map(([k, m]) => [k, { forme: m.ligne ? 'lignes' : m.n > DENSE ? 'chaleur' : 'pastilles', fond: false, mettre_en_avant: null }]))
+  return vue
+}
+
+export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
+  if (couches) {
+    r = reduite(r, T, couches)
+    if (couches.length ? !r.ov.length : !r.zones.length) return null
+    plan = planDeCarte(r, T)
+  }
   const hote = document.createElement('div')
   Object.assign(hote.style, { position: 'fixed', left: '-20000px', top: '0', width: `${LARGEUR}px`, height: `${HAUTEUR}px` })
   document.body.appendChild(hote)

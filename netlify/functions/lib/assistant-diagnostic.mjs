@@ -103,7 +103,8 @@ export function lireDemande(body) {
   if (JSON.stringify(fichiers).length > FICHIERS_TAILLE_MAX) throw new Error('Les fichiers joints sont trop lourds pour une question (4 Mo au plus).');
   const zone = b.zone_tracee?.geometry?.type === 'Polygon' ? { geometry: b.zone_tracee.geometry, label: String(b.zone_tracee.label || 'Zone tracée sur la carte').slice(0, 120) } : null;
   const lieu = b.place && typeof b.place === 'object' ? { place: String(b.place.place || '').slice(0, 200), commune: b.place.commune ? String(b.place.commune).slice(0, 120) : undefined, pres_de: b.place.pres_de ? String(b.place.pres_de).slice(0, 200) : undefined } : null;
-  return { id: b.id.toLowerCase(), conversation: b.conversation.toLowerCase(), tour, question, fichiers, zone, lieu, note: b.note === true, web: b.web === true };
+  // Le rapport de diagnostic ne se rédige que sur une zone tracée.
+  return { id: b.id.toLowerCase(), conversation: b.conversation.toLowerCase(), tour, question, fichiers, zone, lieu, note: b.note === true, web: b.web === true, rapport: b.rapport === true && Boolean(zone) };
 }
 
 /** Résumé d'une réponse pour la mémoire de la conversation : sans renvois aux objets. */

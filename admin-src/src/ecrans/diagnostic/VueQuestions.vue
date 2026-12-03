@@ -79,39 +79,46 @@ async function joindre(fichiers) {
   }
 }
 
-function poser(texte, extra = {}) {
-  const q = String(texte || '').trim()
-  if (!q || occupe.value || lecture.value) return
-  if (!envoyables(joints.value.map((j) => j.joint))) { avis.value = 'Les fichiers joints sont trop lourds pour partir ensemble. Retirez-en un.'; return }
+function partir(q, demande) {
   avis.value = ''
-  const z = zone.zone.value
-  conversation.poser(q, { fichiers: joints.value, zone: z && { geometry: z.geometry, label: z.label }, note: options.note, web: options.web, ...extra })
-  question.value = ''
-  joints.value = []
-  Object.assign(options, { note: false, web: false })
-  trace.value = null
+  conversation.poser(q, demande)
   emit('posee')
   nextTick(() => fil.value?.querySelector('[data-echange]:last-of-type')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
 }
 
-function prolonger(s) {
-  question.value = s
-  focaliser()
+// Une question posée d'ici : elle part avec ce qui est ajouté à la zone de question, qui se vide ensuite.
+function poser(texte, extra = {}) {
+  const q = String(texte || '').trim()
+  if (!q || occupe.value || lecture.value) return
+  if (!envoyables(joints.value.map((j) => j.joint))) { avis.value = 'Les fichiers joints sont trop lourds pour partir ensemble. Retirez-en un.'; return }
+  const z = zone.zone.value
+  partir(q, { fichiers: joints.value, zone: z && { geometry: z.geometry, label: z.label }, note: options.note, web: options.web, ...extra })
+  question.value = ''
+  joints.value = []
+  Object.assign(options, { note: false, web: false })
+  trace.value = null
 }
 
+// Une question reposée depuis une réponse (un lieu choisi, une autre commune, un nouvel essai) : elle part avec ce
+// qui accompagnait la première, et ce qu'on est en train d'écrire reste en place.
+function reposer(texte, demande) {
+  if (!occupe.value) partir(texte, demande)
+}
+
+// Un outil de la zone de question ou de la carte. Sur téléphone, un tracé se fait sur la carte en grand.
 function outil(nom) {
   if (nom === 'donnees') return emit('donnees')
   if (nom === 'contour' || nom === 'cercle') {
     trace.value = nom
-    if (petit.value) agrandie.value = 'territoire'
+    if (petit.value && agrandie.value === null) agrandie.value = 'territoire'
   }
 }
 
+// Sur téléphone, la carte reste ouverte sur la zone tracée : son panneau propose déjà des questions.
 function tracee({ geometry, label }) {
   trace.value = null
-  if (agrandie.value === 'territoire') agrandie.value = null
   zone.tracer(geometry, label)
-  focaliser()
+  if (!petit.value) focaliser()
 }
 
 // La carte suit l'échange dont le haut a passé le premier tiers du fil.
@@ -146,7 +153,7 @@ const agrandieEchange = computed(() => (typeof agrandie.value === 'number' ? ech
             </template>
           </AccueilDiagnostic>
           <div v-for="(e, i) in echanges" :key="e.r.id" data-echange class="scroll-mt-6">
-            <EchangeDiagnostic :echange="e" :derniere="i === echanges.length - 1" @suite="prolonger" @reposer="poser">
+            <EchangeDiagnostic :echange="e" :derniere="i === echanges.length - 1" @suite="poser" @reposer="reposer">
               <template v-if="petit" #carte>
                 <CarteReduite :echange="e" @agrandir="agrandie = i" />
               </template>
@@ -180,7 +187,7 @@ const agrandieEchange = computed(() => (typeof agrandie.value === 'number' ? ech
       <div class="relative flex-1 overflow-hidden rounded-4xl ring-1 ring-foreground/8">
         <CarteDiagnostic
           :echange="echangeActif" :rang="actif" :total="echanges.length" :survol="survol" :focus="focus" :trace="trace"
-          @tracee="tracee" @annuler-trace="trace = null" @question="poser"
+          @tracer="outil" @tracee="tracee" @annuler-trace="trace = null" @question="poser"
         />
       </div>
     </section>
@@ -194,7 +201,7 @@ const agrandieEchange = computed(() => (typeof agrandie.value === 'number' ? ech
         <div class="relative min-h-0 flex-1">
           <CarteDiagnostic
             v-if="agrandie !== null" :echange="agrandieEchange" :rang="agrandie" :total="echanges.length" :focus="focus" :trace="trace" fermable
-            @fermer="agrandie = null" @tracee="tracee" @annuler-trace="trace = null" @question="(q, extra) => { agrandie = null; poser(q, extra) }"
+            @fermer="agrandie = null" @tracer="outil" @tracee="tracee" @annuler-trace="trace = null" @question="(q, extra) => { agrandie = null; poser(q, extra) }"
           />
         </div>
       </SheetContent>

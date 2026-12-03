@@ -8,10 +8,11 @@ import { imageDeCarte } from '../lib/image-carte.js'
 import { resumeNote, telechargerNote } from '../lib/note.js'
 import { aUneCarte } from '../lib/reponse.js'
 
-/* La note PDF que l'assistant a rédigée : son titre, son objet, ce qu'elle
- * contient, et son téléchargement. Le PDF se fait dans le navigateur, avec
- * les cartes des réponses qu'elle cite telles que la page les dessine (la
- * sienne, ou celle d'une question précédente de la conversation). */
+/* Le document PDF que l'assistant a rédigé (une note, ou le rapport d'une
+ * zone tracée) : son titre, ce qu'il contient, et son téléchargement. Le PDF
+ * se fait dans le navigateur, avec les cartes des réponses qu'il cite telles
+ * que la page les dessine (la sienne, ou celle d'une question précédente de
+ * la conversation). */
 const props = defineProps({ echange: { type: Object, required: true } })
 const { toast } = inject('contexte')
 const { territoire, conversation } = inject('diagnostic')
@@ -29,15 +30,15 @@ function memoire() {
 async function telecharger() {
   attente.value = true
   const passees = memoire(), T = territoire.noms.value
-  const carteDe = (k) => {
+  const carteDe = (k, couches = null) => {
     const e = k === 'ici' ? props.echange : passees[k]
-    return e && aUneCarte(e.r) ? imageDeCarte(e.r, planDe(e), T) : null
+    return e && aUneCarte(e.r) ? imageDeCarte(e.r, planDe(e), T, { couches }) : null
   }
   try {
     const date = new Date(props.echange.r.finiLe || Date.now()).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
     await telechargerNote(doc.value, { territoire: territoire.territoire.value?.nom || doc.value.territoire || '', date, carteDe })
   } catch (e) {
-    toast(e.message || 'La note n\'a pas pu être préparée.', 'error')
+    toast(e.message || 'Le document n\'a pas pu être préparé.', 'error')
   } finally {
     attente.value = false
   }
@@ -49,11 +50,11 @@ async function telecharger() {
     <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-muted text-foreground/80"><Icone :icone="Pdf01Icon" class="size-5" /></span>
     <div class="min-w-0 flex-1">
       <p class="leading-snug font-medium text-balance">{{ doc.titre }}</p>
-      <p class="mt-0.5 text-sm text-muted-foreground">Note PDF, {{ resumeNote(doc) }}</p>
+      <p class="mt-0.5 text-sm text-muted-foreground">{{ doc.rapport ? 'Rapport PDF' : 'Note PDF' }}, {{ resumeNote(doc) }}</p>
     </div>
     <Button :disabled="attente" data-action="telecharger-note" @click="telecharger">
       <Spinner v-if="attente" data-icon="inline-start" /><Icone v-else :icone="Download04Icon" data-icon="inline-start" />
-      {{ attente ? 'Préparation de la note' : 'Télécharger la note' }}
+      {{ attente ? 'Préparation du PDF' : doc.rapport ? 'Télécharger le rapport' : 'Télécharger la note' }}
     </Button>
   </div>
 </template>

@@ -6,7 +6,7 @@
  * affiché, sauf les couches retirées dans la légende.
  *
  * Les calques d'accueil commencent par « acc- » : `retirerAccueil` les ôte
- * quand la carte passe à une réponse, sans toucher aux siens.
+ * quand la carte passe à une réponse, sauf ceux du tracé (`poserTrace`).
  */
 import { VIOLET } from './carte.js'
 import { objetsApercu } from './apercu.js'
@@ -15,10 +15,15 @@ const VIDE = { type: 'FeatureCollection', features: [] }
 const id = (k) => `acc-${k}`
 const zoom = (a, b) => ['interpolate', ['linear'], ['zoom'], 10, a, 15, b]
 
-/** Pose les contours des communes et les calques du tracé (au-dessus de tout). */
+/** Pose les contours des communes, sous le tracé. */
 export function poserAccueil(map, { contour, sombre }) {
   if (!map.getSource(id('communes'))) map.addSource(id('communes'), { type: 'geojson', data: contour || VIDE })
-  if (!map.getLayer(id('communes'))) map.addLayer({ id: id('communes'), type: 'line', source: id('communes'), paint: { 'line-color': VIOLET, 'line-width': 1, 'line-opacity': sombre ? 0.55 : 0.35 } })
+  else map.getSource(id('communes')).setData(contour || VIDE)
+  if (!map.getLayer(id('communes'))) map.addLayer({ id: id('communes'), type: 'line', source: id('communes'), paint: { 'line-color': VIOLET, 'line-width': 1, 'line-opacity': sombre ? 0.55 : 0.35 } }, map.getLayer(id('trace-fond')) ? id('trace-fond') : undefined)
+}
+
+/** Pose les calques du tracé, au-dessus de tout : la zone qu'on trace se voit à l'accueil comme sur une réponse. */
+export function poserTrace(map) {
   if (!map.getSource(id('trace'))) map.addSource(id('trace'), { type: 'geojson', data: VIDE })
   const ajouter = (calque) => { if (!map.getLayer(calque.id)) map.addLayer(calque) }
   ajouter({ id: id('trace-fond'), type: 'fill', source: id('trace'), filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': VIOLET, 'fill-opacity': 0.12 } })
@@ -28,7 +33,7 @@ export function poserAccueil(map, { contour, sombre }) {
 
 /** Pose l'aperçu des couches, sous le contour des communes, toutes cachées : `montrerPart` les révèle. */
 export function poserApercu(map, apercu, cles, couleurs, { sombre }) {
-  const avant = id('communes')
+  const avant = map.getLayer(id('communes')) ? id('communes') : undefined
   if (apercu.voies?.f.length && !map.getSource(id('voies'))) {
     map.addSource(id('voies'), { type: 'geojson', data: objetsApercu({ g: 'lignes', f: apercu.voies.f }) })
     map.addLayer({ id: id('voies'), type: 'line', source: id('voies'), layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': sombre ? '#6f6b80' : '#a9a4bd', 'line-width': zoom(0.5, 1.6), 'line-opacity': 0.85 } }, avant)

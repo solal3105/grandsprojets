@@ -25,7 +25,7 @@ export function nouvelleReponse({ id, question, tour = 1, conversation = null, a
     zones: [], ov: [], pins: [], labels: {}, pres: {}, hotLabel: null, zoneLabel: '',
     // Texte
     brouillon: '', answer: null, refs: [], suites: [], graphique: null, sources: null, warning: null,
-    document: null, choix: null, manquantes: [],
+    document: null, choix: null, manquantes: [], instant: false, demandeChoix: false,
     // État
     cout: null, ms: 0, termine: false, arretee: false, erreur: null,
     // Carte composée après la réponse (couches retenues, cadrage, phrase) et réglages de la personne
@@ -108,6 +108,8 @@ function terminer(r, e) {
   Object.assign(r, {
     answer: String(e.answer || ''), refs: e.refs || [], suites: e.suites || [], graphique: e.graphique || null,
     sources: e.sources || null, cout: Number.isFinite(e.total) ? e.total : null, termine: true, brouillon: '',
+    // Rédigée sans nouvelle recherche, à partir des réponses précédentes ; ou simple question en retour (quel lieu ?).
+    instant: Boolean(e.instant), demandeChoix: Boolean(e.choices),
   })
   if (e.warning) r.warning = e.warning
   // Chaque objet sait s'il est cité par la réponse : la carte composée peut ne garder que ceux-là.
@@ -130,6 +132,16 @@ export function homonymes(events) {
     if (m) return { retenue: m[3], autres: m[2].split(', ').filter((c) => c !== m[3]) }
   }
   return null
+}
+
+/**
+ * Le brouillon déjà écrit a été refusé par le contrôle des chiffres : il reste
+ * à l'écran, pâli, jusqu'à sa réécriture.
+ */
+export function enRelecture(r) {
+  if (r.termine || !r.brouillon) return false
+  const refus = r.events.findLastIndex((e) => e.type === 'tool' && e.name === 'answer' && e.error)
+  return refus > r.events.findLastIndex((e) => e.type === 'delta')
 }
 
 /** La réponse sous forme lisible : en cours, en rédaction, terminée, arrêtée ou en échec. */

@@ -41,7 +41,7 @@ const BRUIT = /^(id|id_.*|titre|.*_id|insee|commune|usagers|heure|date.*|.*_le|l
 const rangChamp = (c) => (D_ABORD.includes(c) ? D_ABORD.indexOf(c) : 99)
 
 const base = (k) => k.replace(/__ctx$/, '')
-const conditions = (m) => (m ? [].concat(m) : [])
+export const conditions = (m) => (m ? [].concat(m) : [])
 const teinte = (h) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b)
   if (!d) return -99
