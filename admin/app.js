@@ -34,6 +34,7 @@ const ANCIENS_ECRANS = {
 const ECRANS_VUE = {
   contributions: 'contributions',
   participer: 'signalement',
+  travaux: 'travaux',
   utilisateurs: 'utilisateurs',
 };
 function ecranDe(section) {

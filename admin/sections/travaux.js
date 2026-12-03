@@ -934,7 +934,9 @@ async function _renderConfig(container) {
   `;
 
   try {
-    const [config, layers] = await Promise.all([api.getTravauxConfig(), api.getLayers()]);
+    const [config, toutes] = await Promise.all([api.getTravauxConfig(), api.getLayers()]);
+    // La couche des chantiers eux-mêmes est toujours chargée : elle ne se choisit pas
+    const layers = toutes.filter((l) => l.name !== 'travaux');
     const cfg = config || {};
     const isUrl = cfg.source_type === 'url';
 
@@ -1107,13 +1109,17 @@ async function _renderConfig(container) {
         .map(el => el.dataset.layer);
 
       try {
-        await api.updateTravauxConfig({
+        // Le libellé, la place et la couleur du module restent ceux en place ;
+        // la couche des chantiers eux-mêmes (« travaux ») reste toujours chargée
+        const { error } = await api.updateTravauxConfig({
+          ...cfg,
           enabled: configBody.querySelector('#twc-enabled').checked,
           source_type: configBody.querySelector('#twc-source-type').value,
           url: configBody.querySelector('#twc-url')?.value.trim() || null,
           icon_class: configBody.querySelector('#twc-icon').value.trim() || DEFAULT_ICON,
-          layers_to_display: selectedLayers.length > 0 ? selectedLayers : null,
+          layers_to_display: ['travaux', ...selectedLayers.filter((n) => n !== 'travaux')],
         });
+        if (error) throw error;
         toast('Configuration sauvegardée', 'success');
       } catch (err) {
         toast(err.message, 'error');

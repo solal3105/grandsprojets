@@ -2469,6 +2469,7 @@
         const cfg = data.config || {};
         return {
           ville: data.ville,
+          label: data.label,
           enabled: data.enabled,
           icon_class: data.icon_class,
           display_order: data.sort_order,
@@ -2490,8 +2491,9 @@
      * @returns {Promise<{data: Object|null, error: Error|null}>}
      */
     updateTravauxConfig: async function(ville, config) {
+      // Le libellé et la place du module se règlent dans la page Modules : on les garde
       return this.upsertCityModule(ville, 'travaux', {
-        label: 'Travaux',
+        label: config.label || 'Travaux',
         icon_class: config.icon_class || 'fa-solid fa-helmet-safety',
         sort_order: config.display_order ?? 5,
         enabled: config.enabled !== undefined ? config.enabled : true,
