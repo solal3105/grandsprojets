@@ -1,0 +1,37 @@
+# À chaque PR qui touche l'appel du moteur de Diagnostic terrain : le client de cette PR
+# (netlify/functions/lib/assistant-moteur.mjs) parle toujours au moteur (dépôt privé solal3105/diagnostic-assistant,
+# branche main), par les essais de contrat du moteur. Le secret MOTEUR_DIAGNOSTIC_LECTURE est un jeton GitHub en
+# lecture seule sur ce dépôt ; sans lui, l'essai s'arrête en le disant.
+name: Contrat administration-moteur
+on:
+  pull_request:
+    paths:
+      - netlify/functions/lib/assistant-moteur.mjs
+      - netlify/functions/assistant-diagnostic.mjs
+      - .github/workflows/contrat-moteur-diagnostic.yml
+jobs:
+  contrat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Jeton de lecture du moteur
+        env:
+          JETON: ${{ secrets.MOTEUR_DIAGNOSTIC_LECTURE }}
+        run: |
+          test -n "$JETON" || { echo "Secret MOTEUR_DIAGNOSTIC_LECTURE absent : le contrat ne peut pas être vérifié."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          repository: solal3105/diagnostic-assistant
+          ref: main
+          token: ${{ secrets.MOTEUR_DIAGNOSTIC_LECTURE }}
+          path: moteur
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: moteur
+      - run: node --test 'tests/*.test.mjs'
+        working-directory: moteur
+        env:
+          CLIENT_ADMINISTRATION: ${{ github.workspace }}/netlify/functions/lib/assistant-moteur.mjs

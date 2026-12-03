@@ -165,11 +165,7 @@ export const resumeDe = (answer, max = 600) => String(answer || '').replace(/\s*
  */
 export function memoireDe(lignes, tour) {
   const faits = lignes.filter((l) => l.tour < tour && l.status === 'complete').sort((a, b) => a.tour - b.tour).slice(-MEMOIRE);
-  const dernier = faits.at(-1);
-  return {
-    history: faits.map((l) => ({ question: l.question, zone: l.zone || undefined, answer_summary: resumeDe(l.answer) })),
-    previous: dernier ? { question: dernier.question, zone: dernier.zone || undefined } : undefined,
-  };
+  return { history: faits.map((l) => ({ question: l.question, zone: l.zone || undefined, answer_summary: resumeDe(l.answer) })) };
 }
 
 /** Bilan d'une réponse à partir de ses événements : état, coût, lieu étudié, texte. */
