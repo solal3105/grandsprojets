@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import PanneauLateral from '@/components/PanneauLateral.vue'
+import * as mesure from '../lib/mesure.js'
 
 /* Le flux Waze for Cities de la collectivité : on colle le lien que donne
  * PartnerHub, le relais le lit une fois pour le vérifier, puis l'assistant le
@@ -11,7 +12,7 @@ import PanneauLateral from '@/components/PanneauLateral.vue'
  * lien porte le jeton de la collectivité : il reste en base, jamais dans le
  * navigateur d'un autre ni chez le moteur. */
 const ouvert = defineModel({ type: Boolean, default: false })
-defineProps({ remplace: { type: Boolean, default: false } })
+const props = defineProps({ remplace: { type: Boolean, default: false } })
 const emit = defineEmits(['relie'])
 const { api, toast } = inject('contexte')
 
@@ -28,11 +29,13 @@ async function relier() {
   envoi.value = true
   try {
     const r = await api.linkWazeFeed(lien.value.trim())
+    mesure.wazeRelie(r.alertes, r.ralentissements, props.remplace)
     toast(`Flux Waze relié : ${nombre(r.alertes, 'alerte', 'alertes')} et ${nombre(r.ralentissements, 'ralentissement', 'ralentissements')} en ce moment.`, 'success')
     ouvert.value = false
     emit('relie')
   } catch (e) {
     erreur.value = e.message
+    mesure.ajoutEchoue('waze', 'link')
   } finally {
     envoi.value = false
   }

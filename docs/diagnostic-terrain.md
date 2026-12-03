@@ -90,10 +90,21 @@ lisibles, sans plus s'écrire : la base n'a plus de règle d'écriture pour eux.
 (`lib/dossier-ancien.js`, `lib/dossier-ancien-pdf.js`) ; une question sur la
 zone d'un dossier ouvre une nouvelle conversation avec cette zone tracée.
 
+## Mesure
+
+Chaque geste de l'écran part dans PostHog sous un nom `diagnostic_*`, par un
+seul fichier, `lib/mesure.js` : les questions et d'où elles partent, l'issue,
+la durée et le coût de chaque réponse, les exports, la carte, les zones, les
+données ajoutées et les anciens dossiers. Le catalogue et ce qu'il sert à
+décider sont dans `docs/analytics.md`. Rien de ce qu'une personne écrit ou
+dépose ne part (texte d'une question, nom d'un fichier, lien d'un flux, forme
+d'une zone).
+
 ## Essais
 
 - Écran : `tests/unauth.administration.diagnostic.spec.js`, sur la base simulée
-  de l'administration, le relais simulé par `page.route`.
+  de l'administration, le relais simulé par `page.route`. Ses essais 20.10.13 à
+  20.10.15 lisent ce que la page remet à PostHog.
 - Calculs sans interface (dépôt, recettes, réglage d'une couche, relais,
   flux Waze) : `tests/unauth.diagnostic-*.spec.js`, en pur JS.
 - Base : la migration se rejoue sur PGlite dans

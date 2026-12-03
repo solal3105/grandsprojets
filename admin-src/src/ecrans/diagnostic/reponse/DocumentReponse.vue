@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import Icone from '@/components/Icone.vue'
 import { imageDeCarte } from '../lib/image-carte.js'
+import * as mesure from '../lib/mesure.js'
 import { resumeNote, telechargerNote } from '../lib/note.js'
 import { aUneCarte } from '../lib/reponse.js'
 
@@ -29,7 +30,7 @@ function memoire() {
 
 async function telecharger() {
   attente.value = true
-  const passees = memoire(), T = territoire.noms.value
+  const passees = memoire(), T = territoire.noms.value, format = doc.value.rapport ? 'zone_report' : 'pdf_note'
   const carteDe = (k, couches = null) => {
     const e = k === 'ici' ? props.echange : passees[k]
     return e && aUneCarte(e.r) ? imageDeCarte(e.r, planDe(e), T, { couches }) : null
@@ -37,8 +38,10 @@ async function telecharger() {
   try {
     const date = new Date(props.echange.r.finiLe || Date.now()).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
     await telechargerNote(doc.value, { territoire: territoire.territoire.value?.nom || doc.value.territoire || '', date, carteDe })
+    mesure.reponseEmportee(props.echange.r, format)
   } catch (e) {
     toast(e.message || 'Le document n\'a pas pu être préparé.', 'error')
+    mesure.reponseEmportee(props.echange.r, format, false)
   } finally {
     attente.value = false
   }

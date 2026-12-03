@@ -20,7 +20,11 @@ export const router = {
     _beforeNavigate = fn;
   },
 
-  /** Navigate to a path programmatically */
+  /**
+   * Navigate to a path programmatically. Avec skipRender, l'écran change lui-même
+   * de page (un onglet, une fiche, une conversation) : une nouvelle entrée de
+   * l'historique compte une page vue, un simple remplacement d'adresse non.
+   */
   navigate(path, { replace = false, skipRender = false } = {}) {
     if (replace) {
       history.replaceState({}, '', path);
@@ -28,6 +32,7 @@ export const router = {
       history.pushState({}, '', path);
     }
     if (!skipRender) _dispatch(path);
+    else if (!replace) _pageVue(_currentSection);
   },
 
   /**
@@ -60,15 +65,14 @@ function _dispatch(pathname) {
   }
   const section = _parseSectionFromPath(pathname);
   const handler = _routes.get(section);
-  if (_suivreAdresse && section === _currentSection) { _suivreAdresse(pathname); return; }
+  if (_suivreAdresse && section === _currentSection) { _suivreAdresse(pathname); _pageVue(section); return; }
   _suivreAdresse = null;
 
   if (_beforeNavigate && _beforeNavigate(_currentSection, section) === false) return;
 
   _currentSection = section;
 
-  // L'admin est une SPA : sans cet appel, PostHog ne verrait que la page d'entrée.
-  window.OPAnalytics?.pageview({ section });
+  _pageVue(section);
 
   // Le menu (le cadre, dans une ombre) marque ainsi la page ouverte
   document.dispatchEvent(new CustomEvent('adm:navigation', { detail: { section } }));
@@ -78,6 +82,11 @@ function _dispatch(pathname) {
     _container.innerHTML = '';
     handler(_container, _parseParams(pathname));
   }
+}
+
+// L'admin est une SPA : sans cet appel, PostHog ne verrait que la page d'entrée.
+function _pageVue(section) {
+  window.OPAnalytics?.pageview({ section });
 }
 
 function _parseSectionFromPath(pathname) {

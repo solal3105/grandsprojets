@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, reactive, ref } from 'vue'
+import { computed, inject, reactive, ref, watch } from 'vue'
 import { Add01Icon, Upload04Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item'
@@ -7,6 +7,7 @@ import CarteListe from '@/components/CarteListe.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import { TEINTES, pageDuModule } from '@/cadre/sections.js'
+import * as mesure from '../lib/mesure.js'
 import { nombre } from '../lib/texte.js'
 import { couchesDeDonnees } from '../lib/territoire.js'
 import EtatTerritoire from '../EtatTerritoire.vue'
@@ -35,6 +36,8 @@ const flux = ref(false)
 const reglage = ref(false)
 const reglee = ref(null)
 const occupes = reactive(new Set())
+watch(fichier, (o) => { if (o) mesure.ajoutOuvert('file') })
+watch(flux, (o) => { if (o) mesure.ajoutOuvert('waze') })
 
 function choisir(cle) {
   ajout.value = false
@@ -43,10 +46,12 @@ function choisir(cle) {
 }
 const relire = () => territoire.rafraichirEspace().catch(() => toast('La liste n\'a pas pu être relue. Rouvrez cet onglet pour la voir à jour.', 'warning'))
 
-async function changer(c, champs, message) {
+// `action` : enabled, disabled ou described, pour la mesure.
+async function changer(c, champs, message, action) {
   occupes.add(c.id)
   try {
     const { error } = await api.updateDiagnosticLayer(c.id, champs)
+    mesure.donneeChangee(c, action, !error)
     if (error) { toast('Le changement n\'a pas été enregistré. Vérifiez votre connexion, puis réessayez.', 'error'); return false }
     await relire()
     toast(message, 'success')
@@ -55,12 +60,12 @@ async function changer(c, champs, message) {
     occupes.delete(c.id)
   }
 }
-const allumer = (c, oui) => changer(c, { enabled: oui }, oui ? `L'assistant lit de nouveau « ${c.label} ».` : `L'assistant ne lit plus « ${c.label} ».`)
+const allumer = (c, oui) => changer(c, { enabled: oui }, oui ? `L'assistant lit de nouveau « ${c.label} ».` : `L'assistant ne lit plus « ${c.label} ».`, oui ? 'enabled' : 'disabled')
 function regler(c) {
   reglee.value = c
   reglage.value = true
 }
-const enregistrer = (champs) => changer(reglee.value, champs, 'Le nom et la description sont enregistrés.')
+const enregistrer = (champs) => changer(reglee.value, champs, 'Le nom et la description sont enregistrés.', 'described')
 
 async function retirer(c) {
   const estFlux = c.popup?.source === 'waze'
@@ -74,6 +79,7 @@ async function retirer(c) {
   occupes.add(c.id)
   try {
     const { success } = await api.deleteDiagnosticLayer(c.id)
+    mesure.donneeChangee(c, 'removed', Boolean(success))
     if (!success) { toast('Cette donnée n\'a pas pu être retirée. Vérifiez votre connexion, puis réessayez.', 'error'); return }
     await relire()
     toast(`« ${c.label} » est retiré des données de l'espace.`, 'success')

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, provide, ref } from 'vue'
+import { computed, onBeforeUnmount, provide, ref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { Add01Icon, Clock01Icon, DatabaseIcon, LockIcon, MessageSearch01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { TEINTES, pageDuModule } from '@/cadre/sections.js'
 import { auteursEspace } from '@/lib/espace.js'
 import { useTheme } from '@/lib/theme.js'
 import { adresse, lireAdresse } from './adresses.js'
+import * as mesure from './lib/mesure.js'
 import { useConversation } from './useConversation.js'
 import { useTerritoire } from './useTerritoire.js'
 import { useZone } from './useZone.js'
@@ -57,7 +58,7 @@ function suivre(chemin) {
   vue.value = l.vue
   dossier.value = l.vue === 'dossier' ? l.id : null
   if (!conversation || l.vue !== 'questions') return
-  if (l.id && l.id !== conversation.conversation.value) conversation.ouvrir(l.id).catch(() => {})
+  if (l.id && l.id !== conversation.conversation.value) conversation.ouvrir(l.id, 'navigation').catch(() => {})
   else if (!l.id && conversation.echanges.length) { conversation.nouvelle(); zone.effacer() }
 }
 router.suivreAdresse(suivre)
@@ -67,7 +68,7 @@ onBeforeUnmount(() => router.suivreAdresse(null))
 if (lue.vue === 'dossier' && location.pathname !== adresse(lue)) aller('dossier', { id: lue.id, remplacer: true })
 // La conversation de l'adresse est rouverte ; une conversation inconnue ramène à une nouvelle question.
 if (conversation && lue.vue === 'questions' && lue.id) {
-  conversation.ouvrir(lue.id).then((trouvee) => { if (!trouvee) aller('questions', { remplacer: true }) }).catch(() => aller('questions', { remplacer: true }))
+  conversation.ouvrir(lue.id, 'address').then((trouvee) => { if (!trouvee) aller('questions', { remplacer: true }) }).catch(() => aller('questions', { remplacer: true }))
 }
 
 const onglet = computed({
@@ -80,9 +81,10 @@ function nouvelle() {
   zone.effacer()
   aller('questions')
 }
-function rouvrir(id) {
+// `depuis` : la liste des questions posées, ou les dernières conversations de l'accueil.
+function rouvrir(id, depuis) {
   historique.value = false
-  conversation.ouvrir(id)
+  conversation.ouvrir(id, depuis)
   aller('questions', { id })
 }
 function ouvrirDossier(id) {
@@ -91,10 +93,12 @@ function ouvrirDossier(id) {
 }
 // Une question sur la zone d'un ancien dossier : une nouvelle conversation, la zone tracée telle quelle.
 function questionnerZone(geometrie, titre) {
+  mesure.zoneTracee('old_dossier')
   conversation.nouvelle()
   zone.tracer(geometrie, titre)
   aller('questions')
 }
+watch(historique, (o) => { if (o) mesure.historiqueOuvert() })
 // La première question d'une conversation lui donne son adresse.
 const posee = () => {
   if (vue.value === 'questions' && !lireAdresse(location.pathname).id) aller('questions', { id: conversation.conversation.value, remplacer: true })
@@ -138,14 +142,14 @@ const posee = () => {
       <div v-if="!store.isAdmin" class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8">
         <EtatVide seul :icone="LockIcon" titre="Section réservée aux administrateurs" texte="L'assistant du diagnostic répond aux administrateurs de l'espace. Demandez à l'un d'eux de vous donner ce rôle dans la page Utilisateurs." />
       </div>
-      <VueQuestions v-else-if="vue === 'questions'" class="min-h-0 flex-1" @posee="posee" @donnees="aller('donnees')" @rouvrir="rouvrir" />
+      <VueQuestions v-else-if="vue === 'questions'" class="min-h-0 flex-1" @posee="posee" @donnees="aller('donnees')" @rouvrir="(id) => rouvrir(id, 'recent')" />
       <VueDonnees v-else-if="vue === 'donnees'" class="min-h-0 flex-1" />
       <DossierAncien
         v-else :id="dossier" :key="dossier" class="min-h-0 flex-1"
         @retour="aller('questions', { id: conversation.echanges.length ? conversation.conversation.value : null })" @questionner="questionnerZone"
       />
 
-      <HistoriqueQuestions v-if="store.isAdmin" v-model:open="historique" :actuelle="conversation.conversation.value" @ouvrir="rouvrir" @dossier="ouvrirDossier" />
+      <HistoriqueQuestions v-if="store.isAdmin" v-model:open="historique" :actuelle="conversation.conversation.value" @ouvrir="(id) => rouvrir(id, 'history')" @dossier="ouvrirDossier" />
     </div>
   </TooltipProvider>
 </template>
