@@ -190,16 +190,16 @@ function compteSimule({ role, compte, couches }) {
   const requeteQuestions = () => {
     const filtres = [], tri = { col: 'created_at', asc: false }
     let max = Infinity
+    // Lue au tour suivant, une fois la requête entièrement chaînée (comme la vraie, qui part quand on l'attend)
+    const lire = () => Promise.resolve().then(() => {
+      const l = (window.__dgQuestions || []).filter((x) => filtres.every(([c, v]) => x[c] === v))
+        .sort((a, b) => (a[tri.col] > b[tri.col] ? 1 : -1) * (tri.asc ? 1 : -1)).slice(0, max)
+      return { data: JSON.parse(JSON.stringify(l)), error: null }
+    })
     const q = {
       select: () => q,
       eq: (col, v) => { filtres.push([col, v]); return q },
-      order: (col, o = {}) => { tri.col = col; tri.asc = o.ascending !== false; return q },
-      limit: (n) => { max = n; return q },
-      then: (ok, ko) => Promise.resolve().then(() => {
-        const l = (window.__dgQuestions || []).filter((x) => filtres.every(([c, v]) => x[c] === v))
-          .sort((a, b) => (a[tri.col] > b[tri.col] ? 1 : -1) * (tri.asc ? 1 : -1)).slice(0, max)
-        return { data: JSON.parse(JSON.stringify(l)), error: null }
-      }).then(ok, ko),
+      order: (col, o = {}) => { tri.col = col; tri.asc = o.ascending !== false; return Object.assign(lire(), { limit: (n) => { max = n; return lire() } }) },
     }
     return q
   };
