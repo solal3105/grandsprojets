@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import {
-  ENVELOPPE_MICRO, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
+  CARTE_MICRO, ENVELOPPE_MICRO, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
   estLue, jobSigne, jobValide, legendeDeLespace, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
 } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 import { alertsToGeoJSON, isAllowedFeedUrl, jamsToGeoJSON } from '../netlify/functions/lib/waze-feed.mjs';
@@ -25,9 +25,11 @@ const ligne = (champs = {}) => ({
 
 test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
 
-  test('0.101.1 - Le budget : une question réserve sa réponse et sa carte, dix questions pleines tiennent dans l\'enveloppe du jour', () => {
+  test('0.101.1 - Le budget : une question réserve plus que le plafond de sa réponse, sa carte réserve à part', () => {
     expect(PLAFOND_REPONSE * 1e6).toBeLessThan(RESERVE_MICRO);
-    expect(ENVELOPPE_MICRO / RESERVE_MICRO).toBe(10);
+    expect(CARTE_MICRO).toBeGreaterThan(0);
+    // Plusieurs questions pleines, avec leur carte, tiennent dans l'enveloppe du jour
+    expect(Math.floor(ENVELOPPE_MICRO / (RESERVE_MICRO + CARTE_MICRO))).toBeGreaterThanOrEqual(8);
   });
 
   test('0.101.2 - Une question est bornée avant tout appel', () => {

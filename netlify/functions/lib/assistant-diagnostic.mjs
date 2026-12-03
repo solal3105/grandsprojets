@@ -9,10 +9,12 @@
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-/** Réserve d'une question, en millionièmes de dollar : sa réponse et sa carte. */
+/** Réserve d'une question, en millionièmes de dollar : sa réponse, bornée par le moteur, et une marge. */
 export const RESERVE_MICRO = 500_000;
-/** Plafond de la réponse envoyé au moteur, en dollars : le reste de la réserve couvre la carte. */
+/** Plafond de la réponse envoyé au moteur, en dollars. */
 export const PLAFOND_REPONSE = 0.4;
+/** Réserve de la carte d'une réponse, demandée une fois la réponse terminée. */
+export const CARTE_MICRO = 100_000;
 /** Enveloppe d'un espace pour une journée (heure de Paris), toutes ses questions comprises. */
 export const ENVELOPPE_MICRO = 5_000_000;
 /** Longueur maximale d'une question, en caractères (contrainte de la base). */

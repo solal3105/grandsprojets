@@ -108,7 +108,7 @@ function lireVersionne(d, row, ville) {
     sources: sources.map((s) => ({
       libelle: texte(s.label), provenance: [texte(s.provider) !== texte(s.label) ? texte(s.provider) : '', texte(s.credit)].filter(Boolean).join(' · '),
       periode: texte(s.period?.label), lien: lienPublic(s.url),
-      contenu: s.status === 'ready' ? `${pluriel(s.count, 'élément')} dans la zone, sur ${nombre(s.total, 0)} chargés` : 'Non chargée',
+      contenu: s.status === 'ready' ? `${pluriel(s.count, 'élément')} dans la zone${nombre(s.total, 0) ? `, sur ${nombre(s.total, 0)} chargés` : ''}` : 'Non chargée',
     })),
     limites: [...LIMITES, ...(lisibles.length && !termine ? [`La lecture des témoignages est restée incomplète : ${nombre(liste(d.analysis?.completedIds).length, 0)} textes traités sur ${nombre(lisibles.length, 0)}.`] : [])],
     polygone: d.zone?.polygon?.type === 'Polygon' ? d.zone.polygon : null,

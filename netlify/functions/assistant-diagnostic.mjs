@@ -28,7 +28,7 @@ import { svcSelect, svcInsert, svcUpdate, svcDelete, svcRpc, storageUpload, stor
 import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-feed.mjs';
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
 import {
-  RESERVE_MICRO, PLAFOND_REPONSE, ENVELOPPE_MICRO, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
+  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, ENVELOPPE_MICRO, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
   couchesDesModules, couchesDuTerritoire, legendeDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
 } from './lib/assistant-diagnostic.mjs';
 
@@ -229,8 +229,10 @@ const ROUTES = {
       deja_dessine: (Array.isArray(body.deja_dessine) ? body.deja_dessine : []).map(String).slice(0, 20),
     };
     if (JSON.stringify(composer).length > 200_000) return erreur(413, 'Description de la carte trop longue.');
-    const prise = await svcUpdate('diagnostic_questions', { id: `eq.${q.id}`, carte_demandee_at: 'is.null', select: 'id' }, { carte_demandee_at: new Date().toISOString() });
-    if (prise.length) await moteur.lancer({ job: `${q.id}-carte`, composer });
+    // La carte réserve son coût dans l'enveloppe de l'espace avant de partir, une seule fois
+    const prise = await svcRpc('reserve_diagnostic_carte', { p_id: q.id, p_reserve: CARTE_MICRO, p_limit: ENVELOPPE_MICRO });
+    if (prise === 'budget') return erreur(429, 'L\'espace a dépensé son budget de la journée : la carte de cette réponse ne sera pas dessinée.');
+    if (prise === 'reserved') await moteur.lancer({ job: `${q.id}-carte`, composer });
     return json({ en_cours: true }, 202);
   },
 
@@ -242,7 +244,8 @@ const ROUTES = {
     const fait = (r.events || []).find((e) => e.type === 'carte');
     if (fait) {
       const { type: _type, cout, ...carte } = fait;
-      await svcUpdate('diagnostic_questions', { id: `eq.${q.id}`, carte: 'is.null', select: 'id' }, { carte, carte_cost_micro: Math.ceil((Number(cout) || 0) * 1e6) });
+      // Le coût réel remplace la réserve ; une carte qui ne le dit pas garde sa réserve entière
+      await svcUpdate('diagnostic_questions', { id: `eq.${q.id}`, carte: 'is.null', select: 'id' }, { carte, carte_cost_micro: Number.isFinite(cout) ? Math.ceil(cout * 1e6) : CARTE_MICRO });
       return json({ carte });
     }
     if (r.done) return json({ carte: null, echec: true });

@@ -6,10 +6,11 @@
 -- le relais (/api/diagnostic/*, clé de service).
 --
 -- Budget : une enveloppe par espace et par jour (heure de Paris). Une question
--- réserve son coût maximal avant de partir (réponse et carte), puis règle ce
--- qu'elle a coûté. Le plafond est passé par le relais (ENVELOPPE_MICRO dans
+-- réserve son coût maximal avant de partir, puis règle ce qu'elle a coûté ; la
+-- carte de sa réponse, demandée ensuite, réserve le sien de la même façon. Le
+-- plafond est passé par le relais (ENVELOPPE_MICRO dans
 -- netlify/functions/lib/assistant-diagnostic.mjs) et tenu ici, sous verrou :
--- deux questions simultanées ne dépassent jamais l'enveloppe.
+-- deux demandes simultanées ne dépassent jamais l'enveloppe.
 --
 -- Rien ici ne touche à l'ancien Diagnostic terrain : son retrait est la migration
 -- suivante (20261204100000_ancien_diagnostic_retire.sql), appliquée à la mise en
@@ -46,6 +47,16 @@ grant all on public.diagnostic_questions to service_role;
 create policy diagnostic_questions_select_admin on public.diagnostic_questions
   for select to authenticated using (public.is_admin_for_ville(ville));
 
+-- Ce qu'un espace a engagé aujourd'hui (heure de Paris) : le coût réglé de
+-- chaque question, sa réserve tant qu'elle ne l'est pas, et ses cartes.
+create function public.diagnostic_engage_micro(p_ville text)
+returns bigint language sql stable security invoker set search_path = '' as $$
+  select coalesce(sum(coalesce(cost_micro, reserved_micro) + carte_cost_micro), 0)::bigint
+    from public.diagnostic_questions
+   where ville = p_ville
+     and created_at >= date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris'
+$$;
+
 -- Réserve une question dans l'enveloppe du jour de son espace. Une question
 -- restée en cours plus de vingt minutes a perdu son serveur : elle passe
 -- « expirée » et compte sa réserve entière, jusqu'à ce qu'un règlement tardif
@@ -55,7 +66,6 @@ create function public.reserve_diagnostic_question(
   p_question text, p_territoire text, p_reserve bigint, p_limit bigint
 ) returns jsonb language plpgsql security invoker set search_path = '' as $$
 declare
-  v_debut timestamptz := date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris';
   v_engage bigint;
 begin
   if p_reserve <= 0 or p_limit <= 0 then raise exception 'Réservation invalide'; end if;
@@ -63,10 +73,7 @@ begin
   update public.diagnostic_questions
      set status = 'expired', cost_micro = reserved_micro, finished_at = now()
    where ville = p_ville and status = 'running' and created_at < now() - interval '20 minutes';
-  select coalesce(sum(coalesce(cost_micro, reserved_micro) + carte_cost_micro), 0)
-    into v_engage
-    from public.diagnostic_questions
-   where ville = p_ville and created_at >= v_debut;
+  v_engage := public.diagnostic_engage_micro(p_ville);
   if v_engage + p_reserve > p_limit then
     return jsonb_build_object('status', 'budget', 'engage_micro', v_engage, 'limit_micro', p_limit);
   end if;
@@ -93,7 +100,31 @@ begin
   return found;
 end $$;
 
+-- Réserve la carte d'une réponse terminée, une seule fois, dans l'enveloppe de
+-- son espace. Elle compte sa réserve jusqu'à ce que le relais inscrive son coût
+-- réel avec la carte ; une carte qui ne vient pas garde sa réserve. Rend
+-- « reserved » (la carte peut partir), « deja » (elle est déjà demandée),
+-- « budget » (l'enveloppe est pleine) ou « introuvable ».
+create function public.reserve_diagnostic_carte(p_id uuid, p_reserve bigint, p_limit bigint)
+returns text language plpgsql security invoker set search_path = '' as $$
+declare
+  v_ville text;
+begin
+  if p_reserve <= 0 or p_limit <= 0 then raise exception 'Réservation invalide'; end if;
+  select ville into v_ville from public.diagnostic_questions where id = p_id and status = 'complete';
+  if v_ville is null then return 'introuvable'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('diagnostic-questions:' || v_ville, 0));
+  if exists (select 1 from public.diagnostic_questions where id = p_id and carte_demandee_at is not null) then return 'deja'; end if;
+  if public.diagnostic_engage_micro(v_ville) + p_reserve > p_limit then return 'budget'; end if;
+  update public.diagnostic_questions set carte_demandee_at = now(), carte_cost_micro = p_reserve where id = p_id;
+  return 'reserved';
+end $$;
+
+revoke all on function public.diagnostic_engage_micro(text) from public, anon, authenticated;
 revoke all on function public.reserve_diagnostic_question(uuid, uuid, integer, text, uuid, text, text, bigint, bigint) from public, anon, authenticated;
 revoke all on function public.settle_diagnostic_question(uuid, text, bigint, text, text) from public, anon, authenticated;
+revoke all on function public.reserve_diagnostic_carte(uuid, bigint, bigint) from public, anon, authenticated;
+grant execute on function public.diagnostic_engage_micro(text) to service_role;
 grant execute on function public.reserve_diagnostic_question(uuid, uuid, integer, text, uuid, text, text, bigint, bigint) to service_role;
 grant execute on function public.settle_diagnostic_question(uuid, text, bigint, text, text) to service_role;
+grant execute on function public.reserve_diagnostic_carte(uuid, bigint, bigint) to service_role;

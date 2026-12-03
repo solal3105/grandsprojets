@@ -48,11 +48,14 @@ lecture de quinze minutes vers les fichiers de l'espace.
 
 Chaque espace a une enveloppe de 5 $ par jour, à l'heure de Paris, pour toutes
 ses questions (`ENVELOPPE_MICRO`). Une question réserve 0,50 $ avant de partir
-(`RESERVE_MICRO` : sa réponse, plafonnée à 0,40 $, et sa carte), puis règle ce
-qu'elle a réellement coûté. La base tient le plafond sous verrou
-(`reserve_diagnostic_question`) : deux questions simultanées ne dépassent jamais
-l'enveloppe. Une question restée en cours plus de vingt minutes passe
-« expirée » et compte sa réserve entière, jusqu'à un règlement tardif.
+(`RESERVE_MICRO` : sa réponse, que le moteur borne à 0,40 $, et une marge), puis
+règle ce qu'elle a réellement coûté. La carte de la réponse, demandée une fois
+la réponse terminée, réserve à son tour 0,10 $ (`CARTE_MICRO`) dans la même
+enveloppe, puis inscrit son coût réel. La base tient le plafond sous verrou
+(`reserve_diagnostic_question`, `reserve_diagnostic_carte`) : deux demandes
+simultanées ne dépassent jamais l'enveloppe. Une question restée en cours plus
+de vingt minutes passe « expirée » et compte sa réserve entière, jusqu'à un
+règlement tardif ; une carte dont le coût n'arrive pas garde sa réserve.
 
 ## Les données de l'assistant
 
