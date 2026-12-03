@@ -39,6 +39,7 @@ const ECRANS_VUE = {
   structure: 'structure',
   villes: 'villes',
   modules: 'modules',
+  referencement: 'referencement',
 };
 function ecranDe(section) {
   if (!vueActive) return ANCIENS_ECRANS[section];

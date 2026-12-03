@@ -40,6 +40,7 @@ export default defineConfig({
         structure: 'src/ecrans/structure/structure.js',
         villes: 'src/ecrans/villes/villes.js',
         modules: 'src/ecrans/modules/modules.js',
+        referencement: 'src/ecrans/referencement/referencement.js',
       },
       preserveEntrySignatures: 'strict',
       output: {
