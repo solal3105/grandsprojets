@@ -6,8 +6,7 @@
       <FondTrame class="inset-x-0 top-0 h-[760px]" />
       <div class="conteneur relative">
         <BlurReveal ouverture class="mx-auto flex max-w-[900px] flex-col items-center text-center" :delay="0.08">
-          <p class="chapeau">{{ alt.hero.eyebrow }}</p>
-          <h1 class="titre-page mt-6">
+          <h1 class="titre-page">
             {{ alt.hero.titleLine1 }}
             <span class="titre-suite">{{ alt.hero.titleLine2 }}.</span>
           </h1>
@@ -36,8 +35,7 @@
     <section class="py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
-          <p class="chapeau">Concrètement</p>
-          <h2 class="titre-section mt-4">
+          <h2 class="titre-section">
             Open Projets, c'est la carte de vos projets.
             <span class="titre-suite">Publiée par vos équipes, lue par vos habitants sans compte.</span>
           </h2>
@@ -58,8 +56,7 @@
       <div class="conteneur">
         <div class="grid items-start gap-12 lg:grid-cols-2 lg:gap-20">
           <div>
-            <p class="chapeau">Soyons justes</p>
-            <h2 class="titre-bloc mt-4">{{ alt.context.title }}</h2>
+            <h2 class="titre-bloc">{{ alt.context.title }}</h2>
             <p class="texte-intro mt-6">{{ alt.context.intro }}</p>
           </div>
           <ul class="divide-y divide-line border-y border-line lg:mt-2">
@@ -82,8 +79,7 @@
     <section class="py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
-          <p class="chapeau">Dans le produit</p>
-          <h2 class="titre-section mt-4">
+          <h2 class="titre-section">
             Ce que vos habitants voient.
             <span class="titre-suite">Et ce que vos équipes font pour le publier.</span>
           </h2>
@@ -110,8 +106,7 @@
     <section class="border-t border-line bg-paper py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
-          <p class="chapeau">En un coup d'œil</p>
-          <h2 class="titre-section mt-4">{{ alt.comparison.title }}.</h2>
+          <h2 class="titre-section">{{ alt.comparison.title }}.</h2>
           <p class="texte-intro mt-6">{{ alt.comparison.intro }}</p>
         </div>
 

@@ -7,8 +7,7 @@
       <FondTrame class="inset-x-0 top-0 h-[620px]" />
       <div class="conteneur relative">
         <BlurReveal ouverture class="mx-auto flex max-w-[860px] flex-col items-center text-center" :delay="0.08">
-          <p class="chapeau">Tarification</p>
-          <h1 class="titre-page mt-6">
+          <h1 class="titre-page">
             Estimez le prix d'Open Projets
             <span class="titre-suite">pour votre collectivité.</span>
           </h1>
@@ -415,8 +414,7 @@
       <div class="conteneur">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
           <div>
-            <p class="chapeau">Commande publique</p>
-            <h2 class="titre-bloc mt-4">
+            <h2 class="titre-bloc">
               Ce que regarde la commande publique.
               <span class="titre-suite">Le total du marché, pas le prix mensuel.</span>
             </h2>

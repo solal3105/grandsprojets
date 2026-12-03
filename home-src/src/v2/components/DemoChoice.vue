@@ -5,8 +5,7 @@
     <FondTrame sombre class="inset-0" foyer="50% 50%" etendue="60% 70%" />
     <div class="conteneur relative">
       <div class="mx-auto max-w-[760px] text-center">
-        <p class="text-[13px] font-medium text-white/50">Essayer sans compte</p>
-        <h2 class="titre-section mt-4 !text-white">
+        <h2 class="titre-section !text-white">
           Voyez la carte de votre commune.
           <span class="text-white/45">Construite sous vos yeux.</span>
         </h2>

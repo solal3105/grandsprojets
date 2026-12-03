@@ -6,9 +6,6 @@
           Cinq modules.
           <span class="titre-suite">Vous n'activez que ceux qui vous servent.</span>
         </h2>
-        <p class="texte-intro mt-6 max-w-[620px]">
-          Trois servent vos habitants, deux vos services.
-        </p>
       </BlurReveal>
 
       <!-- Une grille de six colonnes : les modules qui ont une capture large
@@ -25,11 +22,8 @@
           <!-- Le nom du module est le titre de la carte : c'est lui qu'on lit
                avant de cliquer ; la phrase dessous dit ce qu'il fait. -->
           <div class="p-7 sm:p-8">
-            <span class="flex items-center gap-2 text-[13px] text-ink-muted">
-              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" :class="c.m.tone.bg">
-                <component :is="c.m.icon" class="h-3.5 w-3.5" :class="c.m.tone.text" />
-              </span>
-              {{ c.m.side === SIDE_PUBLIC ? 'Pour vos habitants' : 'Pour vos services' }}
+            <span class="flex h-9 w-9 items-center justify-center rounded-lg" :class="c.m.tone.bg">
+              <component :is="c.m.icon" class="h-4 w-4" :class="c.m.tone.text" />
             </span>
             <h3 class="mt-5 text-balance font-heading text-[26px] font-medium leading-[1.12] tracking-[-0.025em] sm:text-[30px]" :class="c.m.tone.text">{{ c.m.name }}</h3>
             <p class="mt-3 max-w-[440px] text-pretty text-[16px] leading-relaxed text-ink-soft">{{ c.m.h1 }}</p>
@@ -60,7 +54,7 @@ import { RouterLink } from 'vue-router'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import CardSpotlight from '@/components/inspira/CardSpotlight.vue'
 import IphoneMockup from '@/components/inspira/IphoneMockup.vue'
-import { moduleByKey, SIDE_PUBLIC } from '../data/modules.js'
+import { moduleByKey } from '../data/modules.js'
 import { mobiles } from '../data/vitrine.js'
 
 const base = import.meta.env.BASE_URL

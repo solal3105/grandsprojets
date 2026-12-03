@@ -1,13 +1,13 @@
 <template>
   <!-- Les cinq modules, un onglet chacun, tous bâtis pareil : le constat qui
-       justifie le module, trois de ses fonctions avec qui s'en sert, et la
+       justifie le module, trois de ses fonctions, et la
        vraie capture de celle qu'on lit. Les fonctions défilent seules tant que
        le visiteur ne choisit pas lui-même. -->
   <section ref="racine" class="border-y border-line bg-paper py-24 sm:py-32">
     <div class="conteneur">
       <BlurReveal class="max-w-[760px]" :delay="0.08">
         <h2 class="titre-section">
-          Ce que voient vos habitants, ce que font vos services.
+          Ce que fait chaque module, écran par écran.
         </h2>
       </BlurReveal>
 

@@ -4,8 +4,7 @@
       <FondTrame class="inset-x-0 top-0 h-[640px]" foyer="30% 0%" etendue="70% 70%" />
       <div class="conteneur relative">
         <BlurReveal ouverture class="max-w-[900px]" :delay="0.08">
-          <p class="chapeau">À propos</p>
-          <h1 class="titre-page mt-6">
+          <h1 class="titre-page">
             Open Projets est développé à Villeurbanne
             <span class="titre-suite">par une société à mission.</span>
           </h1>
@@ -80,8 +79,7 @@
     <section class="border-t border-line bg-paper py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
-          <p class="chapeau">Avant de signer</p>
-          <h2 class="titre-section mt-4">
+          <h2 class="titre-section">
             Ce que vous pouvez vérifier.
             <span class="titre-suite">Quatre questions que votre juriste, votre DPO et votre DSI poseront.</span>
           </h2>

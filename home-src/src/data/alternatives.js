@@ -19,7 +19,6 @@ export const alternatives = {
       canonical: `${BASE}/alternative-panneaupocket`,
     },
     hero: {
-      eyebrow: 'La carte interactive des projets de territoire',
       titleLine1: "L'alternative à PanneauPocket",
       titleLine2: 'pour la carte de vos projets',
 
@@ -80,7 +79,6 @@ export const alternatives = {
       canonical: `${BASE}/alternative-cityall-lumiplan`,
     },
     hero: {
-      eyebrow: 'La carte interactive des projets de territoire',
       titleLine1: "L'alternative à CityAll",
       titleLine2: 'pour la carte web de vos projets',
 
@@ -139,7 +137,6 @@ export const alternatives = {
       canonical: `${BASE}/alternative-neocity`,
     },
     hero: {
-      eyebrow: 'La carte interactive des projets de territoire',
       titleLine1: "L'alternative à Neocity",
       titleLine2: 'pour une carte sans application',
 

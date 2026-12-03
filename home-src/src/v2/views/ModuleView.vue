@@ -14,12 +14,7 @@
             <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="mod.tone.bg">
               <component :is="mod.icon" class="h-4 w-4" :class="mod.tone.text" />
             </span>
-            <!-- Le nom et son public dans un même texte : sur un téléphone, le
-                 public passe à la ligne sous le nom au lieu de former une colonne. -->
-            <span class="leading-snug">
-              <span class="font-heading text-[16px] font-medium" :class="mod.tone.text">{{ mod.name }}</span>
-              <span class="whitespace-nowrap text-[13px] text-ink-muted"> · {{ mod.side === SIDE_PUBLIC ? 'pour vos habitants' : 'pour vos services' }}</span>
-            </span>
+            <span class="font-heading text-[16px] font-medium leading-snug" :class="mod.tone.text">{{ mod.name }}</span>
           </p>
           <h1 class="titre-page mt-7">{{ mod.h1 }}</h1>
           <p class="texte-intro mt-7 max-w-[640px]">{{ mod.tagline }}</p>
@@ -49,8 +44,7 @@
     <section class="py-24 sm:py-32">
       <div class="conteneur grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-20">
         <div>
-          <p class="chapeau">Le constat</p>
-          <p class="titre-bloc mt-4">{{ mod.problem }}</p>
+          <p class="titre-bloc">{{ mod.problem }}</p>
         </div>
         <div class="lg:pt-10">
           <p class="texte-intro">{{ mod.produces }}</p>
@@ -82,8 +76,7 @@
     <section class="border-t border-line bg-paper py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
-          <p class="chapeau">Les fonctions</p>
-          <h2 class="titre-section mt-4">
+          <h2 class="titre-section">
             Ce que fait le module.
             <span class="titre-suite">Toutes les captures viennent du produit.</span>
           </h2>
@@ -144,8 +137,7 @@
     <section v-if="mod.demo" class="py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
-          <p class="chapeau">En direct</p>
-          <h2 class="titre-section mt-4">
+          <h2 class="titre-section">
             Essayez-le ici.
             <span class="titre-suite">C'est le vrai produit, pas une maquette.</span>
           </h2>
@@ -160,8 +152,7 @@
     <section v-if="autresModules.length" class="border-t border-line py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
-          <p class="chapeau">Avec les autres modules</p>
-          <h2 class="titre-section mt-4">{{ mod.titres.combine }}.</h2>
+          <h2 class="titre-section">{{ mod.titres.combine }}.</h2>
         </div>
         <div class="mt-14 grid gap-4 sm:grid-cols-2">
           <CardSpotlight
@@ -205,7 +196,7 @@ import DemoChoice from '../components/DemoChoice.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 import CaptureFonction from '../components/CaptureFonction.vue'
 import CapturesEmpilees from '../components/CapturesEmpilees.vue'
-import { modules, moduleByKey, SIDE_PUBLIC, adresseAffichee } from '../data/modules.js'
+import { modules, moduleByKey, adresseAffichee } from '../data/modules.js'
 import { mobiles } from '../data/vitrine.js'
 import { filmsModules } from '../data/filmsModules.js'
 import { CONTACT_ANCRE } from '../data/nav.js'

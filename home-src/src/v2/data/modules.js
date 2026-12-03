@@ -8,14 +8,8 @@ import { spaceUrl } from '@/data/siteUrls.js'
  * du produit : une vitrine qui promet ce que le produit ne fait pas se retourne
  * contre nous au premier rendez-vous.
  *
- * `side` porte la distinction structurante : trois modules servent les habitants,
- * deux servent les services de la collectivite.
- *
  * Les classes Tailwind sont ecrites en toutes lettres : le scanner ne sait pas
  * reconstruire `text-${accent}`. */
-
-export const SIDE_PUBLIC = 'habitants'
-export const SIDE_INTERNAL = 'collectivite'
 
 /* Chantiers est un module de la suite au meme titre que les autres, mais son
  * espace de travail est servi par un autre domaine. L'adresse vit donc ici,
@@ -52,7 +46,6 @@ export const modules = [
     key: 'carte',
     name: 'Carte des projets urbains',
     short: 'Carte',
-    side: SIDE_PUBLIC,
     icon: MapIcon,
     teinte: '#C4002A',
     tone: { text: 'text-mod-carte', bg: 'bg-mod-carte-soft', socle: 'bg-mod-carte' },
@@ -77,7 +70,7 @@ export const modules = [
      * capture prise sur l'espace de demonstration. Ce que la page ne peut pas
      * montrer, elle ne le raconte pas : ces affirmations sont toutes visibles
      * a l'ecran d'a cote. `accueil` marque les trois que montre la page
-     * d'accueil et dit qui s'en sert (voir ACTEURS). `capture.loupe` met
+     * d'accueil. `capture.loupe` met
      * une loupe sur une capture dense, et `comparaison` remplace la capture
      * par deux images du même cadrage que le visiteur compare au curseur
      * (components/CaptureFonction.vue). */
@@ -94,7 +87,7 @@ export const modules = [
         },
       },
       {
-        accueil: 'habitants',
+        accueil: true,
         titre: "Le visiteur compare son quartier en 1960, en 1980 et aujourd'hui",
         texte: "Il passe du plan au satellite, ou aux photographies aériennes de 1960 et de 1980, pour voir ce qu'il y avait avant le projet.",
         points: [
@@ -118,7 +111,7 @@ export const modules = [
         },
       },
       {
-        accueil: 'habitants',
+        accueil: true,
         titre: "Chaque projet a sa page, que vos habitants partagent",
         texte: "La page réunit la photo, la description, l'article et les documents du projet. Elle a sa propre adresse et apparaît dans les résultats des moteurs de recherche.",
         points: [
@@ -180,7 +173,7 @@ export const modules = [
         },
       },
       {
-        accueil: 'services',
+        accueil: true,
         titre: "Un assistant rédige la fiche, vous la relisez",
         texte: "Il repère ce qui manque à la fiche, puis propose une description courte ou un article complet. Rien n'est publié sans votre accord.",
         points: [
@@ -213,7 +206,6 @@ export const modules = [
     key: 'travaux',
     name: 'Travaux du quotidien',
     short: 'Travaux',
-    side: SIDE_PUBLIC,
     icon: HardHat,
     teinte: '#B45309',
     tone: { text: 'text-mod-travaux', bg: 'bg-mod-travaux-soft', socle: 'bg-mod-travaux' },
@@ -239,7 +231,7 @@ export const modules = [
      * Ce que la page ne peut pas montrer, elle ne le raconte pas. */
     features: [
       {
-        accueil: 'habitants',
+        accueil: true,
         titre: "Tous vos chantiers sur une carte, colorés selon leur avancement",
         texte: "Chaque chantier montre sa zone réelle, en rouge au démarrage puis en vert à l'approche de la fin. Le riverain voit d'un coup d'œil ce qui est ouvert près de chez lui.",
         points: [
@@ -251,7 +243,7 @@ export const modules = [
         },
       },
       {
-        accueil: 'habitants',
+        accueil: true,
         titre: "Le riverain choisit un jour et voit les chantiers ouverts ce jour-là",
         texte: "Il fait glisser un curseur sur le calendrier, et la carte ne garde que les chantiers de cette date. Un graphique montre les périodes les plus chargées.",
         points: [
@@ -283,7 +275,7 @@ export const modules = [
         },
       },
       {
-        accueil: 'services',
+        accueil: true,
         titre: "Vos agents saisissent les chantiers, ou la carte lit vos données",
         texte: "Soit vos agents créent les chantiers un par un, soit vous donnez l'adresse d'un fichier GeoJSON publié par votre SIG ou votre portail de données ouvertes, et la carte se met à jour à partir de ce fichier.",
         points: [
@@ -324,7 +316,6 @@ export const modules = [
     key: 'chantiers',
     name: 'Chantiers et arrêtés',
     short: 'Chantiers',
-    side: SIDE_INTERNAL,
     icon: ClipboardCheck,
     teinte: '#0B7A4A',
     tone: { text: 'text-mod-chantiers', bg: 'bg-mod-chantiers-soft', socle: 'bg-mod-chantiers' },
@@ -354,7 +345,7 @@ export const modules = [
      * demonstration publique, celle qui s'ouvre sans compte. */
     features: [
       {
-        accueil: 'services',
+        accueil: true,
         titre: "Un seul dossier pour la permission, l'arrêté et le suivi du chantier",
         texte: "L'entreprise, le gestionnaire de voirie et la commune échangent dans le même fil de messages datés. Le gestionnaire approuve la demande, demande une modification ou refuse.",
         points: [
@@ -366,7 +357,7 @@ export const modules = [
         },
       },
       {
-        accueil: 'entreprises',
+        accueil: true,
         titre: "L'entreprise dépose et suit ses demandes elle-même",
         texte: "Elle dépose en ligne, voit où en est chacune de ses demandes et reçoit un courriel à chaque étape.",
         points: [
@@ -388,7 +379,7 @@ export const modules = [
         },
       },
       {
-        accueil: 'tous',
+        accueil: true,
         titre: "Le générateur d'arrêtés est gratuit et ouvert à tous, sans compte",
         texte: "Choisissez la situation et l'adresse : l'arrêté sort rédigé, avec ses visas, ses considérants, ses articles et la signalisation à poser.",
         points: [
@@ -411,7 +402,6 @@ export const modules = [
     key: 'participer',
     name: 'Signalement',
     short: 'Signalement',
-    side: SIDE_PUBLIC,
     icon: Megaphone,
     teinte: '#1B5FA8',
     tone: { text: 'text-mod-participer', bg: 'bg-mod-participer-soft', socle: 'bg-mod-participer' },
@@ -436,7 +426,7 @@ export const modules = [
      * Ville de Lyon et dans son administration. */
     features: [
       {
-        accueil: 'habitants',
+        accueil: true,
         titre: "Un habitant signale un problème sans créer de compte",
         texte: "Il place un point sur la carte, choisit une catégorie, décrit le problème et laisse son adresse e-mail.",
         points: [
@@ -457,7 +447,7 @@ export const modules = [
         },
       },
       {
-        accueil: 'habitants',
+        accueil: true,
         titre: "L'habitant suit le traitement de son signalement",
         texte: "Chaque signalement a sa page, avec une frise datée de son traitement et vos messages.",
         points: [
@@ -469,7 +459,7 @@ export const modules = [
         },
       },
       {
-        accueil: 'services',
+        accueil: true,
         titre: "Vos agents traitent tous les signalements dans une seule liste",
         texte: "Quatre onglets séparent ce qui est à traiter, en cours, clos, et l'ensemble. Une recherche retrouve un signalement par sa référence, son adresse ou sa description.",
         points: [
@@ -502,7 +492,6 @@ export const modules = [
     key: 'diagnostic',
     name: 'Diagnostic terrain',
     short: 'Diagnostic',
-    side: SIDE_INTERNAL,
     icon: ScanSearch,
     teinte: '#7546CC',
     tone: { text: 'text-mod-diagnostic', bg: 'bg-mod-diagnostic-soft', socle: 'bg-mod-diagnostic' },
@@ -525,7 +514,7 @@ export const modules = [
     produces: "L'assistant les lit pour vous. Vous posez votre question avec vos mots, il montre la zone sur une carte et répond en citant chaque source, sans recommander d'aménagement à votre place.",
     features: [
       {
-        accueil: 'services',
+        accueil: true,
         titre: "Vous posez votre question comme à un collègue",
         texte: "Vous écrivez le lieu et ce que vous voulez savoir, avec vos mots. Des exemples de questions vous aident à démarrer.",
         points: [
@@ -538,7 +527,7 @@ export const modules = [
         },
       },
       {
-        accueil: 'services',
+        accueil: true,
         titre: "Chaque phrase renvoie à sa source, placée sur la carte",
         texte: "L'assistant montre la zone étudiée et y place ce qu'il a trouvé : aménagements cyclables, accidents, signalements. Chaque source porte un numéro, dans la réponse et sur la carte.",
         points: [
@@ -550,7 +539,7 @@ export const modules = [
         },
       },
       {
-        accueil: 'services',
+        accueil: true,
         titre: "Les chiffres sont comptés dans les données, pas inventés par l'IA",
         texte: "Pour une évolution dans le temps, l'assistant trace un graphique et cite le fichier d'où viennent les chiffres.",
         points: [
@@ -570,14 +559,6 @@ export const modules = [
 ]
 
 export const moduleByKey = Object.fromEntries(modules.map((m) => [m.key, m]))
-
-// Qui se sert d'une fonction marquée `accueil`
-export const ACTEURS = {
-  habitants: 'Vos habitants',
-  services: 'Vos services',
-  entreprises: 'Les entreprises de travaux',
-  tous: 'Tout le monde, sans compte',
-}
 
 // L'adresse écrite dans la barre du navigateur qui encadre une capture
 export const adresseAffichee = (m) => (m.live?.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '') || m.name
