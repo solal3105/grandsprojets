@@ -2,8 +2,7 @@
   <section id="presse" class="border-t border-line bg-paper py-24 sm:py-32">
     <div class="conteneur">
       <BlurReveal class="max-w-[760px]" :delay="0.08">
-        <p class="chapeau">Dans les médias</p>
-        <h2 class="titre-section mt-4">
+        <h2 class="titre-section">
           Ils en ont parlé.
         </h2>
       </BlurReveal>

@@ -19,12 +19,12 @@ export const mobiles = {
     alt: "La fiche du projet Gratte-Ciel centre-ville sur téléphone : la vue en relief de son emprise, puis la photo du projet.",
   },
   travaux: {
-    src: 'img/mobile/travaux-chronologie.webp',
-    alt: "La chronologie des travaux de l'espace de démonstration de la Métropole de Lyon sur téléphone : 838 chantiers en cours le 3 décembre 2026, et la frise de mars 2019 à 2034.",
+    src: 'img/mobile/travaux-carte.webp',
+    alt: "Les travaux de l'espace de démonstration de la Métropole de Lyon sur téléphone : le centre de Lyon, de la Croix-Rousse à la Guillotière, avec chaque chantier dessiné dans la couleur de son état.",
   },
   participer: {
-    src: 'img/mobile/participer.webp',
-    alt: "L'espace de démonstration de la Ville de Lyon sur téléphone, panneau Participer ouvert : Signaler un problème ou une idée, et Explorer les signalements et leur avancement.",
+    src: 'img/mobile/participer-explorer.webp',
+    alt: "Les signalements de l'espace de démonstration de la Ville de Lyon sur téléphone : leurs marqueurs sur le centre de Lyon, de la Croix-Rousse au parc de la Tête d'Or, chacun avec l'icône de sa catégorie.",
   },
 }
 

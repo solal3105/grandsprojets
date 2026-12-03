@@ -2,8 +2,7 @@
   <section id="achat-public" class="py-24 sm:py-32">
     <div class="conteneur">
       <BlurReveal class="max-w-[820px]" :delay="0.08">
-        <p class="chapeau">Achat public et garanties</p>
-        <h2 class="titre-section mt-4">
+        <h2 class="titre-section">
           Ce que vous vérifiez avant de signer.
         </h2>
       </BlurReveal>

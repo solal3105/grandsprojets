@@ -60,7 +60,7 @@ export const modules = [
       src: 'img/modules/carte.webp',
       largeur: 1800,
       hauteur: 1125,
-      alt: "L'espace de démonstration de la Métropole de Lyon, ouvert sur la catégorie urbanisme : les projets en cartes illustrées à gauche, l'emprise de l'un d'eux tracée sur la carte.",
+      alt: "L'espace de démonstration de la Métropole de Lyon, ouvert sur la catégorie urbanisme : les projets en cartes illustrées à gauche, et leurs vingt-six périmètres tracés sur toute la Métropole.",
     },
     live: { url: spaceUrl('metropole-lyon', 'carte'), label: "Ouvrir l'espace de démonstration" },
     demo: {

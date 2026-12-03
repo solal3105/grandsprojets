@@ -3,8 +3,7 @@
   <section id="contact" class="border-t border-line bg-paper py-24 sm:py-32">
     <div class="conteneur grid items-start gap-12 lg:grid-cols-[1fr_minmax(0,560px)] lg:gap-20">
       <div class="lg:sticky lg:top-28">
-        <p class="chapeau">Démonstration</p>
-        <h2 class="titre-section mt-4">{{ titre }}</h2>
+        <h2 class="titre-section">{{ titre }}</h2>
         <p class="texte-intro mt-6 max-w-[480px]">{{ texte }}</p>
 
 

@@ -6,8 +6,7 @@
   <section ref="racine" class="border-y border-line bg-paper py-24 sm:py-32">
     <div class="conteneur">
       <BlurReveal class="max-w-[760px]" :delay="0.08">
-        <p class="chapeau">Les modules à l'œuvre</p>
-        <h2 class="titre-section mt-4">
+        <h2 class="titre-section">
           Ce que voient vos habitants, ce que font vos services.
         </h2>
       </BlurReveal>
@@ -32,14 +31,11 @@
           class="panneau mt-8 grid gap-10 focus-visible:outline-none data-[state=inactive]:hidden sm:mt-10 lg:grid-cols-[minmax(0,420px)_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-8"
           @mouseenter="survol = true" @mouseleave="survol = false"
         >
-          <div>
-            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-medium" :class="m.tone.text">
-              <span class="h-1.5 w-1.5 rounded-full" :class="m.tone.socle" />
-              {{ m.name }}
-              <span class="font-normal text-ink-muted">{{ m.side === SIDE_PUBLIC ? 'pour vos habitants' : 'pour vos services' }}</span>
-            </p>
-            <h3 class="mt-4 text-pretty font-heading text-[20px] font-medium leading-[1.3] tracking-[-0.015em] text-ink sm:text-[24px]">{{ m.problem }}</h3>
-          </div>
+          <!-- Le constat, une phrase par ligne : une phrase ne commence jamais
+               en bout de ligne. -->
+          <h3 class="font-heading text-[20px] font-medium leading-[1.3] tracking-[-0.015em] text-ink sm:text-[24px]">
+            <span v-for="p in phrases(m.problem)" :key="p" class="block text-pretty">{{ p }}</span>
+          </h3>
 
           <!-- La capture : sous le texte sur téléphone, en face sur ordinateur -->
           <div class="rounded-[24px] p-2.5 sm:p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start" :class="m.tone.bg">
@@ -56,9 +52,8 @@
                   :aria-pressed="i === etape"
                   @click="choisir(i)"
                 >
-                  <span class="block text-[13px] text-ink-muted">{{ ACTEURS[f.accueil] }}</span>
                   <span
-                    class="mt-1.5 block font-heading text-[17px] font-medium leading-snug transition-colors duration-300"
+                    class="block font-heading text-[17px] font-medium leading-snug transition-colors duration-300"
                     :class="i === etape ? 'text-ink' : 'text-ink-muted group-hover:text-ink'"
                   >{{ f.titre }}</span>
                 </button>
@@ -86,10 +81,13 @@ import SafariMockup from '@/components/inspira/SafariMockup.vue'
 import Bouton from '@/components/ui/Bouton.vue'
 import CapturesEmpilees from '../components/CapturesEmpilees.vue'
 import { useApparition } from '@/composables/useApparition.js'
-import { ACTEURS, SIDE_PUBLIC, adresseAffichee, modules } from '../data/modules.js'
+import { adresseAffichee, modules } from '../data/modules.js'
 
 // Les trois fonctions que chaque module montre ici (data/modules.js, `accueil`)
 const etapes = Object.fromEntries(modules.map((m) => [m.key, m.features.filter((f) => f.accueil)]))
+
+// Un texte coupé en phrases, chacune sur sa ligne
+const phrases = (texte) => texte.split(/(?<=[.?!])\s+/)
 
 const ouvert = ref(modules[0].key)
 const etape = ref(0)

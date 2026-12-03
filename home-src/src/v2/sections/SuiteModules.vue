@@ -2,8 +2,7 @@
   <section id="modules" class="py-24 sm:py-32">
     <div class="conteneur">
       <BlurReveal class="max-w-[760px]" :delay="0.08">
-        <p class="chapeau">La suite Open Projets</p>
-        <h2 class="titre-section mt-4">
+        <h2 class="titre-section">
           Cinq modules.
           <span class="titre-suite">Vous n'activez que ceux qui vous servent.</span>
         </h2>
@@ -40,8 +39,8 @@
                carte comme un document qu'on aurait glissé dessous. -->
           <div v-if="c.vue === 'ordinateur'" class="relative mt-auto h-[240px] overflow-hidden sm:h-[300px]">
             <img
-              :src="`${base}${c.m.capture.src}`" :alt="c.m.capture.alt" loading="lazy"
-              class="absolute left-7 top-0 w-[900px] max-w-none rounded-tl-xl border-l border-t border-line object-cover object-left-top shadow-flottant transition-transform duration-500 ease-out group-hover:-translate-y-1.5 sm:left-8"
+              :src="`${base}${c.m.capture.src}`" :alt="c.m.capture.alt" loading="lazy" :class="c.largeur"
+              class="absolute left-7 top-0 max-w-none rounded-tl-xl border-l border-t border-line object-cover object-left-top shadow-flottant transition-transform duration-500 ease-out group-hover:-translate-y-1.5 sm:left-8"
             />
           </div>
           <!-- Capture de téléphone : le haut de l'écran, coupé par le bord. -->
@@ -67,11 +66,13 @@ import { mobiles } from '../data/vitrine.js'
 const base = import.meta.env.BASE_URL
 
 const cartes = [
-  { m: moduleByKey.carte, vue: 'ordinateur', classe: 'lg:col-span-4' },
+  // La carte est montrée un peu plus petite, pour que ses projets, répartis
+  // sur toute la Métropole, tiennent dans la tuile à côté du panneau.
+  { m: moduleByKey.carte, vue: 'ordinateur', classe: 'lg:col-span-4', largeur: 'w-[760px]' },
   { m: moduleByKey.travaux, vue: 'telephone', classe: 'lg:col-span-2' },
   { m: moduleByKey.participer, vue: 'telephone', classe: 'lg:col-span-2' },
-  { m: moduleByKey.chantiers, vue: 'ordinateur', classe: 'lg:col-span-4' },
-  { m: moduleByKey.diagnostic, vue: 'ordinateur', classe: 'lg:col-span-6' },
+  { m: moduleByKey.chantiers, vue: 'ordinateur', classe: 'lg:col-span-4', largeur: 'w-[900px]' },
+  { m: moduleByKey.diagnostic, vue: 'ordinateur', classe: 'lg:col-span-6', largeur: 'w-[900px]' },
 ]
 
 // Le halo qui suit le pointeur prend la couleur du module, très diluée
