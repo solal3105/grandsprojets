@@ -65,6 +65,21 @@ export function composerMessageConnexion({ lien, connexion }) {
 }
 
 /**
+ * Domaines où le lien peut ramener : les nôtres, plus celui du site qui sert
+ * cette fonction. Le lien revient ainsi toujours au déploiement qui l'a
+ * envoyé : l'aperçu d'une PR connecte sur l'aperçu, la production sur la
+ * production, et une origine étrangère retombe sur le domaine principal.
+ */
+export function domainesDeRetour(site) {
+  try {
+    const hote = new URL(site).hostname;
+    return DOMAINES.includes(hote) ? DOMAINES : [...DOMAINES, hote];
+  } catch {
+    return DOMAINES;
+  }
+}
+
+/**
  * Traite une demande de lien. Rend l'issue que la page affiche :
  *   - 'envoye'   : le message est parti ;
  *   - 'inconnu'  : aucun compte ne porte cette adresse (rien n'est envoyé) ;
@@ -79,7 +94,7 @@ export function composerMessageConnexion({ lien, connexion }) {
  *   envoyer({ a, objet, texte, html }) -> { status: 'envoye'|'echec'|'non_configure', error? }
  * }
  */
-export async function demanderLienConnexion({ email, origine }, services) {
+export async function demanderLienConnexion({ email, origine, site }, services) {
   const adresse = String(email || '').trim().toLowerCase().slice(0, 180);
   if (!EMAIL_RE.test(adresse)) return { issue: 'invalide' };
 
@@ -89,7 +104,7 @@ export async function demanderLienConnexion({ email, origine }, services) {
   const compte = await services.trouverCompte(adresse);
   if (!compte) return { issue: 'inconnu' };
 
-  const retour = adresseDeRetour(origine, DOMAINES);
+  const retour = adresseDeRetour(origine, domainesDeRetour(site));
   let lien;
   try {
     // Adresse jamais confirmée : son invitation n'a pas servi, on en refait une.

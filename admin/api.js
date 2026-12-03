@@ -16,8 +16,8 @@ function requireCity() {
   return city;
 }
 
-export async function listContributions({ search, category, page = 1, pageSize = 20, mineOnly = false, sortBy = 'created_at', sortDir = 'desc' } = {}) {
-  return svc().listContributions({ search, category, page, pageSize, mineOnly, sortBy, sortDir, city: requireCity() });
+export async function listContributions({ search, category, page = 1, pageSize = 20, mineOnly = false, sortBy = 'created_at', sortDir = 'desc', approved, createdAfter } = {}) {
+  return svc().listContributions({ search, category, page, pageSize, mineOnly, sortBy, sortDir, approved, createdAfter, city: requireCity() });
 }
 
 export async function getContribution(id) {
@@ -136,8 +136,16 @@ export async function getBranding() {
   return svc().getCityBranding(requireCity());
 }
 
+export async function getBrandingForCity(ville) {
+  return svc().getCityBranding(ville);
+}
+
 export async function getBasemaps() {
   return svc().fetchBasemaps();
+}
+
+export async function getUIToggles() {
+  return svc().fetchUIToggles();
 }
 
 export async function updateBranding(data) {
@@ -146,10 +154,6 @@ export async function updateBranding(data) {
 
 export async function uploadBrandingAsset(file, type) {
   return svc().uploadBrandingAsset(file, requireCity(), type);
-}
-
-export async function uploadBrandingAssetForCity(file, ville, type) {
-  return svc().uploadBrandingAsset(file, ville, type);
 }
 
 export async function getAvailableCities() {
@@ -211,10 +215,14 @@ export async function deleteConsultationDossier(id) {
   return svc().deleteConsultationDossier(id);
 }
 
+export async function renameConsultationDossiers(rowId, projectName) {
+  return svc().renameConsultationDossiers(rowId, projectName);
+}
+
 // ── City modules ──────────────────────────────────────────────────
 
 export async function getCityModules() {
-  return svc().fetchCityModules(requireCity());
+  return svc().listCityModules(requireCity());
 }
 
 export async function upsertCityModule(moduleKey, fields) {
@@ -306,8 +314,12 @@ export async function listParticiperSignalements(opts) {
   return svc().fetchParticiperSignalements(requireCity(), opts);
 }
 
-export async function getParticiperPendingCount() {
-  return svc().fetchParticiperPendingCount(requireCity());
+export async function getParticiperSignalement(id) {
+  return svc().fetchParticiperSignalement(requireCity(), id);
+}
+
+export async function getParticiperApercu() {
+  return svc().fetchParticiperApercu(requireCity());
 }
 
 export async function getParticiperEvents(signalementId) {

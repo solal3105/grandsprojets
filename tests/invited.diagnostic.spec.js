@@ -16,9 +16,11 @@ async function waitForBoot(page, path = '/admin/') {
 // ─────────────────────────────────────────────────────────
 test.describe('12.5 - Diagnostic terrain (invited)', () => {
 
-  test('12.5.1 - Entrée sidebar masquée pour un contributeur', async ({ page }) => {
+  test('12.5.1 - Entrée du menu masquée pour un contributeur', async ({ page }) => {
     await waitForBoot(page);
-    await expect(page.locator('.adm-nav-item[data-section="diagnostic"]')).toBeHidden();
+    const menu = page.getByRole('navigation', { name: 'Pages de l\'administration' });
+    await expect(menu.getByRole('link', { name: 'Carte' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Diagnostic terrain' })).toHaveCount(0);
   });
 
   test('12.5.2 - Accès direct par URL refusé', async ({ page }) => {

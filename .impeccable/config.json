@@ -83,6 +83,12 @@
         ],
         "createdAt": "2026-09-17T13:15:05.430Z",
         "reason": "Le sonar accompagne la génération en cours sur la carte. Il signale une activité réelle du parcours, décrite dans demo/README.md."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-03T02:14:12.345Z",
+        "reason": "Geist est la police du preset shadcn Luma (b2pjI13qd) choisi par Solal pour l'administration en Vue et Chantiers."
       }
     ]
   }

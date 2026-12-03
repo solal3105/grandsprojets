@@ -71,9 +71,6 @@ export const store = {
 
     if (savedCity && (store.isGlobalAdmin || userVilles.includes(savedCity))) {
       _city = savedCity;
-    } else if (userVilles.length === 1) {
-      _city = userVilles[0];
-      _persistCity(_city);
     } else if (userVilles.length > 0) {
       _city = userVilles[0];
       _persistCity(_city);

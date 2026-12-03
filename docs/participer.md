@@ -144,10 +144,12 @@ Pour un hébergement européen des emails citoyens, configurer `BREVO_API_KEY`
 
 ## Admin
 
-- `admin/sections/participer.js` + `admin/sections/participer/` (modèle
-  diagnostic) : `list.js` (file, onglets, recherche, export CSV **sans donnée
-  personnelle**), `detail.js` (panneau latéral : photo signée, mini-carte,
-  historique, actions), `config.js` (réglages, catégories, statuts).
+- Page Signalement de l'administration, `admin-src/src/ecrans/signalement/` :
+  `FileSignalements.vue` (files, recherche, liste et carte, export tableur
+  **sans donnée personnelle**, `export.js`), `FicheSignalement.vue` (panneau
+  latéral : photo signée, mini-carte, parcours, actions), puis
+  `CategoriesSignalement.vue`, `StatutsSignalement.vue` et
+  `ReglagesSignalement.vue` en onglets.
 - Accessible aux contributeurs (file + statuts) ; configuration et modération
   réservées aux admins (gate in-render + revérification serveur).
 - Activation d'une ville : `/admin/modules/` (global admin) → le template

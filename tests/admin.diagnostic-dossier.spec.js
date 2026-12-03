@@ -12,7 +12,6 @@ async function waitForBoot(page, path = '/admin/') {
   await page.goto(path);
   await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
 }
-const clearToasts = (page) => page.evaluate(() => document.querySelectorAll('.adm-toast').forEach(t => t.remove()));
 async function mockReports(page, dossier) {
   const rows = new Map([[REPORT_ID, { ...dossierRow(dossier), id: REPORT_ID, ville: 'test-e2e', created_at: dossier.capturedAt }]]);
   const writes = [], updates = [];
@@ -70,7 +69,7 @@ function analysisResponse(data) {
     await page.locator('[data-edit]').first().click();
     await page.locator('[name="title"]').fill('La gare et ses accès');
     await page.locator('[data-editor-done]').click();
-    await clearToasts(page); await page.locator('[data-save]').click();
+    await page.locator('[data-save]').click();
     await expect(page).toHaveURL(new RegExp(`${NEXT_ID}/$`));
     await expect(page.locator('[data-save-state]')).toHaveText('Version 2 enregistrée');
     expect(state.writes).toHaveLength(1);
@@ -277,10 +276,13 @@ function analysisResponse(data) {
   });
   test('12.10.12 - La lecture reste dégagée, les onglets sont accessibles au clavier et le retour restaure l’admin', async ({ page }) => {
     await mockReports(page, reviewedCase()); await open(page);
+    const lienDuMenu = page.getByRole('navigation', { name: 'Pages de l\'administration' }).getByRole('link', { name: 'Diagnostic terrain' });
     await expect(page.locator('#dz-overview')).toBeVisible();
     await expect(page.locator('#dz-findings')).toBeHidden();
     await expect(page.locator('#dz-sources')).toBeHidden();
-    await expect(page.locator('.adm-sidebar')).toBeHidden();
+    // Le dossier prend toute la page, le menu reste à côté et marque Diagnostic terrain
+    await expect(page.locator('body')).toHaveClass(/is-dossier-open/);
+    await expect(lienDuMenu).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('[data-editor]')).toHaveCount(0);
     await page.locator('[data-view="overview"]').focus();
     await page.keyboard.press('ArrowRight');
@@ -299,7 +301,8 @@ function analysisResponse(data) {
     await expect(page.locator('.dz-print-evidence h2')).toHaveText('Toutes les observations');
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
     await page.locator('[data-back]').click();
-    await expect(page.locator('.adm-sidebar')).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/diagnostic\/$/);
+    await expect(page.locator('.dg-dock')).toBeVisible();
     await expect(page.locator('body')).not.toHaveClass(/is-dossier-open/);
   });
   test('12.10.13 - Le dossier et ses outils restent utilisables sur un petit écran', async ({ page }) => {

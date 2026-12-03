@@ -2,6 +2,7 @@
   "ignorePatterns": [
     "home/assets/**",
     "_home/assets/**",
+    "admin/vue/**",
     "node_modules/**"
   ],
   "overrides": [
