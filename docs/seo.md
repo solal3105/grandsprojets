@@ -35,8 +35,8 @@ d'exploration des espaces des collectivités. Depuis le 14 septembre 2026, les
 espaces des collectivités sont tous retirés sauf `metropole-lyon`, ainsi que
 l'espace de test `test-e2e`.
 
-Le réglage se fait depuis l'admin, page « Référencement »
-(`/admin/referencement/`, `admin/sections/referencement.js`), réservée aux
+Le réglage se fait depuis l'administration, page « Référencement »
+(`/admin/referencement/`, `admin-src/src/ecrans/referencement/`), réservée aux
 super administrateurs (profil admin avec `global`). La base garde le réglage
 elle-même, quel que soit le chemin (migration `20260914020000`) :
 

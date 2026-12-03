@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useTheme } from '@/lib/theme.js'
 
 /* L'article d'un projet, rédigé avec mise en forme dans l'éditeur Toast UI
- * (le même que l'ancien écran, chargé par la page). Une image collée ou
+ * (chargé par la page). Une image collée ou
  * déposée part tout de suite dans le stockage, l'article garde son adresse.
  * Sans l'éditeur, un simple champ de texte en Markdown prend sa place. */
 const texte = defineModel({ type: String, default: '' })

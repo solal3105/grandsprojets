@@ -32,19 +32,10 @@ export const router = {
   /** Get the currently active section key */
   get currentSection() { return _currentSection; },
 
-  /** Start listening for navigation events */
+  /** Start listening for navigation events (the menu calls navigate itself) */
   start() {
     // Handle back/forward
     window.addEventListener('popstate', () => _dispatch(location.pathname));
-
-    // Intercept sidebar link clicks
-    document.addEventListener('click', (e) => {
-      const link = e.target.closest('a[data-section]');
-      if (!link) return;
-      e.preventDefault();
-      const href = link.getAttribute('href');
-      if (href) router.navigate(href);
-    });
 
     // Initial dispatch
     _dispatch(location.pathname);
@@ -52,8 +43,13 @@ export const router = {
 };
 
 function _dispatch(pathname) {
+  // Une adresse inconnue mène à la première page, la Carte
+  if (!_routes.has(_parseSectionFromPath(pathname))) {
+    pathname = '/admin/contributions/';
+    history.replaceState({}, '', pathname);
+  }
   const section = _parseSectionFromPath(pathname);
-  const handler = _routes.get(section) || _routes.get('contributions');
+  const handler = _routes.get(section);
 
   if (_beforeNavigate && _beforeNavigate(_currentSection, section) === false) return;
 
@@ -62,11 +58,7 @@ function _dispatch(pathname) {
   // L'admin est une SPA : sans cet appel, PostHog ne verrait que la page d'entrée.
   window.OPAnalytics?.pageview({ section });
 
-  // Update active nav item
-  document.querySelectorAll('.adm-nav-item').forEach(el => {
-    el.classList.toggle('active', el.dataset.section === section);
-  });
-  // Le menu en Vue (admin/vue-ecrans.js) vit dans une ombre : il l'apprend ainsi
+  // Le menu (le cadre, dans une ombre) marque ainsi la page ouverte
   document.dispatchEvent(new CustomEvent('adm:navigation', { detail: { section } }));
 
   // Render section

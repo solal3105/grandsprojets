@@ -4,7 +4,7 @@ import { ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { Switch } from '@/components/ui/switch'
 import Icone from '@/components/Icone.vue'
-import { authorLabel, displayName, fichesLabel } from '@admin/sections/referencement/model.js'
+import { authorLabel, displayName, fichesLabel } from './modele.js'
 
 /* Un espace face aux moteurs de recherche : son nom, son code, ses fiches
  * publiques et son dernier changement, et l'interrupteur qui le propose aux

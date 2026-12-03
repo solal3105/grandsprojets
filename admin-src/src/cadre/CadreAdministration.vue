@@ -10,10 +10,9 @@ import MenuLateral from './MenuLateral.vue'
 import { pageDe } from './sections.js'
 
 /* Le cadre de l'administration : le menu latéral, posé à gauche sur ordinateur,
- * ouvert depuis une barre sur téléphone. Les pages, anciennes ou en Vue,
- * s'affichent à côté. Il porte aussi les messages et la fenêtre de
- * confirmation de toutes les pages. Les pages, qui vivent hors de ce cadre,
- * sont posées à droite du menu par admin/admin-vue.css. */
+ * ouvert depuis une barre sur téléphone. Il porte aussi les messages et la
+ * fenêtre de confirmation de toutes les pages. Les pages, qui vivent hors de
+ * ce cadre, sont posées à droite du menu par admin/admin.css. */
 const { store, api, router } = inject('contexte')
 const theme = useTheme()
 
@@ -39,19 +38,18 @@ function changerEspace(code) {
   store.setCity(code)
 }
 
-// La marque est celle de l'espace : elle se relit quand on en change
-watch(() => store.city, lireMarque)
+// La marque est celle de l'espace : elle se relit quand on en change, et
+// au changement de thème (un espace peut avoir un logo pour fond sombre)
+watch([() => store.city, theme], lireMarque)
 
 const suivreNavigation = (e) => { section.value = e.detail?.section || section.value }
 onMounted(() => {
   lireMarque()
   document.addEventListener('adm:navigation', suivreNavigation)
-  document.addEventListener('adm:themechange', lireMarque)
   document.addEventListener('adm:marque', lireMarque)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('adm:navigation', suivreNavigation)
-  document.removeEventListener('adm:themechange', lireMarque)
   document.removeEventListener('adm:marque', lireMarque)
 })
 </script>

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { ouvrirAdministration, COMPTE } from './fixtures/administration-simulee.js';
 
 /**
- * 20.1 - Administration en Vue (?vue=1) : le cadre
+ * 20.1 - Administration : le cadre
  *
  * Le menu latéral, l'espace sur lequel on travaille, le compte et le lien de
  * la carte publique, sur une base simulée (tests/fixtures/administration-simulee.js) :
@@ -18,7 +18,7 @@ async function changerEspace(page, nom) {
   await page.getByRole('option', { name: nom }).click();
 }
 
-test.describe('20.1 - Cadre de l\'administration en Vue', () => {
+test.describe('20.1 - Cadre de l\'administration', () => {
 
   test('20.1.1 - Changer d\'espace : le lien de la carte, l\'espace affiché et la page suivent', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/structure/', { role: 'global' });
@@ -121,7 +121,7 @@ test.describe('20.1 - Cadre de l\'administration en Vue', () => {
     await expect(page.locator('header [data-module="carte"]')).toBeVisible();
 
     // Une file à traiter n'est pas une alerte : sans retard, pas d'orange
-    await page.goto('/admin/participer/?vue=1');
+    await page.goto('/admin/participer/');
     await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
     await expect(page.locator('header [data-module="participer"]')).toBeVisible();
     const tuile = page.locator('[data-tab="a-traiter"] > span:first-child > span');
@@ -136,12 +136,10 @@ test.describe('20.1 - Cadre de l\'administration en Vue', () => {
     expect(await texte(vignette)).toBe('rgb(255, 255, 255)');
   });
 
-  test('20.1.8 - ?vue=0 rend l\'ancienne administration', async ({ page }) => {
-    await ouvrirAdministration(page, '/admin/contributions/');
-    await expect(page.locator('html')).toHaveClass(/adm-vue/);
-    await page.goto('/admin/contributions/?vue=0');
-    await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
-    await expect(page.locator('html')).not.toHaveClass(/adm-vue/);
-    await expect(menu(page)).toHaveCount(0);
+  test('20.1.8 - Une adresse inconnue mène à la Carte, marquée dans le menu', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/page-inconnue/');
+    await expect(page).toHaveURL(/\/admin\/contributions\/$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Carte' })).toBeVisible();
+    await expect(menu(page).getByRole('link', { name: 'Carte' })).toHaveAttribute('aria-current', 'page');
   });
 });

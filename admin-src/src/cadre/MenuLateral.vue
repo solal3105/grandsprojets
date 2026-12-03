@@ -14,7 +14,7 @@ import { TEINTES, groupesVisibles, pageDe } from './sections.js'
 /* Le menu latéral : la marque, l'espace, les pages, la carte publique et le
  * compte. Sur ordinateur, il se replie en une colonne d'icônes (bouton en
  * tête, ou clic sur son bord) et s'en souvient ; la page se pose alors plus
- * à gauche (classe adm-menu-replie, lue par admin/admin-vue.css). Sur
+ * à gauche (classe adm-menu-replie, lue par admin/admin.css). Sur
  * téléphone, le même menu s'ouvre en panneau (Sidebar le fait). */
 const props = defineProps({
   section: { type: String, default: '' },

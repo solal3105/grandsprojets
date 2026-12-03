@@ -1,23 +1,23 @@
 <script setup>
-import { computed, inject, ref } from 'vue'
+import { computed, ref } from 'vue'
 import ChampRecherche from '@/components/ChampRecherche.vue'
 import Onglets from '@/components/Onglets.vue'
 import { comparable } from '@/lib/texte.js'
+import { FAMILLES, ICONES } from '@/lib/icones.js'
 
 /* Le choix de l'icône d'une catégorie, parmi le catalogue Font Awesome de
- * l'administration (admin/components/icon-picker.js) : par famille, ou par
+ * l'administration (lib/icones.js) : par famille, ou par
  * un mot cherché dans les noms et les mots-clés. */
 const icone = defineModel({ type: String, required: true })
-const { icones } = inject('contexte')
 
 const recherche = ref('')
-const groupe = ref(icones.catalogue.find((i) => i.cls === icone.value)?.cat || icones.groupes[0].id)
-const familles = icones.groupes.map((g) => ({ valeur: g.id, libelle: g.label }))
+const groupe = ref(ICONES.find((i) => i.cls === icone.value)?.cat || FAMILLES[0].id)
+const familles = FAMILLES.map((g) => ({ valeur: g.id, libelle: g.label }))
 
 const visibles = computed(() => {
   const q = comparable(recherche.value.trim())
-  if (!q) return icones.catalogue.filter((i) => i.cat === groupe.value)
-  return icones.catalogue.filter((i) => comparable([i.label, ...(i.kw || [])].join(' ')).includes(q))
+  if (!q) return ICONES.filter((i) => i.cat === groupe.value)
+  return ICONES.filter((i) => comparable([i.label, ...(i.kw || [])].join(' ')).includes(q))
 })
 </script>
 

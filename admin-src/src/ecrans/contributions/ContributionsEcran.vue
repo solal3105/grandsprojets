@@ -15,7 +15,7 @@ import PageProjet from './PageProjet.vue'
 
 /* La section Carte : les projets de la carte publique, la page d'un projet,
  * sa création et sa modification, et pour les administrateurs les catégories
- * (onglet qui remplace l'ancienne entrée Catégories du menu). On passe d'une
+ * en onglet. On passe d'une
  * page à l'autre sans recharger l'écran : l'adresse suit, et le retour du
  * navigateur remonte l'écran à l'adresse précédente. */
 const props = defineProps({ contexte: { type: Object, required: true } })

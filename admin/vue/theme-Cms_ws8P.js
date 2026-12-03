@@ -1,0 +1,1 @@
+import{I as n,F as o}from"./sections-uXXm1eXl.js";function a(){const e=()=>document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light",t=n(e()),r=new MutationObserver(()=>{t.value=e()});return r.observe(document.documentElement,{attributes:!0,attributeFilter:["data-theme"]}),o(()=>r.disconnect()),t}export{a as u};

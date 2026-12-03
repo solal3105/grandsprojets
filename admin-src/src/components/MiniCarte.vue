@@ -1,12 +1,13 @@
 <script setup>
 import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cn } from '@/lib/utils.js'
+import { createMiniMap, pickBasemap } from '@/lib/carte.js'
 import { donneesEspace, vueEspace } from '@/lib/espace.js'
 import { useTheme } from '@/lib/theme.js'
 
 /* Une carte d'aperçu (le tracé d'un projet, le point d'un signalement), dans
  * le fond de l'espace et dans le style de la carte publique
- * (admin/components/minimap.js). Elle se pose dès que `geojson` est connu,
+ * (lib/carte.js). Elle se pose dès que `geojson` est connu,
  * cadrée sur lui ou sur `centre` et `zoom` ; `aplat` la montre vue de dessus.
  * Le fond configuré de l'espace prime sur le thème, comme sur la carte
  * publique. Sans WebGL, la carte s'efface et la page reste utilisable. */
@@ -20,7 +21,7 @@ const props = defineProps({
   etiquette: { type: String, default: 'Carte d\'aperçu' },
   class: { type: null, default: undefined },
 })
-const { api, store, carte } = inject('contexte')
+const { api, store } = inject('contexte')
 const theme = useTheme()
 
 const conteneur = ref(null)
@@ -43,11 +44,11 @@ async function poser(geo) {
     const vue = vueEspace(marque)
     // La promesse ne se résout qu'au chargement du fond : refermée avant, la
     // carte est détruite aussitôt, sinon son contexte WebGL resterait vivant
-    const creee = await carte.createMiniMap({
+    const creee = await createMiniMap({
       container: conteneur.value,
       center: props.centre || vue.centre,
       zoom: props.zoom || vue.zoom,
-      basemap: carte.pickBasemap(fonds, { preferred: fondVille, theme: theme.value }),
+      basemap: pickBasemap(fonds, { preferred: fondVille, theme: theme.value }),
       geojson: geo,
       trackStyles: props.styles,
       fallbackColor: props.couleur,
@@ -68,7 +69,7 @@ async function poser(geo) {
 }
 onMounted(() => poser(props.geojson))
 watch(() => props.geojson, poser, { flush: 'post' })
-watch(theme, (t) => apercu?.setTheme(t, fondVille ? null : carte.pickBasemap(fonds, { theme: t })))
+watch(theme, (t) => apercu?.setTheme(t, fondVille ? null : pickBasemap(fonds, { theme: t })))
 onBeforeUnmount(() => { demontee = true; taille?.disconnect(); apercu?.destroy(); apercu = null })
 </script>
 

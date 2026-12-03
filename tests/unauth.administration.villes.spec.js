@@ -121,7 +121,7 @@ test.describe('20.7 - Villes', () => {
   test('20.7.9 - Liste illisible, liste vide', async ({ page }) => {
     await ouvrirAdministration(page, LISTE + '?villes=panne', SUPER);
     await expect(page.getByText('La liste ne s\'est pas chargée')).toBeVisible();
-    await page.goto(LISTE + '?vue=1&villes=vide');
+    await page.goto(LISTE + '?villes=vide');
     await expect(page.getByText('Aucune ville pour l\'instant')).toBeVisible();
   });
 

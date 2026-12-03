@@ -2,6 +2,7 @@
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { MapsLocation01Icon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
+import { pickBasemap, styleForBasemap } from '@/lib/carte.js'
 import { donneesEspace, vueEspace } from '@/lib/espace.js'
 import { useTheme } from '@/lib/theme.js'
 import { cn } from '@/lib/utils.js'
@@ -19,7 +20,7 @@ const props = defineProps({
   class: { type: null, default: undefined },
 })
 const emit = defineEmits(['ouvrir'])
-const { api, store, carte } = inject('contexte')
+const { api, store } = inject('contexte')
 const referentiel = inject('referentiel')
 const theme = useTheme()
 
@@ -171,7 +172,7 @@ async function poser() {
     const vue = vueEspace(marque)
     map = new window.maplibregl.Map({
       container: conteneur.value,
-      style: carte.styleForBasemap(carte.pickBasemap(fonds, { preferred: fondVille, theme: theme.value })),
+      style: styleForBasemap(pickBasemap(fonds, { preferred: fondVille, theme: theme.value })),
       center: vue.centre,
       zoom: vue.zoom,
       attributionControl: { compact: true },
@@ -216,7 +217,7 @@ watch(() => props.actif, marquer)
 watch(theme, (t) => {
   if (!map || fondVille) return
   oublierGroupes()
-  map.setStyle(carte.styleForBasemap(carte.pickBasemap(fonds, { theme: t })))
+  map.setStyle(styleForBasemap(pickBasemap(fonds, { theme: t })))
 })
 </script>
 

@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import { Alert02Icon, RefreshIcon, Search01Icon, SearchVisualIcon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
-import { FILTERS, confirmCopy, displayName, filterSpaces } from '@admin/sections/referencement/model.js'
+import { FILTERS, confirmCopy, displayName, filterSpaces } from './modele.js'
 import CarteListe from '@/components/CarteListe.vue'
 import ChampRecherche from '@/components/ChampRecherche.vue'
 import EnTete from '@/components/EnTete.vue'
@@ -18,7 +18,7 @@ import LigneReferencement from './LigneReferencement.vue'
  * recherche, puis le journal des derniers changements. Le réglage est
  * city_branding.indexable ; la base le garde (seul un super administrateur le
  * change) et tient le journal. Les calculs et les textes de confirmation
- * viennent de admin/sections/referencement/model.js, testé en pur JS. */
+ * viennent de modele.js, testé en pur JS. */
 const props = defineProps({ contexte: { type: Object, required: true } })
 const { store, api, toast, confirm } = props.contexte
 

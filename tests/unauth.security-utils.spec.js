@@ -18,7 +18,9 @@ import fs from 'node:fs';
 
 /** Charge les helpers depuis le module admin réel, dans le contexte navigateur. */
 async function loadUi(page) {
-  await page.goto('/admin/', { waitUntil: 'domcontentloaded' });
+  // Le fichier lui-même sert de page d'accueil : /admin/ renverrait vers la
+  // connexion pendant l'import, faute de session.
+  await page.goto('/admin/components/ui.js');
   return page.evaluate(async () => {
     const m = await import('/admin/components/ui.js');
     const { esc, escAttr, sanitizeUrl } = m;
@@ -78,7 +80,7 @@ test.describe('0.6 - SecurityUtils admin (échappement + URL)', () => {
  * valider un code ville, et elles avaient divergé :
  *   - main.js (health check)      : /^[a-z-]+$/i     → refusait les chiffres
  *   - supabaseservice.sanitizeCity: /^[a-z0-9-]+$/i  → les acceptait
- *   - admin/sections/villes.js    : /^[a-z0-9_-]+$/  → acceptait aussi `_`
+ *   - l'ancienne page Villes      : /^[a-z0-9_-]+$/  → acceptait aussi `_`
  *
  * Conséquence : pour une ville dont le code contient un chiffre (`test-e2e` en
  * base, ou un futur `paris-14`), le health check effaçait `activeCity` du
@@ -155,7 +157,9 @@ test.describe('0.7 - Code ville : un seul validateur', () => {
     // Test structurel : c'est la divergence des copies qui a produit le bug, donc
     // on vérifie qu'il ne reste qu'une seule expression, dans security-utils.js.
     // Les fichiers sont lus tels qu'ils sont SERVIS, pas depuis le disque.
-    const consommateurs = ['/main.js', '/modules/supabaseservice.js', '/admin/sections/villes.js'];
+    // La page Villes de l'administration (admin-src) ne lit pas de code : elle en
+    // fait nommer un nouveau, avec une règle plus étroite que celle-ci.
+    const consommateurs = ['/main.js', '/modules/supabaseservice.js'];
 
     // Reconnaît /^[a-z-]+$/, /^[a-z0-9-]+$/ et /^[a-z0-9_-]+$/, les trois variantes
     // qui coexistaient. Ne matche pas ESSAI_RE (/^essai-[…]/), qui a un autre rôle.
@@ -645,11 +649,16 @@ test.describe('0.9 - Slugification alignée sur Postgres', () => {
   test('0.9.3 aucun module ne réimplémente sa propre slugification', async ({ page }) => {
     await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
 
-    for (const chemin of ['/modules/supabaseservice.js', '/modules/uimodule.js', '/admin/sections/contributions.js']) {
-      const src = await (await page.request.get(chemin)).text();
-      // Une slugification locale se reconnaît à la séquence NFD + suppression des diacritiques
+    // Une slugification locale se reconnaît à la séquence NFD + suppression des diacritiques
+    const verifier = (chemin, src) => {
       expect(src, `${chemin} réimplémente une slugification`).not.toMatch(/normalize\(\s*['"]NFD['"]\s*\)/);
-      expect(src, `${chemin} n'utilise pas SecurityUtils.slugify`).toContain('SecurityUtils.slugify');
+      expect(src, `${chemin} n'utilise pas SecurityUtils.slugify`).toMatch(/SecurityUtils\??\.slugify/);
+    };
+    for (const chemin of ['/modules/supabaseservice.js', '/modules/uimodule.js']) {
+      verifier(chemin, await (await page.request.get(chemin)).text());
     }
+    // L'administration est servie construite : on lit sa source (enregistrement d'un projet)
+    const enregistrement = 'admin-src/src/ecrans/contributions/enregistrement.js';
+    verifier(enregistrement, fs.readFileSync(enregistrement, 'utf8'));
   });
 });

@@ -91,10 +91,10 @@ test.describe('20.9 - Référencement', () => {
     await ouvrirAdministration(page, PAGE + '?idx=panne', SUPER);
     await expect(page.getByText('Les espaces ne se sont pas chargés')).toBeVisible();
     await expect(page.getByText('Derniers changements')).toHaveCount(0);
-    await page.goto(PAGE + '?vue=1&idx=journal-panne');
+    await page.goto(PAGE + '?idx=journal-panne');
     await expect(lignes(page)).toHaveCount(ESPACES.length);
     await expect(page.getByText('Les derniers changements ne se sont pas chargés')).toBeVisible();
-    await page.goto(PAGE + '?vue=1&idx=sans-journal');
+    await page.goto(PAGE + '?idx=sans-journal');
     await expect(page.getByText('Aucun changement pour l\'instant')).toBeVisible();
   });
 

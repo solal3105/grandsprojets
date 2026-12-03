@@ -1,6 +1,6 @@
-# L'administration en Vue (essai)
+# L'administration
 
-L'administration (`/admin/`) réécrite en Vue 3, écran par écran, sur
+L'administration (`/admin/`), écrite en Vue 3 sur
 **shadcn-vue** installé par sa CLI, avec **Tailwind 4** et le preset choisi pour
 les deux produits d'Open Projets (`b2pjI13qd`) : style **Luma**, gris neutres,
 police **Geist**, icônes **Hugeicons**, menus sombres translucides. Les
@@ -13,17 +13,20 @@ Chantiers) ; la couleur d'un module dit où l'on est (son icône dans le menu et
 à côté du titre de sa page, `EnTete module="…"`) ; la couleur d'un espace ne
 marque que sa vignette dans le menu quand il n'a pas de logo ; rouge, orange
 et vert ne disent qu'un état (erreur, retard ou manque, publié ou fait). Une
-file de travail (à traiter, à valider, jamais connecté) reste à l'encre. `@` désigne `src/`, `@admin` le dossier `admin/` de l'ancienne
-administration, pour les modèles qu'elle partage encore avec les écrans en Vue
-(`sections/referencement/model.js`, `sections/module-templates.js`).
+file de travail (à traiter, à valider, jamais connecté) reste à l'encre. `@`
+désigne `src/`.
 
 - `npm ci && npm run build` construit dans `admin/vue/` le cadre (`cadre.js`),
   chaque écran (`<écran>.js`), leurs morceaux communs, une seule feuille
   (`style.css`) et les deux jeux de Geist (latin et latin étendu). Le code est
   minifié. La commande de déploiement de `netlify.toml` le fait après le site.
-- L'administration passe en Vue seulement sur demande : `?vue=1` dans
-  l'adresse l'active pour ce navigateur, `?vue=0` revient aux anciens écrans
-  (`admin/vue-ecrans.js`). Par défaut, rien ne change.
+- La page servie, `admin/index.html`, charge les bibliothèques (Supabase,
+  MapLibre, Toast UI, Font Awesome) et `admin/app.js`, qui ouvre la session
+  (`admin/store.js`), monte le cadre puis l'écran de la section demandée
+  (`admin/vue-ecrans.js`, routeur `admin/router.js`). Les appels à la base
+  passent tous par `admin/api.js`. Sa feuille, `admin/admin.css`, ne tient que
+  la page autour du cadre : fond, police, écran de chargement, place de la
+  page à côté du menu.
 
 ## Ajouter un composant shadcn-vue
 
@@ -52,13 +55,13 @@ chiffres des pages Travaux et Signalement).
 
 ## Le cadre
 
-Le cadre (`src/cadre/`) remplace le menu de l'ancienne administration : menu
+Le cadre (`src/cadre/`) tient tout ce qui entoure les pages : menu
 latéral (`MenuLateral.vue`, pages dans `sections.js`), choix de l'espace
 (`ChoixEspace.vue`), compte et thème (`MenuCompte.vue`), barre et panneau sur
 téléphone. Il porte aussi les messages (Sonner) et la fenêtre de confirmation
 (`Confirmation.vue`) de **toutes** les pages : `toast()` et `confirm()` de
-`admin/components/ui.js` lui passent la main dès qu'il est monté
-(`setCadreAffichage`). La couleur de l'espace (`city_branding.primary_color`)
+`admin/components/ui.js`, dont se sert Diagnostic terrain, lui passent la main
+dès qu'il est monté (`setCadreAffichage`). La couleur de l'espace (`city_branding.primary_color`)
 ne teinte que sa vignette, avec un texte blanc ou à l'encre selon ce qu'elle
 porte (`texteSur` de `src/lib/couleur.js`).
 
@@ -75,16 +78,14 @@ ordinateur et devient un panneau sur téléphone.
   feuilles des bibliothèques que la page charge (MapLibre, Toast UI, Font
   Awesome) y sont recopiées. Une ombre ignore les `@property` de Tailwind et
   les `@font-face` : `src/lib/regles-globales.js` les déclare une fois dans la
-  page. Chaque écran garde les identifiants et attributs de l'ancien, pour que
-  les essais Playwright existants le trouvent.
+  page.
 - Les menus, listes et fenêtres s'ouvrent dans le portail de l'écran
   (`ConfigProvider`), donc dans son ombre.
-- Un écran reçoit ce que l'administration partage (`monterEcranVue` de
+- Un écran reçoit ce que l'administration partage (`monterEcran` de
   `admin/vue-ecrans.js`), injecté sous le nom `contexte` : `store`, `api`,
-  `router`, `toast`, `confirm`, `formatDate`, `formatDateTime`,
-  `formatRelativeDate`, `parametres` (l'adresse demandée), `carte`
-  (`createMiniMap`, `pickBasemap`, `styleForBasemap`) et `icones` (le
-  catalogue Font Awesome des catégories). Il n'appelle jamais la base
+  `router`, `toast`, `confirm`, `formatDate` et `formatDateTime` ; le cadre
+  reçoit en plus `compte` (déconnexion, thème). L'écran lit lui-même son
+  adresse. Il n'appelle jamais la base
   lui-même et lit toujours le vrai résultat d'un appel : une écriture refusée
   par les règles de la base ne devient jamais un message de réussite.
 - Le `store` du contexte est le store de l'administration (`admin/store.js`,
@@ -95,7 +96,7 @@ ordinateur et devient un panneau sur téléphone.
   l'espace ou le compte change. Aucun composant ne s'abonne lui-même au store
   ni ne tient de compteur pour se relire : c'est ce qui laissait le lien de la
   carte publique sur l'espace d'avant.
-- Un seul écran à la fois : `monterEcranVue` démonte le précédent et numérote
+- Un seul écran à la fois : `monterEcran` démonte le précédent et numérote
   chaque demande. Si une autre arrive pendant le chargement du code de l'écran
   (un changement d'espace suivi d'un clic dans le menu), la première
   abandonne au lieu de monter un second écran par-dessus.
@@ -124,7 +125,9 @@ ordinateur et devient un panneau sur téléphone.
 
   `src/lib/` tient le reste : catégories, dates, géométrie, fichiers,
   adresses sûres, thème, navigation, textes, ce que les cartes lisent de
-  l'espace (`espace.js`) et le montage dans l'ombre (`monter.js`).
+  l'espace (`espace.js`), les fonds et la petite carte des écrans
+  (`carte.js`), le catalogue d'icônes des catégories (`icones.js`) et le
+  montage dans l'ombre (`monter.js`).
 - L'éditeur d'article (Toast UI, chargé par la page) est habillé du thème par
   un bloc de `src/style.css` posé hors couche : sa feuille n'est dans aucune
   couche, elle l'emporterait sur toute règle `@layer`.
@@ -251,7 +254,7 @@ formulaire. Après un enregistrement, les cartes des écrans relisent la marque
 administrateurs) : les modules que la carte publique de l'espace propose, dans
 l'ordre de ses boutons. On en allume ou éteint un, on change son nom, son
 icône ou sa place, on en ajoute un (`AjoutModule.vue`, modèles de
-`admin/sections/module-templates.js`) ou on en supprime un. Chaque écriture
+`src/ecrans/modules/modeles.js`) ou on en supprime un. Chaque écriture
 garde les réglages propres du module (`config`). Ajouter Signalement crée ses
 statuts et catégories de départ.
 
@@ -260,12 +263,13 @@ administrateurs) : quels espaces sont proposés aux moteurs de recherche
 (`city_branding.indexable`), en onglets Tous, Proposés, Retirés, avec
 recherche, puis le journal des derniers changements (`city_indexing_log`). Les
 calculs et les textes de confirmation viennent de
-`admin/sections/referencement/model.js`, testé en pur JS ; la base garde le
+`src/ecrans/referencement/modele.js`, testé en pur JS
+(`tests/unauth.referencement-modele.spec.js`) ; la base garde le
 réglage et tient le journal.
 
 ## Essais
 
-Chaque page a ses essais Playwright, sur `?vue=1` et une base simulée
+Chaque page a ses essais Playwright, sur une base simulée
 (`tests/fixtures/administration-simulee.js` : un compte du rôle voulu, un
 espace fictif, chaque écriture notée dans `window.__journal`, des pannes à la
 demande) : `tests/unauth.administration.*.spec.js`, section 20 (20.1 le cadre,
@@ -276,15 +280,21 @@ npx playwright test tests/unauth.administration. --no-deps
 ```
 
 Une page qui change garde ses essais à jour ; un défaut corrigé y laisse le
-sien.
+sien. Les essais qui demandent un compte réel (`tests/admin.*.spec.js`,
+`tests/invited.*.spec.js`) ne vérifient plus que ce que seule la vraie base
+peut dire (règles d'écriture et de lecture, fichiers supprimés avec leur
+projet, invitation), et Diagnostic terrain.
 
 ## Diagnostic terrain, seule page restante
 
-Diagnostic terrain s'affiche dans le cadre avec son ancien code : l'assistant
-de diagnostic doit la remplacer, et elle ne se refait pas avant. Pour elle
-seule, `admin/admin-vue.css` redonne aux jetons `--adm-*` d'`admin.css` les
-valeurs du preset (fonds unis, bords fins, rayons et ombres de Luma, Geist,
-et encore l'émeraude, qui part avec la page) et retire le verre dépoli ; les gris neutres sont posés dans
-`styles/00-colors.css`, sous `html.adm-vue` seulement. Ce pont disparaît avec
-la page. Le reste d'`admin-vue.css` place le cadre (menu et panneau de la
-page) et sert à toutes les pages.
+Diagnostic terrain s'affiche dans le cadre avec son code d'origine, écrit en
+HTML (`admin/sections/diagnostic.js` et `admin/sections/diagnostic/`) :
+l'assistant de diagnostic doit la remplacer, et elle ne se refait pas avant.
+Elle a sa feuille, `admin/sections/diagnostic/diagnostic.css`, réduite à ce
+qu'elle affiche (avec `diagnostic/dossier/dossier.css` pour le dossier de
+zone) : ses jetons `--adm-*` y portent les valeurs du preset (fonds unis,
+bords fins, rayons de Luma, Geist), ses actions sont à l'encre et son titre
+porte la couleur du module, comme les autres pages. Elle lit les gris neutres
+de `styles/00-colors.css` sous `html.adm`, et se sert encore du panneau
+latéral et de l'échappement d'`admin/components/ui.js`. Tout cela part avec
+elle.

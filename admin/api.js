@@ -156,10 +156,6 @@ export async function uploadBrandingAsset(file, type) {
   return svc().uploadBrandingAsset(file, requireCity(), type);
 }
 
-export async function uploadBrandingAssetForCity(file, ville, type) {
-  return svc().uploadBrandingAsset(file, ville, type);
-}
-
 export async function getAvailableCities() {
   return svc().getAvailableCities();
 }
@@ -324,10 +320,6 @@ export async function getParticiperSignalement(id) {
 
 export async function getParticiperApercu() {
   return svc().fetchParticiperApercu(requireCity());
-}
-
-export async function getParticiperPendingCount() {
-  return svc().fetchParticiperPendingCount(requireCity());
 }
 
 export async function getParticiperEvents(signalementId) {

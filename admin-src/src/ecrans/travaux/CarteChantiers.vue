@@ -1,6 +1,7 @@
 <script setup>
 import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cn } from '@/lib/utils.js'
+import { pickBasemap, styleForBasemap } from '@/lib/carte.js'
 import { donneesEspace, vueEspace } from '@/lib/espace.js'
 import { emprise } from '@/lib/geo.js'
 import { useTheme } from '@/lib/theme.js'
@@ -20,7 +21,7 @@ const props = defineProps({
   class: { type: null, default: undefined },
 })
 const emit = defineEmits(['choisir', 'survoler'])
-const { api, store, carte } = inject('contexte')
+const { api, store } = inject('contexte')
 const theme = useTheme()
 
 const conteneur = ref(null)
@@ -81,7 +82,7 @@ onMounted(async () => {
     const vue = vueEspace(marque)
     map = new window.maplibregl.Map({
       container: conteneur.value,
-      style: carte.styleForBasemap(carte.pickBasemap(fonds, { preferred: fondVille, theme: theme.value })),
+      style: styleForBasemap(pickBasemap(fonds, { preferred: fondVille, theme: theme.value })),
       center: vue.centre,
       zoom: vue.zoom,
       attributionControl: false,
@@ -122,8 +123,8 @@ watch(() => props.choisi, (apres, avant) => {
 })
 watch(theme, (t) => {
   if (!map) return
-  const fond = carte.pickBasemap(fonds, { preferred: fondVille, theme: t })
-  map.setStyle(carte.styleForBasemap(fond)) // poserCouches rejoue sur style.load
+  const fond = pickBasemap(fonds, { preferred: fondVille, theme: t })
+  map.setStyle(styleForBasemap(fond)) // poserCouches rejoue sur style.load
 })
 onBeforeUnmount(() => { demontee = true; try { map?.remove() } catch { /* carte déjà retirée */ } map = null })
 </script>

@@ -25,7 +25,7 @@ const props = defineProps({
 const emit = defineEmits(['enregistre'])
 const { api, toast } = inject('contexte')
 
-const COULEUR = '#6366f1' // celle de l'ancien écran pour une nouvelle catégorie
+const COULEUR = '#6366f1' // proposée pour une nouvelle catégorie
 // « plein » plutôt qu'une valeur vide : un choix vide ne se sélectionne pas
 const TRAITS = [
   { valeur: 'plein', libelle: 'Plein', dash: '' },

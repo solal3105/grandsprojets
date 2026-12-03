@@ -233,15 +233,15 @@ html[data-theme='dark'] {
 }
 
 /* ============================================================================
-   ADMINISTRATION EN VUE (?vue=1) - gris neutres du preset shadcn (Luma)
+   ADMINISTRATION - gris neutres du preset shadcn (Luma)
    Les écrans en Vue de l'administration ont des gris neutres, sans la nuance
-   bleue de l'ardoise. Diagnostic terrain, seule page encore écrite avec
-   admin.css, les reprend ici, seul fichier qui redéfinit l'échelle et les
-   alias. Limité à html.adm-vue, posé par admin/vue-ecrans.js : la carte, les
-   fiches et le reste du site ne sont pas touchés. Le reste du pont est dans
-   admin/admin-vue.css, et ce bloc disparaît avec la page.
+   bleue de l'ardoise. La page qui les porte et Diagnostic terrain, seule page
+   encore écrite en HTML (admin/sections/diagnostic/diagnostic.css), les
+   reprennent ici, seul fichier qui redéfinit l'échelle et les alias. Limité
+   à html.adm, la page de l'administration (admin/index.html) : la carte, les
+   fiches et le reste du site ne sont pas touchés.
    ============================================================================ */
-html.adm-vue {
+html.adm {
   --white: #ffffff;
   --gray-50: #fafafa;
   --gray-100: #f5f5f5;
@@ -254,7 +254,7 @@ html.adm-vue {
   --gray-800: #262626;
   --gray-900: #171717;
 }
-html.adm-vue[data-theme='dark'] {
+html.adm[data-theme='dark'] {
   --white: #0a0a0a;
   --gray-50: #0a0a0a;
   --gray-100: #171717;

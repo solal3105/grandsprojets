@@ -363,7 +363,6 @@ function baseSimulee(D, roleCompte) {
       return signalements.map((s) => Object.fromEntries(colonnes.map((c) => [c, s[c]]))).sort((a, b) => b.created_at.localeCompare(a.created_at));
     },
     fetchParticiperSignalement: async (ville, id) => { await attente(60); return copie(signalements.find((s) => s.id === id) || null); },
-    fetchParticiperPendingCount: async () => signalements.filter((s) => s.statut_key === 'nouveau').length,
     fetchParticiperEvents: async (id) => {
       await attente(80);
       const s = signalements.find((x) => x.id === id);
@@ -470,10 +469,10 @@ export async function simulerAdministration(page, { role = 'admin' } = {}) {
     : route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FLUX) })));
 }
 
-/** Ouvre une page de l'administration en Vue et attend que son écran soit monté. */
+/** Ouvre une page de l'administration et attend que son écran soit monté. */
 export async function ouvrirAdministration(page, chemin = '/admin/', { role = 'admin' } = {}) {
   await simulerAdministration(page, { role });
-  await page.goto(chemin + (chemin.includes('?') ? '&' : '?') + 'vue=1');
+  await page.goto(chemin);
   await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
 }
 

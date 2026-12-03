@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "baseUrl": ".",
-    "paths": { "@/*": ["./src/*"], "@admin/*": ["../admin/*"] }
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src/**/*"]
 }

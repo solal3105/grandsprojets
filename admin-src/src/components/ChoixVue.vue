@@ -1,8 +1,9 @@
 <script setup>
-import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Location01Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import Icone from '@/components/Icone.vue'
+import { pickBasemap, styleForBasemap } from '@/lib/carte.js'
 import { useTheme } from '@/lib/theme.js'
 
 /* La vue sur laquelle s'ouvre la carte publique d'un espace : on déplace la
@@ -20,7 +21,6 @@ const props = defineProps({
   repli: { type: Object, required: true }, // { centre, zoom }
   invalide: { type: Boolean, default: false },
 })
-const { carte: outilsCarte } = inject('contexte')
 const theme = useTheme()
 
 const FR = {
@@ -35,7 +35,7 @@ const conteneur = ref(null)
 const indisponible = ref(false)
 let carte = null
 
-const style = () => outilsCarte.styleForBasemap(outilsCarte.pickBasemap(props.fonds, { preferred: props.fond, theme: theme.value }))
+const style = () => styleForBasemap(pickBasemap(props.fonds, { preferred: props.fond, theme: theme.value }))
 const arrondi = (x) => Math.round(x * 1e6) / 1e6
 const memeVue = (a, b) => !!a && !!b && a.zoom === b.zoom && Math.abs(a.centre[0] - b.centre[0]) < 1e-5 && Math.abs(a.centre[1] - b.centre[1]) < 1e-5
 

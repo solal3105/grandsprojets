@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import Onglets from '@/components/Onglets.vue'
 import Icone from '@/components/Icone.vue'
 import ZoneDepot from '@/components/ZoneDepot.vue'
+import { pickBasemap, styleForBasemap } from '@/lib/carte.js'
 import { collection, emprise, entitesDe, resumeTrace } from '@/lib/geo.js'
 import { useTheme } from '@/lib/theme.js'
 
@@ -23,7 +24,7 @@ const props = defineProps({
   couleur: { type: String, default: '#0B0B0C' },
   invalide: { type: Boolean, default: false },
 })
-const { toast, carte: outilsCarte } = inject('contexte')
+const { toast } = inject('contexte')
 const theme = useTheme()
 
 const OUTILS = {
@@ -91,8 +92,8 @@ function colorier() {
 // Le fond de la carte publique de l'espace : celui qu'il a choisi, sinon celui du thème
 let fondActuel = null
 function fond(t) {
-  fondActuel = outilsCarte.pickBasemap(props.espace.fonds, { preferred: props.espace.fondVille, theme: t })
-  return outilsCarte.styleForBasemap(fondActuel)
+  fondActuel = pickBasemap(props.espace.fonds, { preferred: props.espace.fondVille, theme: t })
+  return styleForBasemap(fondActuel)
 }
 // Les couches du tracé, posées sur chaque nouveau fond (un changement de fond les retire)
 let premierFond = true

@@ -113,7 +113,7 @@ test.describe('20.8 - Modules', () => {
     await ouvrirAdministration(page, PAGE + '?mod=vide', SUPER);
     await expect(page.getByText('Aucun module', { exact: true })).toBeVisible();
     await page.addInitScript(() => { window.__modPanne = true; });
-    await page.goto(PAGE + '?vue=1');
+    await page.goto(PAGE);
     await expect(page.getByText('Les modules ne se sont pas chargés')).toBeVisible();
     await expect(page.locator('#mod-add-btn')).toHaveCount(0);
   });

@@ -4,6 +4,7 @@ import { MapsOffIcon } from '@hugeicons/core-free-icons'
 import EtatVide from '@/components/EtatVide.vue'
 import { couleurCategorie, iconeCategorie, styleCategorie } from '@/lib/categories.js'
 import { couleurDonnee } from '@/lib/presentation.js'
+import { pickBasemap, styleForBasemap } from '@/lib/carte.js'
 import { donneesEspace, vueEspace } from '@/lib/espace.js'
 import { emprise } from '@/lib/geo.js'
 import { useTheme } from '@/lib/theme.js'
@@ -26,7 +27,7 @@ const props = defineProps({
 })
 const survol = defineModel('survol', { default: null })
 const emit = defineEmits(['ouvrir'])
-const { api, store, carte: outils } = inject('contexte')
+const { api, store } = inject('contexte')
 const theme = useTheme()
 
 const conteneur = ref(null)
@@ -55,8 +56,8 @@ const FR = {
 }
 
 function style(t) {
-  fondActuel = outils.pickBasemap(fonds, { preferred: fondVille, theme: t })
-  return outils.styleForBasemap(fondActuel)
+  fondActuel = pickBasemap(fonds, { preferred: fondVille, theme: t })
+  return styleForBasemap(fondActuel)
 }
 
 // Les valeurs de la carte publique (maplibre-compat.js, _createDirectSource)

@@ -2,7 +2,7 @@
 import { inject } from 'vue'
 import { Clock01Icon } from '@hugeicons/core-free-icons'
 import EtatVide from '@/components/EtatVide.vue'
-import { authorLabel, changeLabel } from '@admin/sections/referencement/model.js'
+import { authorLabel, changeLabel } from './modele.js'
 
 /* Les derniers changements, tenus par la base (city_indexing_log) : quand,
  * quel espace, dans quel sens et par qui. `noms` donne le nom de chaque code. */

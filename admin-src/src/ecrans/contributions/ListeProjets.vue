@@ -25,8 +25,7 @@ import LigneProjet from './LigneProjet.vue'
  * (avec leur nombre), recherche, tri, catégories en pastilles avec le nombre
  * de projets de chacune, « mes projets » pour un contributeur, pages de
  * vingt. La carte montre tous les projets de l'onglet et des filtres ; survoler l'une éclaire
- * l'autre. Sur un écran étroit, on bascule entre la liste et la carte. Les
- * repères des essais de l'ancien écran (#contrib-*) sont gardés. */
+ * l'autre. Sur un écran étroit, on bascule entre la liste et la carte. */
 const contexte = inject('contexte')
 const { store, api, toast } = contexte
 

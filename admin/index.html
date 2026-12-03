@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="adm">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,16 +7,15 @@
   <title>Administration - Open Projets</title>
   <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <script src="/modules/theme-init.js"></script>
   <!-- SPA : les pages vues sont émises par admin/router.js, pas automatiquement -->
   <script defer src="/modules/analytics.js" data-op-space="admin" data-op-pageview="manual" data-op-replay="off"></script>
   <link rel="stylesheet" href="/styles/00-colors.css">
   <link rel="stylesheet" href="/admin/admin.css">
+  <!-- Diagnostic terrain, seule page encore écrite en HTML : ses feuilles partent avec elle -->
+  <link rel="stylesheet" href="/admin/sections/diagnostic/diagnostic.css">
   <link rel="stylesheet" href="/admin/sections/diagnostic/dossier/dossier.css">
-  <link rel="stylesheet" href="/admin/admin-vue.css">
+  <!-- Bibliothèques : les écrans en Vue en reprennent les feuilles dans leur ombre (admin-src/src/lib/monter.js) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="https://uicdn.toast.com/editor/3.2.2/toastui-editor.min.css">
@@ -24,135 +23,21 @@
 </head>
 <body>
 
-  <!-- ── Sidebar ── -->
-  <aside class="adm-sidebar" id="adm-sidebar">
-    <div class="adm-sidebar__top">
-      <a href="/" class="adm-sidebar__logo" aria-label="Retour au site">
-        <img src="/img/logos/classic_color-1.png" alt="Open Projets" class="adm-sidebar__logo-img" id="adm-sidebar-logo">
-      </a>
-
-      <!-- City selector -->
-      <div class="adm-sidebar__city" id="adm-city-selector">
-        <label class="adm-sidebar__city-label" for="adm-city-select">
-          <i class="fa-solid fa-building"></i> Structure
-        </label>
-        <select id="adm-city-select" class="adm-sidebar__city-select"></select>
-      </div>
+  <!-- Le cadre (menu, espace, compte, messages) est monté à côté par admin/vue-ecrans.js -->
+  <main class="adm-main">
+    <div class="adm-splash" id="adm-splash" role="status">
+      <span class="adm-splash__roue" aria-hidden="true"></span>
+      <span>Chargement…</span>
     </div>
-
-    <!-- Navigation -->
-    <div class="adm-sidebar__sep" role="separator"></div>
-    <nav class="adm-sidebar__nav" id="adm-nav" role="navigation" aria-label="Navigation admin">
-      <a href="/admin/contributions/" class="adm-nav-item" data-section="contributions">
-        <i class="fa-solid fa-pen-to-square"></i><span>Contributions</span>
-      </a>
-      <!-- Contributions = proposer un PROJET (comptes invités) ;
-           Participer = SIGNALEMENTS des habitants (dépôt public sur la carte) -->
-      <a href="/admin/participer/" class="adm-nav-item" data-section="participer">
-        <i class="fa-solid fa-bullhorn"></i><span>Signalement</span>
-      </a>
-      <a href="/admin/travaux/" class="adm-nav-item" data-section="travaux" data-role="admin">
-        <i class="fa-solid fa-helmet-safety"></i><span>Travaux</span>
-      </a>
-      <a href="/admin/diagnostic/" class="adm-nav-item" data-section="diagnostic" data-role="admin">
-        <i class="fa-solid fa-map-location-dot"></i><span>Diagnostic terrain</span>
-      </a>
-      <a href="/admin/categories/" class="adm-nav-item" data-section="categories" data-role="admin">
-        <i class="fa-solid fa-tags"></i><span>Catégories</span>
-      </a>
-      <a href="/admin/utilisateurs/" class="adm-nav-item" data-section="utilisateurs" data-role="admin">
-        <i class="fa-solid fa-users"></i><span>Utilisateurs</span>
-      </a>
-      <div class="adm-sidebar__sep" role="separator" style="margin: 6px 0; width: 100%;"></div>
-      <a href="/admin/structure/" class="adm-nav-item" data-section="structure" data-role="admin">
-        <i class="fa-solid fa-palette"></i><span>Structure</span>
-      </a>
-      <a href="/admin/villes/" class="adm-nav-item" data-section="villes" data-role="global">
-        <i class="fa-solid fa-city"></i><span>Villes</span>
-      </a>
-      <a href="/admin/modules/" class="adm-nav-item" data-section="modules" data-role="global">
-        <i class="fa-solid fa-puzzle-piece"></i><span>Modules</span>
-      </a>
-      <a href="/admin/referencement/" class="adm-nav-item" data-section="referencement" data-role="global">
-        <i class="fa-solid fa-magnifying-glass"></i><span>Référencement</span>
-      </a>
-    </nav>
-
-    <!-- Map card -->
-    <a href="/" class="adm-sidebar__map-card" id="adm-map-card" aria-label="Voir la carte">
-      <div class="adm-sidebar__map-card__icon">
-        <i class="fa-solid fa-map"></i>
-      </div>
-      <div class="adm-sidebar__map-card__meta">
-        <span class="adm-sidebar__map-card__label">Voir la carte</span>
-        <span class="adm-sidebar__map-card__city" id="adm-map-card-city"></span>
-      </div>
-      <i class="fa-solid fa-arrow-up-right-from-square adm-sidebar__map-card__arrow"></i>
-    </a>
-
-    <!-- User info (bottom) -->
-    <div class="adm-sidebar__user" id="adm-user-info">
-      <div class="adm-sidebar__user-avatar" id="adm-user-avatar">
-        <i class="fa-solid fa-user"></i>
-      </div>
-      <div class="adm-sidebar__user-meta">
-        <span class="adm-sidebar__user-email" id="adm-user-email"></span>
-        <span class="adm-sidebar__user-role" id="adm-user-role"></span>
-      </div>
-      <button class="adm-sidebar__theme" id="adm-theme-toggle" aria-label="Mode sombre" title="Mode sombre">
-        <i class="fa-solid fa-moon"></i>
-      </button>
-      <button class="adm-sidebar__logout" id="adm-logout" aria-label="Déconnexion" title="Déconnexion">
-        <i class="fa-solid fa-right-from-bracket"></i>
-      </button>
-    </div>
-  </aside>
-
-  <!-- ── Mobile header ── -->
-  <header class="adm-mobile-header" id="adm-mobile-header">
-    <button class="adm-mobile-header__toggle" id="adm-menu-toggle" aria-label="Menu">
-      <i class="fa-solid fa-bars"></i>
-    </button>
-    <a href="/" class="adm-mobile-header__logo" aria-label="Retour au site">
-      <img src="/img/logos/classic_color-1.png" alt="Open Projets" class="adm-sidebar__logo-img" id="adm-mobile-logo">
-    </a>
-  </header>
-
-  <!-- ── Main content ── -->
-  <main class="adm-main" id="adm-main">
-    <!-- Splash / loader -->
-    <div id="adm-splash" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:16px;transition:opacity .3s;">
-      <i class="fa-solid fa-spinner fa-spin" style="font-size:32px;color:var(--primary);"></i>
-      <span style="color:var(--text-secondary);font-size:14px;">Chargement…</span>
-    </div>
-    <div class="adm-main__inner" id="adm-content">
-      <!-- Sections rendered here by router -->
-    </div>
+    <div class="adm-main__inner" id="adm-content"></div>
   </main>
 
-  <!-- ── Slide panel (detail views) ── -->
+  <!-- Panneau latéral de Diagnostic terrain (dossiers enregistrés) -->
   <div class="adm-slide-panel" id="adm-slide-panel" aria-hidden="true">
     <div class="adm-slide-panel__backdrop" id="adm-slide-backdrop"></div>
     <div class="adm-slide-panel__content" id="adm-slide-content"></div>
   </div>
 
-  <!-- ── Confirm dialog ── -->
-  <dialog class="adm-dialog" id="adm-dialog">
-    <div class="adm-dialog__body" id="adm-dialog-body"></div>
-    <div class="adm-dialog__actions">
-      <button class="adm-btn adm-btn--secondary" id="adm-dialog-cancel">Annuler</button>
-      <button class="adm-btn adm-btn--danger" id="adm-dialog-confirm">Confirmer</button>
-    </div>
-  </dialog>
-
-  <!-- ── Toast container ── -->
-  <div class="adm-toast-container" id="adm-toast-container"></div>
-
-  <!-- ── Overlay (sidebar mobile) ── -->
-  <div class="adm-overlay" id="adm-overlay" hidden></div>
-
-  <!-- ── Scripts ── -->
-  <!-- Shared dependencies (same as main site) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://uicdn.toast.com/editor/3.2.2/toastui-editor-all.min.js"></script>
@@ -162,7 +47,6 @@
   <script src="/modules/thememanager.js"></script>
   <script src="/modules/markdownutils.js"></script>
 
-  <!-- Admin app (ES modules) -->
   <script type="module" src="/admin/app.js"></script>
 </body>
 </html>

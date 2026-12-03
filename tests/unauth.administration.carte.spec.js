@@ -171,9 +171,96 @@ test.describe('20.2 - Carte', () => {
     await page.locator('#cw-submit').click();
     await expect(messages(page).filter({ hasText: 'Projet proposé : un administrateur de l\'espace va le relire.' })).toBeVisible();
 
-    await page.goto('/admin/contributions/modifier/103/?vue=1');
+    await page.goto('/admin/contributions/modifier/103/');
     await expect(messages(page).filter({ hasText: 'Vous ne pouvez modifier que les projets que vous avez proposés.' })).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/contributions\/103\/$/);
+  });
+
+  test('20.2.12 - L\'assistant de rédaction écrit pour ce projet et cet espace, et dit un refus du serveur', async ({ page }) => {
+    const demandes = [];
+    let refus = false;
+    await page.route('**/api/ai-generate', (route) => {
+      demandes.push({ corps: route.request().postDataJSON(), jeton: route.request().headers().authorization });
+      if (refus) {
+        return route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'Vous avez atteint la limite du jour de la rédaction assistée pour cette structure.' }) });
+      }
+      return route.fulfill({
+        contentType: 'text/event-stream',
+        body: ['data: {"status":"searching"}', 'data: {"content":"La halle accueille "}', 'data: {"content":"douze étals de producteurs."}', 'data: [DONE]', ''].join('\n'),
+      });
+    });
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    const panneau = page.getByRole('dialog', { name: 'Assistant de rédaction' });
+
+    // Sans nom ni catégorie, l'assistant dit ce qui lui manque et ne part pas
+    await page.locator('.cp-trigger').first().click();
+    await expect(panneau).toContainText('Donnez d\'abord un nom et une catégorie au projet');
+    await expect(panneau.locator('.cp-generate')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(panneau).toHaveCount(0);
+
+    await page.locator('#cw-name').fill('Halle gourmande du marché');
+    await page.locator('#cw-cat-pills').getByText('Urbanisme', { exact: true }).click();
+    await page.locator('#cw-official-url').fill('https://ville-exemple.fr/halle');
+    await page.locator('.cp-trigger').first().click();
+    await panneau.getByRole('button', { name: 'Proposer une description' }).click();
+    await expect(panneau.getByRole('region', { name: 'Proposition de l\'assistant' })).toHaveText('La halle accueille douze étals de producteurs.');
+    expect(demandes).toEqual([{
+      corps: {
+        project_name: 'Halle gourmande du marché', category: 'Urbanisme', description: '',
+        official_url: 'https://ville-exemple.fr/halle', city: 'ville-exemple', target: 'description', web_search: true,
+      },
+      jeton: 'Bearer jeton-factice',
+    }]);
+    // Rien n'entre dans la fiche sans un clic sur Insérer
+    await expect(page.locator('#cw-description')).toHaveValue('');
+    await panneau.getByRole('button', { name: 'Insérer la description' }).click();
+    await expect(panneau).toHaveCount(0);
+    await expect(page.locator('#cw-description')).toHaveValue('La halle accueille douze étals de producteurs.');
+
+    // Le serveur refuse (limite du jour) : le panneau le dit, la fiche ne change pas
+    refus = true;
+    await page.locator('.cp-trigger').first().click();
+    await panneau.getByRole('button', { name: 'Proposer une autre version' }).click();
+    await expect(panneau).toContainText('La rédaction n\'a pas abouti : Vous avez atteint la limite du jour de la rédaction assistée pour cette structure.');
+    expect(demandes[1].corps.description).toBe('La halle accueille douze étals de producteurs.');
+    await expect(page.locator('#cw-description')).toHaveValue('La halle accueille douze étals de producteurs.');
+  });
+
+  test('20.2.13 - Le nom, la description et l\'article d\'un projet restent du texte, jamais du code', async ({ page }) => {
+    const PIEGE = '<img src=x onerror="window.__piege=1">Kiosque <b>gras</b>';
+    // L'article d'un projet passe par MarkdownUtils : script et attributs d'événement en sortent
+    await page.route('**/uploads/md/projects/**', (route) => route.fulfill({
+      contentType: 'text/markdown',
+      body: '## Le projet\n\n<script>window.__piege = 1</script><img src="x" onerror="window.__piege = 1"> Le chantier se déroule en trois phases.\n',
+    }));
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    await page.locator('#cw-name').fill(PIEGE);
+    await page.locator('#cw-cat-pills').getByText('Urbanisme', { exact: true }).click();
+    await page.locator('#cw-description').fill(PIEGE);
+    await page.locator('#cw-geojson-file').setInputFiles(TRACE);
+    await page.locator('#cw-submit').click();
+    await expect(messages(page).filter({ hasText: /^Projet / })).toBeVisible();
+
+    // La page du projet, puis la liste, sans recharger : la base simulée vit dans la page
+    const ecran = page.locator('#adm-content');
+    await expect(page).toHaveURL(/\/admin\/contributions\/\d+\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(PIEGE);
+    await expect(ecran).toContainText(`${PIEGE}`);
+    await expect(ecran.locator('img[src="x"], b')).toHaveCount(0);
+
+    await page.getByRole('navigation', { name: 'Pages de l\'administration' }).getByRole('link', { name: 'Carte' }).click();
+    const ligneDuPiege = lignes(page).filter({ hasText: 'Kiosque' });
+    await expect(ligneDuPiege).toContainText(PIEGE);
+    await expect(ligneDuPiege.locator('img[src="x"], b')).toHaveCount(0);
+
+    await ligne(page, 101).getByRole('link', { name: 'Réaménagement de la place de la Mairie' }).click();
+    const article = page.locator('.article-projet');
+    // Rendu pour de vrai (un titre), pas recopié en texte faute de bibliothèque
+    await expect(article.locator('h2')).toHaveText('Le projet');
+    await expect(article).toContainText('Le chantier se déroule en trois phases.');
+    await expect(article.locator('script, [onerror]')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__piege)).toBeUndefined();
   });
 
   test('20.2.6 - Catégories en onglet : un nom est demandé, puis la catégorie est créée', async ({ page }) => {

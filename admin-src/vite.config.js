@@ -3,25 +3,21 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
-/* L'administration en Vue, livrée en modules ES dans admin/vue/ : le cadre
- * (menu, messages, confirmation) et un module par écran converti, chacun
+/* L'administration, livrée en modules ES dans admin/vue/ : le cadre
+ * (menu, messages, confirmation) et un module par écran, chacun
  * importé par admin/vue-ecrans.js sous son nom fixe (cadre.js, …) et gardant
  * ses exports. Ils partagent leurs morceaux communs (Vue, reka-ui, composants
  * shadcn-vue), nommés par leur empreinte. Une seule feuille, style.css, que
  * src/lib/monter.js recopie dans chaque ombre. Les polices sont des fichiers
  * à part, servis depuis /admin/vue/ en adresse absolue, ce qui permet de les
  * déclarer aussi dans la page (src/lib/regles-globales.js). Le code est
- * minifié, commentaires des bibliothèques compris. `@` désigne src/, `@admin`
- * l'ancienne administration, dont les écrans en Vue reprennent les fichiers
- * purs (modèles de modules, calculs du référencement). */
+ * minifié, commentaires des bibliothèques compris. `@` désigne src/. */
 export default defineConfig({
   base: '/admin/vue/',
   plugins: [vue(), tailwindcss()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
-      // Les fichiers sans écran de l'ancienne administration, partagés avec elle
-      '@admin': fileURLToPath(new URL('../admin', import.meta.url)),
     },
   },
   esbuild: { legalComments: 'none' },

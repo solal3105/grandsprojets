@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { Add01Icon, Alert02Icon, PuzzleIcon, RefreshIcon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
-import { MODULE_TEMPLATES } from '@admin/sections/module-templates.js'
+import { MODULE_TEMPLATES } from './modeles.js'
 import CarteListe from '@/components/CarteListe.vue'
 import EnTete from '@/components/EnTete.vue'
 import EtatVide from '@/components/EtatVide.vue'
@@ -15,7 +15,7 @@ import ReglageModule from './ReglageModule.vue'
 /* Les modules de l'espace (carte, signalement, travaux) : ceux que sa carte
  * publique propose, dans l'ordre de ses boutons. On en allume ou éteint un,
  * on change son nom, son icône ou sa place, on en ajoute ou on en supprime.
- * Réservé aux super administrateurs, comme dans l'ancienne administration.
+ * Réservé aux super administrateurs.
  * Chaque écriture garde les réglages propres du module (config). */
 const props = defineProps({ contexte: { type: Object, required: true } })
 const { store, api, toast, confirm } = props.contexte

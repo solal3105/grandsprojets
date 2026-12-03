@@ -1390,7 +1390,7 @@
       //  - fetchers à paramètres : appelés sans argument ils retournent immédiatement (garde en
       //    tête de fonction) et n'injectent qu'un tableau vide que personne ne lit ;
       //  - fetchUIToggles : catalogue des contrôles, consommé uniquement par l'admin
-      //    (admin/sections/structure.js). L'auto-charger ici coûtait une requête à chaque
+      //    (page Structure de l'administration). L'auto-charger ici coûtait une requête à chaque
       //    boot de la carte publique pour un résultat jamais lu.
       const exclude = [
         'fetchAllProjects', 'fetchProjectsByCategory', 'fetchProjectByCategoryAndName',
@@ -2726,7 +2726,7 @@
     uploadDiagnosticGeoJSON: async function(ville, geojson) {
       try {
         if (!ville || !geojson) throw new Error('Paramètres manquants');
-        if (!/^[a-z0-9-]+$/i.test(ville)) throw new Error('Code de ville invalide');
+        if (!win.SecurityUtils.isValidCityCode(ville)) throw new Error('Code de ville invalide');
         // Compressé avant l'envoi (gzip natif du navigateur) : une couche de
         // 100 Mo pèse 10 à 15 Mo, sous le plafond par objet du stockage, et se
         // recharge d'autant plus vite. Le lecteur (diagnostic/data.js) décompresse.
@@ -2768,7 +2768,7 @@
      * @param {Blob} blob
      */
     uploadDiagnosticFigure: async function(ville, path, blob) {
-      if (!/^[a-z0-9-]+$/i.test(ville || '') || !String(path || '').startsWith(`${ville}/figures/`)) throw new Error('Emplacement d\'image invalide');
+      if (!win.SecurityUtils.isValidCityCode(ville) || !String(path || '').startsWith(`${ville}/figures/`)) throw new Error('Emplacement d\'image invalide');
       const { error } = await supabaseClient.storage
         .from('diagnostic')
         .upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false, cacheControl: '31536000' });
@@ -2784,7 +2784,7 @@
      * @returns {Promise<Blob>}
      */
     downloadDiagnosticFigure: async function(ville, path) {
-      if (!/^[a-z0-9-]+$/i.test(ville || '') || !String(path || '').startsWith(`${ville}/figures/`)) throw new Error('Emplacement d\'image invalide');
+      if (!win.SecurityUtils.isValidCityCode(ville) || !String(path || '').startsWith(`${ville}/figures/`)) throw new Error('Emplacement d\'image invalide');
       const { data, error } = await supabaseClient.storage.from('diagnostic').download(path);
       if (error || !data) throw error || new Error('Image introuvable');
       return data;
