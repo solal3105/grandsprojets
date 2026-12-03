@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import Icone from '@/components/Icone.vue'
 import { ilYA } from '@/lib/dates.js'
 import { initiales, nomLisible } from '@/lib/texte.js'
-import { NBSP, ROLES, autresEspaces, jamaisConnecte, libelleRole, roleFige } from './equipe.js'
+import { ROLES, autresEspaces, jamaisConnecte, libelleRole, roleFige } from './equipe.js'
 
 /* Une personne de l'équipe : son nom tiré de son adresse, son adresse, sa
  * dernière connexion ou son invitation restée sans suite, les autres espaces
@@ -83,7 +83,7 @@ const activite = computed(() => (u.value.last_sign_in_at
             size="sm"
             class="justify-between gap-3 sm:w-48"
             :disabled="occupe"
-            :aria-label="`Rôle de ${u.email}${NBSP}: ${libelleRole(u)}. Changer le rôle`"
+            :aria-label="`Rôle de ${u.email} : ${libelleRole(u)}. Changer le rôle`"
           >
             <span class="inline-flex items-center gap-2">
               <Icone :icone="ROLES[u.role]?.icone || UserIcon" />

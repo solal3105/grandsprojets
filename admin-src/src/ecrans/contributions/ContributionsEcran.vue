@@ -40,10 +40,10 @@ const onglets = [
   { page: 'categories', adresse: adresses.categories, libelle: 'Catégories', icone: Tag01Icon },
 ]
 const texte = computed(() => {
-  if (vue.value.page === 'categories') return 'Les catégories rangent les projets sur la carte : chacune a son icône, sa couleur et le style de ses tracés.'
+  if (vue.value.page === 'categories') return 'Les catégories rangent les projets sur la carte : chacune a son icône, sa couleur et le style de ses tracés.'
   return store.isAdmin
     ? 'Les projets proposés par l\'équipe. Un administrateur les relit, puis les publie sur la carte de l\'espace.'
-    : 'Proposez un projet : un administrateur de l\'espace le relira avant de le publier sur la carte.'
+    : 'Proposez un projet : un administrateur de l\'espace le relira avant de le publier sur la carte.'
 })
 const categories = ref(null)
 function ouvrirOnglet(e, o) {

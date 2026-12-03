@@ -86,7 +86,7 @@ async function charger() {
     comptesFiltres.value = filtree.value ? { attente: attente.count, publies: publies.count } : null
   } catch (e) {
     if (n !== jeton) return
-    toast(`La liste n'a pas pu se charger : ${e.message}`, 'error')
+    toast(`La liste n'a pas pu se charger : ${e.message}`, 'error')
     projets.value = []
     total.value = 0
   }

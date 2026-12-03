@@ -25,7 +25,7 @@ const estRetire = (d) => choix.value.retires.some((r) => r.id === d.id)
 function ajouter(fichiers) {
   const pdf = [...(fichiers || [])].filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name))
   const refuses = (fichiers?.length || 0) - pdf.length
-  if (refuses) toast(refuses > 1 ? `${refuses} fichiers ne sont pas des PDF : ils n'ont pas été ajoutés.` : 'Ce fichier n\'est pas un PDF : il n\'a pas été ajouté.', 'error')
+  if (refuses) toast(refuses > 1 ? `${refuses} fichiers ne sont pas des PDF : ils n'ont pas été ajoutés.` : 'Ce fichier n\'est pas un PDF : il n\'a pas été ajouté.', 'error')
   if (!pdf.length) return
   choix.value = {
     ...choix.value,

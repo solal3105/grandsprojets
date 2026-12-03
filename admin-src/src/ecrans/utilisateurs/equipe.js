@@ -4,8 +4,6 @@ import { UserIcon, UserShield01Icon } from '@hugeicons/core-free-icons'
  * d'une invitation. Les droits restent tenus par la base (garde
  * profiles_rights_guard) : `roleFige` n'en est que le miroir. */
 
-export const NBSP = ' '
-
 export const ROLES = {
   invited: { libelle: 'Contributeur', icone: UserIcon, texte: 'Propose des projets, publiés après validation par un administrateur.' },
   admin: { libelle: 'Administrateur', icone: UserShield01Icon, texte: 'Publie les projets et gère aussi les travaux, le diagnostic terrain, l\'équipe et la structure de l\'espace.' },
@@ -40,7 +38,7 @@ export function annoncerInvitation(resultat, { toast, nomEspace }) {
   if (resultat.statut === 'invite') {
     toast(`Invitation envoyée à ${mail}.`, 'success')
   } else if (resultat.statut === 'relance') {
-    toast(`Nouvelle invitation envoyée à ${mail}${NBSP}: son premier lien n'avait jamais été ouvert.`, 'success')
+    toast(`Nouvelle invitation envoyée à ${mail} : son premier lien n'avait jamais été ouvert.`, 'success')
     if (resultat.roleDemande && resultat.roleDemande !== resultat.role) {
       toast(`${mail} garde son rôle de ${ROLES[resultat.role]?.libelle.toLowerCase()}. Pour le changer, utilisez le bouton de rôle de sa ligne.`, 'info')
     }

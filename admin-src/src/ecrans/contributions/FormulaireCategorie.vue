@@ -114,7 +114,7 @@ async function enregistrer() {
         </span>
         <Field :data-invalid="erreurNom ? true : undefined" class="min-w-0 flex-1">
           <FieldLabel for="cat-name">Nom</FieldLabel>
-          <Input id="cat-name" v-model="f.nom" type="text" maxlength="60" autocomplete="off" :aria-invalid="!!erreurNom" placeholder="Ex. : Mobilité" />
+          <Input id="cat-name" v-model="f.nom" type="text" maxlength="60" autocomplete="off" :aria-invalid="!!erreurNom" placeholder="Ex. : Mobilité" />
           <FieldError v-if="erreurNom">{{ erreurNom }}</FieldError>
           <FieldDescription v-else>{{ edition ? 'Ses projets suivent un changement de nom.' : 'Affiché avec une majuscule, comme sur la carte.' }}</FieldDescription>
         </Field>

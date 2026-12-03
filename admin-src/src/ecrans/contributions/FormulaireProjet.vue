@@ -105,7 +105,7 @@ const libelleEnvoi = computed(() => {
 })
 const aidePublication = computed(() => {
   if (publier.value) return edition.value && base.approuve ? 'Le projet est sur la carte publique. Vos modifications y paraissent dès l\'enregistrement.' : 'Le projet paraîtra sur la carte publique dès l\'enregistrement.'
-  return 'Le projet reste à valider : il n\'apparaît pas sur la carte publique.'
+  return 'Le projet reste à valider : il n\'apparaît pas sur la carte publique.'
 })
 const retour = computed(() => (edition.value ? adresses.projet(base.id) : adresses.liste))
 const texteEnTete = computed(() => {
@@ -125,7 +125,7 @@ onMounted(async () => {
   categories.value = cats || []
   espace.value = { ...vueEspace(marque), fonds, fondVille: marque?.default_basemap || null }
   if (props.id != null) {
-    if (!projet) { toast('Ce projet est introuvable : il a peut-être été supprimé.', 'error'); naviguer(adresses.liste, { remplacer: true }); return }
+    if (!projet) { toast('Ce projet est introuvable : il a peut-être été supprimé.', 'error'); naviguer(adresses.liste, { remplacer: true }); return }
     if (!peutModifier(store, projet)) { toast('Vous ne pouvez modifier que les projets que vous avez proposés.', 'error'); naviguer(adresses.projet(projet.id), { remplacer: true }); return }
     await remplir(projet)
   } else if (categories.value.length === 1) {
@@ -181,12 +181,12 @@ function ouvrirAssistant(cible) { assistant.cible = cible; assistant.ouvert = tr
 function inserer(cible, texte) {
   if (cible === 'description') {
     description.value = texte.slice(0, LIMITE_DESCRIPTION)
-    toast('Description insérée : relisez-la avant d\'enregistrer.', 'success')
+    toast('Description insérée : relisez-la avant d\'enregistrer.', 'success')
     aller('cw-sect-identity')
   } else {
     article.value = texte
     articleOuvert.value = true
-    toast('Article inséré : relisez-le avant d\'enregistrer.', 'success')
+    toast('Article inséré : relisez-le avant d\'enregistrer.', 'success')
     nextTick(() => aller('cw-sect-article'))
   }
 }
@@ -194,7 +194,7 @@ async function annuler(e) {
   // Un clic qui ouvre un nouvel onglet garde le comportement du navigateur
   if (e && (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return
   e?.preventDefault()
-  if (modifie.value && !(await confirm({ title: 'Quitter sans enregistrer ?', message: 'Les changements faits sur ce projet seront perdus.', confirmLabel: 'Quitter', danger: true }))) return
+  if (modifie.value && !(await confirm({ title: 'Quitter sans enregistrer ?', message: 'Les changements faits sur ce projet seront perdus.', confirmLabel: 'Quitter', danger: true }))) return
   modifie.value = false
   naviguer(retour.value)
 }
@@ -246,7 +246,7 @@ async function enregistrer() {
       couverture: couverture.value, article: article.value, articleChange: articleChange.value,
       documents: choixDocuments.value, publier: publier.value,
     }, base, fait)
-    if (creation) toast(!store.isAdmin ? 'Projet proposé : un administrateur de l\'espace va le relire.' : publier.value ? 'Projet publié sur la carte' : 'Projet enregistré, pas encore sur la carte', 'success')
+    if (creation) toast(!store.isAdmin ? 'Projet proposé : un administrateur de l\'espace va le relire.' : publier.value ? 'Projet publié sur la carte' : 'Projet enregistré, pas encore sur la carte', 'success')
     else toast(publication ? (publier.value ? 'Modifications enregistrées, projet publié sur la carte' : 'Modifications enregistrées, projet retiré de la carte') : 'Modifications enregistrées', 'success')
     modifie.value = false
     naviguer(adresses.projet(id))
@@ -297,7 +297,7 @@ async function enregistrer() {
             <FieldGroup>
               <Field :data-invalid="erreurs.nom ? true : undefined">
                 <FieldLabel for="cw-name">Nom du projet</FieldLabel>
-                <Input id="cw-name" v-model="nom" type="text" maxlength="120" autocomplete="off" :aria-invalid="!!erreurs.nom" aria-describedby="cw-name-aide" class="h-11 text-base font-medium md:text-base" placeholder="Ex. : Rénovation du parc central" />
+                <Input id="cw-name" v-model="nom" type="text" maxlength="120" autocomplete="off" :aria-invalid="!!erreurs.nom" aria-describedby="cw-name-aide" class="h-11 text-base font-medium md:text-base" placeholder="Ex. : Rénovation du parc central" />
                 <FieldError v-if="erreurs.nom">{{ erreurs.nom }}</FieldError>
                 <FieldDescription v-else id="cw-name-aide">Affiché sur la carte et en titre de la fiche publique.</FieldDescription>
               </Field>
@@ -341,7 +341,7 @@ async function enregistrer() {
                     <Icone :icone="SparklesIcon" class="text-primary" /> Rédiger avec l'assistant
                   </Button>
                 </div>
-                <Textarea id="cw-description" v-model="description" :maxlength="LIMITE_DESCRIPTION" aria-describedby="cw-desc-aide" class="min-h-28 leading-relaxed" placeholder="En deux ou trois phrases : ce que fait le projet, où, et pour qui." />
+                <Textarea id="cw-description" v-model="description" :maxlength="LIMITE_DESCRIPTION" aria-describedby="cw-desc-aide" class="min-h-28 leading-relaxed" placeholder="En deux ou trois phrases : ce que fait le projet, où, et pour qui." />
                 <FieldDescription id="cw-desc-aide" class="flex justify-between gap-3">
                   <span>Montrée en tête de la fiche et dans les résultats de recherche.</span>
                   <span id="cw-desc-count" :class="['shrink-0 tabular-nums', description.length > LIMITE_DESCRIPTION - 50 ? 'font-medium text-warning' : '']">{{ description.length }} / {{ LIMITE_DESCRIPTION }}</span>
@@ -352,12 +352,12 @@ async function enregistrer() {
                 <FieldLabel for="cw-official-url">Lien officiel <span class="font-normal text-muted-foreground">(facultatif)</span></FieldLabel>
                 <Input id="cw-official-url" v-model="lien" type="url" inputmode="url" autocomplete="url" :aria-invalid="!!erreurs.lien" placeholder="https://www.ville.fr/projets/parc-central" />
                 <FieldError v-if="erreurs.lien">{{ erreurs.lien }}</FieldError>
-                <FieldDescription v-else>La page de référence du projet : site de la collectivité, délibération, concertation.</FieldDescription>
+                <FieldDescription v-else>La page de référence du projet : site de la collectivité, délibération, concertation.</FieldDescription>
               </Field>
             </FieldGroup>
           </SectionProjet>
 
-          <SectionProjet id="cw-sect-location" :icone="Location01Icon" titre="Emplacement" description="Le tracé du projet sur la carte publique : un ou plusieurs points, lignes ou zones.">
+          <SectionProjet id="cw-sect-location" :icone="Location01Icon" titre="Emplacement" description="Le tracé du projet sur la carte publique : un ou plusieurs points, lignes ou zones.">
             <Alert v-if="traceIllisible && !traceChange" variant="warning" class="mb-4">
               <Icone :icone="Alert02Icon" />
               <AlertDescription><p>Le tracé actuel n'a pas pu être lu. Il reste en place tant que vous n'en dessinez ou n'en importez pas un autre.</p></AlertDescription>
@@ -370,7 +370,7 @@ async function enregistrer() {
             <ImageCouverture v-model="couverture" :actuelle="base.couverture" :apercu="image" />
           </SectionProjet>
 
-          <SectionProjet id="cw-sect-article" :icone="News01Icon" titre="Article" description="Le texte long de la fiche publique : contexte, calendrier, chiffres clés, images." facultatif>
+          <SectionProjet id="cw-sect-article" :icone="News01Icon" titre="Article" description="Le texte long de la fiche publique : contexte, calendrier, chiffres clés, images." facultatif>
             <template v-if="articleOuvert" #action>
               <Button variant="secondary" size="xs" class="cp-trigger" @click="ouvrirAssistant('article')">
                 <Icone :icone="SparklesIcon" class="text-primary" /> Rédiger avec l'assistant
@@ -397,7 +397,7 @@ async function enregistrer() {
             <CardContent>
               <ChampInterrupteur v-if="store.isAdmin" id="cw-publish" v-model="publier" libelle="Publier sur la carte" :aide="aidePublication" />
               <p v-else class="cw-notice--info text-sm leading-snug text-pretty text-muted-foreground">
-                {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Un administrateur de l\'espace relira le projet avant de le publier sur la carte.' }}
+                {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Un administrateur de l\'espace relira le projet avant de le publier sur la carte.' }}
               </p>
 
               <div class="mt-6 border-t pt-5">
@@ -426,7 +426,7 @@ async function enregistrer() {
 
               <Alert v-if="echec" variant="destructive" class="mt-5">
                 <Icone :icone="Alert02Icon" />
-                <AlertDescription><p>{{ echec }}. Ce qui a déjà été enregistré est gardé : réessayez, seul le reste sera envoyé.</p></AlertDescription>
+                <AlertDescription><p>{{ echec }}. Ce qui a déjà été enregistré est gardé : réessayez, seul le reste sera envoyé.</p></AlertDescription>
               </Alert>
 
               <div class="mt-6 hidden flex-col gap-2 lg:flex">

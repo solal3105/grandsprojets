@@ -110,7 +110,7 @@ function poserCouches() {
 }
 
 onMounted(() => {
-  if (!window.maplibregl) { toast('La carte n\'a pas pu se charger : rechargez la page, ou importez un fichier.', 'error'); mode.value = 'file'; return }
+  if (!window.maplibregl) { toast('La carte n\'a pas pu se charger : rechargez la page, ou importez un fichier.', 'error'); mode.value = 'file'; return }
   carte = new window.maplibregl.Map({
     container: conteneur.value,
     style: fond(theme.value),

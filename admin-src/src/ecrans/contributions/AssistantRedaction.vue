@@ -165,16 +165,16 @@ async function inserer() {
 
       <Alert v-if="!pret" variant="warning">
         <Icone :icone="Alert02Icon" />
-        <AlertDescription><p>Donnez d'abord un nom et une catégorie au projet : l'assistant s'appuie dessus.</p></AlertDescription>
+        <AlertDescription><p>Donnez d'abord un nom et une catégorie au projet : l'assistant s'appuie dessus.</p></AlertDescription>
       </Alert>
       <template v-else>
         <p class="text-sm leading-relaxed text-pretty text-muted-foreground">
           L'assistant s'appuie sur {{ appui }} du projet.
-          <template v-if="projet.lien.trim() && !lien"> Le lien officiel saisi n'est pas une adresse complète (https://…) : il n'est pas transmis.</template>
+          <template v-if="projet.lien.trim() && !lien"> Le lien officiel saisi n'est pas une adresse complète (https://…) : il n'est pas transmis.</template>
           <template v-else-if="!lien"> Ajoutez le lien officiel du projet pour un texte plus précis.</template>
         </p>
         <div class="rounded-3xl bg-muted/50 p-4">
-          <ChampInterrupteur id="cp-web" v-model="web" libelle="Chercher sur le web" aide="Il lit des pages publiques sur le projet avant d'écrire : plus lent, plus précis." />
+          <ChampInterrupteur id="cp-web" v-model="web" libelle="Chercher sur le web" aide="Il lit des pages publiques sur le projet avant d'écrire : plus lent, plus précis." />
         </div>
       </template>
 
@@ -191,7 +191,7 @@ async function inserer() {
 
       <Alert v-if="etat === 'erreur'" variant="destructive">
         <Icone :icone="Alert02Icon" />
-        <AlertDescription><p>La rédaction n'a pas abouti : {{ erreur }}</p></AlertDescription>
+        <AlertDescription><p>La rédaction n'a pas abouti : {{ erreur }}</p></AlertDescription>
       </Alert>
 
       <section v-if="texte" aria-label="Proposition de l'assistant" class="rounded-3xl px-5 py-4 ring-1 ring-foreground/10">

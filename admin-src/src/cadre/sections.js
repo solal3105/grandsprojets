@@ -6,7 +6,7 @@ import {
  * couleur du module du site que la page sert ; `role` réserve la page aux
  * administrateurs (`admin`) ou aux super administrateurs (`global`). Les
  * catégories n'y sont plus : elles sont un onglet de Contributions. */
-export const GROUPES = [
+const GROUPES = [
   {
     titre: 'Modules',
     pages: [

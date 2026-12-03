@@ -169,7 +169,7 @@ async function supprimer(c) {
         </li>
       </ul>
 
-      <EtatVide v-else-if="!categories.length" :icone="Tag01Icon" titre="Aucune catégorie" texte="Créez la première catégorie : elle donne aux projets leur icône et leur couleur sur la carte, et les range dans son panneau." />
+      <EtatVide v-else-if="!categories.length" :icone="Tag01Icon" titre="Aucune catégorie" texte="Créez la première catégorie : elle donne aux projets leur icône et leur couleur sur la carte, et les range dans son panneau." />
 
       <ul v-else id="cat-list" ref="liste" class="divide-y">
         <li
@@ -198,7 +198,7 @@ async function supprimer(c) {
             <span class="adm-cat-card__name block truncate font-medium">{{ nomCategorie(c) }}</span>
             <span class="mt-0.5 flex flex-wrap items-center gap-x-3 text-[0.8rem] text-muted-foreground">
               <span v-if="comptes[c.category] != null">{{ projets(comptes[c.category]) }}</span>
-              <span v-if="nomsCouches(c)" class="truncate">Couches : {{ nomsCouches(c) }}</span>
+              <span v-if="nomsCouches(c)" class="truncate">Couches : {{ nomsCouches(c) }}</span>
             </span>
           </button>
           <svg viewBox="0 0 56 12" class="hidden h-3 w-14 shrink-0 sm:block" aria-hidden="true">

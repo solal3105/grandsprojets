@@ -67,7 +67,7 @@ onMounted(async () => {
     api.getCategories().catch(() => []),
     auteursEspace(api, store),
   ])
-  if (!p) { toast('Ce projet est introuvable : il a peut-être été supprimé.', 'error'); naviguer(adresses.liste, { remplacer: true }); return }
+  if (!p) { toast('Ce projet est introuvable : il a peut-être été supprimé.', 'error'); naviguer(adresses.liste, { remplacer: true }); return }
   categories.value = cats || []
   equipe.value = e
   projet.value = p

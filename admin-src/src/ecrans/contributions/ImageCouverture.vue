@@ -25,7 +25,7 @@ const entree = ref(null)
 function prendre(f) {
   if (!f) return
   if (!TYPES.includes(f.type)) { toast('L\'image doit être un fichier JPG, PNG ou WebP.', 'error'); return }
-  if (f.size > MAX_MO * 1024 * 1024) { toast(`Cette image pèse ${poidsFichier(f.size)} : la limite est de ${MAX_MO} Mo.`, 'error'); return }
+  if (f.size > MAX_MO * 1024 * 1024) { toast(`Cette image pèse ${poidsFichier(f.size)} : la limite est de ${MAX_MO} Mo.`, 'error'); return }
   choix.value = { fichier: f, retiree: false }
 }
 function retirer() { choix.value = { fichier: null, retiree: !!props.actuelle } }
