@@ -1,20 +1,10 @@
 /**
  * netlify/functions/lib/ai-common.mjs
  *
- * Socle commun aux fonctions qui relaient OpenAI en SSE (ai-generate, ai-diagnostic).
- *
- * Les deux fichiers partageaient 88 lignes significatives strictement identiques :
- * constantes Supabase et accès OpenAI, CORS, `errResp`, `friendlyAIError`, la
- * vérification du JWT, et surtout la boucle de relais SSE (~90 lignes) recopiée
- * mot pour mot. Seuls diffèrent les événements écoutés et les messages.
+ * Socle de la rédaction assistée (ai-generate) pour parler à OpenAI : accès
+ * au service, messages d'erreur en français et relais du flux SSE vers le
+ * navigateur. Les aides HTTP (CORS, réponses, compte, rôle) sont dans http.mjs.
  */
-
-// Aides HTTP génériques (CORS, réponses, JWT, rôle) : extraites dans http.mjs,
-// ré-exportées ici pour que ai-generate et ai-diagnostic n'aient rien à changer.
-// Import puis export en deux temps : le transformateur de Playwright compile
-// mal la forme `export ... from` quand un spec importe ce fichier en Node.
-import { getCorsHeaders, errResp, preflightResp, getAuthedUser, isAdminForVille, isMemberOfVille } from './http.mjs';
-export { getCorsHeaders, errResp, preflightResp, getAuthedUser, isAdminForVille, isMemberOfVille };
 
 // Nous parlons toujours à OpenAI directement, jamais à un intermédiaire.
 // OPENAI_DIRECT_KEY passe avant OPENAI_API_KEY parce que `netlify dev` remplace
@@ -27,9 +17,8 @@ export const OPENAI_RESPONSES_URL = 'https://api.openai.com/v1/responses';
  * Message utilisateur (français) pour une erreur du service IA.
  * @param {number} status - Statut HTTP renvoyé par OpenAI (0 si inconnu)
  * @param {string} raw - Corps d'erreur brut (JSON OpenAI ou texte)
- * @param {string} [conseil400] - Complément propre à l'appelant pour le cas 400
  */
-export function friendlyAIError(status, raw, conseil400 = '') {
+export function friendlyAIError(status, raw) {
   let code = '';
   let msg = '';
   try {
@@ -45,7 +34,7 @@ export function friendlyAIError(status, raw, conseil400 = '') {
   if (s === 401 || s === 403) return 'Nous n’avons pas pu nous connecter au service d’intelligence artificielle. Ce qui est déjà fait est conservé. Réessayez dans quelques minutes, puis écrivez-nous si le message revient.';
   if (s === 402) return 'Nous n’avons plus accès au service d’intelligence artificielle. Ce qui est déjà fait est conservé. Écrivez-nous pour que nous rétablissions l’accès.';
   if (s === 404 || code === 'model_not_found') return 'Le service d’intelligence artificielle ne répond pas comme attendu. Ce qui est déjà fait est conservé. Écrivez-nous si le message revient.';
-  if (s === 400) return `La demande a été refusée. Réessayez${conseil400 ? ` ; ${conseil400}` : ''}.`;
+  if (s === 400) return 'La demande a été refusée. Réessayez.';
   if (s >= 500) return 'Le service d’intelligence artificielle est momentanément indisponible. Réessayez dans quelques instants.';
   return 'Le service d’intelligence artificielle est indisponible. Réessayez dans quelques instants.';
 }
@@ -61,8 +50,7 @@ export function friendlyAIError(status, raw, conseil400 = '') {
  * @param {Object} opts
  * @param {string} opts.tag                 - préfixe de log ('ai-generate'…)
  * @param {Object} opts.corsHeaders
- * @param {Function} opts.onEvent           - (ev, emit) => 'stop'|void ; emit(objet) écrit un
- *                                            événement SSE, 'stop' termine le relais
+ * @param {Function} opts.onEvent           - (ev, emit) => void ; emit(objet) écrit un événement SSE
  * @param {Function} [opts.onFin]           - (emit) => void ; dernier mot avant fermeture, appelé
  *                                            quel que soit le chemin de sortie (fin normale,
  *                                            plafond atteint, coupure) tant que [DONE] n'est pas parti
@@ -70,14 +58,12 @@ export function friendlyAIError(status, raw, conseil400 = '') {
  * @param {Function} [opts.onClose]         - () => void ; appelé une seule fois, toujours, juste avant la
  *                                            fermeture du flux vers le navigateur : c'est là qu'un
  *                                            appelant règle ce qu'il a réservé, quelle que soit l'issue
- * @param {Function} [opts.isDone]          - (ev) => bool ; l'événement termine le stream
  * @param {Function} opts.setReader         - (reader|null) => void ; expose le reader pour l'annulation
  * @param {Function} opts.clearTimeoutFn    - à appeler quand le stream se termine
- * @param {string} [opts.conseil400]
  * @returns {Response} la réponse SSE à retourner au client
  */
 export function relayOpenAIStream(openaiRes, {
-  tag, corsHeaders, onEvent, onFin, onTimeoutMessage, onClose, isDone, setReader, clearTimeoutFn, conseil400 = '',
+  tag, corsHeaders, onEvent, onFin, onTimeoutMessage, onClose, setReader, clearTimeoutFn,
 }) {
   const { readable, writable } = new TransformStream();
   const writer = writable.getWriter();
@@ -124,15 +110,14 @@ export function relayOpenAIStream(openaiRes, {
             // Erreur remontée par OpenAI en cours de stream (quota, etc.)
             if (ev.type === 'error') {
               console.error(`[${tag}] OpenAI stream error:`, JSON.stringify(ev.error || {}));
-              await emit({ error: friendlyAIError(0, JSON.stringify({ error: ev.error }), conseil400) });
+              await emit({ error: friendlyAIError(0, JSON.stringify({ error: ev.error })) });
               await sendDone();
               return;
             }
 
-            const suite = await onEvent(ev, emit);
-            if (suite === 'stop') { await sendDone(); return; }
+            await onEvent(ev, emit);
 
-            const fin = isDone ? isDone(ev) : (ev.type === 'response.completed' || ev.type === 'response.failed');
+            const fin = ev.type === 'response.completed' || ev.type === 'response.failed';
             if (fin && !doneSent) {
               console.log(`[${tag}] Terminé - type=${ev.type} événements=${emitCount}`);
               clearTimeoutFn();

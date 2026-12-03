@@ -18,17 +18,18 @@
  *   POST /api/diagnostic/zone                  chiffres d'une zone tracée (calcul sans modèle)
  *   POST /api/diagnostic/prechauffer           charge le territoire avant la première question
  *   GET  /api/diagnostic/job?ville=&job=       suit un calcul sans question (zone, préchauffage)
+ *   POST /api/diagnostic/waze                  relie le flux Waze for Cities de l'espace ({ feed })
  *   GET  /api/diagnostic/couche?ville=&id=     pour le moteur seul (clé partagée) : un flux de l'espace en GeoJSON
  */
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, isValidCityCode, errResp, getAuthedUser, isAdminForVille } from './lib/http.mjs';
-import { svcSelect, svcUpdate, svcRpc, storageUpload, storageDownload, storageSignedUrl, isStoredFile } from './lib/supabase-service.mjs';
+import { svcSelect, svcInsert, svcUpdate, svcDelete, svcRpc, storageUpload, storageDownload, storageSignedUrl, isStoredFile } from './lib/supabase-service.mjs';
 import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-feed.mjs';
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
 import {
   RESERVE_MICRO, PLAFOND_REPONSE, ENVELOPPE_MICRO, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
-  couchesDesModules, legendeDeLespace, estLue, estCopieNationale, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
+  couchesDesModules, couchesDuTerritoire, legendeDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
 } from './lib/assistant-diagnostic.mjs';
 
 const BUCKET = 'diagnostic';
@@ -107,10 +108,23 @@ async function couchesPourMoteur(origine, ville) {
     let url = null;
     if (ref.startsWith('storage:diagnostic/')) url = await storageSignedUrl(BUCKET, ref.slice('storage:diagnostic/'.length), 900);
     else if (isStoredFile(ref)) url = ref;
-    else if (ref.startsWith('/api/sources/waze?')) url = `${origine}/api/diagnostic/couche?ville=${encodeURIComponent(ville)}&id=${l.id}`;
+    else if (lireReferenceWaze(ref)) url = `${origine}/api/diagnostic/couche?ville=${encodeURIComponent(ville)}&id=${l.id}`;
     if (url) couches.push(coucheDeLespace(l, url));
   }
   return [...couches, ...couchesDesModules(origine, ville, modules.map((m) => m.module_key))];
+}
+
+/** Le contenu d'un flux Waze for Cities ; une erreur au message lisible si le lien n'en est pas un ou ne répond pas. */
+async function lireFluxWaze(feed) {
+  if (!isAllowedFeedUrl(feed)) throw Object.assign(new Error('Ce lien n\'est pas un flux Waze for Cities : l\'adresse attendue est sur waze.com, dans la partie PartnerHub de votre compte partenaire.'), { statut: 400 });
+  let res;
+  try {
+    res = await fetch(feed, { headers: { 'User-Agent': 'OpenProjets/1.0 (+https://openprojets.com)' }, signal: AbortSignal.timeout(20000) });
+  } catch {
+    throw Object.assign(new Error('Le flux Waze ne répond pas. Réessayez dans quelques instants.'), { statut: 502 });
+  }
+  if (!res.ok) throw Object.assign(new Error(`Waze a répondu ${res.status} : vérifiez que le lien est complet et toujours actif.`), { statut: 502 });
+  return res.json().catch(() => { throw Object.assign(new Error('Ce lien ne rend pas un flux Waze lisible. Copiez de nouveau l\'adresse du flux en JSON depuis PartnerHub.'), { statut: 502 }); });
 }
 
 /** Règle une réponse terminée : ses événements sont gardés, puis son coût réel est inscrit. */
@@ -133,9 +147,9 @@ const ROUTES = {
     ]);
     const cles = modules.map((m) => m.module_key);
     return json({
-      territoire: { ...description, layers: { ...description.layers, ...legendeDeLespace(lignes, cles, ville) } },
+      territoire: { ...description, layers: { ...couchesDuTerritoire(description.layers), ...legendeDeLespace(lignes, cles, ville) } },
       // L'adresse d'une couche reste ici : celle d'un flux Waze porte le jeton de la collectivité.
-      espace: { couches: lignes.map(({ source_ref: _ref, ...l }) => ({ ...l, cle: cleDeCouche(l.id), lue: estLue({ ...l, source_ref: _ref }), copie: estCopieNationale(l) })), modules },
+      espace: { couches: lignes.map(({ source_ref: _ref, ...l }) => ({ ...l, cle: cleDeCouche(l.id), lue: estLue({ ...l, source_ref: _ref }) })), modules },
     });
   },
 
@@ -253,6 +267,17 @@ const ROUTES = {
     return json({ job }, 202);
   },
 
+  // Relie le flux Waze for Cities de l'espace : le lien est lu une fois, puis ses deux couches remplacent celles d'un flux relié avant.
+  async 'POST waze'({ ville, user, body }) {
+    const feed = String(body?.feed || '').trim();
+    let data;
+    try { data = await lireFluxWaze(feed); } catch (e) { return erreur(e.statut || 502, e.message); }
+    const anciennes = (await svcSelect('diagnostic_layers', { select: 'id,source_ref', ville: `eq.${ville}` })).filter((l) => lireReferenceWaze(l.source_ref));
+    await svcInsert('diagnostic_layers', couchesWaze(feed).map((c) => ({ ...c, ville, enabled: true, created_by: user.id })));
+    if (anciennes.length) await svcDelete('diagnostic_layers', { id: `in.(${anciennes.map((l) => l.id).join(',')})`, ville: `eq.${ville}` });
+    return json({ alertes: alertsToGeoJSON(data).features.length, ralentissements: jamsToGeoJSON(data).features.length });
+  },
+
   async 'GET job'({ moteur, ville, url }) {
     const job = url.searchParams.get('job');
     if (!jobValide(cleAdministration(), ville, job)) return erreur(404, 'Calcul introuvable.');
@@ -274,12 +299,11 @@ async function coucheDuMoteur(req, url) {
   const ville = url.searchParams.get('ville'), id = url.searchParams.get('id');
   if (!isValidCityCode(ville) || !estUuid(id)) return erreur(400, 'Couche invalide.');
   const [l] = await svcSelect('diagnostic_layers', { select: 'source_ref', id: `eq.${id}`, ville: `eq.${ville}` });
-  const ref = l ? new URLSearchParams(String(l.source_ref).split('?')[1] || '') : null;
-  if (!ref || !isAllowedFeedUrl(ref.get('feed') || '')) return erreur(404, 'Flux introuvable.');
-  const res = await fetch(ref.get('feed'), { headers: { 'User-Agent': 'OpenProjets/1.0 (+https://openprojets.com)' }, signal: AbortSignal.timeout(20000) });
-  if (!res.ok) return erreur(502, `Le flux a répondu ${res.status}.`);
-  const data = await res.json();
-  return json(ref.get('part') === 'jams' ? jamsToGeoJSON(data) : alertsToGeoJSON(data));
+  const ref = lireReferenceWaze(l?.source_ref);
+  if (!ref) return erreur(404, 'Flux introuvable.');
+  let data;
+  try { data = await lireFluxWaze(ref.feed); } catch (e) { return erreur(e.statut || 502, e.message); }
+  return json(ref.part === 'jams' ? jamsToGeoJSON(data) : alertsToGeoJSON(data));
 }
 
 export default async function handler(req) {

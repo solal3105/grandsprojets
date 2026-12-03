@@ -233,23 +233,20 @@ export async function deleteCityModule(moduleKey) {
   return svc().deleteCityModule(requireCity(), moduleKey);
 }
 
-// ── Diagnostic terrain ────────────────────────────────────────────
-
-export async function getDiagnosticLayers() {
-  return svc().fetchDiagnosticLayers(requireCity());
-}
+// ── Diagnostic terrain : les données de l'espace ──────────────────
 
 /**
  * Un import fixe sa collectivité au moment où il commence (`city`) : si
  * l'administrateur change d'espace pendant la lecture d'un fichier, la couche
  * est tout de même enregistrée là où il l'a demandée.
  */
-export async function upsertDiagnosticLayer(layer, city = null) {
-  return svc().upsertDiagnosticLayer(city || requireCity(), layer);
+export async function addDiagnosticLayer(layer, city = null) {
+  return svc().insertDiagnosticLayer(city || requireCity(), layer);
 }
 
-export async function updateDiagnosticLayersOrder(order) {
-  return svc().updateDiagnosticLayersOrder(requireCity(), order);
+/** Change le nom, la description pour l'assistant ou l'état d'une couche (label, ai_context, enabled). */
+export async function updateDiagnosticLayer(id, fields) {
+  return svc().updateDiagnosticLayer(requireCity(), id, fields);
 }
 
 export async function deleteDiagnosticLayer(id) {
@@ -273,39 +270,18 @@ export async function uploadDiagnosticGeoJSON(geojson, city = null) {
   return svc().uploadDiagnosticGeoJSON(city || requireCity(), compactGeoJSON(geojson));
 }
 
-/** Télécharge avec la session le fichier d'une couche déposée (Blob, compressé ou non). */
-export async function downloadDiagnosticFile(ref) {
-  return svc().downloadDiagnosticFile(ref);
-}
-
-/** Dépose une image de carte d'un dossier dans le compartiment privé (figure-store.js). */
-export async function uploadDiagnosticFigure(path, blob) {
-  return svc().uploadDiagnosticFigure(requireCity(), path, blob);
-}
-
-/** Lit une image de carte d'un dossier depuis le compartiment privé. */
+/** Lit une image de carte d'un ancien dossier de zone depuis le compartiment privé. */
 export async function downloadDiagnosticFigure(path) {
   return svc().downloadDiagnosticFigure(requireCity(), path);
 }
 
-export async function saveDiagnosticReport(report) {
-  return svc().insertDiagnosticReport(requireCity(), report);
-}
-
-export async function updateDiagnosticReport(id, report) {
-  return svc().updateDiagnosticReport(requireCity(), id, report);
-}
-
+/** Les dossiers de zone de l'ancien Diagnostic terrain, en lecture seule (aperçus, puis un dossier entier). */
 export async function getDiagnosticReports(limit) {
   return svc().fetchDiagnosticReports(requireCity(), limit);
 }
 
 export async function getDiagnosticReport(id) {
   return svc().fetchDiagnosticReport(requireCity(), id);
-}
-
-export async function deleteDiagnosticReport(id) {
-  return svc().deleteDiagnosticReport(requireCity(), id);
 }
 
 // ── Diagnostic terrain : l'assistant ──────────────────────────────
@@ -329,7 +305,7 @@ async function relaisDiagnostic(route, { method = 'GET', params = {}, body, sign
     res = await fetch(`/api/diagnostic/${route}?${query}`, init);
   } catch (e) {
     if (e.name === 'AbortError') throw e;
-    throw Object.assign(new Error('Nous ne joignons pas le serveur. Vérifiez la connexion, puis réessayez.'), { statut: 0 });
+    throw Object.assign(new Error(e.name === 'TimeoutError' ? 'Le serveur a mis trop de temps à répondre. Réessayez dans quelques instants.' : 'Nous ne joignons pas le serveur. Vérifiez la connexion, puis réessayez.'), { statut: 0 });
   }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
@@ -356,6 +332,8 @@ export const measureDiagnosticZone = (geometry) => relaisDiagnostic('zone', { me
 /** Charge le territoire dans le moteur avant la première question. */
 export const preheatDiagnostic = () => relaisDiagnostic('prechauffer', { method: 'POST', body: {} });
 export const getDiagnosticJob = (job, depuis = 0) => relaisDiagnostic('job', { params: { job, depuis } });
+/** Relie le flux Waze for Cities de l'espace (ses deux couches remplacent celles d'un flux relié avant) : { alertes, ralentissements } du moment. */
+export const linkWazeFeed = (feed) => relaisDiagnostic('waze', { method: 'POST', body: { feed }, signal: AbortSignal.timeout(40000) });
 
 /**
  * Les questions posées dans l'espace, communes à ses administrateurs (la base

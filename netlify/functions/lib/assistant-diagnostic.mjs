@@ -40,24 +40,41 @@ export function territoireDeLaCommune(commune, territoires) {
 }
 
 /**
- * Copies de données nationales que l'ancien Diagnostic terrain déposait dans
- * l'espace (accidents, Baromètre vélo, aménagements cyclables, compteurs) : le
- * territoire de l'assistant les lit déjà, à jour et sur tout son périmètre.
- * Les lui donner une seconde fois compterait deux fois les mêmes objets.
- */
-const COPIES_NATIONALES = new Set(['accidents', 'fub', 'osm-cycleways', 'comptages']);
-export const estCopieNationale = (row) => COPIES_NATIONALES.has(row?.popup?.source);
-
-/**
- * Une couche de l'espace que le moteur lit : allumée, propre à l'espace, et
- * déposée (compartiment privé, ou ancien chemin public uploads/diagnostic/)
- * ou relayée (flux Waze). Les anciennes sources « internes » sont remplacées
- * par les modules de l'espace (couchesDesModules).
+ * Une couche de l'espace que le moteur lit : allumée, et déposée (compartiment
+ * privé, ou ancien chemin public uploads/diagnostic/) ou relayée (flux Waze).
  */
 export function estLue(row) {
   const ref = String(row?.source_ref || '');
-  return row?.enabled !== false && !estCopieNationale(row)
-    && (ref.startsWith('storage:diagnostic/') || ref.startsWith('/api/sources/waze?') || /\/storage\/v1\/object\/public\/uploads\/diagnostic\//.test(ref));
+  return row?.enabled !== false
+    && (ref.startsWith('storage:diagnostic/') || ref.startsWith('waze:?') || /\/storage\/v1\/object\/public\/uploads\/diagnostic\//.test(ref));
+}
+
+/* ── Flux Waze for Cities ─────────────────────────────────────────────────
+ * La collectivité donne le lien de son flux partenaire (il porte son jeton) ;
+ * le relais le lit pour le moteur, qui ne le voit jamais. Deux couches, la
+ * référence de chacune dit le lien et la partie du flux qu'elle lit. */
+
+export const referenceWaze = (feed, part) => `waze:?${new URLSearchParams({ feed, part })}`;
+/** { feed, part } d'une référence de flux Waze, null sinon. */
+export function lireReferenceWaze(ref) {
+  const s = String(ref || '');
+  if (!s.startsWith('waze:?')) return null;
+  const p = new URLSearchParams(s.slice(6));
+  return { feed: p.get('feed') || '', part: p.get('part') === 'jams' ? 'jams' : 'alerts' };
+}
+
+/** Les deux couches d'un flux Waze, prêtes pour diagnostic_layers. */
+export function couchesWaze(feed) {
+  const couche = (part, label, popup, ai_context) => ({
+    label, group_label: 'Circulation', source_type: 'url', source_ref: referenceWaze(feed, part), ai_context,
+    popup: { source: 'waze', kind: 'reference', ...popup },
+  });
+  return [
+    couche('alerts', 'Alertes Waze', { title_field: 'type', fields: ['precision', 'rue', 'commune', 'description', 'confirmations', 'signale_le'], metrics: [{ field: 'confirmations', agg: 'sum' }] },
+      'Alertes signalées en temps réel par les conducteurs Waze (accidents, dangers, routes fermées, embouteillages), flux Waze for Cities de la collectivité, telles qu\'au moment de la question'),
+    couche('jams', 'Ralentissements Waze', { title_field: 'rue', fields: ['commune', 'vitesse_kmh', 'retard_s', 'bloque', 'longueur_m', 'niveau'], metrics: [{ field: 'retard_s', agg: 'mean' }, { field: 'vitesse_kmh', agg: 'mean' }] },
+      'Ralentissements mesurés en temps réel par Waze (vitesse, retard en secondes, longueur du bouchon entier, circulation bloquée), flux Waze for Cities de la collectivité, tels qu\'au moment de la question'),
+  ];
 }
 
 /** Clé d'une couche de l'espace pour le moteur : stable tant que la couche existe. */
@@ -84,19 +101,28 @@ export function coucheDeLespace(row, url) {
     contexte: row.ai_context || row.label,
     source: ORIGINES[popup.source] || 'Données de la collectivité',
     url,
-    version: row.updated_at,
+    // Un flux se relit au moins toutes les dix minutes : le moteur garde une couche tant que sa version ne change pas.
+    version: lireReferenceWaze(row.source_ref) ? `${row.updated_at}@${new Date().toISOString().slice(0, 15)}` : row.updated_at,
   };
 }
 
-/** Modules Open Projets d'un espace, lus par le moteur à leurs adresses publiques (ce qui est publié seulement). */
+/** Modules Open Projets d'un espace, lus par le moteur à leurs adresses publiques (ce qui est publié seulement) ; `module` nomme le module dont vient chaque couche. */
 export function couchesDesModules(origine, ville, modules) {
   const v = encodeURIComponent(ville), actifs = new Set(modules);
   return [
-    actifs.has('carte') && { cle: 'projets', nom: 'Projets publiés sur la carte de l\'espace', groupe: 'Open Projets', nature: 'reference', titre: 'project_name', champs: ['category', 'name', 'description'], contexte: 'Projets d\'aménagement publiés par la collectivité sur sa carte Open Projets', source: 'Open Projets', url: `${origine}/.netlify/functions/contributions-geojson?ville=${v}` },
-    actifs.has('travaux') && { cle: 'travaux', nom: 'Travaux publiés par l\'espace', groupe: 'Open Projets', nature: 'reference', titre: 'project_name', champs: ['nature_travaux', 'etat', 'date_debut', 'date_fin', 'description'], contexte: 'Chantiers publiés par la collectivité sur Open Projets', source: 'Open Projets', url: `${origine}/.netlify/functions/travaux-geojson?ville=${v}` },
-    actifs.has('participer') && { cle: 'signalements', nom: 'Signalements des habitants', groupe: 'Open Projets', nature: 'temoignages', titre: 'category_label', champs: ['description', 'statut_label', 'adresse'], contexte: 'Signalements déposés par les habitants sur la carte Participer de l\'espace et publiés par la collectivité', source: 'Open Projets', url: `${origine}/api/participer/geojson?ville=${v}` },
+    actifs.has('carte') && { module: 'carte', cle: 'projets', nom: 'Projets publiés sur la carte de l\'espace', groupe: 'Open Projets', nature: 'reference', titre: 'project_name', champs: ['category', 'name', 'description'], contexte: 'Projets d\'aménagement publiés par la collectivité sur sa carte Open Projets', source: 'Open Projets', url: `${origine}/.netlify/functions/contributions-geojson?ville=${v}` },
+    actifs.has('travaux') && { module: 'travaux', cle: 'travaux', nom: 'Travaux publiés par l\'espace', groupe: 'Open Projets', nature: 'reference', titre: 'project_name', champs: ['nature_travaux', 'etat', 'date_debut', 'date_fin', 'description'], contexte: 'Chantiers publiés par la collectivité sur Open Projets', source: 'Open Projets', url: `${origine}/.netlify/functions/travaux-geojson?ville=${v}` },
+    actifs.has('participer') && { module: 'participer', cle: 'signalements', nom: 'Signalements des habitants', groupe: 'Open Projets', nature: 'temoignages', titre: 'category_label', champs: ['description', 'statut_label', 'adresse'], contexte: 'Signalements déposés par les habitants sur la carte Participer de l\'espace et publiés par la collectivité', source: 'Open Projets', url: `${origine}/api/participer/geojson?ville=${v}` },
   ].filter(Boolean).map((c) => ({ ...c, version: new Date().toISOString().slice(0, 13) }));
 }
+
+/**
+ * Couches du territoire que l'espace remplace quand l'administration pose la
+ * question, comme le fait le moteur : celles que la collectivité lui avait
+ * confiées (origine « espace ») et ses modules Open Projets.
+ */
+const remplaceeParEspace = (cle, l) => l?.origine === 'espace' || cle === 'projets' || cle === 'travaux';
+export const couchesDuTerritoire = (layers) => Object.fromEntries(Object.entries(layers || {}).filter(([k, l]) => !remplaceeParEspace(k, l)));
 
 /**
  * Les couches que l'espace apporte au moteur, décrites comme celles du
@@ -105,7 +131,7 @@ export function couchesDesModules(origine, ville, modules) {
  */
 export function legendeDeLespace(lignes, modules, ville) {
   const couches = [...lignes.filter(estLue).map((l) => coucheDeLespace(l, null)), ...couchesDesModules('', ville, modules)];
-  return Object.fromEntries(couches.map((c) => [c.cle, { label: c.nom, short: c.nom, source: c.source, kind: 'donnees', origine: 'espace', nature: c.nature }]));
+  return Object.fromEntries(couches.map((c) => [c.cle, { label: c.nom, short: c.nom, source: c.source, kind: 'donnees', origine: 'espace', nature: c.nature, ...(c.module ? { module: c.module } : {}) }]));
 }
 
 /**

@@ -59,9 +59,9 @@ Le cadre (`src/cadre/`) tient tout ce qui entoure les pages : menu
 latéral (`MenuLateral.vue`, pages dans `sections.js`), choix de l'espace
 (`ChoixEspace.vue`), compte et thème (`MenuCompte.vue`), barre et panneau sur
 téléphone. Il porte aussi les messages (Sonner) et la fenêtre de confirmation
-(`Confirmation.vue`) de **toutes** les pages : `toast()` et `confirm()` de
-`admin/components/ui.js`, dont se sert Diagnostic terrain, lui passent la main
-dès qu'il est monté (`setCadreAffichage`). La couleur de l'espace (`city_branding.primary_color`)
+(`Confirmation.vue`) de **toutes** les pages : le `toast()` et le `confirm()`
+du contexte de chaque écran (`admin/vue-ecrans.js`) lui passent la main dès
+qu'il est monté. La couleur de l'espace (`city_branding.primary_color`)
 ne teinte que sa vignette, avec un texte blanc ou à l'encre selon ce qu'elle
 porte (`texteSur` de `src/lib/couleur.js`).
 
@@ -134,7 +134,7 @@ ordinateur et devient un panneau sur téléphone.
 
 ## Écrans convertis
 
-Toutes les pages de l'administration sont en Vue, sauf Diagnostic terrain.
+Toutes les pages de l'administration sont en Vue.
 Chaque section garde ses adresses : un lien copié ou le retour du navigateur
 rouvre la même page, et on passe d'une page à l'autre sans recharger l'écran.
 
@@ -267,6 +267,33 @@ calculs et les textes de confirmation viennent de
 (`tests/unauth.referencement-modele.spec.js`) ; la base garde le
 réglage et tient le journal.
 
+**Diagnostic terrain** (`src/ecrans/diagnostic/`, administrateurs de
+l'espace) : l'assistant qui répond aux questions sur le territoire de
+l'espace, en texte, tableaux, graphiques et sur la carte. Doc complète :
+`docs/diagnostic-terrain.md`.
+
+| Adresse | Ce qui s'affiche |
+|---|---|
+| `/admin/diagnostic/` | une nouvelle question : l'accueil et la carte du territoire, la zone de question (une zone se trace sur la carte) |
+| `/admin/diagnostic/conversations/{id}/` | une conversation de l'espace : chaque échange, ses étapes de recherche, sa réponse et sa carte ; la note PDF ou le rapport de zone s'emportent |
+| `/admin/diagnostic/donnees/` | ce que lit l'assistant : les fichiers et le flux Waze de la collectivité (ajouter, allumer, renommer, retirer), les modules publiés de l'espace, les données suivies pour le territoire |
+| `/admin/diagnostic/dossiers/{id}/` | un dossier de zone de l'ancien outil, en lecture seule, avec son PDF |
+
+- L'écran ne parle qu'au relais `/api/diagnostic/*` (`api.js` :
+  `relaisDiagnostic`). La conversation, la zone tracée et le territoire sont
+  tenus par l'écran (`useConversation.js`, `useZone.js`, `useTerritoire.js`)
+  et fournis à ses vues sous le nom `diagnostic` : passer aux données et
+  revenir ne perd rien.
+- Le routeur laisse l'écran suivre lui-même ses adresses
+  (`router.suivreAdresse`) : un retour arrière dans la page rouvre la
+  conversation d'avant sans redessiner la carte.
+- Les questions posées (`HistoriqueQuestions.vue`) sont celles de tout
+  l'espace, avec leur auteur, et les anciens dossiers de zone à la suite.
+- Un fichier ajouté est lu dans le navigateur (`donnees/lib/depot.js` : GeoJSON,
+  CSV, shapefile, archive zip ; exports reconnus dans `donnees/lib/recettes.js`),
+  réglé dans `FormulaireFichier.vue` (`donnees/lib/couche.js`), compressé puis
+  déposé dans le compartiment privé `diagnostic`.
+
 ## Essais
 
 Chaque page a ses essais Playwright, sur une base simulée
@@ -283,18 +310,4 @@ Une page qui change garde ses essais à jour ; un défaut corrigé y laisse le
 sien. Les essais qui demandent un compte réel (`tests/admin.*.spec.js`,
 `tests/invited.*.spec.js`) ne vérifient plus que ce que seule la vraie base
 peut dire (règles d'écriture et de lecture, fichiers supprimés avec leur
-projet, invitation), et Diagnostic terrain.
-
-## Diagnostic terrain, seule page restante
-
-Diagnostic terrain s'affiche dans le cadre avec son code d'origine, écrit en
-HTML (`admin/sections/diagnostic.js` et `admin/sections/diagnostic/`) :
-l'assistant de diagnostic doit la remplacer, et elle ne se refait pas avant.
-Elle a sa feuille, `admin/sections/diagnostic/diagnostic.css`, réduite à ce
-qu'elle affiche (avec `diagnostic/dossier/dossier.css` pour le dossier de
-zone) : ses jetons `--adm-*` y portent les valeurs du preset (fonds unis,
-bords fins, rayons de Luma, Geist), ses actions sont à l'encre et son titre
-porte la couleur du module, comme les autres pages. Elle lit les gris neutres
-de `styles/00-colors.css` sous `html.adm`, et se sert encore du panneau
-latéral et de l'échappement d'`admin/components/ui.js`. Tout cela part avec
-elle.
+projet, invitation).

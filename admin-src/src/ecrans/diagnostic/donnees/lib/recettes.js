@@ -22,7 +22,7 @@ export const RECETTES = [
       nature: 'reference',
       titre: '',
       champs: ['total_trip_count', 'forward_trip_count', 'reverse_trip_count', 'ebike_ride_count'],
-      mesures: [{ field: 'total_trip_count', agg: 'max' }, { field: 'ebike_ride_count', agg: 'max' }],
+      mesures: [{ field: 'total_trip_count', agg: 'sum' }, { field: 'ebike_ride_count', agg: 'sum' }],
       description: 'Passages par tronçon de rue sur une année, comptés par Strava Metro à partir des déplacements enregistrés par les utilisateurs de l\'application (échantillon de pratiquants, pas un comptage exhaustif)',
     },
   },

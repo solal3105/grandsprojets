@@ -162,25 +162,24 @@ export async function lireDepot(fichiers) {
   let features = await lireCarte(geo), recette = null, rattache = null, annee = ''
   const nom = fichiers.length === 1 && extension(fichiers[0]) === 'zip' ? racine(fichiers[0]) : geo.name
   if (tables.length) {
-    const table = tables[0], { headers } = await csvHead(table.file || table, 1)
-    const fichierTable = table.file || table
+    const table = tables[0], { headers } = await csvHead(table, 1)
     const champs = champsDe(features).champs
     recette = recetteDe(champs, headers)
     const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '')
     const cleCarte = recette ? colonne(champs, recette.jointure.cleCarte) : champs.find((c) => headers.some((h) => norm(h) === norm(c))) || ''
     const cleTableau = recette ? colonne(headers, recette.jointure.cleTableau) : headers.find((h) => norm(h) === norm(cleCarte)) || ''
-    if (!cleCarte || !cleTableau) throw new Error(`Le tableau « ${fichierTable.name} » n'a aucune colonne du même nom que le fichier cartographique : nous ne savons pas à quelle ligne rattacher chaque objet. Renommez la colonne commune des deux côtés, ou déposez le fichier cartographique seul.`)
+    if (!cleCarte || !cleTableau) throw new Error(`Le tableau « ${table.name} » n'a aucune colonne du même nom que le fichier cartographique : nous ne savons pas à quelle ligne rattacher chaque objet. Renommez la colonne commune des deux côtés, ou déposez le fichier cartographique seul.`)
     const filtre = recette ? colonne(headers, recette.jointure.filtre) : ''
     if (filtre) {
-      const valeurs = await csvDistinct(fichierTable, filtre)
+      const valeurs = await csvDistinct(table, filtre)
       annee = valeurs.map(([v]) => v).filter((v) => Number.isFinite(toNumber(v))).sort((a, b) => toNumber(b) - toNumber(a))[0] || ''
     }
     const reprises = recette ? recette.jointure.colonnes.map((c) => colonne(headers, c)).filter(Boolean) : null
-    const { index, rows } = await buildJoinIndex(fichierTable, { keyColumn: cleTableau, keepColumns: reprises, filterColumn: filtre, filterValue: annee })
+    const { index, rows } = await buildJoinIndex(table, { keyColumn: cleTableau, keepColumns: reprises, filterColumn: filtre, filterValue: annee })
     const j = applyJoin(features, index, cleCarte)
     if (!j.features.length) throw new Error(`Aucun objet du fichier cartographique ne correspond aux ${rows.toLocaleString('fr-FR')} lignes du tableau par la colonne « ${cleCarte} ». Vérifiez que les deux fichiers viennent du même export.`)
     features = j.features
-    rattache = { tableau: fichierTable.name, colonne: cleCarte, rattaches: j.matched, ecartes: j.unmatched, annee }
+    rattache = { tableau: table.name, colonne: cleCarte, rattaches: j.matched, ecartes: j.unmatched, annee }
   }
   const { champs, nombres } = champsDe(features)
   return { nom: recette ? recette.couche.nom(annee) : nom, features, champs, nombres, nature: recette?.couche.nature || natureDe(features), recette, rattache }

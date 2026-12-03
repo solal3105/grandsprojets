@@ -2,20 +2,16 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * Contrat du relais SSE partagé des fonctions IA. Depuis le 23/09/2026, seul
- * /api/ai-generate diffuse en flux : /api/ai-diagnostic répond étape par étape
- * (dossier de zone) et n'emploie plus que friendlyAIError.
- *
- * Contexte : audit DRY (2026-07). Les deux fonctions partageaient 88 lignes
- * significatives identiques, dont la boucle de relais SSE (~90 lignes) recopiée
- * mot pour mot. Elles s'appuient désormais sur
+ * Contrat du relais SSE de la rédaction assistée (/api/ai-generate), dans
  * netlify/functions/lib/ai-common.mjs.
  *
  * Le flux réel n'est pas testable de bout en bout (il faudrait une vraie réponse
- * OpenAI), et admin.copilot.spec.js mocke l'endpoint côté navigateur : le code
- * serveur n'était donc couvert par rien. Ici on alimente le relais avec un flux
- * OpenAI synthétique et on vérifie les événements produits, événement par
- * événement, pour les deux appelants.
+ * OpenAI), et les essais de l'administration simulent l'adresse côté navigateur :
+ * le code serveur n'était donc couvert par rien. Ici on alimente le relais avec
+ * un flux OpenAI synthétique et on vérifie les événements produits, événement
+ * par événement : avec le câblage de ai-generate, puis avec un câblage minimal
+ * qui ne relaie que le texte, pour les chemins génériques du relais (erreur en
+ * cours de flux, fin unique, délai dépassé, clôture).
  *
  * Ces tests tournent en Node (pas de navigateur) : le projet `unauth` fournit
  * juste un contexte d'exécution.
@@ -81,21 +77,17 @@ function relaisGeneration(relay, flux) {
   };
 }
 
-/** Câblage d'une sortie JSON stricte autour du relais partagé : le relais s'arrête à la première réponse tronquée. */
-function relaisDiagnostic(relay, flux, { timedOut = false } = {}) {
+/** Câblage minimal autour du relais : le texte seul. */
+function relaisMinimal(relay, flux, { timedOut = false } = {}) {
   return relay(flux, {
-    tag: 'test-diagnostic',
+    tag: 'test-minimal',
     corsHeaders: {},
     setReader: () => {},
     clearTimeoutFn: () => {},
     onEvent: async (ev, emit) => {
       if (ev.type === 'response.output_text.delta' && ev.delta) await emit({ content: ev.delta });
-      if (ev.type === 'response.incomplete') {
-        await emit({ error: 'Analyse incomplète (réponse tronquée). Réduisez la zone et réessayez.' });
-        return 'stop';
-      }
     },
-    onTimeoutMessage: () => timedOut ? 'Analyse interrompue (délai dépassé). Réduisez la zone et réessayez.' : null,
+    onTimeoutMessage: () => timedOut ? 'Réponse interrompue (délai dépassé). Réessayez.' : null,
   });
 }
 
@@ -105,7 +97,7 @@ function relaisDiagnostic(relay, flux, { timedOut = false } = {}) {
    module scope »), alors que le graphe statique se compile correctement. */
 import { relayOpenAIStream as relay, friendlyAIError } from '../netlify/functions/lib/ai-common.mjs';
 
-test.describe('0.30 - Relais SSE partagé des fonctions IA', () => {
+test.describe('0.30 - Relais SSE de la rédaction assistée', () => {
 
   test('0.30.1 - ai-generate : recherche, texte, sources, fin', async () => {
     const flux = fauxFluxOpenAI([
@@ -131,14 +123,14 @@ test.describe('0.30 - Relais SSE partagé des fonctions IA', () => {
     ]);
   });
 
-  test('0.30.2 - Sortie JSON : morceaux puis fin', async () => {
+  test('0.30.2 - Texte en morceaux puis fin', async () => {
     const flux = fauxFluxOpenAI([
       { type: 'response.output_text.delta', delta: '{"resume":' },
       { type: 'response.output_text.delta', delta: '"ok"}' },
       { type: 'response.completed' },
     ]);
 
-    const evts = await lireSSE(relaisDiagnostic(relay, flux));
+    const evts = await lireSSE(relaisMinimal(relay, flux));
 
     expect(evts).toEqual([{ content: '{"resume":' }, { content: '"ok"}' }, '[DONE]']);
     // Le JSON reconstitué doit être lisible d'un seul tenant.
@@ -146,32 +138,14 @@ test.describe('0.30 - Relais SSE partagé des fonctions IA', () => {
     expect(JSON.parse(json)).toEqual({ resume: 'ok' });
   });
 
-  test('0.30.3 - Sortie JSON : une réponse tronquée arrête le relais', async () => {
-    const flux = fauxFluxOpenAI([
-      { type: 'response.output_text.delta', delta: '{"resume":' },
-      { type: 'response.incomplete' },
-      // Ne doit jamais être relayé : le relais s'arrête à response.incomplete
-      { type: 'response.output_text.delta', delta: 'JAMAIS' },
-    ]);
-
-    const evts = await lireSSE(relaisDiagnostic(relay, flux));
-
-    expect(evts).toEqual([
-      { content: '{"resume":' },
-      { error: 'Analyse incomplète (réponse tronquée). Réduisez la zone et réessayez.' },
-      '[DONE]',
-    ]);
-    expect(JSON.stringify(evts)).not.toContain('JAMAIS');
-  });
-
-  test('0.30.4 - Une erreur OpenAI en cours de flux est traduite en français', async () => {
+  test('0.30.3 - Une erreur OpenAI en cours de flux est traduite en français', async () => {
     const flux = fauxFluxOpenAI([
       { type: 'response.output_text.delta', delta: 'debut' },
       { type: 'error', error: { code: 'insufficient_quota', message: 'You exceeded your quota' } },
       { type: 'response.output_text.delta', delta: 'JAMAIS' },
     ]);
 
-    const evts = await lireSSE(relaisDiagnostic(relay, flux));
+    const evts = await lireSSE(relaisMinimal(relay, flux));
 
     expect(evts[0]).toEqual({ content: 'debut' });
     expect(evts[1].error).toContain('Nous n’avons plus accès au service d’intelligence artificielle.');
@@ -179,24 +153,24 @@ test.describe('0.30 - Relais SSE partagé des fonctions IA', () => {
     expect(JSON.stringify(evts)).not.toContain('JAMAIS');
   });
 
-  test('0.30.5 - [DONE] n\'est jamais émis deux fois', async () => {
+  test('0.30.4 - [DONE] n\'est jamais émis deux fois', async () => {
     const flux = fauxFluxOpenAI([
       { type: 'response.output_text.delta', delta: 'x' },
       { type: 'response.completed' },
       '[DONE]',
     ]);
-    const evts = await lireSSE(relaisDiagnostic(relay, flux));
+    const evts = await lireSSE(relaisMinimal(relay, flux));
     expect(evts.filter(e => e === '[DONE]')).toHaveLength(1);
   });
 
-  test('0.30.6 - Timeout sans contenu : le client est prévenu, pas laissé en silence', async () => {
+  test('0.30.5 - Timeout sans contenu : le client est prévenu, pas laissé en silence', async () => {
     const vide = fauxFluxOpenAI([]);
-    const evts = await lireSSE(relaisDiagnostic(relay, vide, { timedOut: true }));
+    const evts = await lireSSE(relaisMinimal(relay, vide, { timedOut: true }));
     expect(evts[0].error).toContain('délai dépassé');
     expect(evts[evts.length - 1]).toBe('[DONE]');
   });
 
-  test('0.30.7 - friendlyAIError couvre les cas des deux appelants', async () => {
+  test('0.30.6 - friendlyAIError traduit chaque cas en français, sans nommer notre outillage', async () => {
     expect(friendlyAIError(429, '{}')).toContain('Trop de demandes');
     expect(friendlyAIError(401, '{}')).toContain('nous connecter');
     expect(friendlyAIError(404, '{}')).toContain('ne répond pas comme attendu');
@@ -207,13 +181,10 @@ test.describe('0.30 - Relais SSE partagé des fonctions IA', () => {
     for (const statut of [0, 400, 401, 402, 403, 404, 429, 500, 503]) {
       expect(friendlyAIError(statut, '{}')).not.toMatch(interne);
     }
-    // Le conseil du cas 400 est propre à l'appelant, qui peut le fournir.
     expect(friendlyAIError(400, '{}')).toBe('La demande a été refusée. Réessayez.');
-    expect(friendlyAIError(400, '{}', 'si le problème persiste, réduisez la zone'))
-      .toBe('La demande a été refusée. Réessayez ; si le problème persiste, réduisez la zone.');
   });
 
-  test('0.30.8 - La clôture est appelée une fois, quelle que soit la sortie, avant la fermeture du flux', async () => {
+  test('0.30.7 - La clôture est appelée une fois, quelle que soit la sortie, avant la fermeture du flux', async () => {
     /* C'est là qu'un appelant règle ce qu'il a réservé (rédaction assistée) :
        une sortie qui l'éviterait laisserait une réserve jamais réglée. */
     const sorties = {
@@ -246,7 +217,7 @@ test.describe('0.30 - Relais SSE partagé des fonctions IA', () => {
     }
   });
 
-  test('0.30.9 - Une clôture qui échoue ne retient pas le flux', async () => {
+  test('0.30.8 - Une clôture qui échoue ne retient pas le flux', async () => {
     const res = relay(fauxFluxOpenAI([{ type: 'response.output_text.delta', delta: 'x' }, { type: 'response.completed' }]), {
       tag: 'test-cloture',
       corsHeaders: {},

@@ -2,16 +2,16 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * Garde d'accès des endpoints IA (/api/ai-generate, /api/ai-diagnostic).
+ * Garde d'accès de la rédaction assistée (/api/ai-generate).
  *
- * Ces deux fonctions étaient couvertes à 0 % : les specs copilot et diagnostic
- * interceptent le réseau, donc le préflight, le contrôle de méthode et la
- * vérification du JWT ne s'exécutaient dans aucun test.
+ * Cette fonction était couverte à 0 % : les essais de l'administration simulent
+ * le réseau, donc le préflight, le contrôle de méthode et la vérification du
+ * JWT ne s'exécutaient dans aucun test.
  *
  * Tout ce fichier s'arrête avant l'appel à OpenAI : aucun jeton n'est consommé.
  */
 
-const AI_ENDPOINTS = ['/api/ai-generate', '/api/ai-diagnostic'];
+const AI_ENDPOINTS = ['/api/ai-generate'];
 
 test.describe('0.37 - Endpoints IA : préflight CORS', () => {
 

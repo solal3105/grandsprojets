@@ -1,5 +1,5 @@
 <script setup>
-import { computed, provide, ref } from 'vue'
+import { computed, onBeforeUnmount, provide, ref } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { Add01Icon, Clock01Icon, DatabaseIcon, LockIcon, MessageSearch01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
@@ -50,6 +50,18 @@ function aller(v, { id = null, remplacer = false } = {}) {
   vue.value = v
   dossier.value = v === 'dossier' ? id : null
 }
+
+// Un retour arrière dans la page se lit ici, sans la remonter : la carte et la conversation restent.
+function suivre(chemin) {
+  const l = lireAdresse(chemin)
+  vue.value = l.vue
+  dossier.value = l.vue === 'dossier' ? l.id : null
+  if (!conversation || l.vue !== 'questions') return
+  if (l.id && l.id !== conversation.conversation.value) conversation.ouvrir(l.id).catch(() => {})
+  else if (!l.id && conversation.echanges.length) { conversation.nouvelle(); zone.effacer() }
+}
+router.suivreAdresse(suivre)
+onBeforeUnmount(() => router.suivreAdresse(null))
 
 // L'adresse d'un dossier dans l'ancien outil devient la sienne.
 if (lue.vue === 'dossier' && location.pathname !== adresse(lue)) aller('dossier', { id: lue.id, remplacer: true })

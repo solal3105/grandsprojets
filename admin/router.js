@@ -2,6 +2,7 @@ const _routes = new Map();
 let _currentSection = null;
 let _container = null;
 let _beforeNavigate = null;
+let _suivreAdresse = null;
 
 export const router = {
   /** Register a route: path → render(container, params) */
@@ -29,6 +30,15 @@ export const router = {
     if (!skipRender) _dispatch(path);
   },
 
+  /**
+   * Un écran qui relit lui-même son adresse : un retour arrière qui reste
+   * dans sa section lui est confié, sans le remonter (Diagnostic terrain garde
+   * ainsi sa carte et sa conversation). null le retire.
+   */
+  suivreAdresse(fn) {
+    _suivreAdresse = fn;
+  },
+
   /** Get the currently active section key */
   get currentSection() { return _currentSection; },
 
@@ -50,6 +60,8 @@ function _dispatch(pathname) {
   }
   const section = _parseSectionFromPath(pathname);
   const handler = _routes.get(section);
+  if (_suivreAdresse && section === _currentSection) { _suivreAdresse(pathname); return; }
+  _suivreAdresse = null;
 
   if (_beforeNavigate && _beforeNavigate(_currentSection, section) === false) return;
 

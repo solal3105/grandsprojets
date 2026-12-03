@@ -4,19 +4,21 @@ import Icone from './Icone.vue'
 
 /* Une zone où déposer un fichier, ou qu'on clique pour le choisir : une icône,
  * ce qu'on attend, et ce que deviendra le fichier. Elle rend le fichier
- * déposé ; le clic est laissé à l'écran, qui tient son propre champ de fichier. */
-defineProps({
+ * déposé, ou tous ceux du dépôt (`multiple`) ; le clic est laissé à l'écran,
+ * qui tient son propre champ de fichier. */
+const props = defineProps({
   icone: { type: [Array, Object], required: true },
   titre: { type: String, required: true },
   texte: { type: String, default: '' },
+  multiple: { type: Boolean, default: false },
 })
 const emit = defineEmits(['choisir', 'deposer'])
 const survol = ref(false)
 
 function deposer(e) {
   survol.value = false
-  const f = e.dataTransfer?.files?.[0]
-  if (f) emit('deposer', f)
+  const fichiers = [...(e.dataTransfer?.files || [])]
+  if (fichiers.length) emit('deposer', props.multiple ? fichiers : fichiers[0])
 }
 </script>
 

@@ -10,9 +10,33 @@
 import { store } from './store.js';
 import { router } from './router.js';
 import * as api from './api.js';
-import { toast, confirm, formatDate, formatDateTime, setCadreAffichage } from './components/ui.js';
 
 let _demonter = null;
+let _cadre = null;
+
+/* ── Ce que chaque écran reçoit en plus du store, des appels et du routeur ── */
+
+/** Affiche un message (success, error, warning ou info), par le cadre. */
+function toast(message, type = 'info') {
+  _cadre?.toast(message, type);
+}
+
+/** Demande une confirmation, par le cadre ; la promesse rend true si la personne confirme. */
+function confirm({ title, message, confirmLabel = 'Confirmer', danger = false }) {
+  return _cadre ? _cadre.confirm({ title, message, confirmLabel, danger }) : Promise.resolve(false);
+}
+
+/** « 14 sept. 2026 » */
+function formatDate(dateStr) {
+  const d = new Date(dateStr || NaN);
+  return isNaN(d.getTime()) ? '-' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/** « 14 sept. 2026 à 11:50 » : pour un journal, le jour seul ne suffit pas. */
+function formatDateTime(dateStr) {
+  const d = new Date(dateStr || NaN);
+  return isNaN(d.getTime()) ? '-' : `${formatDate(d)} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+}
 
 /** Ferme la session et ramène à la page de connexion. */
 async function deconnecter() {
@@ -26,18 +50,14 @@ async function deconnecter() {
   window.location.href = '/login/';
 }
 
-/**
- * Monte le cadre de l'administration. Il affiche ensuite les messages et les
- * confirmations de toutes les pages, Diagnostic terrain compris, qui les
- * demande à components/ui.js.
- */
+/** Monte le cadre de l'administration : il affiche ensuite les messages et les confirmations de toutes les pages. */
 export async function monterCadre() {
   const module = await import('/admin/vue/cadre.js');
   module.monter(document.body, {
     store, api, router, toast, confirm,
     compte: { deconnecter, basculerTheme: () => window.ThemeManager?.toggle() },
   });
-  setCadreAffichage({ toast: module.toast, confirm: module.confirm });
+  _cadre = { toast: module.toast, confirm: module.confirm };
 }
 
 // Chaque demande d'écran porte un numéro : un écran dont le module arrive

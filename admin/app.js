@@ -1,13 +1,10 @@
 import { store } from './store.js';
 import { router } from './router.js';
 import * as api from './api.js';
-import { renderDiagnostic, destroyDiagnostic } from './sections/diagnostic.js';
-import { esc } from './components/ui.js';
 import { monterCadre, monterEcran, demonterEcran } from './vue-ecrans.js';
 
 // Les sections de l'administration et leur écran (admin-src/, construit dans
-// admin/vue/). Diagnostic terrain garde son code d'origine en attendant
-// l'assistant qui le remplace.
+// admin/vue/).
 const ECRANS_VUE = {
   contributions: 'contributions',
   participer: 'signalement',
@@ -17,11 +14,9 @@ const ECRANS_VUE = {
   villes: 'villes',
   modules: 'modules',
   referencement: 'referencement',
+  diagnostic: 'diagnostic',
 };
-const ECRANS = {
-  ...Object.fromEntries(Object.entries(ECRANS_VUE).map(([section, nom]) => [section, (conteneur) => monterEcran(nom, conteneur)])),
-  diagnostic: renderDiagnostic,
-};
+const ECRANS = Object.fromEntries(Object.entries(ECRANS_VUE).map(([section, nom]) => [section, (conteneur) => monterEcran(nom, conteneur)]));
 
 async function boot() {
   const splash = document.getElementById('adm-splash');
@@ -68,11 +63,8 @@ async function boot() {
       Promise.resolve(rendre(main)).finally(() => main.classList.remove('adm-content--refreshing'));
     });
 
-    // Détruire la carte du diagnostic en quittant la section (WebGL + écouteurs)
-    router.setBeforeNavigate((from, to) => {
-      if (from === 'diagnostic' && to !== 'diagnostic') destroyDiagnostic();
-      demonterEcran();
-    });
+    // L'écran affiché est démonté avant d'ouvrir la page suivante (cartes, écouteurs)
+    router.setBeforeNavigate(() => { demonterEcran(); });
 
     // 4. Départ
     router.start();
@@ -84,9 +76,14 @@ async function boot() {
 
   } catch (err) {
     console.error('[administration] démarrage', err);
-    // `esc` vient d'un module déjà importé : pas de dépendance à une globale
-    // qui pourrait manquer précisément quand le démarrage échoue.
-    if (splash) splash.innerHTML = `<div class="adm-splash__erreur"><p><strong>L'administration ne s'est pas ouverte.</strong></p><p>${esc(err.message)}</p><a href="/admin/">Réessayer</a></div>`;
+    // Le message est posé comme texte : il peut venir du serveur.
+    if (splash) {
+      const bloc = document.createElement('div');
+      bloc.className = 'adm-splash__erreur';
+      bloc.innerHTML = '<p><strong>L\'administration ne s\'est pas ouverte.</strong></p><p></p><a href="/admin/">Réessayer</a>';
+      bloc.querySelector('p:nth-of-type(2)').textContent = err.message;
+      splash.replaceChildren(bloc);
+    }
   }
 }
 

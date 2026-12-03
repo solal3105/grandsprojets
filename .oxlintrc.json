@@ -3,8 +3,7 @@
     "home/assets/**",
     "_home/assets/**",
     "admin/vue/**",
-    "node_modules/**",
-    "maquettes/diagnostic/assets/**"
+    "node_modules/**"
   ],
   "overrides": [
     {

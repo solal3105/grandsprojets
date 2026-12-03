@@ -4,7 +4,7 @@
    Toutes les mutations de l'équipe (contributeur de la ville, admin) passent
    ici : changement de statut, publication, rejet, doublon, suppression, accès
    photo. Jamais d'écriture directe du navigateur : le rôle est revérifié côté
-   serveur (pattern ai-diagnostic), et chaque transition écrit son événement et
+   serveur, et chaque transition écrit son événement et
    expédie son email dans le même appel.
 
    Répartition des droits :

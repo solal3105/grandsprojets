@@ -1,0 +1,737 @@
+{
+"id": "6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5",
+"ville": "ville-exemple",
+"title": "Les abords de la gare",
+"created_at": "2026-09-16T10:00:00Z",
+"point_count": 15,
+"zone": {
+"area_km2": 2.1
+},
+"analysis": {
+"dossier": {
+"schemaVersion": 2,
+"familyId": "case-dense",
+"revision": 1,
+"city": "test-e2e",
+"brand": "Collectivité de démonstration",
+"capturedAt": "2026-09-16T10:00:00Z",
+"title": "Les abords de la gare",
+"objective": "Dossier d’essai sur des données synthétiques.",
+"notes": "",
+"zone": {
+"polygon": {
+"type": "Polygon",
+"coordinates": [
+[
+[
+5.708,
+45.18
+],
+[
+5.724,
+45.18
+],
+[
+5.724,
+45.195
+],
+[
+5.708,
+45.195
+],
+[
+5.708,
+45.18
+]
+]
+]
+},
+"bbox": [
+5.708,
+45.18,
+5.724,
+45.195
+],
+"areaKm2": 2.0914211770642677
+},
+"sources": [
+{
+"id": "voices",
+"label": "Retours des habitants 2025",
+"catalogId": "fub",
+"provenance": "fub",
+"provider": "Baromètre vélo (FUB)",
+"credit": "Baromètre vélo, FUB, licence ODbL",
+"url": "https://opendata.parlons-velo.fr/",
+"dataset": "",
+"kind": "temoignages",
+"count": 12,
+"total": 12,
+"status": "ready",
+"period": {
+"label": "2025",
+"known": true,
+"years": [
+2025
+]
+},
+"capturedAt": "2026-09-16T10:00:00Z",
+"description": "",
+"geometryTypes": [
+"Point"
+],
+"legend": [
+{
+"label": "Retours des habitants 2025",
+"color": "#2563EB"
+}
+],
+"legendField": "",
+"records": []
+},
+{
+"id": "empty",
+"label": "Inventaire des équipements",
+"catalogId": null,
+"provenance": "import:empty",
+"provider": "Fichier ou source de la collectivité",
+"credit": "",
+"url": "",
+"dataset": "",
+"kind": "reference",
+"count": 0,
+"total": 0,
+"status": "ready",
+"period": {
+"label": "Période non renseignée",
+"known": false,
+"years": []
+},
+"capturedAt": "2026-09-16T10:00:00Z",
+"description": "",
+"geometryTypes": [],
+"legend": [
+{
+"label": "Inventaire des équipements",
+"color": "#2563EB"
+}
+],
+"legendField": "",
+"records": []
+},
+{
+"id": "agents",
+"label": "Observations des agents",
+"catalogId": null,
+"provenance": "import:rural",
+"provider": "Fichier ou source de la collectivité",
+"credit": "",
+"url": "",
+"dataset": "",
+"kind": "temoignages",
+"count": 3,
+"total": 3,
+"status": "ready",
+"period": {
+"label": "Période non renseignée",
+"known": false,
+"years": []
+},
+"capturedAt": "2026-09-16T10:00:00Z",
+"description": "",
+"geometryTypes": [
+"Point"
+],
+"legend": [
+{
+"label": "Observations des agents",
+"color": "#2563EB"
+}
+],
+"legendField": "",
+"records": []
+},
+{
+"id": "counter",
+"label": "Compteur de la gare",
+"catalogId": "comptages",
+"provenance": "comptages",
+"provider": "Comptages vélo",
+"credit": "Compteurs publics Eco-Compteur, plateforme nationale des fréquentations",
+"url": "",
+"dataset": "",
+"kind": "reference",
+"count": 1,
+"total": 1,
+"status": "ready",
+"period": {
+"label": "Période de calcul non renseignée",
+"known": false
+},
+"capturedAt": "2026-09-16T10:00:00Z",
+"description": "",
+"geometryTypes": [
+"Point"
+],
+"legend": [
+{
+"label": "Compteur de la gare",
+"color": "#2563EB"
+}
+],
+"legendField": "",
+"records": []
+},
+{
+"id": "cycleways",
+"label": "Aménagements cyclables",
+"catalogId": "osm-cycleways",
+"provenance": "osm-cycleways",
+"provider": "Aménagements cyclables",
+"credit": "OpenStreetMap, licence ODbL",
+"url": "https://www.openstreetmap.org/",
+"dataset": "",
+"kind": "reference",
+"count": 1,
+"total": 1,
+"status": "ready",
+"period": {
+"label": "Période non renseignée",
+"known": false,
+"years": []
+},
+"capturedAt": "2026-09-16T10:00:00Z",
+"description": "",
+"geometryTypes": [
+"LineString"
+],
+"legend": [
+{
+"label": "Aménagements cyclables",
+"color": "#2563EB"
+}
+],
+"legendField": "",
+"records": []
+},
+{
+"id": "strava",
+"label": "Strava Metro 2024",
+"catalogId": "strava",
+"provenance": "strava",
+"provider": "Flux cyclistes Strava Metro",
+"credit": "",
+"url": "",
+"dataset": "",
+"kind": "reference",
+"count": 2,
+"total": 2,
+"status": "ready",
+"period": {
+"label": "2024",
+"known": true,
+"years": [
+2024
+]
+},
+"capturedAt": "2026-09-16T10:00:00Z",
+"description": "",
+"geometryTypes": [
+"Point"
+],
+"legend": [
+{
+"label": "Strava Metro 2024",
+"color": "#2563EB"
+}
+],
+"legendField": "",
+"records": []
+},
+{
+"id": "missing",
+"label": "Données non chargées",
+"catalogId": null,
+"provenance": "import:missing",
+"provider": "Fichier ou source de la collectivité",
+"credit": "",
+"url": "",
+"dataset": "",
+"kind": "reference",
+"count": 0,
+"total": 0,
+"status": "error",
+"period": {
+"label": "Période non renseignée",
+"known": false,
+"years": []
+},
+"capturedAt": "2026-09-16T10:00:00Z",
+"description": "",
+"geometryTypes": [],
+"legend": [
+{
+"label": "Données non chargées",
+"color": "#2563EB"
+}
+],
+"legendField": "",
+"records": []
+}
+],
+"observations": [
+{
+"id": "o1",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "Le passage est étroit et les voitures essaient de doubler les vélos.",
+"point": [
+5.713,
+45.185
+],
+"fields": [
+{
+"label": "Description",
+"value": "Le passage est étroit et les voitures essaient de doubler les vélos."
+}
+]
+},
+{
+"id": "o2",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "Au redémarrage au feu, les véhicules serrent les vélos sur la droite.",
+"point": [
+5.7133,
+45.18515
+],
+"fields": [
+{
+"label": "Description",
+"value": "Au redémarrage au feu, les véhicules serrent les vélos sur la droite."
+}
+]
+},
+{
+"id": "o3",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "Le trottoir est occupé par les livraisons devant le passage.",
+"point": [
+5.7136000000000005,
+45.185300000000005
+],
+"fields": [
+{
+"label": "Description",
+"value": "Le trottoir est occupé par les livraisons devant le passage."
+}
+]
+},
+{
+"id": "o4",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "La liaison dédiée rend le trajet vers la gare plus agréable.",
+"point": [
+5.7139,
+45.18545
+],
+"fields": [
+{
+"label": "Description",
+"value": "La liaison dédiée rend le trajet vers la gare plus agréable."
+}
+]
+},
+{
+"id": "o5",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "La chaussée abîmée oblige à se déporter dans la circulation.",
+"point": [
+5.7142,
+45.1856
+],
+"fields": [
+{
+"label": "Description",
+"value": "La chaussée abîmée oblige à se déporter dans la circulation."
+}
+]
+},
+{
+"id": "o6",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "Le cheminement piéton est difficile à suivre au croisement.",
+"point": [
+5.7145,
+45.18575
+],
+"fields": [
+{
+"label": "Description",
+"value": "Le cheminement piéton est difficile à suivre au croisement."
+}
+]
+},
+{
+"id": "o7",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "Le passage est étroit et les voitures essaient de doubler les vélos.",
+"point": [
+5.7148,
+45.185900000000004
+],
+"fields": [
+{
+"label": "Description",
+"value": "Le passage est étroit et les voitures essaient de doubler les vélos."
+}
+]
+},
+{
+"id": "o8",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "Au redémarrage au feu, les véhicules serrent les vélos sur la droite.",
+"point": [
+5.7151000000000005,
+45.18605
+],
+"fields": [
+{
+"label": "Description",
+"value": "Au redémarrage au feu, les véhicules serrent les vélos sur la droite."
+}
+]
+},
+{
+"id": "o9",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "Le trottoir est occupé par les livraisons devant le passage.",
+"point": [
+5.7154,
+45.1862
+],
+"fields": [
+{
+"label": "Description",
+"value": "Le trottoir est occupé par les livraisons devant le passage."
+}
+]
+},
+{
+"id": "o10",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "La liaison dédiée rend le trajet vers la gare plus agréable.",
+"point": [
+5.7157,
+45.186350000000004
+],
+"fields": [
+{
+"label": "Description",
+"value": "La liaison dédiée rend le trajet vers la gare plus agréable."
+}
+]
+},
+{
+"id": "o11",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "La chaussée abîmée oblige à se déporter dans la circulation.",
+"point": [
+5.716,
+45.1865
+],
+"fields": [
+{
+"label": "Description",
+"value": "La chaussée abîmée oblige à se déporter dans la circulation."
+}
+]
+},
+{
+"id": "o12",
+"sourceId": "voices",
+"title": "Retours des habitants 2025",
+"text": "Le cheminement piéton est difficile à suivre au croisement.",
+"point": [
+5.7163,
+45.18665
+],
+"fields": [
+{
+"label": "Description",
+"value": "Le cheminement piéton est difficile à suivre au croisement."
+}
+]
+},
+{
+"id": "agent1",
+"sourceId": "agents",
+"title": "Observations des agents",
+"text": "Le chemin vers l’arrêt de bus est difficile à emprunter après la pluie.",
+"point": [
+5.7133,
+45.18515
+],
+"fields": [
+{
+"label": "Description",
+"value": "Le chemin vers l’arrêt de bus est difficile à emprunter après la pluie."
+}
+]
+},
+{
+"id": "agent2",
+"sourceId": "agents",
+"title": "Observations des agents",
+"text": "Le nouveau banc est apprécié près de la mairie.",
+"point": [
+5.719,
+45.188
+],
+"fields": [
+{
+"label": "Description",
+"value": "Le nouveau banc est apprécié près de la mairie."
+}
+]
+},
+{
+"id": "agent3",
+"sourceId": "agents",
+"title": "Observations des agents",
+"text": "",
+"point": [
+5.7157,
+45.186350000000004
+],
+"fields": []
+}
+],
+"facts": [
+{
+"id": "m-counter-1",
+"sourceId": "counter",
+"label": "Passerelle de la gare",
+"value": 1240,
+"unit": "passages / jour",
+"note": "Moyenne publiée par le gestionnaire. Relevé : 2026-09-16. Les passages de plusieurs compteurs ne sont pas des personnes distinctes.",
+"period": "Période de calcul non renseignée",
+"periodKnown": false
+},
+{
+"id": "m-cycleways-1",
+"sourceId": "cycleways",
+"label": "Aménagements dans le périmètre",
+"value": 1.0292312619051194,
+"unit": "km",
+"note": "Longueur mesurée à l’intérieur du périmètre, d’après OpenStreetMap.",
+"period": "Période non renseignée",
+"periodKnown": false
+},
+{
+"id": "m-cycleways-2",
+"sourceId": "cycleways",
+"label": "Piste cyclable",
+"value": 1,
+"unit": "km",
+"note": "",
+"period": "Période non renseignée",
+"periodKnown": false
+},
+{
+"id": "m-strava-1",
+"sourceId": "strava",
+"label": "Tronçon le plus emprunté",
+"value": 36600,
+"unit": "passages enregistrés",
+"note": "Maximum sur un tronçon ; les passages des tronçons ne sont pas additionnés.",
+"period": "2024",
+"periodKnown": true
+},
+{
+"id": "m-strava-2",
+"sourceId": "strava",
+"label": "Moyenne sur ce tronçon",
+"value": 100,
+"unit": "passages / jour",
+"note": "Moyenne calculée sur l’année entière, parmi les utilisateurs de Strava.",
+"period": "2024",
+"periodKnown": true
+},
+{
+"id": "m-strava-3",
+"sourceId": "strava",
+"label": "Tronçons dans la zone",
+"value": 2,
+"unit": "tronçons",
+"note": "Un passage enregistré ne désigne pas une personne distincte.",
+"period": "2024",
+"periodKnown": true
+}
+],
+"findings": [
+{
+"id": "reading-positive",
+"kind": "testimony",
+"title": "La liaison vers la gare est appréciée",
+"reading": "Des retours apprécient la liaison dédiée pour rejoindre la gare. Cette expérience positive mérite d’être conservée dans la lecture du secteur, aux côtés des difficultés signalées sur les accès.",
+"sourceIds": [
+"voices"
+],
+"factIds": [],
+"observationIds": [
+"o4",
+"o10"
+],
+"caveat": "Ces appréciations ne renseignent pas tous les usages ni tous les horaires.",
+"question": "",
+"included": true
+},
+{
+"id": "reading-access",
+"kind": "testimony",
+"title": "Des passages étroits compliquent la cohabitation avec les véhicules",
+"reading": "Plusieurs observations décrivent une difficulté à conserver sa place dans la circulation : dépassements dans un passage étroit, redémarrage au feu et déport pour éviter la chaussée abîmée. Ces textes éclairent des situations vécues ; ils ne mesurent pas la largeur disponible ni la fréquence des incidents.",
+"sourceIds": [
+"voices"
+],
+"factIds": [],
+"observationIds": [
+"o1",
+"o2",
+"o5",
+"o7",
+"o8",
+"o11"
+],
+"caveat": "La localisation commune des situations et leur état actuel restent à vérifier. Les témoignages portent sur l’édition 2025.",
+"question": "Où les vélos doivent-ils se déporter, et comment se déroule le redémarrage au feu ?",
+"included": true
+},
+{
+"id": "measure-counter",
+"kind": "measure",
+"title": "Les passages mesurés aux compteurs",
+"reading": "Passerelle de la gare : 1 240 passages / jour.",
+"sourceIds": [
+"counter"
+],
+"factIds": [
+"m-counter-1"
+],
+"observationIds": [],
+"caveat": "La période de calcul dépend de chaque gestionnaire. Sans série comparable, ces moyennes ne décrivent pas une évolution.",
+"question": "",
+"included": true
+},
+{
+"id": "measure-cycleways",
+"kind": "measure",
+"title": "Les aménagements cyclables connus",
+"reading": "Aménagements dans le périmètre : 1 km.",
+"sourceIds": [
+"cycleways"
+],
+"factIds": [
+"m-cycleways-1",
+"m-cycleways-2"
+],
+"observationIds": [],
+"caveat": "Un aménagement absent d’OpenStreetMap peut exister sur le terrain. La continuité et la qualité d’usage ne se déduisent pas de cette seule longueur.",
+"question": "",
+"included": true
+},
+{
+"id": "measure-strava",
+"kind": "measure",
+"title": "La fréquentation enregistrée sur les tronçons",
+"reading": "Tronçon le plus emprunté : 36 600 passages enregistrés.",
+"sourceIds": [
+"strava"
+],
+"factIds": [
+"m-strava-1",
+"m-strava-2",
+"m-strava-3"
+],
+"observationIds": [],
+"caveat": "Ces données décrivent les utilisateurs de Strava et ne représentent pas tous les déplacements.",
+"question": "",
+"included": true
+},
+{
+"id": "reading-agent1",
+"kind": "testimony",
+"title": "Le chemin vers l’arrêt de bus est difficile à emprunter après la pluie.",
+"reading": "",
+"sourceIds": [
+"agents"
+],
+"observationIds": [
+"agent1"
+],
+"factIds": [],
+"included": true,
+"caveat": "",
+"question": ""
+},
+{
+"id": "reading-agent2",
+"kind": "testimony",
+"title": "Le nouveau banc est apprécié près de la mairie.",
+"reading": "",
+"sourceIds": [
+"agents"
+],
+"observationIds": [
+"agent2"
+],
+"factIds": [],
+"included": true,
+"caveat": "",
+"question": ""
+}
+],
+"figures": {},
+"analysis": {
+"status": "complete",
+"batches": {},
+"synthesis": {},
+"completedIds": [
+"o1",
+"o2",
+"o3",
+"o4",
+"o5",
+"o6",
+"o7",
+"o8",
+"o9",
+"o10",
+"o11",
+"o12",
+"agent1",
+"agent2"
+],
+"error": ""
+},
+"overview": {
+"text": "La liaison vers la gare est appréciée. Les retours des habitants et des agents décrivent des difficultés de passage, notamment après la pluie sur le chemin vers le bus.",
+"findingIds": [
+"reading-positive",
+"reading-access",
+"reading-agent1"
+]
+}
+}
+}
+}

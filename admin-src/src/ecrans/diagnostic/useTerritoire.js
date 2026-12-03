@@ -95,6 +95,14 @@ export function useTerritoire(api) {
     }
   }
 
+  /** Relit les données de l'espace après un ajout, un retrait ou un réglage : le territoire reste chargé. */
+  async function rafraichirEspace() {
+    const d = await api.getDiagnosticTerritory()
+    if (!d?.territoire) return
+    territoire.value = markRaw(d.territoire)
+    espace.value = markRaw(d.espace || { couches: [], modules: [] })
+  }
+
   onBeforeUnmount(() => {
     controle.abort()
     clearInterval(rappel)
@@ -103,5 +111,5 @@ export function useTerritoire(api) {
   })
 
   lire()
-  return { etat, message, territoire, espace, apercu, contour, noms, cles, couleurs, chargement, avance, tic, relire: lire }
+  return { etat, message, territoire, espace, apercu, contour, noms, cles, couleurs, chargement, avance, tic, relire: lire, rafraichirEspace }
 }

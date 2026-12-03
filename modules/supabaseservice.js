@@ -1395,7 +1395,7 @@
       const exclude = [
         'fetchAllProjects', 'fetchProjectsByCategory', 'fetchProjectByCategoryAndName',
         'fetchMyTravaux', 'fetchProjectBySlug', 'fetchCityTravaux',
-        'fetchDiagnosticLayers', 'fetchDiagnosticReports', 'fetchDiagnosticReport', 'fetchUIToggles',
+        'fetchDiagnosticReports', 'fetchDiagnosticReport', 'fetchUIToggles',
       ];
       const fetchers = Object
         .entries(svc)
@@ -2540,98 +2540,58 @@
     // ══════════════════════════════════════════════════════════════
 
     /**
-     * Récupère les couches de diagnostic d'une ville
+     * Ajoute une couche de diagnostic à une ville.
      * @param {string} ville
-     * @returns {Promise<Array|null>} Lignes triées par sort_order - null en cas
-     *   d'erreur (réseau/RLS), pour distinguer l'échec de l'état vide côté UI
-     */
-    fetchDiagnosticLayers: async function(ville) {
-      try {
-        if (!ville) return [];
-        const { data, error } = await supabaseClient
-          .from('diagnostic_layers')
-          .select('*')
-          .eq('ville', ville)
-          .order('sort_order', { ascending: true })
-          .order('created_at', { ascending: true });
-        if (error) {
-          console.debug('[supabaseService] Erreur fetchDiagnosticLayers:', error);
-          return null;
-        }
-        return data || [];
-      } catch (e) {
-        console.error('[supabaseService] fetchDiagnosticLayers exception:', e);
-        return null;
-      }
-    },
-
-    /**
-     * Crée ou met à jour une couche de diagnostic
-     * @param {string} ville
-     * @param {Object} layer - Champs de la couche ; layer.id présent = mise à jour
+     * @param {Object} layer - label, source_type, source_ref, popup, style, ai_context, group_label
      * @returns {Promise<{data: Object|null, error: Error|null}>}
      */
-    upsertDiagnosticLayer: async function(ville, layer) {
+    insertDiagnosticLayer: async function(ville, layer) {
       try {
-        if (!ville || !layer || !layer.label || !layer.source_ref) {
-          return { data: null, error: new Error('ville, label et source_ref requis') };
-        }
+        if (!ville || !layer?.label || !layer.source_ref) return { data: null, error: new Error('ville, label et source_ref requis') };
         const row = {
           ville,
           label: layer.label,
           group_label: layer.group_label ?? '',
-          source_type: layer.source_type || 'url',
+          source_type: layer.source_type || 'storage',
           source_ref: layer.source_ref,
           style: layer.style || {},
           popup: layer.popup || {},
           ai_context: layer.ai_context ?? '',
-          default_on: layer.default_on !== undefined ? layer.default_on : true,
-          enabled: layer.enabled !== undefined ? layer.enabled : true,
+          enabled: true,
           sort_order: layer.sort_order ?? 0,
-          updated_at: new Date().toISOString(),
+          created_by: (await supabaseClient.auth.getUser()).data?.user?.id || null,
         };
-        let query;
-        if (layer.id) {
-          query = supabaseClient
-            .from('diagnostic_layers')
-            .update(row)
-            .eq('id', layer.id)
-            .eq('ville', ville);
-        } else {
-          row.created_by = (await supabaseClient.auth.getUser()).data?.user?.id || null;
-          query = supabaseClient.from('diagnostic_layers').insert(row);
-        }
-        const { data, error } = await query.select().single();
+        const { data, error } = await supabaseClient.from('diagnostic_layers').insert(row).select().single();
         return { data, error };
       } catch (e) {
-        console.error('[supabaseService] upsertDiagnosticLayer exception:', e);
+        console.error('[supabaseService] insertDiagnosticLayer exception:', e);
         return { data: null, error: e };
       }
     },
 
     /**
-     * Enregistre l'ordre des couches du diagnostic d'une ville.
+     * Change le nom, la description pour l'assistant ou l'état d'une couche
+     * de diagnostic ; les autres champs ne bougent pas.
      * @param {string} ville
-     * @param {Array<{id: string, sort_order: number}>} order
-     * @returns {Promise<{success: boolean, error: Error|null}>}
+     * @param {string} id
+     * @param {{label?: string, ai_context?: string, enabled?: boolean}} fields
+     * @returns {Promise<{data: Object|null, error: Error|null}>}
      */
-    updateDiagnosticLayersOrder: async function(ville, order) {
+    updateDiagnosticLayer: async function(ville, id, fields) {
       try {
-        if (!ville || !Array.isArray(order)) return { success: false, error: new Error('ville et order requis') };
-        const results = await Promise.all(order.map(({ id, sort_order }) => supabaseClient
+        const row = Object.fromEntries(['label', 'ai_context', 'enabled'].filter((k) => fields?.[k] !== undefined).map((k) => [k, fields[k]]));
+        if (!ville || !id || !Object.keys(row).length) return { data: null, error: new Error('ville, id et un champ requis') };
+        const { data, error } = await supabaseClient
           .from('diagnostic_layers')
-          .update({ sort_order, updated_at: new Date().toISOString() })
+          .update({ ...row, updated_at: new Date().toISOString() })
           .eq('id', id)
-          .eq('ville', ville)));
-        const failed = results.find((r) => r.error);
-        if (failed) {
-          console.error('[supabaseService] updateDiagnosticLayersOrder error:', failed.error);
-          return { success: false, error: failed.error };
-        }
-        return { success: true, error: null };
+          .eq('ville', ville)
+          .select()
+          .single();
+        return { data, error };
       } catch (e) {
-        console.error('[supabaseService] updateDiagnosticLayersOrder exception:', e);
-        return { success: false, error: e };
+        console.error('[supabaseService] updateDiagnosticLayer exception:', e);
+        return { data: null, error: e };
       }
     },
 
@@ -2694,25 +2654,6 @@
     },
 
     /**
-     * Télécharge, avec la session de l'administrateur, le fichier d'une
-     * couche déposée dans le compartiment privé « diagnostic ».
-     * @param {string} ref - « storage:diagnostic/<ville>/<fichier> »
-     * @returns {Promise<Blob>} octets tels que déposés (compressés en gzip, en général)
-     */
-    downloadDiagnosticFile: async function(ref) {
-      const m = String(ref || '').match(/^storage:diagnostic\/([a-z0-9-]+\/[A-Za-z0-9._-]+)$/i);
-      const fail = (status) => Object.assign(new Error('Le fichier de cette couche n\'a pas pu être téléchargé. Vérifiez votre connexion, puis réessayez.'), { status });
-      if (!m) throw fail(400);
-      const { data, error } = await supabaseClient.storage.from('diagnostic').download(m[1]);
-      if (error || !data) {
-        console.warn('[supabaseService] downloadDiagnosticFile error:', error);
-        const notFound = /not.?found/i.test(String(error?.message || '')) || Number(error?.statusCode) === 404 || Number(error?.status) === 404;
-        throw fail(notFound ? 404 : Number(error?.status) || 0);
-      }
-      return data;
-    },
-
-    /**
      * Dépose le GeoJSON normalisé d'une couche de diagnostic dans le
      * compartiment privé « diagnostic », rangé par ville. Seuls les
      * administrateurs de la ville et les administrateurs globaux
@@ -2721,7 +2662,7 @@
      * de doléances n'est jamais accessible par une simple adresse.
      * @param {string} ville
      * @param {Object} geojson - FeatureCollection
-     * @returns {Promise<string>} référence « storage:diagnostic/<ville>/<fichier> », à lire par downloadDiagnosticFile
+     * @returns {Promise<string>} référence « storage:diagnostic/<ville>/<fichier> », que le relais de l'assistant signe pour le moteur
      */
     uploadDiagnosticGeoJSON: async function(ville, geojson) {
       try {
@@ -2729,7 +2670,7 @@
         if (!win.SecurityUtils.isValidCityCode(ville)) throw new Error('Code de ville invalide');
         // Compressé avant l'envoi (gzip natif du navigateur) : une couche de
         // 100 Mo pèse 10 à 15 Mo, sous le plafond par objet du stockage, et se
-        // recharge d'autant plus vite. Le lecteur (diagnostic/data.js) décompresse.
+        // recharge d'autant plus vite. Le moteur de l'assistant le décompresse.
         const json = JSON.stringify(geojson);
         let blob = new Blob([json], { type: 'application/geo+json' });
         let ext = 'geojson';
@@ -2742,7 +2683,7 @@
         }
         const MAX_BYTES = 45 * 1024 * 1024;
         if (blob.size > MAX_BYTES) {
-          throw new Error(`La couche reste trop volumineuse pour être enregistrée (${Math.round(blob.size / 1048576)} Mo compressés). Gardez moins de colonnes, une seule année ou un territoire plus petit.`);
+          throw Object.assign(new Error(`Ce fichier reste trop volumineux pour être enregistré (${Math.round(blob.size / 1048576)} Mo compressés). Gardez moins de champs, une seule année ou un territoire plus petit.`), { lisible: true });
         }
         const path = `${ville}/${crypto.randomUUID()}.${ext}`;
         const { error } = await supabaseClient.storage
@@ -2760,24 +2701,6 @@
     },
 
     /**
-     * Dépose une image de carte d'un dossier dans le compartiment privé
-     * « diagnostic », sous <ville>/figures/. Le nom est l'empreinte du contenu :
-     * un fichier déjà présent est le même, et compte comme déposé.
-     * @param {string} ville
-     * @param {string} path - « <ville>/figures/<empreinte>.jpg »
-     * @param {Blob} blob
-     */
-    uploadDiagnosticFigure: async function(ville, path, blob) {
-      if (!win.SecurityUtils.isValidCityCode(ville) || !String(path || '').startsWith(`${ville}/figures/`)) throw new Error('Emplacement d\'image invalide');
-      const { error } = await supabaseClient.storage
-        .from('diagnostic')
-        .upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false, cacheControl: '31536000' });
-      const duplicate = error && (Number(error.statusCode ?? error.status) === 409 || /already exists|duplicate/i.test(String(error.message || '')));
-      if (error && !duplicate) throw error;
-      return path;
-    },
-
-    /**
      * Lit, avec la session de l'administrateur, une image de carte d'un dossier.
      * @param {string} ville
      * @param {string} path - « <ville>/figures/<empreinte>.jpg »
@@ -2788,61 +2711,6 @@
       const { data, error } = await supabaseClient.storage.from('diagnostic').download(path);
       if (error || !data) throw error || new Error('Image introuvable');
       return data;
-    },
-
-    /**
-     * Sauvegarde un rapport de diagnostic de zone
-     * @param {string} ville
-     * @param {Object} report - { title, zone, stats, analysis, point_count }
-     * @returns {Promise<{data: Object|null, error: Error|null}>}
-     */
-    insertDiagnosticReport: async function(ville, report) {
-      try {
-        if (!ville || !report) return { data: null, error: new Error('ville et report requis') };
-        const row = {
-          ville,
-          title: report.title || '',
-          zone: report.zone || {},
-          stats: report.stats || {},
-          analysis: report.analysis || {},
-          point_count: report.point_count ?? 0,
-          created_by: (await supabaseClient.auth.getUser()).data?.user?.id || null,
-        };
-        const { data, error } = await supabaseClient
-          .from('diagnostic_reports')
-          .insert(row)
-          .select()
-          .single();
-        return { data, error };
-      } catch (e) {
-        console.error('[supabaseService] insertDiagnosticReport exception:', e);
-        return { data: null, error: e };
-      }
-    },
-
-    /**
-     * Complète une version de dossier déjà enregistrée (analyse terminée).
-     * Sans droit de mise à jour, aucune ligne ne change et `data` vaut null :
-     * l'appelant garde alors le brouillon local, rien n'est perdu.
-     * @param {string} ville
-     * @param {string} id
-     * @param {Object} report - { title, zone, stats, analysis, point_count }
-     * @returns {Promise<{data: {id: string}|null, error: Error|null}>}
-     */
-    updateDiagnosticReport: async function(ville, id, report) {
-      try {
-        if (!ville || !id || !report) return { data: null, error: new Error('ville, id et report requis') };
-        const { data, error } = await supabaseClient
-          .from('diagnostic_reports')
-          .update({ title: report.title || '', stats: report.stats || {}, analysis: report.analysis || {}, point_count: report.point_count ?? 0 })
-          .eq('id', id)
-          .eq('ville', ville)
-          .select('id');
-        return { data: data?.[0] || null, error };
-      } catch (e) {
-        console.error('[supabaseService] updateDiagnosticReport exception:', e);
-        return { data: null, error: e };
-      }
     },
 
     /**
@@ -2878,27 +2746,6 @@
         .select('*').eq('ville', ville).eq('id', id).maybeSingle();
       if (error) throw error;
       return data;
-    },
-
-    /**
-     * Supprime un rapport de diagnostic
-     * @param {string} ville
-     * @param {string} id - UUID du rapport
-     * @returns {Promise<{success: boolean, error: Error|null}>}
-     */
-    deleteDiagnosticReport: async function(ville, id) {
-      try {
-        if (!ville || !id) return { success: false, error: new Error('ville et id requis') };
-        const { error } = await supabaseClient
-          .from('diagnostic_reports')
-          .delete()
-          .eq('id', id)
-          .eq('ville', ville);
-        return { success: !error, error: error || null };
-      } catch (e) {
-        console.error('[supabaseService] deleteDiagnosticReport exception:', e);
-        return { success: false, error: e };
-      }
     },
 
     /* ═══════════════════════════════════════════════════════════════
