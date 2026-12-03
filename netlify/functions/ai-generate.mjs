@@ -11,7 +11,7 @@
  *
  * Variables d'environnement requises :
  *   OPENAI_DIRECT_KEY, sinon OPENAI_API_KEY - clé du compte OpenAI
- *   SUPABASE_SERVICE_ROLE_KEY - suivi du budget, comme ai-diagnostic
+ *   SUPABASE_SERVICE_ROLE_KEY - suivi du budget (lib/ai-budget.mjs)
  *
  * Événements SSE émis vers le client :
  *   { status: 'searching' }         - recherche web en cours
@@ -44,21 +44,11 @@ IMPORTANT : Utilise impérativement la recherche web pour trouver des informatio
 IMPORTANT : Ne commence JAMAIS l'article par un lien seul ou une citation - commence directement par le contenu structuré (titre H2 puis introduction).
 IMPORTANT : N'inclus AUCUN lien hypertexte inline [texte](url) dans le corps du texte. Texte Markdown pur, sans liens.`;
 
-// Socle partagé avec ai-diagnostic.mjs : CORS, auth JWT, messages d'erreur IA,
-// et le relais SSE. Voir netlify/functions/lib/ai-common.mjs.
-import {
-  OPENAI_RESPONSES_URL,
-  OPENAI_KEY,
-  getCorsHeaders,
-  errResp,
-  preflightResp,
-  friendlyAIError,
-  getAuthedUser,
-  isMemberOfVille,
-  relayOpenAIStream,
-} from './lib/ai-common.mjs';
-import { isValidCityCode } from './lib/http.mjs';
-import { createBudgetStore } from './lib/diagnostic-budget.mjs';
+// Accès à OpenAI, messages d'erreur et relais SSE : lib/ai-common.mjs ; CORS,
+// compte et équipe de la ville : lib/http.mjs.
+import { OPENAI_RESPONSES_URL, OPENAI_KEY, friendlyAIError, relayOpenAIStream } from './lib/ai-common.mjs';
+import { getCorsHeaders, errResp, preflightResp, getAuthedUser, isMemberOfVille, isValidCityCode } from './lib/http.mjs';
+import { createBudgetStore } from './lib/ai-budget.mjs';
 import { MODEL, MAX_OUTPUT_TOKENS, dailyEnvelope, reserveFor, costOf } from './lib/redaction-budget.mjs';
 import { randomUUID } from 'node:crypto';
 

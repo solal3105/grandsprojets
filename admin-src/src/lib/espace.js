@@ -1,5 +1,6 @@
-/* Ce que les cartes d'un écran lisent de l'espace : sa marque (centre, zoom,
- * fond par défaut) et les fonds de carte. */
+/* Ce que les écrans lisent de l'espace : sa marque (centre, zoom, fond par
+ * défaut), ses fonds de carte et les comptes de son équipe. */
+import { nomLisible } from './texte.js'
 
 // Lues une fois par espace, et relues après un changement de sa marque (oublierEspace)
 const espaces = new Map()
@@ -24,4 +25,25 @@ export function vueEspace(marque) {
     centre: [parseFloat(marque?.center_lng) || 4.835, parseFloat(marque?.center_lat) || 45.764],
     zoom: parseFloat(marque?.zoom) || 12,
   }
+}
+
+/** L'adresse de chaque membre de l'équipe, pour dire qui a écrit quoi : lue
+ * une fois par espace, et seulement par un administrateur (un contributeur ne
+ * lit pas les comptes de l'équipe). */
+const equipes = new Map()
+export function auteursEspace(api, store) {
+  if (!store.isAdmin) return Promise.resolve(new Map())
+  if (!equipes.has(store.city)) {
+    equipes.set(store.city, api.getUsers()
+      .then((comptes) => new Map(comptes.map((c) => [c.id, c.email])))
+      .catch(() => new Map()))
+  }
+  return equipes.get(store.city)
+}
+
+/** Le nom d'un compte de l'équipe : « vous », son nom lisible, ou rien. */
+export function nomDuCompte(id, store, equipe) {
+  if (!id) return ''
+  if (id === store.user?.id) return 'vous'
+  return nomLisible(equipe?.get(id))
 }

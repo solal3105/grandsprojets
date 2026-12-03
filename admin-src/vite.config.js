@@ -37,6 +37,7 @@ export default defineConfig({
         villes: 'src/ecrans/villes/villes.js',
         modules: 'src/ecrans/modules/modules.js',
         referencement: 'src/ecrans/referencement/referencement.js',
+        diagnostic: 'src/ecrans/diagnostic/diagnostic.js',
       },
       preserveEntrySignatures: 'strict',
       output: {

@@ -2,18 +2,17 @@
  * Budget de la rédaction assistée (ai-generate) : ce qu'un compte peut dépenser
  * par jour pour une ville.
  *
- * Le mécanisme est celui du diagnostic (reserve_diagnostic_ai puis
- * settle_diagnostic_ai, clé de service, lib/diagnostic-budget.mjs) : chaque
- * appel réserve son coût maximal avant de partir, puis règle son coût réel.
- * Seule l'enveloppe diffère. Une analyse de zone a la sienne ; ici, c'est une
- * enveloppe par compte, par ville et par jour, dont l'identifiant se déduit de
- * ces trois valeurs : le navigateur ne la choisit pas. Elle a le plafond par
+ * Le mécanisme est celui de lib/ai-budget.mjs (reserve_diagnostic_ai puis
+ * settle_diagnostic_ai, clé de service) : chaque appel réserve son coût
+ * maximal avant de partir, puis règle son coût réel. L'enveloppe est celle
+ * d'un compte, pour une ville et un jour, et son identifiant se déduit de ces
+ * trois valeurs : le navigateur ne la choisit pas. Elle a le plafond par
  * défaut d'une enveloppe (un dollar, `diagnostic_ai_runs.limit_micro`).
  *
  * Ce module ne fait aucun appel réseau.
  */
 import { createHash } from 'node:crypto';
-import { reservedCost, usageCost } from './diagnostic-budget.mjs';
+import { reservedCost, usageCost } from './ai-budget.mjs';
 
 export const MODEL = 'gpt-4o';
 
@@ -48,7 +47,7 @@ export function dailyEnvelope(userId, ville, date = new Date()) {
  */
 export function reserveFor(target, prompts, webSearch) {
   const bytes = new TextEncoder().encode(prompts.join('\n')).length;
-  return reservedCost(MODEL, bytes, MAX_OUTPUT_TOKENS[target], PRICE) + (webSearch ? SEARCHES_RESERVED * SEARCH_MICRO : 0);
+  return reservedCost(bytes, MAX_OUTPUT_TOKENS[target], PRICE) + (webSearch ? SEARCHES_RESERVED * SEARCH_MICRO : 0);
 }
 
 /**
@@ -56,6 +55,6 @@ export function reserveFor(target, prompts, webSearch) {
  * @returns {number|null} nul si le service n'a pas rendu son décompte
  */
 export function costOf(usage, searches) {
-  const tokens = usageCost(MODEL, usage, PRICE);
+  const tokens = usageCost(usage, PRICE);
   return tokens === null ? null : tokens + searches * SEARCH_MICRO;
 }

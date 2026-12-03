@@ -1,0 +1,103 @@
+# Diagnostic terrain
+
+Diagnostic terrain est l'assistant qui répond aux questions des administrateurs
+d'un espace sur leur territoire, chiffres à l'appui et sur la carte. Il vit dans
+l'administration, à `/admin/diagnostic/`, comme les autres pages en Vue.
+
+## Ce que voit un administrateur
+
+| Adresse | Vue |
+|---|---|
+| `/admin/diagnostic/` | une nouvelle question : l'accueil, la carte du territoire et la zone de question |
+| `/admin/diagnostic/conversations/{id}/` | une conversation de l'espace, rouverte telle qu'elle a été posée |
+| `/admin/diagnostic/donnees/` | les données que lit l'assistant, et l'ajout de celles de la collectivité |
+| `/admin/diagnostic/dossiers/{id}/` | un dossier de zone de l'ancien outil, en lecture seule |
+| `/admin/diagnostic/{id}/` | l'adresse de ce même dossier dans l'ancien outil, imprimée dans ses PDF, qui mène à la précédente |
+
+Les questions d'un espace sont communes à ses administrateurs : chacun voit
+celles des autres dans « Questions posées », avec leur auteur. Un contributeur
+invité ne voit qu'un message qui lui dit à qui demander le rôle.
+
+Une réponse se lit en texte, en tableaux, en graphiques et sur la carte. Elle
+s'emporte de deux façons : la note PDF de la réponse, et le rapport de la zone
+étudiée (`lib/note.js`, `lib/rapport.js`, mise en page dans `lib/pdf.js`).
+
+## Où est le code
+
+| Partie | Fichiers |
+|---|---|
+| Écran | `admin-src/src/ecrans/diagnostic/` : `EcranDiagnostic.vue` (en-tête, onglets, adresses), `VueQuestions.vue`, `carte/`, `reponse/`, `donnees/`, `dossiers/`, et la logique sans interface dans `lib/` |
+| Relais | `netlify/functions/assistant-diagnostic.mjs` (routes `/api/diagnostic/*`, liste en tête du fichier), décisions sans réseau dans `lib/assistant-diagnostic.mjs`, appel du moteur dans `lib/assistant-moteur.mjs`, flux Waze dans `lib/waze-feed.mjs` |
+| Base | `supabase/migrations/20261204090000_assistant_diagnostic.sql` : la table `diagnostic_questions`, la réserve et le règlement d'une question ; `20261204100000_ancien_diagnostic_retire.sql` : le retrait de l'ancien outil, appliqué à la mise en ligne |
+| Moteur | le site de l'assistant (dépôt `diagnostic-assistant`), qui calcule la réponse |
+
+Le navigateur ne parle jamais au moteur. Le relais vérifie que le compte
+administre l'espace (`isAdminForVille`), tient le budget en base, donne au
+moteur les données de l'espace et garde chaque réponse terminée dans le
+compartiment privé `diagnostic` (`<ville>/questions/<id>.json.gz`).
+
+Le relais et le moteur se reconnaissent par une clé partagée,
+`CLE_ADMINISTRATION` (au moins 32 caractères, la même des deux côtés, jamais
+envoyée au navigateur). Côté administration, `ASSISTANT_URL` donne l'adresse
+du moteur ; côté moteur, `ADMINISTRATION_URL` donne celle de l'administration,
+où il lit les flux de l'espace (`GET /api/diagnostic/couche`). Le moteur ne
+reçoit jamais la clé de service de Supabase : le relais lui signe des liens de
+lecture de quinze minutes vers les fichiers de l'espace.
+
+## Budget
+
+Chaque espace a une enveloppe de 5 $ par jour, à l'heure de Paris, pour toutes
+ses questions (`ENVELOPPE_MICRO`). Une question réserve 0,50 $ avant de partir
+(`RESERVE_MICRO` : sa réponse, que le moteur borne à 0,40 $, et une marge), puis
+règle ce qu'elle a réellement coûté. La carte de la réponse, demandée une fois
+la réponse terminée, réserve à son tour 0,10 $ (`CARTE_MICRO`) dans la même
+enveloppe, puis inscrit son coût réel. La base tient le plafond sous verrou
+(`reserve_diagnostic_question`, `reserve_diagnostic_carte`) : deux demandes
+simultanées ne dépassent jamais l'enveloppe. Une question restée en cours plus
+de vingt minutes passe « expirée » et compte sa réserve entière, jusqu'à un
+règlement tardif ; une carte dont le coût n'arrive pas garde sa réserve.
+
+## Les données de l'assistant
+
+L'onglet Données montre trois familles.
+
+1. **Ajoutées par la collectivité** : les lignes de `diagnostic_layers` de
+   l'espace. Un fichier (GeoJSON, CSV géolocalisé, shapefile, archive zip,
+   export Strava Metro reconnu par `donnees/lib/recettes.js`) est lu dans le
+   navigateur (`donnees/lib/depot.js`), réglé (nom, nature, description, champs
+   gardés, mesures additionnées ou moyennées : `donnees/lib/couche.js`), compressé
+   puis déposé dans le compartiment privé `diagnostic`. Un flux Waze for Cities
+   se relie par `POST /api/diagnostic/waze` : le relais vérifie le lien, le lit
+   une fois, puis écrit ses deux couches (alertes et ralentissements), relues à
+   chaque question (référence `waze:?feed=&part=`). Le lien porte le jeton de
+   la collectivité : il ne passe jamais dans une adresse.
+2. **Publiées par l'espace sur Open Projets** : ses modules Carte, Travaux et
+   Signalement, relus à chaque question tels qu'ils sont publiés.
+3. **Suivies par Open Projets pour le territoire** : les données nationales que
+   le moteur tient à jour pour tout le territoire (accidents, Baromètre vélo,
+   compteurs, aménagements cyclables et le reste de sa légende).
+
+Une couche de la collectivité a une nature : des témoignages (textes que
+l'assistant lit) ou des mesures (comptages qu'il additionne ou moyenne). Le
+moteur ne sait faire que la somme et la moyenne, et lit au plus douze champs par
+couche ; l'écran ne propose rien d'autre.
+
+## Les anciens dossiers de zone
+
+Les dossiers de l'ancien Diagnostic terrain (`diagnostic_reports`) restent
+lisibles, sans plus s'écrire : la base n'a plus de règle d'écriture pour eux.
+`dossiers/DossierAncien.vue` les affiche et refait leur PDF
+(`lib/dossier-ancien.js`, `lib/dossier-ancien-pdf.js`) ; une question sur la
+zone d'un dossier ouvre une nouvelle conversation avec cette zone tracée.
+
+## Essais
+
+- Écran : `tests/unauth.administration.diagnostic.spec.js`, sur la base simulée
+  de l'administration, le relais simulé par `page.route`.
+- Calculs sans interface (dépôt, recettes, réglage d'une couche, relais,
+  flux Waze) : `tests/unauth.diagnostic-*.spec.js`, en pur JS.
+- Base : la migration se rejoue sur PGlite dans
+  `tests/unauth.diagnostic-base.spec.js`.
+
+Aucun essai n'appelle le moteur réel : une vraie question est payante et se
+pose à la main.

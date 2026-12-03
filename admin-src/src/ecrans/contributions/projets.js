@@ -1,4 +1,4 @@
-import { nomLisible } from '@/lib/texte.js'
+import { nomDuCompte } from '@/lib/espace.js'
 
 /* Les gestes sur un projet, avec le vrai résultat de la base : le service
  * rend { error } ou { success: false } au lieu de lever une erreur, on la
@@ -45,26 +45,8 @@ export function gestesProjet({ api, toast, confirm }) {
   }
 }
 
-/** L'adresse et le nom lisible de chaque membre de l'équipe, pour dire qui a
- * proposé un projet : lus une fois par espace, et seulement par un
- * administrateur (un contributeur ne lit pas les comptes de l'équipe). */
-const equipes = new Map()
-export function auteursEspace(api, store) {
-  if (!store.isAdmin) return Promise.resolve(new Map())
-  if (!equipes.has(store.city)) {
-    equipes.set(store.city, api.getUsers()
-      .then((comptes) => new Map(comptes.map((c) => [c.id, c.email])))
-      .catch(() => new Map()))
-  }
-  return equipes.get(store.city)
-}
-
 /** Qui a proposé le projet, pour la ligne qui le décrit : « vous », un nom, ou rien. */
-export function auteur(projet, store, equipe) {
-  if (!projet?.created_by) return ''
-  if (projet.created_by === store.user?.id) return 'vous'
-  return nomLisible(equipe?.get(projet.created_by))
-}
+export const auteur = (projet, store, equipe) => nomDuCompte(projet?.created_by, store, equipe)
 
 /** Un compte peut modifier ou supprimer un projet s'il est admin de l'espace ou s'il en est l'auteur. */
 export function peutModifier(store, projet) {

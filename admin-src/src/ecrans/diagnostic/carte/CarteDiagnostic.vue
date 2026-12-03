@@ -1,0 +1,251 @@
+<script setup>
+import { computed, inject, nextTick, ref, toRef, watch } from 'vue'
+import {
+  Add01Icon, Cancel01Icon, CircleIcon, FullScreenIcon, MinusSignIcon, Pentagon01Icon, SlidersHorizontalIcon, Target02Icon,
+} from '@hugeicons/core-free-icons'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import Icone from '@/components/Icone.vue'
+import { poserTrace, traceAuDessus } from '../lib/accueil.js'
+import { nomDeZoneAffiche } from '../lib/carte.js'
+import { allerAuRenvoi, cadrer, calquesInteractifs, dessiner, eventail, marquerRenvois, preparer, viderReponse } from '../lib/dessin.js'
+import { ficheDObjet, ficheDeRenvoi } from '../lib/fiche.js'
+import { aUneCarte } from '../lib/reponse.js'
+import CadreChargement from './CadreChargement.vue'
+import FicheObjet from './FicheObjet.vue'
+import Flottant from './Flottant.vue'
+import LegendeCarte from './LegendeCarte.vue'
+import PanneauZone from './PanneauZone.vue'
+import ReglagesCarte from './ReglagesCarte.vue'
+import { useAccueilCarte } from './useAccueilCarte.js'
+import { useCarte } from './useCarte.js'
+import { useTrace } from './useTrace.js'
+
+/* La carte des questions. Avant la première question, elle montre le
+ * territoire et ses données au rythme de leur lecture, et l'on peut y tracer
+ * une zone. Ensuite, elle montre la réponse qu'on lit : sa zone, ses couches,
+ * ses renvois numérotés, sa légende et ses réglages. Un clic sur un objet
+ * ouvre sa fiche, un clic sur un renvoi le choisit dans le texte. En version
+ * compacte (sur téléphone, dans le fil), elle ne fait que montrer, et un
+ * toucher l'agrandit. */
+const props = defineProps({
+  echange: { type: Object, default: null },
+  rang: { type: Number, default: -1 },
+  total: { type: Number, default: 0 },
+  survol: { type: String, default: null },
+  focus: { type: Object, default: null }, // { ref, n } : le renvoi choisi, la carte s'y rend
+  trace: { type: String, default: null }, // contour ou cercle pendant un tracé
+  fermable: { type: Boolean, default: false },
+  compacte: { type: Boolean, default: false },
+})
+const emit = defineEmits(['tracee', 'annuler-trace', 'tracer', 'question', 'fermer', 'agrandir'])
+const { territoire, zone, sombre } = inject('diagnostic')
+const planDe = inject('planDe')
+const renvois = inject('renvois')
+
+const conteneur = ref(null)
+const accueil = computed(() => !props.echange)
+const fiche = ref(null)
+// La réponse se cadre au-dessus de la légende, sans lui laisser plus de deux cinquièmes de la hauteur.
+const basDeCarte = ref(null)
+function marges() {
+  if (props.compacte) return { top: 20, bottom: 20, left: 20, right: 20 }
+  const legende = basDeCarte.value?.offsetHeight || 0, hauteur = conteneur.value?.clientHeight || 0
+  return { top: 96, bottom: Math.round(Math.max(56, Math.min(legende + 48, hauteur * 0.4))), left: 56, right: 72 }
+}
+const vueDeDepart = () => {
+  const c = territoire.territoire.value?.centre
+  return Array.isArray(c) ? { center: c, zoom: 11.5 } : { center: [2.4, 46.6], zoom: 5 }
+}
+
+const { map, etat } = useCarte(conteneur, { sombre, vue: vueDeDepart, interactive: !props.compacte, poser })
+const ac = useAccueilCarte(map, { territoire, actif: accueil, sombre })
+const traceur = useTrace(map, { mode: toRef(props, 'trace'), zone: zone.zone, finir: (z) => emit('tracee', z), annuler: () => emit('annuler-trace') })
+
+// Ce que la carte montre, posé à chaque style (ouverture, changement de thème).
+function poser(m) {
+  if (accueil.value) ac.poser(m)
+  else { preparer(m, { sombre: sombre.value }); dessinerReponse() }
+  poserTrace(m)
+  traceur.montrer()
+}
+
+// La carte se cadre sur la réponse quand elle change de réponse, à chaque nouvelle zone pendant la recherche, à la fin, puis quand le moteur l'a composée.
+let cadre = ''
+function dessinerReponse() {
+  const m = map.value, e = props.echange
+  if (!m || !e || !m.getSource('dg-ov')) return
+  const r = e.r, plan = planDe(e), choisi = props.focus?.ref ?? null
+  dessiner(m, r, plan, { focus: choisi })
+  marquerRenvois(m, [props.survol, choisi].filter(Boolean))
+  const cle = `${r.id}|${r.termine ? `fin|${r.composition ? 'composee' : ''}` : r.zones.length}`
+  if (cle !== cadre) {
+    const meme = cadre.startsWith(`${r.id}|`)
+    cadre = cle
+    if (r.zones.length || r.ov.length) cadrer(m, r, plan, { anime: meme, marges: marges() })
+  }
+  traceAuDessus(m)
+}
+
+watch(accueil, (a) => {
+  const m = map.value
+  fiche.value = null
+  if (!m || etat.value !== 'prete') return
+  if (a) { viderReponse(m); cadre = ''; ac.poser(m) }
+  else { ac.retirer(m); preparer(m, { sombre: sombre.value }) }
+  traceur.montrer()
+})
+watch(() => props.echange?.r.id, () => { fiche.value = null })
+watch(() => [props.echange, props.echange?.vc, territoire.noms.value], () => { if (etat.value === 'prete') dessinerReponse() })
+watch(() => props.survol, () => { if (map.value) marquerRenvois(map.value, [props.survol, props.focus?.ref].filter(Boolean)) })
+// Le renvoi choisi dans le texte : la carte s'y rend une fois la réponse dessinée et cadrée.
+watch(() => props.focus, (f) => {
+  const e = props.echange
+  if (!f || !e || !map.value) return
+  const objet = e.r.refs.find((x) => x.ref === f.ref)
+  nextTick(() => {
+    if (!map.value || props.echange !== e) return
+    dessinerReponse()
+    allerAuRenvoi(map.value, e.r, objet)
+    if (objet && !props.compacte) fiche.value = ficheDeRenvoi(objet)
+  })
+})
+
+// Clics et pointeur : les objets de la réponse ouvrent leur fiche, les renvois se choisissent.
+const touches = (ev) => {
+  const m = map.value, calques = calquesInteractifs(m)
+  return calques.length ? m.queryRenderedFeatures(ev.point, { layers: calques }) : []
+}
+function nomDeCouche(k) {
+  const r = props.echange.r
+  return r.labels[k] || (k === 'hotspots' ? r.hotLabel : '') || territoire.noms.value.nom(String(k).replace(/__ctx$/, ''))
+}
+function cliquer(ev) {
+  if (props.trace || accueil.value || props.compacte) return
+  const f = touches(ev)[0]
+  if (!f) { fiche.value = null; return }
+  if (f.layer.id === 'dg-renvois') { renvois.choisir(props.echange, f.properties.ref); return }
+  fiche.value = ficheDObjet(f.properties, territoire.noms.value, nomDeCouche(f.properties.layer))
+}
+let image = 0
+function pointer(ev) {
+  if (props.trace || accueil.value || props.compacte || image) return
+  image = requestAnimationFrame(() => {
+    image = 0
+    if (map.value) map.value.getCanvas().style.cursor = touches(ev).length ? 'pointer' : ''
+  })
+}
+watch(map, (m) => {
+  if (!m) return
+  m.on('click', cliquer)
+  m.on('mousemove', pointer)
+  m.on('zoomend', () => eventail(m))
+}, { immediate: true })
+
+const zoomer = (d) => map.value?.easeTo({ zoom: map.value.getZoom() + d, duration: 250 })
+function recadrer() {
+  const m = map.value
+  if (!m) return
+  if (accueil.value) ac.cadrer(m)
+  else cadrer(m, props.echange.r, planDe(props.echange), { anime: true, marges: marges() })
+}
+
+const lecture = computed(() => {
+  const e = props.echange
+  if (!e) return null
+  void e.vc
+  const r = e.r
+  return {
+    surTitre: props.total > 1 ? `Réponse ${props.rang + 1} sur ${props.total}` : 'Réponse',
+    titre: nomDeZoneAffiche(r.zoneLabel) || r.question,
+    sansCarte: r.termine && !aUneCarte(r),
+    reglable: r.termine && !r.erreur && aUneCarte(r),
+  }
+})
+const outils = computed(() => [
+  { cle: 'zoomer', texte: 'Zoomer', icone: Add01Icon, faire: () => zoomer(1) },
+  { cle: 'dezoomer', texte: 'Dézoomer', icone: MinusSignIcon, faire: () => zoomer(-1) },
+  { cle: 'recadrer', texte: accueil.value ? 'Recadrer sur le territoire' : 'Recadrer sur la réponse', icone: Target02Icon, faire: recadrer },
+  { cle: 'contour', texte: 'Tracer une zone', icone: Pentagon01Icon, actif: props.trace === 'contour', faire: () => emit(props.trace === 'contour' ? 'annuler-trace' : 'tracer', 'contour'), separe: true },
+  { cle: 'cercle', texte: 'Tracer un cercle', icone: CircleIcon, actif: props.trace === 'cercle', faire: () => emit(props.trace === 'cercle' ? 'annuler-trace' : 'tracer', 'cercle') },
+])
+</script>
+
+<template>
+  <div class="absolute inset-0 overflow-hidden bg-muted" :data-mode="accueil ? 'accueil' : 'reponse'">
+    <!-- MapLibre impose position: relative à son conteneur : la taille vient du parent. -->
+    <div ref="conteneur" class="size-full" data-carte />
+    <p v-if="etat === 'indisponible'" class="absolute inset-0 grid place-items-center p-6 text-center text-sm text-pretty text-muted-foreground">
+      La carte n'a pas pu s'afficher. Rechargez la page pour réessayer.
+    </p>
+
+    <button v-if="compacte" type="button" class="absolute inset-0 flex items-start justify-end p-2.5 focus-visible:outline-none" aria-label="Agrandir la carte" data-action="agrandir" @click="emit('agrandir')">
+      <span class="grid size-9 place-items-center rounded-full bg-background/92 shadow-md ring-1 ring-foreground/8 backdrop-blur-xl"><Icone :icone="FullScreenIcon" class="size-4" /></span>
+    </button>
+
+    <template v-else>
+      <div class="pointer-events-none absolute inset-x-3 top-3 flex items-start gap-2">
+        <div class="pointer-events-auto flex min-w-0 flex-1 flex-col items-start gap-2">
+          <Flottant v-if="lecture && !trace" class="flex max-w-full flex-col px-4 py-2.5" data-titre-carte>
+            <span class="text-xs text-muted-foreground">{{ lecture.surTitre }}</span>
+            <span class="line-clamp-2 leading-snug font-medium text-balance">{{ lecture.titre }}</span>
+          </Flottant>
+          <Flottant v-if="trace" class="flex max-w-full items-center gap-2 py-1.5 pr-1.5 pl-4" role="status" data-consigne>
+            <span class="text-pretty">{{ traceur.consigne.value }}</span>
+            <Button size="sm" variant="ghost" class="shrink-0" @click="emit('annuler-trace')">Annuler</Button>
+          </Flottant>
+          <PanneauZone
+            v-if="accueil && zone.zone.value && !trace" :zone="zone.zone.value" :territoire="territoire.territoire.value" class="max-h-[calc(100svh-14rem)]"
+            @question="(q, extra) => emit('question', q, extra)" @reessayer="zone.reessayer" @effacer="zone.effacer"
+          />
+        </div>
+        <Flottant class="pointer-events-auto flex shrink-0 flex-col gap-0.5 p-1" role="toolbar" aria-label="Outils de la carte" aria-orientation="vertical">
+          <template v-for="o in outils" :key="o.cle">
+            <span v-if="o.separe" class="mx-2 my-0.5 h-px bg-border" aria-hidden="true" />
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <Button size="icon-sm" :variant="o.actif ? 'default' : 'ghost'" class="rounded-full" :aria-label="o.texte" :aria-pressed="o.actif ?? undefined" :data-outil-carte="o.cle" @click="o.faire">
+                  <Icone :icone="o.icone" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="left">{{ o.texte }}</TooltipContent>
+            </Tooltip>
+          </template>
+          <Popover v-if="lecture?.reglable">
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <PopoverTrigger as-child>
+                  <Button size="icon-sm" variant="ghost" class="rounded-full" aria-label="Réglages de la carte" data-outil-carte="reglages"><Icone :icone="SlidersHorizontalIcon" /></Button>
+                </PopoverTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="left">Réglages de la carte</TooltipContent>
+            </Tooltip>
+            <PopoverContent side="left" align="start" class="w-96 max-w-[calc(100vw-2rem)] p-0">
+              <ReglagesCarte :echange="echange" />
+            </PopoverContent>
+          </Popover>
+          <template v-if="fermable">
+            <span class="mx-2 my-0.5 h-px bg-border" aria-hidden="true" />
+            <Button size="icon-sm" variant="ghost" class="rounded-full" aria-label="Fermer la carte" data-action="fermer-carte" @click="emit('fermer')"><Icone :icone="Cancel01Icon" /></Button>
+          </template>
+        </Flottant>
+      </div>
+
+      <div class="pointer-events-none absolute inset-x-3 bottom-8 flex items-end justify-between gap-3">
+        <div ref="basDeCarte" class="pointer-events-auto min-w-0">
+          <CadreChargement
+            v-if="accueil" :territoire="territoire" :mode="ac.mode.value" :masquees="ac.masquees.value" :replie="Boolean(zone.zone.value) || fermable"
+            @basculer="ac.basculer"
+          />
+          <LegendeCarte v-else :key="echange.r.id" :echange="echange" :ouverte="!fermable" />
+        </div>
+        <Transition enter-from-class="opacity-0 translate-y-2" leave-to-class="opacity-0 translate-y-2" enter-active-class="transition duration-300 ease-out" leave-active-class="transition duration-150">
+          <FicheObjet v-if="fiche" :fiche="fiche" class="pointer-events-auto" @fermer="fiche = null" />
+        </Transition>
+      </div>
+
+      <Flottant v-if="lecture?.sansCarte" class="absolute bottom-8 left-1/2 -translate-x-1/2 px-4 py-2.5 text-muted-foreground">Cette réponse ne place rien sur la carte.</Flottant>
+    </template>
+  </div>
+</template>

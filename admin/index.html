@@ -12,9 +12,6 @@
   <script defer src="/modules/analytics.js" data-op-space="admin" data-op-pageview="manual" data-op-replay="off"></script>
   <link rel="stylesheet" href="/styles/00-colors.css">
   <link rel="stylesheet" href="/admin/admin.css">
-  <!-- Diagnostic terrain, seule page encore écrite en HTML : ses feuilles partent avec elle -->
-  <link rel="stylesheet" href="/admin/sections/diagnostic/diagnostic.css">
-  <link rel="stylesheet" href="/admin/sections/diagnostic/dossier/dossier.css">
   <!-- Bibliothèques : les écrans en Vue en reprennent les feuilles dans leur ombre (admin-src/src/lib/monter.js) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
@@ -31,12 +28,6 @@
     </div>
     <div class="adm-main__inner" id="adm-content"></div>
   </main>
-
-  <!-- Panneau latéral de Diagnostic terrain (dossiers enregistrés) -->
-  <div class="adm-slide-panel" id="adm-slide-panel" aria-hidden="true">
-    <div class="adm-slide-panel__backdrop" id="adm-slide-backdrop"></div>
-    <div class="adm-slide-panel__content" id="adm-slide-content"></div>
-  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>

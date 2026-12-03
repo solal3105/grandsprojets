@@ -8,9 +8,14 @@
 
 import {
   isValidCityCode,
-  PUBLIC_GET_CORS, jsonResp, hasServiceKey,
-  svcSelect, loadContext, loadCategories, loadStatuts, publicProps,
+  PUBLIC_GET_CORS,
+  jsonResp,
+  loadContext,
+  loadCategories,
+  loadStatuts,
+  publicProps,
 } from './lib/participer-common.mjs';
+import { hasServiceKey, svcSelect } from './lib/supabase-service.mjs';
 
 const EMPTY_FC = { type: 'FeatureCollection', features: [] };
 

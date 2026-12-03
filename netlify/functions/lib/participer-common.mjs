@@ -13,6 +13,7 @@
 
 import { SUPABASE_URL, isValidCityCode, getCorsHeaders, preflightResp } from './http.mjs';
 import { envoyerEmail, echapperHtml, EXPEDITEUR_DEFAUT } from './mail.mjs';
+import { svcSelect, svcInsert, svcUpdate } from './supabase-service.mjs';
 
 export { echapperHtml };
 
@@ -98,136 +99,6 @@ export async function lireDepotPublic(req) {
   }
   if (String(body?.website || '').trim()) return { reponse: jsonResp(200, { ok: true }, cors) };
   return { cors, body };
-}
-
-/* ─── Clé de service ─── */
-
-export function hasServiceKey() {
-  return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
-}
-
-function serviceHeaders(extra = {}) {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...extra };
-}
-
-async function pgError(r, contexte) {
-  const txt = await r.text().catch(() => '');
-  throw new Error(`[participer] ${contexte} ${r.status} :: ${txt.slice(0, 200)}`);
-}
-
-/** SELECT PostgREST. `params` = { select, ville: 'eq.x', ... } passés tels quels. */
-export async function svcSelect(table, params) {
-  const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const r = await fetch(url.toString(), { headers: serviceHeaders() });
-  if (!r.ok) await pgError(r, `select ${table}`);
-  return r.json();
-}
-
-/** INSERT PostgREST. Rend les lignes créées. */
-export async function svcInsert(table, rows) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
-    method: 'POST',
-    headers: serviceHeaders({ Prefer: 'return=representation' }),
-    body: JSON.stringify(Array.isArray(rows) ? rows : [rows]),
-  });
-  if (!r.ok) await pgError(r, `insert ${table}`);
-  return r.json();
-}
-
-/**
- * UPDATE PostgREST filtré. Rend les lignes modifiées.
- * `filters.select` projette la représentation renvoyée : sans lui, PostgREST
- * rend TOUTES les colonnes vues par la clé de service, jetons compris.
- */
-export async function svcUpdate(table, filters, patch) {
-  const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
-  for (const [k, v] of Object.entries(filters)) url.searchParams.set(k, v);
-  const r = await fetch(url.toString(), {
-    method: 'PATCH',
-    headers: serviceHeaders({ Prefer: 'return=representation' }),
-    body: JSON.stringify(patch),
-  });
-  if (!r.ok) await pgError(r, `update ${table}`);
-  return r.json();
-}
-
-/** DELETE PostgREST filtré. */
-export async function svcDelete(table, filters) {
-  const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
-  for (const [k, v] of Object.entries(filters)) url.searchParams.set(k, v);
-  const r = await fetch(url.toString(), { method: 'DELETE', headers: serviceHeaders() });
-  if (!r.ok) await pgError(r, `delete ${table}`);
-}
-
-/** COUNT exact sans rapatrier les lignes. */
-export async function svcCount(table, filters) {
-  const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
-  url.searchParams.set('select', 'id');
-  for (const [k, v] of Object.entries(filters)) url.searchParams.set(k, v);
-  const r = await fetch(url.toString(), {
-    headers: serviceHeaders({ Prefer: 'count=exact', Range: '0-0' }),
-  });
-  if (!r.ok) await pgError(r, `count ${table}`);
-  return parseInt((r.headers.get('content-range') || '0/0').split('/')[1] || '0', 10);
-}
-
-/** Appel RPC PostgREST (fonctions SQL). */
-export async function svcRpc(fn, args) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-    method: 'POST',
-    headers: serviceHeaders(),
-    body: JSON.stringify(args),
-  });
-  if (!r.ok) await pgError(r, `rpc ${fn}`);
-  return r.json();
-}
-
-/* ─── Storage ─── */
-
-export async function storageUpload(bucket, path, bytes, contentType) {
-  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
-    method: 'POST',
-    headers: { ...serviceHeaders(), 'Content-Type': contentType, 'x-upsert': 'true' },
-    body: bytes,
-  });
-  if (!r.ok) await pgError(r, `storage upload ${bucket}/${path}`);
-}
-
-export async function storageDownload(bucket, path) {
-  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
-    headers: serviceHeaders(),
-  });
-  if (!r.ok) await pgError(r, `storage download ${bucket}/${path}`);
-  return { bytes: Buffer.from(await r.arrayBuffer()), contentType: r.headers.get('content-type') || 'image/webp' };
-}
-
-/** Supprime une liste de chemins. Ne lève pas : un orphelin Storage n'est pas bloquant. */
-export async function storageDelete(bucket, paths) {
-  if (!paths.length) return;
-  try {
-    const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}`, {
-      method: 'DELETE',
-      headers: serviceHeaders(),
-      body: JSON.stringify({ prefixes: paths }),
-    });
-    if (!r.ok) console.warn(`[participer] storage delete ${bucket} ${r.status}`);
-  } catch (e) {
-    console.warn('[participer] storage delete ::', e?.message);
-  }
-}
-
-/** URL signée temporaire sur le bucket privé (consultation avant modération). */
-export async function storageSignedUrl(bucket, path, expiresIn = 600) {
-  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${bucket}/${path}`, {
-    method: 'POST',
-    headers: serviceHeaders(),
-    body: JSON.stringify({ expiresIn }),
-  });
-  if (!r.ok) await pgError(r, `storage sign ${bucket}/${path}`);
-  const { signedURL } = await r.json();
-  return `${SUPABASE_URL}/storage/v1${signedURL}`;
 }
 
 export function publicStorageUrl(path) {

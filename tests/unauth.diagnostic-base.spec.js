@@ -1,0 +1,201 @@
+// @ts-check
+import { test, expect } from '@playwright/test';
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { CARTE_MICRO, ENVELOPPE_MICRO, RESERVE_MICRO } from '../netlify/functions/lib/assistant-diagnostic.mjs';
+
+/**
+ * 0.103 - Diagnostic terrain : la base de l'assistant
+ *
+ * Les migrations de l'assistant sont rejouées dans un PostgreSQL embarqué
+ * (PGlite), après celle de l'ancien outil, avec la même règle
+ * is_admin_for_ville qu'en production :
+ * - 20261204090000_assistant_diagnostic.sql : les questions d'un espace, lues
+ *   par ses administrateurs, et l'enveloppe du jour tenue par la base ;
+ * - 20261204100000_ancien_diagnostic_retire.sql : le retrait de l'ancien
+ *   outil (dossiers en lecture seule, copies nationales retirées, flux Waze
+ *   relus par le relais).
+ * Le relais appelle ces fonctions avec la clé de service, comme ici. PGlite
+ * n'a qu'une connexion : deux réservations n'y sont jamais simultanées, le
+ * verrou qui les range se lit dans la migration.
+ */
+
+const COMPTES = {
+  adminVille: { id: '00000000-0000-4000-8000-000000000001', role: 'admin', ville: ['ville-exemple'] },
+  autreAdmin: { id: '00000000-0000-4000-8000-000000000002', role: 'admin', ville: ['ville-exemple'] },
+  contributeur: { id: '00000000-0000-4000-8000-000000000003', role: 'invited', ville: ['ville-exemple'] },
+  adminAilleurs: { id: '00000000-0000-4000-8000-000000000004', role: 'admin', ville: ['autre-ville'] },
+};
+const MIGRATIONS = { ancien: '20260721000000_diagnostic_terrain.sql', assistant: '20261204090000_assistant_diagnostic.sql', retrait: '20261204100000_ancien_diagnostic_retire.sql' };
+
+async function base(...migrations) {
+  const db = new PGlite();
+  await db.exec(`
+    create role anon; create role authenticated; create role service_role bypassrls; -- comme sur Supabase
+    create schema auth; create schema storage;
+    create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+    create function storage.foldername(name text) returns text[] language sql immutable
+      as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+    create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+    create table public.profiles (id uuid primary key, role text, ville text[]);
+    grant usage on schema auth, public to anon, authenticated, service_role;
+    grant select on public.profiles to authenticated;
+    -- Comme sur Supabase : les tables du schéma public sont ouvertes aux rôles de l'API, les règles de lecture décident
+    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  `);
+  for (const c of Object.values(COMPTES)) {
+    await db.query('insert into auth.users values ($1)', [c.id]);
+    await db.query('insert into public.profiles values ($1, $2, $3)', [c.id, c.role, c.ville]);
+  }
+  for (const m of migrations) await db.exec(readFileSync(`supabase/migrations/${MIGRATIONS[m]}`, 'utf8'));
+  return db;
+}
+
+/** Une requête jouée par un compte (ou par le relais, clé de service), puis annulée. */
+async function en(db, qui, sql, params = []) {
+  await db.exec('begin');
+  try {
+    await db.exec(`set local role ${qui === 'relais' ? 'service_role' : qui ? 'authenticated' : 'anon'}`);
+    await db.query("select set_config('test.uid', $1, true)", [qui && qui !== 'relais' ? COMPTES[qui].id : '']);
+    return (await db.query(sql, params)).rows;
+  } finally {
+    await db.exec('rollback');
+  }
+}
+
+/** Le relais réserve une question, comme `POST /api/diagnostic/question`. */
+async function reserver(db, ville = 'ville-exemple', { id = randomUUID(), reserve = RESERVE_MICRO } = {}) {
+  const r = await db.query('select public.reserve_diagnostic_question($1, $2, 1, $3, $4, $5, $6, $7, $8) as value', [id, randomUUID(), ville, COMPTES.adminVille.id, 'Combien d\'accidents ?', 'ville-exemple-territoire', reserve, ENVELOPPE_MICRO]);
+  return { id, ...r.rows[0].value };
+}
+const regler = async (db, id, status, cout, reponse = null) => (await db.query('select public.settle_diagnostic_question($1, $2, $3, $4, $5) as value', [id, status, cout, 'Abords de la gare', reponse])).rows[0].value;
+const reserverCarte = async (db, id) => (await db.query('select public.reserve_diagnostic_carte($1, $2, $3) as value', [id, CARTE_MICRO, ENVELOPPE_MICRO])).rows[0].value;
+const engage = async (db, ville = 'ville-exemple') => Number((await db.query('select public.diagnostic_engage_micro($1) as value', [ville])).rows[0].value);
+const ligne = async (db, id) => (await db.query('select status, cost_micro, carte_cost_micro, carte_demandee_at, zone, answer from public.diagnostic_questions where id = $1', [id])).rows[0];
+
+test.describe('0.103 - Diagnostic terrain : base de l\'assistant', () => {
+
+  test('0.103.1 - L\'enveloppe du jour se remplit de réserves, puis refuse, sans toucher aux autres espaces', async () => {
+    const db = await base('ancien', 'assistant');
+    const pleines = Math.floor(ENVELOPPE_MICRO / RESERVE_MICRO);
+    for (let i = 1; i <= pleines; i++) expect(await reserver(db)).toMatchObject({ status: 'reserved', engage_micro: i * RESERVE_MICRO });
+    expect(await reserver(db)).toMatchObject({ status: 'budget', engage_micro: pleines * RESERVE_MICRO, limit_micro: ENVELOPPE_MICRO });
+    expect((await db.query('select count(*)::int as n from public.diagnostic_questions')).rows[0].n).toBe(pleines);
+    expect(await reserver(db, 'autre-ville')).toMatchObject({ status: 'reserved' });
+    await db.close();
+  });
+
+  test('0.103.2 - Une question réglée ne compte que ce qu\'elle a coûté, une seule fois', async () => {
+    const db = await base('ancien', 'assistant');
+    const q = await reserver(db);
+    expect(await regler(db, q.id, 'complete', 31_000, 'Trois accidents.')).toBe(true);
+    expect(await ligne(db, q.id)).toMatchObject({ status: 'complete', cost_micro: 31_000, zone: 'Abords de la gare', answer: 'Trois accidents.' });
+    // Un second règlement ne change rien
+    expect(await regler(db, q.id, 'failed', 0)).toBe(false);
+    expect(await engage(db)).toBe(31_000);
+    // Un coût inconnu compte la réserve entière
+    const inconnue = await reserver(db);
+    await regler(db, inconnue.id, 'failed', null);
+    expect(await engage(db)).toBe(31_000 + RESERVE_MICRO);
+    await expect(regler(db, q.id, 'running', 0)).rejects.toThrow('Règlement invalide');
+    await expect(regler(db, q.id, 'complete', -1)).rejects.toThrow('Règlement invalide');
+    await db.close();
+  });
+
+  test('0.103.3 - Une question restée en cours vingt minutes expire avec sa réserve, un règlement tardif la corrige', async () => {
+    const db = await base('ancien', 'assistant');
+    const perdue = await reserver(db);
+    await db.query('update public.diagnostic_questions set created_at = now() - interval \'21 minutes\' where id = $1', [perdue.id]);
+    const recente = await reserver(db);
+    expect(await ligne(db, perdue.id)).toMatchObject({ status: 'expired', cost_micro: RESERVE_MICRO });
+    expect((await ligne(db, recente.id)).status).toBe('running');
+    expect(await regler(db, perdue.id, 'complete', 12_000, 'Réponse arrivée tard.')).toBe(true);
+    expect(await ligne(db, perdue.id)).toMatchObject({ status: 'complete', cost_micro: 12_000 });
+    await db.close();
+  });
+
+  test('0.103.4 - Les questions d\'hier, à l\'heure de Paris, ne comptent plus', async () => {
+    const db = await base('ancien', 'assistant');
+    const hier = await reserver(db);
+    await regler(db, hier.id, 'complete', 4_000_000);
+    await db.query(`update public.diagnostic_questions set created_at = (date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris') - interval '1 minute' where id = $1`, [hier.id]);
+    expect(await engage(db)).toBe(0);
+    expect(await reserver(db)).toMatchObject({ status: 'reserved', engage_micro: RESERVE_MICRO });
+    await db.close();
+  });
+
+  test('0.103.5 - La carte d\'une réponse réserve son coût une fois, et seulement s\'il reste de quoi la payer', async () => {
+    const db = await base('ancien', 'assistant');
+    const q = await reserver(db);
+    // Pas de carte pour une réponse en cours, ni pour une question inconnue
+    expect(await reserverCarte(db, q.id)).toBe('introuvable');
+    expect(await reserverCarte(db, randomUUID())).toBe('introuvable');
+    await regler(db, q.id, 'complete', 30_000, 'Trois accidents.');
+    expect(await reserverCarte(db, q.id)).toBe('reserved');
+    expect(await ligne(db, q.id)).toMatchObject({ carte_cost_micro: CARTE_MICRO, carte_demandee_at: expect.any(Date) });
+    expect(await reserverCarte(db, q.id)).toBe('deja');
+    expect(await engage(db)).toBe(30_000 + CARTE_MICRO);
+    // Le coût réel remplace la réserve (écrit par le relais avec la carte)
+    await db.query('update public.diagnostic_questions set carte = \'{}\'::jsonb, carte_cost_micro = 8000 where id = $1', [q.id]);
+    expect(await engage(db)).toBe(38_000);
+    // Enveloppe pleine : la carte suivante n'est pas demandée
+    const derniere = await reserver(db);
+    await regler(db, derniere.id, 'complete', ENVELOPPE_MICRO - 38_000 - CARTE_MICRO + 1, 'Une longue réponse.');
+    expect(await reserverCarte(db, derniere.id)).toBe('budget');
+    expect((await ligne(db, derniere.id)).carte_demandee_at).toBeNull();
+    await db.close();
+  });
+
+  test('0.103.6 - Les questions d\'un espace se lisent par ses administrateurs, et ne s\'écrivent que par le relais', async () => {
+    const db = await base('ancien', 'assistant');
+    const ici = await reserver(db), ailleurs = await reserver(db, 'autre-ville');
+    const lues = async (qui) => (await en(db, qui, 'select id from public.diagnostic_questions order by ville')).map((r) => r.id);
+    // L'historique est commun aux administrateurs de l'espace, quel que soit l'auteur
+    expect(await lues('adminVille')).toEqual([ici.id]);
+    expect(await lues('autreAdmin')).toEqual([ici.id]);
+    expect(await lues('adminAilleurs')).toEqual([ailleurs.id]);
+    expect(await lues('contributeur')).toEqual([]);
+    await expect(lues(null)).rejects.toThrow('permission denied');
+    // Rien ne s'écrit ni ne se réserve depuis le navigateur
+    await expect(en(db, 'adminVille', 'update public.diagnostic_questions set cost_micro = 0')).rejects.toThrow('permission denied');
+    await expect(en(db, 'adminVille', 'delete from public.diagnostic_questions')).rejects.toThrow('permission denied');
+    for (const appel of [
+      'select public.reserve_diagnostic_question(gen_random_uuid(), gen_random_uuid(), 1, \'ville-exemple\', null, \'q\', \'t\', 1, 999999999)',
+      `select public.settle_diagnostic_question('${ici.id}', 'complete', 0, null, null)`,
+      `select public.reserve_diagnostic_carte('${ici.id}', 1, 999999999)`,
+      'select public.diagnostic_engage_micro(\'ville-exemple\')',
+    ]) await expect(en(db, 'adminVille', appel)).rejects.toThrow('permission denied');
+    // Le relais, lui, réserve et règle
+    expect(await en(db, 'relais', `select public.settle_diagnostic_question('${ici.id}', 'complete', 0, null, null) as ok`)).toEqual([{ ok: true }]);
+    await db.close();
+  });
+
+  test('0.103.7 - Le retrait de l\'ancien outil : dossiers en lecture seule, copies nationales retirées, flux Waze relus par le relais', async () => {
+    const db = await base('ancien', 'assistant');
+    const dossier = async (qui) => en(db, qui, 'insert into public.diagnostic_reports (ville, title) values (\'ville-exemple\', \'Gare\') returning id');
+    expect(await dossier('adminVille')).toHaveLength(1);
+    await db.query('insert into public.diagnostic_reports (id, ville, title) values ($1, \'ville-exemple\', \'Ancien dossier\')', ['6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5']);
+    const couche = (label, source_type, source_ref, popup) => db.query('insert into public.diagnostic_layers (ville, label, source_type, source_ref, popup) values (\'ville-exemple\', $1, $2, $3, $4)', [label, source_type, source_ref, popup]);
+    await couche('Accidents (copie)', 'storage', 'diagnostic/ville-exemple/baac.geojson.gz', { source: 'baac' });
+    await couche('Baromètre (copie)', 'url', 'https://exemple.fr/fub.geojson', { source: 'fub' });
+    await couche('Contributions', 'internal', 'contributions', {});
+    await couche('Comptages de la ville', 'storage', 'diagnostic/ville-exemple/comptages.geojson.gz', { kind: 'reference', metrics: [{ field: 'passages', agg: 'sum' }] });
+    await couche('Waze : ralentissements', 'url', '/api/sources/waze?feed=https%3A%2F%2Fwww.waze.com%2Ffeed&part=jams', { kind: 'reference', metrics: [{ field: 'longueur_m', agg: 'sum' }, { field: 'retard_s', agg: 'mean' }] });
+
+    await db.exec(readFileSync(`supabase/migrations/${MIGRATIONS.retrait}`, 'utf8'));
+    const couches = (await db.query('select label, source_ref, popup from public.diagnostic_layers order by label')).rows;
+    expect(couches.map((c) => c.label)).toEqual(['Comptages de la ville', 'Waze : ralentissements']);
+    expect(couches[1]).toMatchObject({ source_ref: 'waze:?feed=https%3A%2F%2Fwww.waze.com%2Ffeed&part=jams', popup: { kind: 'reference', metrics: [{ field: 'retard_s', agg: 'mean' }] } });
+    // Les dossiers se lisent toujours, sans plus s'écrire ni se supprimer
+    expect(await en(db, 'adminVille', 'select title from public.diagnostic_reports where title = \'Ancien dossier\'')).toHaveLength(1);
+    await expect(dossier('adminVille')).rejects.toThrow('row-level security');
+    expect(await en(db, 'adminVille', 'delete from public.diagnostic_reports returning id')).toHaveLength(0);
+    expect(await en(db, 'adminVille', 'update public.diagnostic_reports set title = \'x\' returning id')).toHaveLength(0);
+    // Rejouée, la migration ne casse rien
+    await db.exec(readFileSync(`supabase/migrations/${MIGRATIONS.retrait}`, 'utf8'));
+    expect((await db.query('select count(*)::int as n from public.diagnostic_layers')).rows[0].n).toBe(2);
+    await db.close();
+  });
+});

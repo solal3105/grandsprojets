@@ -1,7 +1,7 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  ArrowLeft01Icon, Cancel01Icon, CursorPointer01Icon, Delete02Icon, FileUploadIcon, Location01Icon, PencilEdit02Icon, PolygonIcon,
+  ArrowLeft01Icon, Cancel01Icon, CursorPointer01Icon, Delete02Icon, FileUploadIcon, Location01Icon, PencilEdit02Icon, Pentagon01Icon,
   Route01Icon, Tick02Icon, Undo02Icon,
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
@@ -30,7 +30,7 @@ const theme = useTheme()
 const OUTILS = {
   marker: { libelle: 'Point', icone: Location01Icon, consigne: 'Cliquez sur la carte pour poser le point.' },
   line: { libelle: 'Ligne', icone: Route01Icon, minimum: 2 },
-  polygon: { libelle: 'Zone', icone: PolygonIcon, minimum: 3 },
+  polygon: { libelle: 'Zone', icone: Pentagon01Icon, minimum: 3 },
 }
 const mode = ref('draw')
 const outil = ref(null)

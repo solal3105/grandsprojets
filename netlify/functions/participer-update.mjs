@@ -4,7 +4,7 @@
    Toutes les mutations de l'équipe (contributeur de la ville, admin) passent
    ici : changement de statut, publication, rejet, doublon, suppression, accès
    photo. Jamais d'écriture directe du navigateur : le rôle est revérifié côté
-   serveur (pattern ai-diagnostic), et chaque transition écrit son événement et
+   serveur, et chaque transition écrit son événement et
    expédie son email dans le même appel.
 
    Répartition des droits :
@@ -15,13 +15,30 @@
 
 import { isValidCityCode, getCorsHeaders, preflightResp, getAuthedUser, getProfile } from './lib/http.mjs';
 import {
-  UUID_RE, STATUT_KEYS, STATUTS_CLOS, TEAM_COLUMNS, BUCKET_PHOTOS, BUCKET_PUBLIC,
-  jsonResp, hasServiceKey,
-  svcSelect, svcUpdate, svcDelete, insertEvent,
-  storageDownload, storageUpload, storageDelete, storageSignedUrl, publicStorageUrl,
-  loadContext, loadStatuts,
-  mailStatut, suiviUrlOf,
+  UUID_RE,
+  STATUT_KEYS,
+  STATUTS_CLOS,
+  TEAM_COLUMNS,
+  BUCKET_PHOTOS,
+  BUCKET_PUBLIC,
+  jsonResp,
+  insertEvent,
+  publicStorageUrl,
+  loadContext,
+  loadStatuts,
+  mailStatut,
+  suiviUrlOf,
 } from './lib/participer-common.mjs';
+import {
+  hasServiceKey,
+  svcSelect,
+  svcUpdate,
+  svcDelete,
+  storageDownload,
+  storageUpload,
+  storageDelete,
+  storageSignedUrl,
+} from './lib/supabase-service.mjs';
 
 const ACTIONS_ADMIN = new Set(['publish', 'unpublish', 'delete']);
 

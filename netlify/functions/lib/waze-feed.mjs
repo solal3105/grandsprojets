@@ -98,7 +98,9 @@ export function jamsToGeoJSON(feed) {
         rue: String(j.street || ''),
         commune: String(j.city || ''),
         vitesse_kmh: _num(j.speedKMH),
-        retard_s: _num(j.delay),
+        // Waze donne -1 quand la circulation est bloquée : ce n'est pas un retard, et il fausserait la moyenne.
+        retard_s: _num(j.delay) >= 0 ? _num(j.delay) : null,
+        bloque: _num(j.delay) === -1,
         longueur_m: _num(j.length),
         niveau: _num(j.level),
         signale_le: _iso(j.pubMillis),

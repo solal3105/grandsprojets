@@ -235,9 +235,8 @@ html[data-theme='dark'] {
 /* ============================================================================
    ADMINISTRATION - gris neutres du preset shadcn (Luma)
    Les écrans en Vue de l'administration ont des gris neutres, sans la nuance
-   bleue de l'ardoise. La page qui les porte et Diagnostic terrain, seule page
-   encore écrite en HTML (admin/sections/diagnostic/diagnostic.css), les
-   reprennent ici, seul fichier qui redéfinit l'échelle et les alias. Limité
+   bleue de l'ardoise. La page qui les porte (admin/admin.css) les reprend
+   ici, seul fichier qui redéfinit l'échelle et les alias. Limité
    à html.adm, la page de l'administration (admin/index.html) : la carte, les
    fiches et le reste du site ne sont pas touchés.
    ============================================================================ */

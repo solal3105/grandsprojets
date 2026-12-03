@@ -5,8 +5,6 @@
    (admin-src, shadcn-vue, style Luma) et vivent chacun dans leur ombre, avec
    leur propre feuille. Celle-ci ne tient que la page autour d'eux : son fond,
    sa police, l'écran de chargement et la place des pages à côté du menu.
-   Diagnostic terrain, seule page encore écrite en HTML, a sa feuille à part
-   (sections/diagnostic/diagnostic.css).
 
    Sur ordinateur, le menu (variante inset de shadcn-vue) occupe 16rem, ou
    4rem replié en icônes (html.adm-menu-replie, posée par le menu) ; la page
@@ -69,6 +67,16 @@ body {
 @media (max-width: 767px) {
   .adm-main { min-height: 100vh; margin: 0; border-radius: 0; box-shadow: none; }
   .adm-main__inner { padding: 72px 16px 20px; }
+}
+
+/* Diagnostic terrain prend toute la page : sa carte va jusqu'aux bords du
+   panneau, sans marges ni largeur maximale (ecrans/diagnostic/diagnostic.js). */
+.adm-main__inner--plein {
+  max-width: none;
+  padding: 0;
+}
+@media (max-width: 767px) {
+  .adm-main__inner--plein { padding: 56px 0 0; }
 }
 
 /* Chaque page entre en glissant légèrement */

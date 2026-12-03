@@ -14,9 +14,14 @@
    ============================================================================ */
 
 import {
-  SITE, UUID_RE, jsonResp, hasServiceKey,
-  svcSelect, loadContext, suiviUrlOf, transmettreDepots,
+  SITE,
+  UUID_RE,
+  jsonResp,
+  loadContext,
+  suiviUrlOf,
+  transmettreDepots,
 } from './lib/participer-common.mjs';
+import { hasServiceKey, svcSelect } from './lib/supabase-service.mjs';
 
 const redirect = (url) => new Response(null, { status: 302, headers: { Location: url, 'Cache-Control': 'no-store' } });
 

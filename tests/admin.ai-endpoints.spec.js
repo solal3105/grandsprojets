@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { isAdminForVille, isMemberOfVille, getAuthedUser } from '../netlify/functions/lib/ai-common.mjs';
+import { isAdminForVille, isMemberOfVille, getAuthedUser } from '../netlify/functions/lib/http.mjs';
 
 /**
  * Endpoints IA avec un JWT valide : validation du corps et contrôle du rôle.
@@ -65,50 +65,13 @@ test.describe('14.1 - Validation du corps avec un JWT valide', () => {
     expect(res.status()).toBe(400);
   });
 
-  test('14.1.4 - ai-diagnostic : corps non JSON → 400', async ({ request }) => {
-    const res = await post(request, '/api/ai-diagnostic', null, 'ceci nest pas du json');
-    expect(res.status()).toBe(400);
-    expect((await res.json()).error).toBe('Invalid JSON');
-  });
-
-  test('14.1.5 - ai-diagnostic : ville hors format → 400 avant tout accès base', async ({ request }) => {
-    const res = await post(request, '/api/ai-diagnostic', {
-      ville: 'pas une ville !',
-      sample: [{ i: 1, code: 'S1' }],
-    });
-    expect(res.status()).toBe(400);
-    expect((await res.json()).error).toBe('Paramètre ville invalide');
-  });
-
-  test("14.1.6 - ai-diagnostic : ville en injection SQL → rejetée par le format", async ({ request }) => {
-    const res = await post(request, '/api/ai-diagnostic', {
-      ville: "test-e2e'; drop table profiles;--",
-      sample: [{ i: 1, code: 'S1' }],
-    });
-    expect(res.status()).toBe(400);
-    expect((await res.json()).error).toBe('Paramètre ville invalide');
-  });
-
-  test('14.1.7 - ai-diagnostic : une demande hors dossier est refusée, après le contrôle d’accès', async ({ request }) => {
-    // L'ancienne analyse de zone en un seul appel échappait au plafond de dépense :
-    // elle est retirée. Le refus arrive APRÈS le contrôle d'autorisation, donc il
-    // prouve aussi que l'admin de test est bien reconnu sur sa structure.
-    const res = await post(request, '/api/ai-diagnostic', {
-      ville: 'test-e2e',
-      layers: [{ code: 'S1', label: 'Signalements' }],
-      sample: [{ i: 1, code: 'S1', text: 'nid-de-poule' }],
-    });
-    expect(res.status()).toBe(400);
-    expect((await res.json()).error).toBe('Seule l’analyse du dossier d’une zone est proposée');
-  });
-
-  test('14.1.8 - ai-generate : sans structure → 400, avec la phrase de la console', async ({ request }) => {
+  test("14.1.4 - ai-generate : sans structure → 400, avec la phrase de l'administration", async ({ request }) => {
     const res = await post(request, '/api/ai-generate', { project_name: 'Ligne T9', target: 'description' });
     expect(res.status()).toBe(400);
     expect((await res.json()).error).toBe('Aucune structure sélectionnée');
   });
 
-  test('14.1.9 - ai-generate : structure hors format ou nature de texte inconnue → 400', async ({ request }) => {
+  test('14.1.5 - ai-generate : structure hors format ou nature de texte inconnue → 400', async ({ request }) => {
     const ville = await post(request, '/api/ai-generate', { project_name: 'Ligne T9', target: 'description', city: 'pas une ville !' });
     expect(ville.status()).toBe(400);
     expect((await ville.json()).error).toBe('Paramètre city invalide');
@@ -117,7 +80,7 @@ test.describe('14.1 - Validation du corps avec un JWT valide', () => {
     expect((await cible.json()).error).toBe('Paramètre target invalide');
   });
 
-  test('14.1.10 - ai-generate : un champ plus long que ce que le formulaire laisse saisir → 400', async ({ request }) => {
+  test('14.1.6 - ai-generate : un champ plus long que ce que le formulaire laisse saisir → 400', async ({ request }) => {
     const res = await post(request, '/api/ai-generate', { project_name: 'x'.repeat(5000), target: 'article', city: 'test-e2e' });
     expect(res.status()).toBe(400);
     expect((await res.json()).error).toBe('Le champ project_name dépasse 200 caractères');

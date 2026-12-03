@@ -1,0 +1,97 @@
+/**
+ * La note PDF qu'écrit l'assistant quand on la lui demande (événement
+ * `document` du moteur) : titre, objet, chiffres clés, l'essentiel, puis une
+ * partie par thème avec son texte, son graphique, son tableau et sa carte
+ * telle que la page la montre, enfin les suites, les limites et les sources.
+ * Le rapport de zone (doc.rapport) a sa propre mise en page (rapport.js). Le
+ * PDF est fait dans le navigateur : rien n'est calculé ni gardé ailleurs.
+ */
+import { ACCENT, GRIS, chargerPdf, enLigne, figure, nomDuFichier, pages, tableau, texteRiche } from './pdf.js'
+import { definitionRapport } from './rapport.js'
+
+// Graphique en barres horizontales, dessiné en vecteurs pour rester net à l'impression.
+function barres(g) {
+  const nf = (v) => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
+  const titre = g.titre ? [{ text: g.titre + (g.unite ? ` (${g.unite})` : ''), bold: true, fontSize: 10, margin: [0, 4, 0, 4] }] : []
+  const bs = g.barres.slice(0, 12), L = 250
+  if (Array.isArray(g.series) && g.series.length >= 2) {
+    const SERIES = ['#5b33a8', '#2f9e6e', '#e9a23b', '#c9485b', '#8e9aaf']
+    const max = Math.max(...bs.map((b) => b.valeurs.reduce((a, v) => a + Math.abs(v), 0))) || 1
+    return {
+      stack: [...titre,
+        { text: g.series.flatMap((n, i) => [{ text: '■ ', color: SERIES[i % SERIES.length] }, { text: `${n}   `, color: GRIS }]), fontSize: 8.5, margin: [0, 0, 0, 4] },
+        ...bs.map((b) => {
+          let x = 0
+          const rects = b.valeurs.map((v, i) => { const w = (L * Math.abs(v)) / max, r = { type: 'rect', x, y: 2, w: Math.max(0, w), h: 9, color: SERIES[i % SERIES.length] }; x += w; return r })
+          return { columns: [{ width: 150, text: b.libelle, fontSize: 9.5 }, { width: L + 6, canvas: rects }, { width: '*', text: b.valeurs.map(nf).join(' · '), fontSize: 8.5, color: GRIS }], margin: [0, 1.5, 0, 1.5] }
+        })],
+      unbreakable: true, margin: [0, 2, 0, 12],
+    }
+  }
+  const max = Math.max(...bs.map((b) => Math.abs(b.valeur)), g.reference ? Math.abs(g.reference.valeur) : 0) || 1
+  const ligne = (libelle, v, couleur) => ({ columns: [{ width: 170, text: libelle, fontSize: 9.5 }, { width: L + 6, canvas: [{ type: 'rect', x: 0, y: 2, w: Math.max(1, (L * Math.abs(v)) / max), h: 9, color: couleur }] }, { width: '*', text: nf(v), fontSize: 9.5 }], margin: [0, 1.5, 0, 1.5] })
+  const accent = bs.some((x) => x.accent)
+  return {
+    stack: [...titre,
+      ...bs.map((b) => ligne(b.libelle, b.valeur, accent && !b.accent ? '#c5cad3' : ACCENT)),
+      ...(g.reference && !bs.some((x) => x.valeur === g.reference.valeur) ? [ligne(`Pour comparer : ${g.reference.libelle}`, g.reference.valeur, '#b9a8e3')] : [])],
+    unbreakable: true, margin: [0, 2, 0, 12],
+  }
+}
+
+/**
+ * Le PDF d'une note. `carteDe(section.carte)` rend la figure de la carte
+ * citée : { image, legende: [{ couleur, texte }], titre }, ou null.
+ */
+async function definition(doc, { territoire, date, carteDe }) {
+  const toutes = [doc.objet, ...doc.sections.map((s) => `${s.texte}\n${(s.tableau?.lignes || []).flat().join(' ')}`), doc.limites].join('\n')
+  const connues = (doc.refs || []).map((r) => r.ref)
+  const ordre = [...new Set([...toutes.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]))].filter((r) => connues.includes(r))
+  const content = [{ text: `${territoire} · ${date}`, style: 'meta' }, { text: doc.titre, style: 'titre' }]
+  if (doc.objet) content.push({ text: enLigne(doc.objet, ordre), style: 'objet' })
+  if (doc.chiffres_cles?.length) {
+    content.push({ columns: doc.chiffres_cles.slice(0, 4).map((k) => ({ width: '*', stack: [{ text: k.valeur, fontSize: 19, bold: true, color: ACCENT }, { text: k.libelle, fontSize: 9, margin: [0, 2, 0, 0] }] })), columnGap: 14, margin: [0, 2, 0, 14] })
+  }
+  if (doc.en_bref?.length) content.push({ text: 'Ce qu’il faut retenir', style: 'section' }, { ol: doc.en_bref.map((t) => ({ text: t, margin: [0, 0, 0, 5] })), margin: [0, 0, 0, 8] })
+  for (const s of doc.sections) {
+    content.push({ text: s.titre, style: 'section' }, ...texteRiche(s.texte, ordre))
+    if (s.graphique?.barres?.length) content.push(barres(s.graphique))
+    if (s.tableau?.colonnes?.length) content.push(tableau(s.tableau.colonnes, s.tableau.lignes || [], ordre))
+    const f = s.carte != null ? await carteDe(s.carte) : null
+    if (f) content.push(figure(f))
+  }
+  if (doc.suites?.length) content.push({ text: 'Ces constats appellent les suites suivantes', style: 'section' }, { ul: doc.suites.map((t) => ({ text: t, margin: [0, 0, 0, 4] })) })
+  if (doc.limites) content.push({ text: 'Ce que ces données ne permettent pas d’établir', style: 'section' }, ...texteRiche(doc.limites, ordre))
+  const refs = ordre.map((r) => doc.refs.find((x) => x.ref === r)).filter(Boolean)
+  if (refs.length) {
+    content.push({ text: 'Les objets cités viennent de ces sources', style: 'section' })
+    content.push({ ol: refs.map((r) => ({ text: [{ text: r.group ? r.label : r.text || r.ref }, { text: `  ${r.group ? '' : r.layer || ''}`, color: GRIS }], fontSize: 9, margin: [0, 0, 0, 3] })) })
+  }
+  return pages({ titre: doc.titre, content, pied: `Note établie par l’assistant du Diagnostic terrain d’Open Projets le ${date}, à partir des données lues pour ${territoire}.` })
+}
+
+/**
+ * Prépare et télécharge la note ou le rapport. `carteDe(k, couches)` rend la
+ * figure d'une carte de la conversation. Lève une erreur au message lisible si
+ * le document n'a pas pu être fait.
+ */
+export async function telechargerNote(doc, options) {
+  await chargerPdf()
+  const def = await Promise.race([(doc.rapport ? definitionRapport : definition)(doc, options), new Promise((resolu) => setTimeout(resolu, 60000))])
+  if (!def) throw new Error('Le document a pris plus d\'une minute à préparer. Réessayez.')
+  window.pdfMake.createPdf(def).download(nomDuFichier(doc.titre))
+}
+
+/** Ce que le document contient, en quelques mots : parties, cartes, enjeux, sources. */
+export function resumeNote(doc) {
+  if (doc.rapport) {
+    const n = doc.sections.length, e = doc.enjeux?.length || 0
+    return [`${n} partie${n > 1 ? 's' : ''} avec leurs cartes`, e ? `${e} enjeu${e > 1 ? 'x' : ''} et leurs pistes d'action` : null].filter(Boolean).join(', ')
+  }
+  const cartes = doc.sections.filter((s) => s.carte != null).length
+  return [
+    `${doc.sections.length} partie${doc.sections.length > 1 ? 's' : ''}`,
+    cartes ? `${cartes} carte${cartes > 1 ? 's' : ''}` : null,
+    doc.refs?.length ? `${doc.refs.length} source${doc.refs.length > 1 ? 's' : ''} citée${doc.refs.length > 1 ? 's' : ''}` : null,
+  ].filter(Boolean).join(', ')
+}

@@ -12,10 +12,17 @@
 
 import {
   isValidCityCode,
-  UUID_RE, PUBLIC_GET_CORS, PUBLIC_EVENT_TYPES, BUCKET_PHOTOS,
-  jsonResp, hasServiceKey,
-  svcSelect, loadContext, loadCategories, loadStatuts, publicProps, storageSignedUrl,
+  UUID_RE,
+  PUBLIC_GET_CORS,
+  PUBLIC_EVENT_TYPES,
+  BUCKET_PHOTOS,
+  jsonResp,
+  loadContext,
+  loadCategories,
+  loadStatuts,
+  publicProps,
 } from './lib/participer-common.mjs';
+import { hasServiceKey, svcSelect, storageSignedUrl } from './lib/supabase-service.mjs';
 
 const SELECT = 'id,ville,reference,category_key,statut_key,description,photo_path,photo_url,lat,lng,adresse,published,email_confirmed,created_at,updated_at';
 

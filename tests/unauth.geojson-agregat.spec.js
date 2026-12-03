@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { handler as contributions } from '../netlify/functions/contributions-geojson.mjs';
 import { handler as travaux } from '../netlify/functions/travaux-geojson.mjs';
-import { isStoredFile } from '../netlify/functions/lib/geojson-aggregate.mjs';
+import { isStoredFile } from '../netlify/functions/lib/supabase-service.mjs';
 
 /**
  * Les deux fonctions publiques qui rassemblent les tracés d'une ville

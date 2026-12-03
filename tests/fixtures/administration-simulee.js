@@ -159,7 +159,21 @@ const FLUX = {
   ],
 };
 
-const DONNEES = { ESPACES, COMPTES, CATEGORIES, PROJETS, SIG_STATUTS, SIG_CATEGORIES, SIGNALEMENTS, CHANTIERS, BOUTONS, FONDS, MARQUE_EXEMPLE, STOCKAGE };
+/* Diagnostic terrain : les données que la collectivité a ajoutées (diagnostic_layers),
+ * une conversation déjà posée par une collègue, et un dossier de zone de l'ancien outil. */
+const DG_COUCHES = [
+  { id: '0d1a2b3c-0000-4000-8000-000000000001', label: 'Comptages vélo 2025', group_label: null, source_type: 'storage', source_ref: 'storage:diagnostic/ville-exemple/comptages.geojson.gz',
+    popup: { kind: 'reference', title_field: 'nom', fields: ['nom', 'passages'], metrics: [{ field: 'passages', agg: 'sum' }] }, ai_context: 'Comptages manuels des passages de vélos, relevés en 2025.', enabled: true, created_at: jours(40), updated_at: jours(40) },
+  { id: '0d1a2b3c-0000-4000-8000-000000000002', label: 'Remontées des agents', group_label: null, source_type: 'storage', source_ref: 'storage:diagnostic/ville-exemple/remontees.geojson.gz',
+    popup: { kind: 'temoignages', title_field: 'objet', fields: ['objet', 'description'], metrics: [] }, ai_context: 'Remarques des agents de terrain.', enabled: false, created_at: jours(12), updated_at: jours(3) },
+];
+export const DG_CONVERSATION = '7c1b2a3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d';
+const DG_QUESTIONS = [
+  { id: '7c1b2a3d-0000-4a6b-8c7d-000000000001', conversation_id: DG_CONVERSATION, tour: 1, question: 'Combien d\'accidents impliquant un vélo près de la gare depuis 2020 ?', status: 'complete', zone: 'Abords de la gare', created_at: jours(2), finished_at: jours(2), user_id: 'u1', ville: 'ville-exemple' },
+];
+export const DG_DOSSIER = JSON.parse(readFileSync('tests/fixtures/diagnostic-dossier-ancien.json', 'utf8'));
+
+const DONNEES = { ESPACES, COMPTES, CATEGORIES, PROJETS, SIG_STATUTS, SIG_CATEGORIES, SIGNALEMENTS, CHANTIERS, BOUTONS, FONDS, MARQUE_EXEMPLE, STOCKAGE, DG_COUCHES, DG_QUESTIONS, DG_DOSSIER };
 
 /* ---------------------------------------------------------------------------
  * Ce qui suit tourne dans la page : les deux fonctions sont recopiées telles
@@ -172,9 +186,26 @@ function compteSimule({ role, compte, couches }) {
   const profil = { role: role === 'global' ? 'admin' : role, ville: role === 'global' ? ['global', 'ville-exemple'] : ['ville-exemple'] };
   const requete = { select: () => requete, eq: () => requete, single: async () => ({ data: profil, error: null }) };
   const requeteCouches = { select: () => requeteCouches, eq: () => requeteCouches, order: async () => ({ data: couches, error: null }) };
+  // Les questions du Diagnostic terrain (window.__dgQuestions, tenues par la base simulée et le relais simulé)
+  const requeteQuestions = () => {
+    const filtres = [], tri = { col: 'created_at', asc: false }
+    let max = Infinity
+    // Lue au tour suivant, une fois la requête entièrement chaînée (comme la vraie, qui part quand on l'attend)
+    const lire = () => Promise.resolve().then(() => {
+      const l = (window.__dgQuestions || []).filter((x) => filtres.every(([c, v]) => x[c] === v))
+        .sort((a, b) => (a[tri.col] > b[tri.col] ? 1 : -1) * (tri.asc ? 1 : -1)).slice(0, max)
+      return { data: JSON.parse(JSON.stringify(l)), error: null }
+    })
+    const q = {
+      select: () => q,
+      eq: (col, v) => { filtres.push([col, v]); return q },
+      order: (col, o = {}) => { tri.col = col; tri.asc = o.ascending !== false; return Object.assign(lire(), { limit: (n) => { max = n; return lire() } }) },
+    }
+    return q
+  };
   window.AuthModule = {
     getSession: async () => ({ data: { session } }),
-    getClient: () => ({ from: (t) => (t === 'layers' ? requeteCouches : requete), auth: { signOut: async () => {}, getUser: async () => ({ data: { user: compte } }) } }),
+    getClient: () => ({ from: (t) => (t === 'layers' ? requeteCouches : t === 'diagnostic_questions' ? requeteQuestions() : requete), auth: { signOut: async () => {}, getUser: async () => ({ data: { user: compte } }) } }),
     onAuthStateChange() {},
   };
 }
@@ -199,6 +230,9 @@ function baseSimulee(D, roleCompte) {
   let sigReglages = { ville: 'ville-exemple', intro_text: null, success_text: null, notify_email: 'participation@ville-exemple.fr', alerte_jours: 7, paused: false, pause_message: null, quota_email_jour: 5, quota_ip_jour: 20, retention_mois: 12 };
   let chantiers = copie(D.CHANTIERS);
   let suivant = 500;
+  // Diagnostic terrain : lus aussi par le relais simulé (diagnostic-simule.js), d'où leur place sur window
+  window.__dgCouches = copie(D.DG_COUCHES);
+  window.__dgQuestions = copie(D.DG_QUESTIONS);
 
   const marques = Object.fromEntries(D.ESPACES.map((e) => [e.value, {
     ville: e.value, brand_name: e.label, primary_color: '#1B5FA8', center_lat: 45.764, center_lng: 4.835, zoom: 14,
@@ -416,6 +450,31 @@ function baseSimulee(D, roleCompte) {
       return this.upsertCityModule(ville, 'travaux', { label: config.label || 'Travaux', icon_class: config.icon_class || 'fa-solid fa-helmet-safety', sort_order: config.display_order ?? 5, enabled: config.enabled !== undefined ? config.enabled : true,
         config: { source_type: config.source_type || 'city_travaux', url: config.url || null, color: config.color || '#FF6B35', layers_to_display: config.layers_to_display || ['travaux'] } });
     },
+
+    // Diagnostic terrain : __dgRefus (écriture des couches refusée)
+    insertDiagnosticLayer: async (ville, couche) => {
+      note('dg-ajout', couche.label, couche.popup?.kind); await attente(80);
+      if (window.__dgRefus) return { data: null, error: { message: 'new row violates row-level security policy for table "diagnostic_layers"' } };
+      const l = { ...couche, id: `0d1a2b3c-0000-4000-8000-${String(suivant++).padStart(12, '0')}`, enabled: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+      window.__dgCouches.push(l);
+      return { data: copie(l), error: null };
+    },
+    updateDiagnosticLayer: async (ville, id, champs) => {
+      note('dg-maj', id, champs); await attente(80);
+      if (window.__dgRefus) return { error: { message: 'permission denied for table diagnostic_layers' } };
+      window.__dgCouches = window.__dgCouches.map((l) => (l.id === id ? { ...l, ...champs, updated_at: new Date().toISOString() } : l));
+      return { error: null };
+    },
+    deleteDiagnosticLayer: async (ville, id) => {
+      note('dg-retrait', id); await attente(80);
+      if (window.__dgRefus) return { success: false };
+      window.__dgCouches = window.__dgCouches.filter((l) => l.id !== id);
+      return { success: true };
+    },
+    uploadDiagnosticGeoJSON: async (ville, geojson) => { note('dg-depot', geojson.features.length); await attente(80); return `storage:diagnostic/${ville}/n${suivant++}.geojson.gz`; },
+    fetchDiagnosticReports: async () => { await attente(60); const d = D.DG_DOSSIER; return [{ id: d.id, title: d.title, created_at: d.created_at, point_count: d.point_count, zone: d.zone }]; },
+    fetchDiagnosticReport: async (ville, id) => { await attente(60); return id === D.DG_DOSSIER.id ? copie(D.DG_DOSSIER) : null; },
+    downloadDiagnosticFigure: async () => { throw new Error('Image introuvable'); },
 
     // Modules : ?mod=vide, __modPanne (lecture), __modRefus (écriture), __modRefusSuppression
     listCityModules: async () => {
