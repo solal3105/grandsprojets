@@ -39,6 +39,27 @@ export function territoireDeLaCommune(commune, territoires) {
     || null;
 }
 
+/**
+ * Copies de données nationales que l'ancien Diagnostic terrain déposait dans
+ * l'espace (accidents, Baromètre vélo, aménagements cyclables, compteurs) : le
+ * territoire de l'assistant les lit déjà, à jour et sur tout son périmètre.
+ * Les lui donner une seconde fois compterait deux fois les mêmes objets.
+ */
+const COPIES_NATIONALES = new Set(['accidents', 'fub', 'osm-cycleways', 'comptages']);
+export const estCopieNationale = (row) => COPIES_NATIONALES.has(row?.popup?.source);
+
+/**
+ * Une couche de l'espace que le moteur lit : allumée, propre à l'espace, et
+ * déposée (compartiment privé, ou ancien chemin public uploads/diagnostic/)
+ * ou relayée (flux Waze). Les anciennes sources « internes » sont remplacées
+ * par les modules de l'espace (couchesDesModules).
+ */
+export function estLue(row) {
+  const ref = String(row?.source_ref || '');
+  return row?.enabled !== false && !estCopieNationale(row)
+    && (ref.startsWith('storage:diagnostic/') || ref.startsWith('/api/sources/waze?') || /\/storage\/v1\/object\/public\/uploads\/diagnostic\//.test(ref));
+}
+
 /** Clé d'une couche de l'espace pour le moteur : stable tant que la couche existe. */
 export const cleDeCouche = (id) => `espace_${String(id).replace(/-/g, '').slice(0, 12)}`;
 
@@ -83,7 +104,7 @@ export function couchesDesModules(origine, ville, modules) {
  * légende et ses sources sans connaître la clé que le moteur leur donne.
  */
 export function legendeDeLespace(lignes, modules, ville) {
-  const couches = [...lignes.filter((l) => l.enabled !== false).map((l) => coucheDeLespace(l, null)), ...couchesDesModules('', ville, modules)];
+  const couches = [...lignes.filter(estLue).map((l) => coucheDeLespace(l, null)), ...couchesDesModules('', ville, modules)];
   return Object.fromEntries(couches.map((c) => [c.cle, { label: c.nom, short: c.nom, source: c.source, kind: 'donnees', origine: 'espace', nature: c.nature }]));
 }
 

@@ -51,6 +51,8 @@ function aller(v, { id = null, remplacer = false } = {}) {
   dossier.value = v === 'dossier' ? id : null
 }
 
+// L'adresse d'un dossier dans l'ancien outil devient la sienne.
+if (lue.vue === 'dossier' && location.pathname !== adresse(lue)) aller('dossier', { id: lue.id, remplacer: true })
 // La conversation de l'adresse est rouverte ; une conversation inconnue ramène à une nouvelle question.
 if (conversation && lue.vue === 'questions' && lue.id) {
   conversation.ouvrir(lue.id).then((trouvee) => { if (!trouvee) aller('questions', { remplacer: true }) }).catch(() => aller('questions', { remplacer: true }))
@@ -74,6 +76,12 @@ function rouvrir(id) {
 function ouvrirDossier(id) {
   historique.value = false
   aller('dossier', { id })
+}
+// Une question sur la zone d'un ancien dossier : une nouvelle conversation, la zone tracée telle quelle.
+function questionnerZone(geometrie, titre) {
+  conversation.nouvelle()
+  zone.tracer(geometrie, titre)
+  aller('questions')
 }
 // La première question d'une conversation lui donne son adresse.
 const posee = () => {
@@ -120,7 +128,10 @@ const posee = () => {
       </div>
       <VueQuestions v-else-if="vue === 'questions'" class="min-h-0 flex-1" @posee="posee" @donnees="aller('donnees')" @rouvrir="rouvrir" />
       <VueDonnees v-else-if="vue === 'donnees'" class="min-h-0 flex-1" />
-      <DossierAncien v-else :id="dossier" class="min-h-0 flex-1" @retour="aller('questions', { id: conversation.echanges.length ? conversation.conversation.value : null })" />
+      <DossierAncien
+        v-else :id="dossier" :key="dossier" class="min-h-0 flex-1"
+        @retour="aller('questions', { id: conversation.echanges.length ? conversation.conversation.value : null })" @questionner="questionnerZone"
+      />
 
       <HistoriqueQuestions v-if="store.isAdmin" v-model:open="historique" :actuelle="conversation.conversation.value" @ouvrir="rouvrir" @dossier="ouvrirDossier" />
     </div>

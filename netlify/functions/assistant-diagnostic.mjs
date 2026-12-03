@@ -28,7 +28,7 @@ import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-fee
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
 import {
   RESERVE_MICRO, PLAFOND_REPONSE, ENVELOPPE_MICRO, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
-  couchesDesModules, legendeDeLespace, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
+  couchesDesModules, legendeDeLespace, estLue, estCopieNationale, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
 } from './lib/assistant-diagnostic.mjs';
 
 const BUCKET = 'diagnostic';
@@ -102,7 +102,7 @@ async function couchesPourMoteur(origine, ville) {
     svcSelect('city_modules', { select: 'module_key', ville: `eq.${ville}`, enabled: 'eq.true' }),
   ]);
   const couches = [];
-  for (const l of lignes) {
+  for (const l of lignes.filter(estLue)) {
     const ref = String(l.source_ref || '');
     let url = null;
     if (ref.startsWith('storage:diagnostic/')) url = await storageSignedUrl(BUCKET, ref.slice('storage:diagnostic/'.length), 900);
@@ -128,13 +128,14 @@ const ROUTES = {
     if (!t) return json({ territoire: null });
     const [description, lignes, modules] = await Promise.all([
       moteur.territoire(t.ville),
-      svcSelect('diagnostic_layers', { select: 'id,label,group_label,source_type,popup,ai_context,enabled,updated_at', ville: `eq.${ville}`, order: 'sort_order.asc' }),
+      svcSelect('diagnostic_layers', { select: 'id,label,group_label,source_type,source_ref,popup,ai_context,enabled,created_at,updated_at', ville: `eq.${ville}`, order: 'sort_order.asc' }),
       svcSelect('city_modules', { select: 'module_key,label', ville: `eq.${ville}`, enabled: 'eq.true' }),
     ]);
     const cles = modules.map((m) => m.module_key);
     return json({
       territoire: { ...description, layers: { ...description.layers, ...legendeDeLespace(lignes, cles, ville) } },
-      espace: { couches: lignes.map((l) => ({ ...l, cle: cleDeCouche(l.id) })), modules },
+      // L'adresse d'une couche reste ici : celle d'un flux Waze porte le jeton de la collectivité.
+      espace: { couches: lignes.map(({ source_ref: _ref, ...l }) => ({ ...l, cle: cleDeCouche(l.id), lue: estLue({ ...l, source_ref: _ref }), copie: estCopieNationale(l) })), modules },
     });
   },
 
