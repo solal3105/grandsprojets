@@ -11,11 +11,11 @@ import ChoixEspace from './ChoixEspace.vue'
 import MenuCompte from './MenuCompte.vue'
 import { TEINTES, groupesVisibles, pageDe } from './sections.js'
 
-/* Le menu latéral : la marque, l'espace, les pages, la carte publique et le
- * compte. Sur ordinateur, il se replie en une colonne d'icônes (bouton en
- * tête, ou clic sur son bord) et s'en souvient ; la page se pose alors plus
- * à gauche (classe adm-menu-replie, lue par admin/admin.css). Sur
- * téléphone, le même menu s'ouvre en panneau (Sidebar le fait). */
+/* Le menu latéral : la marque, l'espace, les pages, le lien vers Chantiers,
+ * la carte publique et le compte. Sur ordinateur, il se replie en une
+ * colonne d'icônes (bouton en tête, ou clic sur son bord) et s'en souvient ;
+ * la page se pose alors plus à gauche (classe adm-menu-replie, lue par
+ * admin/admin.css). Sur téléphone, le même menu s'ouvre en panneau (Sidebar le fait). */
 const props = defineProps({
   section: { type: String, default: '' },
   marque: { type: Object, default: () => ({}) },
@@ -67,8 +67,26 @@ function changerEspace(code) {
           <SidebarGroupLabel>{{ g.titre }}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu class="gap-0.5">
-              <SidebarMenuItem v-for="p in g.pages" :key="p.section">
+              <SidebarMenuItem v-for="p in g.pages" :key="p.section || p.lien">
                 <SidebarMenuButton
+                  v-if="p.lien"
+                  as="a"
+                  :href="p.lien"
+                  target="_blank"
+                  rel="noopener"
+                  :data-lien="p.module"
+                  :tooltip="`${p.libelle}, dans un nouvel onglet`"
+                  class="h-10 gap-3 pl-1.5 group-data-[collapsible=icon]:p-0.5!"
+                  @click="setOpenMobile(false)"
+                >
+                  <span :class="['flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4', TEINTES[p.module]]">
+                    <Icone :icone="p.icone" />
+                  </span>
+                  <span class="flex-1">{{ p.libelle }}</span>
+                  <Icone :icone="ArrowUpRight01Icon" class="text-sidebar-foreground/50" />
+                </SidebarMenuButton>
+                <SidebarMenuButton
+                  v-else
                   as="a"
                   :href="`/admin/${p.section}/`"
                   :is-active="active === p.section"

@@ -49,9 +49,9 @@ test.describe('20.1 - Cadre de l\'administration', () => {
   });
 
   for (const { role, libelle, pages } of [
-    { role: 'invited', libelle: 'Contributeur', pages: ['Carte', 'Signalement'] },
-    { role: 'admin', libelle: 'Administrateur', pages: ['Carte', 'Signalement', 'Travaux', 'Diagnostic terrain', 'Utilisateurs', 'Structure'] },
-    { role: 'global', libelle: 'Super administrateur', pages: ['Carte', 'Signalement', 'Travaux', 'Diagnostic terrain', 'Utilisateurs', 'Structure', 'Modules', 'Villes', 'Référencement'] },
+    { role: 'invited', libelle: 'Contributeur', pages: ['Carte', 'Signalement', 'Chantiers'] },
+    { role: 'admin', libelle: 'Administrateur', pages: ['Carte', 'Signalement', 'Travaux', 'Diagnostic terrain', 'Chantiers', 'Utilisateurs', 'Structure'] },
+    { role: 'global', libelle: 'Super administrateur', pages: ['Carte', 'Signalement', 'Travaux', 'Diagnostic terrain', 'Chantiers', 'Utilisateurs', 'Structure', 'Modules', 'Villes', 'Référencement'] },
   ]) {
     test(`20.1.3 - Le menu et le compte d'un ${libelle.toLowerCase()}`, async ({ page }) => {
       await ouvrirAdministration(page, '/admin/contributions/', { role });
@@ -134,6 +134,16 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await expect(vignette).toHaveText('AE');
     await expect.poll(() => fond(vignette)).toBe('rgb(27, 95, 168)');
     expect(await texte(vignette)).toBe('rgb(255, 255, 255)');
+  });
+
+  test('20.1.10 - Chantiers, dans le menu de tous, ouvre son application dans un nouvel onglet', async ({ page }) => {
+    for (const role of ['invited', 'admin', 'global']) {
+      await ouvrirAdministration(page, '/admin/contributions/', { role });
+      const lien = menu(page).getByRole('link', { name: 'Chantiers' });
+      await expect(lien).toHaveAttribute('href', 'https://openprojets-chantiers.com/app/');
+      await expect(lien).toHaveAttribute('target', '_blank');
+      await expect(lien).not.toHaveAttribute('aria-current', 'page');
+    }
   });
 
   test('20.1.8 - Une adresse inconnue mène à la Carte, marquée dans le menu', async ({ page }) => {
