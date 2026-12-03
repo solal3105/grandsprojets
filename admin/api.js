@@ -241,7 +241,9 @@ export async function deleteCityModule(moduleKey) {
  * est tout de même enregistrée là où il l'a demandée.
  */
 export async function addDiagnosticLayer(layer, city = null) {
-  return svc().insertDiagnosticLayer(city || requireCity(), layer);
+  const resultat = await svc().insertDiagnosticLayer(city || requireCity(), layer);
+  if (!resultat?.error) window.OPAnalytics?.capture('assistant_data_added', { source: 'fichier' });
+  return resultat;
 }
 
 /** Change le nom, la description pour l'assistant ou l'état d'une couche (label, ai_context, enabled). */
@@ -328,12 +330,19 @@ export const stopDiagnostic = (id) => relaisDiagnostic('arret', { method: 'POST'
 export const requestDiagnosticMap = (id, description) => relaisDiagnostic('carte', { method: 'POST', body: { id, ...description } });
 export const getDiagnosticMap = (id) => relaisDiagnostic('carte', { params: { id } });
 /** Lance les chiffres d'une zone tracée (sans modèle) : rend { job }, à suivre par getDiagnosticJob. */
-export const measureDiagnosticZone = (geometry) => relaisDiagnostic('zone', { method: 'POST', body: { geometry } });
+export async function measureDiagnosticZone(geometry) {
+  window.OPAnalytics?.capture('assistant_zone_drawn', {});
+  return relaisDiagnostic('zone', { method: 'POST', body: { geometry } });
+}
 /** Charge le territoire dans le moteur avant la première question. */
 export const preheatDiagnostic = () => relaisDiagnostic('prechauffer', { method: 'POST', body: {} });
 export const getDiagnosticJob = (job, depuis = 0) => relaisDiagnostic('job', { params: { job, depuis } });
 /** Relie le flux Waze for Cities de l'espace (ses deux couches remplacent celles d'un flux relié avant) : { alertes, ralentissements } du moment. */
-export const linkWazeFeed = (feed) => relaisDiagnostic('waze', { method: 'POST', body: { feed }, signal: AbortSignal.timeout(40000) });
+export async function linkWazeFeed(feed) {
+  const couches = await relaisDiagnostic('waze', { method: 'POST', body: { feed }, signal: AbortSignal.timeout(40000) });
+  window.OPAnalytics?.capture('assistant_data_added', { source: 'waze' });
+  return couches;
+}
 
 /**
  * Les questions posées dans l'espace, communes à ses administrateurs (la base

@@ -62,6 +62,7 @@ async function telecharger() {
     for (const [c, src] of images) if (src) composees.set(c, await imageDeCarte(src, c).catch(() => null))
     const { marque } = await donneesEspace(api, store.city)
     await telechargerDossier(lecture.value, composees, { espace: marque?.brand_name || store.city })
+    window.OPAnalytics?.capture('assistant_pdf_downloaded', { document: 'dossier_ancien' })
   } catch {
     toast('Le PDF n\'a pas pu être préparé. Réessayez.', 'error')
   } finally {

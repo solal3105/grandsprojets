@@ -253,4 +253,20 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(echange.getByRole('alert')).toContainText(refus);
     await expect(echange).toContainText(QUESTION);
   });
+
+  test('20.10.13 - Mesure d\'audience : la question posée et son issue partent à PostHog, sans le texte de la question', async ({ page }) => {
+    // Le vrai module se tait sous Playwright : on le remplace par un relevé des événements, que le module ne peut écraser.
+    await page.addInitScript(() => {
+      const releve = { capture: (evenement, proprietes) => window.__mesures.push([evenement, proprietes]) };
+      window.__mesures = [];
+      Object.defineProperty(window, 'OPAnalytics', { get: () => new Proxy(releve, { get: (o, k) => o[k] || (() => {}) }), set: () => {} });
+    });
+    await ouvrir(page);
+    await poser(page);
+    await expect.poll(async () => (await page.evaluate(() => window.__mesures)).map(([e]) => e)).toEqual(expect.arrayContaining(['assistant_question_asked', 'assistant_answer_completed']));
+    const mesures = await page.evaluate(() => window.__mesures);
+    const [, fin] = mesures.find(([e]) => e === 'assistant_answer_completed');
+    expect(fin).toMatchObject({ issue: 'reponse', tour: 1 });
+    expect(JSON.stringify(mesures)).not.toContain('accidents autour');
+  });
 });

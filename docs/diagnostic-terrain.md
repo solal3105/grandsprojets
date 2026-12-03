@@ -29,7 +29,7 @@ s'emporte de deux façons : la note PDF de la réponse, et le rapport de la zone
 | Écran | `admin-src/src/ecrans/diagnostic/` : `EcranDiagnostic.vue` (en-tête, onglets, adresses), `VueQuestions.vue`, `carte/`, `reponse/`, `donnees/`, `dossiers/`, et la logique sans interface dans `lib/` |
 | Relais | `netlify/functions/assistant-diagnostic.mjs` (routes `/api/diagnostic/*`, liste en tête du fichier), décisions sans réseau dans `lib/assistant-diagnostic.mjs`, appel du moteur dans `lib/assistant-moteur.mjs`, flux Waze dans `lib/waze-feed.mjs` |
 | Base | `supabase/migrations/20261204090000_assistant_diagnostic.sql` : la table `diagnostic_questions`, la réserve et le règlement d'une question ; `20261204100000_ancien_diagnostic_retire.sql` : le retrait de l'ancien outil, appliqué à la mise en ligne |
-| Moteur | le site de l'assistant (dépôt `diagnostic-assistant`), qui calcule la réponse |
+| Moteur | le site de l'assistant (dépôt privé `solal3105/diagnostic-assistant`, déployé par Netlify depuis sa branche `main`), qui calcule la réponse ; son contrat avec le relais est dans son `docs/contrat-administration.md` |
 
 Le navigateur ne parle jamais au moteur. Le relais vérifie que le compte
 administre l'espace (`isAdminForVille`), tient le budget en base, donne au
@@ -99,5 +99,19 @@ zone d'un dossier ouvre une nouvelle conversation avec cette zone tracée.
 - Base : la migration se rejoue sur PGlite dans
   `tests/unauth.diagnostic-base.spec.js`.
 
-Aucun essai n'appelle le moteur réel : une vraie question est payante et se
-pose à la main.
+- Contrat avec le moteur : à chaque PR qui touche `lib/assistant-moteur.mjs` ou
+  le relais, le workflow `contrat-moteur-diagnostic.yml` fait appeler les
+  fonctions du moteur par le client de la PR, sans appel au modèle (il lit le
+  dépôt du moteur avec le secret `MOTEUR_DIAGNOSTIC_LECTURE`).
+
+Aucun essai n'appelle le modèle : une vraie question est payante et se pose à
+la main.
+
+## Mesure d'audience
+
+Les gestes sur l'assistant sont mesurés dans PostHog (`window.OPAnalytics`),
+sans jamais le texte d'une question : `assistant_question_asked`,
+`assistant_answer_completed` (issue, durée, tour), `assistant_conversation_opened`,
+`assistant_zone_drawn`, `assistant_pdf_downloaded`, `assistant_data_added`
+(fichier ou flux Waze). La page de la version d'essai du moteur envoie les mêmes
+événements sous l'espace `assistant-beta`, plus ceux de son bandeau.

@@ -17,6 +17,10 @@ import { descriptionPourComposer, planDeCarte } from './lib/carte.js'
 
 const INTERROMPUE = 'La réponse s\'est interrompue avant la fin. Réessayez.'
 
+/* Mesure d'audience (modules/analytics.js, absent sous un bloqueur) : chaque
+ * question posée ici et son issue, sans le texte de la question. */
+const mesurer = (evenement, proprietes) => window.OPAnalytics?.capture(evenement, proprietes)
+
 export function useConversation(api, { store, noms }) {
   const conversation = ref(crypto.randomUUID())
   const echanges = shallowReactive([])
@@ -68,6 +72,7 @@ export function useConversation(api, { store, noms }) {
       if (!r.termine) {
         if (statut === 'stopped') { r.arretee = true; terminer(e, null) } else terminer(e, INTERROMPUE)
       }
+      if (e.posee) mesurer('assistant_answer_completed', { issue: r.erreur ? 'erreur' : r.arretee ? 'arretee' : 'reponse', duree_s: Math.round((Date.now() - r.creeLe) / 1000), tour: r.tour, carte: aUneCarte(r), document: Boolean(r.document) })
       if (r.answer && !r.erreur && aUneCarte(r)) await composer(e, controle.signal)
     } catch (err) {
       if (err.name !== 'AbortError') terminer(e, err.statut === 404 ? 'Cette réponse n\'existe plus.' : err.message || INTERROMPUE)
@@ -88,7 +93,9 @@ export function useConversation(api, { store, noms }) {
     const r = nouvelleReponse({ id: crypto.randomUUID(), question, tour, conversation: conversation.value, auteur: store.user?.id || null })
     r.demande = { fichiers, zone, lieu, libelle, note, web, rapport }
     const e = echange(r)
+    e.posee = true
     echanges.push(e)
+    mesurer('assistant_question_asked', { tour, fichiers: fichiers.length, zone: Boolean(zone), lieu_choisi: Boolean(lieu), note, web, rapport: Boolean(rapport && zone) })
     try {
       await api.askDiagnostic({
         id: r.id, conversation: conversation.value, tour, question,
@@ -99,6 +106,7 @@ export function useConversation(api, { store, noms }) {
       })
     } catch (err) {
       terminer(e, err.message)
+      mesurer('assistant_answer_completed', { issue: 'refusee', statut: err.statut ?? null, tour })
       return e
     }
     suivre(e)
@@ -133,6 +141,7 @@ export function useConversation(api, { store, noms }) {
     conversation.value = id
     const tours = await api.getDiagnosticQuestions({ conversation: id })
     if (conversation.value !== id) return true
+    if (tours.length) mesurer('assistant_conversation_opened', { tours: tours.length })
     for (const t of tours) {
       const e = echange(nouvelleReponse({ id: t.id, question: t.question, tour: t.tour, conversation: id, auteur: t.user_id, creeLe: Date.parse(t.created_at) }))
       e.r.finiLe = t.finished_at ? Date.parse(t.finished_at) : null

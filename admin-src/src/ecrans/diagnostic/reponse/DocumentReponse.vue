@@ -37,6 +37,7 @@ async function telecharger() {
   try {
     const date = new Date(props.echange.r.finiLe || Date.now()).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
     await telechargerNote(doc.value, { territoire: territoire.territoire.value?.nom || doc.value.territoire || '', date, carteDe })
+    window.OPAnalytics?.capture('assistant_pdf_downloaded', { document: doc.value.rapport ? 'rapport' : 'note' })
   } catch (e) {
     toast(e.message || 'Le document n\'a pas pu être préparé.', 'error')
   } finally {
