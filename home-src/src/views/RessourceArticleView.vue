@@ -4,65 +4,66 @@
          texte de douze minutes. Il ne bouge que pendant l'article lui-meme. -->
     <div class="fixed top-16 left-0 right-0 h-[3px] z-40 pointer-events-none" aria-hidden="true">
       <div
-        class="h-full bg-primary origin-left transition-transform duration-100 ease-out"
+        class="h-full bg-ink origin-left transition-transform duration-100 ease-out"
         :style="{ transform: `scaleX(${progression})` }"
       />
     </div>
 
-    <!-- Ouverture : la meme couverture que dans la liste, en pleine largeur. -->
-    <RessourceCouverture
-      :titre="article.title" :slug="article.slug" :tag="article.tag"
-      :teinte="teintePourArticle(article)"
-      niveau="h1" echelle="article"
-      interieur="max-w-container mx-auto px-6 pt-32 pb-12 sm:pb-16"
-      class="min-h-[420px] sm:min-h-[500px]"
-    >
-      <template #avant>
-        <RouterLink
-          to="/ressources"
-          class="flex w-fit items-center gap-1.5 mb-8 text-sm font-medium text-white/75 hover:text-white transition-colors duration-200"
-        >
-          <ArrowLeft class="w-4 h-4" />
-          Toutes les ressources
-        </RouterLink>
-      </template>
-
-      <template #apres>
-        <p class="mt-6 max-w-[680px] text-white/80 text-base sm:text-lg leading-relaxed">
-          {{ article.description }}
-        </p>
-        <p class="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-white/65">
-          <span>Publié le {{ formatDateFr(article.date) }}</span>
-          <span v-if="article.updated && article.updated !== article.date" aria-hidden="true">·</span>
-          <span v-if="article.updated && article.updated !== article.date">
-            mis à jour le {{ formatDateFr(article.updated) }}
-          </span>
-          <span v-if="article.readingTime" aria-hidden="true">·</span>
-          <span v-if="article.readingTime">{{ article.readingTime }} min de lecture</span>
-        </p>
-      </template>
-    </RessourceCouverture>
+    <!-- Ouverture : la même couverture que dans la liste, en grand, posée
+         sous l'en-tête pour que le menu reste lisible au-dessus de la photo. -->
+    <div class="conteneur pt-20 sm:pt-24">
+      <RessourceCouverture
+        :titre="article.title" :slug="article.slug" :tag="article.tag"
+        :teinte="teintePourArticle(article)"
+        niveau="h1" echelle="article"
+        interieur="px-6 pt-20 pb-10 sm:px-12 sm:pt-28 sm:pb-14"
+        class="min-h-[420px] rounded-[22px] sm:min-h-[480px]"
+      >
+        <template #avant>
+          <RouterLink
+            to="/ressources"
+            class="flex w-fit items-center gap-1.5 mb-8 text-sm font-medium text-white/75 hover:text-white transition-colors duration-200"
+          >
+            <ArrowLeft class="w-4 h-4" />
+            Toutes les ressources
+          </RouterLink>
+        </template>
+  
+        <template #apres>
+          <p class="mt-6 max-w-[680px] text-white/80 text-base sm:text-lg leading-relaxed">
+            {{ article.description }}
+          </p>
+          <p class="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-white/65">
+            <span>Publié le {{ formatDateFr(article.date) }}</span>
+            <span v-if="article.updated && article.updated !== article.date" aria-hidden="true">·</span>
+            <span v-if="article.updated && article.updated !== article.date">
+              mis à jour le {{ formatDateFr(article.updated) }}
+            </span>
+            <span v-if="article.readingTime" aria-hidden="true">·</span>
+            <span v-if="article.readingTime">{{ article.readingTime }} min de lecture</span>
+          </p>
+        </template>
+      </RessourceCouverture>
+    </div>
 
     <!-- Corps de l'article, avec son sommaire. -->
     <section class="py-14 sm:py-20 bg-white">
-      <div class="max-w-container mx-auto px-6">
+      <div class="conteneur">
         <div class="lg:grid lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-14 xl:gap-20">
           <!-- Sur grand ecran le sommaire suit la lecture ; sur telephone il se
                replie, parce qu'une liste de dix titres avant le premier
                paragraphe repousse l'article hors de l'ecran. -->
           <aside class="hidden lg:block" v-if="article.sommaire.length">
             <nav class="sticky top-28" aria-label="Sommaire de l'article">
-              <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-gray-muted">
-                Sommaire
-              </p>
-              <ol class="mt-5 border-l border-gray-border">
+              <p class="chapeau">Sommaire</p>
+              <ol class="mt-5 border-l border-line">
                 <li v-for="s in article.sommaire" :key="s.id">
                   <a
                     :href="`#${s.id}`"
                     class="block -ml-px border-l-2 py-2 pl-4 text-[13px] leading-snug transition-colors duration-200"
                     :class="s.id === actif
-                      ? 'border-primary text-dark font-medium'
-                      : 'border-transparent text-gray-muted hover:text-dark'"
+                      ? 'border-ink text-ink font-medium'
+                      : 'border-transparent text-ink-muted hover:text-ink'"
                     @click.prevent="allerA(s.id)"
                   >{{ s.texte }}</a>
                 </li>
@@ -71,16 +72,16 @@
           </aside>
 
           <div class="min-w-0">
-            <details v-if="article.sommaire.length" class="lg:hidden mb-10 rounded-2xl bg-gray-bg p-5">
-              <summary class="cursor-pointer text-sm font-medium text-dark list-none flex items-center justify-between gap-3">
+            <details v-if="article.sommaire.length" class="lg:hidden mb-10 rounded-2xl border border-line bg-paper p-5">
+              <summary class="cursor-pointer text-sm font-medium text-ink list-none flex items-center justify-between gap-3">
                 Sommaire
-                <ChevronDown class="w-4 h-4 shrink-0 text-gray-muted" />
+                <ChevronDown class="w-4 h-4 shrink-0 text-ink-muted" />
               </summary>
               <ol class="mt-4 space-y-2.5">
                 <li v-for="s in article.sommaire" :key="s.id">
                   <a
                     :href="`#${s.id}`"
-                    class="block text-sm text-gray-text leading-snug"
+                    class="block text-sm text-ink-soft leading-snug"
                     @click.prevent="allerA(s.id)"
                   >{{ s.texte }}</a>
                 </li>
@@ -95,15 +96,13 @@
 
     <!-- Ce qu'on lit ensuite : trois guides proches, le meme sujet d'abord. -->
     <section v-if="lies.length" class="pb-20 sm:pb-24 bg-white">
-      <div class="max-w-container mx-auto px-6">
-        <h2 class="font-heading font-bold text-2xl sm:text-3xl tracking-tight text-dark">
-          Sur le même sujet
-        </h2>
-        <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="conteneur">
+        <h2 class="titre-bloc">Sur le même sujet</h2>
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
           <RouterLink
             v-for="(a, i) in lies" :key="a.slug"
             :to="`/ressources/${a.slug}`"
-            class="group flex flex-col rounded-2xl border border-gray-border overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-white"
+            class="group flex flex-col overflow-hidden rounded-[20px] border border-line bg-white transition-colors hover:border-black/15"
           >
             <RessourceCouverture
               :titre="a.title" :slug="a.slug" :tag="a.tag"
@@ -111,30 +110,19 @@
               niveau="h3"
               class="min-h-[190px]"
             />
-            <span class="flex items-center gap-1.5 p-6 text-sm font-medium text-primary-ink">
+            <span class="flex items-center gap-1.5 p-6 text-[14px] font-medium text-ink">
               Lire le guide
-              <ArrowRight class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+              <ArrowRight class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </span>
           </RouterLink>
         </div>
       </div>
     </section>
 
-    <!-- Ce que le guide donne en pratique. La version 2 y presente la suite
-         d'outils ; le site actuel garde le bloc de capacites. -->
-    <slot name="solution" :contenu="showcaseProps">
-      <SolutionShowcase v-bind="showcaseProps" />
-    </slot>
-
-    <!-- CTA (substituable : la version 2 y place son propre bloc de clôture) -->
-    <slot name="cta">
-      <CtaSection
-        heading="Montrez vos projets"
-        heading-line2="sur votre carte"
-        heading-gradient="text-gradient-green"
-        subtitle="Demandez une démo : on prépare la carte de votre commune avec vos vrais projets avant l'appel."
-      />
-    </slot>
+    <!-- Ce que le guide donne en pratique, puis la clôture : fournis par la
+         page qui embarque l'article. -->
+    <slot name="solution" :contenu="showcaseProps" />
+    <slot name="cta" />
   </div>
 </template>
 
@@ -142,8 +130,6 @@
 import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-vue-next'
-import CtaSection from '@/components/CtaSection.vue'
-import SolutionShowcase from '@/components/SolutionShowcase.vue'
 import RessourceCouverture from '@/components/RessourceCouverture.vue'
 import { articleBySlug, articlesLies, teintePourArticle, formatDateFr } from '@/data/ressources.js'
 import { setMeta, setCanonical } from '@/lib/head.js'
@@ -269,34 +255,34 @@ summary::-webkit-details-marker { display: none; }
    Le corps est volontairement plus grand que le reste du site : on ne lit pas
    douze minutes dans le même corps de texte qu'une carte de la page d'accueil. */
 .prose-op :deep(h2) {
-  @apply font-heading font-bold text-[26px] sm:text-[32px] text-dark mt-16 mb-6 leading-[1.2] tracking-tight;
+  @apply font-heading font-semibold text-[26px] sm:text-[32px] text-ink mt-16 mb-6 leading-[1.2] tracking-tight;
   scroll-margin-top: 7rem;
 }
 .prose-op :deep(h2:first-child) {
   @apply mt-0;
 }
 .prose-op :deep(h3) {
-  @apply font-heading font-semibold text-xl sm:text-[22px] text-dark mt-12 mb-4 leading-snug;
+  @apply font-heading font-semibold text-xl sm:text-[22px] text-ink mt-12 mb-4 leading-snug;
   scroll-margin-top: 7rem;
 }
 .prose-op :deep(p) {
-  @apply text-gray-text text-[17px] sm:text-[18px] leading-[1.75] mb-6;
+  @apply text-ink-soft text-[17px] sm:text-[18px] leading-[1.75] mb-6;
 }
 /* Le premier paragraphe fait office de chapeau. */
 .prose-op :deep(> p:first-child) {
-  @apply text-[19px] sm:text-[21px] leading-[1.6] text-dark mb-8;
+  @apply text-[19px] sm:text-[21px] leading-[1.6] text-ink mb-8;
 }
 .prose-op :deep(strong) {
-  @apply text-dark font-semibold;
+  @apply text-ink font-semibold;
 }
 .prose-op :deep(em) {
-  @apply text-dark;
+  @apply text-ink;
 }
 .prose-op :deep(a) {
-  @apply text-primary-ink underline decoration-primary/40 underline-offset-[3px] transition-colors duration-200;
+  @apply text-ink underline decoration-black/25 underline-offset-[3px] transition-colors duration-200;
 }
 .prose-op :deep(a:hover) {
-  @apply decoration-primary;
+  @apply decoration-ink;
 }
 .prose-op :deep(ul),
 .prose-op :deep(ol) {
@@ -309,42 +295,42 @@ summary::-webkit-details-marker { display: none; }
   @apply list-decimal;
 }
 .prose-op :deep(li) {
-  @apply text-gray-text text-[17px] sm:text-[18px] leading-[1.75] pl-1.5;
+  @apply text-ink-soft text-[17px] sm:text-[18px] leading-[1.75] pl-1.5;
 }
 .prose-op :deep(li::marker) {
-  @apply text-primary-ink;
+  @apply text-ink-muted;
 }
 .prose-op :deep(li p) {
   @apply mb-2;
 }
 /* Une citation se lit droite : douze lignes en italique fatiguent. */
 .prose-op :deep(blockquote) {
-  @apply border-l-[3px] border-primary bg-gray-bg rounded-r-2xl px-7 py-6 my-10;
+  @apply border-l-[3px] border-ink bg-paper rounded-r-2xl px-7 py-6 my-10;
 }
 .prose-op :deep(blockquote p) {
-  @apply text-dark text-[18px] leading-[1.7] mb-0;
+  @apply text-ink text-[18px] leading-[1.7] mb-0;
 }
 .prose-op :deep(hr) {
-  @apply border-gray-border my-14;
+  @apply border-line my-14;
 }
 .prose-op :deep(img) {
-  @apply rounded-2xl border border-gray-border my-10 max-w-full;
+  @apply rounded-2xl border border-line my-10 max-w-full;
 }
 /* Le tableau defile dans sa boite : sur telephone, il debordait la page. */
 .prose-op :deep(table) {
   @apply block overflow-x-auto w-full text-[15px] text-left my-10 border-collapse;
 }
 .prose-op :deep(th) {
-  @apply font-heading font-semibold text-dark border-b border-gray-border px-4 py-3 whitespace-nowrap;
+  @apply font-heading font-semibold text-ink border-b border-line px-4 py-3 whitespace-nowrap;
 }
 .prose-op :deep(td) {
-  @apply text-gray-text border-b border-gray-border px-4 py-3 align-top;
+  @apply text-ink-soft border-b border-line px-4 py-3 align-top;
 }
 .prose-op :deep(code) {
-  @apply bg-gray-bg text-dark text-[0.9em] rounded px-1.5 py-0.5;
+  @apply bg-paper text-ink text-[0.9em] rounded px-1.5 py-0.5;
 }
 .prose-op :deep(pre) {
-  @apply bg-dark text-white rounded-2xl p-5 my-8 overflow-x-auto text-sm;
+  @apply bg-ink text-white rounded-2xl p-5 my-8 overflow-x-auto text-sm;
 }
 .prose-op :deep(pre code) {
   @apply bg-transparent text-white p-0;

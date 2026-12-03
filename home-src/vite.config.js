@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { resolve } from 'path'
-import { createReadStream } from 'fs'
+import { createReadStream, statSync } from 'fs'
 
 /* Le site vitrine, servi à la racine du domaine.
  *
@@ -55,9 +55,48 @@ function sharedAnalytics() {
   }
 }
 
+/* Les vidéos du site vivent à la racine du dépôt, sous /video/ (voir
+ * video/README.md), et Netlify les sert en production. En développement, le
+ * serveur Vite ne connaît pas ce dossier : ce middleware le lui sert, par
+ * morceaux quand le navigateur le demande (sans quoi on ne peut pas avancer
+ * dans la vidéo). */
+const VIDEO_DIR = resolve(__dirname, '../video')
+const VIDEO_TYPES = { mp4: 'video/mp4', webp: 'image/webp', vtt: 'text/vtt' }
+
+function rootVideos() {
+  return {
+    name: 'openprojets-root-videos',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/video', (req, res, next) => {
+        const chemin = decodeURIComponent((req.url || '').split('?')[0])
+        const type = VIDEO_TYPES[chemin.split('.').pop()]
+        const fichier = resolve(VIDEO_DIR, `.${chemin}`)
+        if (!type || !fichier.startsWith(`${VIDEO_DIR}/`)) return next()
+        let taille
+        try { taille = statSync(fichier).size } catch { return next() }
+        res.setHeader('Content-Type', type)
+        res.setHeader('Accept-Ranges', 'bytes')
+        const plage = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '')
+        let debut = 0, fin = taille - 1
+        if (plage) {
+          debut = plage[1] ? Number(plage[1]) : taille - Number(plage[2])
+          fin = plage[1] && plage[2] ? Math.min(Number(plage[2]), taille - 1) : taille - 1
+          res.statusCode = 206
+          res.setHeader('Content-Range', `bytes ${debut}-${fin}/${taille}`)
+        }
+        res.setHeader('Content-Length', fin - debut + 1)
+        const flux = createReadStream(fichier, { start: debut, end: fin })
+        flux.on('error', () => { res.statusCode = 404; res.end('') })
+        flux.pipe(res)
+      })
+    },
+  }
+}
+
 export default defineConfig({
   base: '/',
-  plugins: [vue(), sharedAnalytics()],
+  plugins: [vue(), sharedAnalytics(), rootVideos()],
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),

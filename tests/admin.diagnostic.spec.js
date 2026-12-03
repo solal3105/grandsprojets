@@ -108,11 +108,17 @@ async function openAdvanced(page) {
   await expect(page.locator('.dg-modal__title')).toContainText('Ajouter une couche');
 }
 
+/* Les messages du cadre (Sonner) restent quelques secondes : ceux déjà là
+ * sont marqués avant un geste, pour n'attendre que le message qu'il produit. */
 const successToast = (page, text) =>
-  page.locator('.adm-toast--success').filter({ hasText: text });
+  page.locator('[data-sonner-toast][data-type="success"]:not([data-e2e-lu])').filter({ hasText: text });
 
 const clearToasts = (page) =>
-  page.evaluate(() => document.querySelectorAll('.adm-toast').forEach(t => t.remove()));
+  page.locator('[data-sonner-toast]').evaluateAll((els) => els.forEach((el) => el.setAttribute('data-e2e-lu', '')));
+
+/** La fenêtre de confirmation du cadre. */
+const confirmation = (page) => page.getByRole('alertdialog');
+const confirmer = (page) => confirmation(page).locator('[data-reponse="oui"]').click();
 
 const GEOJSON_FIXTURE = Buffer.from(JSON.stringify({
   type: 'FeatureCollection',
@@ -137,9 +143,9 @@ const CSV_FIXTURE = Buffer.from(
 // ─────────────────────────────────────────────────────────
 test.describe('12.1 - Boot & navigation', () => {
 
-  test('12.1.1 - Entrée sidebar visible et section accessible', async ({ page }) => {
+  test('12.1.1 - Entrée du menu visible et section accessible', async ({ page }) => {
     await waitForBoot(page);
-    const navItem = page.locator('.adm-nav-item[data-section="diagnostic"]');
+    const navItem = page.getByRole('navigation', { name: 'Pages de l\'administration' }).getByRole('link', { name: 'Diagnostic terrain' });
     await expect(navItem).toBeVisible();
     await navItem.click();
     await expect(page.locator('.adm-page-title')).toContainText('Diagnostic terrain');
@@ -552,7 +558,7 @@ test.describe('12.7 - Catalogue de sources', () => {
     await page.click('#dg-add-first, #dg-add-layer');
     await expect(page.locator('.dg-cat')).toBeVisible();
     // Le catalogue couvre la page : on suit le lien du menu comme le ferait un raccourci clavier.
-    await page.evaluate(() => document.querySelector('.adm-nav-item[data-section="contributions"]')?.click());
+    await page.getByRole('navigation', { name: 'Pages de l\'administration' }).getByRole('link', { name: 'Carte' }).evaluate((a) => a.click());
     await expect(page).not.toHaveURL(/\/admin\/diagnostic/);
     await expect(page.locator('.dg-cat')).toHaveCount(0);
   });
@@ -740,7 +746,7 @@ test.describe('12.8 - Catalogue : ajout de bout en bout', () => {
       await expect(row).toBeVisible({ timeout: 10000 });
       await clearToasts(page);
       await row.locator('[data-act="delete"]').click();
-      await page.click('#adm-dialog-confirm');
+      await confirmer(page);
       await expect(successToast(page, 'Couche retirée')).toBeVisible({ timeout: 15000 });
     }
     await expect(page.locator('#dg-panel-layers .dg-empty__title')).toContainText('Aucune couche');
@@ -826,7 +832,7 @@ test.describe('12.5 - Couche de référence', () => {
     await expect(page.locator('.dg-row--layer').first()).toContainText('E2E-Ordre', { timeout: 15000 });
     await clearToasts(page);
     await from.locator('[data-act="delete"]').click();
-    await page.click('#adm-dialog-confirm');
+    await confirmer(page);
     await expect(successToast(page, 'Couche retirée')).toBeVisible({ timeout: 15000 });
   });
 
@@ -836,7 +842,7 @@ test.describe('12.5 - Couche de référence', () => {
     await expect(row).toBeVisible({ timeout: 10000 });
     await clearToasts(page);
     await row.locator('[data-act="delete"]').click();
-    await page.click('#adm-dialog-confirm');
+    await confirmer(page);
     await expect(successToast(page, 'Couche retirée')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('.dg-row', { hasText: 'E2E-Flux' })).toHaveCount(0);
   });
@@ -969,10 +975,10 @@ test.describe('12.3 - CRUD des couches', () => {
     await expect(row).toBeVisible({ timeout: 10000 });
     await clearToasts(page);
     await row.locator('[data-act="delete"]').click();
-    await expect(page.locator('#adm-dialog-body')).toContainText('E2E-Signalements-Edit');
-    await expect(page.locator('#adm-dialog-body')).toContainText('le fichier enregistré pour elle sera supprimé');
-    await expect(page.locator('#adm-dialog-confirm')).toHaveText('Retirer la couche');
-    await page.click('#adm-dialog-confirm');
+    await expect(confirmation(page)).toContainText('E2E-Signalements-Edit');
+    await expect(confirmation(page)).toContainText('le fichier enregistré pour elle sera supprimé');
+    await expect(confirmation(page).locator('[data-reponse="oui"]')).toHaveText('Retirer la couche');
+    await confirmer(page);
     await expect(successToast(page, 'Couche retirée')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('.dg-row', { hasText: 'E2E-Signalements-Edit' })).toHaveCount(0);
     // Retour à l'état vide
@@ -999,7 +1005,7 @@ test.describe('12.3 - CRUD des couches', () => {
     await expect(row.locator('[data-count]')).toHaveText('3', { timeout: 15000 });
     await clearToasts(page);
     await row.locator('[data-act="delete"]').click();
-    await page.click('#adm-dialog-confirm');
+    await confirmer(page);
     await expect(successToast(page, 'Couche retirée')).toBeVisible({ timeout: 15000 });
     await expect.poll(async () => {
       const { data } = await sb.storage.from('uploads').list('diagnostic/test-e2e', { search: name });

@@ -9,13 +9,13 @@
       leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
       leave-to-class="opacity-0"
     >
-      <div v-if="ouvert" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-dark/50 backdrop-blur-sm p-0 sm:p-6" @mousedown.self="fermer">
+      <div v-if="ouvert" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/50 backdrop-blur-sm p-0 sm:p-6" @mousedown.self="fermer">
         <div
           ref="boite"
           role="dialog"
           aria-modal="true"
           aria-labelledby="parcours-titre"
-          class="parcours relative w-full sm:max-w-[620px] max-h-[92vh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-card"
+          class="parcours relative w-full sm:max-w-[620px] max-h-[92vh] flex flex-col bg-white rounded-t-3xl sm:rounded-[22px] shadow-card"
           @keydown.esc.prevent="fermer"
           @keydown.tab="garderLeFocus"
         >
@@ -25,17 +25,17 @@
                 <span class="w-8 h-8 rounded-xl flex items-center justify-center bg-mod-chantiers-soft">
                   <ClipboardCheck class="w-4 h-4 text-mod-chantiers" />
                 </span>
-                <span class="text-sm font-semibold text-dark">Chantiers et arrêtés</span>
+                <span class="text-sm font-semibold text-ink">Chantiers et arrêtés</span>
               </span>
-              <button type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-gray-muted hover:text-dark hover:bg-gray-bg transition-colors" aria-label="Fermer sans enregistrer" @click="fermer">
+              <button type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted hover:text-ink hover:bg-paper transition-colors" aria-label="Fermer sans enregistrer" @click="fermer">
                 <X class="w-5 h-5" />
               </button>
             </div>
             <div v-if="etapes.length > 1" class="mt-5 flex items-center gap-3">
-              <div class="flex-1 h-1.5 rounded-full bg-gray-bg overflow-hidden" aria-hidden="true">
+              <div class="flex-1 h-1.5 rounded-full bg-paper overflow-hidden" aria-hidden="true">
                 <span class="block h-full rounded-full bg-mod-chantiers transition-all duration-300 motion-reduce:transition-none" :style="{ width: `${((rang + 1) / etapes.length) * 100}%` }" />
               </div>
-              <span class="text-xs text-gray-muted tabular-nums whitespace-nowrap">{{ etape === 'recap' ? 'Votre prix' : `Question ${rang + 1} sur ${nbQuestions}` }}</span>
+              <span class="text-xs text-ink-muted tabular-nums whitespace-nowrap">{{ etape === 'recap' ? 'Votre prix' : `Question ${rang + 1} sur ${nbQuestions}` }}</span>
             </div>
           </div>
 
@@ -46,7 +46,7 @@
               <div class="mt-5">
                 <TerritoireRecherche id="parcours-territoire" ref="recherche" :departements="true" en-ligne placeholder="Votre commune, intercommunalité ou département" @choisir="(p) => emit('choisir-territoire', p)" />
               </div>
-              <p v-if="chargement" class="mt-4 inline-flex items-center gap-2 text-sm text-gray-muted" role="status"><Loader2 class="w-4 h-4 animate-spin" /> Lecture des chiffres publics</p>
+              <p v-if="chargement" class="mt-4 inline-flex items-center gap-2 text-sm text-ink-muted" role="status"><Loader2 class="w-4 h-4 animate-spin" /> Lecture des chiffres publics</p>
               <p v-if="erreur" class="mt-4 text-sm text-primary-ink" role="alert">{{ erreur }}</p>
             </template>
 
@@ -73,12 +73,12 @@
                   <button v-if="corrigeable" type="button" data-corriger="commune" class="underline underline-offset-2" @click="brouillon.nom = 'commune'">La commune délivre les siennes</button>
                 </span>
               </p>
-              <button v-if="territoire.type === 'commune' && territoire.epci" type="button" data-vers-interco class="mt-4 inline-flex items-center gap-1.5 text-sm text-dark underline underline-offset-4 decoration-gray-300 hover:decoration-dark" @click="versInterco">
+              <button v-if="territoire.type === 'commune' && territoire.epci" type="button" data-vers-interco class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink underline underline-offset-4 decoration-gray-300 hover:decoration-ink" @click="versInterco">
                 Chiffrer plutôt pour toute l'intercommunalité
                 <ArrowRight class="w-3.5 h-3.5" />
               </button>
               <template v-if="nomModifiable">
-                <p id="parcours-nom" class="mt-6 text-sm font-semibold text-dark">Qui s'abonne ?</p>
+                <p id="parcours-nom" class="mt-6 text-sm font-semibold text-ink">Qui s'abonne ?</p>
                 <div class="mt-3 grid gap-2.5" role="radiogroup" aria-labelledby="parcours-nom">
                   <button
                     v-for="c in choixDuNom" :key="c.valeur"
@@ -105,37 +105,37 @@
                   v-model="kmSaisis"
                   type="text" inputmode="numeric"
                   :style="{ width: `${Math.max(2, String(kmSaisis).length) + 0.5}ch` }"
-                  class="bg-transparent font-heading font-bold text-5xl tracking-tight text-dark tabular-nums outline-none border-b-2 border-gray-border focus:border-mod-chantiers transition-colors"
+                  class="bg-transparent font-heading font-semibold text-5xl tracking-tight text-ink tabular-nums outline-none border-b-2 border-line focus:border-mod-chantiers transition-colors"
                   @blur="lireKm"
                   @keydown.enter.prevent="lireKm(); suivante()"
                 />
-                <span class="text-gray-text text-lg">km</span>
+                <span class="text-ink-soft text-lg">km</span>
               </div>
               <p class="source"><Sparkles class="w-3.5 h-3.5 shrink-0" /> {{ sourceKm }}</p>
-              <button v-if="brouillon.km !== kmOfficiel" type="button" class="mt-2 text-sm text-dark underline underline-offset-4 decoration-gray-300 hover:decoration-dark" @click="brouillon.km = kmOfficiel; kmSaisis = nombre(kmOfficiel)">Revenir à {{ nombre(kmOfficiel) }} km</button>
+              <button v-if="brouillon.km !== kmOfficiel" type="button" class="mt-2 text-sm text-ink underline underline-offset-4 decoration-gray-300 hover:decoration-ink" @click="brouillon.km = kmOfficiel; kmSaisis = nombre(kmOfficiel)">Revenir à {{ nombre(kmOfficiel) }} km</button>
             </template>
 
             <!-- 3. Les communes incluses -->
             <template v-else-if="etape === 'communes'">
               <h2 id="parcours-titre" class="titre">{{ espaceParCommune ? 'Quelles communes s\'équipent ?' : 'Pour quelles communes prendrez-vous les arrêtés ?' }}</h2>
               <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-                <span class="text-sm font-medium text-dark tabular-nums">{{ brouillon.retenues.size }} sur {{ territoire.communes.length }} communes</span>
+                <span class="text-sm font-medium text-ink tabular-nums">{{ brouillon.retenues.size }} sur {{ territoire.communes.length }} communes</span>
                 <span class="flex gap-2">
                   <button type="button" class="petit-bouton" @click="toutes(true)">Toutes</button>
                   <button type="button" class="petit-bouton" @click="toutes(false)">Aucune</button>
                 </span>
               </div>
-              <label v-if="territoire.communes.length > 10" class="mt-3 flex items-center gap-2 rounded-xl border border-gray-border px-3 py-2">
-                <Search class="w-4 h-4 text-gray-muted" />
+              <label v-if="territoire.communes.length > 10" class="mt-3 flex items-center gap-2 rounded-xl border border-line px-3 py-2">
+                <Search class="w-4 h-4 text-ink-muted" />
                 <span class="sr-only">Filtrer les communes</span>
                 <input v-model="filtre" type="text" placeholder="Filtrer les communes" class="w-full bg-transparent text-sm outline-none" />
               </label>
-              <ul class="mt-3 max-h-[38vh] overflow-y-auto rounded-2xl border border-gray-border divide-y divide-gray-border">
+              <ul class="mt-3 max-h-[38vh] overflow-y-auto rounded-2xl border border-line divide-y divide-line">
                 <li v-for="c in communesAffichees" :key="c.code">
-                  <label class="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-gray-bg transition-colors">
+                  <label class="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-paper transition-colors">
                     <input type="checkbox" class="case" :checked="brouillon.retenues.has(c.code)" :data-commune="c.code" @change="basculerCommune(c.code)" />
-                    <span class="flex-1 min-w-0 text-sm text-dark truncate">{{ c.nom }}</span>
-                    <span class="text-xs text-gray-muted tabular-nums shrink-0">{{ nombre(c.population) }} hab.</span>
+                    <span class="flex-1 min-w-0 text-sm text-ink truncate">{{ c.nom }}</span>
+                    <span class="text-xs text-ink-muted tabular-nums shrink-0">{{ nombre(c.population) }} hab.</span>
                   </label>
                 </li>
               </ul>
@@ -146,26 +146,26 @@
               <h2 id="parcours-titre" class="titre">Chantiers pour {{ territoire.nom }}</h2>
               <!-- Le prix d'abord : sur un petit écran, le calcul défile dessous -->
               <p v-if="chiffrage.espaces.length" id="parcours-prix" class="mt-3 flex flex-wrap items-baseline gap-x-2">
-                <span class="font-heading font-bold text-3xl tracking-tight text-dark tabular-nums">{{ euros(chiffrage.mensuel) }}</span>
-                <span class="text-sm text-gray-muted">HT par mois, avant les remises liées à la durée d'engagement et au nombre de modules choisis</span>
+                <span class="font-heading font-semibold text-3xl tracking-tight text-ink tabular-nums">{{ euros(chiffrage.mensuel) }}</span>
+                <span class="text-sm text-ink-muted">HT par mois, avant les remises liées à la durée d'engagement et au nombre de modules choisis</span>
               </p>
               <p class="aide">{{ resume }}</p>
-              <div class="mt-5 rounded-2xl border border-gray-border p-4 sm:p-5">
+              <div class="mt-5 rounded-2xl border border-line p-4 sm:p-5">
                 <ChantiersCalcul v-if="chiffrage.espaces.length" :chiffrage="chiffrage" />
-                <p v-else class="text-sm text-gray-text">Aucune commune n'est incluse.</p>
+                <p v-else class="text-sm text-ink-soft">Aucune commune n'est incluse.</p>
               </div>
             </template>
           </div>
 
-          <div v-if="territoire" class="px-6 sm:px-8 py-5 border-t border-gray-border flex items-center justify-between gap-3">
-            <button v-if="rang > 0" type="button" class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-text hover:text-dark transition-colors" @click="rang--">
+          <div v-if="territoire" class="px-6 sm:px-8 py-5 border-t border-line flex items-center justify-between gap-3">
+            <button v-if="rang > 0" type="button" class="inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink transition-colors" @click="rang--">
               <ArrowLeft class="w-4 h-4" /> Précédent
             </button>
-            <button v-else type="button" class="text-sm font-medium text-gray-text hover:text-dark transition-colors" @click="emit('choisir-territoire', null)">Changer de collectivité</button>
+            <button v-else type="button" class="text-sm font-medium text-ink-soft hover:text-ink transition-colors" @click="emit('choisir-territoire', null)">Changer de collectivité</button>
             <button
               v-if="etape !== 'recap'"
               type="button" :disabled="!peutAvancer" data-parcours="suivante"
-              class="inline-flex items-center gap-2 bg-dark text-white text-[15px] font-medium px-6 py-3 rounded-full hover:bg-black transition-colors disabled:opacity-40"
+              class="inline-flex items-center gap-2 bg-ink text-white text-[15px] font-medium px-6 py-3 rounded-full hover:bg-black transition-colors disabled:opacity-40"
               @click="suivante"
             >
               {{ rang === etapes.length - 2 ? 'Voir le prix' : 'Question suivante' }}

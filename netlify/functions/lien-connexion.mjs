@@ -57,7 +57,7 @@ export default async (req, context) => {
   try {
     const ipHash = await ipHashOf(context?.ip);
     const r = await demanderLienConnexion(
-      { email: body?.email, origine: req.headers.get('origin') || '' },
+      { email: body?.email, origine: req.headers.get('origin') || '', site: req.url },
       {
         reserver: (email) => reservePublicMail({ kind: 'connexion', ipHash, email, limits: LIMITS }),
         trouverCompte,

@@ -1,24 +1,21 @@
 <template>
-  <section class="relative bg-gray-bg pt-32 pb-24 min-h-screen">
-    <div class="absolute top-[-124px] right-[-60px] w-[700px] h-[700px] blob-red opacity-40 blur-[120px] rounded-full pointer-events-none" />
-    <div class="absolute bottom-0 left-[-156px] w-[600px] h-[600px] blob-purple opacity-30 blur-[120px] rounded-full pointer-events-none" />
+  <section class="relative min-h-screen overflow-hidden pt-28 pb-24 sm:pt-36">
+    <FondTrame class="inset-x-0 top-0 h-[560px]" />
 
-    <div class="relative max-w-[720px] mx-auto px-6">
+    <div class="relative mx-auto max-w-[720px] px-5 sm:px-8">
 
       <!-- Header -->
       <div class="text-center mb-12">
-        <h1 class="font-heading font-bold text-3xl sm:text-4xl lg:text-[48px] leading-tight tracking-tight text-dark">
-          Centre d'aide
-        </h1>
-        <p class="mt-4 text-gray-text text-base sm:text-lg leading-relaxed">
-          Trouvez rapidement comment utiliser la plateforme
+        <h1 class="titre-page">Centre d'aide</h1>
+        <p class="texte-intro mt-6">
+          Les gestes de la console, pas à pas, selon ce que vous y faites.
         </p>
       </div>
 
       <!-- Breadcrumb -->
       <nav v-if="currentRole" class="flex items-center gap-2 text-[13px] mb-8" aria-label="Fil d'ariane">
         <button
-          class="inline-flex items-center gap-1.5 text-gray-text hover:text-primary-ink transition-colors"
+          class="inline-flex items-center gap-1.5 text-ink-soft hover:text-ink transition-colors"
           @click="goHome"
         ><Home class="w-3.5 h-3.5" /><span>Accueil</span></button>
 
@@ -26,14 +23,14 @@
 
         <button
           v-if="currentCategory"
-          class="text-gray-text hover:text-primary-ink transition-colors"
+          class="text-ink-soft hover:text-ink transition-colors"
           @click="goRole"
         >{{ roleLabels[currentRole] }}</button>
-        <span v-else class="text-dark font-semibold">{{ roleLabels[currentRole] }}</span>
+        <span v-else class="text-ink font-semibold">{{ roleLabels[currentRole] }}</span>
 
         <template v-if="currentCategory">
           <ChevronRight class="w-3 h-3 text-gray-300 shrink-0" />
-          <span class="text-dark font-semibold truncate">{{ categoryLabel }}</span>
+          <span class="text-ink font-semibold truncate">{{ categoryLabel }}</span>
         </template>
       </nav>
 
@@ -42,34 +39,34 @@
 
         <div v-if="!currentRole" key="home" class="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <button
-            class="bg-white rounded-2xl border-2 border-gray-border p-8 text-center hover:border-primary hover:shadow-lg hover:shadow-primary/5 transition-all hover:-translate-y-0.5"
+            class="rounded-[20px] border border-line bg-white p-8 text-center transition-colors hover:border-black/20"
             @click="showRole('admin')"
           >
-            <div class="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
-              <ShieldCheck class="w-7 h-7 text-primary-ink" />
+            <div class="w-12 h-12 rounded-full bg-paper flex items-center justify-center mx-auto mb-5">
+              <ShieldCheck class="w-5 h-5 text-ink" />
             </div>
-            <h3 class="font-heading font-bold text-lg text-dark mb-2">Je suis Administrateur</h3>
-            <p class="text-sm text-gray-text leading-relaxed">Je gère ma structure, j'approuve les projets et j'invite des utilisateurs</p>
+            <h3 class="font-heading font-semibold text-lg text-ink mb-2">Je suis Administrateur</h3>
+            <p class="text-sm text-ink-soft leading-relaxed">Je gère ma structure, j'approuve les projets et j'invite des utilisateurs</p>
           </button>
 
           <button
-            class="bg-white rounded-2xl border-2 border-gray-border p-8 text-center hover:border-green hover:shadow-lg hover:shadow-green/5 transition-all hover:-translate-y-0.5"
+            class="rounded-[20px] border border-line bg-white p-8 text-center transition-colors hover:border-black/20"
             @click="showRole('contrib')"
           >
-            <div class="w-14 h-14 rounded-full bg-green/10 flex items-center justify-center mx-auto mb-5">
-              <PenLine class="w-7 h-7 text-green-ink" />
+            <div class="w-12 h-12 rounded-full bg-paper flex items-center justify-center mx-auto mb-5">
+              <PenLine class="w-5 h-5 text-ink" />
             </div>
-            <h3 class="font-heading font-bold text-lg text-dark mb-2">Je suis Contributeur</h3>
-            <p class="text-sm text-gray-text leading-relaxed">Je propose des projets et je gère mes propres contributions</p>
+            <h3 class="font-heading font-semibold text-lg text-ink mb-2">Je suis Contributeur</h3>
+            <p class="text-sm text-ink-soft leading-relaxed">Je propose des projets et je gère mes propres contributions</p>
           </button>
         </div>
 
         <!-- ===== VIEW: Admin sub-menu ===== -->
         <div v-else-if="currentRole === 'admin' && !currentCategory" key="admin" class="flex flex-col gap-3">
           <div class="flex items-center justify-between mb-1">
-            <p class="text-xs font-semibold uppercase tracking-wider text-gray-text/60">Choisissez un sujet</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-ink-soft/60">Choisissez un sujet</p>
             <button
-              class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-text hover:text-primary-ink transition-colors px-3 py-1.5 rounded-lg border border-gray-border hover:border-primary/30 bg-white"
+              class="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft hover:text-ink transition-colors px-3 py-1.5 rounded-lg border border-line hover:border-black/15 bg-white"
               @click="openPrintGuide('admin')"
             ><Download class="w-3.5 h-3.5" /> Télécharger le guide PDF</button>
           </div>
@@ -84,9 +81,9 @@
         <!-- ===== VIEW: Contrib sub-menu ===== -->
         <div v-else-if="currentRole === 'contrib' && !currentCategory" key="contrib" class="flex flex-col gap-3">
           <div class="flex items-center justify-between mb-1">
-            <p class="text-xs font-semibold uppercase tracking-wider text-gray-text/60">Choisissez un sujet</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-ink-soft/60">Choisissez un sujet</p>
             <button
-              class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-text hover:text-primary-ink transition-colors px-3 py-1.5 rounded-lg border border-gray-border hover:border-primary/30 bg-white"
+              class="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft hover:text-ink transition-colors px-3 py-1.5 rounded-lg border border-line hover:border-black/15 bg-white"
               @click="openPrintGuide('contrib')"
             ><Download class="w-3.5 h-3.5" /> Télécharger le guide PDF</button>
           </div>
@@ -114,6 +111,7 @@ import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { h } from 'vue'
 import { ShieldCheck, PenLine, ChevronRight, Home, Download } from 'lucide-vue-next'
+import FondTrame from '@/components/ui/FondTrame.vue'
 import { adminCategories, contribCategories } from '@/data/helpCategories.js'
 
 /* ── CategoryCard (render function) ── */
@@ -123,7 +121,7 @@ const CategoryCard = {
   emits: ['click'],
   setup(props, { emit }) {
     return () => h('button', {
-      class: 'bg-white rounded-xl border border-gray-border p-4 flex items-center gap-4 text-left hover:border-primary/30 hover:bg-primary-light transition-all hover:-translate-y-0.5 group',
+      class: 'bg-white rounded-xl border border-line p-4 flex items-center gap-4 text-left hover:border-black/15 hover:bg-paper transition-colors group',
       onClick: () => emit('click')
     }, [
       h('div', {
@@ -133,14 +131,14 @@ const CategoryCard = {
       ]),
       h('div', { class: 'flex-1 min-w-0' }, [
         h('div', { class: 'flex items-center gap-2' }, [
-          h('h4', { class: 'text-[15px] font-semibold text-dark' }, props.title),
+          h('h4', { class: 'text-[15px] font-semibold text-ink' }, props.title),
           props.badge
-            ? h('span', { class: 'inline-block text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-primary/10 text-primary-ink' }, props.badge)
+            ? h('span', { class: 'inline-block text-[11px] font-medium px-1.5 py-0.5 rounded bg-paper text-ink-soft border border-line' }, props.badge)
             : null
         ]),
-        h('p', { class: 'text-[13px] text-gray-text' }, props.desc)
+        h('p', { class: 'text-[13px] text-ink-soft' }, props.desc)
       ]),
-      h(ChevronRight, { class: 'w-4 h-4 text-gray-300 shrink-0 group-hover:text-primary-ink transition-colors' })
+      h(ChevronRight, { class: 'w-4 h-4 text-gray-300 shrink-0 group-hover:text-ink transition-colors' })
     ])
   }
 }

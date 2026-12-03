@@ -5,9 +5,9 @@ date: 2026-08-20
 updated: 2026-08-20
 tag: Diagnostic
 readingTime: 12
-solutionHeading: Ce que le module Diagnostic terrain fait, et rien de plus
-solutionIntro: Le Diagnostic terrain d'Open Projets ne remplace ni un SIG ni un géomaticien : il ne fait ni tampon ni croisement de couches. Il lit tous les textes d'une zone que vous entourez à main levée et en tire un dossier sourcé, réservé à l'équipe. Ce qu'il produit est une restitution vérifiable, pas un avis.
-solutionPoints: Réservé à l'équipe, derrière authentification : aucune page publique n'est créée | Tous les textes de la zone entourée à main levée sont lus, jamais un échantillon, et une zone trop grande est signalée avant l'analyse | Chaque constat renvoie aux observations dont il vient et en cite des extraits mot pour mot | Les décomptes sont calculés à partir des données ; l'outil ne note pas, ne hiérarchise pas et ne recommande rien
+solutionHeading: Ce que l'assistant de diagnostic terrain fait, et rien de plus
+solutionIntro: L'assistant de diagnostic terrain d'Open Projets ne remplace ni un SIG ni un géomaticien. Vous lui posez une question sur un lieu en langage courant ; il cherche dans les données du territoire, trace la zone étudiée sur une carte et répond en citant chaque source. Ce qu'il produit est une restitution vérifiable, pas un avis.
+solutionPoints: Un outil pour vos services : il ne publie rien | Il cherche dans les remarques des habitants, les accidents, les aménagements, les compteurs et OpenStreetMap | Chaque phrase de la réponse renvoie à sa source, placée sur la carte | Les décomptes sont calculés sur les données, jamais estimés par l'IA, et l'assistant ne recommande aucun aménagement
 ---
 
 Un carrefour de centre-bourg, dix-huit mois de signalements d'habitants, deux comptes rendus de réunion de quartier, et une commission voirie dans quinze jours. L'élu pose une question simple : qu'est-ce que les gens nous disent, à cet endroit ? La réponse existe, répartie entre une boîte mail, un tableur, deux classeurs et la mémoire d'un agent qui part à la retraite en juin.
@@ -58,7 +58,7 @@ Une étude de [Terra Nova](https://tnova.fr/democratie/nouvelles-pratiques-democ
 
 **Les verbatims se reproduisent mot pour mot.** Une reformulation, même fidèle en intention, déplace le sens : la restitution porte les phrases telles qu'elles ont été écrites.
 
-**Les chiffres se calculent sur les données, ils ne s'énoncent pas par le modèle.** Un modèle de langage produit des nombres plausibles, ce qui est exactement le problème : un décompte doit sortir d'un calcul sur la base, pas d'une génération de texte. C'est le principe retenu dans le module Diagnostic terrain d'Open Projets.
+**Les chiffres se calculent sur les données, ils ne s'énoncent pas par le modèle.** Un modèle de langage produit des nombres plausibles, ce qui est exactement le problème : un décompte doit sortir d'un calcul sur la base, pas d'une génération de texte. C'est le principe retenu dans l'assistant de diagnostic terrain d'Open Projets.
 
 **Un outil de restitution ne recommande rien.** C'est le point décisif, et la doctrine publique l'a tranché ailleurs. Pour une concertation préalable relevant du code de l'environnement, le garant désigné est [tenu à une obligation de neutralité et d'impartialité](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036671284) et veille à la qualité des informations diffusées au public. La [Commission nationale du débat public](https://www.debatpublic.fr/foire-aux-questions-168) rédige ses bilans sans se prononcer sur le bien-fondé du projet, en présentant une cartographie des arguments plutôt qu'un jugement. Un outil qui restitue doit tenir ce standard : décrire, pas arbitrer.
 

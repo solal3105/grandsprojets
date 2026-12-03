@@ -1,0 +1,1 @@
+function c(e,n="fa-solid fa-circle"){return window.normalizeIconClass?window.normalizeIconClass(e,n):n}function a(e,n=""){var o,i;return((i=(o=window.SecurityUtils)==null?void 0:o.safeColor)==null?void 0:i.call(o,e,n))||n}export{a as c,c as i};

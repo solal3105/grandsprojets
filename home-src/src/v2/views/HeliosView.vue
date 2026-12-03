@@ -5,9 +5,9 @@
        le co-marquage en ouverture et le module Travaux en direct, puisque
        c'est lui que ces clients retrouvent au quotidien. -->
   <div>
-    <section class="relative pt-36 pb-20 overflow-hidden">
-      <HeroGround />
-      <div class="relative max-w-container mx-auto px-6">
+    <section class="relative overflow-hidden pt-28 pb-20 sm:pt-36">
+      <FondTrame class="inset-x-0 top-0 h-[620px]" />
+      <div class="conteneur relative">
         <div class="max-w-[820px] mx-auto text-center">
           <div class="flex items-center justify-center gap-5 mb-10">
             <img :src="`${base}img/logos/classic_color.png`" alt="Open Projets" class="h-9 w-auto" width="256" height="93" />
@@ -15,29 +15,18 @@
             <img :src="`${base}img/partners/helios-logo.png`" alt="Hélios" class="h-9 w-auto" />
           </div>
 
-          <h1 class="font-heading font-bold text-4xl sm:text-5xl lg:text-[52px] leading-[1.06] tracking-tight-hero text-dark">
+          <h1 class="titre-page">
             Vos chantiers sur le terrain, visibles par tous les habitants
           </h1>
-          <p class="mt-6 text-gray-text text-base sm:text-lg leading-relaxed max-w-[640px] mx-auto">
+          <p class="texte-intro mx-auto mt-7 max-w-[640px]">
             Vous suivez vos chantiers de marquage et de voirie dans Phaos. Avec Open Projets, partenaire
             d'Hélios, chaque intervention et chaque projet d'aménagement se retrouvent sur une carte
             publique que vos habitants consultent sans compte ni application.
           </p>
 
-          <div class="mt-10 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4">
-            <a
-              href="mailto:commercial@helios-marquage.fr" v-tilt-btn
-              class="group inline-flex items-center gap-2.5 bg-primary-ink text-white text-sm font-medium px-6 py-3.5 rounded-full hover:bg-red-700 transition-colors"
-            >
-              Écrire au commercial Hélios
-              <ArrowRight class="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-            </a>
-            <router-link
-              :to="{ hash: '#contact' }" v-tilt-btn
-              class="inline-flex items-center gap-2.5 bg-white text-dark text-sm font-medium px-6 py-3.5 rounded-full border border-gray-border hover:border-gray-300 transition-colors"
-            >
-              Demander une démo
-            </router-link>
+          <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Bouton href="mailto:commercial@helios-marquage.fr" taille="lg" fleche>Écrire au commercial Hélios</Bouton>
+            <Bouton :to="{ hash: '#contact' }" variante="contour" taille="lg">Demander une démo</Bouton>
           </div>
         </div>
 
@@ -49,39 +38,39 @@
 
     <!-- Ce que l'outil ajoute à ce que la commune fait déjà -->
     <section class="py-20 sm:py-28 bg-white">
-      <div class="max-w-container mx-auto px-6">
-        <h2 class="font-heading font-bold text-3xl sm:text-4xl leading-[1.08] tracking-tight text-dark max-w-[720px]">
+      <div class="conteneur">
+        <h2 class="titre-section max-w-[720px]">
           Ce que vous faites déjà, et ce qu'Open Projets y ajoute
         </h2>
-        <p class="mt-5 text-gray-text text-base leading-relaxed max-w-[720px]">
+        <p class="mt-5 text-ink-soft text-base leading-relaxed max-w-[720px]">
           Les chantiers, les projets et les décisions existent déjà dans vos services. Ce qui manque,
           c'est une carte où les habitants les retrouvent.
         </p>
 
-        <div class="mt-12 sm:mt-14 bg-white rounded-3xl border border-gray-border overflow-hidden">
-          <div class="hidden md:grid grid-cols-2 bg-gray-bg border-b border-gray-border">
-            <p class="px-8 py-4 text-xs font-semibold uppercase tracking-wider text-gray-muted">Ce que vous faites déjà</p>
-            <p class="px-8 py-4 text-xs font-semibold uppercase tracking-wider text-primary-ink border-l border-gray-border">En plus avec Open Projets</p>
+        <div class="mt-12 sm:mt-14 bg-white rounded-[22px] border border-line overflow-hidden">
+          <div class="hidden md:grid grid-cols-2 bg-paper border-b border-line">
+            <p class="px-8 py-4 text-xs font-semibold uppercase tracking-wider text-ink-muted">Ce que vous faites déjà</p>
+            <p class="px-8 py-4 text-[13px] font-medium text-mod-travaux border-l border-line">En plus avec Open Projets</p>
           </div>
           <div
             v-for="(pair, i) in pairs" :key="i"
-            class="grid grid-cols-1 md:grid-cols-2 border-b border-gray-border last:border-b-0"
+            class="grid grid-cols-1 md:grid-cols-2 border-b border-line last:border-b-0"
           >
             <div class="px-6 sm:px-8 py-6 flex items-start gap-4">
               <ArrowRight class="w-3.5 h-3.5 text-gray-400 shrink-0 mt-1.5" />
               <div>
-                <p class="md:hidden text-[11px] font-semibold uppercase tracking-wider text-gray-muted mb-1.5">Ce que vous faites déjà</p>
-                <p class="font-semibold text-base text-dark">{{ pair.avant.titre }}</p>
-                <p class="mt-1.5 text-sm text-gray-text leading-relaxed">{{ pair.avant.texte }}</p>
+                <p class="md:hidden text-[11px] font-semibold uppercase tracking-wider text-ink-muted mb-1.5">Ce que vous faites déjà</p>
+                <p class="font-semibold text-base text-ink">{{ pair.avant.titre }}</p>
+                <p class="mt-1.5 text-sm text-ink-soft leading-relaxed">{{ pair.avant.texte }}</p>
               </div>
             </div>
-            <div class="px-6 sm:px-8 py-6 flex items-start gap-4 bg-gray-bg/60 md:border-l border-gray-border">
-              <Check class="w-4 h-4 text-primary-ink shrink-0 mt-1" />
+            <div class="px-6 sm:px-8 py-6 flex items-start gap-4 bg-paper/60 md:border-l border-line">
+              <Check class="w-4 h-4 text-mod-travaux shrink-0 mt-1" />
               <div>
-                <p class="md:hidden text-[11px] font-semibold uppercase tracking-wider text-primary-ink mb-1.5">En plus avec Open Projets</p>
-                <p class="font-semibold text-base text-dark">{{ pair.apres.titre }}</p>
-                <p class="mt-1.5 text-sm text-gray-text leading-relaxed">{{ pair.apres.texte }}</p>
-                <span class="inline-flex items-center mt-3 text-[11px] font-medium text-gray-muted bg-white border border-gray-border px-2.5 py-0.5 rounded-full">{{ pair.module }}</span>
+                <p class="md:hidden text-[13px] font-medium text-mod-travaux mb-1.5">En plus avec Open Projets</p>
+                <p class="font-semibold text-base text-ink">{{ pair.apres.titre }}</p>
+                <p class="mt-1.5 text-sm text-ink-soft leading-relaxed">{{ pair.apres.texte }}</p>
+                <span class="inline-flex items-center mt-3 text-[11px] font-medium text-ink-muted bg-white border border-line px-2.5 py-0.5 rounded-full">{{ pair.module }}</span>
               </div>
             </div>
           </div>
@@ -90,15 +79,15 @@
     </section>
 
     <!-- Trois usages, chacun montré par une capture de l'outil -->
-    <section class="py-20 sm:py-28 bg-gray-bg">
-      <div class="max-w-container mx-auto px-6">
-        <h2 class="font-heading font-bold text-3xl sm:text-4xl leading-[1.08] tracking-tight text-dark max-w-[720px]">
+    <section class="py-20 sm:py-28 bg-paper">
+      <div class="conteneur">
+        <h2 class="titre-section max-w-[720px]">
           Trois usages concrets pour vos services
         </h2>
         <div class="mt-12 sm:mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
           <article
             v-for="usage in usages" :key="usage.titre"
-            class="bg-white rounded-3xl border border-gray-border overflow-hidden shadow-pill"
+            class="bg-white rounded-[22px] border border-line overflow-hidden shadow-pill"
           >
             <img
               :src="`${base}img/features/${usage.image}`" :alt="usage.alt"
@@ -108,12 +97,12 @@
               <span class="w-10 h-10 rounded-xl flex items-center justify-center" :class="usage.tone.bg">
                 <component :is="usage.icon" class="w-[18px] h-[18px]" :class="usage.tone.text" />
               </span>
-              <h3 class="mt-5 font-heading font-bold text-xl text-dark">{{ usage.titre }}</h3>
-              <p class="mt-3 text-sm text-gray-text leading-relaxed">{{ usage.texte }}</p>
+              <h3 class="mt-5 font-heading font-semibold text-xl text-ink">{{ usage.titre }}</h3>
+              <p class="mt-3 text-sm text-ink-soft leading-relaxed">{{ usage.texte }}</p>
               <ul class="mt-5 space-y-2.5">
                 <li v-for="point in usage.points" :key="point" class="flex items-start gap-2.5">
                   <Check class="w-4 h-4 shrink-0 mt-0.5" :class="usage.tone.text" />
-                  <span class="text-sm text-gray-text leading-relaxed">{{ point }}</span>
+                  <span class="text-sm text-ink-soft leading-relaxed">{{ point }}</span>
                 </li>
               </ul>
             </div>
@@ -124,15 +113,15 @@
 
     <!-- Comment ça se passe -->
     <section class="py-20 sm:py-28 bg-white">
-      <div class="max-w-container mx-auto px-6">
-        <h2 class="font-heading font-bold text-3xl sm:text-4xl leading-[1.08] tracking-tight text-dark max-w-[720px]">
+      <div class="conteneur">
+        <h2 class="titre-section max-w-[720px]">
           Comment ça se passe
         </h2>
         <ol class="mt-12 sm:mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <li v-for="(etape, i) in etapes" :key="etape.titre" class="rounded-3xl border border-gray-border p-7">
-            <span class="font-heading font-bold text-4xl text-primary-ink">{{ String(i + 1).padStart(2, '0') }}</span>
-            <h3 class="mt-4 font-heading font-semibold text-lg text-dark">{{ etape.titre }}</h3>
-            <p class="mt-2 text-sm text-gray-text leading-relaxed">{{ etape.texte }}</p>
+          <li v-for="(etape, i) in etapes" :key="etape.titre" class="rounded-[22px] border border-line p-7">
+            <span class="font-heading font-semibold text-4xl text-mod-travaux">{{ String(i + 1).padStart(2, '0') }}</span>
+            <h3 class="mt-4 font-heading font-semibold text-lg text-ink">{{ etape.titre }}</h3>
+            <p class="mt-2 text-sm text-ink-soft leading-relaxed">{{ etape.texte }}</p>
           </li>
         </ol>
       </div>
@@ -144,7 +133,8 @@
 
 <script setup>
 import { ArrowRight, Check, HardHat, Building, Users } from 'lucide-vue-next'
-import HeroGround from '../components/HeroGround.vue'
+import FondTrame from '@/components/ui/FondTrame.vue'
+import Bouton from '@/components/ui/Bouton.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 import DemoLive from '../components/showcases/DemoLive.vue'
 

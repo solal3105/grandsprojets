@@ -106,6 +106,19 @@ test.describe('0.98 - Lien de connexion', () => {
     await demanderLienConnexion({ email: 'a@b.fr', origine: 'https://site-piege.fr' }, t.s);
     expect(t.envois[0].texte).toContain('https://openprojets.com/login/?token_hash=');
 
+    // Le déploiement qui sert la fonction ramène chez lui (aperçu d'une PR),
+    // jamais vers une origine qui n'est pas lui
+    const apercu = 'https://deploy-preview-33--grandsprojets.netlify.app';
+    t = services({ comptes: { 'a@b.fr': { confirme: true } } });
+    await demanderLienConnexion({ email: 'a@b.fr', origine: apercu, site: `${apercu}/api/lien-connexion` }, t.s);
+    expect(t.envois[0].texte).toContain(`${apercu}/login/?token_hash=`);
+    t = services({ comptes: { 'a@b.fr': { confirme: true } } });
+    await demanderLienConnexion({ email: 'a@b.fr', origine: 'https://site-piege.fr', site: `${apercu}/api/lien-connexion` }, t.s);
+    expect(t.envois[0].texte).toContain('https://openprojets.com/login/?token_hash=');
+    t = services({ comptes: { 'a@b.fr': { confirme: true } } });
+    await demanderLienConnexion({ email: 'a@b.fr', origine: apercu, site: 'https://openprojets.com/api/lien-connexion' }, t.s);
+    expect(t.envois[0].texte).toContain('https://openprojets.com/login/?token_hash=');
+
     const m = composerMessageConnexion({ lien: 'https://openprojets.com/login/?token_hash=x&type=magiclink', connexion: 'https://openprojets.com/login/' });
     expect(m.texte + m.html + m.objet).not.toMatch(/[–—―]/);
   });

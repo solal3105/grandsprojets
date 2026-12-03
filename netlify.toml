@@ -1,7 +1,8 @@
 [build]
   # Le site vitrine (home-src) est reconstruit et prérendu à chaque déploiement,
-  # dans /home/ ; _redirects le sert à la racine.
-  command = "cd home-src && npm ci && npm run build"
+  # dans /home/ ; _redirects le sert à la racine. Les écrans de
+  # l'administration (admin-src) sont construits dans /admin/vue/.
+  command = "cd home-src && npm ci && npm run build && cd ../admin-src && npm ci && npm run build"
   publish = "."
   edge_functions = "netlify/edge-functions"
 

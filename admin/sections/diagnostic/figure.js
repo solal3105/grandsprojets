@@ -142,7 +142,7 @@ function _drawScaleBar(ctx, map, w, h, k) {
   ctx.lineWidth = 1.4;
   ctx.strokeStyle = INK;
   ctx.stroke();
-  ctx.font = '600 11px Inter, system-ui, sans-serif';
+  ctx.font = '600 11px "Geist Variable", system-ui, sans-serif';
   ctx.fillStyle = INK;
   ctx.strokeStyle = 'rgba(255,255,255,0.9)';
   ctx.lineWidth = 3;
@@ -166,7 +166,7 @@ function _drawNorth(ctx, w, k) {
   ctx.lineWidth = 2.5;
   ctx.stroke();
   ctx.fill();
-  ctx.font = '700 10px Inter, system-ui, sans-serif';
+  ctx.font = '700 10px "Geist Variable", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.strokeText('N', 0, 20);
   ctx.fillText('N', 0, 20);
@@ -177,7 +177,7 @@ function _drawNorth(ctx, w, k) {
 function _drawAttribution(ctx, w, h, k, text) {
   ctx.save();
   ctx.scale(k, k);
-  ctx.font = '500 10px Inter, system-ui, sans-serif';
+  ctx.font = '500 10px "Geist Variable", system-ui, sans-serif';
   ctx.textAlign = 'right';
   const x = w / k - 8;
   const y = h / k - 8;
@@ -303,7 +303,7 @@ function _drawMarkers(ctx, map, markers, w, h, k) {
     ctx.fillStyle = m.color || MARKER;
     ctx.fill();
     if (m.label) {
-      ctx.font = '800 12px Inter, system-ui, sans-serif';
+      ctx.font = '800 12px "Geist Variable", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#fff';

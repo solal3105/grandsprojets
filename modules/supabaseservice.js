@@ -355,6 +355,7 @@
      * @param {boolean} [params.mineOnly=true] - limiter aux contributions de l'utilisateur courant
      * @param {string} [params.sortBy='created_at']
      * @param {'asc'|'desc'} [params.sortDir='desc']
+     * @param {boolean} [params.approved] - true : publiées seulement, false : en attente seulement
      * @returns {Promise<{items:Array, count:number}>}
      */
     listContributions: async function(params) {
@@ -367,6 +368,8 @@
           mineOnly = false,
           sortBy = 'created_at',
           sortDir = 'desc',
+          approved,
+          createdAfter,
           city
         } = params || {};
 
@@ -378,6 +381,10 @@
           .select('id, project_name, category, geojson_url, cover_url, markdown_url, meta, description, approved, created_at, created_by, ville', { count: 'exact' });
 
         if (category) query = query.eq('category', category);
+        // Filtre d'état facultatif (publiées ou en attente), appliqué par la base sur toutes les pages
+        if (typeof approved === 'boolean') query = query.eq('approved', approved);
+        // Filtre de date facultatif : les projets proposés depuis cette date (ISO)
+        if (createdAfter) query = query.gte('created_at', createdAfter);
 
         // Filtre par ville active (metropole-lyon par défaut)
         const activeCity = city !== undefined ? sanitizeCity(city) : getActiveCity();
@@ -872,7 +879,8 @@
         // CityBrandingModule.init), chacune repartant sur le réseau parce que
         // le prefetch n'est consommable qu'une fois. On mémoïse la PROMESSE :
         // les appels concurrents partagent la même requête au lieu d'en lancer
-        // trois. Le branding ne change pas en cours de session.
+        // trois. Quand l'administration change une marque (updateCity), la
+        // mémoire prend la ligne enregistrée.
         if (_brandingCache.has(v)) return _brandingCache.get(v);
 
         const p = (async () => {
@@ -888,6 +896,8 @@
 
           if (error) {
             console.debug('[supabaseService] getCityBranding error:', error);
+            // Une lecture en échec n'est pas mémorisée : la suivante retente
+            _brandingCache.delete(v);
             return null;
           }
           return data || null;
@@ -1146,10 +1156,32 @@
           .insert(rows);
         if (error) {
           console.debug('[supabaseService] insertConsultationDossiers insert error:', error);
+          return { error };
         }
         return { error: null };
       } catch (e) {
         console.debug('[supabaseService] insertConsultationDossiers exception:', e);
+        return { error: e };
+      }
+    },
+
+    /**
+     * Reporte le nouveau nom d'un projet sur ses dossiers de concertation : la
+     * fiche publique les retrouve par ce nom, un projet renommé les perdait.
+     * La base n'accepte un dossier que s'il porte le nom du projet rattaché.
+     * @param {number} rowId
+     * @param {string} projectName - le nom actuel du projet
+     * @returns {Promise<{error: any}>}
+     */
+    renameConsultationDossiers: async function(rowId, projectName) {
+      try {
+        if (!rowId || !projectName) return { error: new Error('invalid args') };
+        const { error } = await supabaseClient
+          .from('consultation_dossiers')
+          .update({ project_name: projectName })
+          .eq('contribution_id', rowId);
+        return { error: error || null };
+      } catch (e) {
         return { error: e };
       }
     },
@@ -1358,7 +1390,7 @@
       //  - fetchers à paramètres : appelés sans argument ils retournent immédiatement (garde en
       //    tête de fonction) et n'injectent qu'un tableau vide que personne ne lit ;
       //  - fetchUIToggles : catalogue des contrôles, consommé uniquement par l'admin
-      //    (admin/sections/structure.js). L'auto-charger ici coûtait une requête à chaque
+      //    (page Structure de l'administration). L'auto-charger ici coûtait une requête à chaque
       //    boot de la carte publique pour un résultat jamais lu.
       const exclude = [
         'fetchAllProjects', 'fetchProjectsByCategory', 'fetchProjectByCategoryAndName',
@@ -1544,7 +1576,14 @@
           } else if (existing.category_styles) {
             insertData.category_styles = existing.category_styles;
           }
-          
+
+          // Idem pour les étiquettes : un renommage ne les perd pas
+          if (updates.available_tags !== undefined) {
+            insertData.available_tags = Array.isArray(updates.available_tags) ? updates.available_tags : [];
+          } else if (existing.available_tags) {
+            insertData.available_tags = existing.available_tags;
+          }
+
           const { data, error: insertError } = await supabaseClient
             .from('category_icons')
             .insert([insertData])
@@ -1637,15 +1676,20 @@
           return { success: false, error: 'Ville et catégorie requises' };
         }
 
-        const { error } = await supabaseClient
+        const { data, error } = await supabaseClient
           .from('category_icons')
           .delete()
           .eq('ville', String(ville).toLowerCase().trim())
-          .eq('category', String(category).toLowerCase().trim());
+          .eq('category', String(category).toLowerCase().trim())
+          .select('category');
 
         if (error) {
           console.error('[supabaseService] deleteCategoryIcon error:', error);
           return { success: false, error: error.message };
+        }
+        // Une suppression refusée par les règles de la base ne lève pas d'erreur : elle ne supprime rien
+        if (!data || data.length === 0) {
+          return { success: false, error: 'aucune catégorie supprimée, vérifiez vos droits sur cet espace' };
         }
 
         return { success: true };
@@ -1965,6 +2009,8 @@
           throw error;
         }
 
+        // La marque mémorisée pour la session (getCityBranding) devient celle enregistrée
+        _brandingCache.set(String(ville).trim(), Promise.resolve(data));
         return data;
       } catch (e) {
         console.error('[supabaseService] updateCity exception:', e);
@@ -2364,6 +2410,23 @@
     },
 
     /**
+     * Les modules d'une ville pour la page Modules de l'administration : une
+     * lecture en échec lève une erreur au lieu de rendre une liste vide, qui
+     * proposerait d'ajouter (et d'écraser) des modules déjà en place.
+     * @param {string} ville
+     * @returns {Promise<Array>}
+     */
+    listCityModules: async function(ville) {
+      const { data, error } = await supabaseClient
+        .from('city_modules')
+        .select('*')
+        .eq('ville', ville)
+        .order('sort_order', { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+
+    /**
      * Crée ou met à jour un module ville
      * @param {string} ville
      * @param {string} moduleKey
@@ -2435,6 +2498,7 @@
         const cfg = data.config || {};
         return {
           ville: data.ville,
+          label: data.label,
           enabled: data.enabled,
           icon_class: data.icon_class,
           display_order: data.sort_order,
@@ -2456,8 +2520,9 @@
      * @returns {Promise<{data: Object|null, error: Error|null}>}
      */
     updateTravauxConfig: async function(ville, config) {
+      // Le libellé et la place du module se règlent dans la page Modules : on les garde
       return this.upsertCityModule(ville, 'travaux', {
-        label: 'Travaux',
+        label: config.label || 'Travaux',
         icon_class: config.icon_class || 'fa-solid fa-helmet-safety',
         sort_order: config.display_order ?? 5,
         enabled: config.enabled !== undefined ? config.enabled : true,
@@ -2661,7 +2726,7 @@
     uploadDiagnosticGeoJSON: async function(ville, geojson) {
       try {
         if (!ville || !geojson) throw new Error('Paramètres manquants');
-        if (!/^[a-z0-9-]+$/i.test(ville)) throw new Error('Code de ville invalide');
+        if (!win.SecurityUtils.isValidCityCode(ville)) throw new Error('Code de ville invalide');
         // Compressé avant l'envoi (gzip natif du navigateur) : une couche de
         // 100 Mo pèse 10 à 15 Mo, sous le plafond par objet du stockage, et se
         // recharge d'autant plus vite. Le lecteur (diagnostic/data.js) décompresse.
@@ -2703,7 +2768,7 @@
      * @param {Blob} blob
      */
     uploadDiagnosticFigure: async function(ville, path, blob) {
-      if (!/^[a-z0-9-]+$/i.test(ville || '') || !String(path || '').startsWith(`${ville}/figures/`)) throw new Error('Emplacement d\'image invalide');
+      if (!win.SecurityUtils.isValidCityCode(ville) || !String(path || '').startsWith(`${ville}/figures/`)) throw new Error('Emplacement d\'image invalide');
       const { error } = await supabaseClient.storage
         .from('diagnostic')
         .upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false, cacheControl: '31536000' });
@@ -2719,7 +2784,7 @@
      * @returns {Promise<Blob>}
      */
     downloadDiagnosticFigure: async function(ville, path) {
-      if (!/^[a-z0-9-]+$/i.test(ville || '') || !String(path || '').startsWith(`${ville}/figures/`)) throw new Error('Emplacement d\'image invalide');
+      if (!win.SecurityUtils.isValidCityCode(ville) || !String(path || '').startsWith(`${ville}/figures/`)) throw new Error('Emplacement d\'image invalide');
       const { data, error } = await supabaseClient.storage.from('diagnostic').download(path);
       if (error || !data) throw error || new Error('Image introuvable');
       return data;
@@ -2855,7 +2920,7 @@
      * @returns {Promise<{rows: Array, total: number}>}
      */
     fetchParticiperSignalements: async function(ville, opts = {}) {
-      const { statutKeys = null, page = 1, pageSize = 20, search = '' } = opts;
+      const { statutKeys = null, categoryKeys = null, page = 1, pageSize = 20, search = '' } = opts;
       try {
         if (!ville) return { rows: [], total: 0 };
         let query = supabaseClient
@@ -2866,6 +2931,7 @@
           .order('created_at', { ascending: false })
           .range((page - 1) * pageSize, page * pageSize - 1);
         if (Array.isArray(statutKeys) && statutKeys.length) query = query.in('statut_key', statutKeys);
+        if (Array.isArray(categoryKeys) && categoryKeys.length) query = query.in('category_key', categoryKeys);
         // Le texte saisi devient un motif, jamais de la grammaire de filtre
         const searchFilter = win.SecurityUtils.ilikeAny(['reference', 'description', 'adresse'], search);
         if (searchFilter) query = query.or(searchFilter);
@@ -2880,6 +2946,44 @@
         console.error('[supabaseService] fetchParticiperSignalements exception:', e);
         throw e;
       }
+    },
+
+    /** Un signalement confirmé de l'espace, par son identifiant (la carte de l'administration l'ouvre). */
+    fetchParticiperSignalement: async function(ville, id) {
+      const { data, error } = await supabaseClient
+        .from('participer_signalements')
+        .select(PARTICIPER_COLUMNS)
+        .eq('ville', ville)
+        .eq('id', id)
+        .eq('email_confirmed', true)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    },
+
+    /**
+     * Tous les signalements confirmés de l'espace, sans leur texte : de quoi
+     * les placer sur la carte de l'administration et en tirer les chiffres de
+     * la file. Lu par pages de 1 000 (PostgREST plafonne chaque réponse, en
+     * silence) jusqu'à `max`. Lève en cas d'erreur, comme la file.
+     */
+    fetchParticiperApercu: async function(ville, { max = 5000 } = {}) {
+      if (!ville) return [];
+      const colonnes = 'id,reference,category_key,statut_key,lat,lng,adresse,published,created_at,closed_at';
+      const lignes = [];
+      for (let debut = 0; debut < max; debut += 1000) {
+        const { data, error } = await supabaseClient
+          .from('participer_signalements')
+          .select(colonnes)
+          .eq('ville', ville)
+          .eq('email_confirmed', true)
+          .order('created_at', { ascending: false })
+          .range(debut, Math.min(debut + 1000, max) - 1);
+        if (error) throw new Error(error.message);
+        lignes.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      return lignes;
     },
 
     /** Nombre de signalements confirmés encore au statut « nouveau ». */

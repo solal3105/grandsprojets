@@ -3,8 +3,8 @@
        liste. Même combobox que la démo de l'accueil (DemoChoice). -->
   <div class="relative">
     <label :for="id" class="sr-only">{{ etiquette }}</label>
-    <div class="flex items-center gap-3 bg-white rounded-2xl border border-gray-border px-4 py-3.5 shadow-pill transition-shadow duration-200 focus-within:shadow-card focus-within:border-dark">
-      <Search class="w-4 h-4 shrink-0 text-gray-muted" />
+    <div class="flex items-center gap-3 bg-white rounded-2xl border border-line px-4 py-3.5 shadow-pill transition-shadow duration-200 focus-within:shadow-card focus-within:border-ink">
+      <Search class="w-4 h-4 shrink-0 text-ink-muted" />
       <input
         :id="id"
         ref="champ"
@@ -12,7 +12,7 @@
         type="text"
         autocomplete="off"
         :placeholder="placeholder"
-        class="w-full bg-transparent text-[15px] text-dark placeholder:text-gray-muted outline-none"
+        class="w-full bg-transparent text-[15px] text-ink placeholder:text-ink-muted outline-none"
         role="combobox"
         :aria-controls="`${id}-suggestions`"
         :aria-expanded="ouvert"
@@ -24,14 +24,14 @@
         @keydown.esc.stop="ouvert = false"
         @blur="fermerBientot"
       />
-      <Loader2 v-if="recherche" class="w-4 h-4 shrink-0 text-gray-muted animate-spin" aria-hidden="true" />
+      <Loader2 v-if="recherche" class="w-4 h-4 shrink-0 text-ink-muted animate-spin" aria-hidden="true" />
     </div>
 
     <ul
       v-show="ouvert && propositions.length"
       :id="`${id}-suggestions`"
       role="listbox"
-      class="mt-2 bg-white border border-gray-border rounded-2xl p-2 text-left overflow-hidden"
+      class="mt-2 bg-white border border-line rounded-2xl p-2 text-left overflow-hidden"
       :class="enLigne ? '' : 'absolute left-0 right-0 top-full z-30 shadow-card'"
     >
       <li
@@ -41,18 +41,18 @@
         :aria-selected="i === index"
         :data-territoire="p.cle"
         class="flex items-center justify-between gap-4 px-4 py-2.5 rounded-xl cursor-pointer transition-colors"
-        :class="i === index ? 'bg-gray-bg' : 'hover:bg-gray-bg'"
+        :class="i === index ? 'bg-paper' : 'hover:bg-paper'"
         @mousedown.prevent="choisir(p)"
         @mouseenter="index = i"
       >
         <span class="min-w-0">
-          <span class="block text-[15px] font-medium text-dark truncate">{{ p.nom }}</span>
-          <span class="block text-xs text-gray-muted">{{ p.detail }}</span>
+          <span class="block text-[15px] font-medium text-ink truncate">{{ p.nom }}</span>
+          <span class="block text-xs text-ink-muted">{{ p.detail }}</span>
         </span>
-        <span v-if="p.population" class="text-xs text-gray-muted tabular-nums shrink-0">{{ nombre(p.population) }} hab.</span>
+        <span v-if="p.population" class="text-xs text-ink-muted tabular-nums shrink-0">{{ nombre(p.population) }} hab.</span>
       </li>
     </ul>
-    <p v-if="aucun" class="mt-2 text-sm text-gray-muted" role="status">Nous n'avons trouvé aucune collectivité à ce nom. Vérifiez l'orthographe.</p>
+    <p v-if="aucun" class="mt-2 text-sm text-ink-muted" role="status">Nous n'avons trouvé aucune collectivité à ce nom. Vérifiez l'orthographe.</p>
   </div>
 </template>
 

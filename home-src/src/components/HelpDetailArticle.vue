@@ -1,5 +1,5 @@
 <template>
-  <article class="bg-white rounded-2xl border border-gray-border p-6 sm:p-8">
+  <article class="bg-white rounded-2xl border border-line p-6 sm:p-8">
     <slot />
   </article>
 </template>
