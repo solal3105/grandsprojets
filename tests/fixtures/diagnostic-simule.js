@@ -13,7 +13,8 @@
  *   défaut une réponse courte sur les accidents, avec une zone et trois objets) ;
  * - `parLecture` : événements rendus à chaque lecture, pour voir la réponse
  *   s'écrire ;
- * - `pannes` : routes qui répondent en erreur ({ territoire: 503 }...).
+ * - `pannes` : routes qui répondent en erreur, par leur statut ({ territoire: 503 })
+ *   ou par leur statut et leur message ({ question: { status: 429, error } }).
  * Les demandes reçues sont notées dans `relais.demandes`.
  */
 import { cleDeCouche, couchesDuTerritoire, couchesWaze, estLue, legendeDeLespace } from '../../netlify/functions/lib/assistant-diagnostic.mjs';
@@ -77,7 +78,10 @@ export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, a
     const req = route.request(), url = new URL(req.url()), nom = url.pathname.split('/').pop();
     const corps = req.postDataJSON?.() ?? null;
     relais.demandes.push({ methode: req.method(), route: nom, params: Object.fromEntries(url.searchParams), corps });
-    if (pannes[nom]) return route.fulfill(json({ error: 'Le service est indisponible pour le moment.' }, pannes[nom]));
+    if (pannes[nom]) {
+      const { status, error = 'Le service est indisponible pour le moment.' } = typeof pannes[nom] === 'number' ? { status: pannes[nom] } : pannes[nom];
+      return route.fulfill(json({ error }, status));
+    }
     const dansLaPage = (fn, arg) => page.evaluate(fn, arg);
 
     if (nom === 'territoire') {
