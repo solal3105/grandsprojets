@@ -1,7 +1,7 @@
 <script setup>
 import { computed, inject, nextTick, ref } from 'vue'
 import {
-  Add01Icon, ArrowUp02Icon, Attachment01Icon, Cancel01Icon, CircleIcon, DatabaseIcon, Globe02Icon, Pdf01Icon, PolygonIcon, SquareStopIcon,
+  Add01Icon, ArrowUp02Icon, Attachment01Icon, Cancel01Icon, CircleIcon, DatabaseIcon, Globe02Icon, Pdf01Icon, Pentagon01Icon, SquareStopIcon,
 } from '@hugeicons/core-free-icons'
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -34,7 +34,7 @@ const champ = ref(null)
 const fichier = ref(null)
 const vide = computed(() => !question.value.trim())
 const pastilles = computed(() => [
-  ...(zone.zone.value ? [{ cle: 'zone', icone: PolygonIcon, texte: zone.zone.value.label, retirer: zone.effacer }] : []),
+  ...(zone.zone.value ? [{ cle: 'zone', icone: Pentagon01Icon, texte: zone.zone.value.label, retirer: zone.effacer }] : []),
   ...props.joints.map((j) => ({ cle: j.nom, icone: Attachment01Icon, texte: j.nom, detail: j.resume, retirer: () => emit('retirer', j) })),
   ...(note.value ? [{ cle: 'note', icone: Pdf01Icon, texte: 'Note PDF', retirer: () => { note.value = false } }] : []),
   ...(web.value ? [{ cle: 'web', icone: Globe02Icon, texte: 'Recherche sur le web', retirer: () => { web.value = false } }] : []),
@@ -89,7 +89,7 @@ defineExpose({ focaliser })
           </InputGroupButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" side="top" class="w-72">
-          <DropdownMenuItem data-outil="contour" @select="emit('outil', 'contour')"><Icone :icone="PolygonIcon" />Tracer une zone sur la carte</DropdownMenuItem>
+          <DropdownMenuItem data-outil="contour" @select="emit('outil', 'contour')"><Icone :icone="Pentagon01Icon" />Tracer une zone sur la carte</DropdownMenuItem>
           <DropdownMenuItem data-outil="cercle" @select="emit('outil', 'cercle')"><Icone :icone="CircleIcon" />Tracer un cercle sur la carte</DropdownMenuItem>
           <DropdownMenuItem data-outil="fichier" @select="fichier?.click()"><Icone :icone="Attachment01Icon" />Joindre un fichier</DropdownMenuItem>
           <DropdownMenuSeparator />

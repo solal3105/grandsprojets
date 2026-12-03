@@ -1,7 +1,7 @@
 <script setup>
 import { computed, inject, nextTick, ref, toRef, watch } from 'vue'
 import {
-  Add01Icon, Cancel01Icon, CircleIcon, FullScreenIcon, MinusSignIcon, PolygonIcon, SlidersHorizontalIcon, Target02Icon,
+  Add01Icon, Cancel01Icon, CircleIcon, FullScreenIcon, MinusSignIcon, Pentagon01Icon, SlidersHorizontalIcon, Target02Icon,
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -47,7 +47,13 @@ const renvois = inject('renvois')
 const conteneur = ref(null)
 const accueil = computed(() => !props.echange)
 const fiche = ref(null)
-const marges = () => (props.compacte ? { top: 20, bottom: 20, left: 20, right: 20 } : { top: 96, bottom: 56, left: 56, right: 72 })
+// La réponse se cadre au-dessus de la légende, sans lui laisser plus de deux cinquièmes de la hauteur.
+const basDeCarte = ref(null)
+function marges() {
+  if (props.compacte) return { top: 20, bottom: 20, left: 20, right: 20 }
+  const legende = basDeCarte.value?.offsetHeight || 0, hauteur = conteneur.value?.clientHeight || 0
+  return { top: 96, bottom: Math.round(Math.max(56, Math.min(legende + 48, hauteur * 0.4))), left: 56, right: 72 }
+}
 const vueDeDepart = () => {
   const c = territoire.territoire.value?.centre
   return Array.isArray(c) ? { center: c, zoom: 11.5 } : { center: [2.4, 46.6], zoom: 5 }
@@ -161,7 +167,7 @@ const outils = computed(() => [
   { cle: 'zoomer', texte: 'Zoomer', icone: Add01Icon, faire: () => zoomer(1) },
   { cle: 'dezoomer', texte: 'Dézoomer', icone: MinusSignIcon, faire: () => zoomer(-1) },
   { cle: 'recadrer', texte: accueil.value ? 'Recadrer sur le territoire' : 'Recadrer sur la réponse', icone: Target02Icon, faire: recadrer },
-  { cle: 'contour', texte: 'Tracer une zone', icone: PolygonIcon, actif: props.trace === 'contour', faire: () => emit(props.trace === 'contour' ? 'annuler-trace' : 'tracer', 'contour'), separe: true },
+  { cle: 'contour', texte: 'Tracer une zone', icone: Pentagon01Icon, actif: props.trace === 'contour', faire: () => emit(props.trace === 'contour' ? 'annuler-trace' : 'tracer', 'contour'), separe: true },
   { cle: 'cercle', texte: 'Tracer un cercle', icone: CircleIcon, actif: props.trace === 'cercle', faire: () => emit(props.trace === 'cercle' ? 'annuler-trace' : 'tracer', 'cercle') },
 ])
 </script>
@@ -227,7 +233,7 @@ const outils = computed(() => [
       </div>
 
       <div class="pointer-events-none absolute inset-x-3 bottom-8 flex items-end justify-between gap-3">
-        <div class="pointer-events-auto min-w-0">
+        <div ref="basDeCarte" class="pointer-events-auto min-w-0">
           <CadreChargement
             v-if="accueil" :territoire="territoire" :mode="ac.mode.value" :masquees="ac.masquees.value" :replie="Boolean(zone.zone.value) || fermable"
             @basculer="ac.basculer"

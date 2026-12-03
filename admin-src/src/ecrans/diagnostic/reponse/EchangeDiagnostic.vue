@@ -1,7 +1,7 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import {
-  AlertCircleIcon, ArrowRight01Icon, Attachment01Icon, Copy01Icon, Download04Icon, Globe02Icon, InformationCircleIcon, Location01Icon, Pdf01Icon, PolygonIcon,
+  AlertCircleIcon, ArrowRight01Icon, Attachment01Icon, Copy01Icon, Download04Icon, Globe02Icon, InformationCircleIcon, Location01Icon, Pdf01Icon, Pentagon01Icon,
   RepeatIcon, Tick02Icon,
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
@@ -43,7 +43,7 @@ const auteur = computed(() => {
 const pastilles = computed(() => {
   const d = r.value.demande || {}
   return [
-    d.zone && { icone: PolygonIcon, texte: d.zone.label },
+    d.zone && { icone: Pentagon01Icon, texte: d.zone.label },
     d.libelle && { icone: Location01Icon, texte: d.libelle },
     ...(d.fichiers || []).map((f) => ({ icone: Attachment01Icon, texte: f.nom })),
     d.note && { icone: Pdf01Icon, texte: 'Note PDF' },
