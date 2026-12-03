@@ -14,12 +14,7 @@
             <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="mod.tone.bg">
               <component :is="mod.icon" class="h-4 w-4" :class="mod.tone.text" />
             </span>
-            <!-- Le nom et son public dans un même texte : sur un téléphone, le
-                 public passe à la ligne sous le nom au lieu de former une colonne. -->
-            <span class="leading-snug">
-              <span class="font-heading text-[16px] font-medium" :class="mod.tone.text">{{ mod.name }}</span>
-              <span class="whitespace-nowrap text-[13px] text-ink-muted"> · {{ mod.side === SIDE_PUBLIC ? 'pour vos habitants' : 'pour vos services' }}</span>
-            </span>
+            <span class="font-heading text-[16px] font-medium leading-snug" :class="mod.tone.text">{{ mod.name }}</span>
           </p>
           <h1 class="titre-page mt-7">{{ mod.h1 }}</h1>
           <p class="texte-intro mt-7 max-w-[640px]">{{ mod.tagline }}</p>
@@ -49,17 +44,10 @@
     <section class="py-24 sm:py-32">
       <div class="conteneur grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-20">
         <div>
-          <p class="chapeau">Le constat</p>
-          <p class="titre-bloc mt-4">{{ mod.problem }}</p>
+          <p class="titre-bloc">{{ mod.problem }}</p>
         </div>
         <div class="lg:pt-10">
           <p class="texte-intro">{{ mod.produces }}</p>
-          <ul class="mt-8 space-y-3">
-            <li v-for="p in mod.habitant" :key="p" class="flex gap-3 text-[15px] leading-relaxed text-ink-soft">
-              <Check class="mt-1 h-4 w-4 shrink-0" :class="mod.tone.text" />
-              {{ p }}
-            </li>
-          </ul>
         </div>
       </div>
 
@@ -88,10 +76,9 @@
     <section class="border-t border-line bg-paper py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
-          <p class="chapeau">Les fonctions</p>
-          <h2 class="titre-section mt-4">
+          <h2 class="titre-section">
             Ce que fait le module.
-            <span class="titre-suite">Chaque capture vient du produit, sur nos espaces de démonstration.</span>
+            <span class="titre-suite">Toutes les captures viennent du produit.</span>
           </h2>
         </div>
 
@@ -108,9 +95,9 @@
               <div class="relative lg:pl-7">
                 <span class="absolute inset-y-0 left-0 hidden w-0.5 rounded-full transition-colors duration-500 lg:block" :class="i === actif ? mod.tone.socle : 'bg-line'" aria-hidden="true" />
                 <span class="font-heading text-[13px] font-medium tabular-nums" :class="mod.tone.text">{{ String(i + 1).padStart(2, '0') }}</span>
-                <h3 class="mt-3 font-heading text-[24px] font-medium leading-[1.2] tracking-[-0.02em] transition-colors duration-500" :class="i === actif ? 'text-ink' : 'text-ink lg:text-ink-muted'">{{ f.titre }}</h3>
+                <h3 class="mt-3 text-balance font-heading text-[24px] font-medium leading-[1.2] tracking-[-0.02em] transition-colors duration-500" :class="i === actif ? 'text-ink' : 'text-ink lg:text-ink-muted'">{{ f.titre }}</h3>
                 <p class="texte mt-4">{{ f.texte }}</p>
-                <ul class="mt-5 space-y-2.5">
+                <ul v-if="f.points.length" class="mt-5 space-y-2.5">
                   <li v-for="p in f.points" :key="p" class="flex gap-3 text-[14px] leading-relaxed text-ink-muted">
                     <span class="mt-2 h-1 w-1 shrink-0 rounded-full" :class="mod.tone.socle" />
                     {{ p }}
@@ -118,7 +105,9 @@
                 </ul>
               </div>
               <div class="mt-8 lg:hidden">
-                <SafariMockup :src="`${base}${f.capture.src}`" :alt="f.capture.alt" :width="f.capture.largeur" :height="f.capture.hauteur" />
+                <SafariMockup>
+                  <div class="relative aspect-[16/10] bg-white"><CaptureFonction :fonction="f" /></div>
+                </SafariMockup>
               </div>
             </li>
           </ol>
@@ -127,14 +116,7 @@
             <div class="sticky top-[max(96px,calc(50vh-280px))]">
               <div class="relative rounded-[16px] bg-white p-1.5 shadow-cadre">
                 <SafariMockup :url="urlAffichee">
-                  <div class="relative aspect-[16/10]">
-                    <img
-                      v-for="(f, i) in mod.features" :key="f.capture.src"
-                      :src="`${base}${f.capture.src}`" :alt="i === actif ? f.capture.alt : ''" loading="lazy"
-                      class="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500"
-                      :class="i === actif ? 'opacity-100' : 'opacity-0'"
-                    />
-                  </div>
+                  <CapturesEmpilees :fonctions="mod.features" :active="actif" />
                 </SafariMockup>
               </div>
               <!-- La progression : une marque par fonction -->
@@ -152,17 +134,16 @@
     </section>
 
     <!-- Le module en direct, quand il a un espace public à ouvrir -->
-    <section v-if="showcases[mod.showcase]" class="py-24 sm:py-32">
+    <section v-if="mod.demo" class="py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
-          <p class="chapeau">En direct</p>
-          <h2 class="titre-section mt-4">
+          <h2 class="titre-section">
             Essayez-le ici.
-            <span class="titre-suite">Ce cadre ouvre le produit lui-même, pas une reproduction.</span>
+            <span class="titre-suite">C'est le vrai produit, pas une maquette.</span>
           </h2>
         </div>
         <div class="mx-auto mt-14 max-w-[1080px]">
-          <component :is="showcases[mod.showcase]" :key="mod.key" :module-key="mod.key" />
+          <DemoLive :key="mod.key" :module-key="mod.key" />
         </div>
       </div>
     </section>
@@ -171,9 +152,7 @@
     <section v-if="autresModules.length" class="border-t border-line py-24 sm:py-32">
       <div class="conteneur">
         <div class="max-w-[760px]">
-          <p class="chapeau">Avec les autres modules</p>
-          <h2 class="titre-section mt-4">{{ mod.titres.combine }}.</h2>
-          <p class="texte-intro mt-6">{{ mod.linkedTo }}</p>
+          <h2 class="titre-section">{{ mod.titres.combine }}.</h2>
         </div>
         <div class="mt-14 grid gap-4 sm:grid-cols-2">
           <CardSpotlight
@@ -204,7 +183,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, Check } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import BorderBeam from '@/components/inspira/BorderBeam.vue'
 import CardSpotlight from '@/components/inspira/CardSpotlight.vue'
@@ -215,11 +194,13 @@ import Bouton from '@/components/ui/Bouton.vue'
 import LecteurVideo from '@/components/ui/LecteurVideo.vue'
 import DemoChoice from '../components/DemoChoice.vue'
 import ContactBlock from '../components/ContactBlock.vue'
-import { modules, moduleByKey, SIDE_PUBLIC } from '../data/modules.js'
+import CaptureFonction from '../components/CaptureFonction.vue'
+import CapturesEmpilees from '../components/CapturesEmpilees.vue'
+import { modules, moduleByKey, adresseAffichee } from '../data/modules.js'
 import { mobiles } from '../data/vitrine.js'
 import { filmsModules } from '../data/filmsModules.js'
 import { CONTACT_ANCRE } from '../data/nav.js'
-import { showcases } from '../components/showcases/index.js'
+import DemoLive from '../components/showcases/DemoLive.vue'
 
 const base = import.meta.env.BASE_URL
 const route = useRoute()
@@ -236,7 +217,7 @@ if (!mod.value) router.replace('/')
 
 // L'adresse affichée dans la barre du navigateur dessiné : celle de l'espace
 // de démonstration quand il y en a un, sinon le nom du module.
-const urlAffichee = computed(() => (mod.value?.live?.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '') || mod.value?.name)
+const urlAffichee = computed(() => (mod.value ? adresseAffichee(mod.value) : ''))
 
 /* Les autres modules, dans l'ordre du catalogue, chacun avec la phrase qui le
  * relie à celui qu'on lit. */

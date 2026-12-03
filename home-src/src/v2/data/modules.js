@@ -1,21 +1,15 @@
 import { Map as MapIcon, HardHat, ClipboardCheck, Megaphone, ScanSearch } from 'lucide-vue-next'
 import { spaceUrl } from '@/data/siteUrls.js'
 
-/* Les quatre modules de la plateforme.
+/* Les cinq modules de la plateforme.
  *
  * Source unique : l'accueil et les pages de modules (/carte, /travaux...) lisent
  * toutes ce fichier. Chaque affirmation ici doit etre verifiable dans le code
  * du produit : une vitrine qui promet ce que le produit ne fait pas se retourne
  * contre nous au premier rendez-vous.
  *
- * `side` porte la distinction structurante : trois modules produisent une page
- * que l'habitant consulte, le quatrieme un rapport que seule l'equipe utilise.
- *
  * Les classes Tailwind sont ecrites en toutes lettres : le scanner ne sait pas
  * reconstruire `text-${accent}`. */
-
-export const SIDE_PUBLIC = 'habitants'
-export const SIDE_INTERNAL = 'collectivite'
 
 /* Chantiers est un module de la suite au meme titre que les autres, mais son
  * espace de travail est servi par un autre domaine. L'adresse vit donc ici,
@@ -27,7 +21,7 @@ export const ARRETE_URL = 'https://openprojets-chantiers.com/arrete/'
 export const ARRETE_STAND_URL = `${ARRETE_URL}?stand=1`
 
 // L'assistant de diagnostic terrain, en bêta : sur l'écran du salon, le bouton
-// Diagnostic l'ouvre directement, à la place de la reproduction de la vitrine.
+// Diagnostic l'ouvre directement.
 export const DIAGNOSTIC_ASSISTANT_URL = 'https://assistant-diagnostic-terrain.netlify.app/'
 /* L'espace de travail lui-meme. Son ecran d'accueil porte « Essayer la démo » :
  * sans compte, avec un jeu de donnees deja rempli, et rien qui sorte de
@@ -39,8 +33,8 @@ export const CHANTIERS_DEMO_URL = `${CHANTIERS_APP_URL}?demo`
 /* `demo` : l'outil lui-meme, tel qu'on le montre en direct. La page du module
  * l'embarque, et l'ecran du salon (/video) l'ouvre tel quel par-dessus sa
  * video. `titre` nomme le cadre, `consigne` dit au visiteur quoi y faire. Le
- * Diagnostic n'en a pas : il vit dans l'administration, derriere un compte, et
- * sa vitrine en montre une reproduction. */
+ * Diagnostic n'en a pas : l'assistant vit derriere un compte, la vitrine le
+ * montre par ses captures. */
 
 /* Les noms, arrêtés le 10 septembre 2026 : `name` est le nom complet (titres
  * de page, menus, document d'estimation, messages), `short` le nom d'usage
@@ -50,10 +44,8 @@ export const CHANTIERS_DEMO_URL = `${CHANTIERS_APP_URL}?demo`
 export const modules = [
   {
     key: 'carte',
-    forme: 'cercle',
     name: 'Carte des projets urbains',
     short: 'Carte',
-    side: SIDE_PUBLIC,
     icon: MapIcon,
     teinte: '#C4002A',
     tone: { text: 'text-mod-carte', bg: 'bg-mod-carte-soft', socle: 'bg-mod-carte' },
@@ -61,32 +53,33 @@ export const modules = [
       src: 'img/modules/carte.webp',
       largeur: 1800,
       hauteur: 1125,
-      alt: "L'espace de démonstration de la Métropole de Lyon, ouvert sur la catégorie urbanisme : les projets en cartes illustrées à gauche, l'emprise de l'un d'eux tracée sur la carte.",
+      alt: "L'espace de démonstration de la Métropole de Lyon, ouvert sur la catégorie urbanisme : les projets en cartes illustrées à gauche, et leurs vingt-six périmètres tracés sur toute la Métropole.",
     },
     live: { url: spaceUrl('metropole-lyon', 'carte'), label: "Ouvrir l'espace de démonstration" },
-    showcase: 'carte',
     demo: {
       url: spaceUrl('metropole-lyon', 'carte'),
       titre: 'Carte des projets, espace de démonstration Métropole de Lyon',
       consigne: "L'espace de démonstration de la Métropole de Lyon. Ouvrez une catégorie, puis un projet.",
     },
     h1: "Vos projets d'aménagement deviennent une carte que vos habitants consultent",
-    tagline: "Chaque projet a sa fiche publique, avec sa propre adresse, référencée sur les moteurs de recherche.",
+    tagline: "Chaque projet a sa page, que vos habitants partagent et que les moteurs de recherche référencent.",
     titres: { combine: "Ce module travaille avec les autres" },
     problem: "Vos projets existent dans des délibérations et des PDF. Vos habitants ne les trouvent pas.",
-    produces: "Vous publiez une carte que vos habitants consultent sans compte ni application. Chaque projet y a sa fiche, avec sa propre adresse, référencée sur les moteurs de recherche.",
+    produces: "Vous placez chaque projet sur une carte publique, avec sa description, ses photos et ses documents. Vos habitants la consultent sur leur téléphone, sans compte ni application.",
     /* Les fonctions du module, une par planche, chacune montree par une
      * capture prise sur l'espace de demonstration. Ce que la page ne peut pas
      * montrer, elle ne le raconte pas : ces affirmations sont toutes visibles
-     * a l'ecran d'a cote. */
+     * a l'ecran d'a cote. `accueil` marque les trois que montre la page
+     * d'accueil. `capture.loupe` met
+     * une loupe sur une capture dense, et `comparaison` remplace la capture
+     * par deux images du même cadrage que le visiteur compare au curseur
+     * (components/CaptureFonction.vue). */
     features: [
       {
-        titre: "Vos habitants trouvent un projet sans qu'on leur explique",
-        texte: "La navigation tient en trois niveaux : les modules, puis vos catégories, puis les projets en cartes illustrées. Un clic sur une carte, et l'emprise s'affiche sur le plan.",
+        titre: "Vos projets sont rangés par catégorie, chacun avec sa photo",
+        texte: "Le visiteur choisit une catégorie, puis un projet. Le projet s'affiche alors sur le plan, en point, en ligne ou en zone selon ce qu'il est sur le terrain.",
         points: [
-          "Vos catégories portent vos icônes et vos couleurs, que vous définissez une fois pour toutes.",
-          "Chaque projet apparaît en carte illustrée, avec sa photo.",
-          "Le tracé d'un projet est un point, une ligne ou une zone, selon ce qu'il est sur le terrain.",
+          "Vous choisissez l'icône et la couleur de chaque catégorie.",
         ],
         capture: {
           src: 'img/modules/carte/navigation.webp', largeur: 1800, hauteur: 1125,
@@ -94,12 +87,36 @@ export const modules = [
         },
       },
       {
-        titre: 'Chaque projet a sa page, avec sa propre adresse',
-        texte: "C'est la page que vos habitants partagent et que les moteurs de recherche indexent. Elle est rendue côté serveur, donc lisible même par un navigateur qui ne charge aucun script.",
+        accueil: true,
+        titre: "Le visiteur compare son quartier en 1960, en 1980 et aujourd'hui",
+        texte: "Il passe du plan au satellite, ou aux photographies aériennes de 1960 et de 1980, pour voir ce qu'il y avait avant le projet.",
         points: [
-          "La page porte la photo, la description et l'article illustré, et son sommaire se construit tout seul.",
-          "Vos documents de concertation en PDF se consultent en ligne, sans téléchargement.",
-          "La fin de page propose les autres projets de la même catégorie.",
+          "Huit fonds sont au choix : plan clair, sombre, couleur ou bleu nuit, satellite, 1960, 1980 et transports.",
+          "Faites glisser le curseur de la capture pour comparer 1960 et 2025 sur le projet Lyon Confluence phase 2.",
+        ],
+        capture: {
+          src: 'img/modules/carte/fonds.webp', largeur: 1800, hauteur: 1125,
+          alt: 'Le sélecteur de fond de carte ouvert, avec ses vignettes.',
+        },
+        // Le même cadrage pris avec les deux fonds, sur l'espace de démonstration
+        comparaison: {
+          avant: {
+            libelle: '1960', src: 'img/modules/carte/comparaison-1960.webp', largeur: 1800, hauteur: 1125,
+            alt: "La carte de démonstration de la Métropole de Lyon sur la photographie aérienne de 1960 : le périmètre du projet Lyon Confluence phase 2 couvre des voies ferrées et des bâtiments industriels au bord du Rhône. La fiche du projet est ouverte à droite.",
+          },
+          apres: {
+            libelle: '2025', src: 'img/modules/carte/comparaison-2025.webp', largeur: 1800, hauteur: 1125,
+            alt: 'Le même cadrage sur la photographie satellite de 2025, avec le périmètre du projet Lyon Confluence phase 2 et sa fiche ouverte à droite.',
+          },
+        },
+      },
+      {
+        accueil: true,
+        titre: "Chaque projet a sa page, que vos habitants partagent",
+        texte: "La page réunit la photo, la description, l'article et les documents du projet. Elle a sa propre adresse et apparaît dans les résultats des moteurs de recherche.",
+        points: [
+          "Vos documents de concertation en PDF se lisent dans la page, sans téléchargement.",
+          "En bas de page, le visiteur trouve les autres projets de la même catégorie.",
         ],
         capture: {
           src: 'img/modules/carte/fiche.webp', largeur: 1800, hauteur: 1125,
@@ -107,23 +124,10 @@ export const modules = [
         },
       },
       {
-        titre: "Le fond de carte se change, jusqu'aux photos aériennes de 1960 et 1980",
-        texte: "Le plan, le satellite, et deux photographies aériennes qui montrent le même quartier en 1960 et en 1980. De quoi expliquer un projet en montrant ce qu'il y avait avant.",
+        titre: "La carte passe en 3D et montre la hauteur des bâtiments",
+        texte: "Un bouton affiche le relief du terrain et les bâtiments à leur hauteur réelle. Un projet de tour ou de nouvelle rue se comprend d'un coup d'œil.",
         points: [
-          "Huit fonds sont disponibles : claire, sombre, couleur, bleu nuit, satellite, 1960, 1980 et transports.",
-          "Vous réglez le fond par défaut de votre espace, et le visiteur en change quand il veut.",
-        ],
-        capture: {
-          src: 'img/modules/carte/fonds.webp', largeur: 1800, hauteur: 1125,
-          alt: 'Le sélecteur de fond de carte ouvert, avec ses vignettes.',
-        },
-      },
-      {
-        titre: 'Un bouton passe la carte en relief, et les bâtiments sortent à leur hauteur réelle',
-        texte: "Un bouton bascule la carte en relief : le terrain prend son épaisseur et les bâtiments sortent du plan, à la hauteur qu'ils ont vraiment. Un projet de tour ou de percée se comprend d'un coup d'oeil.",
-        points: [
-          "Un seul bouton commande le relief du terrain comme celui des bâtiments.",
-          "La carte se tourne et s'incline, et la boussole la ramène au nord.",
+          "Le visiteur tourne et incline la carte, et la boussole la remet au nord.",
         ],
         capture: {
           src: 'img/modules/carte/relief.webp', largeur: 1800, hauteur: 1125,
@@ -131,35 +135,28 @@ export const modules = [
         },
       },
       {
-        titre: "La carte passe en sombre quand le téléphone du visiteur l'est",
-        texte: "La carte bascule d'elle-même si le visiteur a réglé son téléphone en sombre, et il peut forcer l'un ou l'autre depuis la barre latérale.",
-        points: [
-          "Votre logo sombre prend le relais du logo clair.",
-          "Le fond de carte bascule lui aussi, pas seulement l'interface autour.",
-        ],
+        titre: "La carte passe en mode sombre avec le téléphone du visiteur",
+        texte: "Si son téléphone est réglé en mode sombre, la carte et son fond passent en sombre aussi. Le visiteur peut aussi choisir lui-même.",
+        points: [],
         capture: {
           src: 'img/modules/carte/sombre.webp', largeur: 1800, hauteur: 1125,
           alt: 'La même carte en mode sombre, fond de plan compris.',
         },
       },
       {
-        titre: 'Le visiteur cherche une adresse ou se situe sur la carte',
-        texte: "La recherche interroge la Base Adresse Nationale, le référentiel public des adresses françaises. La géolocalisation, elle, affiche le cercle de précision réel plutôt qu'un point qui ment.",
-        points: [
-          "La recherche s'appuie sur la Base Adresse Nationale, le référentiel public des adresses.",
-          "La position affiche son cercle de précision réel, sans faire croire à mieux.",
-        ],
+        titre: "Le visiteur cherche son adresse ou se localise",
+        texte: "Il tape une adresse, trouvée dans la Base Adresse Nationale, ou il demande sa position. Un cercle montre alors la précision réelle de sa localisation.",
+        points: [],
         capture: {
           src: 'img/modules/carte/recherche.webp', largeur: 1800, hauteur: 1125,
           alt: "La recherche d'adresse ouverte, avec ses propositions sous le champ.",
         },
       },
       {
-        titre: 'Vos projets tiennent dans une liste, pas dans un tableur',
-        texte: "Tous les projets de votre espace au même endroit, avec leur vignette, leur catégorie, leur date et leur état. Vous cherchez, vous filtrez, vous triez.",
+        titre: "Vos agents retrouvent tous les projets dans une seule liste",
+        texte: "Chaque projet y apparaît avec sa photo, sa catégorie, sa date et son état. Vos agents cherchent un projet, filtrent par catégorie et trient la liste.",
         points: [
-          "Trois onglets séparent toutes les contributions, celles en attente et celles approuvées.",
-          "Une recherche, un filtre par catégorie et un tri surmontent la liste.",
+          "Trois onglets séparent tous les projets, ceux qui attendent une validation et ceux validés.",
         ],
         capture: {
           src: 'img/modules/carte/gestion.webp', largeur: 1800, hauteur: 1125,
@@ -167,24 +164,20 @@ export const modules = [
         },
       },
       {
-        titre: 'Un projet se crée avec trois champs',
-        texte: "Un projet demande son nom, sa catégorie et son tracé. Tout le reste est marqué facultatif et s'ajoute quand vous avez le temps.",
-        points: [
-          "La catégorie détermine l'icône et la couleur du projet sur la carte",
-          'Description, image de couverture et documents viennent après, ou jamais',
-        ],
+        titre: "Un projet se crée avec trois informations",
+        texte: "Son nom, sa catégorie et son tracé sur la carte suffisent. La description, la photo et les documents s'ajoutent plus tard.",
+        points: [],
         capture: {
           src: 'img/modules/carte/creation.webp', largeur: 1800, hauteur: 1125,
           alt: "Le formulaire de création d'un projet : son nom, ses catégories en pastilles, sa description courte.",
         },
       },
       {
-        titre: 'Un assistant écrit le premier jet, vous gardez la main',
-        texte: "Il mesure d'abord ce qui manque au dossier, puis propose une description ou un article entier. Il cite ses sources et n'insère jamais rien sans votre accord.",
+        accueil: true,
+        titre: "Un assistant rédige la fiche, vous la relisez",
+        texte: "Il repère ce qui manque à la fiche, puis propose une description courte ou un article complet. Rien n'est publié sans votre accord.",
         points: [
-          "L'assistant mesure ce qui manque au dossier, champ par champ.",
-          "Vous activez la recherche web pour qu'il s'appuie sur des sources plutôt que sur rien.",
-          "Il propose au choix la description courte ou l'article complet.",
+          "Avec la recherche web activée, il s'appuie sur des sources et les cite.",
         ],
         capture: {
           src: 'img/modules/carte/assistant.webp', largeur: 1800, hauteur: 1125,
@@ -192,11 +185,10 @@ export const modules = [
         },
       },
       {
-        titre: 'Votre espace porte votre identité, pas la nôtre',
-        texte: "Le nom affiché, vos deux logos, votre favicon, votre couleur principale et votre fond de carte par défaut. Vous les changez vous-même, la carte publique suit.",
+        titre: "La carte porte votre nom, vos logos et votre couleur",
+        texte: "Vous réglez vous-même le nom affiché, vos logos pour le mode clair et le mode sombre, l'icône d'onglet, votre couleur et le fond de carte de départ.",
         points: [
-          "Vous déposez un logo pour le thème clair et un autre pour le thème sombre.",
-          "Le code de votre espace devient l'adresse de votre carte.",
+          "Le code de votre espace donne l'adresse de votre carte, par exemple openprojets.com/ville/metropole-lyon/carte.",
         ],
         capture: {
           src: 'img/modules/carte/marque.webp', largeur: 1800, hauteur: 1125,
@@ -204,26 +196,16 @@ export const modules = [
         },
       },
     ],
-    habitant: [
-      "La navigation descend en trois niveaux : les modules, vos catégories, puis les projets en cartes illustrées.",
-      "La fiche d'un projet réunit sa photo, sa description, son article illustré, sa carte de localisation, son sommaire, vos documents PDF et le lien vers votre page officielle.",
-      "Huit fonds de carte sont proposés, dont le satellite et deux photographies aériennes du même quartier en 1960 et en 1980.",
-      "Le mode relief sort les bâtiments à leur hauteur réelle, et le mode sombre suit le réglage de son téléphone.",
-      "Il cherche une adresse dans la Base Adresse Nationale, et sa géolocalisation affiche son cercle de précision réel.",
-    ],
-    linkedTo: "Vos projets ne vivent pas seuls : ils partagent la carte avec les autres modules, et le Diagnostic les charge d'un clic.",
     synergies: [
-      { vers: 'participer', texte: "Les signalements de vos habitants s'affichent par-dessus vos projets, sur la même carte. Les deux couches coexistent, aucune ne remplace l'autre." },
-      { vers: 'travaux', texte: "Les chantiers ont volontairement leur propre vue : un projet à dix ans et une rue barrée trois semaines ne se lisent pas de la même façon." },
-      { vers: 'chantiers', texte: "Une permission de voirie n'a rien à faire dans la carte des projets : elle s'instruit en amont, dans Chantiers, avec vos communes et les entreprises." },
+      { vers: 'participer', texte: "Les signalements de vos habitants s'affichent sur la même carte que vos projets." },
+      { vers: 'travaux', texte: "Les chantiers en cours ont leur propre carte, avec leurs dates, pour ne pas se mélanger aux projets à long terme." },
+      { vers: 'chantiers', texte: "Les demandes de travaux des entreprises s'instruisent dans Chantiers, pas sur la carte publique." },
     ],
   },
   {
     key: 'travaux',
-    forme: 'barre',
     name: 'Travaux du quotidien',
     short: 'Travaux',
-    side: SIDE_PUBLIC,
     icon: HardHat,
     teinte: '#B45309',
     tone: { text: 'text-mod-travaux', bg: 'bg-mod-travaux-soft', socle: 'bg-mod-travaux' },
@@ -234,27 +216,26 @@ export const modules = [
       alt: "Les chantiers d'une métropole entière sur une seule carte, chaque emprise colorée selon son avancement.",
     },
     live: { url: spaceUrl('metropole-lyon', 'travaux'), label: "Ouvrir l'espace de démonstration" },
-    showcase: 'travaux',
     demo: {
       url: spaceUrl('metropole-lyon', 'travaux'),
       titre: 'Module Travaux, espace de démonstration Métropole de Lyon',
-      consigne: "Le module Travaux sur l'espace de démonstration de la Métropole de Lyon. Déplacez le curseur de la chronologie : la carte se filtre avec lui.",
+      consigne: "Le module Travaux sur l'espace de démonstration de la Métropole de Lyon. Faites glisser le curseur du calendrier : la carte ne garde que les chantiers ouverts ce jour-là.",
     },
     h1: "Vos riverains savent enfin quand la rue rouvre",
-    tagline: "Chaque chantier affiche son emprise, ses dates et son avancement, sans que personne n'appelle la mairie.",
+    tagline: "Chaque chantier apparaît sur la carte avec son emprise, ses dates et son avancement.",
     titres: { combine: "Ce module travaille avec les autres" },
     problem: "Vos services savent quand la rue rouvre, mais les riverains l'ignorent, alors ils appellent l'accueil.",
-    produces: "Les chantiers ont leur propre espace, distinct de la carte des projets. Chacun y porte son emprise, ses dates et son état, et le riverain manipule lui-même la chronologie.",
+    produces: "Vous publiez vos chantiers sur une carte à part, avec leurs dates. Le riverain choisit un jour et voit les chantiers ouverts ce jour-là.",
     /* Les fonctions du module, une par planche, chacune montree par une
      * capture prise sur l'espace de demonstration, ou dans son administration.
      * Ce que la page ne peut pas montrer, elle ne le raconte pas. */
     features: [
       {
-        titre: 'Tous les chantiers du territoire tiennent sur une seule carte',
-        texte: "Chaque chantier porte son emprise réelle, et sa couleur dit où il en est : du rouge au vert au fil de son calendrier. Le riverain voit d'un coup d'oeil ce qui est ouvert autour de lui.",
+        accueil: true,
+        titre: "Tous vos chantiers sur une carte, colorés selon leur avancement",
+        texte: "Chaque chantier montre sa zone réelle, en rouge au démarrage puis en vert à l'approche de la fin. Le riverain voit d'un coup d'œil ce qui est ouvert près de chez lui.",
         points: [
-          "L'emprise se trace en point, en ligne ou en zone, selon ce qu'occupe le chantier.",
-          "Entrer dans Travaux nettoie la carte, qui ne montre plus que les chantiers.",
+          "Dans cette vue, la carte n'affiche que les chantiers, sans les projets.",
         ],
         capture: {
           src: 'img/modules/travaux/ensemble.webp', largeur: 1800, hauteur: 1125,
@@ -262,11 +243,11 @@ export const modules = [
         },
       },
       {
-        titre: 'Vos riverains remontent le temps avec un curseur',
-        texte: "À chaque date, le curseur affiche le nombre de chantiers ouverts ce jour-là. L'histogramme montre les pics et les creux de la période, et un bouton ramène sur aujourd'hui.",
+        accueil: true,
+        titre: "Le riverain choisit un jour et voit les chantiers ouverts ce jour-là",
+        texte: "Il fait glisser un curseur sur le calendrier, et la carte ne garde que les chantiers de cette date. Un graphique montre les périodes les plus chargées.",
         points: [
-          "Le compteur se met à jour à mesure que le curseur glisse.",
-          "La période couvre tout ce que contiennent vos données, le passé comme les chantiers à venir.",
+          "Un bouton ramène à aujourd'hui.",
         ],
         capture: {
           src: 'img/modules/travaux/chronologie.webp', largeur: 1800, hauteur: 1125,
@@ -274,23 +255,19 @@ export const modules = [
         },
       },
       {
-        titre: 'Trois filtres se croisent, et chaque valeur annonce son nombre de chantiers',
-        texte: "Les trois filtres portent sur la nature des travaux, la commune et l'état. Chaque valeur affiche le nombre de chantiers qu'elle contient, donc on sait ce qu'on va trouver avant même de cliquer.",
-        points: [
-          "Chaque valeur annonce, en face d'elle, le nombre de chantiers qu'elle contient.",
-          "Les trois filtres se croisent, et se relâchent un par un.",
-        ],
+        titre: "Le riverain filtre par type de travaux, par commune et par état",
+        texte: "Chaque choix affiche à côté le nombre de chantiers concernés, avant même de cliquer. Les trois filtres se combinent.",
+        points: [],
         capture: {
           src: 'img/modules/travaux/filtres.webp', largeur: 1800, hauteur: 1125,
           alt: 'Le panneau des filtres : la nature des travaux, avec le nombre de chantiers en face de chaque valeur.',
         },
       },
       {
-        titre: "Un clic sur l'emprise, et le riverain sait tout",
-        texte: "La fiche donne la nature des travaux, la commune, l'état, la période avec son avancement en pourcentage et en jours, et l'adresse concernée.",
+        titre: "Un clic sur un chantier ouvre sa fiche",
+        texte: "La fiche donne le type de travaux, la commune, l'état, les dates de début et de fin, l'avancement en jours et l'adresse.",
         points: [
-          "L'avancement se lit sur une barre datée, du début à la fin annoncée.",
-          "L'adresse exacte du chantier s'affiche quand vos données la portent.",
+          "L'adresse exacte s'affiche si vos données la contiennent.",
         ],
         capture: {
           src: 'img/modules/travaux/fiche.webp', largeur: 1800, hauteur: 1125,
@@ -298,11 +275,12 @@ export const modules = [
         },
       },
       {
-        titre: 'Vos agents saisissent, ou vous branchez un flux existant',
-        texte: "Soit vos équipes créent les chantiers dans l'administration, soit vous collez l'adresse d'un flux GeoJSON et le module se remplit tout seul. C'est l'un ou l'autre, et le retour en arrière ne détruit rien.",
+        accueil: true,
+        titre: "Vos agents saisissent les chantiers, ou la carte lit vos données",
+        texte: "Soit vos agents créent les chantiers un par un, soit vous donnez l'adresse d'un fichier GeoJSON publié par votre SIG ou votre portail de données ouvertes, et la carte se met à jour à partir de ce fichier.",
         points: [
-          "Quand vous branchez un flux, la saisie manuelle se désactive et les chantiers déjà créés sont conservés.",
-          "L'espace de démonstration est branché sur les données ouvertes de la métropole.",
+          "L'espace de démonstration lit ainsi les données ouvertes de la Métropole de Lyon.",
+          "Passer d'un mode à l'autre ne supprime aucun chantier déjà saisi.",
         ],
         capture: {
           src: 'img/modules/travaux/configuration.webp', largeur: 1800, hauteur: 1125,
@@ -310,30 +288,19 @@ export const modules = [
         },
       },
       {
-        titre: 'Le module s\'allume et s\'éteint sans nous appeler',
-        texte: "Chaque module de votre espace a son interrupteur. Vous activez Travaux quand vous êtes prêt, et la carte publique suit.",
-        points: [
-          "Chaque module de votre espace a son propre interrupteur.",
-          "Son état, actif ou désactivé, se lit dans la liste.",
-        ],
+        titre: "Vous ouvrez le module au public quand vous êtes prêts",
+        texte: "Chaque module a son interrupteur dans votre administration. Vous activez Travaux, et son bouton apparaît sur votre carte publique.",
+        points: [],
         capture: {
           src: 'img/modules/travaux/activation.webp', largeur: 1800, hauteur: 1125,
           alt: "La liste des modules d'un espace, chacun avec son interrupteur et son état.",
         },
       },
     ],
-    habitant: [
-      "Il fait glisser une chronologie jour par jour, et lit à chaque date combien de chantiers sont ouverts, et lesquels.",
-      "Un histogramme montre la charge de chantiers sur la période, ses pics et ses creux.",
-      "Trois filtres se croisent, la nature des travaux, la localisation et l'état, et chacun annonce son nombre de chantiers.",
-      "La fiche d'un chantier donne sa nature, son état, ses dates de début et de fin, sa durée, sa description et les adresses concernées.",
-      "L'emprise tracée sur la carte change de couleur, du rouge au vert, au fil du calendrier.",
-    ],
-    linkedTo: "Le module fonctionne seul, et se complète avec les autres.",
     synergies: [
-      { vers: 'carte', texte: "La vue des chantiers est séparée de celle des projets, et c'est délibéré : entrer dans Travaux nettoie la carte pour ne laisser que ce qui gêne aujourd'hui." },
-      { vers: 'participer', texte: "Un habitant qui signale un problème sur un chantier dépose au même endroit, sur la même carte." },
-      { vers: 'chantiers', texte: "En amont, le module Chantiers instruit les permissions et les arrêtés. Travaux sait afficher un flux de chantiers extérieur : c'est le point de raccordement prévu entre les deux." },
+      { vers: 'carte', texte: "Vos projets d'aménagement restent sur leur propre carte, à part des chantiers du jour." },
+      { vers: 'participer', texte: "Un habitant gêné par un chantier peut le signaler depuis le même site." },
+      { vers: 'chantiers', texte: "Chantiers sert à instruire les permissions de voirie et les arrêtés, avant que les travaux commencent." },
     ],
   },
   {
@@ -347,10 +314,8 @@ export const modules = [
      * QR code, et la reprise automatique des chantiers autorises par le module
      * Travaux. */
     key: 'chantiers',
-    forme: 'triangle',
     name: 'Chantiers et arrêtés',
     short: 'Chantiers',
-    side: SIDE_INTERNAL,
     icon: ClipboardCheck,
     teinte: '#0B7A4A',
     tone: { text: 'text-mod-chantiers', bg: 'bg-mod-chantiers-soft', socle: 'bg-mod-chantiers' },
@@ -362,42 +327,42 @@ export const modules = [
     },
     live: { url: CHANTIERS_URL, label: 'Ouvrir le site du module' },
     aussi: { url: ARRETE_URL, label: 'Générer un arrêté, sans compte' },
-    note: "Ce module a son propre espace de travail et son propre abonnement. Vos services y travaillent avec vos communes et les entreprises, vos habitants n'y entrent pas.",
-    showcase: 'chantiers',
+    note: "Ce module a son propre site et son propre abonnement. Son espace de travail est réservé à vos services, à vos communes et aux entreprises.",
     /* L'espace de travail est derriere invitation, mais il s'ouvre aussi en
      * demonstration sans compte, avec un jeu de donnees deja rempli : le
      * visiteur manipule le produit, pas une capture. */
     demo: {
       url: CHANTIERS_DEMO_URL,
       titre: 'Open Projets Chantiers, espace de travail en démonstration',
-      consigne: "L'espace de travail des permissions de voirie, ouvert sur sa démonstration : un jeu de données est déjà en place, sans compte, et vos essais restent sur votre appareil.",
+      consigne: "La démonstration de Chantiers, déjà remplie et sans compte. Vos essais restent sur votre appareil.",
     },
     h1: "Vos permissions de voirie et vos arrêtés de circulation s'instruisent en ligne",
-    tagline: "Les entreprises déposent, vos services et vos communes instruisent dans un fil daté, et chaque chantier est suivi jusqu'à la réouverture de la rue.",
+    tagline: "Les entreprises déposent leurs demandes en ligne. Vos services et vos communes y répondent dans le même dossier, et l'arrêté sort rédigé.",
     titres: { combine: 'Ce module travaille avec les autres', },
     problem: "Une demande de voirie circule en pièces jointes, entre le gestionnaire, la commune et l'entreprise. Personne ne sait où en est le dossier, et l'arrêté se retape à chaque fois.",
-    produces: "Chaque demande devient un dossier unique et horodaté, que partagent tous ceux qui le traitent. Les permissions et les arrêtés en sortent rédigés, au modèle Cerfa, avec le plan de l'emprise.",
+    produces: "Chaque demande devient un dossier en ligne, que partagent l'entreprise, vos services et la commune. La permission et l'arrêté en sortent rédigés, avec le plan des travaux.",
     /* Les fonctions du module, une par planche, photographiees dans sa
      * demonstration publique, celle qui s'ouvre sans compte. */
     features: [
       {
-        titre: "Un même dossier porte la permission, l'arrêté et le suivi de chantier",
-        texte: "Permission de voirie, arrêté de circulation, suivi de chantier : le même dossier porte les trois, et tous ceux qui le traitent lisent le même fil.",
+        accueil: true,
+        titre: "Un seul dossier pour la permission, l'arrêté et le suivi du chantier",
+        texte: "L'entreprise, le gestionnaire de voirie et la commune échangent dans le même fil de messages datés. Le gestionnaire approuve la demande, demande une modification ou refuse.",
         points: [
-          "La demande porte sa période, sa description et son emprise dessinée sur une carte.",
-          "Le bas du dossier propose trois décisions : approuver, demander une modification ou refuser.",
+          "La demande indique la période, la nature des travaux et leur emprise, dessinée sur une carte.",
         ],
         capture: {
-          src: 'img/modules/chantiers/instruction.webp', largeur: 1800, hauteur: 1125,
+          src: 'img/modules/chantiers/instruction.webp', largeur: 1800, hauteur: 1125, loupe: true,
           alt: "Un dossier ouvert : ses trois volets, le fil daté de la demande, et les trois décisions possibles.",
         },
       },
       {
-        titre: "L'entreprise dépose et suit ses dossiers elle-même",
-        texte: "Elle choisit au nom de qui elle dépose, retrouve ses demandes avec leur état, et voit à quelle étape chacune se trouve.",
+        accueil: true,
+        titre: "L'entreprise dépose et suit ses demandes elle-même",
+        texte: "Elle dépose en ligne, voit où en est chacune de ses demandes et reçoit un courriel à chaque étape.",
         points: [
-          "Une invitation par courriel suffit à ouvrir l'accès, sans mot de passe à gérer.",
-          "Une entreprise invitée par plusieurs collectivités retrouve tout dans le même portail.",
+          "Elle entre par le lien reçu par courriel, sans mot de passe.",
+          "Invitée par plusieurs collectivités, elle retrouve toutes ses demandes au même endroit.",
         ],
         capture: {
           src: 'img/modules/chantiers/demandeur.webp', largeur: 1800, hauteur: 1125,
@@ -405,51 +370,38 @@ export const modules = [
         },
       },
       {
-        titre: 'Tous les chantiers autorisés se rangent sur un même fond',
-        texte: "Chaque dossier prend la couleur de l'étape où il en est, et la carte se filtre par date comme par état.",
-        points: [
-          "Une légende donne chaque état, de la décision attendue à la fin définitive.",
-          "Deux onglets séparent les dossiers en instruction et ceux autorisés, et un filtre les trie par date.",
-        ],
+        titre: "Une carte montre tous les dossiers du territoire, en cours ou autorisés",
+        texte: "Chaque dossier est coloré selon son étape, de la demande en attente au chantier terminé. Choisissez une date pour ne voir que les chantiers prévus ce jour-là.",
+        points: [],
         capture: {
           src: 'img/modules/chantiers/carte.webp', largeur: 1800, hauteur: 1125,
           alt: 'La carte des chantiers du territoire, avec la légende de leurs états.',
         },
       },
       {
-        titre: 'Une partie du module est ouverte à tous, sans compte',
-        texte: "Vous dites votre situation, vous donnez une adresse, et l'acte arrive rédigé : visas, considérants, articles et signalisation.",
+        accueil: true,
+        titre: "Le générateur d'arrêtés est gratuit et ouvert à tous, sans compte",
+        texte: "Choisissez la situation et l'adresse : l'arrêté sort rédigé, avec ses visas, ses considérants, ses articles et la signalisation à poser.",
         points: [
-          "Neuf situations sont couvertes, de la tranchée au tournage de film.",
-          "Le dossier sort en huit pièces, avec des textes de loi datés du jour.",
+          "Onze situations sont prévues, de la tranchée au tournage d'un film.",
+          "Vous recevez l'arrêté en PDF, Word et OpenDocument, avec l'avis d'affichage et les notes qui l'accompagnent.",
         ],
         capture: {
-          src: 'img/modules/chantiers/generateur.webp', largeur: 1800, hauteur: 1125,
-          alt: "Le générateur d'arrêtés : le choix de la situation, de la tranchée à la manifestation.",
+          src: 'img/modules/chantiers/arrete.webp', largeur: 1800, hauteur: 1125, loupe: true,
+          alt: "Le générateur d'arrêtés sur son exemple : deux actes rédigés, l'arrêté de circulation et la permission de voirie, avec l'en-tête de la commune, le titre de l'arrêté et ses visas.",
         },
       },
     ],
-    habitant: [
-      "Elle dépose en ligne sur invitation par courriel, sans mot de passe à retenir.",
-      "Elle dessine son emprise sur une carte, au lieu de joindre un plan en pièce.",
-      "Un fil daté, tenu comme une messagerie, réunit les réponses du gestionnaire et de la commune sous les yeux de tous ceux qui traitent le dossier.",
-      "Vous contre-proposez une emprise ou une période, que l'entreprise corrige et resoumet sans repartir de zéro.",
-      "Un portail unique pour une entreprise invitée par plusieurs collectivités",
-      "Un courriel prévient à chaque étape.",
-    ],
-    linkedTo: "Ce module travaille en amont de la carte, et ce qu'il autorise a vocation à s'afficher du côté des habitants.",
     synergies: [
-      { vers: 'travaux', texte: "Travaux montre aux riverains ce que Chantiers a autorisé. Le module sait afficher un flux de chantiers extérieur : c'est le point de raccordement prévu entre les deux." },
-      { vers: 'carte', texte: "Une rue barrée trois semaines et un projet d'aménagement à dix ans ne se lisent pas de la même façon. Ils gardent donc deux vues distinctes." },
-      { vers: 'participer', texte: "Un riverain gêné par un chantier vous le signale au même endroit que le reste, sur la carte publique." },
+      { vers: 'travaux', texte: "Travaux montre vos chantiers en cours aux riverains, sur la carte publique." },
+      { vers: 'carte', texte: "Vos grands projets d'aménagement ont leur propre carte publique, à part des autorisations de voirie." },
+      { vers: 'participer', texte: "Un riverain gêné par un chantier peut vous le signaler depuis votre carte publique." },
     ],
   },
   {
     key: 'participer',
-    forme: 'arche',
     name: 'Signalement',
     short: 'Signalement',
-    side: SIDE_PUBLIC,
     icon: Megaphone,
     teinte: '#1B5FA8',
     tone: { text: 'text-mod-participer', bg: 'bg-mod-participer-soft', socle: 'bg-mod-participer' },
@@ -460,26 +412,25 @@ export const modules = [
       alt: "Les signalements publiés d'une ville, listés avec leur statut à gauche et posés sur la carte à droite.",
     },
     live: { url: spaceUrl('villedelyon', 'participer'), label: "Ouvrir l'espace de démonstration" },
-    showcase: 'participer',
     demo: {
       url: spaceUrl('villedelyon', 'participer'),
       titre: 'Module Signalement, espace de démonstration',
-      consigne: 'Un espace où le module Signalement est ouvert. Déposez un signalement, ou passez par Explorer pour lire ceux déjà publiés.',
+      consigne: "L'espace de démonstration de la Ville de Lyon. Déposez un signalement, ou ouvrez Explorer pour lire ceux déjà publiés.",
     },
     h1: "Vos habitants vous signalent ce qui ne va pas, et suivent votre réponse",
-    tagline: "Un habitant dépose en deux minutes sans créer de compte, vous décidez de ce qui devient public.",
+    tagline: "Un habitant signale un problème depuis son téléphone, sans créer de compte. Vous choisissez ce qui devient public.",
     titres: { combine: "Ce module travaille avec les autres" },
-    problem: "Les besoins remontent par mail, par téléphone, en réunion. Rien n'est consolidé, et le déposant ne sait jamais ce qu'est devenue sa demande.",
-    produces: "Vos habitants déposent sur un formulaire géolocalisé, consultent la carte des signalements publiés avec leur avancement, et suivent le leur par un lien personnel.",
+    problem: "Les demandes arrivent par courriel, par téléphone ou en réunion. Personne n'en a la liste, et l'habitant ne sait jamais ce qu'est devenue la sienne.",
+    produces: "L'habitant place son signalement sur une carte et le suit grâce à un lien reçu par courriel. Vos agents traitent tous les signalements dans une seule liste.",
     /* Les fonctions du module, une par planche, montrees sur l'espace de la
      * Ville de Lyon et dans son administration. */
     features: [
       {
-        titre: 'Un habitant dépose en deux minutes, sans créer de compte',
-        texte: "Le formulaire demande où, quoi, quelques précisions et une adresse e-mail. L'habitant touche la carte pour placer le point, choisit une catégorie, et c'est parti.",
+        accueil: true,
+        titre: "Un habitant signale un problème sans créer de compte",
+        texte: "Il place un point sur la carte, choisit une catégorie, décrit le problème et laisse son adresse e-mail.",
         points: [
-          "Vos catégories s'affichent avec leurs icônes et leur texte d'aide.",
-          "Le point se place au doigt, ou par la position du téléphone.",
+          "Il peut placer le point avec la position de son téléphone.",
         ],
         capture: {
           src: 'img/modules/participer/formulaire.webp', largeur: 1800, hauteur: 1125,
@@ -487,23 +438,20 @@ export const modules = [
         },
       },
       {
-        titre: 'Les signalements que vous publiez montrent leur avancement',
-        texte: "Ce que vous avez décidé de rendre public s'affiche sur la carte et dans une liste que le visiteur filtre par statut.",
-        points: [
-          "Un filtre par statut sépare ce qui est pris en compte, en cours de traitement, résolu ou hors compétence.",
-          "La tête de liste annonce combien de signalements sont affichés.",
-        ],
+        titre: "Les signalements publiés s'affichent avec leur état",
+        texte: "Ceux que vous choisissez de publier apparaissent sur la carte et dans une liste, avec leur état : pris en compte, en cours de traitement, résolu ou hors compétence.",
+        points: [],
         capture: {
           src: 'img/modules/participer/explorer.webp', largeur: 1800, hauteur: 1125,
           alt: 'La liste des signalements publiés avec leur statut, et leurs points sur la carte.',
         },
       },
       {
-        titre: 'Le déposant voit ce que vous en avez fait',
-        texte: "Chaque signalement porte sa référence, sa date, son adresse, sa description, et la frise de son traitement avec vos messages.",
+        accueil: true,
+        titre: "L'habitant suit le traitement de son signalement",
+        texte: "Chaque signalement a sa page, avec une frise datée de son traitement et vos messages.",
         points: [
-          "Une frise datée retrace le parcours : déposé, publié sur la carte, pris en compte.",
-          "Chaque signalement publié porte un bouton de demande de retrait.",
+          "Toute personne concernée peut demander le retrait d'un signalement publié.",
         ],
         capture: {
           src: 'img/modules/participer/detail.webp', largeur: 1800, hauteur: 1125,
@@ -511,11 +459,11 @@ export const modules = [
         },
       },
       {
-        titre: 'Vos agents traitent dans une file à quatre onglets',
-        texte: "Les quatre onglets sont à traiter, en cours, clos et tous. Chaque ligne porte sa référence, sa date, son adresse, son état, et indique si le signalement est publié.",
+        accueil: true,
+        titre: "Vos agents traitent tous les signalements dans une seule liste",
+        texte: "Quatre onglets séparent ce qui est à traiter, en cours, clos, et l'ensemble. Une recherche retrouve un signalement par sa référence, son adresse ou sa description.",
         points: [
-          "La recherche porte sur la référence, la description ou l'adresse.",
-          "Un export sort la file entière, et les catégories comme les statuts se règlent juste à côté.",
+          "La liste entière s'exporte en fichier CSV, lisible dans un tableur.",
         ],
         capture: {
           src: 'img/modules/participer/file.webp', largeur: 1800, hauteur: 1125,
@@ -523,11 +471,10 @@ export const modules = [
         },
       },
       {
-        titre: 'Vous écrivez les textes que lisent vos habitants',
-        texte: "Vous écrivez l'introduction du formulaire, le message affiché juste après l'envoi, et vous donnez l'adresse de la collectivité qui reçoit tout.",
+        titre: "Vous écrivez les textes que lisent vos habitants",
+        texte: "Vous rédigez l'introduction du formulaire et le message affiché après l'envoi, et vous choisissez l'adresse e-mail qui reçoit les signalements.",
         points: [
-          "Laissez un texte vide, et celui par défaut reprend sa place.",
-          "Cette adresse reçoit chaque dépôt, les rappels de non-traitement et les demandes de retrait.",
+          "Cette adresse reçoit aussi les rappels de signalements non traités et les demandes de retrait.",
         ],
         capture: {
           src: 'img/modules/participer/reglages.webp', largeur: 1800, hauteur: 1125,
@@ -535,26 +482,16 @@ export const modules = [
         },
       },
     ],
-    habitant: [
-      "Il remplit un formulaire en quatre temps, où, quoi, quelques précisions et son adresse, avec trois champs obligatoires et aucun compte à créer.",
-      "Il consulte la carte des signalements publiés, qu'il filtre par statut.",
-      "Le détail d'un signalement donne sa photo, sa description, son adresse et la frise de son traitement.",
-      "Une page de suivi personnelle, ouverte par un lien reçu par courriel, lui montre aussi ce qui n'est pas encore publié.",
-      "Toute personne concernée peut demander le retrait d'un signalement publié, depuis un bouton sur sa page.",
-    ],
-    linkedTo: "Ce que vos habitants remontent rejoint les autres modules, au lieu de rester dans une boîte à part.",
     synergies: [
-      { vers: 'carte', texte: "Les signalements se superposent à vos projets sur la même carte : un habitant voit du même coup ce qu'il signale et ce que vous préparez." },
-      { vers: 'travaux', texte: "Un signalement qui concerne un chantier en cours se dépose sur la même carte que lui." },
-      { vers: 'chantiers', texte: "Ce que vos habitants signalent sur un chantier vous parvient ici. L'autorisation de ce chantier, elle, se traite dans Chantiers." },
+      { vers: 'carte', texte: "Les signalements s'affichent sur la même carte que vos projets." },
+      { vers: 'travaux', texte: "Un habitant gêné par un chantier en cours peut le signaler depuis le même site." },
+      { vers: 'chantiers', texte: "Un signalement sur un chantier vous arrive ici, et l'autorisation de ce chantier s'instruit dans Chantiers." },
     ],
   },
   {
     key: 'diagnostic',
-    forme: 'etoile',
     name: 'Diagnostic terrain',
     short: 'Diagnostic',
-    side: SIDE_INTERNAL,
     icon: ScanSearch,
     teinte: '#7546CC',
     tone: { text: 'text-mod-diagnostic', bg: 'bg-mod-diagnostic-soft', socle: 'bg-mod-diagnostic' },
@@ -571,18 +508,18 @@ export const modules = [
     },
     live: null,
     h1: "Vous posez une question sur un lieu, l'assistant répond avec la carte et ses sources",
-    tagline: "Une rue, un quartier, les abords d'une gare : l'assistant cherche dans les données de votre territoire et répond en quelques secondes, chaque phrase renvoyant à la source dont elle vient.",
+    tagline: "L'assistant cherche dans les données de votre territoire et répond en quelques secondes, en citant la source de chaque phrase.",
     titres: { combine: "Ce module travaille avec les autres" },
-    problem: "Sur un même secteur, les remarques des habitants, les accidents, les comptages et les données ouvertes s'accumulent chacun de leur côté, et personne n'a le temps de tout relire avant de décider.",
-    produces: "L'assistant de diagnostic terrain les lit pour vous. Vous lui posez votre question en langage courant, il trace la zone étudiée sur une carte, y place ce qu'il a trouvé et répond en citant chaque source.",
+    problem: "Sur une même rue, les remarques des habitants, les accidents et les comptages sont dans des fichiers différents, et personne n'a le temps de tout relire avant de décider.",
+    produces: "L'assistant les lit pour vous. Vous posez votre question avec vos mots, il montre la zone sur une carte et répond en citant chaque source, sans recommander d'aménagement à votre place.",
     features: [
       {
-        titre: 'Vous posez votre question comme à un collègue',
-        texte: "Vous écrivez le lieu et ce que vous cherchez, en langage courant. L'accueil propose des exemples de questions pour démarrer.",
+        accueil: true,
+        titre: "Vous posez votre question comme à un collègue",
+        texte: "Vous écrivez le lieu et ce que vous voulez savoir, avec vos mots. Des exemples de questions vous aident à démarrer.",
         points: [
-          "Quatre façons de l'interroger : ce que disent les habitants d'une rue, l'évolution dans le temps, le classement des lieux et la comparaison de deux lieux.",
-          'Une question de suite garde le lieu en mémoire : vous précisez sans tout réécrire, ou vous passez à un autre lieu.',
-          'Vos conversations restent rangées par jour, pour y revenir.',
+          "Vous pouvez demander ce que disent les habitants d'une rue, comment un lieu évolue, quels lieux ressortent le plus, ou comparer deux lieux.",
+          "Une question de suite garde le même lieu, sans tout réécrire.",
         ],
         capture: {
           src: 'img/assistant/accueil.webp', largeur: 1800, hauteur: 1125,
@@ -590,50 +527,43 @@ export const modules = [
         },
       },
       {
-        titre: 'Chaque phrase renvoie à sa source, placée sur la carte',
-        texte: "L'assistant trace la zone étudiée et y place ce qu'il a trouvé : aménagements cyclables, accidents, signalements, remarques. Les sources citées sont numérotées dans la réponse et sur la carte.",
+        accueil: true,
+        titre: "Chaque phrase renvoie à sa source, placée sur la carte",
+        texte: "L'assistant montre la zone étudiée et y place ce qu'il a trouvé : aménagements cyclables, accidents, signalements. Chaque source porte un numéro, dans la réponse et sur la carte.",
         points: [
-          "Un clic sur un numéro ouvre le texte d'origine, tel qu'il a été écrit.",
-          'La liste des sources donne la provenance de chacune, par exemple le Baromètre vélo 2025 ou les remontées de terrain.',
-          'La légende dit ce que représente chaque point de la carte.',
+          "Un clic sur un numéro ouvre le texte d'origine.",
         ],
         capture: {
-          src: 'img/assistant/sources.webp', largeur: 1800, hauteur: 1125,
+          src: 'img/assistant/sources.webp', largeur: 1800, hauteur: 1125, loupe: true,
           alt: "La carte agrandie à côté des sept sources citées : remontées de terrain et réponses du Baromètre vélo 2025, chacune située sur la carte.",
         },
       },
       {
-        titre: 'Les chiffres sont calculés, pas devinés',
-        texte: "Quand la question porte sur une évolution, l'assistant trace le graphique et cite le fichier dont il vient. Les nombres sont comptés sur les données, jamais estimés par l'IA.",
+        accueil: true,
+        titre: "Les chiffres sont comptés dans les données, pas inventés par l'IA",
+        texte: "Pour une évolution dans le temps, l'assistant trace un graphique et cite le fichier d'où viennent les chiffres.",
         points: [
-          "L'exemple compte 73 accidents impliquant un vélo à Grenoble de 2020 à 2024, d'après le fichier national des accidents corporels.",
-          'Une réponse situe un lieu par rapport au territoire : 56,5 remarques par kilomètre sur le cours Jean Jaurès, contre 20,2 en moyenne sur les rues de Grenoble.',
-          'Chaque réponse rappelle de vérifier sur place avant de décider.',
+          "Sur la capture : 73 accidents impliquant un vélo à Grenoble de 2020 à 2024, d'après le fichier national des accidents corporels.",
+          "Chaque réponse rappelle de vérifier sur place avant de décider.",
         ],
         capture: {
-          src: 'img/assistant/graphique.webp', largeur: 1800, hauteur: 1125,
+          src: 'img/assistant/graphique.webp', largeur: 1800, hauteur: 1125, loupe: true,
           alt: 'Les accidents impliquant un vélo à Grenoble de 2020 à 2024, en barres par gravité : 11, 14, 14, 13 puis 21.',
         },
       },
     ],
-    habitant: [
-      "Il cherche dans les remarques des habitants, les accidents, les aménagements, les compteurs et OpenStreetMap.",
-      'Il répond en quelques secondes, avec une carte de la zone étudiée.',
-      'Chaque phrase de sa réponse renvoie à sa source.',
-      "Il décrit ce que disent les données et ne recommande aucun aménagement : la décision reste à vos services.",
-    ],
     // L'assistant vit encore à part des autres modules : aucune liaison n'est
     // annoncée tant qu'elle n'existe pas dans le produit.
-    linkedTo: '',
     synergies: [],
   },
 ]
 
 export const moduleByKey = Object.fromEntries(modules.map((m) => [m.key, m]))
 
+// L'adresse écrite dans la barre du navigateur qui encadre une capture
+export const adresseAffichee = (m) => (m.live?.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '') || m.name
+
 /* Les titres disent le nombre de modules en toutes lettres. Le derivant du
  * tableau, en ajouter un ne laisse pas trois pages annoncer l'ancien compte. */
 const EN_LETTRES = ['Aucun', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit']
 export const compteEnLettres = EN_LETTRES[modules.length] || String(modules.length)
-export const publicModules = modules.filter((m) => m.side === SIDE_PUBLIC)
-export const internalModules = modules.filter((m) => m.side === SIDE_INTERNAL)

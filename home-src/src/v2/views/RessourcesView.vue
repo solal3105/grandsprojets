@@ -4,8 +4,7 @@
       <FondTrame class="inset-x-0 top-0 h-[560px]" foyer="30% 0%" etendue="70% 70%" />
       <div class="conteneur relative">
         <BlurReveal ouverture class="max-w-[860px]" :delay="0.08">
-          <p class="chapeau">Ressources</p>
-          <h1 class="titre-page mt-6">
+          <h1 class="titre-page">
             Communiquer sur les projets de votre territoire.
             <span class="titre-suite">Des guides écrits pour les équipes des communes.</span>
           </h1>

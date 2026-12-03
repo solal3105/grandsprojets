@@ -7,7 +7,7 @@
       <div class="grid grid-cols-2 gap-x-8 gap-y-12 lg:grid-cols-12">
         <div class="col-span-2 lg:col-span-4">
           <LogoSvg :width="108" :height="42" />
-          <p class="mt-6 max-w-[340px] text-[14px] leading-relaxed text-ink-muted">
+          <p class="mt-6 max-w-[340px] text-pretty text-[14px] leading-relaxed text-ink-muted">
             La plateforme cartographique des collectivités. Vous activez les modules dont vous avez
             besoin, vos habitants consultent sans compte ni application.
           </p>

@@ -8,8 +8,7 @@
       <FondTrame class="inset-x-0 top-0 h-[620px]" />
       <div class="conteneur relative">
         <div class="mx-auto max-w-[860px] text-center">
-          <p class="chapeau">Appels d'offres</p>
-          <h1 class="titre-page mt-6">
+          <h1 class="titre-page">
             Chiffrez Open Projets
             <span class="titre-suite">dans votre réponse à un appel d'offres.</span>
           </h1>

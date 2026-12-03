@@ -3,16 +3,9 @@
   <section id="contact" class="border-t border-line bg-paper py-24 sm:py-32">
     <div class="conteneur grid items-start gap-12 lg:grid-cols-[1fr_minmax(0,560px)] lg:gap-20">
       <div class="lg:sticky lg:top-28">
-        <p class="chapeau">Démonstration</p>
-        <h2 class="titre-section mt-4">{{ titre }}</h2>
+        <h2 class="titre-section">{{ titre }}</h2>
         <p class="texte-intro mt-6 max-w-[480px]">{{ texte }}</p>
 
-        <ol class="mt-10 space-y-4">
-          <li v-for="(e, i) in etapes" :key="e" class="flex gap-4">
-            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-white text-[12px] font-medium tabular-nums text-ink">{{ i + 1 }}</span>
-            <p class="text-[15px] leading-relaxed text-ink-soft">{{ e }}</p>
-          </li>
-        </ol>
 
         <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-[13px] text-ink-muted">
           <li v-for="r in reassurance" :key="r.label" class="flex items-center gap-2">
@@ -42,11 +35,6 @@ defineProps({
   orgPlaceholder: { type: String, default: 'Nom de la collectivité' },
 })
 
-const etapes = [
-  'Vous nous dites ce que vous cherchez à montrer ou à instruire.',
-  'Nous vous rappelons et préparons une démonstration sur votre territoire.',
-  'Vous activez les modules qui vous servent, quand vous êtes prêts.',
-]
 
 const reassurance = [
   { icon: ShieldCheck, label: "Hébergé dans l'Union européenne" },

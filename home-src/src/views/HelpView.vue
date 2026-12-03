@@ -6,8 +6,7 @@
 
       <!-- Header -->
       <div class="text-center mb-12">
-        <p class="chapeau">Aide</p>
-        <h1 class="titre-page mt-6">Centre d'aide</h1>
+        <h1 class="titre-page">Centre d'aide</h1>
         <p class="texte-intro mt-6">
           Les gestes de la console, pas à pas, selon ce que vous y faites.
         </p>

@@ -6,8 +6,7 @@
 
       <div class="conteneur relative">
         <div class="max-w-[820px]">
-          <p class="chapeau">Confidentialité</p>
-          <h1 class="titre-page mt-6">
+          <h1 class="titre-page">
             Nous mesurons l'usage,
             <span class="titre-suite">vous gardez la main.</span>
           </h1>

@@ -5,14 +5,13 @@
     <FondTrame sombre class="inset-0" foyer="50% 50%" etendue="60% 70%" />
     <div class="conteneur relative">
       <div class="mx-auto max-w-[760px] text-center">
-        <p class="text-[13px] font-medium text-white/50">Essayer sans compte</p>
-        <h2 class="titre-section mt-4 !text-white">
+        <h2 class="titre-section !text-white">
           Voyez la carte de votre commune.
           <span class="text-white/45">Construite sous vos yeux.</span>
         </h2>
         <p class="mx-auto mt-6 max-w-[560px] text-[17px] leading-relaxed text-white/60">
-          Tapez son nom. Nous cherchons ses projets sur le web public et construisons sa carte, sans
-          compte et sans installation.
+          Tapez son nom : nous cherchons ses projets sur le web et construisons sa carte devant vous,
+          sans compte.
         </p>
       </div>
 

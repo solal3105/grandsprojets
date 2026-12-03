@@ -281,7 +281,11 @@ export default async (request, context) => {
     headers: {
       ...Object.fromEntries(response.headers.entries()),
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=3600, max-age=600, stale-while-revalidate=86400',
+      // Comme toute page HTML du site (_headers) : le navigateur revalide à
+      // chaque visite. Avec max-age=600 et stale-while-revalidate, une page
+      // republiée restait affichée dans son ancienne version, sur Safari en
+      // particulier, jusqu'à dix minutes puis une visite de plus.
+      'Cache-Control': 'public, max-age=0, must-revalidate',
       'X-Robots-Tag': 'index, follow, max-snippet:-1, max-image-preview:large',
     },
   });

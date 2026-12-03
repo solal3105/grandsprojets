@@ -10,9 +10,6 @@ export const SITE_URL = 'https://openprojets.com'
 // Démo salon : le visiteur tape sa commune, la carte se construit sous ses yeux.
 export const DEMO_KIOSK_URL = `${SITE_URL}/demo/`
 
-// Index de toutes les villes qui ont une page de projets (pré-rendu edge ville-hub).
-export const VILLES_URL = `${SITE_URL}/ville/`
-
 // Les cartes des communes construites par la démo (pré-rendu edge cartes).
 export const CARTES_URL = `${SITE_URL}/cartes/`
 
