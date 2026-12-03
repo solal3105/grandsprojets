@@ -23,15 +23,17 @@
           :class="c.classe"
           slot-class="flex flex-col"
         >
+          <!-- Le nom du module est le titre de la carte : c'est lui qu'on lit
+               avant de cliquer ; la phrase dessous dit ce qu'il fait. -->
           <div class="p-7 sm:p-8">
-            <span class="flex items-center gap-2.5">
-              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" :class="c.m.tone.bg">
-                <component :is="c.m.icon" class="h-4 w-4" :class="c.m.tone.text" />
+            <span class="flex items-center gap-2 text-[13px] text-ink-muted">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" :class="c.m.tone.bg">
+                <component :is="c.m.icon" class="h-3.5 w-3.5" :class="c.m.tone.text" />
               </span>
-              <span class="font-heading text-[15px] font-medium leading-tight" :class="c.m.tone.text">{{ c.m.name }}</span>
+              {{ c.m.side === SIDE_PUBLIC ? 'Pour vos habitants' : 'Pour vos services' }}
             </span>
-            <h3 class="mt-5 max-w-[440px] text-balance font-heading text-[20px] font-medium leading-[1.25] tracking-[-0.015em] text-ink">{{ c.m.h1 }}</h3>
-            <p class="mt-3 text-[13px] text-ink-muted">{{ c.m.side === SIDE_PUBLIC ? 'Pour vos habitants' : 'Pour vos services' }}</p>
+            <h3 class="mt-5 text-balance font-heading text-[26px] font-medium leading-[1.12] tracking-[-0.025em] sm:text-[30px]" :class="c.m.tone.text">{{ c.m.name }}</h3>
+            <p class="mt-3 max-w-[440px] text-pretty text-[16px] leading-relaxed text-ink-soft">{{ c.m.h1 }}</p>
           </div>
 
           <!-- Capture d'ordinateur : posée en bas à droite, elle déborde de la
