@@ -1,10 +1,29 @@
 <script setup>
-import { DialogTitle } from 'reka-ui'
-import { cn } from '@console/lib/utils.js'
+import { reactiveOmit } from "@vueuse/core";
+import { cn } from "cn";
+import { DialogTitle } from "reka-ui";
 
-const props = defineProps({ class: { type: null, default: undefined } })
+const props = defineProps({
+  asChild: { type: Boolean, required: false },
+  as: { type: [String, Object, Function], required: false },
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
+});
+
+const delegatedProps = reactiveOmit(props, "class");
 </script>
 
 <template>
-  <DialogTitle :class="cn('text-lg font-semibold text-foreground', props.class)"><slot /></DialogTitle>
+  <DialogTitle
+    data-slot="sheet-title"
+    :class="
+      cn('text-foreground text-base font-medium font-heading', props.class)
+    "
+    v-bind="delegatedProps"
+  >
+    <slot />
+  </DialogTitle>
 </template>

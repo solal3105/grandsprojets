@@ -1,35 +1,71 @@
 <script setup>
-import { DialogClose, DialogContent, DialogOverlay, DialogPortal } from 'reka-ui'
-import { X } from 'lucide-vue-next'
-import { cn } from '@console/lib/utils.js'
+import { HugeiconsIcon } from '@hugeicons/vue'
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
+import { reactiveOmit } from "@vueuse/core";
+import { cn } from "cn";
+import {
+  DialogClose,
+  DialogContent,
+  DialogPortal,
+  useForwardPropsEmits,
+} from "reka-ui";
+import { Button } from '@/components/ui/button';
+import SheetOverlay from "./SheetOverlay.vue";
 
-/* Un panneau qui glisse d'un bord de l'écran (shadcn-vue « Sheet »). Il passe
- * au-dessus du menu de l'administration, sous ses messages. */
-defineOptions({ inheritAttrs: false })
+defineOptions({ inheritAttrs: false });
+
 const props = defineProps({
-  side: { type: String, default: 'right' },
-  class: { type: null, default: undefined },
-  fermeture: { type: Boolean, default: true },
-})
-const COTES = {
-  top: 'inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
-  bottom: 'inset-x-0 bottom-0 border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
-  left: 'inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm',
-  right: 'inset-y-0 right-0 h-full w-full border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-lg',
-}
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
+  side: { type: String, required: false, default: "right" },
+  showCloseButton: { type: Boolean, required: false, default: true },
+  forceMount: { type: Boolean, required: false },
+  disableOutsidePointerEvents: { type: Boolean, required: false },
+  asChild: { type: Boolean, required: false },
+  as: { type: [String, Object, Function], required: false },
+});
+const emits = defineEmits([
+  "escapeKeyDown",
+  "pointerDownOutside",
+  "focusOutside",
+  "interactOutside",
+  "openAutoFocus",
+  "closeAutoFocus",
+]);
+
+const delegatedProps = reactiveOmit(props, "class", "side", "showCloseButton");
+
+const forwarded = useForwardPropsEmits(delegatedProps, emits);
 </script>
 
 <template>
   <DialogPortal>
-    <DialogOverlay class="fixed inset-0 z-[270] bg-black/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+    <SheetOverlay />
     <DialogContent
-      v-bind="$attrs"
-      :class="cn('fixed z-[271] flex flex-col gap-4 bg-background shadow-lg transition ease-in-out focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500', COTES[side], props.class)"
+      data-slot="sheet-content"
+      :data-side="side"
+      :class="
+        cn(
+          'bg-popover text-popover-foreground fixed z-50 flex flex-col bg-clip-padding text-sm shadow-xl transition duration-200 ease-in-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-bottom-10 data-[side=left]:data-open:slide-in-from-left-10 data-[side=right]:data-open:slide-in-from-right-10 data-[side=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:fade-out-0 data-[side=bottom]:data-closed:slide-out-to-bottom-10 data-[side=left]:data-closed:slide-out-to-left-10 data-[side=right]:data-closed:slide-out-to-right-10 data-[side=top]:data-closed:slide-out-to-top-10',
+          props.class,
+        )
+      "
+      v-bind="{ ...$attrs, ...forwarded }"
     >
       <slot />
-      <DialogClose v-if="fermeture" class="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none">
-        <X class="h-4 w-4" />
-        <span class="sr-only">Fermer</span>
+
+      <DialogClose v-if="showCloseButton" data-slot="sheet-close" as-child>
+        <Button
+          variant="ghost"
+          class="absolute top-4 right-4 bg-secondary"
+          size="icon-sm"
+        >
+          <HugeiconsIcon :icon="Cancel01Icon" :stroke-width="2" />
+          <span class="sr-only">Fermer</span>
+        </Button>
       </DialogClose>
     </DialogContent>
   </DialogPortal>

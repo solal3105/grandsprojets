@@ -1,9 +1,25 @@
 <script setup>
-import { cn } from '@console/lib/utils.js'
+import { cn } from "cn";
 
-const props = defineProps({ class: { type: null, default: undefined } })
+const props = defineProps({
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
+});
 </script>
 
 <template>
-  <th :class="cn('h-10 whitespace-nowrap px-2 text-left align-middle font-medium text-muted-foreground', props.class)"><slot /></th>
+  <th
+    data-slot="table-head"
+    :class="
+      cn(
+        'text-foreground h-12 px-3 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0',
+        props.class,
+      )
+    "
+  >
+    <slot />
+  </th>
 </template>

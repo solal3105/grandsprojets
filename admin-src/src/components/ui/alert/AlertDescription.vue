@@ -1,9 +1,25 @@
 <script setup>
-import { cn } from '@console/lib/utils.js'
+import { cn } from "cn";
 
-const props = defineProps({ class: { type: null, default: undefined } })
+const props = defineProps({
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
+});
 </script>
 
 <template>
-  <div :class="cn('col-start-2 grid justify-items-start gap-1 text-sm [&_p]:leading-relaxed', props.class)"><slot /></div>
+  <div
+    data-slot="alert-description"
+    :class="
+      cn(
+        'text-muted-foreground text-sm text-balance md:text-pretty [&_p:not(:last-child)]:mb-4 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground',
+        props.class,
+      )
+    "
+  >
+    <slot />
+  </div>
 </template>

@@ -1,14 +1,13 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
-import { Button } from '@console/components/ui/button'
-import { Input } from '@console/components/ui/input'
-import { Label } from '@console/components/ui/label'
-import { Slider } from '@console/components/ui/slider'
-import ChampInterrupteur from '@console/components/ChampInterrupteur.vue'
-import ChoixSegments from '@console/components/ChoixSegments.vue'
-import PanneauLateral from '@console/components/PanneauLateral.vue'
-import { aide, erreur } from '@console/lib/formulaire.js'
-import { iconeCategorie, nomCategorie, styleCategorie } from '@console/lib/categories.js'
+import { Button } from '@/components/ui/button'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Slider } from '@/components/ui/slider'
+import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
+import ChoixSegments from '@/components/ChoixSegments.vue'
+import PanneauLateral from '@/components/PanneauLateral.vue'
+import { iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
 import ChoixIcone from './ChoixIcone.vue'
 
 /* Créer ou régler une catégorie de projets : son nom, son icône, sa couleur,
@@ -107,47 +106,47 @@ async function enregistrer() {
 
 <template>
   <PanneauLateral id="cat-form-card" v-model="ouvert" :titre="edition ? 'Modifier la catégorie' : 'Nouvelle catégorie'" :sous-titre="edition ? nomCategorie(categorie) : 'Elle range les projets sur la carte.'">
-    <div class="space-y-8">
-      <!-- Nom et aperçu du repère -->
+    <FieldGroup>
+      <!-- Nom, avec le repère tel qu'il paraîtra sur la carte -->
       <div class="flex items-start gap-4">
-        <span class="mt-6 flex size-10 shrink-0 items-center justify-center rounded-md text-base text-white shadow-sm" :style="{ background: f.couleur }" aria-hidden="true">
+        <span class="mt-7 flex size-12 shrink-0 items-center justify-center rounded-2xl text-lg text-white shadow-md" :style="{ background: f.couleur }" aria-hidden="true">
           <i :class="f.icone" />
         </span>
-        <div class="min-w-0 flex-1">
-          <Label for="cat-name">Nom</Label>
-          <Input id="cat-name" v-model="f.nom" type="text" maxlength="60" autocomplete="off" :aria-invalid="!!erreurNom" class="mt-2" placeholder="Ex. : Mobilité" />
-          <p v-if="erreurNom" :class="erreur">{{ erreurNom }}</p>
-          <p v-else :class="aide">
-            {{ edition ? 'Ses projets suivent un changement de nom.' : 'Affiché avec une majuscule, comme sur la carte.' }}
-          </p>
-        </div>
+        <Field :data-invalid="erreurNom ? true : undefined" class="min-w-0 flex-1">
+          <FieldLabel for="cat-name">Nom</FieldLabel>
+          <Input id="cat-name" v-model="f.nom" type="text" maxlength="60" autocomplete="off" :aria-invalid="!!erreurNom" placeholder="Ex. : Mobilité" />
+          <FieldError v-if="erreurNom">{{ erreurNom }}</FieldError>
+          <FieldDescription v-else>{{ edition ? 'Ses projets suivent un changement de nom.' : 'Affiché avec une majuscule, comme sur la carte.' }}</FieldDescription>
+        </Field>
       </div>
 
-      <section>
-        <h3 class="text-sm font-medium leading-none">Icône</h3>
-        <ChoixIcone v-model="f.icone" class="mt-3" />
-      </section>
+      <FieldSet class="gap-3">
+        <FieldLegend variant="label" class="mb-0">Icône</FieldLegend>
+        <ChoixIcone v-model="f.icone" />
+      </FieldSet>
 
-      <section>
-        <Label for="cat-color">Couleur</Label>
-        <div class="mt-2 flex items-center gap-3">
-          <input id="cat-color" v-model="f.couleur" type="color" class="h-9 w-14 cursor-pointer rounded-md border border-input bg-transparent p-1 shadow-sm">
-          <span class="font-mono text-xs uppercase text-muted-foreground">{{ f.couleur }}</span>
-        </div>
-        <p :class="aide">Celle du repère, des tracés et du bouton de la catégorie sur la carte.</p>
-      </section>
+      <Field>
+        <FieldLabel for="cat-color">Couleur</FieldLabel>
+        <label class="inline-flex h-10 w-fit cursor-pointer items-center gap-3 rounded-3xl bg-input/50 pr-4 pl-1.5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30">
+          <input id="cat-color" v-model="f.couleur" type="color" class="pastille-couleur">
+          <span class="font-mono text-xs text-muted-foreground uppercase">{{ f.couleur }}</span>
+        </label>
+        <FieldDescription>Celle du repère, des tracés et du bouton de la catégorie sur la carte.</FieldDescription>
+      </Field>
 
-      <!-- Style des tracés -->
-      <section class="space-y-5">
-        <h3 class="text-sm font-medium leading-none">Tracés sur la carte</h3>
+      <FieldSeparator />
+
+      <!-- Style des tracés, avec leur aperçu -->
+      <FieldSet>
+        <FieldLegend>Tracés sur la carte</FieldLegend>
         <div class="grid grid-cols-2 gap-3" aria-hidden="true">
-          <div class="rounded-lg border bg-muted/40 p-3">
+          <div class="rounded-3xl bg-muted/50 p-3">
             <svg viewBox="0 0 170 70" class="h-14 w-full">
               <path id="cat-prev-line" d="M 12,50 C 35,20 55,65 80,38 S 130,18 158,42" fill="none" stroke-linecap="round" :stroke="f.couleur" :stroke-width="f.epaisseur" :stroke-opacity="f.opacite" :stroke-dasharray="pointilles" />
             </svg>
             <p class="text-center text-xs text-muted-foreground">Ligne</p>
           </div>
-          <div class="rounded-lg border bg-muted/40 p-3">
+          <div class="rounded-3xl bg-muted/50 p-3">
             <svg viewBox="0 0 140 90" class="h-14 w-full">
               <path id="cat-prev-polygon" d="M 70,8 L 120,40 L 105,82 L 35,82 L 20,40 Z" stroke-linejoin="round" :stroke="f.couleur" :stroke-width="f.epaisseur" :stroke-opacity="f.opacite" :stroke-dasharray="pointilles" :fill="f.remplir ? fond : 'none'" :fill-opacity="f.remplir ? f.opaciteFond : 0" />
             </svg>
@@ -155,59 +154,61 @@ async function enregistrer() {
           </div>
         </div>
 
-        <div>
-          <div class="flex justify-between"><Label for="cat-weight">Épaisseur</Label><span id="cat-weight-val" class="text-xs tabular-nums text-muted-foreground">{{ f.epaisseur }} px</span></div>
-          <Slider id="cat-weight" v-model="f.epaisseur" :min="1" :max="12" :step="1" aria-label="Épaisseur du trait" class="mt-3" />
-        </div>
-        <div>
-          <p class="text-sm font-medium leading-none">Trait</p>
-          <ChoixSegments v-model="f.trait" :options="TRAITS" etiquette="Trait des lignes et des contours" class="mt-2" />
-        </div>
-        <div>
-          <div class="flex justify-between"><Label for="cat-opacity">Opacité du trait</Label><span id="cat-opacity-val" class="text-xs tabular-nums text-muted-foreground">{{ pourcent(f.opacite) }}</span></div>
-          <Slider id="cat-opacity" v-model="f.opacite" :min="0.1" :max="1" :step="0.05" aria-label="Opacité du trait" class="mt-3" />
-        </div>
+        <Field>
+          <div class="flex justify-between"><FieldLabel for="cat-weight">Épaisseur</FieldLabel><span id="cat-weight-val" class="text-xs text-muted-foreground tabular-nums">{{ f.epaisseur }} px</span></div>
+          <Slider id="cat-weight" :model-value="[f.epaisseur]" :min="1" :max="12" :step="1" aria-label="Épaisseur du trait" @update:model-value="f.epaisseur = $event[0]" />
+        </Field>
+        <Field>
+          <FieldLabel as="p">Trait</FieldLabel>
+          <ChoixSegments v-model="f.trait" :options="TRAITS" etiquette="Trait des lignes et des contours" />
+        </Field>
+        <Field>
+          <div class="flex justify-between"><FieldLabel for="cat-opacity">Opacité du trait</FieldLabel><span id="cat-opacity-val" class="text-xs text-muted-foreground tabular-nums">{{ pourcent(f.opacite) }}</span></div>
+          <Slider id="cat-opacity" :model-value="[f.opacite]" :min="0.1" :max="1" :step="0.05" aria-label="Opacité du trait" @update:model-value="f.opacite = $event[0]" />
+        </Field>
         <ChampInterrupteur id="cat-fill" v-model="f.remplir" libelle="Remplir les zones" aide="Une couleur de fond à l'intérieur des zones du projet." />
-        <div v-if="f.remplir" id="cat-fill-options" class="space-y-5 border-l-2 pl-4">
-          <div>
-            <Label for="cat-fill-color">Couleur du fond</Label>
-            <div class="mt-2 flex items-center gap-3">
-              <input id="cat-fill-color" :value="fond" type="color" class="h-9 w-14 cursor-pointer rounded-md border border-input bg-transparent p-1 shadow-sm" @input="f.fond = $event.target.value">
-              <span class="font-mono text-xs uppercase text-muted-foreground">{{ fond }}</span>
-            </div>
-          </div>
-          <div>
-            <div class="flex justify-between"><Label for="cat-fill-opacity">Opacité du fond</Label><span id="cat-fill-opacity-val" class="text-xs tabular-nums text-muted-foreground">{{ pourcent(f.opaciteFond) }}</span></div>
-            <Slider id="cat-fill-opacity" v-model="f.opaciteFond" :min="0.05" :max="1" :step="0.05" aria-label="Opacité du fond" class="mt-3" />
-          </div>
+        <div v-if="f.remplir" id="cat-fill-options" class="space-y-6 rounded-3xl bg-muted/50 p-4">
+          <Field>
+            <FieldLabel for="cat-fill-color">Couleur du fond</FieldLabel>
+            <label class="inline-flex h-10 w-fit cursor-pointer items-center gap-3 rounded-3xl bg-background pr-4 pl-1.5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30">
+              <input id="cat-fill-color" :value="fond" type="color" class="pastille-couleur" @input="f.fond = $event.target.value">
+              <span class="font-mono text-xs text-muted-foreground uppercase">{{ fond }}</span>
+            </label>
+          </Field>
+          <Field>
+            <div class="flex justify-between"><FieldLabel for="cat-fill-opacity">Opacité du fond</FieldLabel><span id="cat-fill-opacity-val" class="text-xs text-muted-foreground tabular-nums">{{ pourcent(f.opaciteFond) }}</span></div>
+            <Slider id="cat-fill-opacity" :model-value="[f.opaciteFond]" :min="0.05" :max="1" :step="0.05" aria-label="Opacité du fond" @update:model-value="f.opaciteFond = $event[0]" />
+          </Field>
         </div>
-      </section>
+      </FieldSet>
+
+      <FieldSeparator />
 
       <!-- Couches -->
-      <section>
-        <h3 class="text-sm font-medium leading-none">Couches affichées avec la catégorie</h3>
-        <p :class="aide">Quand on ouvre la catégorie sur la carte, ces couches s'affichent avec ses projets.</p>
-        <div v-if="couches.length" id="cat-layers" class="mt-3 flex flex-wrap gap-2">
+      <FieldSet class="gap-3">
+        <FieldLegend class="mb-0">Couches affichées avec la catégorie</FieldLegend>
+        <FieldDescription>Quand on ouvre la catégorie sur la carte, ces couches s'affichent avec ses projets.</FieldDescription>
+        <div v-if="couches.length" id="cat-layers" class="flex flex-wrap gap-2">
           <button
             v-for="c in couches"
             :key="c.name"
             type="button"
             :aria-pressed="f.couches.includes(c.name)"
             :data-layer="c.name"
-            :class="['adm-toggle-item inline-flex h-8 items-center gap-2 rounded-md border px-3 text-sm font-medium shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                     f.couches.includes(c.name) ? 'active border-primary bg-primary text-primary-foreground' : 'border-input bg-background hover:bg-accent hover:text-accent-foreground']"
+            :class="['adm-toggle-item inline-flex h-9 items-center gap-2 rounded-4xl px-3.5 text-sm font-medium transition-all outline-none select-none active:translate-y-px focus-visible:ring-3 focus-visible:ring-ring/30',
+                     f.couches.includes(c.name) ? 'active bg-primary text-primary-foreground shadow-sm' : 'bg-input/50 hover:bg-input']"
             @click="basculerCouche(c.name)"
           >
             <i :class="[iconeCategorie({ icon_class: c.icon }, 'fa-solid fa-layer-group'), 'text-xs']" aria-hidden="true" /> {{ c.name }}
           </button>
         </div>
-        <p v-else class="mt-2 text-sm text-muted-foreground">L'espace n'a encore aucune couche.</p>
-      </section>
-    </div>
+        <p v-else class="text-sm text-muted-foreground">L'espace n'a encore aucune couche.</p>
+      </FieldSet>
+    </FieldGroup>
 
     <template #pied>
-      <Button variant="ghost" size="sm" class="-ml-2 mr-auto" :disabled="envoi" @click="ouvert = false">Annuler</Button>
-      <Button id="cat-form-submit" size="sm" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : edition ? 'Enregistrer' : 'Créer la catégorie' }}</Button>
+      <Button variant="ghost" class="-ml-2 mr-auto" :disabled="envoi" @click="ouvert = false">Annuler</Button>
+      <Button id="cat-form-submit" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : edition ? 'Enregistrer' : 'Créer la catégorie' }}</Button>
     </template>
   </PanneauLateral>
 </template>

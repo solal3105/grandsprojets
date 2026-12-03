@@ -1,10 +1,11 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ListboxContent, ListboxFilter, ListboxItem, ListboxItemIndicator, ListboxRoot } from 'reka-ui'
-import { Building2, Check, ChevronsUpDown, Search } from 'lucide-vue-next'
-import { Popover, PopoverContent, PopoverTrigger } from '@console/components/ui/popover'
-import { comparable } from '@console/lib/texte.js'
-import { boutonMenu } from './bouton-menu.js'
+import { Tick02Icon, UnfoldMoreIcon } from '@hugeicons/core-free-icons'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
+import Icone from '@/components/Icone.vue'
+import { initialesNom } from '@/lib/texte.js'
 
 /* L'espace sur lequel on travaille : son nom, et la liste des autres espaces du
  * compte pour en changer. Au-delà de quelques espaces, un champ les filtre. */
@@ -17,15 +18,11 @@ const { store, api } = inject('contexte')
 
 const espaces = ref([])
 const ouvert = ref(false)
-const filtre = ref('')
 const ville = ref(store.city)
+const logoLisible = ref(true)
 
 const nomAffiche = computed(() => props.nom || espaces.value.find((e) => e.value === ville.value)?.label || ville.value || 'Aucun espace')
 const plusieurs = computed(() => espaces.value.length > 1)
-const visibles = computed(() => {
-  const q = comparable(filtre.value.trim())
-  return q ? espaces.value.filter((e) => comparable(`${e.label} ${e.value}`).includes(q)) : espaces.value
-})
 
 async function charger() {
   let liste = []
@@ -37,68 +34,55 @@ async function charger() {
 
 function choisir(code) {
   ouvert.value = false
-  filtre.value = ''
-  if (!code || code === store.city) return
-  emit('change', code)
+  if (code && code !== store.city) emit('change', code)
 }
 
 let desabonner = null
 onMounted(() => {
   charger()
-  desabonner = store.subscribe(() => { ville.value = store.city })
+  desabonner = store.subscribe(() => { ville.value = store.city; logoLisible.value = true })
 })
 onBeforeUnmount(() => desabonner?.())
 </script>
 
 <template>
-  <Popover v-if="plusieurs" v-model:open="ouvert">
-    <PopoverTrigger :class="boutonMenu({ taille: 'lg' })" aria-label="Changer d'espace">
-      <div class="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg" :class="logo ? 'border bg-white p-0.5' : 'bg-sidebar-primary text-sidebar-primary-foreground'">
-        <img v-if="logo" :src="logo" alt="" class="size-full object-contain" />
-        <Building2 v-else class="size-4" />
-      </div>
-      <div class="grid min-w-0 flex-1 text-left leading-tight">
-        <span class="truncate font-semibold">{{ nomAffiche }}</span>
-        <span class="truncate text-xs text-sidebar-foreground/70">Changer d'espace</span>
-      </div>
-      <ChevronsUpDown class="ml-auto" />
-    </PopoverTrigger>
-    <PopoverContent align="start" :side-offset="6" class="w-[--reka-popover-trigger-width] min-w-60 p-0">
-      <ListboxRoot :model-value="ville" highlight-on-hover @update:model-value="choisir">
-        <div v-if="espaces.length > 6" class="flex items-center gap-2 border-b px-3">
-          <Search class="size-4 shrink-0 opacity-50" />
-          <ListboxFilter
-            v-model="filtre"
-            auto-focus
-            placeholder="Chercher un espace"
-            aria-label="Chercher un espace"
-            class="flex h-10 w-full bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
-          />
-        </div>
-        <p class="px-3 pb-1 pt-3 text-xs font-medium text-muted-foreground">Espaces</p>
-        <ListboxContent class="max-h-72 overflow-y-auto p-1">
-          <ListboxItem
-            v-for="e in visibles"
-            :key="e.value"
-            :value="e.value"
-            class="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
+  <SidebarMenu>
+    <SidebarMenuItem>
+      <Popover v-model:open="ouvert">
+        <PopoverTrigger as-child :disabled="!plusieurs">
+          <SidebarMenuButton
+            size="lg"
+            variant="outline"
+            class="h-14 gap-3 px-2.5 data-[state=open]:bg-sidebar-accent disabled:opacity-100"
+            :aria-label="plusieurs ? `Espace ${nomAffiche}. Changer d'espace` : `Espace ${nomAffiche}`"
           >
-            <span class="truncate">{{ e.label }}</span>
-            <ListboxItemIndicator class="ml-auto"><Check class="size-4" /></ListboxItemIndicator>
-          </ListboxItem>
-          <p v-if="!visibles.length" class="px-2 py-6 text-center text-sm text-muted-foreground">Aucun espace ne porte ce nom.</p>
-        </ListboxContent>
-      </ListboxRoot>
-    </PopoverContent>
-  </Popover>
-  <div v-else :class="boutonMenu({ taille: 'lg' })" class="hover:bg-transparent">
-    <div class="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg" :class="logo ? 'border bg-white p-0.5' : 'bg-sidebar-primary text-sidebar-primary-foreground'">
-      <img v-if="logo" :src="logo" alt="" class="size-full object-contain" />
-      <Building2 v-else class="size-4" />
-    </div>
-    <div class="grid min-w-0 flex-1 text-left leading-tight">
-      <span class="truncate font-semibold">{{ nomAffiche }}</span>
-      <span class="truncate text-xs text-sidebar-foreground/70">Espace</span>
-    </div>
-  </div>
+            <span :class="['flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl text-xs font-semibold', logo && logoLisible ? 'bg-white p-1 ring-1 ring-foreground/10' : 'bg-sidebar-primary text-sidebar-primary-foreground']">
+              <img v-if="logo && logoLisible" :src="logo" alt="" class="size-full object-contain" @error="logoLisible = false">
+              <template v-else>{{ initialesNom(nomAffiche) }}</template>
+            </span>
+            <span class="grid min-w-0 flex-1 leading-tight">
+              <span class="text-xs text-sidebar-foreground/60">Espace</span>
+              <span class="truncate font-medium">{{ nomAffiche }}</span>
+            </span>
+            <Icone v-if="plusieurs" :icone="UnfoldMoreIcon" class="ml-auto text-sidebar-foreground/60" />
+          </SidebarMenuButton>
+        </PopoverTrigger>
+        <PopoverContent align="start" :side-offset="6" class="w-(--reka-popover-trigger-width) min-w-64 p-0">
+          <Command :model-value="ville" @update:model-value="choisir">
+            <CommandInput v-if="espaces.length > 6" placeholder="Chercher un espace" aria-label="Chercher un espace" />
+            <CommandList>
+              <CommandEmpty>Aucun espace ne porte ce nom.</CommandEmpty>
+              <CommandGroup heading="Vos espaces">
+                <CommandItem v-for="e in espaces" :key="e.value" :value="e.value" class="[&>svg:last-child]:hidden">
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-lg bg-muted text-[0.65rem] font-semibold text-muted-foreground">{{ initialesNom(e.label) }}</span>
+                  <span class="truncate">{{ e.label }}</span>
+                  <Icone v-if="e.value === ville" :icone="Tick02Icon" class="ml-auto" />
+                </CommandItem>
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    </SidebarMenuItem>
+  </SidebarMenu>
 </template>

@@ -1,29 +1,30 @@
 <script setup>
-import { inject, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Menu } from 'lucide-vue-next'
-import { Button } from '@console/components/ui/button'
-import { Separator } from '@console/components/ui/separator'
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@console/components/ui/sheet'
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { Separator } from '@/components/ui/separator'
+import { Toaster } from '@/components/ui/sonner'
+import { useTheme } from '@/lib/theme.js'
 import Confirmation from './Confirmation.vue'
 import MenuLateral from './MenuLateral.vue'
-import Messages from './Messages.vue'
-import { libelleSection } from './sections.js'
+import { pageDe } from './sections.js'
 
-/* Le cadre de l'administration : le menu latéral sur ordinateur, une barre et
- * un panneau sur téléphone. Les pages, anciennes ou en Vue, s'affichent à côté.
- * Il porte aussi les messages et la fenêtre de confirmation de toutes les pages. */
+/* Le cadre de l'administration : le menu latéral, posé à gauche sur ordinateur,
+ * ouvert depuis une barre sur téléphone. Les pages, anciennes ou en Vue,
+ * s'affichent à côté. Il porte aussi les messages et la fenêtre de
+ * confirmation de toutes les pages. Le menu ne se replie pas sur ordinateur :
+ * les anciennes pages sont posées à sa droite (admin/admin-vue.css). */
 const { store, api, router } = inject('contexte')
+const theme = useTheme()
 
 const section = ref(router.currentSection || 'contributions')
 const version = ref(0)
 const marque = ref({ nom: '', logo: '' })
-const menuOuvert = ref(false)
+const page = computed(() => pageDe(section.value))
 
 async function lireMarque() {
   try {
     const b = await api.getBranding()
-    const sombre = document.documentElement.getAttribute('data-theme') === 'dark'
-    marque.value = { nom: b?.brand_name || '', logo: (sombre && b?.dark_logo_url) || b?.logo_url || '' }
+    marque.value = { nom: b?.brand_name || '', logo: (theme.value === 'dark' && b?.dark_logo_url) || b?.logo_url || '' }
   } catch (e) {
     console.warn('[administration] marque de l\'espace', e)
     marque.value = { nom: '', logo: '' }
@@ -31,7 +32,6 @@ async function lireMarque() {
 }
 
 function changerEspace(code) {
-  menuOuvert.value = false
   // La page se rafraîchit : l'ancienne s'estompe le temps du rechargement
   document.getElementById('adm-content')?.classList.add('adm-content--refreshing')
   store.setCity(code)
@@ -53,25 +53,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <aside class="fixed inset-y-0 left-0 z-[100] hidden w-64 border-r border-sidebar-border min-[769px]:block">
+  <SidebarProvider :open="true" class="contents">
     <MenuLateral :section="section" :marque="marque" :version="version" @espace="changerEspace" />
-  </aside>
 
-  <header class="fixed inset-x-0 top-0 z-[100] flex h-14 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur min-[769px]:hidden">
-    <Sheet v-model:open="menuOuvert">
-      <SheetTrigger as-child>
-        <Button variant="ghost" size="icon" aria-label="Ouvrir le menu"><Menu class="size-5" /></Button>
-      </SheetTrigger>
-      <SheetContent side="left" class="w-72 gap-0 border-sidebar-border bg-sidebar p-0 sm:max-w-72" :fermeture="false">
-        <SheetTitle class="sr-only">Menu de l'administration</SheetTitle>
-        <SheetDescription class="sr-only">Les pages de l'administration, l'espace et le compte.</SheetDescription>
-        <MenuLateral :section="section" :marque="marque" :version="version" @naviguer="menuOuvert = false" @espace="changerEspace" />
-      </SheetContent>
-    </Sheet>
-    <Separator orientation="vertical" class="!h-4" />
-    <span class="truncate text-sm font-medium">{{ libelleSection(section) }}</span>
-  </header>
+    <!-- Sur téléphone : une barre en haut ouvre le menu -->
+    <header class="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-xl backdrop-saturate-150 md:hidden">
+      <SidebarTrigger class="size-9" />
+      <Separator orientation="vertical" class="mx-1 h-4! data-[orientation=vertical]:self-center" />
+      <span class="truncate text-sm font-medium">{{ page?.libelle || 'Administration' }}</span>
+    </header>
+  </SidebarProvider>
 
-  <Messages />
+  <Toaster :theme="theme" position="bottom-right" close-button />
   <Confirmation />
 </template>

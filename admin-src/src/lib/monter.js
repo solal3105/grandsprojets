@@ -1,6 +1,7 @@
 import { createApp, h } from 'vue'
 import { ConfigProvider } from 'reka-ui'
 import '../style.css'
+import { recopierReglesGlobales } from './regles-globales.js'
 
 // La feuille construite (Tailwind et styles des composants), posée à côté du
 // module par le build : admin/vue/style.css.
@@ -57,7 +58,7 @@ export function monterEcran(Ecran, conteneur, contexte) {
   // L'écran n'apparaît qu'une fois sa feuille chargée : pas d'éclair sans style
   let monte = false
   const monter = () => { if (!monte) { monte = true; app.mount(scene) } }
-  lien.addEventListener('load', monter, { once: true })
+  lien.addEventListener('load', () => { recopierReglesGlobales(lien.sheet); monter() }, { once: true })
   lien.addEventListener('error', monter, { once: true })
 
   return () => {

@@ -9,7 +9,7 @@ import { store } from './store.js';
 import { router } from './router.js';
 import * as api from './api.js';
 import { toast, confirm, formatDate, formatRelativeDate, setCadreAffichage } from './components/ui.js';
-import { createMiniMap, pickBasemap, parseCategoryStyles } from './components/minimap.js';
+import { createMiniMap, pickBasemap, styleForBasemap } from './components/minimap.js';
 import { ICON_CATALOG, ICON_GROUPS } from './components/icon-picker.js';
 import { logout } from './components/sidebar.js';
 
@@ -64,7 +64,7 @@ export async function monterEcranVue(nom, conteneur, parametres = {}) {
   const module = await import(`/admin/vue/${nom}.js`);
   _demonter = module.monter(conteneur, {
     store, api, router, toast, confirm, formatDate, formatRelativeDate, parametres,
-    carte: { createMiniMap, pickBasemap, parseCategoryStyles },
+    carte: { createMiniMap, pickBasemap, styleForBasemap },
     icones: { catalogue: ICON_CATALOG, groupes: ICON_GROUPS },
   });
 }

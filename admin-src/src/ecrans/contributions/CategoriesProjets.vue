@@ -1,13 +1,14 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { GripVertical, MoreHorizontal, Pencil, Tags, Trash2 } from 'lucide-vue-next'
-import { Button } from '@console/components/ui/button'
+import { Delete02Icon, DragDropVerticalIcon, MoreHorizontalIcon, PencilEdit02Icon, Tag01Icon } from '@hugeicons/core-free-icons'
+import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@console/components/ui/dropdown-menu'
-import { Skeleton } from '@console/components/ui/skeleton'
-import EtatVide from '@console/components/EtatVide.vue'
-import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@console/lib/categories.js'
+} from '@/components/ui/dropdown-menu'
+import { Skeleton } from '@/components/ui/skeleton'
+import EtatVide from '@/components/EtatVide.vue'
+import Icone from '@/components/Icone.vue'
+import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
 import FormulaireCategorie from './FormulaireCategorie.vue'
 
 /* Les catégories des projets de l'espace (onglet de Contributions, admins) :
@@ -153,26 +154,29 @@ async function supprimer(c) {
 
 <template>
   <div>
-    <p class="text-sm text-muted-foreground">
+    <p class="text-sm text-pretty text-muted-foreground">
       Leur ordre est celui de la carte publique. Glissez une catégorie par sa poignée pour le changer.
     </p>
 
-    <div class="mt-4 rounded-lg border" :aria-busy="chargement">
-      <div v-if="chargement" class="divide-y">
-        <div v-for="n in 4" :key="n" class="flex items-center gap-4 px-4 py-3">
-          <Skeleton class="size-9 rounded-md" />
-          <Skeleton class="h-4 w-1/3" />
-        </div>
-      </div>
+    <div class="mt-5 overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10" :aria-busy="chargement">
+      <ul v-if="chargement" class="divide-y" aria-hidden="true">
+        <li v-for="n in 4" :key="n" class="flex items-center gap-4 px-4 py-4 sm:px-5">
+          <Skeleton class="size-11 rounded-2xl" />
+          <div class="flex-1 space-y-2">
+            <Skeleton class="h-4 w-1/3" />
+            <Skeleton class="h-3 w-1/5" />
+          </div>
+        </li>
+      </ul>
 
-      <EtatVide v-else-if="!categories.length" :icone="Tags" titre="Aucune catégorie" texte="Créez la première catégorie : elle donne aux projets leur icône et leur couleur sur la carte, et les range dans son panneau." />
+      <EtatVide v-else-if="!categories.length" :icone="Tag01Icon" titre="Aucune catégorie" texte="Créez la première catégorie : elle donne aux projets leur icône et leur couleur sur la carte, et les range dans son panneau." />
 
       <ul v-else id="cat-list" ref="liste" class="divide-y">
         <li
           v-for="(c, i) in categories"
           :key="c.category"
           :data-category="c.category"
-          :class="['adm-cat-card group flex items-center gap-3 px-2 py-2.5 transition-colors sm:px-3', glisse === c.category ? 'relative z-[1] bg-muted shadow-md' : 'hover:bg-muted/50']"
+          :class="['adm-cat-card group flex items-center gap-3 py-3 pr-3 pl-2 transition-colors sm:gap-4 sm:pr-5 sm:pl-3', glisse === c.category ? 'relative z-[1] bg-muted shadow-lg' : 'hover:bg-muted/40']"
         >
           <Button
             variant="ghost"
@@ -183,18 +187,18 @@ async function supprimer(c) {
             @pointerdown="saisir($event, c)"
             @keydown="clavier($event, i)"
           >
-            <GripVertical />
+            <Icone :icone="DragDropVerticalIcon" />
           </Button>
           <span
-            class="adm-cat-card__icon flex size-9 shrink-0 items-center justify-center rounded-md text-sm text-white"
+            class="adm-cat-card__icon flex size-11 shrink-0 items-center justify-center rounded-2xl text-base text-white shadow-sm"
             :style="{ background: couleurCategorie(c, '#6B7280') }"
             aria-hidden="true"
           ><i :class="iconeCategorie(c)" /></span>
           <button type="button" class="min-w-0 flex-1 text-left outline-none focus-visible:underline" @click="modifier(c)">
-            <span class="adm-cat-card__name block truncate text-sm font-medium">{{ nomCategorie(c) }}</span>
-            <span class="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+            <span class="adm-cat-card__name block truncate font-medium">{{ nomCategorie(c) }}</span>
+            <span class="mt-0.5 flex flex-wrap items-center gap-x-3 text-[0.8rem] text-muted-foreground">
               <span v-if="comptes[c.category] != null">{{ projets(comptes[c.category]) }}</span>
-              <span v-if="nomsCouches(c)" class="truncate">Couches : {{ nomsCouches(c) }}</span>
+              <span v-if="nomsCouches(c)" class="truncate">Couches : {{ nomsCouches(c) }}</span>
             </span>
           </button>
           <svg viewBox="0 0 56 12" class="hidden h-3 w-14 shrink-0 sm:block" aria-hidden="true">
@@ -203,13 +207,13 @@ async function supprimer(c) {
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <Button variant="ghost" size="icon-sm" :aria-label="`Actions de la catégorie ${nomCategorie(c)}`">
-                <MoreHorizontal />
+                <Icone :icone="MoreHorizontalIcon" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-44">
-              <DropdownMenuItem data-action="edit" @select="modifier(c)"><Pencil /> Modifier</DropdownMenuItem>
+            <DropdownMenuContent align="end" class="w-48">
+              <DropdownMenuItem data-action="edit" @select="modifier(c)"><Icone :icone="PencilEdit02Icon" /> Modifier</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" data-action="delete" @select="supprimer(c)"><Trash2 /> Supprimer</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" data-action="delete" @select="supprimer(c)"><Icone :icone="Delete02Icon" /> Supprimer</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </li>

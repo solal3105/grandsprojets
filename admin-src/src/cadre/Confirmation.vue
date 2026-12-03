@@ -1,7 +1,11 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@console/components/ui/alert-dialog'
-import { Button } from '@console/components/ui/button'
+import { Alert02Icon, HelpCircleIcon } from '@hugeicons/core-free-icons'
+import {
+  AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import Icone from '@/components/Icone.vue'
 import { etat } from './affichage.js'
 
 /* La fenêtre qui demande confirmation avant un geste qui ne se défait pas.
@@ -15,18 +19,21 @@ const fermer = (ouverte) => { if (!ouverte) etat.demande?.repondre(false) }
 <template>
   <AlertDialog :open="!!etat.demande" @update:open="fermer">
     <AlertDialogContent id="adm-confirmation">
-      <div class="grid gap-2">
-        <AlertDialogTitle class="text-lg font-semibold">{{ affichee?.titre }}</AlertDialogTitle>
-        <AlertDialogDescription :class="affichee?.texte ? 'text-pretty text-sm text-muted-foreground' : 'sr-only'">
+      <AlertDialogHeader>
+        <AlertDialogMedia :class="affichee?.danger ? 'bg-destructive/10 text-destructive' : ''">
+          <Icone :icone="affichee?.danger ? Alert02Icon : HelpCircleIcon" />
+        </AlertDialogMedia>
+        <AlertDialogTitle>{{ affichee?.titre }}</AlertDialogTitle>
+        <AlertDialogDescription :class="affichee?.texte ? 'text-pretty' : 'sr-only'">
           {{ affichee?.texte || affichee?.titre }}
         </AlertDialogDescription>
-      </div>
-      <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      </AlertDialogHeader>
+      <AlertDialogFooter>
         <Button variant="outline" data-reponse="non" @click="etat.demande?.repondre(false)">Annuler</Button>
         <Button :variant="affichee?.danger ? 'destructive' : 'default'" data-reponse="oui" @click="etat.demande?.repondre(true)">
           {{ affichee?.bouton }}
         </Button>
-      </div>
+      </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
 </template>

@@ -1,19 +1,30 @@
 <script setup>
-import { Primitive } from 'reka-ui'
-import { cn } from '@console/lib/utils.js'
-import { buttonVariants } from '.'
+import { cn } from "cn";
+import { Primitive } from "reka-ui";
+import { buttonVariants } from ".";
 
 const props = defineProps({
-  variant: { type: String, default: undefined },
-  size: { type: String, default: undefined },
-  as: { type: [String, Object], default: 'button' },
-  asChild: { type: Boolean, default: false },
-  class: { type: null, default: undefined },
-})
+  variant: { type: null, required: false },
+  size: { type: null, required: false },
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
+  asChild: { type: Boolean, required: false },
+  as: { type: [String, Object, Function], required: false, default: "button" },
+});
 </script>
 
 <template>
-  <Primitive :as="as" :as-child="asChild" :type="as === 'button' && !asChild ? ($attrs.type || 'button') : undefined" :class="cn(buttonVariants({ variant, size }), props.class)">
+  <Primitive
+    data-slot="button"
+    :data-variant="variant"
+    :data-size="size"
+    :as="as"
+    :as-child="asChild"
+    :class="cn(buttonVariants({ variant, size }), props.class)"
+  >
     <slot />
   </Primitive>
 </template>

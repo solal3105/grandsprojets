@@ -1,15 +1,29 @@
 <script setup>
-import { TabsContent } from 'reka-ui'
-import { cn } from '@console/lib/utils.js'
+import { reactiveOmit } from "@vueuse/core";
+import { cn } from "cn";
+import { TabsContent } from "reka-ui";
 
 const props = defineProps({
   value: { type: [String, Number], required: true },
-  class: { type: null, default: undefined },
-})
+  forceMount: { type: Boolean, required: false },
+  asChild: { type: Boolean, required: false },
+  as: { type: [String, Object, Function], required: false },
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
+});
+
+const delegatedProps = reactiveOmit(props, "class");
 </script>
 
 <template>
-  <TabsContent :value="value" :class="cn('mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2', props.class)">
+  <TabsContent
+    data-slot="tabs-content"
+    :class="cn('text-sm flex-1 outline-none', props.class)"
+    v-bind="delegatedProps"
+  >
     <slot />
   </TabsContent>
 </template>

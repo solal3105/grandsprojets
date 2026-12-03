@@ -1,26 +1,76 @@
 <script setup>
-import { computed } from 'vue'
-import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
-import { cn } from '@console/lib/utils.js'
+import { reactiveOmit } from "@vueuse/core";
+import { cn } from "cn";
+import {
+  SliderRange,
+  SliderRoot,
+  SliderThumb,
+  SliderTrack,
+  useForwardPropsEmits,
+} from "reka-ui";
 
-/* Un curseur sur une valeur (Slider de shadcn-vue). reka-ui travaille sur une
- * liste de valeurs : on n'en garde qu'une, celle du modèle. */
-defineOptions({ inheritAttrs: false })
-const valeur = defineModel({ type: Number, required: true })
 const props = defineProps({
-  min: { type: Number, default: 0 },
-  max: { type: Number, default: 100 },
-  step: { type: Number, default: 1 },
-  class: { type: null, default: undefined },
-})
-const liste = computed({ get: () => [valeur.value], set: (v) => { valeur.value = v[0] } })
+  defaultValue: { type: Array, required: false },
+  modelValue: { type: [Array, null], required: false },
+  disabled: { type: Boolean, required: false },
+  orientation: { type: String, required: false },
+  dir: { type: String, required: false },
+  inverted: { type: Boolean, required: false },
+  min: { type: Number, required: false },
+  max: { type: Number, required: false },
+  step: { type: Number, required: false },
+  minStepsBetweenThumbs: { type: Number, required: false },
+  thumbAlignment: { type: String, required: false },
+  asChild: { type: Boolean, required: false },
+  as: { type: [String, Object, Function], required: false },
+  name: { type: String, required: false },
+  required: { type: Boolean, required: false },
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
+});
+const emits = defineEmits(["update:modelValue", "valueCommit"]);
+
+const delegatedProps = reactiveOmit(props, "class");
+
+const forwarded = useForwardPropsEmits(delegatedProps, emits);
 </script>
 
 <template>
-  <SliderRoot v-model="liste" :min="min" :max="max" :step="step" :class="cn('relative flex w-full touch-none select-none items-center data-[disabled]:opacity-50', props.class)">
-    <SliderTrack class="relative h-1.5 w-full grow overflow-hidden rounded-full bg-primary/20">
-      <SliderRange class="absolute h-full bg-primary" />
+  <SliderRoot
+    v-slot="{ modelValue }"
+    data-slot="slider"
+    :data-vertical="props.orientation === 'vertical' ? '' : undefined"
+    :class="
+      cn(
+        'data-vertical:min-h-40 relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:w-auto data-vertical:flex-col',
+        props.class,
+      )
+    "
+    v-bind="forwarded"
+  >
+    <SliderTrack
+      data-slot="slider-track"
+      :data-horizontal="props.orientation !== 'vertical' ? '' : undefined"
+      :data-vertical="props.orientation === 'vertical' ? '' : undefined"
+      class="bg-input/90 rounded-full data-horizontal:h-2 data-vertical:w-2 relative grow overflow-hidden data-horizontal:w-full data-vertical:h-full"
+    >
+      <SliderRange
+        data-slot="slider-range"
+        :data-horizontal="props.orientation !== 'vertical' ? '' : undefined"
+        :data-vertical="props.orientation === 'vertical' ? '' : undefined"
+        class="bg-primary absolute select-none data-horizontal:h-full data-vertical:w-full"
+      />
     </SliderTrack>
-    <SliderThumb v-bind="$attrs" class="block size-4 rounded-full border border-primary/50 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50" />
+
+    <SliderThumb
+      v-for="(_, key) in modelValue"
+      :key="key"
+      data-slot="slider-thumb"
+      :data-vertical="props.orientation === 'vertical' ? '' : undefined"
+      class="ring-black/10 not-dark:bg-clip-padding ring-1 h-4 w-6 rounded-full bg-white shadow-md transition-[color,box-shadow,background-color] hover:ring-4 hover:ring-ring/30 focus-visible:ring-4 focus-visible:ring-ring/30 focus-visible:outline-hidden data-vertical:h-6 data-vertical:w-4 block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
+    />
   </SliderRoot>
 </template>

@@ -1,19 +1,23 @@
-import { cva } from 'class-variance-authority'
+import { cva } from "class-variance-authority";
 
-export { default as Alert } from './Alert.vue'
-export { default as AlertDescription } from './AlertDescription.vue'
+export { default as Alert } from "./Alert.vue";
+export { default as AlertAction } from "./AlertAction.vue";
+export { default as AlertDescription } from "./AlertDescription.vue";
+export { default as AlertTitle } from "./AlertTitle.vue";
 
 export const alertVariants = cva(
-  'relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(theme(spacing.4))_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current',
+  "grid gap-0.5 rounded-2xl border px-4 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*=size-])]:size-4 group/alert relative w-full",
   {
     variants: {
       variant: {
-        default: 'bg-card text-card-foreground',
-        destructive: 'bg-card text-destructive [&>div]:text-destructive/90',
-        // Hors shadcn : ce qui demande l'attention sans être une erreur
-        warning: 'border-warning/30 bg-warning/5 text-warning [&>div]:text-foreground',
+        default: "bg-card text-card-foreground",
+        destructive:
+          "text-destructive bg-card *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+        // Open Projets : ce qui mérite l'attention sans être une erreur
+        warning:
+          "border-warning/25 bg-warning/5 text-warning *:data-[slot=alert-description]:text-foreground/80 *:[svg]:text-current",
       },
     },
-    defaultVariants: { variant: 'default' },
+    defaultVariants: { variant: "default" },
   },
-)
+);

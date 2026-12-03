@@ -1,13 +1,23 @@
 <script setup>
-import { cn } from '@console/lib/utils.js'
-import { alertVariants } from '.'
+import { cn } from "cn";
+import { alertVariants } from ".";
 
 const props = defineProps({
-  variant: { type: String, default: undefined },
-  class: { type: null, default: undefined },
-})
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
+  variant: { type: null, required: false },
+});
 </script>
 
 <template>
-  <div role="alert" :class="cn(alertVariants({ variant }), props.class)"><slot /></div>
+  <div
+    data-slot="alert"
+    :class="cn(alertVariants({ variant }), props.class)"
+    role="alert"
+  >
+    <slot />
+  </div>
 </template>

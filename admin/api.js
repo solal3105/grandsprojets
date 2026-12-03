@@ -16,8 +16,8 @@ function requireCity() {
   return city;
 }
 
-export async function listContributions({ search, category, page = 1, pageSize = 20, mineOnly = false, sortBy = 'created_at', sortDir = 'desc', approved } = {}) {
-  return svc().listContributions({ search, category, page, pageSize, mineOnly, sortBy, sortDir, approved, city: requireCity() });
+export async function listContributions({ search, category, page = 1, pageSize = 20, mineOnly = false, sortBy = 'created_at', sortDir = 'desc', approved, createdAfter } = {}) {
+  return svc().listContributions({ search, category, page, pageSize, mineOnly, sortBy, sortDir, approved, createdAfter, city: requireCity() });
 }
 
 export async function getContribution(id) {

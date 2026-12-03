@@ -1,42 +1,51 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
-import { ArrowLeft, Check, Circle, Sparkles, AlertTriangle } from 'lucide-vue-next'
-import { Alert, AlertDescription } from '@console/components/ui/alert'
-import { Button } from '@console/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@console/components/ui/card'
-import { Input } from '@console/components/ui/input'
-import { Label } from '@console/components/ui/label'
-import { Skeleton } from '@console/components/ui/skeleton'
-import { Textarea } from '@console/components/ui/textarea'
-import ChampInterrupteur from '@console/components/ChampInterrupteur.vue'
-import EnTetePage from '@console/components/EnTetePage.vue'
-import { aide, erreur } from '@console/lib/formulaire.js'
-import { couleurCategorie, iconeCategorie, nomCategorie } from '@console/lib/categories.js'
-import { entitesDe } from '@console/lib/geo.js'
-import { remplacerAdresse, suivreLien } from '@console/lib/navigation.js'
-import { estAdresseWeb } from '@console/lib/securite.js'
+import {
+  Alert02Icon, ArrowLeft01Icon, Attachment01Icon, Image02Icon, Location01Icon, News01Icon, Note01Icon, SparklesIcon, Tick02Icon,
+} from '@hugeicons/core-free-icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
+import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
+import EnTete from '@/components/EnTete.vue'
+import Icone from '@/components/Icone.vue'
+import { couleurCategorie, iconeCategorie, nomCategorie } from '@/lib/categories.js'
+import { useAdresseFichier } from '@/lib/fichiers.js'
+import { entitesDe } from '@/lib/geo.js'
+import { remplacerAdresse, suivreLien } from '@/lib/navigation.js'
+import { estAdresseWeb } from '@/lib/securite.js'
+import { adresses } from './adresses.js'
 import { donneesEspace, peutModifier, vueEspace } from './projets.js'
 import { enregistrerProjet } from './enregistrement.js'
+import ApercuCarte from './ApercuCarte.vue'
 import AssistantRedaction from './AssistantRedaction.vue'
 import CarteTrace from './CarteTrace.vue'
 import DocumentsProjet from './DocumentsProjet.vue'
 import EditeurArticle from './EditeurArticle.vue'
 import ImageCouverture from './ImageCouverture.vue'
+import SectionProjet from './SectionProjet.vue'
 
-/* Créer ou modifier un projet, sur une seule page comme l'ancien écran : le
- * projet (nom, catégorie, description, lien officiel), son emplacement, son
- * image, son article, ses documents. La colonne de droite dit ce qui manque
- * et porte la publication et l'enregistrement ; sur un téléphone, le bouton
- * d'enregistrement reste en bas de l'écran. Seuls le nom, la catégorie et
+/* Créer ou modifier un projet, sur une seule page : le projet (nom,
+ * catégorie, description, lien officiel), son emplacement, son image, son
+ * article, ses documents. La colonne de droite dit ce qui manque, porte la
+ * publication et l'enregistrement, et montre le projet tel qu'il paraîtra sur
+ * la carte à mesure qu'on le remplit. Sur un téléphone, le bouton
+ * d'enregistrement reste au bas de l'écran. Seuls le nom, la catégorie et
  * l'emplacement sont obligatoires. */
 const props = defineProps({ id: { type: Number, default: null } })
 const contexte = inject('contexte')
+const naviguer = inject('naviguer')
 const { store, api, router, toast, confirm } = contexte
 
 const LIMITE_DESCRIPTION = 500
 const chargement = ref(true)
 const categories = ref([])
-const vue = ref(null) // centre et zoom de la carte de l'espace
+const espace = ref(null) // centre, zoom et fonds de la carte publique de l'espace
 const base = reactive({ id: props.id, nom: '', approuve: false, trace: false, couverture: '', article: false })
 const traceIllisible = ref(false)
 
@@ -74,6 +83,8 @@ const choixCategories = computed(() => {
   return liste
 })
 const aUnTrace = computed(() => entites.value.length > 0 || (base.trace && !traceChange.value))
+const nouvelleImage = useAdresseFichier(() => couverture.value.fichier)
+const image = computed(() => nouvelleImage.value || (couverture.value.retiree ? '' : base.couverture))
 
 const reperes = computed(() => [
   { cle: 'nom', libelle: 'Nom du projet', ok: !!nom.value.trim(), section: 'cw-sect-identity', requis: true },
@@ -81,10 +92,11 @@ const reperes = computed(() => [
   { cle: 'trace', libelle: 'Emplacement', ok: aUnTrace.value, section: 'cw-sect-location', requis: true },
   { cle: 'description', libelle: 'Description', ok: !!description.value.trim(), section: 'cw-sect-identity' },
   { cle: 'lien', libelle: 'Lien officiel', ok: !!lien.value.trim(), section: 'cw-sect-identity' },
-  { cle: 'image', libelle: 'Image de couverture', ok: !!couverture.value.fichier || (!!base.couverture && !couverture.value.retiree), section: 'cw-sect-visual' },
+  { cle: 'image', libelle: 'Image de couverture', ok: !!image.value, section: 'cw-sect-visual' },
   { cle: 'article', libelle: 'Article', ok: !!article.value.trim(), section: 'cw-sect-article' },
   { cle: 'documents', libelle: 'Documents', ok: documents.value.length - choixDocuments.value.retires.length + choixDocuments.value.nouveaux.length > 0, section: 'cw-sect-docs' },
 ])
+const remplis = computed(() => reperes.value.filter((r) => r.ok).length)
 const libelleEnvoi = computed(() => {
   if (!store.isAdmin) return edition.value ? 'Enregistrer les modifications' : 'Proposer le projet'
   if (!edition.value) return publier.value ? 'Publier le projet' : 'Enregistrer sans publier'
@@ -93,22 +105,28 @@ const libelleEnvoi = computed(() => {
 })
 const aidePublication = computed(() => {
   if (publier.value) return edition.value && base.approuve ? 'Le projet est sur la carte publique. Vos modifications y paraissent dès l\'enregistrement.' : 'Le projet paraîtra sur la carte publique dès l\'enregistrement.'
-  return 'Le projet reste à valider : il n\'apparaît pas sur la carte publique.'
+  return 'Le projet reste à valider : il n\'apparaît pas sur la carte publique.'
 })
-const retour = computed(() => (edition.value ? `/admin/contributions/${base.id}/` : '/admin/contributions/'))
+const retour = computed(() => (edition.value ? adresses.projet(base.id) : adresses.liste))
+const texteEnTete = computed(() => {
+  if (edition.value) return ''
+  return store.isAdmin
+    ? 'Le nom, la catégorie et l\'emplacement suffisent. Le reste enrichit la fiche publique du projet.'
+    : 'Le nom, la catégorie et l\'emplacement suffisent. Un administrateur de l\'espace relira le projet avant de le publier sur la carte.'
+})
 
 /* ── Chargement ── */
 onMounted(async () => {
-  const [cats, { marque }, projet] = await Promise.all([
+  const [cats, { marque, fonds }, projet] = await Promise.all([
     api.getCategories().catch(() => []),
     donneesEspace(api, store.city),
     props.id != null ? api.getContribution(props.id).catch(() => null) : null,
   ])
   categories.value = cats || []
-  vue.value = vueEspace(marque)
+  espace.value = { ...vueEspace(marque), fonds, fondVille: marque?.default_basemap || null }
   if (props.id != null) {
-    if (!projet) { toast('Ce projet est introuvable : il a peut-être été supprimé.', 'error'); router.navigate('/admin/contributions/', { replace: true }); return }
-    if (!peutModifier(store, projet)) { toast('Vous ne pouvez modifier que les projets que vous avez proposés.', 'error'); router.navigate(`/admin/contributions/${projet.id}/`, { replace: true }); return }
+    if (!projet) { toast('Ce projet est introuvable : il a peut-être été supprimé.', 'error'); naviguer(adresses.liste, { remplacer: true }); return }
+    if (!peutModifier(store, projet)) { toast('Vous ne pouvez modifier que les projets que vous avez proposés.', 'error'); naviguer(adresses.projet(projet.id), { remplacer: true }); return }
     await remplir(projet)
   } else if (categories.value.length === 1) {
     categorie.value = categories.value[0].category
@@ -163,20 +181,22 @@ function ouvrirAssistant(cible) { assistant.cible = cible; assistant.ouvert = tr
 function inserer(cible, texte) {
   if (cible === 'description') {
     description.value = texte.slice(0, LIMITE_DESCRIPTION)
-    toast('Description insérée : relisez-la avant d\'enregistrer.', 'success')
+    toast('Description insérée : relisez-la avant d\'enregistrer.', 'success')
     aller('cw-sect-identity')
   } else {
     article.value = texte
     articleOuvert.value = true
-    toast('Article inséré : relisez-le avant d\'enregistrer.', 'success')
+    toast('Article inséré : relisez-le avant d\'enregistrer.', 'success')
     nextTick(() => aller('cw-sect-article'))
   }
 }
 async function annuler(e) {
+  // Un clic qui ouvre un nouvel onglet garde le comportement du navigateur
+  if (e && (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return
   e?.preventDefault()
-  if (modifie.value && !(await confirm({ title: 'Quitter sans enregistrer ?', message: 'Les changements faits sur ce projet seront perdus.', confirmLabel: 'Quitter', danger: true }))) return
+  if (modifie.value && !(await confirm({ title: 'Quitter sans enregistrer ?', message: 'Les changements faits sur ce projet seront perdus.', confirmLabel: 'Quitter', danger: true }))) return
   modifie.value = false
-  router.navigate(retour.value)
+  naviguer(retour.value)
 }
 
 function valider() {
@@ -198,7 +218,8 @@ function valider() {
 
 function fait(etape, valeur) {
   if (etape === 'ligne') {
-    if (base.id == null) remplacerAdresse(`/admin/contributions/modifier/${valeur}/`, router)
+    // L'adresse suit la ligne créée, sans changer de page : une nouvelle tentative modifie ce projet
+    if (base.id == null) remplacerAdresse(adresses.modifier(valeur), router)
     Object.assign(base, { id: valeur, nom: nom.value.trim() })
   }
   if (etape === 'trace') { traceChange.value = false; base.trace = true }
@@ -225,13 +246,13 @@ async function enregistrer() {
       couverture: couverture.value, article: article.value, articleChange: articleChange.value,
       documents: choixDocuments.value, publier: publier.value,
     }, base, fait)
-    if (creation) toast(!store.isAdmin ? 'Projet proposé : un administrateur de l\'espace va le relire.' : publier.value ? 'Projet publié sur la carte' : 'Projet enregistré, pas encore sur la carte', 'success')
+    if (creation) toast(!store.isAdmin ? 'Projet proposé : un administrateur de l\'espace va le relire.' : publier.value ? 'Projet publié sur la carte' : 'Projet enregistré, pas encore sur la carte', 'success')
     else toast(publication ? (publier.value ? 'Modifications enregistrées, projet publié sur la carte' : 'Modifications enregistrées, projet retiré de la carte') : 'Modifications enregistrées', 'success')
     modifie.value = false
-    router.navigate(`/admin/contributions/${id}/`)
+    naviguer(adresses.projet(id))
   } catch (e) {
-    console.warn('[admin/vue/contributions] enregistrement', e)
-    echec.value = e.message
+    console.warn('[administration] enregistrement du projet', e)
+    echec.value = String(e.message || 'erreur inconnue').replace(/\.$/, '')
     toast(e.message, 'error')
     // Les documents affichés suivent ce qui est vraiment en base
     if (base.id != null) documents.value = await api.getConsultationDossiers(base.nom).catch(() => documents.value)
@@ -242,194 +263,191 @@ async function enregistrer() {
 </script>
 
 <template>
-  <div ref="racine" class="mx-auto max-w-6xl pb-24 lg:pb-0">
-    <a :href="retour" class="cw-back-link inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground" @click="annuler">
-      <ArrowLeft class="size-4" aria-hidden="true" /> {{ edition ? 'Retour au projet' : 'Contributions' }}
-    </a>
-    <EnTetePage
-      class="mt-3"
-      :titre="edition ? `Modifier ${base.nom || 'le projet'}` : 'Nouveau projet'"
-      :texte="edition ? '' : store.isAdmin ? 'Le nom, la catégorie et l\'emplacement suffisent. Le reste enrichit la fiche publique du projet.' : 'Le nom, la catégorie et l\'emplacement suffisent. Un administrateur de l\'espace relira le projet avant de le publier sur la carte.'"
-    />
-
-    <div v-if="chargement" class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]" aria-busy="true">
-      <div class="space-y-6">
-        <Skeleton v-for="n in 3" :key="n" class="h-56 w-full rounded-xl" />
+  <div ref="racine" class="mx-auto max-w-6xl">
+    <div v-if="chargement" aria-busy="true">
+      <Skeleton class="h-4 w-28" />
+      <Skeleton class="mt-8 h-12 w-2/3 rounded-2xl" />
+      <Skeleton class="mt-4 h-4 w-1/2" />
+      <div class="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="space-y-6">
+          <Skeleton v-for="n in 3" :key="n" class="h-64 w-full rounded-4xl" />
+        </div>
+        <Skeleton class="hidden h-96 w-full rounded-4xl lg:block" />
       </div>
-      <Skeleton class="hidden h-80 w-full rounded-xl lg:block" />
     </div>
 
-    <!-- Pas de <form> : la touche Entrée dans un champ n'enregistre (et ne publie) jamais le projet par surprise -->
-    <div v-else class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-      <div class="min-w-0 space-y-6">
-        <!-- Le projet -->
-        <Card id="cw-sect-identity" as="section" class="scroll-mt-6" aria-labelledby="cw-t-identity">
-          <CardHeader>
-            <CardTitle as="h2" id="cw-t-identity">Le projet</CardTitle>
-          </CardHeader>
-          <CardContent class="space-y-6">
-            <div>
-              <Label for="cw-name">Nom du projet</Label>
-              <Input id="cw-name" v-model="nom" type="text" maxlength="120" autocomplete="off" :aria-invalid="!!erreurs.nom" aria-describedby="cw-name-aide" class="mt-2 font-medium" placeholder="Ex. : Rénovation du parc central" />
-              <p v-if="erreurs.nom" :class="erreur">{{ erreurs.nom }}</p>
-              <p v-else id="cw-name-aide" :class="aide">Affiché sur la carte et en titre de la fiche publique.</p>
-            </div>
+    <template v-else>
+      <EnTete
+        :surtitre="edition ? 'Modification du projet' : ''"
+        :titre="edition ? (base.nom || 'Sans nom') : 'Nouveau projet.'"
+        :suite="edition ? '' : 'Ce que les habitants verront sur la carte.'"
+        :texte="texteEnTete"
+      >
+        <template #avant>
+          <a :href="retour" class="cw-back-link mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-4" @click="annuler">
+            <Icone :icone="ArrowLeft01Icon" /> {{ edition ? 'Retour au projet' : 'Contributions' }}
+          </a>
+        </template>
+      </EnTete>
 
-            <fieldset>
-              <legend class="text-sm font-medium leading-none">Catégorie</legend>
-              <div v-if="choixCategories.length" id="cw-cat-pills" class="mt-3 flex flex-wrap gap-2">
-                <label
-                  v-for="c in choixCategories"
-                  :key="c.category"
-                  :data-cat="c.category"
-                  :class="['cw-cat-pill inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm font-medium shadow-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
-                           categorie === c.category ? 'cw-cat-pill--selected border-primary bg-primary text-primary-foreground' : 'border-input bg-background hover:bg-accent hover:text-accent-foreground']"
-                >
-                  <input v-model="categorie" type="radio" name="cw-categorie" :value="c.category" class="sr-only">
-                  <i :class="[iconeCategorie(c), 'text-xs']" :style="categorie === c.category ? null : { color: couleurCategorie(c) || undefined }" aria-hidden="true" />
-                  {{ nomCategorie(c) }}<span v-if="c.absente" class="font-normal opacity-70">(supprimée)</span>
-                </label>
-              </div>
-              <Alert v-else variant="warning" class="mt-3">
-                <AlertTriangle />
-                <AlertDescription>
-                  <p>
-                    L'espace n'a encore aucune catégorie de projets.
-                    <template v-if="store.isAdmin">
-                      Créez-en une dans <a href="/admin/contributions/categories/" class="font-medium underline underline-offset-4" @click="suivreLien($event, '/admin/contributions/categories/', router)">l'onglet Catégories</a>, puis revenez à ce projet.
-                    </template>
-                    <template v-else>Demandez à un administrateur de l'espace d'en créer une.</template>
-                  </p>
-                </AlertDescription>
-              </Alert>
-              <input id="cw-category" type="hidden" :value="categorie">
-              <p v-if="erreurs.categorie" :class="erreur">{{ erreurs.categorie }}</p>
-              <p v-else-if="choixCategories.length" :class="aide">Elle donne au projet son icône et sa couleur sur la carte.</p>
-            </fieldset>
+      <!-- Pas de <form> : la touche Entrée dans un champ n'enregistre (et ne publie) jamais le projet par surprise -->
+      <div class="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div class="min-w-0 space-y-6">
+          <SectionProjet id="cw-sect-identity" :icone="Note01Icon" titre="Le projet" description="Ce que la carte et la fiche publique disent du projet.">
+            <FieldGroup>
+              <Field :data-invalid="erreurs.nom ? true : undefined">
+                <FieldLabel for="cw-name">Nom du projet</FieldLabel>
+                <Input id="cw-name" v-model="nom" type="text" maxlength="120" autocomplete="off" :aria-invalid="!!erreurs.nom" aria-describedby="cw-name-aide" class="h-11 text-base font-medium md:text-base" placeholder="Ex. : Rénovation du parc central" />
+                <FieldError v-if="erreurs.nom">{{ erreurs.nom }}</FieldError>
+                <FieldDescription v-else id="cw-name-aide">Affiché sur la carte et en titre de la fiche publique.</FieldDescription>
+              </Field>
 
-            <div>
-              <div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-                <Label for="cw-description">Description <span class="font-normal text-muted-foreground">(facultatif)</span></Label>
-                <Button variant="link" size="sm" class="cp-trigger h-auto p-0 text-muted-foreground hover:text-foreground" @click="ouvrirAssistant('description')">
-                  <Sparkles /> Rédiger avec l'assistant
-                </Button>
-              </div>
-              <Textarea id="cw-description" v-model="description" rows="4" :maxlength="LIMITE_DESCRIPTION" aria-describedby="cw-desc-aide" class="mt-2 resize-y leading-relaxed" placeholder="En deux ou trois phrases : ce que fait le projet, où, et pour qui." />
-              <div id="cw-desc-aide" :class="[aide, 'flex justify-between gap-3']">
-                <span>Montrée en tête de la fiche et dans les résultats de recherche.</span>
-                <span id="cw-desc-count" :class="['shrink-0 tabular-nums', description.length > LIMITE_DESCRIPTION - 50 ? 'font-medium text-warning' : '']">{{ description.length }} / {{ LIMITE_DESCRIPTION }}</span>
-              </div>
-            </div>
+              <FieldSet :data-invalid="erreurs.categorie ? true : undefined" class="gap-3">
+                <FieldLegend variant="label" class="mb-0">Catégorie</FieldLegend>
+                <div v-if="choixCategories.length" id="cw-cat-pills" class="flex flex-wrap gap-2">
+                  <label
+                    v-for="c in choixCategories"
+                    :key="c.category"
+                    :data-cat="c.category"
+                    :class="['cw-cat-pill inline-flex h-9 cursor-pointer items-center gap-2 rounded-4xl px-3.5 text-sm font-medium transition-all select-none active:translate-y-px has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30 [&_i]:text-[0.8rem]',
+                             categorie === c.category ? 'cw-cat-pill--selected bg-primary text-primary-foreground shadow-sm' : 'bg-input/50 hover:bg-input']"
+                  >
+                    <input v-model="categorie" type="radio" name="cw-categorie" :value="c.category" class="sr-only">
+                    <i :class="iconeCategorie(c)" :style="categorie === c.category ? null : { color: couleurCategorie(c) || undefined }" aria-hidden="true" />
+                    {{ nomCategorie(c) }}<span v-if="c.absente" class="font-normal opacity-70">(supprimée)</span>
+                  </label>
+                </div>
+                <Alert v-else variant="warning">
+                  <Icone :icone="Alert02Icon" />
+                  <AlertDescription>
+                    <p>
+                      L'espace n'a encore aucune catégorie de projets.
+                      <template v-if="store.isAdmin">
+                        Créez-en une dans <a :href="adresses.categories" @click="suivreLien($event, adresses.categories, { navigate: naviguer })">l'onglet Catégories</a>, puis revenez à ce projet.
+                      </template>
+                      <template v-else>Demandez à un administrateur de l'espace d'en créer une.</template>
+                    </p>
+                  </AlertDescription>
+                </Alert>
+                <input id="cw-category" type="hidden" :value="categorie">
+                <FieldError v-if="erreurs.categorie">{{ erreurs.categorie }}</FieldError>
+                <FieldDescription v-else-if="choixCategories.length">Elle donne au projet son icône et sa couleur sur la carte.</FieldDescription>
+              </FieldSet>
 
-            <div>
-              <Label for="cw-official-url">Lien officiel <span class="font-normal text-muted-foreground">(facultatif)</span></Label>
-              <Input id="cw-official-url" v-model="lien" type="url" inputmode="url" autocomplete="url" :aria-invalid="!!erreurs.lien" class="mt-2" placeholder="https://www.ville.fr/projets/parc-central" />
-              <p v-if="erreurs.lien" :class="erreur">{{ erreurs.lien }}</p>
-              <p v-else :class="aide">La page de référence du projet : site de la collectivité, délibération, concertation.</p>
-            </div>
-          </CardContent>
-        </Card>
+              <Field>
+                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  <FieldLabel for="cw-description">Description <span class="font-normal text-muted-foreground">(facultatif)</span></FieldLabel>
+                  <Button variant="secondary" size="xs" class="cp-trigger" @click="ouvrirAssistant('description')">
+                    <Icone :icone="SparklesIcon" class="text-primary" /> Rédiger avec l'assistant
+                  </Button>
+                </div>
+                <Textarea id="cw-description" v-model="description" :maxlength="LIMITE_DESCRIPTION" aria-describedby="cw-desc-aide" class="min-h-28 leading-relaxed" placeholder="En deux ou trois phrases : ce que fait le projet, où, et pour qui." />
+                <FieldDescription id="cw-desc-aide" class="flex justify-between gap-3">
+                  <span>Montrée en tête de la fiche et dans les résultats de recherche.</span>
+                  <span id="cw-desc-count" :class="['shrink-0 tabular-nums', description.length > LIMITE_DESCRIPTION - 50 ? 'font-medium text-warning' : '']">{{ description.length }} / {{ LIMITE_DESCRIPTION }}</span>
+                </FieldDescription>
+              </Field>
 
-        <!-- Emplacement -->
-        <Card id="cw-sect-location" as="section" class="scroll-mt-6" aria-labelledby="cw-t-location">
-          <CardHeader>
-            <CardTitle as="h2" id="cw-t-location">Emplacement</CardTitle>
-            <CardDescription>Le tracé du projet sur la carte publique : un ou plusieurs points, lignes ou zones.</CardDescription>
-          </CardHeader>
-          <CardContent>
+              <Field :data-invalid="erreurs.lien ? true : undefined">
+                <FieldLabel for="cw-official-url">Lien officiel <span class="font-normal text-muted-foreground">(facultatif)</span></FieldLabel>
+                <Input id="cw-official-url" v-model="lien" type="url" inputmode="url" autocomplete="url" :aria-invalid="!!erreurs.lien" placeholder="https://www.ville.fr/projets/parc-central" />
+                <FieldError v-if="erreurs.lien">{{ erreurs.lien }}</FieldError>
+                <FieldDescription v-else>La page de référence du projet : site de la collectivité, délibération, concertation.</FieldDescription>
+              </Field>
+            </FieldGroup>
+          </SectionProjet>
+
+          <SectionProjet id="cw-sect-location" :icone="Location01Icon" titre="Emplacement" description="Le tracé du projet sur la carte publique : un ou plusieurs points, lignes ou zones.">
             <Alert v-if="traceIllisible && !traceChange" variant="warning" class="mb-4">
-              <AlertTriangle />
+              <Icone :icone="Alert02Icon" />
               <AlertDescription><p>Le tracé actuel n'a pas pu être lu. Il reste en place tant que vous n'en dessinez ou n'en importez pas un autre.</p></AlertDescription>
             </Alert>
-            <CarteTrace v-model="entites" :centre="vue.centre" :zoom="vue.zoom" :couleur="couleur" :invalide="!!erreurs.trace" />
-            <p v-if="erreurs.trace" :class="erreur">{{ erreurs.trace }}</p>
-          </CardContent>
-        </Card>
+            <CarteTrace v-model="entites" :espace="espace" :couleur="couleur" :invalide="!!erreurs.trace" />
+            <FieldError v-if="erreurs.trace" class="mt-3">{{ erreurs.trace }}</FieldError>
+          </SectionProjet>
 
-        <!-- Image -->
-        <Card id="cw-sect-visual" as="section" class="scroll-mt-6" aria-labelledby="cw-t-visual">
-          <CardHeader>
-            <CardTitle as="h2" id="cw-t-visual">Image de couverture <span class="text-sm font-normal text-muted-foreground">(facultatif)</span></CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ImageCouverture v-model="couverture" :actuelle="base.couverture" />
-          </CardContent>
-        </Card>
+          <SectionProjet id="cw-sect-visual" :icone="Image02Icon" titre="Image de couverture" description="Elle illustre le projet dans la liste, sur la carte et en tête de sa fiche." facultatif>
+            <ImageCouverture v-model="couverture" :actuelle="base.couverture" :apercu="image" />
+          </SectionProjet>
 
-        <!-- Article -->
-        <Card id="cw-sect-article" as="section" class="scroll-mt-6" aria-labelledby="cw-t-article">
-          <CardHeader class="flex-row flex-wrap items-start justify-between gap-3">
-            <div class="space-y-1.5">
-              <CardTitle as="h2" id="cw-t-article">Article <span class="text-sm font-normal text-muted-foreground">(facultatif)</span></CardTitle>
-              <CardDescription>Le texte long de la fiche publique : contexte, calendrier, chiffres clés, images.</CardDescription>
-            </div>
-            <Button v-if="articleOuvert" variant="link" size="sm" class="cp-trigger h-auto p-0 text-muted-foreground hover:text-foreground" @click="ouvrirAssistant('article')">
-              <Sparkles /> Rédiger avec l'assistant
-            </Button>
-          </CardHeader>
-          <CardContent>
+          <SectionProjet id="cw-sect-article" :icone="News01Icon" titre="Article" description="Le texte long de la fiche publique : contexte, calendrier, chiffres clés, images." facultatif>
+            <template v-if="articleOuvert" #action>
+              <Button variant="secondary" size="xs" class="cp-trigger" @click="ouvrirAssistant('article')">
+                <Icone :icone="SparklesIcon" class="text-primary" /> Rédiger avec l'assistant
+              </Button>
+            </template>
             <EditeurArticle v-if="articleOuvert" v-model="article" :categorie="categorie" :nom="nom" />
             <div v-else class="flex flex-wrap gap-2">
-              <Button id="cw-md-toggle" variant="outline" size="sm" @click="articleOuvert = true">Écrire l'article</Button>
-              <Button variant="ghost" size="sm" class="cp-trigger" @click="ouvrirAssistant('article')">
-                <Sparkles /> Le rédiger avec l'assistant
+              <Button id="cw-md-toggle" variant="outline" @click="articleOuvert = true">Écrire l'article</Button>
+              <Button variant="secondary" class="cp-trigger" @click="ouvrirAssistant('article')">
+                <Icone :icone="SparklesIcon" class="text-primary" /> Le rédiger avec l'assistant
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </SectionProjet>
 
-        <!-- Documents -->
-        <Card id="cw-sect-docs" as="section" class="scroll-mt-6" aria-labelledby="cw-t-docs">
-          <CardHeader>
-            <CardTitle as="h2" id="cw-t-docs">Documents <span class="text-sm font-normal text-muted-foreground">(facultatif)</span></CardTitle>
-            <CardDescription>Plans, délibérations, dossiers de concertation, en PDF.</CardDescription>
-          </CardHeader>
-          <CardContent>
+          <SectionProjet id="cw-sect-docs" :icone="Attachment01Icon" titre="Documents" description="Plans, délibérations, dossiers de concertation, en PDF, proposés au téléchargement sur la fiche." facultatif>
             <DocumentsProjet v-model="choixDocuments" :existants="documents" />
-          </CardContent>
-        </Card>
-      </div>
+          </SectionProjet>
+        </div>
 
-      <!-- Publication et enregistrement -->
-      <Card id="cw-sect-publish" as="aside" class="lg:sticky lg:top-6" aria-labelledby="cw-t-publish">
-        <CardHeader class="pb-4">
-          <CardTitle as="h2" id="cw-t-publish">Publication</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ChampInterrupteur v-if="store.isAdmin" id="cw-publish" v-model="publier" libelle="Publier sur la carte" :aide="aidePublication" />
-          <p v-else class="cw-notice--info text-sm leading-snug text-muted-foreground">
-            {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Un administrateur de l\'espace relira le projet avant de le publier sur la carte.' }}
-          </p>
+        <!-- Ce qui manque, la publication, et le projet tel qu'il paraîtra sur la carte -->
+        <aside class="space-y-6 lg:sticky lg:top-8 lg:-m-2 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:p-2" aria-label="Publication du projet">
+          <Card id="cw-sect-publish">
+            <CardHeader><CardTitle as="h2">Publication</CardTitle></CardHeader>
+            <CardContent>
+              <ChampInterrupteur v-if="store.isAdmin" id="cw-publish" v-model="publier" libelle="Publier sur la carte" :aide="aidePublication" />
+              <p v-else class="cw-notice--info text-sm leading-snug text-pretty text-muted-foreground">
+                {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Un administrateur de l\'espace relira le projet avant de le publier sur la carte.' }}
+              </p>
 
-          <ul class="mt-5 space-y-0.5 border-t pt-4" aria-label="Contenu de la fiche">
-            <li v-for="r in reperes" :key="r.cle">
-              <button type="button" class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" @click="aller(r.section)">
-                <Check v-if="r.ok" class="size-4 shrink-0 text-success" aria-hidden="true" />
-                <Circle v-else :class="['size-4 shrink-0', r.requis ? 'text-warning' : 'text-muted-foreground/50']" aria-hidden="true" />
-                <span :class="r.ok ? '' : 'text-muted-foreground'">{{ r.libelle }}</span>
-                <span v-if="r.requis && !r.ok" class="ml-auto text-xs font-medium text-warning">À remplir</span>
-                <span class="sr-only">{{ r.ok ? ', rempli' : r.requis ? ', obligatoire' : ', facultatif' }}</span>
-              </button>
-            </li>
-          </ul>
+              <div class="mt-6 border-t pt-5">
+                <div class="flex items-baseline justify-between gap-3">
+                  <h3 class="text-sm font-medium">La fiche du projet</h3>
+                  <span class="text-xs text-muted-foreground tabular-nums">{{ remplis }} sur {{ reperes.length }}</span>
+                </div>
+                <Progress :model-value="(remplis / reperes.length) * 100" class="mt-2.5 h-1.5" :aria-label="`${remplis} éléments remplis sur ${reperes.length}`" />
+                <ul class="-mx-2 mt-3 space-y-0.5" aria-label="Contenu de la fiche">
+                  <li v-for="r in reperes" :key="r.cle">
+                    <button type="button" class="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30" @click="aller(r.section)">
+                      <span
+                        :class="['flex size-[1.125rem] shrink-0 items-center justify-center rounded-full transition-colors',
+                                 r.ok ? 'bg-success text-background' : r.requis ? 'border-[1.5px] border-dashed border-warning' : 'border-[1.5px] border-dashed border-muted-foreground/40']"
+                        aria-hidden="true"
+                      >
+                        <Icone v-if="r.ok" :icone="Tick02Icon" class="size-3" />
+                      </span>
+                      <span :class="r.ok ? '' : 'text-muted-foreground'">{{ r.libelle }}</span>
+                      <span v-if="r.requis && !r.ok" class="ml-auto text-xs font-medium text-warning">À remplir</span>
+                      <span class="sr-only">{{ r.ok ? ', rempli' : r.requis ? ', obligatoire' : ', facultatif' }}</span>
+                    </button>
+                  </li>
+                </ul>
+              </div>
 
-          <Alert v-if="echec" variant="destructive" class="mt-4">
-            <AlertTriangle />
-            <AlertDescription><p>{{ echec }}. Ce qui a déjà été enregistré est gardé : réessayez, seul le reste sera envoyé.</p></AlertDescription>
-          </Alert>
+              <Alert v-if="echec" variant="destructive" class="mt-5">
+                <Icone :icone="Alert02Icon" />
+                <AlertDescription><p>{{ echec }}. Ce qui a déjà été enregistré est gardé : réessayez, seul le reste sera envoyé.</p></AlertDescription>
+              </Alert>
 
-          <div class="mt-5 hidden flex-col gap-2 lg:flex">
-            <Button id="cw-submit" class="w-full" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : libelleEnvoi }}</Button>
-            <Button variant="ghost" class="w-full" :disabled="envoi" @click="annuler">Annuler</Button>
+              <div class="mt-6 hidden flex-col gap-2 lg:flex">
+                <Button id="cw-submit" size="lg" class="w-full" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : libelleEnvoi }}</Button>
+                <Button variant="ghost" class="w-full" :disabled="envoi" @click="annuler">Annuler</Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div>
+            <h2 class="px-1 text-sm font-medium">Sur la carte</h2>
+            <ApercuCarte class="mt-3" :image="image" :categorie="categorieChoisie" :nom-categorie="categorie" :nom="nom" :description="description" />
           </div>
-        </CardContent>
-      </Card>
-
-      <!-- Sur un téléphone : l'enregistrement reste à portée de pouce (on annule par le lien du haut) -->
-      <div class="fixed inset-x-0 bottom-0 z-[150] border-t bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
-        <Button class="w-full" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : libelleEnvoi }}</Button>
+        </aside>
       </div>
-    </div>
+
+      <!-- Sur un téléphone ou une tablette, l'enregistrement reste au bas de l'écran (on annule par le lien du haut) -->
+      <div class="sticky bottom-4 z-30 mt-8 lg:hidden">
+        <Button size="lg" class="w-full shadow-lg" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : libelleEnvoi }}</Button>
+      </div>
+    </template>
 
     <AssistantRedaction
       v-model:ouvert="assistant.ouvert"

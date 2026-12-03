@@ -136,6 +136,8 @@ function _applyBrandColor(hex) {
 }
 
 async function _loadAndApplyBrandColor() {
+  // L'administration en Vue garde le vert de son design system, et son cadre lit lui-même la marque de l'espace
+  if (vueActive) return;
   try {
     const branding = await api.getBranding();
     if (branding?.primary_color) _applyBrandColor(branding.primary_color);

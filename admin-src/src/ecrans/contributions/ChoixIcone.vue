@@ -1,8 +1,8 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
-import ChampRecherche from '@console/components/ChampRecherche.vue'
-import ChoixSegments from '@console/components/ChoixSegments.vue'
-import { comparable } from '@console/lib/texte.js'
+import ChampRecherche from '@/components/ChampRecherche.vue'
+import ChoixSegments from '@/components/ChoixSegments.vue'
+import { comparable } from '@/lib/texte.js'
 
 /* Le choix de l'icône d'une catégorie, parmi le catalogue Font Awesome de
  * l'administration (admin/components/icon-picker.js) : par famille, ou par
@@ -25,7 +25,7 @@ const visibles = computed(() => {
   <div class="space-y-3">
     <ChampRecherche v-model="recherche" etiquette="Chercher une icône" indication="Chercher : vélo, arbre, école…" />
     <ChoixSegments v-if="!recherche.trim()" v-model="groupe" :options="familles" etiquette="Familles d'icônes" a-la-ligne />
-    <div v-if="visibles.length" class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5" role="group" aria-label="Icônes">
+    <div v-if="visibles.length" class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1" role="group" aria-label="Icônes">
       <button
         v-for="i in visibles"
         :key="i.cls"
@@ -33,8 +33,8 @@ const visibles = computed(() => {
         :aria-pressed="icone === i.cls"
         :aria-label="i.label"
         :title="i.label"
-        :class="['flex h-10 items-center justify-center rounded-md text-base transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                 icone === i.cls ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground']"
+        :class="['flex h-11 items-center justify-center rounded-2xl text-base transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:translate-y-px',
+                 icone === i.cls ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground']"
         @click="icone = i.cls"
       >
         <i :class="i.cls" aria-hidden="true" />

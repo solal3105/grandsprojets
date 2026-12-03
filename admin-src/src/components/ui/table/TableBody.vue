@@ -1,9 +1,20 @@
 <script setup>
-import { cn } from '@console/lib/utils.js'
+import { cn } from "cn";
 
-const props = defineProps({ class: { type: null, default: undefined } })
+const props = defineProps({
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
+});
 </script>
 
 <template>
-  <tbody :class="cn('[&_tr:last-child]:border-0', props.class)"><slot /></tbody>
+  <tbody
+    data-slot="table-body"
+    :class="cn('[&_tr:last-child]:border-0', props.class)"
+  >
+    <slot />
+  </tbody>
 </template>

@@ -26,7 +26,8 @@ const OSM_FALLBACK = {
   attribution: '© OpenStreetMap contributors',
 };
 
-function _styleForBasemap(bm) {
+/** Le style MapLibre d'un fond de carte : son adresse s'il est vectoriel, sinon un style raster. */
+export function styleForBasemap(bm) {
   if (bm.kind === 'vector' && bm.style_url) return bm.style_url;
   return {
     version: 8,
@@ -187,7 +188,7 @@ export async function createMiniMap({ container, center, zoom = 12, basemap, geo
 
   const map = new maplibregl.Map({
     container,
-    style: _styleForBasemap(state.basemap),
+    style: styleForBasemap(state.basemap),
     center,
     zoom,
     pitch,
@@ -224,7 +225,7 @@ export async function createMiniMap({ container, center, zoom = 12, basemap, geo
       state.theme = newTheme;
       if (newBasemap && newBasemap !== state.basemap) {
         state.basemap = newBasemap;
-        map.setStyle(_styleForBasemap(newBasemap)); // addOverlays rejoue sur style.load
+        map.setStyle(styleForBasemap(newBasemap)); // addOverlays rejoue sur style.load
       } else if (map.getLayer(BUILDINGS_LAYER_ID)) {
         map.setPaintProperty(BUILDINGS_LAYER_ID, 'fill-extrusion-color',
           newTheme === 'dark' ? BUILDINGS_COLOR_DARK : BUILDINGS_COLOR_LIGHT);

@@ -1,9 +1,20 @@
 <script setup>
-import { cn } from '@console/lib/utils.js'
+import { cn } from "cn";
 
-const props = defineProps({ class: { type: null, default: undefined } })
+const props = defineProps({
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
+});
 </script>
 
 <template>
-  <div :class="cn('flex flex-col gap-y-1.5 text-left', props.class)"><slot /></div>
+  <div
+    data-slot="sheet-header"
+    :class="cn('gap-1.5 p-6 flex flex-col', props.class)"
+  >
+    <slot />
+  </div>
 </template>

@@ -1,7 +1,7 @@
 <script setup>
 import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Textarea } from '@console/components/ui/textarea'
-import { useTheme } from '@console/lib/theme.js'
+import { Textarea } from '@/components/ui/textarea'
+import { useTheme } from '@/lib/theme.js'
 
 /* L'article d'un projet, rédigé avec mise en forme dans l'éditeur Toast UI
  * (le même que l'ancien écran, chargé par la page). Une image collée ou

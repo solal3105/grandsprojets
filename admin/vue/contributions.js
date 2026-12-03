@@ -1,52 +1,52 @@
-import { aJ as xa, aK as _a, r as A, c as z, x as Ie, d as re, u as de, s as ka, e as Wt, O as mt, w as le, aL as Gt, o as me, a7 as Ve, U as $t, q as d, at as V, h as B, j as c, k as Q, l as e, m as ue, a1 as Sa, v as xe, aM as Yt, ae as Oe, P as ce, V as Zt, W as X, av as ae, i as wt, Y as Vt, a0 as n, aa as Jt, J as tt, aN as Be, N as Ca, L as Me, aO as ml, a3 as $a, aP as gl, ab as yl, aQ as ut, aw as pe, ac as hl, an as x, aR as bl, aS as Va, aT as wl, aU as xl, aV as _l, aW as kl, aX as Sl, aY as Cl, M as qa, aZ as qt, a_ as $l, a$ as Vl, b0 as ql, b1 as jl, b2 as Pl, b3 as ia, b4 as Il, b5 as Ml, n as Le, C as Al, y as Lt, z as Rt, b6 as El, ao as E, a4 as Tl, a9 as ua, R as ja, b7 as Bl, T as Dl, f as zl, ai as Ll, ap as H, aj as ne, b8 as ge, ax as Pe, ak as J, al as se, b9 as fe, aq as te, am as dt, aG as Rl, aH as Ol, E as Fl, as as qe, ba as Pa, aD as Ia, az as Ma, aB as Aa, aC as Xe, ay as da, ad as jt, bb as Ea, ar as Ul, bc as Nl, aE as Ot, bd as Hl, aI as Kl } from "./DropdownMenuItem-CDOjY0TN.js";
-import { i as ze, a as Qe, u as Ta, C as Ba, _ as we, b as Re, c as yt, d as Da, e as $e, f as za, g as Wl, h as kt, j as La, k as Gl } from "./dates-Da-I8cF1.js";
-import { a as Yl, u as Ra, r as Xt, s as Qt, _ as Oa, A as ct } from "./theme-CetfHFZa.js";
-function gt(t, l = Number.NEGATIVE_INFINITY, a = Number.POSITIVE_INFINITY) {
-  return Math.min(a, Math.max(l, t));
-}
-function ca(t) {
-  var u;
-  const [l, a = "0"] = String(t).split("e"), r = ((u = l.split(".")[1]) == null ? void 0 : u.length) ?? 0;
-  return Math.max(0, r - Number(a));
-}
-function Zl() {
-  var t;
-  return ((t = _a(null)) == null ? void 0 : t.translate) ?? xa;
-}
-function Jl(t) {
-  const l = _a({ nonce: A() });
-  return z(() => {
-    var a;
-    return (t == null ? void 0 : t.value) || ((a = l.nonce) == null ? void 0 : a.value);
-  });
-}
-const [Xl, ru] = /* @__PURE__ */ Ie("CheckboxGroupRoot"), [ea, nu] = /* @__PURE__ */ Ie("FieldRoot");
-function ta(t) {
-  return t === "indeterminate";
+import { bf as tr, bg as ar, k as B, e as M, Y as Se, d as ne, b as ue, aJ as rr, aa as ha, a2 as lt, w as ie, b8 as Wt, aG as ge, U as je, al as Ut, o as u, V as _, f as $, g as c, r as G, j as e, m as re, aq as lr, i as Ie, bh as vt, a6 as Kt, B as ce, ah as ba, Q as X, ai as te, ar as Et, aj as Zt, t as i, a7 as ka, a0 as it, X as Ae, ak as nr, aR as Ee, bi as Xr, aY as Ca, bj as Qr, bk as el, as as j, ap as De, C as Re, E as Fe, aw as N, y as Lt, bl as tl, a4 as al, bm as xt, ax as fe, a5 as rl, O as k, bn as ll, l as Je, P as nl, s as ol, u as il, c as sl, p as ul, q as dl, aS as or, n as cl, F as pl, h as fl, D as vl, bo as ml, bp as Oa, bq as gl, br as yl, a as st, bs as hl, ao as bl, ag as Ta, aU as ir, $ as kl, a9 as Cl, ab as xl, ad as _l, b6 as wl, b0 as Gt, bt as sr, ae as oe, I as se, bu as Sl, bv as ql, bw as $l, H as Ce, at as Le, ay as Pe, au as he, aH as Da, _ as le, av as Q, aB as xa, aC as _a, aD as Te, aF as wa, b9 as _t, af as jl, bx as Ll, aA as Pl, M as Ne, by as ur, bz as Vl, N as ca, aE as we, bA as Ml, bB as Sa, bC as Bl, aI as Il } from "./DropdownMenuTrigger-DyWMn9cQ.js";
+import { n as Ue, o as Ze, u as dr, p as Al, q as El, r as zl, s as cr, k as pr, j as Pt, _ as Me, a as Be, b as Dt, e as rt, c as zt, d as Ot, l as ye, m as fr, f as Ke, g as qa, A as vr, M as $a, i as ja, h as aa } from "./dates-Dj1RCaKb.js";
+import { f as Ol, _ as Tl, a as Dl, b as Rl, c as Fl, d as mr, L as Nl, A as wt, u as La, s as nt, r as Hl, F as gr, e as Ra } from "./DropdownMenuSeparator-DaFU8pBE.js";
+function Ge(t, r = Number.NEGATIVE_INFINITY, a = Number.POSITIVE_INFINITY) {
+  return Math.min(a, Math.max(r, t));
 }
 function Fa(t) {
-  return ta(t) ? "indeterminate" : t ? "checked" : "unchecked";
+  var n;
+  const [r, a = "0"] = String(t).split("e"), l = ((n = r.split(".")[1]) == null ? void 0 : n.length) ?? 0;
+  return Math.max(0, l - Number(a));
 }
-function Ua(t, l) {
+function Vt() {
+  var t;
+  return ((t = ar(null)) == null ? void 0 : t.translate) ?? tr;
+}
+function Wl(t) {
+  const r = ar({ nonce: B() });
+  return M(() => {
+    var a;
+    return (t == null ? void 0 : t.value) || ((a = r.nonce) == null ? void 0 : a.value);
+  });
+}
+const [Ul, mc] = /* @__PURE__ */ Se("CheckboxGroupRoot"), [Pa, gc] = /* @__PURE__ */ Se("FieldRoot");
+function Va(t) {
+  return t === "indeterminate";
+}
+function yr(t) {
+  return Va(t) ? "indeterminate" : t ? "checked" : "unchecked";
+}
+function hr(t, r) {
   let a = 0;
-  for (const r of t) ze(l, r) && a++;
+  for (const l of t) Ue(r, l) && a++;
   return a === 0 ? !1 : a === t.length ? !0 : "indeterminate";
 }
-function Ql(t, l, a, r) {
-  const u = t.filter((s) => !a(s)), v = l.filter((s) => !ze(u, s));
-  if (Ua(t, l) !== !0) {
-    const s = [...l];
-    for (const f of u) {
-      if (!Qe(r) && s.length >= r) break;
-      ze(s, f) || s.push(f);
+function Kl(t, r, a, l) {
+  const n = t.filter((s) => !a(s)), o = r.filter((s) => !Ue(n, s));
+  if (hr(t, r) !== !0) {
+    const s = [...r];
+    for (const g of n) {
+      if (!Ze(l) && s.length >= l) break;
+      Ue(s, g) || s.push(g);
     }
-    if (s.length !== l.length) return s;
+    if (s.length !== r.length) return s;
   }
-  return v;
+  return o;
 }
-const [er, tr] = /* @__PURE__ */ Ie("CheckboxRoot");
-let ar = 0;
-var lr = /* @__PURE__ */ re({
+const [Zl, Gl] = /* @__PURE__ */ Se("CheckboxRoot");
+let Yl = 0;
+var Jl = /* @__PURE__ */ ne({
   inheritAttrs: !1,
   __name: "CheckboxRoot",
   props: {
@@ -109,125 +109,125 @@ var lr = /* @__PURE__ */ re({
     }
   },
   emits: ["update:modelValue"],
-  setup(t, { emit: l }) {
-    const a = t, r = l, { forwardRef: u, currentElement: v } = de(), s = Xl(null), f = z(() => !!(s && a.parent)), o = () => !!(s != null && s.allValues.value && !a.parent), m = ka(o() ? Wt(void 0, "reka-checkbox") : void 0), p = ea(null), g = mt(a, "modelValue", r, {
+  setup(t, { emit: r }) {
+    const a = t, l = r, { forwardRef: n, currentElement: o } = ue(), s = Ul(null), g = M(() => !!(s && a.parent)), d = () => !!(s != null && s.allValues.value && !a.parent), f = rr(d() ? ha(void 0, "reka-checkbox") : void 0), p = Pa(null), v = lt(a, "modelValue", l, {
       defaultValue: a.defaultValue ?? a.falseValue,
       passive: a.modelValue === void 0
-    }), _ = z(() => {
-      const i = s == null ? void 0 : s.max.value;
-      if (Qe(i) || f.value) return !1;
-      const M = s.modelValue.value ?? [];
-      return !ze(M, a.value) && M.length >= i;
-    }), y = z(() => !!(s != null && s.disabled.value || a.disabled || p != null && p.disabled.value)), w = z(() => y.value || _.value), $ = { value: !!p && !s }, D = z(() => a.id ?? ($.value ? p == null ? void 0 : p.fieldId.value : m.value)), T = z(() => a.name ?? (p == null ? void 0 : p.name.value)), q = z(() => p ? a.required || p.required.value : a.required), h = z(() => wt(g.value, a.trueValue)), C = z(() => Qe(s == null ? void 0 : s.modelValue.value) ? g.value === "indeterminate" ? "indeterminate" : h.value : f.value ? Ua(s.allValues.value ?? [], s.modelValue.value) : ze(s.modelValue.value, a.value));
-    function W(i) {
-      if (w.value) return;
-      const M = typeof i == "boolean" ? i : void 0;
-      if (M !== void 0 && C.value === M) return;
-      const O = M ?? C.value !== !0;
-      if (Qe(s == null ? void 0 : s.modelValue.value))
-        g.value === "indeterminate" ? g.value = M === !1 ? a.falseValue : a.trueValue : g.value = h.value ? a.falseValue : a.trueValue;
+    }), y = M(() => {
+      const b = s == null ? void 0 : s.max.value;
+      if (Ze(b) || g.value) return !1;
+      const P = s.modelValue.value ?? [];
+      return !Ue(P, a.value) && P.length >= b;
+    }), h = M(() => !!(s != null && s.disabled.value || a.disabled || p != null && p.disabled.value)), x = M(() => h.value || y.value), z = { value: !!p && !s }, D = M(() => a.id ?? (z.value ? p == null ? void 0 : p.fieldId.value : f.value)), E = M(() => a.name ?? (p == null ? void 0 : p.name.value)), L = M(() => p ? a.required || p.required.value : a.required), m = M(() => Et(v.value, a.trueValue)), C = M(() => Ze(s == null ? void 0 : s.modelValue.value) ? v.value === "indeterminate" ? "indeterminate" : m.value : g.value ? hr(s.allValues.value ?? [], s.modelValue.value) : Ue(s.modelValue.value, a.value));
+    function O(b) {
+      if (x.value) return;
+      const P = typeof b == "boolean" ? b : void 0;
+      if (P !== void 0 && C.value === P) return;
+      const F = P ?? C.value !== !0;
+      if (Ze(s == null ? void 0 : s.modelValue.value))
+        v.value === "indeterminate" ? v.value = P === !1 ? a.falseValue : a.trueValue : v.value = m.value ? a.falseValue : a.trueValue;
       else {
-        let U = [...s.modelValue.value || []];
-        if (f.value) {
-          const ee = j().filter((ye) => ye.disabled()), oe = (ye) => ee.some((Ke) => wt(Ke.value(), ye)), be = s.allValues.value ?? [], _e = Ql(be, U, oe, s.max.value);
-          if (M === !0 && _e.length <= U.length) return;
-          U = M === !1 && C.value !== !0 ? U.filter((ye) => oe(ye) || !ze(be, ye)) : _e;
-        } else if (ze(U, a.value)) {
-          const ee = U.findIndex((oe) => wt(oe, a.value));
-          U.splice(ee, 1);
-        } else U.push(a.value);
-        s.modelValue.value = U;
+        let I = [...s.modelValue.value || []];
+        if (g.value) {
+          const U = H().filter((ve) => ve.disabled()), ae = (ve) => U.some((He) => Et(He.value(), ve)), pe = s.allValues.value ?? [], be = Kl(pe, I, ae, s.max.value);
+          if (P === !0 && be.length <= I.length) return;
+          I = P === !1 && C.value !== !0 ? I.filter((ve) => ae(ve) || !Ue(pe, ve)) : be;
+        } else if (Ue(I, a.value)) {
+          const U = I.findIndex((ae) => Et(ae, a.value));
+          I.splice(U, 1);
+        } else I.push(a.value);
+        s.modelValue.value = I;
       }
-      $.value && (p == null || p.handleControlInput({ value: O }));
+      z.value && (p == null || p.handleControlInput({ value: F }));
     }
-    $.value && le(C, (i) => {
-      p == null || p.reportControlState({ filled: i === !0 });
+    z.value && ie(C, (b) => {
+      p == null || p.reportControlState({ filled: b === !0 });
     });
-    const G = Vt(v), Z = Ta(), L = Gt(), K = z(() => {
-      var i;
-      if (!L["aria-label"])
-        return D.value && v.value ? (i = document.querySelector(`[for="${D.value}"]`)) == null ? void 0 : i.innerText : void 0;
+    const K = Zt(o), Y = dr(), R = Wt(), Z = M(() => {
+      var b;
+      if (!R["aria-label"])
+        return D.value && o.value ? (b = document.querySelector(`[for="${D.value}"]`)) == null ? void 0 : b.innerText : void 0;
     });
-    function F() {
-      const i = (M, O) => [M, O].filter(Boolean).join(" ") || void 0;
+    function J() {
+      const b = (P, F) => [P, F].filter(Boolean).join(" ") || void 0;
       return {
-        "aria-labelledby": i(L["aria-labelledby"], $.value ? p == null ? void 0 : p.labelId.value : void 0),
-        "aria-describedby": i(L["aria-describedby"], p == null ? void 0 : p.describedBy.value),
-        "aria-invalid": L["aria-invalid"] ?? ((p == null ? void 0 : p.invalid.value) || void 0)
+        "aria-labelledby": b(R["aria-labelledby"], z.value ? p == null ? void 0 : p.labelId.value : void 0),
+        "aria-describedby": b(R["aria-describedby"], p == null ? void 0 : p.describedBy.value),
+        "aria-invalid": R["aria-invalid"] ?? ((p == null ? void 0 : p.invalid.value) || void 0)
       };
     }
-    function N() {
+    function T() {
       p == null || p.handleControlFocus();
     }
-    function P() {
-      $.value ? p == null || p.handleControlBlur() : p == null || p.reportControlState({
+    function V() {
+      z.value ? p == null || p.handleControlBlur() : p == null || p.reportControlState({
         focused: !1,
         touched: !0
       });
     }
-    let k;
-    me(() => {
-      $.value && (k = p == null ? void 0 : p.registerControl({
+    let w;
+    ge(() => {
+      z.value && (w = p == null ? void 0 : p.registerControl({
         id: () => D.value,
-        element: () => v.value,
+        element: () => o.value,
         getValue: () => C.value,
         required: () => a.required,
-        isFilled: (i) => i === !0
+        isFilled: (b) => b === !0
       }));
-    }), Ve(() => k == null ? void 0 : k());
-    function j() {
-      const i = s.allValues.value ?? [];
-      return [...s.items].filter((M) => ze(i, M.value()));
+    }), je(() => w == null ? void 0 : w());
+    function H() {
+      const b = s.allValues.value ?? [];
+      return [...s.items].filter((P) => Ue(b, P.value()));
     }
-    const S = z(() => f.value && j().map((i) => i.id()).filter(Boolean).join(" ") || void 0);
+    const q = M(() => g.value && H().map((b) => b.id()).filter(Boolean).join(" ") || void 0);
     if (s) {
-      const i = s.items, M = {
+      const b = s.items, P = {
         value: () => a.value,
-        disabled: () => y.value,
+        disabled: () => h.value,
         id: () => D.value
       };
-      let O = m.value;
-      me(() => {
-        o() && i.add(M);
-      }), le(o, (U) => {
-        U ? (O ?? (O = `reka-checkbox-late-${++ar}`), m.value = O, i.add(M)) : (m.value = void 0, i.delete(M));
-      }), Ve(() => i.delete(M));
+      let F = f.value;
+      ge(() => {
+        d() && b.add(P);
+      }), ie(d, (I) => {
+        I ? (F ?? (F = `reka-checkbox-late-${++Yl}`), f.value = F, b.add(P)) : (f.value = void 0, b.delete(P));
+      }), je(() => b.delete(P));
     }
-    const b = tr({
-      disabled: y,
+    const S = Gl({
+      disabled: h,
       state: C
     });
-    return $t("checkbox", b, a, v, W), (i, M) => {
-      var O, U, ee;
-      return d(), V(ae, null, [(d(), B(Oe((O = e(s)) != null && O.rovingFocus.value ? e(s).RovingFocusItem : e(ce)), ue({
-        ...(U = e(p)) == null ? void 0 : U.dataAttributes.value,
-        "aria-controls": S.value,
-        ...i.$attrs,
-        ...e(Z),
-        ...F()
+    return Ut("checkbox", S, a, o, O), (b, P) => {
+      var F, I, U;
+      return u(), _(te, null, [(u(), $(Kt((F = e(s)) != null && F.rovingFocus.value ? e(s).RovingFocusItem : e(ce)), re({
+        ...(I = e(p)) == null ? void 0 : I.dataAttributes.value,
+        "aria-controls": q.value,
+        ...b.$attrs,
+        ...e(Y),
+        ...J()
       }, {
         id: D.value,
-        ref: e(u),
+        ref: e(n),
         role: "checkbox",
         "as-child": t.asChild,
         as: t.as,
         type: t.as === "button" ? "button" : void 0,
-        "aria-checked": e(ta)(C.value) ? "mixed" : C.value,
-        "aria-required": q.value,
-        "aria-label": i.$attrs["aria-label"] || K.value,
-        "data-state": e(Fa)(C.value),
-        "aria-disabled": w.value ? "true" : void 0,
-        "data-disabled": y.value ? "" : void 0,
-        disabled: e(Yt)(y.value, a.as, a.asChild),
-        focusable: (ee = e(s)) != null && ee.rovingFocus.value ? !y.value : void 0,
-        onKeydown: Sa(xe(() => {
+        "aria-checked": e(Va)(C.value) ? "mixed" : C.value,
+        "aria-required": L.value,
+        "aria-label": b.$attrs["aria-label"] || Z.value,
+        "data-state": e(yr)(C.value),
+        "aria-disabled": x.value ? "true" : void 0,
+        "data-disabled": h.value ? "" : void 0,
+        disabled: e(vt)(h.value, a.as, a.asChild),
+        focusable: (U = e(s)) != null && U.rovingFocus.value ? !h.value : void 0,
+        onKeydown: lr(Ie(() => {
         }, ["prevent"]), ["enter"]),
-        onClick: W,
-        onFocus: N,
-        onBlur: P
+        onClick: O,
+        onFocus: T,
+        onBlur: V
       }), {
-        default: c(() => [Q(i.$slots, "default", {
-          modelValue: e(g),
+        default: c(() => [G(b.$slots, "default", {
+          modelValue: e(v),
           state: C.value
         })]),
         _: 3
@@ -245,15 +245,15 @@ var lr = /* @__PURE__ */ re({
         "disabled",
         "focusable",
         "onKeydown"
-      ])), !e(s) && T.value && e(G) ? (d(), B(e(Zt), ue({
+      ])), !e(s) && E.value && e(K) ? (u(), $(e(ba), re({
         key: 0,
         type: "checkbox",
         checked: !!C.value,
-        name: T.value,
+        name: E.value,
         value: t.value,
-        disabled: y.value,
-        required: q.value
-      }, e(Z)), null, 16, [
+        disabled: h.value,
+        required: L.value
+      }, e(Y)), null, 16, [
         "checked",
         "name",
         "value",
@@ -262,7 +262,7 @@ var lr = /* @__PURE__ */ re({
       ])) : X("v-if", !0)], 64);
     };
   }
-}), rr = lr, nr = /* @__PURE__ */ re({
+}), Xl = Jl, Ql = /* @__PURE__ */ ne({
   __name: "CheckboxIndicator",
   props: {
     forceMount: {
@@ -284,17 +284,17 @@ var lr = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const { forwardRef: l } = de(), a = er();
-    return (r, u) => (d(), B(e(Jt), { present: t.forceMount || e(ta)(e(a).state.value) || e(a).state.value === !0 }, {
-      default: c(() => [n(e(ce), ue({
-        ref: e(l),
-        "data-state": e(Fa)(e(a).state.value),
+    const { forwardRef: r } = ue(), a = Zl();
+    return (l, n) => (u(), $(e(ka), { present: t.forceMount || e(Va)(e(a).state.value) || e(a).state.value === !0 }, {
+      default: c(() => [i(e(ce), re({
+        ref: e(r),
+        "data-state": e(yr)(e(a).state.value),
         "data-disabled": e(a).disabled.value ? "" : void 0,
         style: { pointerEvents: "none" },
         "as-child": t.asChild,
         as: t.as
-      }, r.$attrs), {
-        default: c(() => [Q(r.$slots, "default")]),
+      }, l.$attrs), {
+        default: c(() => [G(l.$slots, "default")]),
         _: 3
       }, 16, [
         "data-state",
@@ -305,57 +305,57 @@ var lr = /* @__PURE__ */ re({
       _: 3
     }, 8, ["present"]));
   }
-}), or = nr;
-function sr(t = [], l, a) {
-  const r = [...t];
-  return r[a] = l, r.sort((u, v) => u - v);
+}), en = Ql;
+function tn(t = [], r, a) {
+  const l = [...t];
+  return l[a] = r, l.sort((n, o) => n - o);
 }
-function Na(t, l, a) {
-  const v = 100 / (a - l) * (t - l);
-  return gt(v, 0, 100);
+function br(t, r, a) {
+  const o = 100 / (a - r) * (t - r);
+  return Ge(o, 0, 100);
 }
-function ir(t, l, a = xa) {
-  return l > 2 ? a("sliderValue", {
+function an(t, r, a = tr) {
+  return r > 2 ? a("sliderValue", {
     index: t + 1,
-    total: l
-  }) : l === 2 ? [a("sliderMinimum"), a("sliderMaximum")][t] : void 0;
+    total: r
+  }) : r === 2 ? [a("sliderMinimum"), a("sliderMaximum")][t] : void 0;
 }
-function ur(t, l) {
+function rn(t, r) {
   if (t.length === 1) return 0;
-  const a = t.map((u) => Math.abs(u - l)), r = Math.min(...a);
-  return a.indexOf(r);
+  const a = t.map((n) => Math.abs(n - r)), l = Math.min(...a);
+  return a.indexOf(l);
 }
-function dr(t, l, a) {
-  const r = t / 2, v = aa([0, 50], [0, r]);
-  return (r - v(l) * a) * a;
+function ln(t, r, a) {
+  const l = t / 2, o = Ma([0, 50], [0, l]);
+  return (l - o(r) * a) * a;
 }
-function cr(t) {
-  return t.slice(0, -1).map((l, a) => t[a + 1] - l);
+function nn(t) {
+  return t.slice(0, -1).map((r, a) => t[a + 1] - r);
 }
-function pr(t, l) {
-  if (l > 0) {
-    const a = cr(t);
-    return Math.min(...a) >= l;
+function on(t, r) {
+  if (r > 0) {
+    const a = nn(t);
+    return Math.min(...a) >= r;
   }
   return !0;
 }
-function aa(t, l) {
+function Ma(t, r) {
   return (a) => {
-    if (t[0] === t[1] || l[0] === l[1]) return l[0];
-    const r = (l[1] - l[0]) / (t[1] - t[0]);
-    return l[0] + r * (a - t[0]);
+    if (t[0] === t[1] || r[0] === r[1]) return r[0];
+    const l = (r[1] - r[0]) / (t[1] - t[0]);
+    return r[0] + l * (a - t[0]);
   };
 }
-function fr(t, l) {
-  const a = 10 ** l, r = t * a;
-  return Number.isFinite(r) ? Math.round(r) / a : t;
+function sn(t, r) {
+  const a = 10 ** r, l = t * a;
+  return Number.isFinite(l) ? Math.round(l) / a : t;
 }
-const Ha = ["PageUp", "PageDown"], Ka = [
+const kr = ["PageUp", "PageDown"], Cr = [
   "ArrowUp",
   "ArrowDown",
   "ArrowLeft",
   "ArrowRight"
-], Wa = {
+], xr = {
   "from-left": [
     "Home",
     "PageDown",
@@ -380,8 +380,8 @@ const Ha = ["PageUp", "PageDown"], Ka = [
     "ArrowUp",
     "ArrowLeft"
   ]
-}, [Ga, Ya] = /* @__PURE__ */ Ie(["SliderVertical", "SliderHorizontal"]);
-var vr = /* @__PURE__ */ re({
+}, [_r, wr] = /* @__PURE__ */ Se(["SliderVertical", "SliderHorizontal"]);
+var un = /* @__PURE__ */ ne({
   __name: "SliderHorizontal",
   props: {
     dir: {
@@ -409,50 +409,50 @@ var vr = /* @__PURE__ */ re({
     "endKeyDown",
     "stepKeyDown"
   ],
-  setup(t, { emit: l }) {
-    const a = t, r = l, { max: u, min: v, dir: s, inverted: f } = tt(a), { forwardRef: o } = de(), m = at(), p = A(), g = A(), _ = z(() => (s == null ? void 0 : s.value) !== "rtl" && !f.value || (s == null ? void 0 : s.value) !== "ltr" && f.value);
-    function y(T, q) {
-      const h = g.value || T.currentTarget.getBoundingClientRect(), C = [...m.thumbElements.value][m.valueIndexToChangeRef.value], W = m.thumbAlignment.value === "contain" ? C.clientWidth : 0;
-      !p.value && !q && m.thumbAlignment.value === "contain" && (p.value = T.clientX - C.getBoundingClientRect().left);
-      const G = [0, h.width - W], Z = _.value ? [v.value, u.value] : [u.value, v.value], L = aa(G, Z);
-      g.value = h;
-      const K = q ? T.clientX - h.left - W / 2 : T.clientX - h.left - (p.value ?? 0);
-      return L(K);
+  setup(t, { emit: r }) {
+    const a = t, l = r, { max: n, min: o, dir: s, inverted: g } = it(a), { forwardRef: d } = ue(), f = mt(), p = B(), v = B(), y = M(() => (s == null ? void 0 : s.value) !== "rtl" && !g.value || (s == null ? void 0 : s.value) !== "ltr" && g.value);
+    function h(E, L) {
+      const m = v.value || E.currentTarget.getBoundingClientRect(), C = [...f.thumbElements.value][f.valueIndexToChangeRef.value], O = f.thumbAlignment.value === "contain" ? C.clientWidth : 0;
+      !p.value && !L && f.thumbAlignment.value === "contain" && (p.value = E.clientX - C.getBoundingClientRect().left);
+      const K = [0, m.width - O], Y = y.value ? [o.value, n.value] : [n.value, o.value], R = Ma(K, Y);
+      v.value = m;
+      const Z = L ? E.clientX - m.left - O / 2 : E.clientX - m.left - (p.value ?? 0);
+      return R(Z);
     }
-    const w = z(() => _.value ? "left" : "right"), $ = z(() => _.value ? "right" : "left"), D = z(() => _.value ? 1 : -1);
-    return Ya({
-      startEdge: w,
-      endEdge: $,
+    const x = M(() => y.value ? "left" : "right"), z = M(() => y.value ? "right" : "left"), D = M(() => y.value ? 1 : -1);
+    return wr({
+      startEdge: x,
+      endEdge: z,
       direction: D,
       size: "width"
-    }), (T, q) => (d(), B(Za, {
-      ref: e(o),
+    }), (E, L) => (u(), $(Sr, {
+      ref: e(d),
       dir: e(s),
       "data-orientation": "horizontal",
-      style: Be({ "--reka-slider-thumb-transform": !_.value && e(m).thumbAlignment.value === "overflow" ? "translateX(50%)" : "translateX(-50%)" }),
-      onSlideStart: q[0] || (q[0] = (h) => {
-        const C = y(h, !0);
-        r("slideStart", C);
+      style: Ae({ "--reka-slider-thumb-transform": !y.value && e(f).thumbAlignment.value === "overflow" ? "translateX(50%)" : "translateX(-50%)" }),
+      onSlideStart: L[0] || (L[0] = (m) => {
+        const C = h(m, !0);
+        l("slideStart", C);
       }),
-      onSlideMove: q[1] || (q[1] = (h) => {
-        const C = y(h);
-        r("slideMove", C);
+      onSlideMove: L[1] || (L[1] = (m) => {
+        const C = h(m);
+        l("slideMove", C);
       }),
-      onSlideEnd: q[2] || (q[2] = () => {
-        g.value = void 0, p.value = void 0, r("slideEnd");
+      onSlideEnd: L[2] || (L[2] = () => {
+        v.value = void 0, p.value = void 0, l("slideEnd");
       }),
-      onStepKeyDown: q[3] || (q[3] = (h) => {
-        const C = _.value ? "from-left" : "from-right", W = e(Wa)[C].includes(h.key);
-        r("stepKeyDown", h, W ? -1 : 1);
+      onStepKeyDown: L[3] || (L[3] = (m) => {
+        const C = y.value ? "from-left" : "from-right", O = e(xr)[C].includes(m.key);
+        l("stepKeyDown", m, O ? -1 : 1);
       }),
-      onEndKeyDown: q[4] || (q[4] = (h) => r("endKeyDown", h)),
-      onHomeKeyDown: q[5] || (q[5] = (h) => r("homeKeyDown", h))
+      onEndKeyDown: L[4] || (L[4] = (m) => l("endKeyDown", m)),
+      onHomeKeyDown: L[5] || (L[5] = (m) => l("homeKeyDown", m))
     }, {
-      default: c(() => [Q(T.$slots, "default")]),
+      default: c(() => [G(E.$slots, "default")]),
       _: 3
     }, 8, ["dir", "style"]));
   }
-}), mr = vr, gr = /* @__PURE__ */ re({
+}), dn = un, cn = /* @__PURE__ */ ne({
   __name: "SliderVertical",
   props: {
     min: {
@@ -476,49 +476,49 @@ var vr = /* @__PURE__ */ re({
     "endKeyDown",
     "stepKeyDown"
   ],
-  setup(t, { emit: l }) {
-    const a = t, r = l, { max: u, min: v, inverted: s } = tt(a), f = at(), { forwardRef: o } = de(), m = A(), p = A(), g = z(() => !s.value);
-    function _(D, T) {
-      const q = p.value || D.currentTarget.getBoundingClientRect(), h = [...f.thumbElements.value][f.valueIndexToChangeRef.value], C = f.thumbAlignment.value === "contain" ? h.clientHeight : 0;
-      !m.value && !T && f.thumbAlignment.value === "contain" && (m.value = D.clientY - h.getBoundingClientRect().top);
-      const W = [0, q.height - C], G = g.value ? [u.value, v.value] : [v.value, u.value], Z = aa(W, G), L = T ? D.clientY - q.top - C / 2 : D.clientY - q.top - (m.value ?? 0);
-      return p.value = q, Z(L);
+  setup(t, { emit: r }) {
+    const a = t, l = r, { max: n, min: o, inverted: s } = it(a), g = mt(), { forwardRef: d } = ue(), f = B(), p = B(), v = M(() => !s.value);
+    function y(D, E) {
+      const L = p.value || D.currentTarget.getBoundingClientRect(), m = [...g.thumbElements.value][g.valueIndexToChangeRef.value], C = g.thumbAlignment.value === "contain" ? m.clientHeight : 0;
+      !f.value && !E && g.thumbAlignment.value === "contain" && (f.value = D.clientY - m.getBoundingClientRect().top);
+      const O = [0, L.height - C], K = v.value ? [n.value, o.value] : [o.value, n.value], Y = Ma(O, K), R = E ? D.clientY - L.top - C / 2 : D.clientY - L.top - (f.value ?? 0);
+      return p.value = L, Y(R);
     }
-    const y = z(() => g.value ? "bottom" : "top"), w = z(() => g.value ? "top" : "bottom"), $ = z(() => g.value ? 1 : -1);
-    return Ya({
-      startEdge: y,
-      endEdge: w,
-      direction: $,
+    const h = M(() => v.value ? "bottom" : "top"), x = M(() => v.value ? "top" : "bottom"), z = M(() => v.value ? 1 : -1);
+    return wr({
+      startEdge: h,
+      endEdge: x,
+      direction: z,
       size: "height"
-    }), (D, T) => (d(), B(Za, {
-      ref: e(o),
+    }), (D, E) => (u(), $(Sr, {
+      ref: e(d),
       "data-orientation": "vertical",
-      style: Be({ "--reka-slider-thumb-transform": !g.value && e(f).thumbAlignment.value === "overflow" ? "translateY(-50%)" : "translateY(50%)" }),
-      onSlideStart: T[0] || (T[0] = (q) => {
-        const h = _(q, !0);
-        r("slideStart", h);
+      style: Ae({ "--reka-slider-thumb-transform": !v.value && e(g).thumbAlignment.value === "overflow" ? "translateY(-50%)" : "translateY(50%)" }),
+      onSlideStart: E[0] || (E[0] = (L) => {
+        const m = y(L, !0);
+        l("slideStart", m);
       }),
-      onSlideMove: T[1] || (T[1] = (q) => {
-        const h = _(q);
-        r("slideMove", h);
+      onSlideMove: E[1] || (E[1] = (L) => {
+        const m = y(L);
+        l("slideMove", m);
       }),
-      onSlideEnd: T[2] || (T[2] = () => {
-        p.value = void 0, m.value = void 0, r("slideEnd");
+      onSlideEnd: E[2] || (E[2] = () => {
+        p.value = void 0, f.value = void 0, l("slideEnd");
       }),
-      onStepKeyDown: T[3] || (T[3] = (q) => {
-        const h = g.value ? "from-bottom" : "from-top", C = e(Wa)[h].includes(q.key);
-        r("stepKeyDown", q, C ? -1 : 1);
+      onStepKeyDown: E[3] || (E[3] = (L) => {
+        const m = v.value ? "from-bottom" : "from-top", C = e(xr)[m].includes(L.key);
+        l("stepKeyDown", L, C ? -1 : 1);
       }),
-      onEndKeyDown: T[4] || (T[4] = (q) => r("endKeyDown", q)),
-      onHomeKeyDown: T[5] || (T[5] = (q) => r("homeKeyDown", q))
+      onEndKeyDown: E[4] || (E[4] = (L) => l("endKeyDown", L)),
+      onHomeKeyDown: E[5] || (E[5] = (L) => l("homeKeyDown", L))
     }, {
-      default: c(() => [Q(D.$slots, "default")]),
+      default: c(() => [G(D.$slots, "default")]),
       _: 3
     }, 8, ["style"]));
   }
-}), yr = gr;
-const [at, hr] = /* @__PURE__ */ Ie("SliderRoot");
-var br = /* @__PURE__ */ re({
+}), pn = cn;
+const [mt, fn] = /* @__PURE__ */ Se("SliderRoot");
+var vn = /* @__PURE__ */ ne({
   inheritAttrs: !1,
   __name: "SliderRoot",
   props: {
@@ -598,75 +598,75 @@ var br = /* @__PURE__ */ re({
     }
   },
   emits: ["update:modelValue", "valueCommit"],
-  setup(t, { emit: l }) {
-    const a = t, r = l, { min: u, max: v, step: s, minStepsBetweenThumbs: f, orientation: o, disabled: m, thumbAlignment: p, dir: g } = tt(a), _ = Ca(g), { forwardRef: y, currentElement: w } = de(), $ = Vt(w), { CollectionSlot: D } = Me({ isProvider: !0 }), T = mt(a, "modelValue", r, {
+  setup(t, { emit: r }) {
+    const a = t, l = r, { min: n, max: o, step: s, minStepsBetweenThumbs: g, orientation: d, disabled: f, thumbAlignment: p, dir: v } = it(a), y = nr(v), { forwardRef: h, currentElement: x } = ue(), z = Zt(x), { CollectionSlot: D } = Ee({ isProvider: !0 }), E = lt(a, "modelValue", l, {
       defaultValue: a.defaultValue,
       passive: a.modelValue === void 0
-    }), q = z(() => Array.isArray(T.value) ? [...T.value] : []), h = A(0), C = A(q.value);
-    function W(N) {
-      const P = ur(q.value, N);
-      L(N, P);
+    }), L = M(() => Array.isArray(E.value) ? [...E.value] : []), m = B(0), C = B(L.value);
+    function O(T) {
+      const V = rn(L.value, T);
+      R(T, V);
     }
-    function G(N) {
-      L(N, h.value);
+    function K(T) {
+      R(T, m.value);
     }
-    function Z() {
-      const N = C.value[h.value];
-      q.value[h.value] !== N && r("valueCommit", q.value.map((j) => gt(j, u.value, v.value)));
+    function Y() {
+      const T = C.value[m.value];
+      L.value[m.value] !== T && l("valueCommit", L.value.map((H) => Ge(H, n.value, o.value)));
     }
-    function L(N, P, { commit: k } = { commit: !1 }) {
-      var M;
-      const j = Math.max(ca(u.value), ca(s.value)), S = fr(Math.round((N - u.value) / s.value) * s.value + u.value, j), b = gt(S, u.value, v.value), i = sr(q.value, b, P);
-      if (pr(i, f.value * s.value)) {
-        h.value = i.indexOf(b);
-        const O = String(i) !== String(T.value);
-        O && k && r("valueCommit", i), O && ((M = K.value[h.value]) == null || M.focus(), T.value = i);
+    function R(T, V, { commit: w } = { commit: !1 }) {
+      var P;
+      const H = Math.max(Fa(n.value), Fa(s.value)), q = sn(Math.round((T - n.value) / s.value) * s.value + n.value, H), S = Ge(q, n.value, o.value), b = tn(L.value, S, V);
+      if (on(b, g.value * s.value)) {
+        m.value = b.indexOf(S);
+        const F = String(b) !== String(E.value);
+        F && w && l("valueCommit", b), F && ((P = Z.value[m.value]) == null || P.focus(), E.value = b);
       }
     }
-    const K = A([]), F = hr({
-      modelValue: T,
-      currentModelValue: q,
-      valueIndexToChangeRef: h,
-      thumbElements: K,
-      orientation: o,
-      min: u,
-      max: v,
-      disabled: m,
+    const Z = B([]), J = fn({
+      modelValue: E,
+      currentModelValue: L,
+      valueIndexToChangeRef: m,
+      thumbElements: Z,
+      orientation: d,
+      min: n,
+      max: o,
+      disabled: f,
       thumbAlignment: p
     });
-    return $t("slider", F, a, w, L), (N, P) => (d(), B(e(D), null, {
-      default: c(() => [(d(), B(Oe(e(o) === "horizontal" ? mr : yr), ue(N.$attrs, {
-        ref: e(y),
+    return Ut("slider", J, a, x, R), (T, V) => (u(), $(e(D), null, {
+      default: c(() => [(u(), $(Kt(e(d) === "horizontal" ? dn : pn), re(T.$attrs, {
+        ref: e(h),
         "as-child": t.asChild,
         as: t.as,
-        min: e(u),
-        max: e(v),
-        dir: e(_),
+        min: e(n),
+        max: e(o),
+        dir: e(y),
         inverted: t.inverted,
-        "aria-disabled": e(m),
-        "data-disabled": e(m) ? "" : void 0,
-        onPointerdown: P[0] || (P[0] = () => {
-          e(m) || (C.value = q.value);
+        "aria-disabled": e(f),
+        "data-disabled": e(f) ? "" : void 0,
+        onPointerdown: V[0] || (V[0] = () => {
+          e(f) || (C.value = L.value);
         }),
-        onSlideStart: P[1] || (P[1] = (k) => !e(m) && W(k)),
-        onSlideMove: P[2] || (P[2] = (k) => !e(m) && G(k)),
-        onSlideEnd: P[3] || (P[3] = (k) => !e(m) && Z()),
-        onHomeKeyDown: P[4] || (P[4] = (k) => !e(m) && L(e(u), 0, { commit: !0 })),
-        onEndKeyDown: P[5] || (P[5] = (k) => !e(m) && L(e(v), q.value.length - 1, { commit: !0 })),
-        onStepKeyDown: P[6] || (P[6] = (k, j) => {
-          if (!e(m)) {
-            const i = e(Ha).includes(k.key) || k.shiftKey && e(Ka).includes(k.key) ? 10 : 1, M = h.value, O = q.value[M], U = e(s) * i * j;
-            L(O + U, M, { commit: !0 });
+        onSlideStart: V[1] || (V[1] = (w) => !e(f) && O(w)),
+        onSlideMove: V[2] || (V[2] = (w) => !e(f) && K(w)),
+        onSlideEnd: V[3] || (V[3] = (w) => !e(f) && Y()),
+        onHomeKeyDown: V[4] || (V[4] = (w) => !e(f) && R(e(n), 0, { commit: !0 })),
+        onEndKeyDown: V[5] || (V[5] = (w) => !e(f) && R(e(o), L.value.length - 1, { commit: !0 })),
+        onStepKeyDown: V[6] || (V[6] = (w, H) => {
+          if (!e(f)) {
+            const b = e(kr).includes(w.key) || w.shiftKey && e(Cr).includes(w.key) ? 10 : 1, P = m.value, F = L.value[P], I = e(s) * b * H;
+            R(F + I, P, { commit: !0 });
           }
         })
       }), {
-        default: c(() => [Q(N.$slots, "default", { modelValue: e(T) }), e($) && t.name ? (d(), B(e(Zt), {
+        default: c(() => [G(T.$slots, "default", { modelValue: e(E) }), e(z) && t.name ? (u(), $(e(ba), {
           key: 0,
           type: "number",
-          value: e(T),
+          value: e(E),
           name: t.name,
           required: t.required,
-          disabled: e(m),
+          disabled: e(f),
           step: e(s)
         }, null, 8, [
           "value",
@@ -689,7 +689,7 @@ var br = /* @__PURE__ */ re({
       _: 3
     }));
   }
-}), wr = br, xr = /* @__PURE__ */ re({
+}), mn = vn, gn = /* @__PURE__ */ ne({
   __name: "SliderImpl",
   props: {
     asChild: {
@@ -714,33 +714,33 @@ var br = /* @__PURE__ */ re({
     "endKeyDown",
     "stepKeyDown"
   ],
-  setup(t, { emit: l }) {
-    const a = t, r = l, u = at(), v = /* @__PURE__ */ new Set();
-    function s(f) {
-      v.delete(f.pointerId) && r("slideEnd", f);
+  setup(t, { emit: r }) {
+    const a = t, l = r, n = mt(), o = /* @__PURE__ */ new Set();
+    function s(g) {
+      o.delete(g.pointerId) && l("slideEnd", g);
     }
-    return (f, o) => (d(), B(e(ce), ue({ "data-slider-impl": "" }, a, {
-      onKeydown: o[0] || (o[0] = (m) => {
-        m.key === "Home" ? (r("homeKeyDown", m), m.preventDefault()) : m.key === "End" ? (r("endKeyDown", m), m.preventDefault()) : e(Ha).concat(e(Ka)).includes(m.key) && (r("stepKeyDown", m), m.preventDefault());
+    return (g, d) => (u(), $(e(ce), re({ "data-slider-impl": "" }, a, {
+      onKeydown: d[0] || (d[0] = (f) => {
+        f.key === "Home" ? (l("homeKeyDown", f), f.preventDefault()) : f.key === "End" ? (l("endKeyDown", f), f.preventDefault()) : e(kr).concat(e(Cr)).includes(f.key) && (l("stepKeyDown", f), f.preventDefault());
       }),
-      onPointerdown: o[1] || (o[1] = (m) => {
-        const p = m.target;
-        p.setPointerCapture(m.pointerId), e(v).add(m.pointerId), m.preventDefault(), e(u).thumbElements.value.includes(p) ? p.focus() : r("slideStart", m);
+      onPointerdown: d[1] || (d[1] = (f) => {
+        const p = f.target;
+        p.setPointerCapture(f.pointerId), e(o).add(f.pointerId), f.preventDefault(), e(n).thumbElements.value.includes(p) ? p.focus() : l("slideStart", f);
       }),
-      onPointermove: o[2] || (o[2] = (m) => {
-        m.target.hasPointerCapture(m.pointerId) && r("slideMove", m);
+      onPointermove: d[2] || (d[2] = (f) => {
+        f.target.hasPointerCapture(f.pointerId) && l("slideMove", f);
       }),
-      onPointerup: o[3] || (o[3] = (m) => {
-        const p = m.target;
-        p.hasPointerCapture(m.pointerId) && p.releasePointerCapture(m.pointerId), s(m);
+      onPointerup: d[3] || (d[3] = (f) => {
+        const p = f.target;
+        p.hasPointerCapture(f.pointerId) && p.releasePointerCapture(f.pointerId), s(f);
       }),
       onLostpointercapture: s
     }), {
-      default: c(() => [Q(f.$slots, "default")]),
+      default: c(() => [G(g.$slots, "default")]),
       _: 3
     }, 16));
   }
-}), Za = xr, _r = /* @__PURE__ */ re({
+}), Sr = gn, yn = /* @__PURE__ */ ne({
   __name: "SliderRange",
   props: {
     asChild: {
@@ -758,20 +758,20 @@ var br = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = at(), a = Ga();
-    de();
-    const r = z(() => l.currentModelValue.value.map((s) => Na(s, l.min.value, l.max.value))), u = z(() => l.currentModelValue.value.length > 1 ? Math.min(...r.value) : 0), v = z(() => 100 - Math.max(...r.value, 0));
-    return (s, f) => (d(), B(e(ce), {
-      "data-disabled": e(l).disabled.value ? "" : void 0,
-      "data-orientation": e(l).orientation.value,
+    const r = mt(), a = _r();
+    ue();
+    const l = M(() => r.currentModelValue.value.map((s) => br(s, r.min.value, r.max.value))), n = M(() => r.currentModelValue.value.length > 1 ? Math.min(...l.value) : 0), o = M(() => 100 - Math.max(...l.value, 0));
+    return (s, g) => (u(), $(e(ce), {
+      "data-disabled": e(r).disabled.value ? "" : void 0,
+      "data-orientation": e(r).orientation.value,
       "as-child": t.asChild,
       as: t.as,
-      style: Be({
-        [e(a).startEdge.value]: `${u.value}%`,
-        [e(a).endEdge.value]: `${v.value}%`
+      style: Ae({
+        [e(a).startEdge.value]: `${n.value}%`,
+        [e(a).endEdge.value]: `${o.value}%`
       })
     }, {
-      default: c(() => [Q(s.$slots, "default")]),
+      default: c(() => [G(s.$slots, "default")]),
       _: 3
     }, 8, [
       "data-disabled",
@@ -781,7 +781,7 @@ var br = /* @__PURE__ */ re({
       "style"
     ]));
   }
-}), kr = _r, Sr = /* @__PURE__ */ re({
+}), hn = yn, bn = /* @__PURE__ */ ne({
   inheritAttrs: !1,
   __name: "SliderThumbImpl",
   props: {
@@ -803,52 +803,52 @@ var br = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = t, a = Zl(), r = at(), u = Ga(), { forwardRef: v, currentElement: s } = de(), { CollectionItem: f } = Me(), o = z(() => {
-      var D, T;
-      return (T = (D = r.modelValue) == null ? void 0 : D.value) == null ? void 0 : T[l.index];
-    }), m = z(() => o.value === void 0 ? 0 : Na(o.value, r.min.value ?? 0, r.max.value ?? 100)), p = z(() => {
-      var D, T;
-      return ir(l.index, ((T = (D = r.modelValue) == null ? void 0 : D.value) == null ? void 0 : T.length) ?? 0, a);
-    }), g = ml(s), _ = z(() => g[u.size].value), y = z(() => r.thumbAlignment.value === "overflow" || !_.value ? 0 : dr(_.value, m.value, u.direction.value)), w = gl();
-    let $;
-    return me(() => {
+    const r = t, a = Vt(), l = mt(), n = _r(), { forwardRef: o, currentElement: s } = ue(), { CollectionItem: g } = Ee(), d = M(() => {
+      var D, E;
+      return (E = (D = l.modelValue) == null ? void 0 : D.value) == null ? void 0 : E[r.index];
+    }), f = M(() => d.value === void 0 ? 0 : br(d.value, l.min.value ?? 0, l.max.value ?? 100)), p = M(() => {
+      var D, E;
+      return an(r.index, ((E = (D = l.modelValue) == null ? void 0 : D.value) == null ? void 0 : E.length) ?? 0, a);
+    }), v = Xr(s), y = M(() => v[n.size].value), h = M(() => l.thumbAlignment.value === "overflow" || !y.value ? 0 : ln(y.value, f.value, n.direction.value)), x = Qr();
+    let z;
+    return ge(() => {
       if (!(s.value instanceof Element)) return;
-      $ = s.value;
-      const D = r.thumbElements.value, T = r.valueIndexToChangeRef, q = D[T.value], h = D.findIndex((C) => $.compareDocumentPosition(C) & Node.DOCUMENT_POSITION_FOLLOWING);
-      D.splice(h === -1 ? D.length : h, 0, $), q && (T.value = D.indexOf(q));
-    }), $a(() => {
-      if (!$) return;
-      const D = r.thumbElements.value, T = D.indexOf($);
-      if ($ = void 0, T === -1) return;
-      D.splice(T, 1);
-      const q = r.valueIndexToChangeRef;
-      T < q.value && q.value--, q.value = Math.min(q.value, Math.max(D.length - 1, 0));
-    }), (D, T) => (d(), B(e(f), null, {
-      default: c(() => [n(e(ce), ue(D.$attrs, {
-        ref: e(v),
+      z = s.value;
+      const D = l.thumbElements.value, E = l.valueIndexToChangeRef, L = D[E.value], m = D.findIndex((C) => z.compareDocumentPosition(C) & Node.DOCUMENT_POSITION_FOLLOWING);
+      D.splice(m === -1 ? D.length : m, 0, z), L && (E.value = D.indexOf(L));
+    }), Ca(() => {
+      if (!z) return;
+      const D = l.thumbElements.value, E = D.indexOf(z);
+      if (z = void 0, E === -1) return;
+      D.splice(E, 1);
+      const L = l.valueIndexToChangeRef;
+      E < L.value && L.value--, L.value = Math.min(L.value, Math.max(D.length - 1, 0));
+    }), (D, E) => (u(), $(e(g), null, {
+      default: c(() => [i(e(ce), re(D.$attrs, {
+        ref: e(o),
         role: "slider",
-        tabindex: e(r).disabled.value ? void 0 : 0,
+        tabindex: e(l).disabled.value ? void 0 : 0,
         "aria-label": D.$attrs["aria-label"] || p.value,
-        "aria-disabled": e(r).disabled.value || void 0,
-        "data-disabled": e(r).disabled.value ? "" : void 0,
-        "data-orientation": e(r).orientation.value,
-        "aria-valuenow": o.value,
-        "aria-valuemin": e(r).min.value,
-        "aria-valuemax": e(r).max.value,
-        "aria-orientation": e(r).orientation.value,
+        "aria-disabled": e(l).disabled.value || void 0,
+        "data-disabled": e(l).disabled.value ? "" : void 0,
+        "data-orientation": e(l).orientation.value,
+        "aria-valuenow": d.value,
+        "aria-valuemin": e(l).min.value,
+        "aria-valuemax": e(l).max.value,
+        "aria-orientation": e(l).orientation.value,
         "as-child": t.asChild,
         as: t.as,
         style: {
           transform: "var(--reka-slider-thumb-transform)",
           position: "absolute",
-          [e(u).startEdge.value]: `calc(${m.value}% + ${y.value}px)`,
-          display: !e(w) && o.value === void 0 ? "none" : void 0
+          [e(n).startEdge.value]: `calc(${f.value}% + ${h.value}px)`,
+          display: !e(x) && d.value === void 0 ? "none" : void 0
         },
-        onFocus: T[0] || (T[0] = () => {
-          e(r).valueIndexToChangeRef.value = t.index;
+        onFocus: E[0] || (E[0] = () => {
+          e(l).valueIndexToChangeRef.value = t.index;
         })
       }), {
-        default: c(() => [Q(D.$slots, "default")]),
+        default: c(() => [G(D.$slots, "default")]),
         _: 3
       }, 16, [
         "tabindex",
@@ -867,7 +867,7 @@ var br = /* @__PURE__ */ re({
       _: 3
     }));
   }
-}), Cr = Sr, $r = /* @__PURE__ */ re({
+}), kn = bn, Cn = /* @__PURE__ */ ne({
   __name: "SliderThumb",
   props: {
     asChild: {
@@ -885,13 +885,13 @@ var br = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = t, { getItems: a } = Me(), { forwardRef: r, currentElement: u } = de(), v = z(() => u.value ? a(!0).findIndex((s) => s.ref === u.value) : -1);
-    return (s, f) => (d(), B(Cr, ue({ ref: e(r) }, l, { index: v.value }), {
-      default: c(() => [Q(s.$slots, "default")]),
+    const r = t, { getItems: a } = Ee(), { forwardRef: l, currentElement: n } = ue(), o = M(() => n.value ? a(!0).findIndex((s) => s.ref === n.value) : -1);
+    return (s, g) => (u(), $(kn, re({ ref: e(l) }, r, { index: o.value }), {
+      default: c(() => [G(s.$slots, "default")]),
       _: 3
     }, 16, ["index"]));
   }
-}), Vr = $r, qr = /* @__PURE__ */ re({
+}), xn = Cn, _n = /* @__PURE__ */ ne({
   __name: "SliderTrack",
   props: {
     asChild: {
@@ -909,14 +909,14 @@ var br = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = at();
-    return de(), (a, r) => (d(), B(e(ce), {
+    const r = mt();
+    return ue(), (a, l) => (u(), $(e(ce), {
       "as-child": t.asChild,
       as: t.as,
-      "data-disabled": e(l).disabled.value ? "" : void 0,
-      "data-orientation": e(l).orientation.value
+      "data-disabled": e(r).disabled.value ? "" : void 0,
+      "data-orientation": e(r).orientation.value
     }, {
-      default: c(() => [Q(a.$slots, "default")]),
+      default: c(() => [G(a.$slots, "default")]),
       _: 3
     }, 8, [
       "as-child",
@@ -925,24 +925,487 @@ var br = /* @__PURE__ */ re({
       "data-orientation"
     ]));
   }
-}), jr = qr;
-const Pr = [
+}), wn = _n, Sn = /* @__PURE__ */ ne({
+  __name: "PaginationEllipsis",
+  props: {
+    asChild: {
+      type: Boolean,
+      required: !1
+    },
+    as: {
+      type: [
+        String,
+        Object,
+        Function
+      ],
+      required: !1
+    }
+  },
+  setup(t) {
+    const r = t, { forwardRef: a, currentElement: l } = ue(), n = B(!1), o = 'img[alt]:not([alt=""]), [aria-label], [aria-labelledby], [title]', s = "a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]";
+    function g() {
+      var y;
+      const d = l.value;
+      if (!d || typeof d.matches != "function") {
+        n.value = !1;
+        return;
+      }
+      const f = ((y = d.textContent) == null ? void 0 : y.trim()) ?? "", p = d.matches(s) || !!d.querySelector(s), v = d.matches(o) || !!d.querySelector(o);
+      n.value = !p && !v && (f === "" || f === "…" || f === "...");
+    }
+    return ge(g), el(l, g, {
+      childList: !0,
+      subtree: !0,
+      characterData: !0,
+      attributeFilter: [
+        "href",
+        "tabindex",
+        "contenteditable",
+        "alt",
+        "aria-label",
+        "aria-labelledby",
+        "title"
+      ]
+    }), (d, f) => (u(), $(e(ce), re(r, {
+      ref: e(a),
+      "data-type": "ellipsis",
+      "aria-hidden": n.value ? !0 : void 0
+    }), {
+      default: c(() => [G(d.$slots, "default", {}, () => [f[0] || (f[0] = j("…", -1))])]),
+      _: 3
+    }, 16, ["aria-hidden"]));
+  }
+}), qn = Sn;
+const [Yt, $n] = /* @__PURE__ */ Se("PaginationRoot");
+var jn = /* @__PURE__ */ ne({
+  __name: "PaginationRoot",
+  props: {
+    page: {
+      type: Number,
+      required: !1
+    },
+    defaultPage: {
+      type: Number,
+      required: !1,
+      default: 1
+    },
+    itemsPerPage: {
+      type: Number,
+      required: !0
+    },
+    total: {
+      type: Number,
+      required: !1,
+      default: 0
+    },
+    siblingCount: {
+      type: Number,
+      required: !1,
+      default: 2
+    },
+    disabled: {
+      type: Boolean,
+      required: !1
+    },
+    showEdges: {
+      type: Boolean,
+      required: !1,
+      default: !1
+    },
+    clampPage: {
+      type: Boolean,
+      required: !1
+    },
+    asChild: {
+      type: Boolean,
+      required: !1
+    },
+    as: {
+      type: [
+        String,
+        Object,
+        Function
+      ],
+      required: !1,
+      default: "nav"
+    }
+  },
+  emits: ["update:page"],
+  setup(t, { emit: r }) {
+    const a = t, l = r, n = Vt(), o = Wt(), s = M(() => a.as === "nav" && !a.asChild && !o["aria-labelledby"] ? n("paginationLabel") : void 0), { siblingCount: g, disabled: d, showEdges: f } = it(a);
+    ue();
+    let p;
+    const v = lt(a, "page", l, {
+      defaultValue: a.defaultPage,
+      passive: a.page === void 0,
+      shouldEmit: (x) => x !== p
+    }), y = M(() => Math.max(1, Math.ceil(a.total / (a.itemsPerPage || 1)))), h = M({
+      get: () => a.clampPage ? Ge(v.value, 1, y.value) : v.value,
+      set(x) {
+        v.value = Ge(x, 1, y.value);
+      }
+    });
+    return ie([
+      () => a.clampPage,
+      v,
+      y
+    ], ([x, z, D]) => {
+      const E = Ge(z, 1, D);
+      !x || z === E || (p = E, l("update:page", E), v.value = E, De(() => p = void 0));
+    }, { immediate: !0 }), $n({
+      page: h,
+      onPageChange(x) {
+        h.value = x;
+      },
+      pageCount: y,
+      siblingCount: g,
+      disabled: d,
+      showEdges: f
+    }), (x, z) => (u(), $(e(ce), {
+      as: t.as,
+      "as-child": t.asChild,
+      "aria-label": s.value
+    }, {
+      default: c(() => [G(x.$slots, "default", {
+        page: h.value,
+        pageCount: y.value
+      })]),
+      _: 3
+    }, 8, [
+      "as",
+      "as-child",
+      "aria-label"
+    ]));
+  }
+}), Ln = jn;
+function We(t, r) {
+  const a = r - t + 1;
+  return Array.from({ length: a }, (l, n) => n + t);
+}
+function Pn(t) {
+  return t.map((r) => typeof r == "number" ? {
+    type: "page",
+    value: r
+  } : { type: "ellipsis" });
+}
+const Bt = "ellipsis";
+function Vn(t, r, a, l) {
+  const o = r, s = Math.max(t - a, 1), g = Math.min(t + a, o);
+  if (l) {
+    const f = Math.min(2 * a + 5, r) - 2, p = s > 3 && Math.abs(o - f - 1 + 1) > 2 && Math.abs(s - 1) > 2, v = g < o - 2 && Math.abs(o - f) > 2 && Math.abs(o - g) > 2;
+    if (!p && v)
+      return [
+        ...We(1, f),
+        Bt,
+        o
+      ];
+    if (p && !v) {
+      const h = We(o - f + 1, o);
+      return [
+        1,
+        Bt,
+        ...h
+      ];
+    }
+    if (p && v) {
+      const h = We(s, g);
+      return [
+        1,
+        Bt,
+        ...h,
+        Bt,
+        o
+      ];
+    }
+    return We(1, o);
+  } else {
+    const d = a * 2 + 1;
+    return r < d ? We(1, o) : t <= a + 1 ? We(1, d) : r - t <= a ? We(r - d + 1, o) : We(s, g);
+  }
+}
+var Mn = /* @__PURE__ */ ne({
+  __name: "PaginationList",
+  props: {
+    asChild: {
+      type: Boolean,
+      required: !1
+    },
+    as: {
+      type: [
+        String,
+        Object,
+        Function
+      ],
+      required: !1
+    }
+  },
+  setup(t) {
+    const r = t;
+    ue();
+    const a = Yt(), l = M(() => Pn(Vn(a.page.value, a.pageCount.value, a.siblingCount.value, a.showEdges.value)));
+    return (n, o) => (u(), $(e(ce), Re(Fe(r)), {
+      default: c(() => [G(n.$slots, "default", { items: l.value })]),
+      _: 3
+    }, 16));
+  }
+}), Bn = Mn, In = /* @__PURE__ */ ne({
+  __name: "PaginationListItem",
+  props: {
+    value: {
+      type: Number,
+      required: !0
+    },
+    asChild: {
+      type: Boolean,
+      required: !1
+    },
+    as: {
+      type: [
+        String,
+        Object,
+        Function
+      ],
+      required: !1,
+      default: "button"
+    }
+  },
+  setup(t) {
+    const r = t, a = Vt();
+    ue();
+    const l = Yt(), n = M(() => l.page.value === r.value), o = M(() => l.disabled.value);
+    return (s, g) => (u(), $(e(ce), re(r, {
+      "data-type": "page",
+      "aria-label": e(a)("paginationPage", { page: t.value }),
+      "aria-current": n.value ? "page" : void 0,
+      "data-selected": n.value ? "true" : void 0,
+      disabled: e(vt)(o.value, r.as, r.asChild),
+      type: t.as === "button" ? "button" : void 0,
+      onClick: g[0] || (g[0] = (d) => !o.value && e(l).onPageChange(t.value))
+    }), {
+      default: c(() => [G(s.$slots, "default", {}, () => [j(N(t.value), 1)])]),
+      _: 3
+    }, 16, [
+      "aria-label",
+      "aria-current",
+      "data-selected",
+      "disabled",
+      "type"
+    ]));
+  }
+}), An = In, En = /* @__PURE__ */ ne({
+  __name: "PaginationNext",
+  props: {
+    asChild: {
+      type: Boolean,
+      required: !1
+    },
+    as: {
+      type: [
+        String,
+        Object,
+        Function
+      ],
+      required: !1,
+      default: "button"
+    }
+  },
+  setup(t) {
+    const r = t, a = Vt();
+    ue();
+    const l = Yt(), n = M(() => l.page.value >= l.pageCount.value || l.disabled.value);
+    return (o, s) => (u(), $(e(ce), re(r, {
+      "aria-label": e(a)("paginationNext"),
+      type: t.as === "button" ? "button" : void 0,
+      disabled: e(vt)(n.value, r.as, r.asChild),
+      onClick: s[0] || (s[0] = (g) => !n.value && e(l).onPageChange(e(l).page.value + 1))
+    }), {
+      default: c(() => [G(o.$slots, "default", {}, () => [s[1] || (s[1] = j("Next page", -1))])]),
+      _: 3
+    }, 16, [
+      "aria-label",
+      "type",
+      "disabled"
+    ]));
+  }
+}), zn = En, On = /* @__PURE__ */ ne({
+  __name: "PaginationPrev",
+  props: {
+    asChild: {
+      type: Boolean,
+      required: !1
+    },
+    as: {
+      type: [
+        String,
+        Object,
+        Function
+      ],
+      required: !1,
+      default: "button"
+    }
+  },
+  setup(t) {
+    const r = t, a = Vt();
+    ue();
+    const l = Yt(), n = M(() => l.page.value <= 1 || l.disabled.value);
+    return (o, s) => (u(), $(e(ce), re(r, {
+      "aria-label": e(a)("paginationPrev"),
+      type: t.as === "button" ? "button" : void 0,
+      disabled: e(vt)(n.value, r.as, r.asChild),
+      onClick: s[0] || (s[0] = (g) => !n.value && e(l).onPageChange(e(l).page.value - 1))
+    }), {
+      default: c(() => [G(o.$slots, "default", {}, () => [s[1] || (s[1] = j("Prev page", -1))])]),
+      _: 3
+    }, 16, [
+      "aria-label",
+      "type",
+      "disabled"
+    ]));
+  }
+}), Tn = On;
+const $t = 100, [Dn, Rn] = /* @__PURE__ */ Se("ProgressRoot"), Rt = (t) => typeof t == "number";
+function Fn(t, r) {
+  return Ze(t) || Rt(t) && !Number.isNaN(t) && t <= r && t >= 0 ? t : (console.error(`Invalid prop \`value\` of value \`${t}\` supplied to \`ProgressRoot\`. The \`value\` prop must be:
+  - a positive number
+  - less than the value passed to \`max\` (or ${$t} if no \`max\` prop is set)
+  - \`null\`  or \`undefined\` if the progress is indeterminate.
+
+Defaulting to \`null\`.`), null);
+}
+function Nn(t) {
+  return Rt(t) && !Number.isNaN(t) && t > 0 ? t : (console.error(`Invalid prop \`max\` of value \`${t}\` supplied to \`ProgressRoot\`. Only numbers greater than 0 are valid max values. Defaulting to \`${$t}\`.`), $t);
+}
+var Hn = /* @__PURE__ */ ne({
+  __name: "ProgressRoot",
+  props: {
+    modelValue: {
+      type: [Number, null],
+      required: !1
+    },
+    max: {
+      type: Number,
+      required: !1,
+      default: $t
+    },
+    getValueLabel: {
+      type: Function,
+      required: !1,
+      default: (t, r) => Rt(t) ? `${Math.round(t / r * $t)}%` : void 0
+    },
+    getValueText: {
+      type: Function,
+      required: !1
+    },
+    asChild: {
+      type: Boolean,
+      required: !1
+    },
+    as: {
+      type: [
+        String,
+        Object,
+        Function
+      ],
+      required: !1
+    }
+  },
+  emits: ["update:modelValue", "update:max"],
+  setup(t, { emit: r }) {
+    const a = t, l = r;
+    ue();
+    const n = lt(a, "modelValue", l), o = M(() => Nn(a.max)), s = M(() => Fn(n.value, o.value));
+    Lt(() => {
+      o.value !== a.max && l("update:max", o.value);
+    }), tl(() => {
+      s.value !== n.value && (n.value = s.value);
+    });
+    const g = M(() => Ze(s.value) ? "indeterminate" : s.value === o.value ? "complete" : "loading");
+    return Rn({
+      modelValue: s,
+      max: o,
+      progressState: g
+    }), (d, f) => {
+      var p;
+      return u(), $(e(ce), {
+        "as-child": t.asChild,
+        as: t.as,
+        "aria-valuemax": o.value,
+        "aria-valuemin": 0,
+        "aria-valuenow": Rt(s.value) ? s.value : void 0,
+        "aria-valuetext": (p = t.getValueText) == null ? void 0 : p.call(t, s.value, o.value),
+        "aria-label": t.getValueLabel(s.value, o.value),
+        role: "progressbar",
+        "data-state": g.value,
+        "data-value": s.value ?? void 0,
+        "data-max": o.value
+      }, {
+        default: c(() => [G(d.$slots, "default", { modelValue: s.value })]),
+        _: 3
+      }, 8, [
+        "as-child",
+        "as",
+        "aria-valuemax",
+        "aria-valuenow",
+        "aria-valuetext",
+        "aria-label",
+        "data-state",
+        "data-value",
+        "data-max"
+      ]);
+    };
+  }
+}), Wn = Hn, Un = /* @__PURE__ */ ne({
+  __name: "ProgressIndicator",
+  props: {
+    asChild: {
+      type: Boolean,
+      required: !1
+    },
+    as: {
+      type: [
+        String,
+        Object,
+        Function
+      ],
+      required: !1
+    }
+  },
+  setup(t) {
+    const r = t, a = Dn();
+    return ue(), (l, n) => {
+      var o;
+      return u(), $(e(ce), re(r, {
+        "data-state": e(a).progressState.value,
+        "data-value": ((o = e(a).modelValue) == null ? void 0 : o.value) ?? void 0,
+        "data-max": e(a).max.value
+      }), {
+        default: c(() => [G(l.$slots, "default")]),
+        _: 3
+      }, 16, [
+        "data-state",
+        "data-value",
+        "data-max"
+      ]);
+    };
+  }
+}), Kn = Un;
+const Zn = [
   " ",
   "Enter",
   "ArrowUp",
   "ArrowDown"
-], pa = [" ", "Enter"], Ce = 10;
-function Ne(t, l, a) {
-  return t === void 0 ? !1 : Array.isArray(t) ? t.some((r) => Ft(r, l, a)) : Ft(t, l, a);
+], Na = [" ", "Enter"], $e = 10;
+function ot(t, r, a) {
+  return t === void 0 ? !1 : Array.isArray(t) ? t.some((l) => pa(l, r, a)) : pa(t, r, a);
 }
-function Ft(t, l, a) {
-  return t === void 0 || l === void 0 ? !1 : typeof t == "string" ? t === l : typeof a == "function" ? a(t, l) : typeof a == "string" ? (t == null ? void 0 : t[a]) === (l == null ? void 0 : l[a]) : wt(t, l);
+function pa(t, r, a) {
+  return t === void 0 || r === void 0 ? !1 : typeof t == "string" ? t === r : typeof a == "function" ? a(t, r) : typeof a == "string" ? (t == null ? void 0 : t[a]) === (r == null ? void 0 : r[a]) : Et(t, r);
 }
-function Ir(t) {
+function Gn(t) {
   return t == null || t === "" || Array.isArray(t) && t.length === 0;
 }
-const Mr = ["value"], Ar = ["selected"], [Fe, Ja] = /* @__PURE__ */ Ie("SelectRoot");
-var Er = /* @__PURE__ */ re({
+const Yn = ["value"], Jn = ["selected"], [Xe, qr] = /* @__PURE__ */ Se("SelectRoot");
+var Xn = /* @__PURE__ */ ne({
   inheritAttrs: !1,
   __name: "SelectRoot",
   props: {
@@ -999,112 +1462,112 @@ var Er = /* @__PURE__ */ re({
     }
   },
   emits: ["update:modelValue", "update:open"],
-  setup(t, { emit: l }) {
-    const a = t, r = l, { multiple: u, dir: v } = tt(a), s = ea(null), f = z(() => a.name ?? (s == null ? void 0 : s.name.value)), o = z(() => s ? a.required || s.required.value : a.required), m = z(() => !!(a.disabled || s != null && s.disabled.value)), p = mt(a, "modelValue", r, {
-      defaultValue: a.defaultValue ?? (u.value ? [] : void 0),
+  setup(t, { emit: r }) {
+    const a = t, l = r, { multiple: n, dir: o } = it(a), s = Pa(null), g = M(() => a.name ?? (s == null ? void 0 : s.name.value)), d = M(() => s ? a.required || s.required.value : a.required), f = M(() => !!(a.disabled || s != null && s.disabled.value)), p = lt(a, "modelValue", l, {
+      defaultValue: a.defaultValue ?? (n.value ? [] : void 0),
       passive: a.modelValue === void 0,
       deep: !0
-    }), g = mt(a, "open", r, {
+    }), v = lt(a, "open", l, {
       defaultValue: a.defaultOpen,
       passive: a.open === void 0
-    }), _ = A(), y = A(), w = A({
+    }), y = B(), h = B(), x = B({
       x: 0,
       y: 0
-    }), $ = z(() => {
-      var P;
-      return u.value && Array.isArray(p.value) ? ((P = p.value) == null ? void 0 : P.length) === 0 : Qe(p.value);
+    }), z = M(() => {
+      var V;
+      return n.value && Array.isArray(p.value) ? ((V = p.value) == null ? void 0 : V.length) === 0 : Ze(p.value);
     });
-    le(p, () => {
-      s == null || s.reportControlState({ filled: !$.value });
-    }), Me({ isProvider: !0 });
-    const D = Ca(v), T = Vt(_), q = A(/* @__PURE__ */ new Set()), h = A(), C = z(() => `${u.value ? "multiple" : "single"}:${Array.from(q.value).map((P) => P.value).join(";")}`);
-    le([u, p], ([P, k], [j, S]) => {
-      var b, i;
-      P !== j && k !== S && ((i = (b = h.value) == null ? void 0 : b.selectElement) == null || i.dispatchEvent(new Event("change", { bubbles: !0 })));
+    ie(p, () => {
+      s == null || s.reportControlState({ filled: !z.value });
+    }), Ee({ isProvider: !0 });
+    const D = nr(o), E = Zt(y), L = B(/* @__PURE__ */ new Set()), m = B(), C = M(() => `${n.value ? "multiple" : "single"}:${Array.from(L.value).map((V) => V.value).join(";")}`);
+    ie([n, p], ([V, w], [H, q]) => {
+      var S, b;
+      V !== H && w !== q && ((b = (S = m.value) == null ? void 0 : S.selectElement) == null || b.dispatchEvent(new Event("change", { bubbles: !0 })));
     }, { flush: "post" });
-    function W(P) {
-      let k;
-      if (u.value) {
-        const j = Array.isArray(p.value) ? [...p.value] : [], S = j.findIndex((b) => Ft(b, P, a.by));
-        S === -1 ? j.push(P) : j.splice(S, 1), k = [...j];
-      } else k = P;
-      p.value = k, s == null || s.handleControlInput({ value: k });
+    function O(V) {
+      let w;
+      if (n.value) {
+        const H = Array.isArray(p.value) ? [...p.value] : [], q = H.findIndex((S) => pa(S, V, a.by));
+        q === -1 ? H.push(V) : H.splice(q, 1), w = [...H];
+      } else w = V;
+      p.value = w, s == null || s.handleControlInput({ value: w });
     }
-    const G = /* @__PURE__ */ new Map();
-    function Z(P) {
-      return P === null || typeof P == "string" || typeof P == "number" || typeof P == "boolean" || typeof P == "bigint";
+    const K = /* @__PURE__ */ new Map();
+    function Y(V) {
+      return V === null || typeof V == "string" || typeof V == "number" || typeof V == "boolean" || typeof V == "bigint";
     }
-    function L(P) {
-      return typeof P == "string" || a.by === void 0 && Z(P);
+    function R(V) {
+      return typeof V == "string" || a.by === void 0 && Y(V);
     }
-    function K(P) {
-      if (P !== void 0) {
-        if (L(P)) {
-          const k = G.get(P);
-          return k && ut(q.value).has(k) ? k : void 0;
+    function Z(V) {
+      if (V !== void 0) {
+        if (R(V)) {
+          const w = K.get(V);
+          return w && xt(L.value).has(w) ? w : void 0;
         }
-        for (const k of q.value) if (Ne(P, k.value, a.by)) return k;
+        for (const w of L.value) if (ot(V, w.value, a.by)) return w;
       }
     }
-    function F(P) {
-      const k = ut(P);
-      q.value.delete(k), G.get(k.value) === k && G.delete(k.value);
+    function J(V) {
+      const w = xt(V);
+      L.value.delete(w), K.get(w.value) === w && K.delete(w.value);
     }
-    const N = Ja(yl({
-      triggerElement: _,
-      onTriggerChange: (P) => {
-        _.value = P;
+    const T = qr(al({
+      triggerElement: y,
+      onTriggerChange: (V) => {
+        y.value = V;
       },
-      valueElement: y,
-      onValueElementChange: (P) => {
-        y.value = P;
+      valueElement: h,
+      onValueElementChange: (V) => {
+        h.value = V;
       },
       contentId: "",
       modelValue: p,
-      onValueChange: W,
+      onValueChange: O,
       by: a.by,
-      open: g,
-      multiple: u,
-      required: o,
-      onOpenChange: (P) => {
-        g.value = P;
+      open: v,
+      multiple: n,
+      required: d,
+      onOpenChange: (V) => {
+        v.value = V;
       },
       dir: D,
-      triggerPointerDownPosRef: w,
-      disabled: m,
-      isEmptyModelValue: $,
-      optionsSet: q,
-      onOptionAdd: (P) => {
-        const k = K(P.value);
-        k && F(k), q.value.add(P), Z(P.value) && G.set(P.value, ut(P));
+      triggerPointerDownPosRef: x,
+      disabled: f,
+      isEmptyModelValue: z,
+      optionsSet: L,
+      onOptionAdd: (V) => {
+        const w = Z(V.value);
+        w && J(w), L.value.add(V), Y(V.value) && K.set(V.value, xt(V));
       },
-      onOptionRemove: (P) => {
-        const k = K(P.value);
-        k && F(k);
+      onOptionRemove: (V) => {
+        const w = Z(V.value);
+        w && J(w);
       }
     }, ["contentId"]));
-    return $t("select", N, a), (P, k) => (d(), B(e(hl), { scope: "select" }, {
-      default: c(() => [Q(P.$slots, "default", {
+    return Ut("select", T, a), (V, w) => (u(), $(e(rl), { scope: "select" }, {
+      default: c(() => [G(V.$slots, "default", {
         modelValue: e(p),
-        open: e(g)
-      }), e(T) && f.value ? (d(), B(Dr, {
+        open: e(v)
+      }), e(E) && g.value ? (u(), $(to, {
         key: C.value,
         ref_key: "bubbleSelect",
-        ref: h,
+        ref: m,
         "aria-hidden": "true",
         tabindex: "-1",
-        multiple: e(u),
-        required: o.value,
-        name: f.value,
+        multiple: e(n),
+        required: d.value,
+        name: g.value,
         autocomplete: t.autocomplete,
-        disabled: m.value,
+        disabled: f.value,
         value: e(p)
       }, {
-        default: c(() => [e(Qe)(e(p)) ? (d(), V("option", {
+        default: c(() => [e(Ze)(e(p)) ? (u(), _("option", {
           key: 0,
           value: t.nullableValue,
           selected: ""
-        }, null, 8, Mr)) : X("v-if", !0), (d(!0), V(ae, null, pe(Array.from(q.value), (j) => (d(), V("option", ue({ key: j.value ?? "" }, { ref_for: !0 }, j, { selected: e(u) ? e(Ne)(e(p), j.value, t.by) : void 0 }), null, 16, Ar))), 128))]),
+        }, null, 8, Yn)) : X("v-if", !0), (u(!0), _(te, null, fe(Array.from(L.value), (H) => (u(), _("option", re({ key: H.value ?? "" }, { ref_for: !0 }, H, { selected: e(n) ? e(ot)(e(p), H.value, t.by) : void 0 }), null, 16, Jn))), 128))]),
         _: 1
       }, 8, [
         "multiple",
@@ -1117,7 +1580,7 @@ var Er = /* @__PURE__ */ re({
       _: 3
     }));
   }
-}), Tr = Er, Br = /* @__PURE__ */ re({
+}), Qn = Xn, eo = /* @__PURE__ */ ne({
   __name: "BubbleSelect",
   props: {
     autocomplete: {
@@ -1157,34 +1620,34 @@ var Er = /* @__PURE__ */ re({
       required: !1
     }
   },
-  setup(t, { expose: l }) {
-    const a = t, r = A(), u = Fe(), v = z(() => {
+  setup(t, { expose: r }) {
+    const a = t, l = B(), n = Xe(), o = M(() => {
       if (!a.multiple) return a;
-      const { value: f, ...o } = a;
-      return o;
+      const { value: g, ...d } = a;
+      return d;
     });
-    le(() => a.value, (f, o) => {
-      const m = window.HTMLSelectElement.prototype, g = Object.getOwnPropertyDescriptor(m, "value").set;
-      if (f !== o && g && r.value) {
-        const _ = new Event("change", { bubbles: !0 });
-        a.multiple || g.call(r.value, f), r.value.dispatchEvent(_);
+    ie(() => a.value, (g, d) => {
+      const f = window.HTMLSelectElement.prototype, v = Object.getOwnPropertyDescriptor(f, "value").set;
+      if (g !== d && v && l.value) {
+        const y = new Event("change", { bubbles: !0 });
+        a.multiple || v.call(l.value, g), l.value.dispatchEvent(y);
       }
-    }, { flush: a.multiple ? "post" : "pre" }), l({ selectElement: r });
-    function s(f) {
-      u.onValueChange(f.target.value);
+    }, { flush: a.multiple ? "post" : "pre" }), r({ selectElement: l });
+    function s(g) {
+      n.onValueChange(g.target.value);
     }
-    return (f, o) => (d(), B(e(bl), {
+    return (g, d) => (u(), $(e(ll), {
       "as-child": "",
       "aria-label": t.name || void 0
     }, {
-      default: c(() => [x("select", ue({
+      default: c(() => [k("select", re({
         ref_key: "selectElement",
-        ref: r
-      }, v.value, { onInput: s }), [Q(f.$slots, "default")], 16)]),
+        ref: l
+      }, o.value, { onInput: s }), [G(g.$slots, "default")], 16)]),
       _: 3
     }, 8, ["aria-label"]));
   }
-}), Dr = Br, zr = /* @__PURE__ */ re({
+}), to = eo, ao = /* @__PURE__ */ ne({
   __name: "SelectPopperPosition",
   props: {
     memoDependencies: {
@@ -1231,7 +1694,7 @@ var Er = /* @__PURE__ */ re({
     collisionPadding: {
       type: [Number, Object],
       required: !1,
-      default: Ce
+      default: $e
     },
     arrowPadding: {
       type: Number,
@@ -1287,8 +1750,8 @@ var Er = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const a = Va(t);
-    return (r, u) => (d(), B(e(wl), ue({ scope: "select" }, e(a), { style: {
+    const a = Je(t);
+    return (l, n) => (u(), $(e(nl), re({ scope: "select" }, e(a), { style: {
       boxSizing: "border-box",
       "--reka-select-content-transform-origin": "var(--reka-popper-transform-origin)",
       "--reka-select-content-available-width": "var(--reka-popper-available-width)",
@@ -1296,20 +1759,20 @@ var Er = /* @__PURE__ */ re({
       "--reka-select-trigger-width": "var(--reka-popper-anchor-width)",
       "--reka-select-trigger-height": "var(--reka-popper-anchor-height)"
     } }), {
-      default: c(() => [Q(r.$slots, "default")]),
+      default: c(() => [G(l.$slots, "default")]),
       _: 3
     }, 16));
   }
-}), Lr = zr;
-const Rr = {
+}), ro = ao;
+const lo = {
   onViewportChange: () => {
   },
   itemTextRefCallback: () => {
   },
   itemRefCallback: () => {
   }
-}, [He, Xa] = /* @__PURE__ */ Ie("SelectContent");
-var Or = /* @__PURE__ */ re({
+}, [ut, $r] = /* @__PURE__ */ Se("SelectContent");
+var no = /* @__PURE__ */ ne({
   __name: "SelectContentImpl",
   props: {
     position: {
@@ -1434,134 +1897,134 @@ var Or = /* @__PURE__ */ re({
     "escapeKeyDown",
     "pointerDownOutside"
   ],
-  setup(t, { emit: l }) {
-    const a = t, r = l, u = Fe();
-    xl(), _l(a.bodyLock);
-    const { CollectionSlot: v, getItems: s } = Me(), f = A(), { forwardRef: o } = de();
-    kl(f), Sl(u, f), Cl(u, f);
-    const { search: m, handleTypeaheadSearch: p } = qa(), g = A(), _ = A(), y = A(), w = A(!1), $ = A(!1), D = A(!1);
-    function T() {
-      _.value && f.value && ia([_.value, f.value]);
+  setup(t, { emit: r }) {
+    const a = t, l = r, n = Xe();
+    ol(), il(a.bodyLock);
+    const { CollectionSlot: o, getItems: s } = Ee(), g = B(), { forwardRef: d } = ue();
+    sl(g), ul(n, g), dl(n, g);
+    const { search: f, handleTypeaheadSearch: p } = or(), v = B(), y = B(), h = B(), x = B(!1), z = B(!1), D = B(!1);
+    function E() {
+      y.value && g.value && Oa([y.value, g.value]);
     }
-    le(w, () => {
-      T();
+    ie(x, () => {
+      E();
     });
-    const { onOpenChange: q, triggerPointerDownPosRef: h } = u;
-    qt((L) => {
-      if (!f.value) return;
-      let K = {
+    const { onOpenChange: L, triggerPointerDownPosRef: m } = n;
+    Lt((R) => {
+      if (!g.value) return;
+      let Z = {
         x: 0,
         y: 0
       };
-      const F = (P) => {
-        var k, j;
-        K = {
-          x: Math.abs(Math.round(P.pageX) - (((k = h.value) == null ? void 0 : k.x) ?? 0)),
-          y: Math.abs(Math.round(P.pageY) - (((j = h.value) == null ? void 0 : j.y) ?? 0))
+      const J = (V) => {
+        var w, H;
+        Z = {
+          x: Math.abs(Math.round(V.pageX) - (((w = m.value) == null ? void 0 : w.x) ?? 0)),
+          y: Math.abs(Math.round(V.pageY) - (((H = m.value) == null ? void 0 : H.y) ?? 0))
         };
-      }, N = (P) => {
-        var k;
-        P.pointerType !== "touch" && (K.x <= 10 && K.y <= 10 ? P.preventDefault() : (k = f.value) != null && k.contains(P.target) || q(!1), document.removeEventListener("pointermove", F), h.value = null);
+      }, T = (V) => {
+        var w;
+        V.pointerType !== "touch" && (Z.x <= 10 && Z.y <= 10 ? V.preventDefault() : (w = g.value) != null && w.contains(V.target) || L(!1), document.removeEventListener("pointermove", J), m.value = null);
       };
-      h.value !== null && (document.addEventListener("pointermove", F), document.addEventListener("pointerup", N, {
+      m.value !== null && (document.addEventListener("pointermove", J), document.addEventListener("pointerup", T, {
         capture: !0,
         once: !0
-      })), L(() => {
-        document.removeEventListener("pointermove", F), document.removeEventListener("pointerup", N, { capture: !0 });
+      })), R(() => {
+        document.removeEventListener("pointermove", J), document.removeEventListener("pointerup", T, { capture: !0 });
       });
     });
-    function C(L) {
-      const K = L.ctrlKey || L.altKey || L.metaKey;
-      if (L.key === "Tab" && L.preventDefault(), L.code === "Space") {
-        if (m.value === "") return;
-        L.preventDefault();
+    function C(R) {
+      const Z = R.ctrlKey || R.altKey || R.metaKey;
+      if (R.key === "Tab" && R.preventDefault(), R.code === "Space") {
+        if (f.value === "") return;
+        R.preventDefault();
       }
-      if (!K && L.key.length === 1 && p(L.key, s()), [
+      if (!Z && R.key.length === 1 && p(R.key, s()), [
         "ArrowUp",
         "ArrowDown",
         "Home",
         "End"
-      ].includes(L.key)) {
-        let N = [...s().map((P) => P.ref)];
-        if (["ArrowUp", "End"].includes(L.key) && (N = N.slice().reverse()), ["ArrowUp", "ArrowDown"].includes(L.key)) {
-          const P = L.target, k = N.indexOf(P);
-          N = a.loop ? Il(N, k + 1) : N.slice(k + 1);
+      ].includes(R.key)) {
+        let T = [...s().map((V) => V.ref)];
+        if (["ArrowUp", "End"].includes(R.key) && (T = T.slice().reverse()), ["ArrowUp", "ArrowDown"].includes(R.key)) {
+          const V = R.target, w = T.indexOf(V);
+          T = a.loop ? gl(T, w + 1) : T.slice(w + 1);
         }
-        setTimeout(() => ia(N)), L.preventDefault();
+        setTimeout(() => Oa(T)), R.preventDefault();
       }
     }
-    const W = $l(a, "loop"), G = z(() => a.position === "popper" ? W : {}), Z = Va(G.value);
-    return Xa({
-      content: f,
-      viewport: g,
-      onViewportChange: (L) => {
-        g.value = L;
+    const O = cl(a, "loop"), K = M(() => a.position === "popper" ? O : {}), Y = Je(K.value);
+    return $r({
+      content: g,
+      viewport: v,
+      onViewportChange: (R) => {
+        v.value = R;
       },
-      itemRefCallback: (L, K, F) => {
-        const N = !$.value && !F, P = Ne(u.modelValue.value, K, u.by);
-        if (u.multiple.value) {
+      itemRefCallback: (R, Z, J) => {
+        const T = !z.value && !J, V = ot(n.modelValue.value, Z, n.by);
+        if (n.multiple.value) {
           if (D.value) return;
-          (P || N) && (_.value = L, P && (D.value = !0));
-        } else (P || N) && (_.value = L);
-        N && ($.value = !0);
+          (V || T) && (y.value = R, V && (D.value = !0));
+        } else (V || T) && (y.value = R);
+        T && (z.value = !0);
       },
-      selectedItem: _,
-      selectedItemText: y,
+      selectedItem: y,
+      selectedItemText: h,
       onItemLeave: () => {
-        var L;
-        (L = f.value) == null || L.focus();
+        var R;
+        (R = g.value) == null || R.focus();
       },
-      itemTextRefCallback: (L, K, F) => {
-        const N = !$.value && !F;
-        (Ne(u.modelValue.value, K, u.by) || N) && (y.value = L);
+      itemTextRefCallback: (R, Z, J) => {
+        const T = !z.value && !J;
+        (ot(n.modelValue.value, Z, n.by) || T) && (h.value = R);
       },
-      focusSelectedItem: T,
+      focusSelectedItem: E,
       position: a.position,
-      isPositioned: w,
-      searchRef: m
-    }), (L, K) => (d(), B(e(v), null, {
-      default: c(() => [n(e(Vl), {
+      isPositioned: x,
+      searchRef: f
+    }), (R, Z) => (u(), $(e(o), null, {
+      default: c(() => [i(e(pl), {
         "as-child": "",
-        onMountAutoFocus: K[6] || (K[6] = xe(() => {
+        onMountAutoFocus: Z[6] || (Z[6] = Ie(() => {
         }, ["prevent"])),
-        onUnmountAutoFocus: K[7] || (K[7] = (F) => {
-          var N;
-          r("closeAutoFocus", F), !F.defaultPrevented && (e(ql)(F.target) || (N = e(u).triggerElement.value) == null || N.focus({ preventScroll: !0 }), F.preventDefault());
+        onUnmountAutoFocus: Z[7] || (Z[7] = (J) => {
+          var T;
+          l("closeAutoFocus", J), !J.defaultPrevented && (e(fl)(J.target) || (T = e(n).triggerElement.value) == null || T.focus({ preventScroll: !0 }), J.preventDefault());
         })
       }, {
-        default: c(() => [n(e(jl), {
+        default: c(() => [i(e(vl), {
           "as-child": "",
           "disable-outside-pointer-events": t.disableOutsidePointerEvents,
-          onFocusOutside: K[2] || (K[2] = xe(() => {
+          onFocusOutside: Z[2] || (Z[2] = Ie(() => {
           }, ["prevent"])),
-          onDismiss: K[3] || (K[3] = (F) => e(u).onOpenChange(!1)),
-          onEscapeKeyDown: K[4] || (K[4] = (F) => r("escapeKeyDown", F)),
-          onPointerDownOutside: K[5] || (K[5] = (F) => r("pointerDownOutside", F))
+          onDismiss: Z[3] || (Z[3] = (J) => e(n).onOpenChange(!1)),
+          onEscapeKeyDown: Z[4] || (Z[4] = (J) => l("escapeKeyDown", J)),
+          onPointerDownOutside: Z[5] || (Z[5] = (J) => l("pointerDownOutside", J))
         }, {
-          default: c(() => [(d(), B(Oe(t.position === "popper" ? Lr : Hr), ue({
-            ...L.$attrs,
-            ...e(Z)
+          default: c(() => [(u(), $(Kt(t.position === "popper" ? ro : uo), re({
+            ...R.$attrs,
+            ...e(Y)
           }, {
-            id: e(u).contentId,
-            ref: (F) => {
-              if (e(o)(F), !F) return;
-              const N = e(Pl)(F);
-              N != null && N.hasAttribute("data-reka-popper-content-wrapper") ? f.value = N.firstElementChild : f.value = N;
+            id: e(n).contentId,
+            ref: (J) => {
+              if (e(d)(J), !J) return;
+              const T = e(ml)(J);
+              T != null && T.hasAttribute("data-reka-popper-content-wrapper") ? g.value = T.firstElementChild : g.value = T;
             },
             role: "listbox",
-            "data-state": e(u).open.value ? "open" : "closed",
-            dir: e(u).dir.value,
+            "data-state": e(n).open.value ? "open" : "closed",
+            dir: e(n).dir.value,
             style: {
               display: "flex",
               flexDirection: "column",
               outline: "none"
             },
-            onContextmenu: K[0] || (K[0] = xe(() => {
+            onContextmenu: Z[0] || (Z[0] = Ie(() => {
             }, ["prevent"])),
-            onPlaced: K[1] || (K[1] = (F) => w.value = !0),
+            onPlaced: Z[1] || (Z[1] = (J) => x.value = !0),
             onKeydown: C
           }), {
-            default: c(() => [Q(L.$slots, "default")]),
+            default: c(() => [G(R.$slots, "default")]),
             _: 3
           }, 16, [
             "id",
@@ -1576,9 +2039,9 @@ var Or = /* @__PURE__ */ re({
       _: 3
     }));
   }
-}), Fr = Or;
-const [la, Ur] = /* @__PURE__ */ Ie("SelectItemAlignedPosition");
-var Nr = /* @__PURE__ */ re({
+}), oo = no;
+const [Ba, io] = /* @__PURE__ */ Se("SelectItemAlignedPosition");
+var so = /* @__PURE__ */ ne({
   inheritAttrs: !1,
   __name: "SelectItemAlignedPosition",
   props: {
@@ -1596,70 +2059,70 @@ var Nr = /* @__PURE__ */ re({
     }
   },
   emits: ["placed"],
-  setup(t, { emit: l }) {
-    const a = t, r = l, { getItems: u } = Me(), v = Fe(), s = He(), f = A(!1), o = A(!0), m = A(), { forwardRef: p, currentElement: g } = de(), { viewport: _, selectedItem: y, selectedItemText: w, focusSelectedItem: $ } = s;
+  setup(t, { emit: r }) {
+    const a = t, l = r, { getItems: n } = Ee(), o = Xe(), s = ut(), g = B(!1), d = B(!0), f = B(), { forwardRef: p, currentElement: v } = ue(), { viewport: y, selectedItem: h, selectedItemText: x, focusSelectedItem: z } = s;
     function D() {
-      if (v.triggerElement.value && v.valueElement.value && m.value && g.value && (_ != null && _.value) && (y != null && y.value) && (w != null && w.value)) {
-        const h = v.triggerElement.value.getBoundingClientRect(), C = g.value.getBoundingClientRect(), W = v.valueElement.value.getBoundingClientRect(), G = w.value.getBoundingClientRect();
-        if (v.dir.value !== "rtl") {
-          const ve = G.left - C.left, ie = W.left - ve, ke = h.left - ie, Ae = h.width + ke, We = Math.max(Ae, C.width), lt = window.innerWidth - Ce, rt = gt(ie, Ce, Math.max(Ce, lt - We));
-          m.value.style.minWidth = `${Ae}px`, m.value.style.left = `${rt}px`;
+      if (o.triggerElement.value && o.valueElement.value && f.value && v.value && (y != null && y.value) && (h != null && h.value) && (x != null && x.value)) {
+        const m = o.triggerElement.value.getBoundingClientRect(), C = v.value.getBoundingClientRect(), O = o.valueElement.value.getBoundingClientRect(), K = x.value.getBoundingClientRect();
+        if (o.dir.value !== "rtl") {
+          const ke = K.left - C.left, me = O.left - ke, Ve = m.left - me, ze = m.width + Ve, gt = Math.max(ze, C.width), dt = window.innerWidth - $e, Qe = Ge(me, $e, Math.max($e, dt - gt));
+          f.value.style.minWidth = `${ze}px`, f.value.style.left = `${Qe}px`;
         } else {
-          const ve = C.right - G.right, ie = window.innerWidth - W.right - ve, ke = window.innerWidth - h.right - ie, Ae = h.width + ke, We = Math.max(Ae, C.width), lt = window.innerWidth - Ce, rt = gt(ie, Ce, Math.max(Ce, lt - We));
-          m.value.style.minWidth = `${Ae}px`, m.value.style.right = `${rt}px`;
+          const ke = C.right - K.right, me = window.innerWidth - O.right - ke, Ve = window.innerWidth - m.right - me, ze = m.width + Ve, gt = Math.max(ze, C.width), dt = window.innerWidth - $e, Qe = Ge(me, $e, Math.max($e, dt - gt));
+          f.value.style.minWidth = `${ze}px`, f.value.style.right = `${Qe}px`;
         }
-        const Z = u().map((ve) => ve.ref), L = window.innerHeight - Ce * 2, K = _.value.scrollHeight, F = window.getComputedStyle(g.value), N = Number.parseInt(F.borderTopWidth, 10), P = Number.parseInt(F.paddingTop, 10), k = Number.parseInt(F.borderBottomWidth, 10), j = Number.parseInt(F.paddingBottom, 10), S = N + P + K + j + k, b = Math.min(y.value.offsetHeight * 5, S), i = window.getComputedStyle(_.value), M = Number.parseInt(i.paddingTop, 10), O = Number.parseInt(i.paddingBottom, 10), U = h.top + h.height / 2 - Ce, ee = L - U, oe = y.value.offsetHeight / 2, be = y.value.offsetTop + oe, _e = N + P + be, ye = S - _e;
-        if (_e <= U) {
-          const ve = y.value === Z.at(-1);
-          m.value.style.bottom = "0px";
-          const ie = g.value.clientHeight - _.value.offsetTop - _.value.offsetHeight, ke = Math.max(ee, oe + (ve ? O : 0) + ie + k), Ae = _e + ke;
-          m.value.style.height = `${Ae}px`;
+        const Y = n().map((ke) => ke.ref), R = window.innerHeight - $e * 2, Z = y.value.scrollHeight, J = window.getComputedStyle(v.value), T = Number.parseInt(J.borderTopWidth, 10), V = Number.parseInt(J.paddingTop, 10), w = Number.parseInt(J.borderBottomWidth, 10), H = Number.parseInt(J.paddingBottom, 10), q = T + V + Z + H + w, S = Math.min(h.value.offsetHeight * 5, q), b = window.getComputedStyle(y.value), P = Number.parseInt(b.paddingTop, 10), F = Number.parseInt(b.paddingBottom, 10), I = m.top + m.height / 2 - $e, U = R - I, ae = h.value.offsetHeight / 2, pe = h.value.offsetTop + ae, be = T + V + pe, ve = q - be;
+        if (be <= I) {
+          const ke = h.value === Y.at(-1);
+          f.value.style.bottom = "0px";
+          const me = v.value.clientHeight - y.value.offsetTop - y.value.offsetHeight, Ve = Math.max(U, ae + (ke ? F : 0) + me + w), ze = be + Ve;
+          f.value.style.height = `${ze}px`;
         } else {
-          const ve = y.value === Z[0];
-          m.value.style.top = "0px";
-          const ke = Math.max(U, N + _.value.offsetTop + (ve ? M : 0) + oe) + ye;
-          m.value.style.height = `${ke}px`, _.value.scrollTop = _e - U + _.value.offsetTop;
+          const ke = h.value === Y[0];
+          f.value.style.top = "0px";
+          const Ve = Math.max(I, T + y.value.offsetTop + (ke ? P : 0) + ae) + ve;
+          f.value.style.height = `${Ve}px`, y.value.scrollTop = be - I + y.value.offsetTop;
         }
-        m.value.style.margin = `${Ce}px 0`, m.value.style.minHeight = `${b}px`, m.value.style.maxHeight = `${L}px`, r("placed"), requestAnimationFrame(() => f.value = !0);
+        f.value.style.margin = `${$e}px 0`, f.value.style.minHeight = `${S}px`, f.value.style.maxHeight = `${R}px`, l("placed"), requestAnimationFrame(() => g.value = !0);
       }
     }
-    const T = A("");
-    me(async () => {
-      await Le(), D(), g.value && (T.value = window.getComputedStyle(g.value).zIndex);
+    const E = B("");
+    ge(async () => {
+      await De(), D(), v.value && (E.value = window.getComputedStyle(v.value).zIndex);
     });
-    function q(h) {
-      h && o.value === !0 && (D(), $ == null || $(), o.value = !1);
+    function L(m) {
+      m && d.value === !0 && (D(), z == null || z(), d.value = !1);
     }
-    return Ml(v.triggerElement, () => {
+    return yl(o.triggerElement, () => {
       D();
-    }), Ur({
-      contentWrapper: m,
-      shouldExpandOnScrollRef: f,
-      onScrollButtonChange: q
-    }), (h, C) => (d(), V("div", {
+    }), io({
+      contentWrapper: f,
+      shouldExpandOnScrollRef: g,
+      onScrollButtonChange: L
+    }), (m, C) => (u(), _("div", {
       ref_key: "contentWrapperElement",
-      ref: m,
-      style: Be({
+      ref: f,
+      style: Ae({
         display: "flex",
         flexDirection: "column",
         position: "fixed",
-        zIndex: T.value
+        zIndex: E.value
       })
-    }, [n(e(ce), ue({
+    }, [i(e(ce), re({
       ref: e(p),
       style: {
         boxSizing: "border-box",
         maxHeight: "100%"
       }
     }, {
-      ...h.$attrs,
+      ...m.$attrs,
       ...a
     }), {
-      default: c(() => [Q(h.$slots, "default")]),
+      default: c(() => [G(m.$slots, "default")]),
       _: 3
     }, 16)], 4));
   }
-}), Hr = Nr, Kr = /* @__PURE__ */ re({
+}), uo = so, co = /* @__PURE__ */ ne({
   inheritAttrs: !1,
   __name: "SelectProvider",
   props: { context: {
@@ -1667,11 +2130,11 @@ var Nr = /* @__PURE__ */ re({
     required: !0
   } },
   setup(t) {
-    return Ja(t.context), Xa(Rr), (a, r) => Q(a.$slots, "default");
+    return qr(t.context), $r(lo), (a, l) => G(a.$slots, "default");
   }
-}), Wr = Kr;
-const Gr = { key: 1 };
-var Yr = /* @__PURE__ */ re({
+}), po = co;
+const fo = { key: 1 };
+var vo = /* @__PURE__ */ ne({
   inheritAttrs: !1,
   __name: "SelectContent",
   props: {
@@ -1797,42 +2260,42 @@ var Yr = /* @__PURE__ */ re({
     "escapeKeyDown",
     "pointerDownOutside"
   ],
-  setup(t, { emit: l }) {
-    const a = t, u = Al(a, l), v = Fe(), { CollectionSlot: s } = Me(), f = A();
-    me(() => {
-      f.value = new DocumentFragment();
+  setup(t, { emit: r }) {
+    const a = t, n = st(a, r), o = Xe(), { CollectionSlot: s } = Ee(), g = B();
+    ge(() => {
+      g.value = new DocumentFragment();
     });
-    const o = A(), m = z(() => a.forceMount || v.open.value), p = A(m.value);
-    le([m, () => {
-      var y;
-      return (y = o.value) == null ? void 0 : y.present;
-    }], ([y, w]) => {
-      p.value = y || !!w;
+    const d = B(), f = M(() => a.forceMount || o.open.value), p = B(f.value);
+    ie([f, () => {
+      var h;
+      return (h = d.value) == null ? void 0 : h.present;
+    }], ([h, x]) => {
+      p.value = h || !!x;
     }, { flush: "post" });
-    const g = Gt(), _ = () => Object.fromEntries(Object.entries(g).filter(([y]) => y.startsWith("data-agent-")));
-    return (y, w) => m.value || p.value ? (d(), B(e(Jt), {
+    const v = Wt(), y = () => Object.fromEntries(Object.entries(v).filter(([h]) => h.startsWith("data-agent-")));
+    return (h, x) => f.value || p.value ? (u(), $(e(ka), {
       key: 0,
       ref_key: "presenceRef",
-      ref: o,
-      present: m.value
+      ref: d,
+      present: f.value
     }, {
-      default: c(() => [n(Fr, Lt(Rt({
-        ...e(u),
-        ...y.$attrs
+      default: c(() => [i(oo, Re(Fe({
+        ...e(n),
+        ...h.$attrs
       })), {
-        default: c(() => [Q(y.$slots, "default")]),
+        default: c(() => [G(h.$slots, "default")]),
         _: 3
       }, 16)]),
       _: 3
-    }, 8, ["present"])) : f.value ? (d(), V("div", Gr, [(d(), B(El, { to: f.value }, [n(Wr, { context: e(v) }, {
-      default: c(() => [n(e(s), null, {
-        default: c(() => [x("div", Lt(Rt(_())), [Q(y.$slots, "default")], 16)]),
+    }, 8, ["present"])) : g.value ? (u(), _("div", fo, [(u(), $(hl, { to: g.value }, [i(po, { context: e(o) }, {
+      default: c(() => [i(e(s), null, {
+        default: c(() => [k("div", Re(Fe(y())), [G(h.$slots, "default")], 16)]),
         _: 3
       })]),
       _: 3
     }, 8, ["context"])], 8, ["to"]))])) : X("v-if", !0);
   }
-}), Zr = Yr, Jr = /* @__PURE__ */ re({
+}), mo = vo, go = /* @__PURE__ */ ne({
   __name: "SelectIcon",
   props: {
     asChild: {
@@ -1850,18 +2313,18 @@ var Yr = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    return (l, a) => (d(), B(e(ce), {
+    return (r, a) => (u(), $(e(ce), {
       "aria-hidden": "true",
       as: t.as,
       "as-child": t.asChild
     }, {
-      default: c(() => [Q(l.$slots, "default", {}, () => [a[0] || (a[0] = E("▼", -1))])]),
+      default: c(() => [G(r.$slots, "default", {}, () => [a[0] || (a[0] = j("▼", -1))])]),
       _: 3
     }, 8, ["as", "as-child"]));
   }
-}), Xr = Jr;
-const [Qa, Qr] = /* @__PURE__ */ Ie("SelectItem");
-var en = /* @__PURE__ */ re({
+}), yo = go;
+const [jr, ho] = /* @__PURE__ */ Se("SelectItem");
+var bo = /* @__PURE__ */ ne({
   __name: "SelectItem",
   props: {
     value: {
@@ -1890,119 +2353,119 @@ var en = /* @__PURE__ */ re({
     }
   },
   emits: ["select"],
-  setup(t, { emit: l }) {
-    const a = t, r = l, u = Fe(), v = z(() => {
-      var S;
-      return !!(a.disabled || (S = u.disabled) != null && S.value);
-    }), s = He(), { forwardRef: f, currentElement: o } = de();
-    Tl(u, a, o);
-    const { CollectionItem: m } = Me(), p = z(() => {
-      var S;
-      return Ne((S = u.modelValue) == null ? void 0 : S.value, a.value, u.by);
-    }), g = A(!1);
-    let _ = a.textValue ?? "";
-    const y = "select.select";
-    async function w(S) {
-      if (S.defaultPrevented || v.value) return;
-      const b = {
-        originalEvent: S,
+  setup(t, { emit: r }) {
+    const a = t, l = r, n = Xe(), o = M(() => {
+      var q;
+      return !!(a.disabled || (q = n.disabled) != null && q.value);
+    }), s = ut(), { forwardRef: g, currentElement: d } = ue();
+    bl(n, a, d);
+    const { CollectionItem: f } = Ee(), p = M(() => {
+      var q;
+      return ot((q = n.modelValue) == null ? void 0 : q.value, a.value, n.by);
+    }), v = B(!1);
+    let y = a.textValue ?? "";
+    const h = "select.select";
+    async function x(q) {
+      if (q.defaultPrevented || o.value) return;
+      const S = {
+        originalEvent: q,
         value: a.value
       };
-      ua(y, $, b);
+      Ta(h, z, S);
     }
-    async function $(S) {
-      await Le(), r("select", S), !S.defaultPrevented && (v.value || (u.onValueChange(a.value), u.multiple.value || u.onOpenChange(!1)));
+    async function z(q) {
+      await De(), l("select", q), !q.defaultPrevented && (o.value || (n.onValueChange(a.value), n.multiple.value || n.onOpenChange(!1)));
     }
-    function D(S) {
-      v.value || ua(y, (b) => {
-        r("select", b), b.defaultPrevented || u.onValueChange(a.value);
+    function D(q) {
+      o.value || Ta(h, (S) => {
+        l("select", S), S.defaultPrevented || n.onValueChange(a.value);
       }, {
-        originalEvent: S,
+        originalEvent: q,
         value: a.value
       });
     }
-    function T(S) {
-      return S.pointerType === "touch";
+    function E(q) {
+      return q.pointerType === "touch";
     }
-    let q = !1, h, C = !1;
-    function W(S) {
-      q = T(S), h = void 0, q || S.currentTarget.focus({ preventScroll: !0 });
+    let L = !1, m, C = !1;
+    function O(q) {
+      L = E(q), m = void 0, L || q.currentTarget.focus({ preventScroll: !0 });
     }
-    function G(S) {
-      T(S) ? q && (h = S) : w(S);
+    function K(q) {
+      E(q) ? L && (m = q) : x(q);
     }
-    function Z(S) {
-      const b = q, i = h;
-      if (q = !1, h = void 0, S.defaultPrevented) return;
-      const M = S.detail === 0 && !C;
-      (b || M) && w(i ?? S);
+    function Y(q) {
+      const S = L, b = m;
+      if (L = !1, m = void 0, q.defaultPrevented) return;
+      const P = q.detail === 0 && !C;
+      (S || P) && x(b ?? q);
     }
-    function L() {
+    function R() {
       setTimeout(() => {
         C = !1;
       });
     }
-    function K() {
-      g.value = !1, C = !1;
+    function Z() {
+      v.value = !1, C = !1;
     }
-    async function F(S) {
-      var b, i;
-      await Le(), !S.defaultPrevented && (v.value ? (b = s.onItemLeave) == null || b.call(s) : T(S) || (i = S.currentTarget) == null || i.focus({ preventScroll: !0 }));
+    async function J(q) {
+      var S, b;
+      await De(), !q.defaultPrevented && (o.value ? (S = s.onItemLeave) == null || S.call(s) : E(q) || (b = q.currentTarget) == null || b.focus({ preventScroll: !0 }));
     }
-    async function N(S) {
+    async function T(q) {
+      var S;
+      await De(), !q.defaultPrevented && q.currentTarget === ir() && ((S = s.onItemLeave) == null || S.call(s));
+    }
+    async function V(q) {
       var b;
-      await Le(), !S.defaultPrevented && S.currentTarget === ja() && ((b = s.onItemLeave) == null || b.call(s));
-    }
-    async function P(S) {
-      var i;
-      pa.includes(S.key) && (C = !0), await Le(), !(S.defaultPrevented || ((i = s.searchRef) == null ? void 0 : i.value) !== "" && S.key === " ") && (pa.includes(S.key) && w(S), S.key === " " && S.preventDefault());
+      Na.includes(q.key) && (C = !0), await De(), !(q.defaultPrevented || ((b = s.searchRef) == null ? void 0 : b.value) !== "" && q.key === " ") && (Na.includes(q.key) && x(q), q.key === " " && q.preventDefault());
     }
     if (a.value === "") throw new Error("A <SelectItem /> must have a value prop that is not an empty string. This is because the Select value can be set to an empty string to clear the selection and show the placeholder.");
-    const k = {
+    const w = {
       get textValue() {
-        return _;
+        return y;
       },
       get value() {
         return a.value;
       },
       typeaheadSelect: D
     };
-    me(() => {
-      o.value && s.itemRefCallback(o.value, a.value, a.disabled);
+    ge(() => {
+      d.value && s.itemRefCallback(d.value, a.value, a.disabled);
     });
-    const j = Qr({
+    const H = ho({
       value: a.value,
-      disabled: z(() => !!a.disabled),
-      textId: Wt(void 0, "reka-select-item-text"),
+      disabled: M(() => !!a.disabled),
+      textId: ha(void 0, "reka-select-item-text"),
       isSelected: p,
-      onItemTextChange: (S) => {
-        _ = ((_ || (S == null ? void 0 : S.textContent)) ?? "").trim();
+      onItemTextChange: (q) => {
+        y = ((y || (q == null ? void 0 : q.textContent)) ?? "").trim();
       }
     });
-    return (S, b) => (d(), B(e(m), { value: k }, {
-      default: c(() => [n(e(ce), {
-        ref: e(f),
+    return (q, S) => (u(), $(e(f), { value: w }, {
+      default: c(() => [i(e(ce), {
+        ref: e(g),
         role: "option",
-        "aria-labelledby": e(j).textId,
-        "data-highlighted": g.value ? "" : void 0,
+        "aria-labelledby": e(H).textId,
+        "data-highlighted": v.value ? "" : void 0,
         "aria-selected": p.value,
         "data-state": p.value ? "checked" : "unchecked",
-        "aria-disabled": v.value || void 0,
-        "data-disabled": v.value ? "" : void 0,
-        tabindex: v.value ? void 0 : -1,
+        "aria-disabled": o.value || void 0,
+        "data-disabled": o.value ? "" : void 0,
+        tabindex: o.value ? void 0 : -1,
         as: t.as,
         "as-child": t.asChild,
-        onFocus: b[0] || (b[0] = (i) => g.value = !0),
-        onBlur: K,
-        onClick: Z,
-        onPointerup: G,
-        onPointerdown: W,
-        onPointermove: F,
-        onPointerleave: N,
-        onKeydown: P,
-        onKeyup: L
+        onFocus: S[0] || (S[0] = (b) => v.value = !0),
+        onBlur: Z,
+        onClick: Y,
+        onPointerup: K,
+        onPointerdown: O,
+        onPointermove: J,
+        onPointerleave: T,
+        onKeydown: V,
+        onKeyup: R
       }, {
-        default: c(() => [Q(S.$slots, "default", { selected: p.value })]),
+        default: c(() => [G(q.$slots, "default", { selected: p.value })]),
         _: 3
       }, 8, [
         "aria-labelledby",
@@ -2018,7 +2481,7 @@ var en = /* @__PURE__ */ re({
       _: 3
     }));
   }
-}), tn = en, an = /* @__PURE__ */ re({
+}), ko = bo, Co = /* @__PURE__ */ ne({
   __name: "SelectItemIndicator",
   props: {
     forceMount: {
@@ -2040,23 +2503,23 @@ var en = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const { forwardRef: l } = de(), a = Qa(), r = A();
-    return (u, v) => {
+    const { forwardRef: r } = ue(), a = jr(), l = B();
+    return (n, o) => {
       var s;
-      return t.forceMount || e(a).isSelected.value || (s = r.value) != null && s.present ? (d(), B(e(Jt), {
+      return t.forceMount || e(a).isSelected.value || (s = l.value) != null && s.present ? (u(), $(e(ka), {
         key: 0,
         ref_key: "presenceRef",
-        ref: r,
+        ref: l,
         present: t.forceMount || e(a).isSelected.value
       }, {
-        default: c(() => [n(e(ce), {
-          ref: e(l),
+        default: c(() => [i(e(ce), {
+          ref: e(r),
           "aria-hidden": "true",
           "data-state": e(a).isSelected.value ? "checked" : "unchecked",
           as: t.as,
           "as-child": t.asChild
         }, {
-          default: c(() => [Q(u.$slots, "default")]),
+          default: c(() => [G(n.$slots, "default")]),
           _: 3
         }, 8, [
           "data-state",
@@ -2067,7 +2530,7 @@ var en = /* @__PURE__ */ re({
       }, 8, ["present"])) : X("v-if", !0);
     };
   }
-}), ln = an, rn = /* @__PURE__ */ re({
+}), xo = Co, _o = /* @__PURE__ */ ne({
   inheritAttrs: !1,
   __name: "SelectItemText",
   props: {
@@ -2086,32 +2549,32 @@ var en = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = t, a = Fe(), r = He(), u = Qa();
-    Bl(u, "textId");
-    const { forwardRef: v, currentElement: s } = de(), f = z(() => {
-      var o, m;
+    const r = t, a = Xe(), l = ut(), n = jr();
+    kl(n, "textId");
+    const { forwardRef: o, currentElement: s } = ue(), g = M(() => {
+      var d, f;
       return {
-        value: u.value,
-        disabled: u.disabled.value,
-        textContent: ((o = s.value) == null ? void 0 : o.textContent) ?? ((m = u.value) == null ? void 0 : m.toString()) ?? ""
+        value: n.value,
+        disabled: n.disabled.value,
+        textContent: ((d = s.value) == null ? void 0 : d.textContent) ?? ((f = n.value) == null ? void 0 : f.toString()) ?? ""
       };
     });
-    return me(() => {
-      s.value && (u.onItemTextChange(s.value), r.itemTextRefCallback(s.value, u.value, u.disabled.value), a.onOptionAdd(f.value));
-    }), $a(() => {
-      a.onOptionRemove(f.value);
-    }), (o, m) => (d(), B(e(ce), ue({
-      id: e(u).textId,
-      ref: e(v)
+    return ge(() => {
+      s.value && (n.onItemTextChange(s.value), l.itemTextRefCallback(s.value, n.value, n.disabled.value), a.onOptionAdd(g.value));
+    }), Ca(() => {
+      a.onOptionRemove(g.value);
+    }), (d, f) => (u(), $(e(ce), re({
+      id: e(n).textId,
+      ref: e(o)
     }, {
-      ...l,
-      ...o.$attrs
+      ...r,
+      ...d.$attrs
     }), {
-      default: c(() => [Q(o.$slots, "default")]),
+      default: c(() => [G(d.$slots, "default")]),
       _: 3
     }, 16, ["id"]));
   }
-}), nn = rn, on = /* @__PURE__ */ re({
+}), wo = _o, So = /* @__PURE__ */ ne({
   __name: "SelectPortal",
   props: {
     to: {
@@ -2132,53 +2595,53 @@ var en = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = t;
-    return (a, r) => (d(), B(e(Dl), Lt(Rt(l)), {
-      default: c(() => [Q(a.$slots, "default")]),
+    const r = t;
+    return (a, l) => (u(), $(e(Cl), Re(Fe(r)), {
+      default: c(() => [G(a.$slots, "default")]),
       _: 3
     }, 16));
   }
-}), sn = on, un = /* @__PURE__ */ re({
+}), qo = So, $o = /* @__PURE__ */ ne({
   __name: "SelectScrollButtonImpl",
   emits: ["autoScroll"],
-  setup(t, { emit: l }) {
-    const a = l, { getItems: r } = Me(), u = He(), v = A(null);
+  setup(t, { emit: r }) {
+    const a = r, { getItems: l } = Ee(), n = ut(), o = B(null);
     function s() {
-      v.value !== null && (window.clearInterval(v.value), v.value = null);
+      o.value !== null && (window.clearInterval(o.value), o.value = null);
     }
-    qt(() => {
-      const m = r().map((p) => p.ref).find((p) => p === ja());
-      m == null || m.scrollIntoView({ block: "nearest" });
+    Lt(() => {
+      const f = l().map((p) => p.ref).find((p) => p === ir());
+      f == null || f.scrollIntoView({ block: "nearest" });
     });
-    function f() {
-      v.value === null && (v.value = window.setInterval(() => {
+    function g() {
+      o.value === null && (o.value = window.setInterval(() => {
         a("autoScroll");
       }, 50));
     }
-    function o() {
-      var m;
-      (m = u.onItemLeave) == null || m.call(u), v.value === null && (v.value = window.setInterval(() => {
+    function d() {
+      var f;
+      (f = n.onItemLeave) == null || f.call(n), o.value === null && (o.value = window.setInterval(() => {
         a("autoScroll");
       }, 50));
     }
-    return Ve(() => s()), (m, p) => {
-      var g;
-      return d(), B(e(ce), ue({
+    return je(() => s()), (f, p) => {
+      var v;
+      return u(), $(e(ce), re({
         "aria-hidden": "true",
         style: { flexShrink: 0 }
-      }, (g = m.$parent) == null ? void 0 : g.$props, {
-        onPointerdown: f,
-        onPointermove: o,
+      }, (v = f.$parent) == null ? void 0 : v.$props, {
+        onPointerdown: g,
+        onPointermove: d,
         onPointerleave: p[0] || (p[0] = () => {
           s();
         })
       }), {
-        default: c(() => [Q(m.$slots, "default")]),
+        default: c(() => [G(f.$slots, "default")]),
         _: 3
       }, 16);
     };
   }
-}), el = un, dn = /* @__PURE__ */ re({
+}), Lr = $o, jo = /* @__PURE__ */ ne({
   __name: "SelectScrollDownButton",
   props: {
     asChild: {
@@ -2195,32 +2658,32 @@ var en = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = He(), a = l.position === "item-aligned" ? la() : void 0, { forwardRef: r, currentElement: u } = de(), v = A(!1);
-    return qt((s) => {
-      var f, o;
-      if ((f = l.viewport) != null && f.value && ((o = l.isPositioned) != null && o.value)) {
+    const r = ut(), a = r.position === "item-aligned" ? Ba() : void 0, { forwardRef: l, currentElement: n } = ue(), o = B(!1);
+    return Lt((s) => {
+      var g, d;
+      if ((g = r.viewport) != null && g.value && ((d = r.isPositioned) != null && d.value)) {
         let p = function() {
-          const g = m.scrollHeight - m.clientHeight;
-          v.value = Math.ceil(m.scrollTop) < g;
+          const v = f.scrollHeight - f.clientHeight;
+          o.value = Math.ceil(f.scrollTop) < v;
         };
-        const m = l.viewport.value;
-        p(), m.addEventListener("scroll", p), s(() => m.removeEventListener("scroll", p));
+        const f = r.viewport.value;
+        p(), f.addEventListener("scroll", p), s(() => f.removeEventListener("scroll", p));
       }
-    }), le(u, () => {
-      u.value && (a == null || a.onScrollButtonChange(u.value));
-    }), (s, f) => v.value ? (d(), B(el, {
+    }), ie(n, () => {
+      n.value && (a == null || a.onScrollButtonChange(n.value));
+    }), (s, g) => o.value ? (u(), $(Lr, {
       key: 0,
-      ref: e(r),
-      onAutoScroll: f[0] || (f[0] = () => {
-        const { viewport: o, selectedItem: m } = e(l);
-        o != null && o.value && (m != null && m.value) && (o.value.scrollTop = o.value.scrollTop + m.value.offsetHeight);
+      ref: e(l),
+      onAutoScroll: g[0] || (g[0] = () => {
+        const { viewport: d, selectedItem: f } = e(r);
+        d != null && d.value && (f != null && f.value) && (d.value.scrollTop = d.value.scrollTop + f.value.offsetHeight);
       })
     }, {
-      default: c(() => [Q(s.$slots, "default")]),
+      default: c(() => [G(s.$slots, "default")]),
       _: 3
     }, 512)) : X("v-if", !0);
   }
-}), cn = dn, pn = /* @__PURE__ */ re({
+}), Lo = jo, Po = /* @__PURE__ */ ne({
   __name: "SelectScrollUpButton",
   props: {
     asChild: {
@@ -2237,31 +2700,31 @@ var en = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = He(), a = l.position === "item-aligned" ? la() : void 0, { forwardRef: r, currentElement: u } = de(), v = A(!1);
-    return qt((s) => {
-      var f, o;
-      if ((f = l.viewport) != null && f.value && ((o = l.isPositioned) != null && o.value)) {
+    const r = ut(), a = r.position === "item-aligned" ? Ba() : void 0, { forwardRef: l, currentElement: n } = ue(), o = B(!1);
+    return Lt((s) => {
+      var g, d;
+      if ((g = r.viewport) != null && g.value && ((d = r.isPositioned) != null && d.value)) {
         let p = function() {
-          v.value = m.scrollTop > 0;
+          o.value = f.scrollTop > 0;
         };
-        const m = l.viewport.value;
-        p(), m.addEventListener("scroll", p), s(() => m.removeEventListener("scroll", p));
+        const f = r.viewport.value;
+        p(), f.addEventListener("scroll", p), s(() => f.removeEventListener("scroll", p));
       }
-    }), le(u, () => {
-      u.value && (a == null || a.onScrollButtonChange(u.value));
-    }), (s, f) => v.value ? (d(), B(el, {
+    }), ie(n, () => {
+      n.value && (a == null || a.onScrollButtonChange(n.value));
+    }), (s, g) => o.value ? (u(), $(Lr, {
       key: 0,
-      ref: e(r),
-      onAutoScroll: f[0] || (f[0] = () => {
-        const { viewport: o, selectedItem: m } = e(l);
-        o != null && o.value && (m != null && m.value) && (o.value.scrollTop = o.value.scrollTop - m.value.offsetHeight);
+      ref: e(l),
+      onAutoScroll: g[0] || (g[0] = () => {
+        const { viewport: d, selectedItem: f } = e(r);
+        d != null && d.value && (f != null && f.value) && (d.value.scrollTop = d.value.scrollTop - f.value.offsetHeight);
       })
     }, {
-      default: c(() => [Q(s.$slots, "default")]),
+      default: c(() => [G(s.$slots, "default")]),
       _: 3
     }, 512)) : X("v-if", !0);
   }
-}), fn = pn, vn = /* @__PURE__ */ re({
+}), Vo = Po, Mo = /* @__PURE__ */ ne({
   __name: "SelectTrigger",
   props: {
     disabled: {
@@ -2287,121 +2750,121 @@ var en = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = t, a = Fe(), { forwardRef: r, currentElement: u } = de(), v = z(() => {
-      var k;
-      return ((k = a.disabled) == null ? void 0 : k.value) || l.disabled;
+    const r = t, a = Xe(), { forwardRef: l, currentElement: n } = ue(), o = M(() => {
+      var w;
+      return ((w = a.disabled) == null ? void 0 : w.value) || r.disabled;
     });
-    a.contentId || (a.contentId = Wt(void 0, "reka-select-content"));
-    const s = zl(a);
-    me(() => {
-      a.onTriggerChange(u.value);
+    a.contentId || (a.contentId = ha(void 0, "reka-select-content"));
+    const s = xl(a);
+    ge(() => {
+      a.onTriggerChange(n.value);
     });
-    const f = ea(null), o = Gt();
-    function m() {
-      return o.id ?? (f == null ? void 0 : f.fieldId.value);
+    const g = Pa(null), d = Wt();
+    function f() {
+      return d.id ?? (g == null ? void 0 : g.fieldId.value);
     }
     function p() {
-      const k = (j, S) => [j, S].filter(Boolean).join(" ") || void 0;
+      const w = (H, q) => [H, q].filter(Boolean).join(" ") || void 0;
       return {
-        ...f == null ? void 0 : f.dataAttributes.value,
-        id: m(),
-        "aria-labelledby": k(o["aria-labelledby"], f == null ? void 0 : f.labelId.value),
-        "aria-describedby": k(o["aria-describedby"], f == null ? void 0 : f.describedBy.value),
-        "aria-invalid": o["aria-invalid"] ?? ((f == null ? void 0 : f.invalid.value) || void 0)
+        ...g == null ? void 0 : g.dataAttributes.value,
+        id: f(),
+        "aria-labelledby": w(d["aria-labelledby"], g == null ? void 0 : g.labelId.value),
+        "aria-describedby": w(d["aria-describedby"], g == null ? void 0 : g.describedBy.value),
+        "aria-invalid": d["aria-invalid"] ?? ((g == null ? void 0 : g.invalid.value) || void 0)
       };
     }
-    function g() {
-      f == null || f.handleControlFocus();
+    function v() {
+      g == null || g.handleControlFocus();
     }
-    function _() {
-      f == null || f.handleControlBlur();
+    function y() {
+      g == null || g.handleControlBlur();
     }
-    let y;
-    me(() => {
-      y = f == null ? void 0 : f.registerControl({
-        id: m,
-        element: () => u.value,
+    let h;
+    ge(() => {
+      h = g == null ? void 0 : g.registerControl({
+        id: f,
+        element: () => n.value,
         getValue: () => a.modelValue.value,
         required: () => {
-          var k;
-          return !!((k = a.required) != null && k.value);
+          var w;
+          return !!((w = a.required) != null && w.value);
         }
       });
-    }), Ve(() => y == null ? void 0 : y());
-    const { getItems: w } = Me(), { search: $, handleTypeaheadSearch: D, findTypeaheadMatch: T, resetTypeahead: q } = qa();
-    function h(k) {
-      const j = w(), S = j.find((i) => Ne(a.modelValue.value, ut(i.value).value, a.by)), b = T(k.key, j, S);
-      b && !v.value && !a.multiple.value && ut(b.value).typeaheadSelect(k);
+    }), je(() => h == null ? void 0 : h());
+    const { getItems: x } = Ee(), { search: z, handleTypeaheadSearch: D, findTypeaheadMatch: E, resetTypeahead: L } = or();
+    function m(w) {
+      const H = x(), q = H.find((b) => ot(a.modelValue.value, xt(b.value).value, a.by)), S = E(w.key, H, q);
+      S && !o.value && !a.multiple.value && xt(S.value).typeaheadSelect(w);
     }
     function C() {
-      v.value || (a.onOpenChange(!0), q());
+      o.value || (a.onOpenChange(!0), L());
     }
-    function W(k) {
+    function O(w) {
       C(), a.triggerPointerDownPosRef.value = {
-        x: Math.round(k.pageX),
-        y: Math.round(k.pageY)
+        x: Math.round(w.pageX),
+        y: Math.round(w.pageY)
       };
     }
-    function G(k) {
-      return k.button === 0 && k.ctrlKey === !1;
+    function K(w) {
+      return w.button === 0 && w.ctrlKey === !1;
     }
-    let Z = !1;
-    function L(k) {
-      if (k.defaultPrevented) return;
-      if (k.pointerType === "touch") return k.preventDefault();
-      const j = k.target;
-      j.hasPointerCapture(k.pointerId) && j.releasePointerCapture(k.pointerId), G(k) && (W(k), Z = !0);
+    let Y = !1;
+    function R(w) {
+      if (w.defaultPrevented) return;
+      if (w.pointerType === "touch") return w.preventDefault();
+      const H = w.target;
+      H.hasPointerCapture(w.pointerId) && H.releasePointerCapture(w.pointerId), K(w) && (O(w), Y = !0);
     }
-    function K(k) {
-      k.defaultPrevented || G(k) && k.preventDefault();
+    function Z(w) {
+      w.defaultPrevented || K(w) && w.preventDefault();
     }
-    function F(k) {
-      var j;
-      if (k.defaultPrevented) {
-        Z = !1;
+    function J(w) {
+      var H;
+      if (w.defaultPrevented) {
+        Y = !1;
         return;
       }
-      Z || (j = k.currentTarget) == null || j.focus(), Z = !1;
+      Y || (H = w.currentTarget) == null || H.focus(), Y = !1;
     }
-    function N(k) {
-      k.defaultPrevented || (k.preventDefault(), k.pointerType === "touch" && W(k));
+    function T(w) {
+      w.defaultPrevented || (w.preventDefault(), w.pointerType === "touch" && O(w));
     }
-    function P(k) {
-      if (k.defaultPrevented) return;
-      const j = $.value !== "";
-      !(k.ctrlKey || k.altKey || k.metaKey) && k.key.length === 1 && (a.open.value ? D(k.key, w()) : h(k)), !(j && k.key === " ") && Pr.includes(k.key) && (C(), k.preventDefault());
+    function V(w) {
+      if (w.defaultPrevented) return;
+      const H = z.value !== "";
+      !(w.ctrlKey || w.altKey || w.metaKey) && w.key.length === 1 && (a.open.value ? D(w.key, x()) : m(w)), !(H && w.key === " ") && Zn.includes(w.key) && (C(), w.preventDefault());
     }
-    return (k, j) => (d(), B(e(Ll), {
+    return (w, H) => (u(), $(e(_l), {
       scope: "select",
       "as-child": "",
       reference: t.reference
     }, {
       default: c(() => {
-        var S, b, i, M;
-        return [n(e(ce), ue(p(), {
-          ref: e(r),
+        var q, S, b, P;
+        return [i(e(ce), re(p(), {
+          ref: e(l),
           role: "combobox",
           type: t.as === "button" ? "button" : void 0,
           "aria-controls": e(a).open.value ? e(s) : void 0,
           "aria-expanded": e(a).open.value || !1,
-          "aria-required": (S = e(a).required) == null ? void 0 : S.value,
+          "aria-required": (q = e(a).required) == null ? void 0 : q.value,
           "aria-autocomplete": "none",
-          disabled: e(Yt)(v.value, l.as, l.asChild),
-          dir: (b = e(a)) == null ? void 0 : b.dir.value,
-          "data-state": (i = e(a)) != null && i.open.value ? "open" : "closed",
-          "data-disabled": v.value ? "" : void 0,
-          "data-placeholder": e(Ir)((M = e(a).modelValue) == null ? void 0 : M.value) ? "" : void 0,
+          disabled: e(vt)(o.value, r.as, r.asChild),
+          dir: (S = e(a)) == null ? void 0 : S.dir.value,
+          "data-state": (b = e(a)) != null && b.open.value ? "open" : "closed",
+          "data-disabled": o.value ? "" : void 0,
+          "data-placeholder": e(Gn)((P = e(a).modelValue) == null ? void 0 : P.value) ? "" : void 0,
           "as-child": t.asChild,
           as: t.as,
-          onClick: F,
-          onPointerdown: L,
-          onMousedown: K,
-          onFocus: g,
-          onBlur: _,
-          onPointerup: N,
-          onKeydown: P
+          onClick: J,
+          onPointerdown: R,
+          onMousedown: Z,
+          onFocus: v,
+          onBlur: y,
+          onPointerup: T,
+          onKeydown: V
         }), {
-          default: c(() => [Q(k.$slots, "default")]),
+          default: c(() => [G(w.$slots, "default")]),
           _: 3
         }, 16, [
           "type",
@@ -2420,7 +2883,7 @@ var en = /* @__PURE__ */ re({
       _: 3
     }, 8, ["reference"]));
   }
-}), mn = vn, gn = /* @__PURE__ */ re({
+}), Bo = Mo, Io = /* @__PURE__ */ ne({
   __name: "SelectValue",
   props: {
     placeholder: {
@@ -2443,30 +2906,30 @@ var en = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = t, { forwardRef: a, currentElement: r } = de(), u = Fe();
-    me(() => {
-      u.valueElement = r;
+    const r = t, { forwardRef: a, currentElement: l } = ue(), n = Xe();
+    ge(() => {
+      n.valueElement = l;
     });
-    const v = z(() => {
+    const o = M(() => {
       var p;
-      let f = [];
-      const o = Array.from(u.optionsSet.value), m = (g) => o.find((_) => Ne(g, _.value, u.by));
-      return Array.isArray(u.modelValue.value) ? f = u.modelValue.value.map((g) => {
-        var _;
-        return ((_ = m(g)) == null ? void 0 : _.textContent) ?? "";
-      }) : f = [((p = m(u.modelValue.value)) == null ? void 0 : p.textContent) ?? ""], f.filter(Boolean);
-    }), s = z(() => v.value.length ? v.value.join(", ") : l.placeholder);
-    return (f, o) => (d(), B(e(ce), {
+      let g = [];
+      const d = Array.from(n.optionsSet.value), f = (v) => d.find((y) => ot(v, y.value, n.by));
+      return Array.isArray(n.modelValue.value) ? g = n.modelValue.value.map((v) => {
+        var y;
+        return ((y = f(v)) == null ? void 0 : y.textContent) ?? "";
+      }) : g = [((p = f(n.modelValue.value)) == null ? void 0 : p.textContent) ?? ""], g.filter(Boolean);
+    }), s = M(() => o.value.length ? o.value.join(", ") : r.placeholder);
+    return (g, d) => (u(), $(e(ce), {
       ref: e(a),
       as: t.as,
       "as-child": t.asChild,
       style: { pointerEvents: "none" },
-      "data-placeholder": v.value.length ? void 0 : l.placeholder
+      "data-placeholder": o.value.length ? void 0 : r.placeholder
     }, {
-      default: c(() => [Q(f.$slots, "default", {
-        selectedLabel: v.value,
-        modelValue: e(u).modelValue.value
-      }, () => [E(H(s.value), 1)])]),
+      default: c(() => [G(g.$slots, "default", {
+        selectedLabel: o.value,
+        modelValue: e(n).modelValue.value
+      }, () => [j(N(s.value), 1)])]),
       _: 3
     }, 8, [
       "as",
@@ -2474,7 +2937,7 @@ var en = /* @__PURE__ */ re({
       "data-placeholder"
     ]));
   }
-}), fa = gn, yn = /* @__PURE__ */ re({
+}), Ao = Io, Eo = /* @__PURE__ */ ne({
   __name: "SelectViewport",
   props: {
     nonce: {
@@ -2495,53 +2958,53 @@ var en = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = t, { nonce: a } = tt(l), r = Jl(a), u = He(), v = u.position === "item-aligned" ? la() : void 0, { forwardRef: s, currentElement: f } = de();
-    me(() => {
-      u == null || u.onViewportChange(f.value);
+    const r = t, { nonce: a } = it(r), l = Wl(a), n = ut(), o = n.position === "item-aligned" ? Ba() : void 0, { forwardRef: s, currentElement: g } = ue();
+    ge(() => {
+      n == null || n.onViewportChange(g.value);
     });
-    const o = A(0);
-    function m(p) {
-      const g = p.currentTarget, { shouldExpandOnScrollRef: _, contentWrapper: y } = v ?? {};
-      if (_ != null && _.value && (y != null && y.value)) {
-        const w = Math.abs(o.value - g.scrollTop);
-        if (w > 0) {
-          const $ = window.innerHeight - Ce * 2, D = Number.parseFloat(y.value.style.minHeight), T = Number.parseFloat(y.value.style.height), q = Math.max(D, T);
-          if (q < $) {
-            const h = q + w, C = Math.min($, h), W = h - C;
-            y.value.style.height = `${C}px`, y.value.style.bottom === "0px" && (g.scrollTop = W > 0 ? W : 0, y.value.style.justifyContent = "flex-end");
+    const d = B(0);
+    function f(p) {
+      const v = p.currentTarget, { shouldExpandOnScrollRef: y, contentWrapper: h } = o ?? {};
+      if (y != null && y.value && (h != null && h.value)) {
+        const x = Math.abs(d.value - v.scrollTop);
+        if (x > 0) {
+          const z = window.innerHeight - $e * 2, D = Number.parseFloat(h.value.style.minHeight), E = Number.parseFloat(h.value.style.height), L = Math.max(D, E);
+          if (L < z) {
+            const m = L + x, C = Math.min(z, m), O = m - C;
+            h.value.style.height = `${C}px`, h.value.style.bottom === "0px" && (v.scrollTop = O > 0 ? O : 0, h.value.style.justifyContent = "flex-end");
           }
         }
       }
-      o.value = g.scrollTop;
+      d.value = v.scrollTop;
     }
-    return (p, g) => (d(), V(ae, null, [n(e(ce), ue({
+    return (p, v) => (u(), _(te, null, [i(e(ce), re({
       ref: e(s),
       "data-reka-select-viewport": "",
       role: "presentation"
     }, {
       ...p.$attrs,
-      ...l
+      ...r
     }, {
       style: {
         position: "relative",
         flex: 1,
         overflow: "hidden auto"
       },
-      onScroll: m
+      onScroll: f
     }), {
-      default: c(() => [Q(p.$slots, "default")]),
+      default: c(() => [G(p.$slots, "default")]),
       _: 3
-    }, 16), n(e(ce), {
+    }, 16), i(e(ce), {
       as: "style",
-      nonce: e(r)
+      nonce: e(l)
     }, {
-      default: c(() => [...g[0] || (g[0] = [E(" /* Hide scrollbars cross-browser and enable momentum scroll for touch devices */ [data-reka-select-viewport] { scrollbar-width:none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; } [data-reka-select-viewport]::-webkit-scrollbar { display: none; } ", -1)])]),
+      default: c(() => [...v[0] || (v[0] = [j(" /* Hide scrollbars cross-browser and enable momentum scroll for touch devices */ [data-reka-select-viewport] { scrollbar-width:none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; } [data-reka-select-viewport]::-webkit-scrollbar { display: none; } ", -1)])]),
       _: 1
     }, 8, ["nonce"])], 64));
   }
-}), hn = yn;
-const [bn, wn] = /* @__PURE__ */ Ie("SwitchRoot");
-var xn = /* @__PURE__ */ re({
+}), zo = Eo;
+const [Oo, To] = /* @__PURE__ */ Se("SwitchRoot");
+var Do = /* @__PURE__ */ ne({
   inheritAttrs: !1,
   __name: "SwitchRoot",
   props: {
@@ -2600,45 +3063,45 @@ var xn = /* @__PURE__ */ re({
     }
   },
   emits: ["update:modelValue"],
-  setup(t, { emit: l }) {
-    const a = t, r = l, { disabled: u } = tt(a), v = mt(a, "modelValue", r, {
+  setup(t, { emit: r }) {
+    const a = t, l = r, { disabled: n } = it(a), o = lt(a, "modelValue", l, {
       defaultValue: a.defaultValue ?? a.falseValue,
       passive: a.modelValue === void 0
-    }), s = z(() => v.value === a.trueValue);
-    function f() {
-      u.value || (v.value = s.value ? a.falseValue : a.trueValue);
+    }), s = M(() => o.value === a.trueValue);
+    function g() {
+      n.value || (o.value = s.value ? a.falseValue : a.trueValue);
     }
-    const { forwardRef: o, currentElement: m } = de(), p = Vt(m), g = Ta(), _ = z(() => {
-      var w;
-      return a.id && m.value ? (w = document.querySelector(`[for="${a.id}"]`)) == null ? void 0 : w.innerText : void 0;
-    }), y = wn({
+    const { forwardRef: d, currentElement: f } = ue(), p = Zt(f), v = dr(), y = M(() => {
+      var x;
+      return a.id && f.value ? (x = document.querySelector(`[for="${a.id}"]`)) == null ? void 0 : x.innerText : void 0;
+    }), h = To({
       checked: s,
-      toggleCheck: f,
-      disabled: u
+      toggleCheck: g,
+      disabled: n
     });
-    return $t("switch", y, a, m), (w, $) => (d(), V(ae, null, [n(e(ce), ue({
+    return Ut("switch", h, a, f), (x, z) => (u(), _(te, null, [i(e(ce), re({
       id: t.id,
-      ref: e(o),
+      ref: e(d),
       role: "switch",
       type: t.as === "button" ? "button" : void 0,
       value: t.value,
-      "aria-label": w.$attrs["aria-label"] || _.value,
+      "aria-label": x.$attrs["aria-label"] || y.value,
       "aria-checked": s.value,
       "aria-required": t.required,
       "data-state": s.value ? "checked" : "unchecked",
-      "data-disabled": e(u) ? "" : void 0,
+      "data-disabled": e(n) ? "" : void 0,
       "as-child": t.asChild,
       as: t.as,
-      disabled: e(Yt)(e(u), a.as, a.asChild)
+      disabled: e(vt)(e(n), a.as, a.asChild)
     }, {
-      ...e(g),
-      ...w.$attrs
+      ...e(v),
+      ...x.$attrs
     }, {
-      onClick: f,
-      onKeydown: Sa(xe(f, ["prevent"]), ["enter"])
+      onClick: g,
+      onKeydown: lr(Ie(g, ["prevent"]), ["enter"])
     }), {
-      default: c(() => [Q(w.$slots, "default", {
-        modelValue: e(v),
+      default: c(() => [G(x.$slots, "default", {
+        modelValue: e(o),
         checked: s.value
       })]),
       _: 3
@@ -2655,15 +3118,15 @@ var xn = /* @__PURE__ */ re({
       "as",
       "disabled",
       "onKeydown"
-    ]), e(p) && t.name ? (d(), B(e(Zt), ue({
+    ]), e(p) && t.name ? (u(), $(e(ba), re({
       key: 0,
       type: "checkbox",
       name: t.name,
-      disabled: e(u),
+      disabled: e(n),
       required: t.required,
       value: t.value,
       checked: s.value
-    }, e(g)), null, 16, [
+    }, e(v)), null, 16, [
       "name",
       "disabled",
       "required",
@@ -2671,7 +3134,7 @@ var xn = /* @__PURE__ */ re({
       "checked"
     ])) : X("v-if", !0)], 64));
   }
-}), _n = xn, kn = /* @__PURE__ */ re({
+}), Ro = Do, Fo = /* @__PURE__ */ ne({
   __name: "SwitchThumb",
   props: {
     asChild: {
@@ -2689,14 +3152,14 @@ var xn = /* @__PURE__ */ re({
     }
   },
   setup(t) {
-    const l = bn();
-    return de(), (a, r) => (d(), B(e(ce), {
-      "data-state": e(l).checked.value ? "checked" : "unchecked",
-      "data-disabled": e(l).disabled.value ? "" : void 0,
+    const r = Oo();
+    return ue(), (a, l) => (u(), $(e(ce), {
+      "data-state": e(r).checked.value ? "checked" : "unchecked",
+      "data-disabled": e(r).disabled.value ? "" : void 0,
       "as-child": t.asChild,
       as: t.as
     }, {
-      default: c(() => [Q(a.$slots, "default")]),
+      default: c(() => [G(a.$slots, "default")]),
       _: 3
     }, 8, [
       "data-state",
@@ -2705,1621 +3168,579 @@ var xn = /* @__PURE__ */ re({
       "as"
     ]));
   }
-}), Sn = kn;
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const tl = ne("ArrowLeftIcon", [
-  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
-  ["path", { d: "M19 12H5", key: "x3x0zl" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Cn = ne("ChevronLeftIcon", [
-  ["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const $n = ne("ChevronRightIcon", [
-  ["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Vn = ne("ChevronUpIcon", [
-  ["path", { d: "m18 15-6-6-6 6", key: "153udz" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const xt = ne("ClockIcon", [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const qn = ne("CopyIcon", [
-  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
-  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const al = ne("EyeOffIcon", [
-  ["path", { d: "M9.88 9.88a3 3 0 1 0 4.24 4.24", key: "1jxqfv" }],
-  [
-    "path",
-    {
-      d: "M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68",
-      key: "9wicm4"
-    }
-  ],
-  [
-    "path",
-    { d: "M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61", key: "1jreej" }
-  ],
-  ["line", { x1: "2", x2: "22", y1: "2", y2: "22", key: "a6p6uj" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const jn = ne("EyeIcon", [
-  ["path", { d: "M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z", key: "rwhkz3" }],
-  ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Ut = ne("FileTextIcon", [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M10 9H8", key: "b1mrlr" }],
-  ["path", { d: "M16 13H8", key: "t4e002" }],
-  ["path", { d: "M16 17H8", key: "z1uh3a" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const va = ne("FileUpIcon", [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M12 12v6", key: "3ahymv" }],
-  ["path", { d: "m15 15-3-3-3 3", key: "15xj92" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const ll = ne("FolderOpenIcon", [
-  [
-    "path",
-    {
-      d: "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2",
-      key: "usdka0"
-    }
-  ]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Pn = ne("GlobeIcon", [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20", key: "13o1zl" }],
-  ["path", { d: "M2 12h20", key: "9i4pu4" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const In = ne("GripVerticalIcon", [
-  ["circle", { cx: "9", cy: "12", r: "1", key: "1vctgf" }],
-  ["circle", { cx: "9", cy: "5", r: "1", key: "hp0tcf" }],
-  ["circle", { cx: "9", cy: "19", r: "1", key: "fkjjf6" }],
-  ["circle", { cx: "15", cy: "12", r: "1", key: "1tmaij" }],
-  ["circle", { cx: "15", cy: "5", r: "1", key: "19l28e" }],
-  ["circle", { cx: "15", cy: "19", r: "1", key: "f4zoj3" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Mn = ne("ImageOffIcon", [
-  ["line", { x1: "2", x2: "22", y1: "2", y2: "22", key: "a6p6uj" }],
-  ["path", { d: "M10.41 10.41a2 2 0 1 1-2.83-2.83", key: "1bzlo9" }],
-  ["line", { x1: "13.5", x2: "6", y1: "13.5", y2: "21", key: "1q0aeu" }],
-  ["line", { x1: "18", x2: "21", y1: "12", y2: "15", key: "5mozeu" }],
-  [
-    "path",
-    {
-      d: "M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59",
-      key: "mmje98"
-    }
-  ],
-  ["path", { d: "M21 15V5a2 2 0 0 0-2-2H9", key: "43el77" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const An = ne("ImagePlusIcon", [
-  ["path", { d: "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7", key: "31hg93" }],
-  ["line", { x1: "16", x2: "22", y1: "5", y2: "5", key: "ez7e4s" }],
-  ["line", { x1: "19", x2: "19", y1: "2", y2: "8", key: "1gkr8c" }],
-  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
-  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const En = ne("Link2Icon", [
-  ["path", { d: "M9 17H7A5 5 0 0 1 7 7h2", key: "8i5ue5" }],
-  ["path", { d: "M15 7h2a5 5 0 1 1 0 10h-2", key: "1b9ql8" }],
-  ["line", { x1: "8", x2: "16", y1: "12", y2: "12", key: "1jonct" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Tn = ne("MapPinIcon", [
-  ["path", { d: "M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z", key: "2oe9fu" }],
-  ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const rl = ne("MoreHorizontalIcon", [
-  ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
-  ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
-  ["circle", { cx: "5", cy: "12", r: "1", key: "1pcz8c" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Bn = ne("MousePointerClickIcon", [
-  ["path", { d: "m9 9 5 12 1.8-5.2L21 14Z", key: "1b76lo" }],
-  ["path", { d: "M7.2 2.2 8 5.1", key: "1cfko1" }],
-  ["path", { d: "m5.1 8-2.9-.8", key: "1go3kf" }],
-  ["path", { d: "M14 4.1 12 6", key: "ita8i4" }],
-  ["path", { d: "m6 12-1.9 2", key: "mnht97" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const ra = ne("PencilIcon", [
-  ["path", { d: "M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z", key: "5qss01" }],
-  ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Nt = ne("PlusIcon", [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "M12 5v14", key: "s699le" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const nl = ne("RotateCcwIcon", [
-  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Dn = ne("RouteIcon", [
-  ["circle", { cx: "6", cy: "19", r: "3", key: "1kj8tv" }],
-  ["path", { d: "M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15", key: "1d8sl" }],
-  ["circle", { cx: "18", cy: "5", r: "3", key: "gq8acd" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const zn = ne("ShapesIcon", [
-  [
-    "path",
-    {
-      d: "M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z",
-      key: "1bo67w"
-    }
-  ],
-  ["rect", { x: "3", y: "14", width: "7", height: "7", rx: "1", key: "1bkyp8" }],
-  ["circle", { cx: "17.5", cy: "17.5", r: "3.5", key: "w3z12y" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const _t = ne("SparklesIcon", [
-  [
-    "path",
-    {
-      d: "m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z",
-      key: "17u4zn"
-    }
-  ],
-  ["path", { d: "M5 3v4", key: "bklmnn" }],
-  ["path", { d: "M19 17v4", key: "iiml17" }],
-  ["path", { d: "M3 5h4", key: "nem4j1" }],
-  ["path", { d: "M17 19h4", key: "lbex7p" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Ln = ne("SquareIcon", [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const ol = ne("TagsIcon", [
-  ["path", { d: "m15 5 6.3 6.3a2.4 2.4 0 0 1 0 3.4L17 19", key: "1cbfv1" }],
-  [
-    "path",
-    {
-      d: "M9.586 5.586A2 2 0 0 0 8.172 5H3a1 1 0 0 0-1 1v5.172a2 2 0 0 0 .586 1.414L8.29 18.29a2.426 2.426 0 0 0 3.42 0l3.58-3.58a2.426 2.426 0 0 0 0-3.42z",
-      key: "135mg7"
-    }
-  ],
-  ["circle", { cx: "6.5", cy: "9.5", r: ".5", fill: "currentColor", key: "5pm5xn" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Pt = ne("Trash2Icon", [
-  ["path", { d: "M3 6h18", key: "d0wm0j" }],
-  ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "4alrt4" }],
-  ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
-  ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
-  ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
-]);
-/**
- * @license lucide-vue-next v0.344.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const ma = ne("Undo2Icon", [
-  ["path", { d: "M9 14 4 9l5-5", key: "102s5s" }],
-  ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11", key: "llx8ln" }]
-]), Rn = {
-  __name: "Checkbox",
-  props: /* @__PURE__ */ fe({ class: { type: null, default: void 0 } }, {
-    modelValue: { type: [Boolean, String], default: !1 },
-    modelModifiers: {}
-  }),
-  emits: ["update:modelValue"],
-  setup(t) {
-    const l = ge(t, "modelValue"), a = t;
-    return (r, u) => (d(), B(e(rr), {
-      modelValue: l.value,
-      "onUpdate:modelValue": u[0] || (u[0] = (v) => l.value = v),
-      class: J(e(se)("peer size-4 shrink-0 rounded-[4px] border border-input shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground", a.class))
-    }, {
-      default: c(() => [
-        n(e(or), { class: "flex items-center justify-center text-current" }, {
-          default: c(() => [
-            n(e(Pe), { class: "size-3.5" })
-          ]),
-          _: 1
-        })
-      ]),
-      _: 1
-    }, 8, ["modelValue", "class"]));
-  }
-}, ga = {
-  __name: "Select",
-  setup(t) {
-    return (l, a) => (d(), B(e(Tr), null, {
-      default: c(() => [
-        Q(l.$slots, "default")
-      ]),
-      _: 3
-    }));
-  }
-}, ya = {
-  __name: "SelectTrigger",
-  props: { class: { type: null, default: void 0 } },
-  setup(t) {
-    const l = t;
-    return (a, r) => (d(), B(e(mn), {
-      class: J(e(se)("flex h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background data-[placeholder]:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate", l.class))
-    }, {
-      default: c(() => [
-        Q(a.$slots, "default"),
-        n(e(Xr), { "as-child": "" }, {
-          default: c(() => [
-            n(e(Ba), { class: "h-4 w-4 shrink-0 opacity-50" })
-          ]),
-          _: 1
-        })
-      ]),
-      _: 3
-    }, 8, ["class"]));
-  }
-}, ha = {
-  __name: "SelectContent",
+}), No = Fo;
+const fa = [
+  ["path", { d: "M12.001 4.00101V20.001", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M20.001 12.001L4.00098 12.001", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+], Jt = [
+  ["path", { d: "M15 6C15 6 9.00001 10.4189 9 12C8.99999 13.5812 15 18 15 18", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }]
+], Pr = [
+  ["path", { d: "M9.00005 6C9.00005 6 15 10.4189 15 12C15 13.5812 9 18 9 18", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }]
+], Vr = [
+  ["path", { d: "M11 6H15.5C17.9853 6 20 8.01472 20 10.5C20 12.9853 17.9853 15 15.5 15H4", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M6.99998 12C6.99998 12 4.00001 14.2095 4 15C3.99999 15.7906 7 18 7 18", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+], Ho = [
+  ["path", { d: "M17.9998 15C17.9998 15 13.5809 9.00001 11.9998 9C10.4187 8.99999 5.99985 15 5.99985 15", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }]
+], Wo = [
+  ["path", { d: "M9.5 8V14.5C9.5 15.8807 10.6193 17 12 17C13.3807 17 14.5 15.8807 14.5 14.5V6.5C14.5 4.01472 12.4853 2 10 2C7.51472 2 5.5 4.01472 5.5 6.5V15.5C5.5 19.0899 8.41015 22 12 22C15.5899 22 18.5 19.0899 18.5 15.5V6", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }]
+], Uo = [
+  ["path", { d: "M16 2V6M8 2V6", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M13 4H11C7.22876 4 5.34315 4 4.17157 5.17157C3 6.34315 3 8.22876 3 12V14C3 17.7712 3 19.6569 4.17157 20.8284C5.34315 22 7.22876 22 11 22H13C16.7712 22 18.6569 22 19.8284 20.8284C21 19.6569 21 17.7712 21 14V12C21 8.22876 21 6.34315 19.8284 5.17157C18.6569 4 16.7712 4 13 4Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M3 10H21", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "2" }],
+  ["path", { d: "M12.1258 14H12.0008M12.1258 18H12.0008M7.625 14H7.5M7.625 18H7.5M16.625 14H16.5M12.2508 14C12.2508 14.1381 12.1389 14.25 12.0008 14.25C11.8628 14.25 11.7508 14.1381 11.7508 14C11.7508 13.8619 11.8628 13.75 12.0008 13.75C12.1389 13.75 12.2508 13.8619 12.2508 14ZM12.2508 18C12.2508 18.1381 12.1389 18.25 12.0008 18.25C11.8628 18.25 11.7508 18.1381 11.7508 18C11.7508 17.8619 11.8628 17.75 12.0008 17.75C12.1389 17.75 12.2508 17.8619 12.2508 18ZM7.75 14C7.75 14.1381 7.63807 14.25 7.5 14.25C7.36193 14.25 7.25 14.1381 7.25 14C7.25 13.8619 7.36193 13.75 7.5 13.75C7.63807 13.75 7.75 13.8619 7.75 14ZM7.75 18C7.75 18.1381 7.63807 18.25 7.5 18.25C7.36193 18.25 7.25 18.1381 7.25 18C7.25 17.8619 7.36193 17.75 7.5 17.75C7.63807 17.75 7.75 17.8619 7.75 18ZM16.75 14C16.75 14.1381 16.6381 14.25 16.5 14.25C16.3619 14.25 16.25 14.1381 16.25 14C16.25 13.8619 16.3619 13.75 16.5 13.75C16.6381 13.75 16.75 13.8619 16.75 14Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "3" }]
+], Ko = [
+  ["path", { d: "M18.9905 19H19M18.9905 19C18.3678 19.6175 17.2393 19.4637 16.4479 19.4637C15.4765 19.4637 15.0087 19.6537 14.3154 20.347C13.7251 20.9374 12.9337 22 12 22C11.0663 22 10.2749 20.9374 9.68457 20.347C8.99128 19.6537 8.52349 19.4637 7.55206 19.4637C6.76068 19.4637 5.63218 19.6175 5.00949 19C4.38181 18.3776 4.53628 17.2444 4.53628 16.4479C4.53628 15.4414 4.31616 14.9786 3.59938 14.2618C2.53314 13.1956 2.00002 12.6624 2 12C2.00001 11.3375 2.53312 10.8044 3.59935 9.73817C4.2392 9.09832 4.53628 8.46428 4.53628 7.55206C4.53628 6.76065 4.38249 5.63214 5 5.00944C5.62243 4.38178 6.7556 4.53626 7.55208 4.53626C8.46427 4.53626 9.09832 4.2392 9.73815 3.59937C10.8044 2.53312 11.3375 2 12 2C12.6625 2 13.1956 2.53312 14.2618 3.59937C14.9015 4.23907 15.5355 4.53626 16.4479 4.53626C17.2393 4.53626 18.3679 4.38247 18.9906 5C19.6182 5.62243 19.4637 6.75559 19.4637 7.55206C19.4637 8.55858 19.6839 9.02137 20.4006 9.73817C21.4669 10.8044 22 11.3375 22 12C22 12.6624 21.4669 13.1956 20.4006 14.2618C19.6838 14.9786 19.4637 15.4414 19.4637 16.4479C19.4637 17.2444 19.6182 18.3776 18.9905 19Z", stroke: "currentColor", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M9 12.8929C9 12.8929 10.2 13.5447 10.8 14.5C10.8 14.5 12.6 10.75 15 9.5", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+], Ft = [
+  ["circle", { cx: "12", cy: "12", r: "10", stroke: "currentColor", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M12 8V12L14 14", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+], Zo = [
+  ["path", { d: "M7.5 14.5C7.5 11.2002 7.5 9.55025 8.52513 8.52513C9.55025 7.5 11.2002 7.5 14.5 7.5C17.7998 7.5 19.4497 7.5 20.4749 8.52513C21.5 9.55025 21.5 11.2002 21.5 14.5C21.5 17.7998 21.5 19.4497 20.4749 20.4749C19.4497 21.5 17.7998 21.5 14.5 21.5C11.2002 21.5 9.55025 21.5 8.52513 20.4749C7.5 19.4497 7.5 17.7998 7.5 14.5Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M7.5 16.5C6.10355 16.5 5.40533 16.5 4.84402 16.3036C3.83866 15.9518 3.0482 15.1613 2.69641 14.156C2.5 13.5947 2.5 12.8964 2.5 11.5V9.5C2.5 6.20017 2.5 4.55025 3.52513 3.52513C4.55025 2.5 6.20017 2.5 9.5 2.5H11.5C12.8964 2.5 13.5947 2.5 14.156 2.69641C15.1613 3.0482 15.9518 3.83866 16.3036 4.84402C16.5 5.40533 16.5 6.10355 16.5 7.5", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+], Go = [
+  ["path", { d: "M12.0033 19.4056L9.88486 13.3197L9.88485 13.3197C9.08816 11.031 8.68981 9.88664 9.28857 9.28834C9.88733 8.69005 11.0326 9.08809 13.3231 9.88417L19.401 11.9966C20.6716 12.4382 21.3069 12.659 21.4441 13.0867C21.4819 13.2045 21.4949 13.329 21.4824 13.4521C21.4369 13.8989 20.8612 14.2464 19.7097 14.9415C18.9714 15.3872 18.6023 15.61 18.5039 15.9462C18.476 16.0414 18.4641 16.1405 18.4686 16.2396C18.4845 16.5896 18.7902 16.8935 19.4018 17.5012L21.4116 19.4988L21.4117 19.4988C21.7125 19.7979 21.863 19.9474 21.932 20.1147C22.0223 20.3335 22.0227 20.5792 21.9329 20.7983C21.8644 20.9657 21.7143 21.1157 21.4142 21.4155L21.4142 21.4156C21.1148 21.7147 20.9652 21.8642 20.7979 21.9328C20.5791 22.0224 20.3337 22.0224 20.1149 21.9328C19.9476 21.8642 19.7979 21.7147 19.4986 21.4156L19.4986 21.4155L17.4812 19.3998L17.4812 19.3998C16.8797 18.7987 16.5789 18.4982 16.2338 18.4802C16.1293 18.4747 16.0247 18.4875 15.9246 18.5179C15.594 18.6185 15.3745 18.9825 14.9355 19.7106L14.9355 19.7106C14.2491 20.8492 13.9059 21.4185 13.4653 21.4686C13.3353 21.4833 13.2037 21.4696 13.0796 21.4284C12.6588 21.2887 12.4403 20.661 12.0033 19.4056Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M10.8576 7.08329C11.0714 7.43808 11.5323 7.55239 11.8871 7.33861C12.2419 7.12483 12.3562 6.66392 12.1424 6.30913L10.8576 7.08329ZM6.30914 12.1424C6.66392 12.3562 7.12483 12.2419 7.33861 11.8871C7.55239 11.5323 7.43808 11.0714 7.08329 10.8576L6.30914 12.1424ZM5.75 8.5C5.75 6.98122 6.98123 5.75 8.5 5.75V4.25C6.15281 4.25 4.25 6.15279 4.25 8.5H5.75ZM8.5 5.75C9.49944 5.75 10.3752 6.28272 10.8576 7.08329L12.1424 6.30913C11.3999 5.07687 10.0469 4.25 8.5 4.25V5.75ZM7.08329 10.8576C6.28272 10.3752 5.75 9.49945 5.75 8.5H4.25C4.25 10.0469 5.07688 11.3999 6.30914 12.1424L7.08329 10.8576Z", fill: "currentColor", key: "1" }],
+  ["path", { d: "M14.2515 8.13498C14.2778 8.54836 14.6342 8.86216 15.0476 8.83587C15.461 8.80958 15.7748 8.45316 15.7485 8.03979L14.2515 8.13498ZM8.04118 15.7485C8.45457 15.7747 8.81093 15.4608 8.83714 15.0475C8.86335 14.6341 8.54948 14.2777 8.1361 14.2515L8.04118 15.7485ZM2.75 8.50661C2.75 5.32733 5.32736 2.75 8.50664 2.75V1.25C4.49895 1.25 1.25 4.49889 1.25 8.50661H2.75ZM8.50664 2.75C11.561 2.75 14.0604 5.12926 14.2515 8.13498L15.7485 8.03979C15.5074 4.24925 12.3576 1.25 8.50664 1.25V2.75ZM8.1361 14.2515C5.12986 14.0609 2.75 11.5614 2.75 8.50661H1.25C1.25 12.358 4.25002 15.5081 8.04118 15.7485L8.1361 14.2515Z", fill: "currentColor", key: "2" }]
+], Mt = [
+  ["path", { d: "M18.8516 16.3743L19.5 6H4.5L5.14839 16.3743C5.315 19.0401 5.39831 20.373 6.26426 21.1865C7.13021 22 8.46571 22 11.1367 22H12.8633C15.5343 22 16.8698 22 17.7357 21.1865C18.6017 20.373 18.685 19.0401 18.8516 16.3743Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M16 6H21M16 6L15.3778 4.34082C15.0007 3.33524 14.8122 2.83245 14.4402 2.50292C14.3213 2.39765 14.1904 2.3069 14.0501 2.2326C13.6109 2 13.074 2 12 2C10.926 2 10.3891 2 9.9499 2.2326C9.8096 2.3069 9.67865 2.39765 9.55982 2.50292C9.18783 2.83245 8.99928 3.33524 8.62219 4.34082L8 6M16 6H8M3 6H8", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M9.5 11V17M14.5 11V17", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "2" }]
+], Yo = [
+  ["path", { d: "M16 6C16 6.55228 15.5523 7 15 7C14.4477 7 14 6.55228 14 6C14 5.44772 14.4477 5 15 5C15.5523 5 16 5.44772 16 6Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M10 6C10 6.55228 9.55228 7 9 7C8.44772 7 8 6.55228 8 6C8 5.44772 8.44772 5 9 5C9.55228 5 10 5.44772 10 6Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M16 18C16 18.5523 15.5523 19 15 19C14.4477 19 14 18.5523 14 18C14 17.4477 14.4477 17 15 17C15.5523 17 16 17.4477 16 18Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "2" }],
+  ["path", { d: "M16 12C16 12.5523 15.5523 13 15 13C14.4477 13 14 12.5523 14 12C14 11.4477 14.4477 11 15 11C15.5523 11 16 11.4477 16 12Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "3" }],
+  ["path", { d: "M10 18C10 18.5523 9.55228 19 9 19C8.44772 19 8 18.5523 8 18C8 17.4477 8.44772 17 9 17C9.55228 17 10 17.4477 10 18Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "4" }],
+  ["path", { d: "M10 12C10 12.5523 9.55228 13 9 13C8.44772 13 8 12.5523 8 12C8 11.4477 8.44772 11 9 11C9.55228 11 10 11.4477 10 12Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "5" }]
+], Jo = [
+  ["path", { d: "M8 7L16 7", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M8 11L12 11", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M13 21.5V21C13 18.1716 13 16.7574 13.8787 15.8787C14.7574 15 16.1716 15 19 15H19.5M20 13.3431V10C20 6.22876 20 4.34315 18.8284 3.17157C17.6569 2 15.7712 2 12 2C8.22877 2 6.34315 2 5.17157 3.17157C4 4.34314 4 6.22876 4 10L4 14.5442C4 17.7892 4 19.4117 4.88607 20.5107C5.06508 20.7327 5.26731 20.9349 5.48933 21.1139C6.58831 22 8.21082 22 11.4558 22C12.1614 22 12.5141 22 12.8372 21.886C12.9044 21.8623 12.9702 21.835 13.0345 21.8043C13.3436 21.6564 13.593 21.407 14.0919 20.9081L18.8284 16.1716C19.4065 15.5935 19.6955 15.3045 19.8478 14.9369C20 14.5694 20 14.1606 20 13.3431Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "2" }]
+], ra = [
+  ["path", { d: "M4 12L4 14.5442C4 17.7892 4 19.4117 4.88607 20.5107C5.06508 20.7327 5.26731 20.9349 5.48933 21.1139C6.58831 22 8.21082 22 11.4558 22C12.1614 22 12.5141 22 12.8372 21.886C12.9044 21.8623 12.9702 21.835 13.0345 21.8043C13.3436 21.6564 13.593 21.407 14.0919 20.9081L18.8284 16.1716C19.4065 15.5935 19.6955 15.3045 19.8478 14.9369C20 14.5694 20 14.1606 20 13.3431V10C20 6.22876 20 4.34315 18.8284 3.17157C17.6569 2 15.7712 2 12 2M13 21.5V21C13 18.1716 13 16.7574 13.8787 15.8787C14.7574 15 16.1716 15 19 15H19.5", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M10 5C9.41016 4.39316 7.84027 2 7 2C6.15973 2 4.58984 4.39316 4 5M7 3L7 10", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+], va = [
+  ["circle", { cx: "12", cy: "12", r: "10", stroke: "currentColor", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M8 12C8 18 12 22 12 22C12 22 16 18 16 12C16 6 12 2 12 2C12 2 8 6 8 12Z", stroke: "currentColor", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M21 15H3", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "2" }],
+  ["path", { d: "M21 9H3", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "3" }]
+], Xo = [
+  ["path", { d: "M3 16L7.46967 11.5303C7.80923 11.1908 8.26978 11 8.75 11C9.23022 11 9.69077 11.1908 10.0303 11.5303L14 15.5M15.5 17L14 15.5M21 16L18.5303 13.5303C18.1908 13.1908 17.7302 13 17.25 13C16.7698 13 16.3092 13.1908 15.9697 13.5303L14 15.5", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M15.5 8C15.7761 8 16 7.77614 16 7.5C16 7.22386 15.7761 7 15.5 7M15.5 8C15.2239 8 15 7.77614 15 7.5C15 7.22386 15.2239 7 15.5 7M15.5 8V7", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M3.69797 19.7472C2.5 18.3446 2.5 16.2297 2.5 12C2.5 7.77027 2.5 5.6554 3.69797 4.25276C3.86808 4.05358 4.05358 3.86808 4.25276 3.69797C5.6554 2.5 7.77027 2.5 12 2.5C16.2297 2.5 18.3446 2.5 19.7472 3.69797C19.9464 3.86808 20.1319 4.05358 20.302 4.25276C21.5 5.6554 21.5 7.77027 21.5 12C21.5 16.2297 21.5 18.3446 20.302 19.7472C20.1319 19.9464 19.9464 20.1319 19.7472 20.302C18.3446 21.5 16.2297 21.5 12 21.5C7.77027 21.5 5.6554 21.5 4.25276 20.302C4.05358 20.1319 3.86808 19.9464 3.69797 19.7472Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "2" }]
+], Qo = [
+  ["path", { d: "M11.5085 2.9903C7.02567 2.9903 4.78428 2.9903 3.39164 4.38238C1.99902 5.77447 1.99902 8.015 1.99902 12.4961C1.99902 16.9771 1.99902 19.2176 3.39164 20.6098C4.78428 22.0018 7.02567 22.0018 11.5085 22.0018C15.9912 22.0018 18.2326 22.0018 19.6253 20.6098C21.0179 19.2176 21.0179 16.9771 21.0179 12.4961V11.9958", stroke: "currentColor", strokeLinecap: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M4.99902 20.9898C9.209 16.2385 13.9402 9.93727 20.999 14.6632", stroke: "currentColor", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M17.9958 1.99829V10.0064M22.0014 5.97728L13.9902 5.99217", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "2" }]
+], ei = [
+  ["path", { d: "M5 21C9.20998 16.2487 13.9412 9.9475 21 14.6734", stroke: "currentColor", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M17 4.50012C17.4915 3.99442 18.7998 2.00012 19.5 2.00012M22 4.50012C21.5085 3.99442 20.2002 2.00012 19.5 2.00012M19.5 2.00012V10.0001", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M20.9999 13C20.998 17.147 20.9472 19.2703 19.6088 20.6088C18.2175 22 15.9783 22 11.5 22C7.02166 22 4.78249 22 3.39124 20.6088C2 19.2175 2 16.9783 2 12.5C2 8.02166 2 5.78249 3.39124 4.39124C4.78249 3 7.02166 3 11.5 3C11.6699 3 14 3.00008 14 3.00008", stroke: "currentColor", strokeLinecap: "round", strokeWidth: "1.5", key: "2" }]
+], ti = [
+  ["path", { d: "M9.14339 10.691L9.35031 10.4841C11.329 8.50532 14.5372 8.50532 16.5159 10.4841C18.4947 12.4628 18.4947 15.671 16.5159 17.6497L13.6497 20.5159C11.671 22.4947 8.46279 22.4947 6.48405 20.5159C4.50532 18.5372 4.50532 15.329 6.48405 13.3503L6.9484 12.886", stroke: "currentColor", strokeLinecap: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M17.0516 11.114L17.5159 10.6497C19.4947 8.67095 19.4947 5.46279 17.5159 3.48405C15.5372 1.50532 12.329 1.50532 10.3503 3.48405L7.48405 6.35031C5.50532 8.32904 5.50532 11.5372 7.48405 13.5159C9.46279 15.4947 12.671 15.4947 14.6497 13.5159L14.8566 13.309", stroke: "currentColor", strokeLinecap: "round", strokeWidth: "1.5", key: "1" }]
+], Mr = [
+  ["path", { d: "M13.6177 21.367C13.1841 21.773 12.6044 22 12.0011 22C11.3978 22 10.8182 21.773 10.3845 21.367C6.41302 17.626 1.09076 13.4469 3.68627 7.37966C5.08963 4.09916 8.45834 2 12.0011 2C15.5439 2 18.9126 4.09916 20.316 7.37966C22.9082 13.4393 17.599 17.6389 13.6177 21.367Z", stroke: "currentColor", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M15.5 11C15.5 12.933 13.933 14.5 12 14.5C10.067 14.5 8.5 12.933 8.5 11C8.5 9.067 10.067 7.5 12 7.5C13.933 7.5 15.5 9.067 15.5 11Z", stroke: "currentColor", strokeWidth: "1.5", key: "1" }]
+], ai = [
+  ["path", { d: "M21 12C21 11.1716 20.3284 10.5 19.5 10.5C18.6716 10.5 18 11.1716 18 12C18 12.8284 18.6716 13.5 19.5 13.5C20.3284 13.5 21 12.8284 21 12Z", stroke: "currentColor", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M13.5 12C13.5 11.1716 12.8284 10.5 12 10.5C11.1716 10.5 10.5 11.1716 10.5 12C10.5 12.8284 11.1716 13.5 12 13.5C12.8284 13.5 13.5 12.8284 13.5 12Z", stroke: "currentColor", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M6 12C6 11.1716 5.32843 10.5 4.5 10.5C3.67157 10.5 3 11.1716 3 12C3 12.8284 3.67157 13.5 4.5 13.5C5.32843 13.5 6 12.8284 6 12Z", stroke: "currentColor", strokeWidth: "1.5", key: "2" }]
+], Ia = [
+  ["path", { d: "M6.00449 12.5V12M18.0045 12.5V12M12.0045 12.5V12M7.00449 12.5C7.00449 11.9477 6.55677 11.5 6.00449 11.5C5.4522 11.5 5.00449 11.9477 5.00449 12.5C5.00449 13.0523 5.4522 13.5 6.00449 13.5C6.55677 13.5 7.00449 13.0523 7.00449 12.5ZM19.0045 12.5C19.0045 11.9477 18.5568 11.5 18.0045 11.5C17.4522 11.5 17.0045 11.9477 17.0045 12.5C17.0045 13.0523 17.4522 13.5 18.0045 13.5C18.5568 13.5 19.0045 13.0523 19.0045 12.5ZM13.0045 12.5C13.0045 11.9477 12.5568 11.5 12.0045 11.5C11.4522 11.5 11.0045 11.9477 11.0045 12.5C11.0045 13.0523 11.4522 13.5 12.0045 13.5C12.5568 13.5 13.0045 13.0523 13.0045 12.5Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }]
+], ri = [
+  ["path", { d: "M10.5 8H18.5M10.5 12H13M18.5 12H16M10.5 16H13M18.5 16H16", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M7 7.5H6C4.11438 7.5 3.17157 7.5 2.58579 8.08579C2 8.67157 2 9.61438 2 11.5V18C2 19.3807 3.11929 20.5 4.5 20.5C5.88071 20.5 7 19.3807 7 18V7.5Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M16 3.5H11C10.07 3.5 9.60504 3.5 9.22354 3.60222C8.18827 3.87962 7.37962 4.68827 7.10222 5.72354C7 6.10504 7 6.57003 7 7.5V18C7 19.3807 5.88071 20.5 4.5 20.5H16C18.8284 20.5 20.2426 20.5 21.1213 19.6213C22 18.7426 22 17.3284 22 14.5V9.5C22 6.67157 22 5.25736 21.1213 4.37868C20.2426 3.5 18.8284 3.5 16 3.5Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "2" }]
+], li = [
+  ["path", { d: "M16.5 2V5M7.5 2V5M12 2V5", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M13 3.5H11C7.70017 3.5 6.05025 3.5 5.02513 4.52513C4 5.55025 4 7.20017 4 10.5V15C4 18.2998 4 19.9497 5.02513 20.9749C6.05025 22 7.70017 22 11 22H13C16.2998 22 17.9497 22 18.9749 20.9749C20 19.9497 20 18.2998 20 15V10.5C20 7.20017 20 5.55025 18.9749 4.52512C17.9497 3.5 16.2998 3.5 13 3.5Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M8 15H12M8 11H16", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "2" }]
+], Ha = [
+  ["path", { d: "M20 13V10.6569C20 9.83935 20 9.4306 19.8478 9.06306C19.6955 8.69552 19.4065 8.40649 18.8284 7.82843L14.0919 3.09188C13.593 2.593 13.3436 2.34355 13.0345 2.19575C12.9702 2.165 12.9044 2.13772 12.8372 2.11401C12.5141 2 12.1614 2 11.4558 2C8.21082 2 6.58831 2 5.48933 2.88607C5.26731 3.06508 5.06508 3.26731 4.88607 3.48933C4 4.58831 4 6.21082 4 9.45584V13M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M19.75 16H17.25C16.6977 16 16.25 16.4477 16.25 17V19M16.25 19V22M16.25 19H19.25M4.25 22V19.5M4.25 19.5V16H6C6.9665 16 7.75 16.7835 7.75 17.75C7.75 18.7165 6.9665 19.5 6 19.5H4.25ZM10.25 16H11.75C12.8546 16 13.75 16.8954 13.75 18V20C13.75 21.1046 12.8546 22 11.75 22H10.25V16Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+], Xt = [
+  ["path", { d: "M16.4249 4.60509L17.4149 3.6151C18.2351 2.79497 19.5648 2.79497 20.3849 3.6151C21.205 4.43524 21.205 5.76493 20.3849 6.58507L19.3949 7.57506M16.4249 4.60509L9.76558 11.2644C9.25807 11.772 8.89804 12.4078 8.72397 13.1041L8 16L10.8959 15.276C11.5922 15.102 12.228 14.7419 12.7356 14.2344L19.3949 7.57506M16.4249 4.60509L19.3949 7.57506", stroke: "currentColor", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M18.9999 13.5C18.9999 16.7875 18.9999 18.4312 18.092 19.5376C17.9258 19.7401 17.7401 19.9258 17.5375 20.092C16.4312 21 14.7874 21 11.4999 21H11C7.22876 21 5.34316 21 4.17159 19.8284C3.00003 18.6569 3 16.7712 3 13V12.5C3 9.21252 3 7.56879 3.90794 6.46244C4.07417 6.2599 4.2599 6.07417 4.46244 5.90794C5.56879 5 7.21252 5 10.5 5", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+], ni = [
+  ["path", { d: "M2 14.0147V9.98528C2 8.75903 2 8.1459 2.22836 7.59459C2.45672 7.04328 2.89027 6.60973 3.75736 5.74264L5.74264 3.75736C6.60973 2.89027 7.04328 2.45672 7.59459 2.22836C8.1459 2 8.75903 2 9.98528 2H14.0147C15.241 2 15.8541 2 16.4054 2.22836C16.9567 2.45672 17.3903 2.89027 18.2574 3.75736L20.2426 5.74264C21.1097 6.60973 21.5433 7.04328 21.7716 7.59459C22 8.1459 22 8.75903 22 9.98528V14.0147C22 15.241 22 15.8541 21.7716 16.4054C21.5433 16.9567 21.1097 17.3903 20.2426 18.2574L18.2574 20.2426C17.3903 21.1097 16.9567 21.5433 16.4054 21.7716C15.8541 22 15.241 22 14.0147 22H9.98528C8.75903 22 8.1459 22 7.59459 21.7716C7.04328 21.5433 6.60973 21.1097 5.74264 20.2426L3.75736 18.2574C2.89027 17.3903 2.45672 16.9567 2.22836 16.4054C2 15.8541 2 15.241 2 14.0147Z", stroke: "currentColor", strokeLinecap: "round", strokeWidth: "1.5", key: "0" }]
+], oi = [
+  ["circle", { cx: "18", cy: "5", r: "3", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["circle", { cx: "6", cy: "19", r: "3", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M12 5H8.5C6.567 5 5 6.567 5 8.5C5 10.433 6.567 12 8.5 12H15.5C17.433 12 19 13.567 19 15.5C19 17.433 17.433 19 15.5 19H12", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "2" }]
+], Tt = [
+  ["path", { d: "M15 2L15.5387 4.39157C15.9957 6.42015 17.5798 8.00431 19.6084 8.46127L22 9L19.6084 9.53873C17.5798 9.99569 15.9957 11.5798 15.5387 13.6084L15 16L14.4613 13.6084C14.0043 11.5798 12.4202 9.99569 10.3916 9.53873L8 9L10.3916 8.46127C12.4201 8.00431 14.0043 6.42015 14.4613 4.39158L15 2Z", stroke: "currentColor", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M7 12L7.38481 13.7083C7.71121 15.1572 8.84275 16.2888 10.2917 16.6152L12 17L10.2917 17.3848C8.84275 17.7112 7.71121 18.8427 7.38481 20.2917L7 22L6.61519 20.2917C6.28879 18.8427 5.15725 17.7112 3.70827 17.3848L2 17L3.70827 16.6152C5.15725 16.2888 6.28879 15.1573 6.61519 13.7083L7 12Z", stroke: "currentColor", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+], ii = [
+  ["path", { d: "M4 12C4 8.72077 4 7.08116 4.81382 5.91891C5.1149 5.48891 5.48891 5.1149 5.91891 4.81382C7.08116 4 8.72077 4 12 4C15.2792 4 16.9188 4 18.0811 4.81382C18.5111 5.1149 18.8851 5.48891 19.1862 5.91891C20 7.08116 20 8.72077 20 12C20 15.2792 20 16.9188 19.1862 18.0811C18.8851 18.5111 18.5111 18.8851 18.0811 19.1862C16.9188 20 15.2792 20 12 20C8.72077 20 7.08116 20 5.91891 19.1862C5.48891 18.8851 5.1149 18.5111 4.81382 18.0811C4 16.9188 4 15.2792 4 12Z", stroke: "currentColor", strokeWidth: "1.5", key: "0" }]
+], Br = [
+  ["path", { d: "M8 2H9.01472C10.241 2 10.8541 2 11.4054 2.22836C11.9567 2.45672 12.3903 2.89027 13.2574 3.75736L21.1262 11.6263C21.6841 12.1867 21.9982 12.9449 22 13.7357L22 13.75L22 13.7643C21.9982 14.5551 21.6841 15.3133 21.1262 15.8737L15.8737 21.1262C15.3133 21.6841 14.5551 21.9982 13.7643 22L13.75 22L13.7357 22C12.9449 21.9982 12.1867 21.6841 11.6263 21.1262L3.75736 13.2574C2.89027 12.3903 2.45672 11.9567 2.22836 11.4054C2 10.8541 2 10.241 2 9.01472V8C2 5.17157 2 3.75736 2.87868 2.87868C3.75736 2 5.17157 2 8 2Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M7.5 7.25V7.5M8 7.5C8 7.77614 7.77614 8 7.5 8C7.22386 8 7 7.77614 7 7.5C7 7.22386 7.22386 7 7.5 7C7.77614 7 8 7.22386 8 7.5Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+], Wa = [
+  ["path", { d: "M12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3C8.66873 3 5.76018 4.80989 4.20404 7.5", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M3 3V4.27816C3 6.47004 3 7.56599 3.70725 8.16512C4.4145 8.76425 5.49553 8.58408 7.6576 8.22373L9 8", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+], Ir = [
+  ["path", { d: "M19.439 15.439C20.3636 14.5212 21.0775 13.6091 21.544 12.955C21.848 12.5287 22 12.3155 22 12C22 11.6845 21.848 11.4713 21.544 11.045C20.1779 9.12944 16.6892 5 12 5C11.0922 5 10.2294 5.15476 9.41827 5.41827M6.74742 6.74742C4.73118 8.1072 3.24215 9.94266 2.45604 11.045C2.15201 11.4713 2 11.6845 2 12C2 12.3155 2.15201 12.5287 2.45604 12.955C3.8221 14.8706 7.31078 19 12 19C13.9908 19 15.7651 18.2557 17.2526 17.2526", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M9.85786 10C9.32783 10.53 9 11.2623 9 12.0711C9 13.6887 10.3113 15 11.9289 15C12.7377 15 13.47 14.6722 14 14.1421", stroke: "currentColor", strokeLinecap: "round", strokeWidth: "1.5", key: "1" }],
+  ["path", { d: "M3 3L21 21", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "2" }]
+], Ar = [
+  ["path", { d: "M21.544 11.045C21.848 11.4713 22 11.6845 22 12C22 12.3155 21.848 12.5287 21.544 12.955C20.1779 14.8706 16.6892 19 12 19C7.31078 19 3.8221 14.8706 2.45604 12.955C2.15201 12.5287 2 12.3155 2 12C2 11.6845 2.15201 11.4713 2.45604 11.045C3.8221 9.12944 7.31078 5 12 5C16.6892 5 20.1779 9.12944 21.544 11.045Z", stroke: "currentColor", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12Z", stroke: "currentColor", strokeWidth: "1.5", key: "1" }]
+], Er = {
+  __name: "Textarea",
   props: {
-    position: { type: String, default: "popper" },
-    align: { type: String, default: "start" },
-    sideOffset: { type: Number, default: 4 },
-    class: { type: null, default: void 0 }
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    },
+    defaultValue: { type: [String, Number], required: !1 },
+    modelValue: { type: [String, Number], required: !1 }
   },
-  setup(t) {
-    const l = t;
-    return (a, r) => (d(), B(e(sn), null, {
-      default: c(() => [
-        n(e(Zr), {
-          position: t.position,
-          align: t.align,
-          "side-offset": t.position === "popper" ? t.sideOffset : void 0,
-          class: J(e(se)("relative z-[280] max-h-96 min-w-32 overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2", l.class))
-        }, {
-          default: c(() => [
-            n(e(fn), { class: "flex cursor-default items-center justify-center py-1" }, {
-              default: c(() => [
-                n(e(Vn), { class: "h-4 w-4" })
-              ]),
-              _: 1
-            }),
-            n(e(hn), {
-              class: J(e(se)("p-1", t.position === "popper" && "h-[--reka-select-trigger-height] w-full min-w-[--reka-select-trigger-width]"))
-            }, {
-              default: c(() => [
-                Q(a.$slots, "default")
-              ]),
-              _: 3
-            }, 8, ["class"]),
-            n(e(cn), { class: "flex cursor-default items-center justify-center py-1" }, {
-              default: c(() => [
-                n(e(Ba), { class: "h-4 w-4" })
-              ]),
-              _: 1
-            })
-          ]),
-          _: 3
-        }, 8, ["position", "align", "side-offset", "class"])
-      ]),
-      _: 3
-    }));
-  }
-}, On = { class: "absolute right-2 flex h-3.5 w-3.5 items-center justify-center" }, nt = {
-  __name: "SelectItem",
-  props: {
-    value: { type: [String, Number], required: !0 },
-    disabled: { type: Boolean, default: !1 },
-    class: { type: null, default: void 0 }
-  },
-  setup(t) {
-    const l = t;
-    return (a, r) => (d(), B(e(tn), {
-      value: t.value,
-      disabled: t.disabled,
-      class: J(e(se)("relative flex w-full cursor-default select-none items-center gap-2 rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50", l.class))
-    }, {
-      default: c(() => [
-        x("span", On, [
-          n(e(ln), null, {
-            default: c(() => [
-              n(e(Pe), { class: "h-4 w-4" })
-            ]),
-            _: 1
-          })
-        ]),
-        n(e(nn), null, {
-          default: c(() => [
-            Q(a.$slots, "default")
-          ]),
-          _: 3
-        })
-      ]),
-      _: 3
-    }, 8, ["value", "disabled", "class"]));
-  }
-}, Fn = { class: "relative w-full overflow-x-auto" }, Un = {
-  __name: "Table",
-  props: { class: { type: null, default: void 0 } },
-  setup(t) {
-    const l = t;
-    return (a, r) => (d(), V("div", Fn, [
-      x("table", {
-        class: J(e(se)("w-full caption-bottom text-sm", l.class))
-      }, [
-        Q(a.$slots, "default")
-      ], 2)
-    ]));
-  }
-}, Nn = {
-  __name: "TableHeader",
-  props: { class: { type: null, default: void 0 } },
-  setup(t) {
-    const l = t;
-    return (a, r) => (d(), V("thead", {
-      class: J(e(se)("[&_tr]:border-b", l.class))
-    }, [
-      Q(a.$slots, "default")
-    ], 2));
-  }
-}, Hn = {
-  __name: "TableBody",
-  props: { class: { type: null, default: void 0 } },
-  setup(t) {
-    const l = t;
-    return (a, r) => (d(), V("tbody", {
-      class: J(e(se)("[&_tr:last-child]:border-0", l.class))
-    }, [
-      Q(a.$slots, "default")
-    ], 2));
-  }
-}, It = {
-  __name: "TableRow",
-  props: { class: { type: null, default: void 0 } },
-  setup(t) {
-    const l = t;
-    return (a, r) => (d(), V("tr", {
-      class: J(e(se)("border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted", l.class))
-    }, [
-      Q(a.$slots, "default")
-    ], 2));
-  }
-}, ot = {
-  __name: "TableHead",
-  props: { class: { type: null, default: void 0 } },
-  setup(t) {
-    const l = t;
-    return (a, r) => (d(), V("th", {
-      class: J(e(se)("h-10 whitespace-nowrap px-2 text-left align-middle font-medium text-muted-foreground", l.class))
-    }, [
-      Q(a.$slots, "default")
-    ], 2));
-  }
-}, je = {
-  __name: "TableCell",
-  props: { class: { type: null, default: void 0 } },
-  setup(t) {
-    const l = t;
-    return (a, r) => (d(), V("td", {
-      class: J(e(se)("p-2 align-middle", l.class))
-    }, [
-      Q(a.$slots, "default")
-    ], 2));
-  }
-}, Kn = {
-  key: 0,
-  class: "flex items-center justify-between gap-4",
-  "aria-label": "Pages de la liste"
-}, Wn = { class: "text-sm tabular-nums text-muted-foreground" }, Gn = { class: "flex items-center gap-2" }, Yn = { class: "hidden text-sm font-medium tabular-nums sm:inline" }, Zn = {
-  __name: "PaginationListe",
-  props: /* @__PURE__ */ fe({
-    total: { type: Number, required: !0 },
-    parPage: { type: Number, required: !0 }
-  }, {
-    modelValue: { type: Number, required: !0 },
-    modelModifiers: {}
-  }),
   emits: ["update:modelValue"],
-  setup(t) {
-    const l = ge(t, "modelValue"), a = t, r = z(() => Math.max(1, Math.ceil(a.total / a.parPage))), u = z(() => Math.min((l.value - 1) * a.parPage + 1, a.total)), v = z(() => Math.min(l.value * a.parPage, a.total));
-    return (s, f) => r.value > 1 ? (d(), V("nav", Kn, [
-      x("p", Wn, H(u.value) + " à " + H(v.value) + " sur " + H(t.total), 1),
-      x("div", Gn, [
-        x("span", Yn, "Page " + H(l.value) + " sur " + H(r.value), 1),
-        n(e(te), {
-          variant: "outline",
-          size: "icon-sm",
-          disabled: l.value <= 1,
-          "aria-label": "Page précédente",
-          onClick: f[0] || (f[0] = (o) => l.value--)
-        }, {
-          default: c(() => [
-            n(e(Cn))
-          ]),
-          _: 1
-        }, 8, ["disabled"]),
-        n(e(te), {
-          variant: "outline",
-          size: "icon-sm",
-          disabled: l.value >= r.value,
-          "aria-label": "Page suivante",
-          onClick: f[1] || (f[1] = (o) => l.value++)
-        }, {
-          default: c(() => [
-            n(e($n))
-          ]),
-          _: 1
-        }, 8, ["disabled"])
-      ])
-    ])) : X("", !0);
+  setup(t, { emit: r }) {
+    const a = t, n = wl(a, "modelValue", r, {
+      passive: !0,
+      defaultValue: a.defaultValue
+    });
+    return (o, s) => Gt((u(), _("textarea", {
+      "onUpdate:modelValue": s[0] || (s[0] = (g) => Sl(n) ? n.value = g : null),
+      "data-slot": "textarea",
+      class: oe(
+        e(se)(
+          "bg-input/50 border-transparent focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 resize-none rounded-2xl border px-3 py-3 text-base transition-[color,box-shadow,background-color] focus-visible:ring-3 aria-invalid:ring-3 md:text-sm flex field-sizing-content min-h-16 w-full outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+          a.class
+        )
+      )
+    }, null, 2)), [
+      [sr, e(n)]
+    ]);
   }
 };
-function he(t) {
-  const l = String((t == null ? void 0 : t.label) || (t == null ? void 0 : t.category) || t || "");
-  return l.charAt(0).toUpperCase() + l.slice(1);
+var si = 0;
+function Ua(t) {
+  const r = /* @__PURE__ */ new Set();
+  return {
+    add: (a) => {
+      r.add(a);
+    },
+    remove: (a) => {
+      r.delete(a);
+    },
+    find(a) {
+      const l = [];
+      for (const n of r) {
+        const o = t(n);
+        o && (o === a || a.contains(o)) && l.push(n);
+      }
+      return l;
+    },
+    clear: () => {
+      r.clear();
+    }
+  };
 }
-function et(t) {
-  const l = t == null ? void 0 : t.category_styles;
-  if (!l) return {};
+function ui(t) {
+  const r = Ua((m) => m.element), a = Ua((m) => m.element()), l = /* @__PURE__ */ new WeakSet(), n = /* @__PURE__ */ new Map();
+  let o = !1, s = !1;
+  function g(m) {
+    if (t.props.mode !== "popLayout") return;
+    const C = m.el, O = C.offsetParent, K = O instanceof HTMLElement && O.offsetWidth || 0, Y = {
+      height: C.offsetHeight || 0,
+      width: C.offsetWidth || 0,
+      top: C.offsetTop,
+      left: C.offsetLeft,
+      right: 0
+    };
+    Y.right = K - Y.width - Y.left;
+    const R = t.props.anchorX === "left" ? `left: ${Y.left}px` : `right: ${Y.right}px`, Z = `pop-${si++}`;
+    C.dataset.motionPopId = Z;
+    const J = C.ownerDocument, T = J.createElement("style"), V = t.getNonce();
+    V && (T.nonce = V), m.popStyle = T, J.head.appendChild(T), T.sheet && T.sheet.insertRule(`
+    [data-motion-pop-id="${Z}"] {
+      position: absolute !important;
+      width: ${Y.width}px !important;
+      height: ${Y.height}px !important;
+      top: ${Y.top}px !important;
+      ${R} !important;
+      }
+      `);
+  }
+  function d(m) {
+    const C = m.popStyle;
+    C && (m.popStyle = void 0, Al.render(() => {
+      var O;
+      (O = C.parentNode) == null || O.removeChild(C);
+    }));
+  }
+  function f(m, C) {
+    var K;
+    let O = n.get(m);
+    O ? O.done = C : (n.size === 0 && (o = !0, s = !1), O = {
+      el: m,
+      states: /* @__PURE__ */ new Set(),
+      handlers: /* @__PURE__ */ new Set(),
+      done: C,
+      pending: 0,
+      active: !0
+    }, n.set(m, O), g(O));
+    for (const Y of r.find(m))
+      O.states.has(Y) || (O.states.add(Y), O.pending++, (((K = Y.getFeature("exit")) == null ? void 0 : K.exit()) ?? Promise.resolve()).then(() => p(O)));
+    for (const Y of a.find(m))
+      O.handlers.has(Y) || (O.handlers.add(Y), O.pending++, Promise.resolve(Y.onExit()).then(() => p(O)));
+    O.pending === 0 && queueMicrotask(() => v(O));
+  }
+  function p(m) {
+    m.active && (m.pending--, v(m));
+  }
+  function v(m) {
+    m.active && m.pending === 0 && y(m);
+  }
+  function y(m) {
+    m.active = !1, n.get(m.el) === m && n.delete(m.el), s = !0, d(m), m.states.forEach((C) => {
+      C.getSnapshot(!1);
+    }), m.done(), m.el.isConnected || m.states.forEach((C) => {
+      C.unmount();
+    }), E();
+  }
+  function h(m) {
+    const C = n.get(m);
+    C && x(C, !0);
+  }
+  function x(m, C) {
+    m.active && (m.active = !1, n.get(m.el) === m && n.delete(m.el), d(m), C && m.handlers.forEach((O) => {
+      var K;
+      return (K = O.onEnter) == null ? void 0 : K.call(O);
+    }), E());
+  }
+  function z(m, C) {
+    l.add(m), h(m), r.find(m).forEach((O) => {
+      var K;
+      (K = O.getFeature("exit")) == null || K.reenter();
+    }), C();
+  }
+  function D(m, C) {
+    f(m, C);
+  }
+  function E() {
+    if (!o || n.size > 0) return;
+    const m = s;
+    o = !1, s = !1, m && t.onAllComplete();
+  }
+  function L() {
+    o = !1, s = !1;
+    for (const m of Array.from(n.values()))
+      x(m, !1), m.states.forEach((C) => {
+        C.unmount();
+      });
+    n.clear(), r.clear(), a.clear();
+  }
+  return {
+    register: r.add,
+    unregister: r.remove,
+    registerHandler: a.add,
+    unregisterHandler: a.remove,
+    isChild: (m) => l.has(m),
+    enter: z,
+    exit: D,
+    dispose: L
+  };
+}
+function di(t) {
+  const r = El(), a = ui({
+    props: t,
+    getNonce: () => r.value.nonce,
+    onAllComplete: () => {
+      var o;
+      return (o = t.onExitComplete) == null ? void 0 : o.call(t);
+    }
+  });
+  let l = !1;
+  const n = {
+    get initial() {
+      return l ? void 0 : t.initial;
+    },
+    get custom() {
+      return t.custom;
+    },
+    register: a.register,
+    unregister: a.unregister,
+    registerHandler: a.registerHandler,
+    unregisterHandler: a.unregisterHandler,
+    isChild: a.isChild
+  };
+  return zl(n), ge(() => {
+    l = !0;
+  }), Ca(() => {
+    a.dispose();
+  }), {
+    enter: a.enter,
+    exit: a.exit
+  };
+}
+var ci = /* @__PURE__ */ ne({
+  name: "AnimatePresence",
+  inheritAttrs: !0,
+  __name: "AnimatePresence",
+  props: {
+    mode: { default: "sync" },
+    initial: {
+      type: Boolean,
+      default: !0
+    },
+    as: {},
+    custom: {},
+    onExitComplete: {},
+    anchorX: { default: "left" }
+  },
+  setup(t) {
+    const r = t, { enter: a, exit: l } = di(r), n = M(() => r.mode !== "wait" ? { tag: r.as } : { mode: r.mode === "wait" ? "out-in" : void 0 });
+    return (o, s) => (u(), $(Kt(t.mode === "wait" ? ql : $l), re(n.value, {
+      appear: "",
+      css: !1,
+      onLeave: e(l),
+      onEnter: e(a)
+    }), {
+      default: c(() => [G(o.$slots, "default")]),
+      _: 3
+    }, 16, ["onLeave", "onEnter"]));
+  }
+}), zr = ci;
+const yt = "/admin/contributions/", de = {
+  liste: yt,
+  categories: `${yt}categories/`,
+  nouveau: `${yt}nouveau/`,
+  projet: (t) => `${yt}${t}/`,
+  modifier: (t) => `${yt}modifier/${t}/`
+};
+function Ka(t) {
+  const [r, a] = t.replace(/^\/admin\/contributions\/?/, "").split("/").filter(Boolean);
+  return r === "categories" ? { page: "categories" } : r === "nouveau" ? { page: "formulaire", id: null } : r === "modifier" && /^\d+$/.test(a || "") ? { page: "formulaire", id: Number(a) } : /^\d+$/.test(r || "") ? { page: "projet", id: Number(r) } : { page: "liste" };
+}
+function _e(t) {
+  const r = String((t == null ? void 0 : t.label) || (t == null ? void 0 : t.category) || t || "");
+  return r.charAt(0).toUpperCase() + r.slice(1);
+}
+function ft(t) {
+  const r = t == null ? void 0 : t.category_styles;
+  if (!r) return {};
   try {
-    return typeof l == "string" ? JSON.parse(l) : l;
+    return typeof r == "string" ? JSON.parse(r) : r;
   } catch {
     return {};
   }
 }
-function Te(t, l = "") {
-  var a, r;
-  return ((r = (a = window.SecurityUtils) == null ? void 0 : a.safeColor) == null ? void 0 : r.call(a, et(t).color, l)) || l;
+function Ye(t, r = "") {
+  var a, l;
+  return ((l = (a = window.SecurityUtils) == null ? void 0 : a.safeColor) == null ? void 0 : l.call(a, ft(t).color, r)) || r;
 }
-function St(t, l = "fa-solid fa-folder") {
-  return window.normalizeIconClass ? window.normalizeIconClass(t == null ? void 0 : t.icon_class, l) : l;
+function jt(t, r = "fa-solid fa-folder") {
+  return window.normalizeIconClass ? window.normalizeIconClass(t == null ? void 0 : t.icon_class, r) : r;
 }
-const Mt = /* @__PURE__ */ new Map(), Jn = { pending: "attente", approved: "publies" };
-function Xn(t) {
-  Mt.has(t) || Mt.set(t, dt({ statut: "tous", recherche: "", categorie: "", tri: "created_at:desc", miens: !1, page: 1 }));
-  const l = Mt.get(t), a = Jn[new URLSearchParams(location.search).get("status")];
-  return a && (l.statut = a, l.page = 1), l;
-}
-const At = 20, st = (t) => (t == null ? void 0 : t.message) || (typeof t == "string" ? t : "erreur inconnue");
-function sl({ api: t, toast: l, confirm: a }) {
-  return {
-    async publier(r, u) {
-      try {
-        const v = await t.approveContribution(r.id, u);
-        if (v != null && v.error) throw new Error(st(v.error));
-        return l(u ? "Projet publié sur la carte" : "Projet retiré de la carte", u ? "success" : "warning"), !0;
-      } catch (v) {
-        return l(u ? `Le projet n'a pas pu être publié : ${st(v)}` : `Le projet n'a pas pu être retiré de la carte : ${st(v)}`, "error"), !1;
-      }
+const pi = {
+  key: 2,
+  class: "ml-4 flex list-disc flex-col gap-1"
+}, Ct = {
+  __name: "FieldError",
+  props: {
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
     },
-    async supprimer(r) {
-      if (!await a({
-        title: "Supprimer ce projet ?",
-        message: `« ${r.project_name || "Sans nom"} » sera supprimé définitivement, avec son image, son tracé, son article et ses documents.`,
-        confirmLabel: "Supprimer",
-        danger: !0
-      })) return !1;
-      try {
-        const v = await t.deleteContribution(r.id);
-        if ((v == null ? void 0 : v.success) === !1) throw new Error(st(v.error));
-        return l("Projet supprimé", "success"), !0;
-      } catch (v) {
-        return l(`Le projet n'a pas pu être supprimé : ${st(v)}`, "error"), !1;
-      }
-    }
-  };
-}
-function Ct(t, l) {
-  var a;
-  return t.isAdmin || !!(l != null && l.created_by) && l.created_by === ((a = t.user) == null ? void 0 : a.id);
-}
-function Qn(t) {
-  return !(t != null && t.ville) || !t.category_slug || !t.slug ? null : `/fiche/${encodeURIComponent(t.ville)}/${encodeURIComponent(t.category_slug)}/${encodeURIComponent(t.slug)}`;
-}
-const Et = /* @__PURE__ */ new Map();
-function il(t, l) {
-  return Et.has(l) || Et.set(l, Promise.all([
-    t.getBranding().catch(() => null),
-    t.getBasemaps().catch(() => [])
-  ]).then(([a, r]) => ({ marque: a, fonds: r }))), Et.get(l);
-}
-function ul(t) {
-  return {
-    centre: [parseFloat(t == null ? void 0 : t.center_lng) || 4.835, parseFloat(t == null ? void 0 : t.center_lat) || 45.764],
-    zoom: parseFloat(t == null ? void 0 : t.zoom) || 12
-  };
-}
-const eo = { class: "border-b px-5 py-4 pr-12 sm:px-6" }, to = { class: "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6" }, ao = {
-  key: 0,
-  class: "flex flex-wrap items-center gap-2 border-t px-5 py-3 sm:px-6"
-}, na = /* @__PURE__ */ Object.assign({ inheritAttrs: !1 }, {
-  __name: "PanneauLateral",
-  props: /* @__PURE__ */ fe({
-    titre: { type: String, required: !0 },
-    sousTitre: { type: String, default: "" },
-    large: { type: Boolean, default: !1 }
-  }, {
-    modelValue: { type: Boolean, default: !1 },
-    modelModifiers: {}
-  }),
-  emits: ["update:modelValue"],
+    errors: { type: Array, required: !1 }
+  },
   setup(t) {
-    const l = ge(t, "modelValue"), a = t;
-    return (r, u) => (d(), B(e(Fl), {
-      open: l.value,
-      "onUpdate:open": u[0] || (u[0] = (v) => l.value = v)
-    }, {
-      default: c(() => [
-        n(e(Yl), ue(r.$attrs, {
-          side: "right",
-          "aria-describedby": a.sousTitre ? void 0 : null,
-          class: e(se)("w-full gap-0 p-0", a.large ? "sm:max-w-[640px]" : "sm:max-w-[520px]")
-        }), {
+    const r = t, a = M(() => {
+      if (!r.errors || r.errors.length === 0) return null;
+      const l = [
+        ...new Map(
+          r.errors.filter(Boolean).map((n) => [typeof n == "string" ? n : n == null ? void 0 : n.message, n])
+        ).values()
+      ];
+      return l.length === 1 && l[0] ? typeof l[0] == "string" ? l[0] : l[0].message : l.map(
+        (n) => typeof n == "string" ? n : n == null ? void 0 : n.message
+      );
+    });
+    return (l, n) => l.$slots.default || a.value ? (u(), _("div", {
+      key: 0,
+      role: "alert",
+      "data-slot": "field-error",
+      class: oe(e(se)("text-destructive text-sm font-normal", r.class))
+    }, [
+      l.$slots.default ? G(l.$slots, "default", {}, void 0, void 0, 0) : typeof a.value == "string" ? (u(), _(te, { key: 1 }, [
+        j(N(a.value), 1)
+      ], 64)) : Array.isArray(a.value) ? (u(), _("ul", pi, [
+        (u(!0), _(te, null, fe(a.value, (o, s) => (u(), _("li", { key: s }, N(o), 1))), 128))
+      ])) : X("", !0)
+    ], 2)) : X("", !0);
+  }
+}, Or = {
+  __name: "FieldGroup",
+  props: {
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t;
+    return (a, l) => (u(), _("div", {
+      "data-slot": "field-group",
+      class: oe(
+        e(se)(
+          "gap-7 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4 group/field-group @container/field-group flex w-full flex-col",
+          r.class
+        )
+      )
+    }, [
+      G(a.$slots, "default")
+    ], 2));
+  }
+}, fi = ["data-content"], vi = {
+  key: 0,
+  class: "text-muted-foreground px-2 relative mx-auto block w-fit bg-background",
+  "data-slot": "field-separator-content"
+}, Za = {
+  __name: "FieldSeparator",
+  props: {
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t;
+    return (a, l) => (u(), _("div", {
+      "data-slot": "field-separator",
+      "data-content": !!a.$slots.default,
+      class: oe(
+        e(se)(
+          "-my-2 h-5 text-sm group-data-[variant=outline]/field-group:-mb-2 relative",
+          r.class
+        )
+      )
+    }, [
+      i(e(Ol), { class: "absolute inset-0 top-1/2" }),
+      a.$slots.default ? (u(), _("span", vi, [
+        G(a.$slots, "default")
+      ])) : X("", !0)
+    ], 10, fi));
+  }
+}, la = {
+  __name: "Slider",
+  props: {
+    defaultValue: { type: Array, required: !1 },
+    modelValue: { type: [Array, null], required: !1 },
+    disabled: { type: Boolean, required: !1 },
+    orientation: { type: String, required: !1 },
+    dir: { type: String, required: !1 },
+    inverted: { type: Boolean, required: !1 },
+    min: { type: Number, required: !1 },
+    max: { type: Number, required: !1 },
+    step: { type: Number, required: !1 },
+    minStepsBetweenThumbs: { type: Number, required: !1 },
+    thumbAlignment: { type: String, required: !1 },
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    name: { type: String, required: !1 },
+    required: { type: Boolean, required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  emits: ["update:modelValue", "valueCommit"],
+  setup(t, { emit: r }) {
+    const a = t, l = r, n = Ce(a, "class"), o = st(n, l);
+    return (s, g) => (u(), $(e(mn), re({
+      "data-slot": "slider",
+      "data-vertical": a.orientation === "vertical" ? "" : void 0,
+      class: e(se)(
+        "data-vertical:min-h-40 relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:w-auto data-vertical:flex-col",
+        a.class
+      )
+    }, e(o)), {
+      default: c(({ modelValue: d }) => [
+        i(e(wn), {
+          "data-slot": "slider-track",
+          "data-horizontal": a.orientation !== "vertical" ? "" : void 0,
+          "data-vertical": a.orientation === "vertical" ? "" : void 0,
+          class: "bg-input/90 rounded-full data-horizontal:h-2 data-vertical:w-2 relative grow overflow-hidden data-horizontal:w-full data-vertical:h-full"
+        }, {
           default: c(() => [
-            x("div", eo, [
-              n(e(Rl), { class: "text-balance leading-tight" }, {
-                default: c(() => [
-                  E(H(a.titre), 1)
-                ]),
-                _: 1
-              }),
-              a.sousTitre ? (d(), B(e(Ol), {
-                key: 0,
-                class: "mt-1"
-              }, {
-                default: c(() => [
-                  E(H(a.sousTitre), 1)
-                ]),
-                _: 1
-              })) : X("", !0)
-            ]),
-            x("div", to, [
-              Q(r.$slots, "default")
-            ]),
-            r.$slots.pied ? (d(), V("div", ao, [
-              Q(r.$slots, "pied")
-            ])) : X("", !0)
+            i(e(hn), {
+              "data-slot": "slider-range",
+              "data-horizontal": a.orientation !== "vertical" ? "" : void 0,
+              "data-vertical": a.orientation === "vertical" ? "" : void 0,
+              class: "bg-primary absolute select-none data-horizontal:h-full data-vertical:w-full"
+            }, null, 8, ["data-horizontal", "data-vertical"])
           ]),
-          _: 3
-        }, 16, ["aria-describedby", "class"])
+          _: 1
+        }, 8, ["data-horizontal", "data-vertical"]),
+        (u(!0), _(te, null, fe(d, (f, p) => (u(), $(e(xn), {
+          key: p,
+          "data-slot": "slider-thumb",
+          "data-vertical": a.orientation === "vertical" ? "" : void 0,
+          class: "ring-black/10 not-dark:bg-clip-padding ring-1 h-4 w-6 rounded-full bg-white shadow-md transition-[color,box-shadow,background-color] hover:ring-4 hover:ring-ring/30 focus-visible:ring-4 focus-visible:ring-ring/30 focus-visible:outline-hidden data-vertical:h-6 data-vertical:w-4 block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
+        }, null, 8, ["data-vertical"]))), 128))
+      ]),
+      _: 1
+    }, 16, ["data-vertical", "class"]));
+  }
+}, mi = {
+  __name: "Switch",
+  props: {
+    defaultValue: { type: null, required: !1 },
+    modelValue: { type: null, required: !1 },
+    disabled: { type: Boolean, required: !1 },
+    id: { type: String, required: !1 },
+    value: { type: String, required: !1 },
+    trueValue: { type: Boolean, required: !1 },
+    falseValue: { type: Boolean, required: !1 },
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    name: { type: String, required: !1 },
+    required: { type: Boolean, required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    },
+    size: { type: String, required: !1, default: "default" }
+  },
+  emits: ["update:modelValue"],
+  setup(t, { emit: r }) {
+    const a = t, l = r, n = Ce(a, "class", "size"), o = st(n, l);
+    return (s, g) => (u(), $(e(Ro), re({
+      "data-slot": "switch",
+      "data-size": t.size
+    }, e(o), {
+      class: e(se)(
+        "data-checked:bg-primary data-unchecked:bg-input/90 data-checked:border-primary border-2 data-unchecked:border-transparent focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 shrink-0 rounded-full focus-visible:ring-3 aria-invalid:ring-3 data-[size=default]:h-5 data-[size=default]:w-11 data-[size=sm]:h-4 data-[size=sm]:w-7 peer group/switch relative inline-flex items-center transition-all outline-none after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        a.class
+      )
+    }), {
+      default: c((d) => [
+        i(e(No), {
+          "data-slot": "switch-thumb",
+          class: "bg-background dark:data-unchecked:bg-foreground dark:data-checked:bg-primary-foreground rounded-full shadow-sm group-data-[size=default]/switch:h-4 group-data-[size=default]/switch:w-6 group-data-[size=sm]/switch:h-3 group-data-[size=sm]/switch:w-4 data-checked:translate-x-[calc(100%-8px)] data-unchecked:translate-x-0 not-dark:bg-clip-padding pointer-events-none block ring-0 transition-transform"
+        }, {
+          default: c(() => [
+            G(s.$slots, "thumb", Re(Fe(d)))
+          ]),
+          _: 2
+        }, 1024)
       ]),
       _: 3
-    }, 8, ["open"]));
+    }, 16, ["data-size", "class"]));
   }
-});
-function pt(t) {
-  var l, a;
-  return ((a = (l = window.SecurityUtils) == null ? void 0 : l.sanitizeUrl) == null ? void 0 : a.call(l, t)) || "";
-}
-function dl(t) {
-  try {
-    return /^https?:$/.test(new URL(String(t).trim()).protocol);
-  } catch {
-    return !1;
-  }
-}
-const lo = {
-  key: 0,
-  class: "space-y-4",
-  "aria-busy": "true"
-}, ro = {
-  key: 1,
-  class: "space-y-6"
-}, no = ["src"], oo = { class: "sp-badges flex flex-wrap items-center gap-2" }, so = {
-  key: 1,
-  class: "sp-description whitespace-pre-line text-pretty text-sm leading-relaxed text-muted-foreground"
-}, io = ["href"], uo = { class: "min-w-0" }, co = { class: "block truncate font-medium" }, po = { key: 3 }, fo = { key: 4 }, vo = ["innerHTML"], mo = { key: 5 }, go = { class: "text-sm font-medium" }, yo = { class: "mt-2 space-y-2" }, ho = ["href"], bo = { class: "min-w-0 truncate" }, wo = {
-  key: 1,
-  class: "mr-auto"
-}, xo = {
-  __name: "FicheProjet",
-  props: /* @__PURE__ */ fe({ categories: { type: Array, default: () => [] } }, {
-    modelValue: { type: Number, default: null },
-    modelModifiers: {}
-  }),
-  emits: /* @__PURE__ */ fe(["modifie"], ["update:modelValue"]),
-  setup(t, { emit: l }) {
-    const a = ge(t, "modelValue"), r = t, u = l, v = qe("contexte"), { store: s, api: f, router: o, toast: m, formatDate: p, carte: g } = v, _ = sl(v), y = Ra(), w = z({ get: () => a.value != null, set: (b) => {
-      b || (a.value = null);
-    } }), $ = A(null), D = A([]), T = A(""), q = A(!1), h = A(null);
-    let C = null, W = [], G = null;
-    const Z = z(() => r.categories.find((b) => {
-      var i;
-      return b.category === ((i = $.value) == null ? void 0 : i.category);
-    }) || null), L = z(() => Qn($.value)), K = z(() => {
-      var i;
-      const b = (i = $.value) == null ? void 0 : i.tags;
-      return (Array.isArray(b) ? b.filter(Boolean).join(", ") : String(b ?? "")).trim();
-    }), F = z(() => Ct(s, $.value));
-    le(a, async (b) => {
-      if (k(), $.value = null, D.value = [], T.value = "", Xt(b != null ? `/admin/contributions/${b}/` : "/admin/contributions/", o), b == null) return;
-      const i = await f.getContribution(b);
-      if (a.value !== b) return;
-      if (!i) {
-        m("Ce projet est introuvable : il a peut-être été supprimé.", "error"), a.value = null;
-        return;
-      }
-      $.value = i;
-      const [M, O] = await Promise.all([
-        f.getConsultationDossiers(i.project_name).catch(() => []),
-        i.markdown_url ? fetch(i.markdown_url).then((U) => U.ok ? U.text() : "").catch(() => "") : ""
-      ]);
-      a.value === b && (D.value = M || [], T.value = await N(O), await Le(), P(i));
-    }, { immediate: !0 });
-    async function N(b) {
-      if (!b) return "";
-      try {
-        return await window.MarkdownUtils.loadDeps(), window.MarkdownUtils.renderMarkdown(b).html;
-      } catch (i) {
-        console.warn("[admin/vue/contributions] rendu de l'article", i);
-        const M = document.createElement("p");
-        return M.textContent = b, M.outerHTML;
-      }
-    }
-    async function P(b) {
-      var i;
-      if (!(!b.geojson_url || !h.value || !window.maplibregl))
-        try {
-          const [{ marque: M, fonds: O }, U] = await Promise.all([
-            il(f, s.city),
-            fetch(b.geojson_url).then((oe) => {
-              if (!oe.ok) throw new Error(`tracé illisible (${oe.status})`);
-              return oe.json();
-            })
-          ]);
-          if (((i = $.value) == null ? void 0 : i.id) !== b.id || !h.value) return;
-          W = O, G = (M == null ? void 0 : M.default_basemap) || null;
-          const { centre: ee } = ul(M);
-          C = await g.createMiniMap({
-            container: h.value,
-            center: ee,
-            basemap: g.pickBasemap(W, { preferred: G, theme: y.value }),
-            geojson: U,
-            trackStyles: et(Z.value),
-            fallbackColor: Te(Z.value, "#0B0B0C"),
-            theme: y.value
-          }), C.fitTo(U);
-        } catch (M) {
-          console.warn("[admin/vue/contributions] carte de la fiche", M);
-        }
-    }
-    function k() {
-      C == null || C.destroy(), C = null;
-    }
-    le(y, (b) => C == null ? void 0 : C.setTheme(b, G ? null : g.pickBasemap(W, { theme: b }))), Ve(k);
-    async function j() {
-      q.value = !0;
-      const b = !$.value.approved;
-      await _.publier($.value, b) && ($.value = { ...$.value, approved: b }, u("modifie")), q.value = !1;
-    }
-    async function S() {
-      q.value = !0, await _.supprimer($.value) && (a.value = null, u("modifie")), q.value = !1;
-    }
-    return (b, i) => {
-      var M;
-      return d(), B(na, {
-        id: "contrib-detail",
-        modelValue: w.value,
-        "onUpdate:modelValue": i[2] || (i[2] = (O) => w.value = O),
-        titre: ((M = $.value) == null ? void 0 : M.project_name) || "Projet",
-        "sous-titre": $.value ? `Proposé le ${e(p)($.value.created_at)}` : "",
-        large: ""
-      }, Pa({
-        default: c(() => [
-          $.value ? (d(), V("div", ro, [
-            $.value.cover_url && b.couvertureLisible ? (d(), V("img", {
-              key: 0,
-              src: $.value.cover_url,
-              alt: "",
-              class: "sp-cover h-52 w-full rounded-lg border object-cover",
-              onError: i[0] || (i[0] = (O) => b.couvertureLisible = !1)
-            }, null, 40, no)) : X("", !0),
-            x("div", oo, [
-              $.value.approved ? (d(), B(e(Re), {
-                key: 0,
-                variant: "success",
-                class: "adm-badge adm-badge--success"
-              }, {
-                default: c(() => [
-                  n(e(Pe), { "aria-hidden": "true" }),
-                  i[3] || (i[3] = E(" Publié sur la carte", -1))
-                ]),
-                _: 1
-              })) : (d(), B(e(Re), {
-                key: 1,
-                variant: "warning",
-                class: "adm-badge adm-badge--warning"
-              }, {
-                default: c(() => [
-                  n(e(xt), { "aria-hidden": "true" }),
-                  i[4] || (i[4] = E(" À valider", -1))
-                ]),
-                _: 1
-              })),
-              n(e(Re), {
-                variant: "outline",
-                class: "adm-badge adm-badge--info"
-              }, {
-                default: c(() => [
-                  x("span", {
-                    class: "size-2 rounded-full bg-muted-foreground",
-                    style: Be(e(Te)(Z.value) ? { background: e(Te)(Z.value) } : null)
-                  }, null, 4),
-                  E(" " + H(e(he)(Z.value || $.value.category)), 1)
-                ]),
-                _: 1
-              }),
-              K.value ? (d(), B(e(Re), {
-                key: 2,
-                variant: "secondary",
-                class: "adm-badge adm-badge--neutral"
-              }, {
-                default: c(() => [
-                  E(H(K.value), 1)
-                ]),
-                _: 1
-              })) : X("", !0)
-            ]),
-            $.value.description ? (d(), V("p", so, H($.value.description), 1)) : X("", !0),
-            e(pt)($.value.official_url) ? (d(), V("a", {
-              key: 2,
-              href: e(pt)($.value.official_url),
-              target: "_blank",
-              rel: "noopener",
-              class: "sp-meta-item flex items-center gap-3 rounded-lg border px-4 py-3 text-sm transition-colors hover:bg-muted/50"
-            }, [
-              n(e(En), {
-                class: "size-4 shrink-0 text-muted-foreground",
-                "aria-hidden": "true"
-              }),
-              x("span", uo, [
-                i[5] || (i[5] = x("span", { class: "block text-xs text-muted-foreground" }, "Site officiel du projet", -1)),
-                x("span", co, H($.value.official_url), 1)
-              ])
-            ], 8, io)) : X("", !0),
-            $.value.geojson_url ? (d(), V("section", po, [
-              i[6] || (i[6] = x("h3", { class: "text-sm font-medium" }, "Emplacement", -1)),
-              x("div", {
-                ref_key: "conteneurCarte",
-                ref: h,
-                class: "mt-2 h-72 overflow-hidden rounded-lg border bg-muted"
-              }, null, 512)
-            ])) : X("", !0),
-            T.value ? (d(), V("section", fo, [
-              i[7] || (i[7] = x("h3", { class: "text-sm font-medium" }, "Article", -1)),
-              x("div", {
-                class: "article-projet mt-2 rounded-lg border px-5 py-4",
-                innerHTML: T.value
-              }, null, 8, vo)
-            ])) : X("", !0),
-            D.value.length ? (d(), V("section", mo, [
-              x("h3", go, "Documents (" + H(D.value.length) + ")", 1),
-              x("ul", yo, [
-                (d(!0), V(ae, null, pe(D.value, (O) => (d(), V("li", {
-                  key: O.id
-                }, [
-                  x("a", {
-                    href: e(pt)(O.pdf_url),
-                    target: "_blank",
-                    rel: "noopener",
-                    class: "flex items-center gap-3 rounded-md border px-3 py-2 text-sm transition-colors hover:bg-muted/50"
-                  }, [
-                    n(e(Ut), {
-                      class: "size-4 shrink-0 text-muted-foreground",
-                      "aria-hidden": "true"
-                    }),
-                    x("span", bo, H(O.title || "Document"), 1)
-                  ], 8, ho)
-                ]))), 128))
-              ])
-            ])) : X("", !0)
-          ])) : (d(), V("div", lo, [
-            n(e(we), { class: "h-48 w-full rounded-lg" }),
-            n(e(we), { class: "h-4 w-2/3" }),
-            n(e(we), { class: "h-4 w-1/2" })
-          ]))
-        ]),
-        _: 2
-      }, [
-        $.value ? {
-          name: "pied",
-          fn: c(() => [
-            F.value ? (d(), B(e(te), {
-              key: 0,
-              id: "sp-delete",
-              variant: "ghost",
-              size: "sm",
-              class: "-ml-2 mr-auto text-destructive hover:bg-destructive/10 hover:text-destructive",
-              disabled: q.value,
-              onClick: S
-            }, {
-              default: c(() => [
-                n(e(Pt)),
-                i[8] || (i[8] = E(" Supprimer ", -1))
-              ]),
-              _: 1
-            }, 8, ["disabled"])) : (d(), V("span", wo)),
-            L.value && $.value.approved ? (d(), B(e(te), {
-              key: 2,
-              variant: "ghost",
-              size: "sm",
-              as: "a",
-              href: L.value,
-              target: "_blank",
-              rel: "noopener"
-            }, {
-              default: c(() => [...i[9] || (i[9] = [
-                E("Fiche publique", -1)
-              ])]),
-              _: 1
-            }, 8, ["href"])) : X("", !0),
-            F.value ? (d(), B(e(te), {
-              key: 3,
-              id: "sp-edit",
-              variant: "outline",
-              size: "sm",
-              as: "a",
-              href: `/admin/contributions/modifier/${$.value.id}/`,
-              onClick: i[1] || (i[1] = (O) => e(Qt)(O, `/admin/contributions/modifier/${$.value.id}/`, e(o)))
-            }, {
-              default: c(() => [
-                n(e(ra)),
-                i[10] || (i[10] = E(" Modifier ", -1))
-              ]),
-              _: 1
-            }, 8, ["href"])) : X("", !0),
-            e(s).isAdmin ? (d(), B(e(te), {
-              key: 4,
-              id: "sp-toggle-approve",
-              variant: $.value.approved ? "outline" : "default",
-              size: "sm",
-              disabled: q.value,
-              onClick: j
-            }, {
-              default: c(() => [
-                $.value.approved ? (d(), V(ae, { key: 0 }, [
-                  n(e(al)),
-                  i[11] || (i[11] = E(" Retirer de la carte", -1))
-                ], 64)) : (d(), V(ae, { key: 1 }, [
-                  n(e(Pe)),
-                  i[12] || (i[12] = E(" Publier", -1))
-                ], 64))
-              ]),
-              _: 1
-            }, 8, ["variant", "disabled"])) : X("", !0)
-          ]),
-          key: "0"
-        } : void 0
-      ]), 1032, ["modelValue", "titre", "sous-titre"]);
-    };
-  }
-}, _o = { class: "flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between" }, ko = {
-  id: "contrib-tabs",
-  class: "max-w-full"
-}, So = { class: "flex flex-col gap-2 sm:flex-row sm:items-center" }, Co = { class: "flex gap-2" }, $o = {
-  key: 0,
-  class: "mt-3 flex items-center gap-2"
-}, Vo = ["aria-busy"], qo = { class: "flex items-center gap-3" }, jo = { class: "flex items-center gap-3" }, Po = ["src", "onError"], Io = {
-  key: 1,
-  class: "flex size-10 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground",
-  title: "Pas d'image de couverture"
-}, Mo = { class: "min-w-0" }, Ao = ["onClick"], Eo = { class: "mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:hidden" }, To = { class: "inline-flex items-center gap-2 whitespace-nowrap" }, Bo = { class: "flex items-center justify-end gap-1" }, Tt = "toutes", Do = {
-  __name: "ListeProjets",
-  props: { ficheInitiale: { type: Number, default: null } },
-  setup(t) {
-    const l = t, a = qe("contexte"), { store: r, api: u, router: v, toast: s, formatDate: f } = a, o = Xn(r.city), m = A([]), p = A(0), g = A({ attente: 0, publies: 0 }), _ = A(!0), y = A([]), w = A(/* @__PURE__ */ new Set()), $ = A(l.ficheInitiale), D = A(/* @__PURE__ */ new Set()), T = z(() => Object.fromEntries(y.value.map((S) => [S.category, S]))), q = z(() => [
-      { valeur: "tous", libelle: "Tous", compte: g.value.attente + g.value.publies, attrs: { "data-status": "", class: "adm-tab" } },
-      { valeur: "attente", libelle: "À valider", icone: xt, compte: g.value.attente, attrs: { "data-status": "pending", class: "adm-tab" } },
-      { valeur: "publies", libelle: "Publiés", icone: Pe, compte: g.value.publies, attrs: { "data-status": "approved", class: "adm-tab" } }
-    ]), h = z({
-      get: () => o.categorie || Tt,
-      set: (S) => {
-        o.categorie = S === Tt ? "" : S;
-      }
-    });
-    let C = 0;
-    async function W() {
-      const S = ++C;
-      _.value = !0;
-      const [b, i] = o.tri.split(":"), M = { search: o.recherche, category: o.categorie, mineOnly: o.miens, sortBy: b, sortDir: i }, O = { attente: !1, publies: !0 }[o.statut], [U, ee, oe] = await Promise.all([
-        u.listContributions({ ...M, page: o.page, pageSize: At, approved: O }),
-        u.listContributions({ ...M, page: 1, pageSize: 1, approved: !1 }),
-        u.listContributions({ ...M, page: 1, pageSize: 1, approved: !0 })
-      ]).catch((be) => (s(`La liste n'a pas pu se charger : ${be.message}`, "error"), [{ items: [], count: 0 }, { count: 0 }, { count: 0 }]));
-      if (S === C) {
-        if (!U.items.length && o.page > 1 && U.count > 0) {
-          o.page = Math.ceil(U.count / At);
-          return;
-        }
-        m.value = U.items, p.value = U.count, g.value = { attente: ee.count, publies: oe.count }, _.value = !1;
-      }
-    }
-    let G;
-    le(() => o.recherche, () => {
-      clearTimeout(G), G = setTimeout(() => {
-        o.page = 1, W();
-      }, 350);
-    }), le(() => [o.statut, o.categorie, o.tri, o.miens], () => {
-      o.page = 1, W();
-    }), le(() => o.page, W), me(() => {
-      W(), u.getCategories().then((S) => {
-        y.value = S || [];
-      }).catch(() => {
-      });
-    });
-    const Z = sl(a);
-    async function L(S, b) {
-      w.value = new Set(w.value).add(S);
-      try {
-        await b();
-      } finally {
-        const i = new Set(w.value);
-        i.delete(S), w.value = i;
-      }
-    }
-    const K = (S, b) => L(S.id, async () => {
-      await Z.publier(S, b) && await W();
-    }), F = (S) => L(S.id, async () => {
-      await Z.supprimer(S) && await W();
-    }), N = (S) => v.navigate(`/admin/contributions/modifier/${S.id}/`), P = (S) => S.project_name || "Sans nom", k = (S) => `${S.approved ? "Ajouté" : "Proposé"} ${Wl(S.created_at, f)}`, j = z(() => o.recherche || o.categorie ? { titre: "Aucun projet ne correspond", texte: "Changez la recherche ou la catégorie pour élargir la liste." } : o.statut === "attente" ? { titre: "Aucun projet à valider", texte: "Les projets proposés par les contributeurs apparaîtront ici avant leur publication." } : o.statut === "publies" ? { titre: "Aucun projet publié", texte: "Un projet publié apparaît sur la carte de l'espace." } : { titre: "Aucun projet pour l'instant", texte: "Créez le premier projet de l'espace avec le bouton Nouveau projet." });
-    return (S, b) => (d(), V("div", null, [
-      x("div", _o, [
-        x("div", ko, [
-          n(yt, {
-            modelValue: e(o).statut,
-            "onUpdate:modelValue": b[0] || (b[0] = (i) => e(o).statut = i),
-            options: q.value,
-            etiquette: "Filtrer les projets par état"
-          }, null, 8, ["modelValue", "options"])
-        ]),
-        x("div", So, [
-          n(Da, {
-            id: "contrib-search",
-            modelValue: e(o).recherche,
-            "onUpdate:modelValue": b[1] || (b[1] = (i) => e(o).recherche = i),
-            etiquette: "Rechercher un projet par son nom ou sa description",
-            indication: "Rechercher un projet",
-            class: "sm:w-64"
-          }, null, 8, ["modelValue"]),
-          x("div", Co, [
-            n(e(ga), {
-              modelValue: h.value,
-              "onUpdate:modelValue": b[2] || (b[2] = (i) => h.value = i)
-            }, {
-              default: c(() => [
-                n(e(ya), {
-                  id: "contrib-filter-cat",
-                  "aria-label": "Filtrer par catégorie",
-                  class: "min-w-0 flex-1 sm:w-48 sm:flex-none"
-                }, {
-                  default: c(() => [
-                    n(e(fa))
-                  ]),
-                  _: 1
-                }),
-                n(e(ha), null, {
-                  default: c(() => [
-                    n(e(nt), { value: Tt }, {
-                      default: c(() => [...b[8] || (b[8] = [
-                        E("Toutes les catégories", -1)
-                      ])]),
-                      _: 1
-                    }),
-                    (d(!0), V(ae, null, pe(y.value, (i) => (d(), B(e(nt), {
-                      key: i.category,
-                      value: i.category
-                    }, {
-                      default: c(() => [
-                        E(H(e(he)(i)), 1)
-                      ]),
-                      _: 2
-                    }, 1032, ["value"]))), 128))
-                  ]),
-                  _: 1
-                })
-              ]),
-              _: 1
-            }, 8, ["modelValue"]),
-            n(e(ga), {
-              modelValue: e(o).tri,
-              "onUpdate:modelValue": b[3] || (b[3] = (i) => e(o).tri = i)
-            }, {
-              default: c(() => [
-                n(e(ya), {
-                  id: "contrib-sort",
-                  "aria-label": "Trier les projets",
-                  class: "w-36 shrink-0"
-                }, {
-                  default: c(() => [
-                    n(e(fa))
-                  ]),
-                  _: 1
-                }),
-                n(e(ha), { align: "end" }, {
-                  default: c(() => [
-                    n(e(nt), { value: "created_at:desc" }, {
-                      default: c(() => [...b[9] || (b[9] = [
-                        E("Plus récents", -1)
-                      ])]),
-                      _: 1
-                    }),
-                    n(e(nt), { value: "created_at:asc" }, {
-                      default: c(() => [...b[10] || (b[10] = [
-                        E("Plus anciens", -1)
-                      ])]),
-                      _: 1
-                    }),
-                    n(e(nt), { value: "project_name:asc" }, {
-                      default: c(() => [...b[11] || (b[11] = [
-                        E("Nom de A à Z", -1)
-                      ])]),
-                      _: 1
-                    })
-                  ]),
-                  _: 1
-                })
-              ]),
-              _: 1
-            }, 8, ["modelValue"])
-          ])
-        ])
-      ]),
-      e(r).isAdmin ? X("", !0) : (d(), V("div", $o, [
-        n(e(Rn), {
-          id: "contrib-mine-only",
-          modelValue: e(o).miens,
-          "onUpdate:modelValue": b[4] || (b[4] = (i) => e(o).miens = i)
-        }, null, 8, ["modelValue"]),
-        n(e($e), {
-          for: "contrib-mine-only",
-          class: "font-normal"
-        }, {
-          default: c(() => [...b[12] || (b[12] = [
-            E("Seulement mes projets", -1)
-          ])]),
-          _: 1
-        })
-      ])),
-      x("div", {
-        id: "contrib-list-body",
-        class: "mt-4 overflow-hidden rounded-lg border",
-        "aria-busy": _.value
-      }, [
-        !_.value && !m.value.length ? (d(), B(za, {
-          key: 0,
-          icone: e(ll),
-          titre: j.value.titre,
-          texte: j.value.texte
-        }, null, 8, ["icone", "titre", "texte"])) : (d(), B(e(Un), {
-          key: 1,
-          class: J(_.value && m.value.length ? "opacity-60 transition-opacity" : "transition-opacity")
-        }, {
-          default: c(() => [
-            n(e(Nn), { class: "hidden sm:table-header-group" }, {
-              default: c(() => [
-                n(e(It), { class: "hover:bg-transparent" }, {
-                  default: c(() => [
-                    n(e(ot), { class: "pl-4" }, {
-                      default: c(() => [...b[13] || (b[13] = [
-                        E("Projet", -1)
-                      ])]),
-                      _: 1
-                    }),
-                    n(e(ot), { class: "hidden md:table-cell" }, {
-                      default: c(() => [...b[14] || (b[14] = [
-                        E("Catégorie", -1)
-                      ])]),
-                      _: 1
-                    }),
-                    n(e(ot), { class: "hidden sm:table-cell" }, {
-                      default: c(() => [...b[15] || (b[15] = [
-                        E("État", -1)
-                      ])]),
-                      _: 1
-                    }),
-                    n(e(ot), { class: "hidden lg:table-cell" }, {
-                      default: c(() => [...b[16] || (b[16] = [
-                        E("Date", -1)
-                      ])]),
-                      _: 1
-                    }),
-                    n(e(ot), { class: "w-px pr-4" }, {
-                      default: c(() => [...b[17] || (b[17] = [
-                        x("span", { class: "sr-only" }, "Actions", -1)
-                      ])]),
-                      _: 1
-                    })
-                  ]),
-                  _: 1
-                })
-              ]),
-              _: 1
-            }),
-            n(e(Hn), null, {
-              default: c(() => [
-                _.value && !m.value.length ? (d(), V(ae, { key: 0 }, pe(6, (i) => n(e(It), {
-                  key: i,
-                  class: "adm-skeleton"
-                }, {
-                  default: c(() => [
-                    n(e(je), { class: "py-3 pl-4" }, {
-                      default: c(() => [
-                        x("div", qo, [
-                          n(e(we), { class: "size-10 shrink-0" }),
-                          n(e(we), { class: "h-4 w-48" })
-                        ])
-                      ]),
-                      _: 1
-                    }),
-                    n(e(je), { class: "hidden md:table-cell" }, {
-                      default: c(() => [
-                        n(e(we), { class: "h-4 w-24" })
-                      ]),
-                      _: 1
-                    }),
-                    n(e(je), { class: "hidden sm:table-cell" }, {
-                      default: c(() => [
-                        n(e(we), { class: "h-5 w-16" })
-                      ]),
-                      _: 1
-                    }),
-                    n(e(je), { class: "hidden lg:table-cell" }, {
-                      default: c(() => [
-                        n(e(we), { class: "h-4 w-28" })
-                      ]),
-                      _: 1
-                    }),
-                    n(e(je), { class: "pr-4" })
-                  ]),
-                  _: 1
-                })), 64)) : (d(!0), V(ae, { key: 1 }, pe(m.value, (i) => (d(), B(e(It), {
-                  key: i.id,
-                  "data-id": i.id,
-                  class: J(["adm-list-item cursor-pointer", i.approved ? "" : "adm-list-item--pending"]),
-                  onClick: (M) => $.value = i.id
-                }, {
-                  default: c(() => [
-                    n(e(je), { class: "py-3 pl-4" }, {
-                      default: c(() => [
-                        x("div", jo, [
-                          i.cover_url && !D.value.has(i.id) ? (d(), V("img", {
-                            key: 0,
-                            src: i.cover_url,
-                            alt: "",
-                            loading: "lazy",
-                            class: "size-10 shrink-0 rounded-md border object-cover",
-                            onError: (M) => D.value = new Set(D.value).add(i.id)
-                          }, null, 40, Po)) : (d(), V("div", Io, [
-                            n(e(Mn), {
-                              class: "size-4",
-                              "aria-hidden": "true"
-                            })
-                          ])),
-                          x("div", Mo, [
-                            x("button", {
-                              type: "button",
-                              class: "adm-list-item__name line-clamp-2 text-left font-medium outline-none hover:underline focus-visible:underline",
-                              onClick: xe((M) => $.value = i.id, ["stop"])
-                            }, H(P(i)), 9, Ao),
-                            x("div", Eo, [
-                              i.approved ? (d(), B(e(Re), {
-                                key: 0,
-                                variant: "success"
-                              }, {
-                                default: c(() => [
-                                  n(e(Pe), { "aria-hidden": "true" }),
-                                  b[18] || (b[18] = E(" Publié", -1))
-                                ]),
-                                _: 1
-                              })) : (d(), B(e(Re), {
-                                key: 1,
-                                variant: "warning"
-                              }, {
-                                default: c(() => [
-                                  n(e(xt), { "aria-hidden": "true" }),
-                                  b[19] || (b[19] = E(" À valider", -1))
-                                ]),
-                                _: 1
-                              })),
-                              x("span", null, H(e(he)(T.value[i.category] || i.category)), 1)
-                            ])
-                          ])
-                        ])
-                      ]),
-                      _: 2
-                    }, 1024),
-                    n(e(je), { class: "hidden md:table-cell" }, {
-                      default: c(() => [
-                        x("span", To, [
-                          x("span", {
-                            class: "size-2 shrink-0 rounded-full bg-muted-foreground",
-                            style: Be(e(Te)(T.value[i.category]) ? { background: e(Te)(T.value[i.category]) } : null)
-                          }, null, 4),
-                          E(" " + H(e(he)(T.value[i.category] || i.category)), 1)
-                        ])
-                      ]),
-                      _: 2
-                    }, 1024),
-                    n(e(je), { class: "hidden sm:table-cell" }, {
-                      default: c(() => [
-                        i.approved ? (d(), B(e(Re), {
-                          key: 0,
-                          variant: "success",
-                          class: "adm-badge adm-badge--success"
-                        }, {
-                          default: c(() => [
-                            n(e(Pe), { "aria-hidden": "true" }),
-                            b[20] || (b[20] = E(" Publié", -1))
-                          ]),
-                          _: 1
-                        })) : (d(), B(e(Re), {
-                          key: 1,
-                          variant: "warning",
-                          class: "adm-badge adm-badge--warning"
-                        }, {
-                          default: c(() => [
-                            n(e(xt), { "aria-hidden": "true" }),
-                            b[21] || (b[21] = E(" À valider", -1))
-                          ]),
-                          _: 1
-                        }))
-                      ]),
-                      _: 2
-                    }, 1024),
-                    n(e(je), { class: "hidden whitespace-nowrap text-muted-foreground lg:table-cell" }, {
-                      default: c(() => [
-                        E(H(k(i)), 1)
-                      ]),
-                      _: 2
-                    }, 1024),
-                    n(e(je), {
-                      class: "pr-4",
-                      onClick: b[5] || (b[5] = xe(() => {
-                      }, ["stop"]))
-                    }, {
-                      default: c(() => [
-                        x("div", Bo, [
-                          e(r).isAdmin && !i.approved ? (d(), B(e(te), {
-                            key: 0,
-                            variant: "outline",
-                            size: "sm",
-                            "data-action": "approve",
-                            "data-id": i.id,
-                            disabled: w.value.has(i.id),
-                            onClick: (M) => K(i, !0)
-                          }, {
-                            default: c(() => [
-                              n(e(Pe)),
-                              b[22] || (b[22] = E(" Publier ", -1))
-                            ]),
-                            _: 1
-                          }, 8, ["data-id", "disabled", "onClick"])) : X("", !0),
-                          n(e(Ia), null, {
-                            default: c(() => [
-                              n(e(Ma), { "as-child": "" }, {
-                                default: c(() => [
-                                  n(e(te), {
-                                    variant: "ghost",
-                                    size: "icon-sm",
-                                    disabled: w.value.has(i.id),
-                                    "aria-label": `Actions du projet ${P(i)}`
-                                  }, {
-                                    default: c(() => [
-                                      n(e(rl))
-                                    ]),
-                                    _: 1
-                                  }, 8, ["disabled", "aria-label"])
-                                ]),
-                                _: 2
-                              }, 1024),
-                              n(e(Aa), {
-                                align: "end",
-                                class: "w-48"
-                              }, {
-                                default: c(() => [
-                                  n(e(Xe), {
-                                    "data-action": "detail",
-                                    "data-id": i.id,
-                                    onSelect: (M) => $.value = i.id
-                                  }, {
-                                    default: c(() => [
-                                      n(e(jn)),
-                                      b[23] || (b[23] = E(" Voir la fiche", -1))
-                                    ]),
-                                    _: 1
-                                  }, 8, ["data-id", "onSelect"]),
-                                  e(Ct)(e(r), i) ? (d(), B(e(Xe), {
-                                    key: 0,
-                                    "data-action": "edit",
-                                    "data-id": i.id,
-                                    onSelect: (M) => N(i)
-                                  }, {
-                                    default: c(() => [
-                                      n(e(ra)),
-                                      b[24] || (b[24] = E(" Modifier", -1))
-                                    ]),
-                                    _: 1
-                                  }, 8, ["data-id", "onSelect"])) : X("", !0),
-                                  e(r).isAdmin && i.approved ? (d(), B(e(Xe), {
-                                    key: 1,
-                                    "data-action": "unapprove",
-                                    "data-id": i.id,
-                                    onSelect: (M) => K(i, !1)
-                                  }, {
-                                    default: c(() => [
-                                      n(e(al)),
-                                      b[25] || (b[25] = E(" Retirer de la carte", -1))
-                                    ]),
-                                    _: 1
-                                  }, 8, ["data-id", "onSelect"])) : X("", !0),
-                                  e(Ct)(e(r), i) ? (d(), V(ae, { key: 2 }, [
-                                    n(e(Oa)),
-                                    n(e(Xe), {
-                                      variant: "destructive",
-                                      "data-action": "delete",
-                                      "data-id": i.id,
-                                      onSelect: (M) => F(i)
-                                    }, {
-                                      default: c(() => [
-                                        n(e(Pt)),
-                                        b[26] || (b[26] = E(" Supprimer", -1))
-                                      ]),
-                                      _: 1
-                                    }, 8, ["data-id", "onSelect"])
-                                  ], 64)) : X("", !0)
-                                ]),
-                                _: 2
-                              }, 1024)
-                            ]),
-                            _: 2
-                          }, 1024)
-                        ])
-                      ]),
-                      _: 2
-                    }, 1024)
-                  ]),
-                  _: 2
-                }, 1032, ["data-id", "class", "onClick"]))), 128))
-              ]),
-              _: 1
-            })
-          ]),
-          _: 1
-        }, 8, ["class"]))
-      ], 8, Vo),
-      n(Zn, {
-        id: "contrib-pagination",
-        modelValue: e(o).page,
-        "onUpdate:modelValue": b[6] || (b[6] = (i) => e(o).page = i),
-        total: p.value,
-        "par-page": e(At),
-        class: "mt-4"
-      }, null, 8, ["modelValue", "total", "par-page"]),
-      n(xo, {
-        modelValue: $.value,
-        "onUpdate:modelValue": b[7] || (b[7] = (i) => $.value = i),
-        categories: y.value,
-        onModifie: W
-      }, null, 8, ["modelValue", "categories"])
-    ]));
-  }
-}, Bt = /* @__PURE__ */ Object.assign({ inheritAttrs: !1 }, {
-  __name: "Slider",
-  props: /* @__PURE__ */ fe({
-    min: { type: Number, default: 0 },
-    max: { type: Number, default: 100 },
-    step: { type: Number, default: 1 },
-    class: { type: null, default: void 0 }
-  }, {
-    modelValue: { type: Number, required: !0 },
-    modelModifiers: {}
-  }),
-  emits: ["update:modelValue"],
-  setup(t) {
-    const l = ge(t, "modelValue"), a = t, r = z({ get: () => [l.value], set: (u) => {
-      l.value = u[0];
-    } });
-    return (u, v) => (d(), B(e(wr), {
-      modelValue: r.value,
-      "onUpdate:modelValue": v[0] || (v[0] = (s) => r.value = s),
-      min: t.min,
-      max: t.max,
-      step: t.step,
-      class: J(e(se)("relative flex w-full touch-none select-none items-center data-[disabled]:opacity-50", a.class))
-    }, {
-      default: c(() => [
-        n(e(jr), { class: "relative h-1.5 w-full grow overflow-hidden rounded-full bg-primary/20" }, {
-          default: c(() => [
-            n(e(kr), { class: "absolute h-full bg-primary" })
-          ]),
-          _: 1
-        }),
-        n(e(Vr), ue(u.$attrs, { class: "block size-4 rounded-full border border-primary/50 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50" }), null, 16)
-      ]),
-      _: 1
-    }, 8, ["modelValue", "min", "max", "step", "class"]));
-  }
-}), zo = {
-  __name: "Switch",
-  props: /* @__PURE__ */ fe({ class: { type: null, default: void 0 } }, {
-    modelValue: { type: Boolean, default: !1 },
-    modelModifiers: {}
-  }),
-  emits: ["update:modelValue"],
-  setup(t) {
-    const l = ge(t, "modelValue"), a = t;
-    return (r, u) => (d(), B(e(_n), {
-      modelValue: l.value,
-      "onUpdate:modelValue": u[0] || (u[0] = (v) => l.value = v),
-      class: J(e(se)("peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input", a.class))
-    }, {
-      default: c(() => [
-        n(e(Sn), { class: "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0" })
-      ]),
-      _: 1
-    }, 8, ["modelValue", "class"]));
-  }
-}, Lo = { class: "flex items-start justify-between gap-4" }, Ro = { class: "min-w-0 space-y-1" }, Oo = ["id"], oa = {
+}, gi = { class: "flex items-start justify-between gap-4" }, yi = { class: "min-w-0 space-y-1" }, hi = ["id"], Aa = {
   __name: "ChampInterrupteur",
-  props: /* @__PURE__ */ fe({
+  props: /* @__PURE__ */ Pe({
     id: { type: String, required: !0 },
     libelle: { type: String, required: !0 },
     aide: { type: String, default: "" }
@@ -4329,42 +3750,99 @@ const lo = {
   }),
   emits: ["update:modelValue"],
   setup(t) {
-    const l = ge(t, "modelValue");
-    return (a, r) => (d(), V("div", Lo, [
-      x("div", Ro, [
-        n(e($e), {
+    const r = Le(t, "modelValue");
+    return (a, l) => (u(), _("div", gi, [
+      k("div", yi, [
+        i(e(cr), {
           for: t.id,
           class: "cursor-pointer"
         }, {
           default: c(() => [
-            E(H(t.libelle), 1)
+            j(N(t.libelle), 1)
           ]),
           _: 1
         }, 8, ["for"]),
-        t.aide ? (d(), V("p", {
+        t.aide ? (u(), _("p", {
           key: 0,
           id: `${t.id}-aide`,
-          class: "text-[0.8rem] leading-snug text-muted-foreground"
-        }, H(t.aide), 9, Oo)) : X("", !0)
+          class: "text-xs leading-snug text-pretty text-muted-foreground"
+        }, N(t.aide), 9, hi)) : X("", !0)
       ]),
-      n(e(zo), {
+      i(e(mi), {
         id: t.id,
-        modelValue: l.value,
-        "onUpdate:modelValue": r[0] || (r[0] = (u) => l.value = u),
+        modelValue: r.value,
+        "onUpdate:modelValue": l[0] || (l[0] = (n) => r.value = n),
         "aria-describedby": t.aide ? `${t.id}-aide` : void 0,
         class: "mt-0.5"
       }, null, 8, ["id", "modelValue", "aria-describedby"])
     ]));
   }
-}, Ue = "mt-2 text-[0.8rem] leading-snug text-muted-foreground", it = "mt-2 text-[0.8rem] font-medium text-destructive", Fo = { class: "space-y-3" }, Uo = {
+}, bi = { class: "px-6 pt-6 pb-4 pr-14" }, ki = { class: "min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6" }, Ci = {
+  key: 0,
+  class: "flex flex-wrap items-center gap-2 border-t px-6 py-4"
+}, Tr = /* @__PURE__ */ Object.assign({ inheritAttrs: !1 }, {
+  __name: "PanneauLateral",
+  props: /* @__PURE__ */ Pe({
+    titre: { type: String, required: !0 },
+    sousTitre: { type: String, default: "" },
+    large: { type: Boolean, default: !1 }
+  }, {
+    modelValue: { type: Boolean, default: !1 },
+    modelModifiers: {}
+  }),
+  emits: ["update:modelValue"],
+  setup(t) {
+    const r = Le(t, "modelValue"), a = t;
+    return (l, n) => (u(), $(e(Fl), {
+      open: r.value,
+      "onUpdate:open": n[0] || (n[0] = (o) => r.value = o)
+    }, {
+      default: c(() => [
+        i(e(Tl), re(l.$attrs, {
+          side: "right",
+          "aria-describedby": a.sousTitre ? void 0 : null,
+          class: e(se)("w-full gap-0 p-0", a.large ? "sm:max-w-[640px]" : "sm:max-w-[520px]")
+        }), {
+          default: c(() => [
+            k("div", bi, [
+              i(e(Dl), { class: "font-heading text-xl leading-tight font-semibold tracking-tight text-balance" }, {
+                default: c(() => [
+                  j(N(a.titre), 1)
+                ]),
+                _: 1
+              }),
+              a.sousTitre ? (u(), $(e(Rl), {
+                key: 0,
+                class: "mt-1.5 text-pretty"
+              }, {
+                default: c(() => [
+                  j(N(a.sousTitre), 1)
+                ]),
+                _: 1
+              })) : X("", !0)
+            ]),
+            k("div", ki, [
+              G(l.$slots, "default")
+            ]),
+            l.$slots.pied ? (u(), _("div", Ci, [
+              G(l.$slots, "pied")
+            ])) : X("", !0)
+          ]),
+          _: 3
+        }, 16, ["aria-describedby", "class"])
+      ]),
+      _: 3
+    }, 8, ["open"]));
+  }
+}), xi = { class: "space-y-3" }, _i = {
   key: 1,
-  class: "grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5",
+  class: "grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1",
   role: "group",
   "aria-label": "Icônes"
-}, No = ["aria-pressed", "aria-label", "title", "onClick"], Ho = {
+}, wi = ["aria-pressed", "aria-label", "title", "onClick"], Si = {
   key: 2,
   class: "text-sm text-muted-foreground"
-}, Ko = {
+}, qi = {
   __name: "ChoixIcone",
   props: {
     modelValue: { type: String, required: !0 },
@@ -4372,79 +3850,79 @@ const lo = {
   },
   emits: ["update:modelValue"],
   setup(t) {
-    var f;
-    const l = ge(t, "modelValue"), { icones: a } = qe("contexte"), r = A(""), u = A(((f = a.catalogue.find((o) => o.cls === l.value)) == null ? void 0 : f.cat) || a.groupes[0].id), v = a.groupes.map((o) => ({ valeur: o.id, libelle: o.label })), s = z(() => {
-      const o = da(r.value.trim());
-      return o ? a.catalogue.filter((m) => da([m.label, ...m.kw || []].join(" ")).includes(o)) : a.catalogue.filter((m) => m.cat === u.value);
+    var g;
+    const r = Le(t, "modelValue"), { icones: a } = he("contexte"), l = B(""), n = B(((g = a.catalogue.find((d) => d.cls === r.value)) == null ? void 0 : g.cat) || a.groupes[0].id), o = a.groupes.map((d) => ({ valeur: d.id, libelle: d.label })), s = M(() => {
+      const d = Da(l.value.trim());
+      return d ? a.catalogue.filter((f) => Da([f.label, ...f.kw || []].join(" ")).includes(d)) : a.catalogue.filter((f) => f.cat === n.value);
     });
-    return (o, m) => (d(), V("div", Fo, [
-      n(Da, {
-        modelValue: r.value,
-        "onUpdate:modelValue": m[0] || (m[0] = (p) => r.value = p),
+    return (d, f) => (u(), _("div", xi, [
+      i(pr, {
+        modelValue: l.value,
+        "onUpdate:modelValue": f[0] || (f[0] = (p) => l.value = p),
         etiquette: "Chercher une icône",
         indication: "Chercher : vélo, arbre, école…"
       }, null, 8, ["modelValue"]),
-      r.value.trim() ? X("", !0) : (d(), B(yt, {
+      l.value.trim() ? X("", !0) : (u(), $(Pt, {
         key: 0,
-        modelValue: u.value,
-        "onUpdate:modelValue": m[1] || (m[1] = (p) => u.value = p),
-        options: e(v),
+        modelValue: n.value,
+        "onUpdate:modelValue": f[1] || (f[1] = (p) => n.value = p),
+        options: e(o),
         etiquette: "Familles d'icônes",
         "a-la-ligne": ""
       }, null, 8, ["modelValue", "options"])),
-      s.value.length ? (d(), V("div", Uo, [
-        (d(!0), V(ae, null, pe(s.value, (p) => (d(), V("button", {
+      s.value.length ? (u(), _("div", _i, [
+        (u(!0), _(te, null, fe(s.value, (p) => (u(), _("button", {
           key: p.cls,
           type: "button",
-          "aria-pressed": l.value === p.cls,
+          "aria-pressed": r.value === p.cls,
           "aria-label": p.label,
           title: p.label,
-          class: J([
-            "flex h-10 items-center justify-center rounded-md text-base transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-            l.value === p.cls ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          class: oe([
+            "flex h-11 items-center justify-center rounded-2xl text-base transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:translate-y-px",
+            r.value === p.cls ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
           ]),
-          onClick: (g) => l.value = p.cls
+          onClick: (v) => r.value = p.cls
         }, [
-          x("i", {
-            class: J(p.cls),
+          k("i", {
+            class: oe(p.cls),
             "aria-hidden": "true"
           }, null, 2)
-        ], 10, No))), 128))
-      ])) : (d(), V("p", Ho, "Aucune icône pour « " + H(r.value.trim()) + " ». Essayez un mot plus courant : vélo, arbre, école, travaux.", 1))
+        ], 10, wi))), 128))
+      ])) : (u(), _("p", Si, "Aucune icône pour « " + N(l.value.trim()) + " ». Essayez un mot plus courant : vélo, arbre, école, travaux.", 1))
     ]));
   }
-}, Wo = { class: "space-y-8" }, Go = { class: "flex items-start gap-4" }, Yo = { class: "min-w-0 flex-1" }, Zo = { class: "mt-2 flex items-center gap-3" }, Jo = { class: "font-mono text-xs uppercase text-muted-foreground" }, Xo = { class: "space-y-5" }, Qo = {
+}, $i = { class: "flex items-start gap-4" }, ji = { class: "inline-flex h-10 w-fit cursor-pointer items-center gap-3 rounded-3xl bg-input/50 pr-4 pl-1.5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30" }, Li = { class: "font-mono text-xs text-muted-foreground uppercase" }, Pi = {
   class: "grid grid-cols-2 gap-3",
   "aria-hidden": "true"
-}, es = { class: "rounded-lg border bg-muted/40 p-3" }, ts = {
+}, Vi = { class: "rounded-3xl bg-muted/50 p-3" }, Mi = {
   viewBox: "0 0 170 70",
   class: "h-14 w-full"
-}, as = ["stroke", "stroke-width", "stroke-opacity", "stroke-dasharray"], ls = { class: "rounded-lg border bg-muted/40 p-3" }, rs = {
+}, Bi = ["stroke", "stroke-width", "stroke-opacity", "stroke-dasharray"], Ii = { class: "rounded-3xl bg-muted/50 p-3" }, Ai = {
   viewBox: "0 0 140 90",
   class: "h-14 w-full"
-}, ns = ["stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "fill", "fill-opacity"], os = { class: "flex justify-between" }, ss = {
+}, Ei = ["stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "fill", "fill-opacity"], zi = { class: "flex justify-between" }, Oi = {
   id: "cat-weight-val",
-  class: "text-xs tabular-nums text-muted-foreground"
-}, is = { class: "flex justify-between" }, us = {
+  class: "text-xs text-muted-foreground tabular-nums"
+}, Ti = { class: "flex justify-between" }, Di = {
   id: "cat-opacity-val",
-  class: "text-xs tabular-nums text-muted-foreground"
-}, ds = {
+  class: "text-xs text-muted-foreground tabular-nums"
+}, Ri = {
   key: 0,
   id: "cat-fill-options",
-  class: "space-y-5 border-l-2 pl-4"
-}, cs = { class: "mt-2 flex items-center gap-3" }, ps = ["value"], fs = { class: "font-mono text-xs uppercase text-muted-foreground" }, vs = { class: "flex justify-between" }, ms = {
+  class: "space-y-6 rounded-3xl bg-muted/50 p-4"
+}, Fi = { class: "inline-flex h-10 w-fit cursor-pointer items-center gap-3 rounded-3xl bg-background pr-4 pl-1.5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30" }, Ni = ["value"], Hi = { class: "font-mono text-xs text-muted-foreground uppercase" }, Wi = { class: "flex justify-between" }, Ui = {
   id: "cat-fill-opacity-val",
-  class: "text-xs tabular-nums text-muted-foreground"
-}, gs = {
+  class: "text-xs text-muted-foreground tabular-nums"
+}, Ki = {
   key: 0,
   id: "cat-layers",
-  class: "mt-3 flex flex-wrap gap-2"
-}, ys = ["aria-pressed", "data-layer", "onClick"], hs = {
+  class: "flex flex-wrap gap-2"
+}, Zi = ["aria-pressed", "data-layer", "onClick"], Gi = {
   key: 1,
-  class: "mt-2 text-sm text-muted-foreground"
-}, ba = "#6366f1", bs = {
+  class: "text-sm text-muted-foreground"
+}, Ga = "#6366f1", Yi = {
   __name: "FormulaireCategorie",
-  props: /* @__PURE__ */ fe({
+  props: /* @__PURE__ */ Pe({
     categorie: { type: Object, default: null },
     // null : nouvelle catégorie
     categories: { type: Array, default: () => [] },
@@ -4453,547 +3931,614 @@ const lo = {
     modelValue: { type: Boolean, default: !1 },
     modelModifiers: {}
   }),
-  emits: /* @__PURE__ */ fe(["enregistre"], ["update:modelValue"]),
-  setup(t, { emit: l }) {
-    const a = ge(t, "modelValue"), r = t, u = l, { api: v, toast: s } = qe("contexte"), f = [
+  emits: /* @__PURE__ */ Pe(["enregistre"], ["update:modelValue"]),
+  setup(t, { emit: r }) {
+    const a = Le(t, "modelValue"), l = t, n = r, { api: o, toast: s } = he("contexte"), g = [
       { valeur: "plein", libelle: "Plein", attrs: { class: "cat-dash-btn", "data-dash": "" } },
       { valeur: "8,4", libelle: "Tirets", attrs: { class: "cat-dash-btn", "data-dash": "8,4" } },
       { valeur: "2,5", libelle: "Points", attrs: { class: "cat-dash-btn", "data-dash": "2,5" } }
-    ], o = A({}), m = A(""), p = A(!1);
-    le(a, (q) => {
-      var C, W, G, Z, L;
-      if (!q) return;
-      const h = et(r.categorie);
-      o.value = {
-        nom: r.categorie ? he(r.categorie) : "",
-        icone: r.categorie ? St(r.categorie) : "fa-solid fa-folder",
-        couleur: ((W = (C = window.SecurityUtils) == null ? void 0 : C.safeColor) == null ? void 0 : W.call(C, h.color, ba)) || ba,
-        epaisseur: Number(h.weight) || 3,
-        trait: h.dashArray || "plein",
-        opacite: h.opacity ?? 0.8,
-        remplir: !!h.fill,
-        fond: ((Z = (G = window.SecurityUtils) == null ? void 0 : G.safeColor) == null ? void 0 : Z.call(G, h.fillColor, "")) || "",
-        opaciteFond: h.fillOpacity ?? 0.3,
-        couches: Array.isArray((L = r.categorie) == null ? void 0 : L.layers_to_display) ? [...r.categorie.layers_to_display] : []
-      }, m.value = "";
+    ], d = B({}), f = B(""), p = B(!1);
+    ie(a, (L) => {
+      var C, O, K, Y, R;
+      if (!L) return;
+      const m = ft(l.categorie);
+      d.value = {
+        nom: l.categorie ? _e(l.categorie) : "",
+        icone: l.categorie ? jt(l.categorie) : "fa-solid fa-folder",
+        couleur: ((O = (C = window.SecurityUtils) == null ? void 0 : C.safeColor) == null ? void 0 : O.call(C, m.color, Ga)) || Ga,
+        epaisseur: Number(m.weight) || 3,
+        trait: m.dashArray || "plein",
+        opacite: m.opacity ?? 0.8,
+        remplir: !!m.fill,
+        fond: ((Y = (K = window.SecurityUtils) == null ? void 0 : K.safeColor) == null ? void 0 : Y.call(K, m.fillColor, "")) || "",
+        opaciteFond: m.fillOpacity ?? 0.3,
+        couches: Array.isArray((R = l.categorie) == null ? void 0 : R.layers_to_display) ? [...l.categorie.layers_to_display] : []
+      }, f.value = "";
     }, { immediate: !0 });
-    const g = z(() => !!r.categorie), _ = z(() => (o.value.nom || "").trim().toLowerCase()), y = z(() => o.value.fond || o.value.couleur), w = (q) => `${Math.round(q * 100)} %`, $ = z(() => o.value.trait === "plein" ? void 0 : o.value.trait);
-    le(() => o.value.nom, () => {
-      m.value = "";
+    const v = M(() => !!l.categorie), y = M(() => (d.value.nom || "").trim().toLowerCase()), h = M(() => d.value.fond || d.value.couleur), x = (L) => `${Math.round(L * 100)} %`, z = M(() => d.value.trait === "plein" ? void 0 : d.value.trait);
+    ie(() => d.value.nom, () => {
+      f.value = "";
     });
-    function D(q) {
-      o.value.couches = o.value.couches.includes(q) ? o.value.couches.filter((h) => h !== q) : [...o.value.couches, q];
+    function D(L) {
+      d.value.couches = d.value.couches.includes(L) ? d.value.couches.filter((m) => m !== L) : [...d.value.couches, L];
     }
-    async function T() {
-      if (!_.value) {
-        m.value = "Donnez un nom à la catégorie.";
+    async function E() {
+      if (!y.value) {
+        f.value = "Donnez un nom à la catégorie.";
         return;
       }
-      if (r.categories.some((C) => {
-        var W;
-        return C.category === _.value && C.category !== ((W = r.categorie) == null ? void 0 : W.category);
+      if (l.categories.some((C) => {
+        var O;
+        return C.category === y.value && C.category !== ((O = l.categorie) == null ? void 0 : O.category);
       })) {
-        m.value = "Une autre catégorie de l'espace porte déjà ce nom : choisissez-en un autre.";
+        f.value = "Une autre catégorie de l'espace porte déjà ce nom : choisissez-en un autre.";
         return;
       }
-      const q = { ...et(r.categorie), color: o.value.couleur, weight: o.value.epaisseur, opacity: o.value.opacite };
-      o.value.trait !== "plein" ? q.dashArray = o.value.trait : delete q.dashArray, o.value.remplir ? Object.assign(q, { fill: !0, fillColor: y.value, fillOpacity: o.value.opaciteFond }) : (delete q.fill, delete q.fillColor, delete q.fillOpacity);
-      const h = { category: _.value, icon_class: o.value.icone, layers_to_display: o.value.couches.length ? o.value.couches : null, category_styles: q };
+      const L = { ...ft(l.categorie), color: d.value.couleur, weight: d.value.epaisseur, opacity: d.value.opacite };
+      d.value.trait !== "plein" ? L.dashArray = d.value.trait : delete L.dashArray, d.value.remplir ? Object.assign(L, { fill: !0, fillColor: h.value, fillOpacity: d.value.opaciteFond }) : (delete L.fill, delete L.fillColor, delete L.fillOpacity);
+      const m = { category: y.value, icon_class: d.value.icone, layers_to_display: d.value.couches.length ? d.value.couches : null, category_styles: L };
       p.value = !0;
       try {
         let C;
-        if (g.value)
-          C = await v.updateCategory(r.categorie.category, h);
+        if (v.value)
+          C = await o.updateCategory(l.categorie.category, m);
         else {
-          const G = Math.max(0, ...r.categories.map((Z) => Z.display_order ?? 0));
-          C = await v.createCategory({ ...h, display_order: G + 10 });
+          const K = Math.max(0, ...l.categories.map((Y) => Y.display_order ?? 0));
+          C = await o.createCategory({ ...m, display_order: K + 10 });
         }
         if (!(C != null && C.success)) throw new Error((C == null ? void 0 : C.error) || "la base a refusé l'enregistrement");
-        const W = C.updatedContributions;
-        s(g.value ? W ? `Catégorie renommée : ${W} projet${W > 1 ? "s la suivent" : " la suit"}` : "Catégorie enregistrée" : "Catégorie créée", "success"), a.value = !1, u("enregistre");
+        const O = C.updatedContributions;
+        s(v.value ? O ? `Catégorie renommée : ${O} projet${O > 1 ? "s la suivent" : " la suit"}` : "Catégorie enregistrée" : "Catégorie créée", "success"), a.value = !1, n("enregistre");
       } catch (C) {
         s(`La catégorie n'a pas pu être enregistrée : ${C.message}`, "error");
       } finally {
         p.value = !1;
       }
     }
-    return (q, h) => (d(), B(na, {
+    return (L, m) => (u(), $(Tr, {
       id: "cat-form-card",
       modelValue: a.value,
-      "onUpdate:modelValue": h[10] || (h[10] = (C) => a.value = C),
-      titre: g.value ? "Modifier la catégorie" : "Nouvelle catégorie",
-      "sous-titre": g.value ? e(he)(t.categorie) : "Elle range les projets sur la carte."
+      "onUpdate:modelValue": m[10] || (m[10] = (C) => a.value = C),
+      titre: v.value ? "Modifier la catégorie" : "Nouvelle catégorie",
+      "sous-titre": v.value ? e(_e)(t.categorie) : "Elle range les projets sur la carte."
     }, {
       pied: c(() => [
-        n(e(te), {
+        i(e(le), {
           variant: "ghost",
-          size: "sm",
           class: "-ml-2 mr-auto",
           disabled: p.value,
-          onClick: h[9] || (h[9] = (C) => a.value = !1)
+          onClick: m[9] || (m[9] = (C) => a.value = !1)
         }, {
-          default: c(() => [...h[23] || (h[23] = [
-            E("Annuler", -1)
+          default: c(() => [...m[25] || (m[25] = [
+            j("Annuler", -1)
           ])]),
           _: 1
         }, 8, ["disabled"]),
-        n(e(te), {
+        i(e(le), {
           id: "cat-form-submit",
-          size: "sm",
           disabled: p.value,
-          onClick: T
+          onClick: E
         }, {
           default: c(() => [
-            E(H(p.value ? "Enregistrement…" : g.value ? "Enregistrer" : "Créer la catégorie"), 1)
+            j(N(p.value ? "Enregistrement…" : v.value ? "Enregistrer" : "Créer la catégorie"), 1)
           ]),
           _: 1
         }, 8, ["disabled"])
       ]),
       default: c(() => [
-        x("div", Wo, [
-          x("div", Go, [
-            x("span", {
-              class: "mt-6 flex size-10 shrink-0 items-center justify-center rounded-md text-base text-white shadow-sm",
-              style: Be({ background: o.value.couleur }),
-              "aria-hidden": "true"
-            }, [
-              x("i", {
-                class: J(o.value.icone)
-              }, null, 2)
-            ], 4),
-            x("div", Yo, [
-              n(e($e), { for: "cat-name" }, {
-                default: c(() => [...h[11] || (h[11] = [
-                  E("Nom", -1)
-                ])]),
-                _: 1
-              }),
-              n(e(kt), {
-                id: "cat-name",
-                modelValue: o.value.nom,
-                "onUpdate:modelValue": h[0] || (h[0] = (C) => o.value.nom = C),
-                type: "text",
-                maxlength: "60",
-                autocomplete: "off",
-                "aria-invalid": !!m.value,
-                class: "mt-2",
-                placeholder: "Ex. : Mobilité"
-              }, null, 8, ["modelValue", "aria-invalid"]),
-              m.value ? (d(), V("p", {
-                key: 0,
-                class: J(e(it))
-              }, H(m.value), 3)) : (d(), V("p", {
-                key: 1,
-                class: J(e(Ue))
-              }, H(g.value ? "Ses projets suivent un changement de nom." : "Affiché avec une majuscule, comme sur la carte."), 3))
-            ])
-          ]),
-          x("section", null, [
-            h[12] || (h[12] = x("h3", { class: "text-sm font-medium leading-none" }, "Icône", -1)),
-            n(Ko, {
-              modelValue: o.value.icone,
-              "onUpdate:modelValue": h[1] || (h[1] = (C) => o.value.icone = C),
-              class: "mt-3"
-            }, null, 8, ["modelValue"])
-          ]),
-          x("section", null, [
-            n(e($e), { for: "cat-color" }, {
-              default: c(() => [...h[13] || (h[13] = [
-                E("Couleur", -1)
-              ])]),
-              _: 1
-            }),
-            x("div", Zo, [
-              jt(x("input", {
-                id: "cat-color",
-                "onUpdate:modelValue": h[2] || (h[2] = (C) => o.value.couleur = C),
-                type: "color",
-                class: "h-9 w-14 cursor-pointer rounded-md border border-input bg-transparent p-1 shadow-sm"
-              }, null, 512), [
-                [Ea, o.value.couleur]
-              ]),
-              x("span", Jo, H(o.value.couleur), 1)
-            ]),
-            x("p", {
-              class: J(e(Ue))
-            }, "Celle du repère, des tracés et du bouton de la catégorie sur la carte.", 2)
-          ]),
-          x("section", Xo, [
-            h[21] || (h[21] = x("h3", { class: "text-sm font-medium leading-none" }, "Tracés sur la carte", -1)),
-            x("div", Qo, [
-              x("div", es, [
-                (d(), V("svg", ts, [
-                  x("path", {
-                    id: "cat-prev-line",
-                    d: "M 12,50 C 35,20 55,65 80,38 S 130,18 158,42",
-                    fill: "none",
-                    "stroke-linecap": "round",
-                    stroke: o.value.couleur,
-                    "stroke-width": o.value.epaisseur,
-                    "stroke-opacity": o.value.opacite,
-                    "stroke-dasharray": $.value
-                  }, null, 8, as)
-                ])),
-                h[14] || (h[14] = x("p", { class: "text-center text-xs text-muted-foreground" }, "Ligne", -1))
-              ]),
-              x("div", ls, [
-                (d(), V("svg", rs, [
-                  x("path", {
-                    id: "cat-prev-polygon",
-                    d: "M 70,8 L 120,40 L 105,82 L 35,82 L 20,40 Z",
-                    "stroke-linejoin": "round",
-                    stroke: o.value.couleur,
-                    "stroke-width": o.value.epaisseur,
-                    "stroke-opacity": o.value.opacite,
-                    "stroke-dasharray": $.value,
-                    fill: o.value.remplir ? y.value : "none",
-                    "fill-opacity": o.value.remplir ? o.value.opaciteFond : 0
-                  }, null, 8, ns)
-                ])),
-                h[15] || (h[15] = x("p", { class: "text-center text-xs text-muted-foreground" }, "Zone", -1))
-              ])
-            ]),
-            x("div", null, [
-              x("div", os, [
-                n(e($e), { for: "cat-weight" }, {
-                  default: c(() => [...h[16] || (h[16] = [
-                    E("Épaisseur", -1)
-                  ])]),
-                  _: 1
-                }),
-                x("span", ss, H(o.value.epaisseur) + " px", 1)
-              ]),
-              n(e(Bt), {
-                id: "cat-weight",
-                modelValue: o.value.epaisseur,
-                "onUpdate:modelValue": h[3] || (h[3] = (C) => o.value.epaisseur = C),
-                min: 1,
-                max: 12,
-                step: 1,
-                "aria-label": "Épaisseur du trait",
-                class: "mt-3"
-              }, null, 8, ["modelValue"])
-            ]),
-            x("div", null, [
-              h[17] || (h[17] = x("p", { class: "text-sm font-medium leading-none" }, "Trait", -1)),
-              n(yt, {
-                modelValue: o.value.trait,
-                "onUpdate:modelValue": h[4] || (h[4] = (C) => o.value.trait = C),
-                options: f,
-                etiquette: "Trait des lignes et des contours",
-                class: "mt-2"
-              }, null, 8, ["modelValue"])
-            ]),
-            x("div", null, [
-              x("div", is, [
-                n(e($e), { for: "cat-opacity" }, {
-                  default: c(() => [...h[18] || (h[18] = [
-                    E("Opacité du trait", -1)
-                  ])]),
-                  _: 1
-                }),
-                x("span", us, H(w(o.value.opacite)), 1)
-              ]),
-              n(e(Bt), {
-                id: "cat-opacity",
-                modelValue: o.value.opacite,
-                "onUpdate:modelValue": h[5] || (h[5] = (C) => o.value.opacite = C),
-                min: 0.1,
-                max: 1,
-                step: 0.05,
-                "aria-label": "Opacité du trait",
-                class: "mt-3"
-              }, null, 8, ["modelValue"])
-            ]),
-            n(oa, {
-              id: "cat-fill",
-              modelValue: o.value.remplir,
-              "onUpdate:modelValue": h[6] || (h[6] = (C) => o.value.remplir = C),
-              libelle: "Remplir les zones",
-              aide: "Une couleur de fond à l'intérieur des zones du projet."
-            }, null, 8, ["modelValue"]),
-            o.value.remplir ? (d(), V("div", ds, [
-              x("div", null, [
-                n(e($e), { for: "cat-fill-color" }, {
-                  default: c(() => [...h[19] || (h[19] = [
-                    E("Couleur du fond", -1)
-                  ])]),
-                  _: 1
-                }),
-                x("div", cs, [
-                  x("input", {
-                    id: "cat-fill-color",
-                    value: y.value,
-                    type: "color",
-                    class: "h-9 w-14 cursor-pointer rounded-md border border-input bg-transparent p-1 shadow-sm",
-                    onInput: h[7] || (h[7] = (C) => o.value.fond = C.target.value)
-                  }, null, 40, ps),
-                  x("span", fs, H(y.value), 1)
-                ])
-              ]),
-              x("div", null, [
-                x("div", vs, [
-                  n(e($e), { for: "cat-fill-opacity" }, {
-                    default: c(() => [...h[20] || (h[20] = [
-                      E("Opacité du fond", -1)
+        i(e(Or), null, {
+          default: c(() => [
+            k("div", $i, [
+              k("span", {
+                class: "mt-7 flex size-12 shrink-0 items-center justify-center rounded-2xl text-lg text-white shadow-md",
+                style: Ae({ background: d.value.couleur }),
+                "aria-hidden": "true"
+              }, [
+                k("i", {
+                  class: oe(d.value.icone)
+                }, null, 2)
+              ], 4),
+              i(e(Me), {
+                "data-invalid": f.value ? !0 : void 0,
+                class: "min-w-0 flex-1"
+              }, {
+                default: c(() => [
+                  i(e(Be), { for: "cat-name" }, {
+                    default: c(() => [...m[11] || (m[11] = [
+                      j("Nom", -1)
                     ])]),
                     _: 1
                   }),
-                  x("span", ms, H(w(o.value.opaciteFond)), 1)
+                  i(e(Dt), {
+                    id: "cat-name",
+                    modelValue: d.value.nom,
+                    "onUpdate:modelValue": m[0] || (m[0] = (C) => d.value.nom = C),
+                    type: "text",
+                    maxlength: "60",
+                    autocomplete: "off",
+                    "aria-invalid": !!f.value,
+                    placeholder: "Ex. : Mobilité"
+                  }, null, 8, ["modelValue", "aria-invalid"]),
+                  f.value ? (u(), $(e(Ct), { key: 0 }, {
+                    default: c(() => [
+                      j(N(f.value), 1)
+                    ]),
+                    _: 1
+                  })) : (u(), $(e(rt), { key: 1 }, {
+                    default: c(() => [
+                      j(N(v.value ? "Ses projets suivent un changement de nom." : "Affiché avec une majuscule, comme sur la carte."), 1)
+                    ]),
+                    _: 1
+                  }))
                 ]),
-                n(e(Bt), {
-                  id: "cat-fill-opacity",
-                  modelValue: o.value.opaciteFond,
-                  "onUpdate:modelValue": h[8] || (h[8] = (C) => o.value.opaciteFond = C),
-                  min: 0.05,
-                  max: 1,
-                  step: 0.05,
-                  "aria-label": "Opacité du fond",
-                  class: "mt-3"
+                _: 1
+              }, 8, ["data-invalid"])
+            ]),
+            i(e(zt), { class: "gap-3" }, {
+              default: c(() => [
+                i(e(Ot), {
+                  variant: "label",
+                  class: "mb-0"
+                }, {
+                  default: c(() => [...m[12] || (m[12] = [
+                    j("Icône", -1)
+                  ])]),
+                  _: 1
+                }),
+                i(qi, {
+                  modelValue: d.value.icone,
+                  "onUpdate:modelValue": m[1] || (m[1] = (C) => d.value.icone = C)
                 }, null, 8, ["modelValue"])
-              ])
-            ])) : X("", !0)
-          ]),
-          x("section", null, [
-            h[22] || (h[22] = x("h3", { class: "text-sm font-medium leading-none" }, "Couches affichées avec la catégorie", -1)),
-            x("p", {
-              class: J(e(Ue))
-            }, "Quand on ouvre la catégorie sur la carte, ces couches s'affichent avec ses projets.", 2),
-            t.couches.length ? (d(), V("div", gs, [
-              (d(!0), V(ae, null, pe(t.couches, (C) => (d(), V("button", {
-                key: C.name,
-                type: "button",
-                "aria-pressed": o.value.couches.includes(C.name),
-                "data-layer": C.name,
-                class: J([
-                  "adm-toggle-item inline-flex h-8 items-center gap-2 rounded-md border px-3 text-sm font-medium shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  o.value.couches.includes(C.name) ? "active border-primary bg-primary text-primary-foreground" : "border-input bg-background hover:bg-accent hover:text-accent-foreground"
+              ]),
+              _: 1
+            }),
+            i(e(Me), null, {
+              default: c(() => [
+                i(e(Be), { for: "cat-color" }, {
+                  default: c(() => [...m[13] || (m[13] = [
+                    j("Couleur", -1)
+                  ])]),
+                  _: 1
+                }),
+                k("label", ji, [
+                  Gt(k("input", {
+                    id: "cat-color",
+                    "onUpdate:modelValue": m[2] || (m[2] = (C) => d.value.couleur = C),
+                    type: "color",
+                    class: "pastille-couleur"
+                  }, null, 512), [
+                    [sr, d.value.couleur]
+                  ]),
+                  k("span", Li, N(d.value.couleur), 1)
                 ]),
-                onClick: (W) => D(C.name)
-              }, [
-                x("i", {
-                  class: J([e(St)({ icon_class: C.icon }, "fa-solid fa-layer-group"), "text-xs"]),
-                  "aria-hidden": "true"
-                }, null, 2),
-                E(" " + H(C.name), 1)
-              ], 10, ys))), 128))
-            ])) : (d(), V("p", hs, "L'espace n'a encore aucune couche."))
-          ])
-        ])
+                i(e(rt), null, {
+                  default: c(() => [...m[14] || (m[14] = [
+                    j("Celle du repère, des tracés et du bouton de la catégorie sur la carte.", -1)
+                  ])]),
+                  _: 1
+                })
+              ]),
+              _: 1
+            }),
+            i(e(Za)),
+            i(e(zt), null, {
+              default: c(() => [
+                i(e(Ot), null, {
+                  default: c(() => [...m[15] || (m[15] = [
+                    j("Tracés sur la carte", -1)
+                  ])]),
+                  _: 1
+                }),
+                k("div", Pi, [
+                  k("div", Vi, [
+                    (u(), _("svg", Mi, [
+                      k("path", {
+                        id: "cat-prev-line",
+                        d: "M 12,50 C 35,20 55,65 80,38 S 130,18 158,42",
+                        fill: "none",
+                        "stroke-linecap": "round",
+                        stroke: d.value.couleur,
+                        "stroke-width": d.value.epaisseur,
+                        "stroke-opacity": d.value.opacite,
+                        "stroke-dasharray": z.value
+                      }, null, 8, Bi)
+                    ])),
+                    m[16] || (m[16] = k("p", { class: "text-center text-xs text-muted-foreground" }, "Ligne", -1))
+                  ]),
+                  k("div", Ii, [
+                    (u(), _("svg", Ai, [
+                      k("path", {
+                        id: "cat-prev-polygon",
+                        d: "M 70,8 L 120,40 L 105,82 L 35,82 L 20,40 Z",
+                        "stroke-linejoin": "round",
+                        stroke: d.value.couleur,
+                        "stroke-width": d.value.epaisseur,
+                        "stroke-opacity": d.value.opacite,
+                        "stroke-dasharray": z.value,
+                        fill: d.value.remplir ? h.value : "none",
+                        "fill-opacity": d.value.remplir ? d.value.opaciteFond : 0
+                      }, null, 8, Ei)
+                    ])),
+                    m[17] || (m[17] = k("p", { class: "text-center text-xs text-muted-foreground" }, "Zone", -1))
+                  ])
+                ]),
+                i(e(Me), null, {
+                  default: c(() => [
+                    k("div", zi, [
+                      i(e(Be), { for: "cat-weight" }, {
+                        default: c(() => [...m[18] || (m[18] = [
+                          j("Épaisseur", -1)
+                        ])]),
+                        _: 1
+                      }),
+                      k("span", Oi, N(d.value.epaisseur) + " px", 1)
+                    ]),
+                    i(e(la), {
+                      id: "cat-weight",
+                      "model-value": [d.value.epaisseur],
+                      min: 1,
+                      max: 12,
+                      step: 1,
+                      "aria-label": "Épaisseur du trait",
+                      "onUpdate:modelValue": m[3] || (m[3] = (C) => d.value.epaisseur = C[0])
+                    }, null, 8, ["model-value"])
+                  ]),
+                  _: 1
+                }),
+                i(e(Me), null, {
+                  default: c(() => [
+                    i(e(Be), { as: "p" }, {
+                      default: c(() => [...m[19] || (m[19] = [
+                        j("Trait", -1)
+                      ])]),
+                      _: 1
+                    }),
+                    i(Pt, {
+                      modelValue: d.value.trait,
+                      "onUpdate:modelValue": m[4] || (m[4] = (C) => d.value.trait = C),
+                      options: g,
+                      etiquette: "Trait des lignes et des contours"
+                    }, null, 8, ["modelValue"])
+                  ]),
+                  _: 1
+                }),
+                i(e(Me), null, {
+                  default: c(() => [
+                    k("div", Ti, [
+                      i(e(Be), { for: "cat-opacity" }, {
+                        default: c(() => [...m[20] || (m[20] = [
+                          j("Opacité du trait", -1)
+                        ])]),
+                        _: 1
+                      }),
+                      k("span", Di, N(x(d.value.opacite)), 1)
+                    ]),
+                    i(e(la), {
+                      id: "cat-opacity",
+                      "model-value": [d.value.opacite],
+                      min: 0.1,
+                      max: 1,
+                      step: 0.05,
+                      "aria-label": "Opacité du trait",
+                      "onUpdate:modelValue": m[5] || (m[5] = (C) => d.value.opacite = C[0])
+                    }, null, 8, ["model-value"])
+                  ]),
+                  _: 1
+                }),
+                i(Aa, {
+                  id: "cat-fill",
+                  modelValue: d.value.remplir,
+                  "onUpdate:modelValue": m[6] || (m[6] = (C) => d.value.remplir = C),
+                  libelle: "Remplir les zones",
+                  aide: "Une couleur de fond à l'intérieur des zones du projet."
+                }, null, 8, ["modelValue"]),
+                d.value.remplir ? (u(), _("div", Ri, [
+                  i(e(Me), null, {
+                    default: c(() => [
+                      i(e(Be), { for: "cat-fill-color" }, {
+                        default: c(() => [...m[21] || (m[21] = [
+                          j("Couleur du fond", -1)
+                        ])]),
+                        _: 1
+                      }),
+                      k("label", Fi, [
+                        k("input", {
+                          id: "cat-fill-color",
+                          value: h.value,
+                          type: "color",
+                          class: "pastille-couleur",
+                          onInput: m[7] || (m[7] = (C) => d.value.fond = C.target.value)
+                        }, null, 40, Ni),
+                        k("span", Hi, N(h.value), 1)
+                      ])
+                    ]),
+                    _: 1
+                  }),
+                  i(e(Me), null, {
+                    default: c(() => [
+                      k("div", Wi, [
+                        i(e(Be), { for: "cat-fill-opacity" }, {
+                          default: c(() => [...m[22] || (m[22] = [
+                            j("Opacité du fond", -1)
+                          ])]),
+                          _: 1
+                        }),
+                        k("span", Ui, N(x(d.value.opaciteFond)), 1)
+                      ]),
+                      i(e(la), {
+                        id: "cat-fill-opacity",
+                        "model-value": [d.value.opaciteFond],
+                        min: 0.05,
+                        max: 1,
+                        step: 0.05,
+                        "aria-label": "Opacité du fond",
+                        "onUpdate:modelValue": m[8] || (m[8] = (C) => d.value.opaciteFond = C[0])
+                      }, null, 8, ["model-value"])
+                    ]),
+                    _: 1
+                  })
+                ])) : X("", !0)
+              ]),
+              _: 1
+            }),
+            i(e(Za)),
+            i(e(zt), { class: "gap-3" }, {
+              default: c(() => [
+                i(e(Ot), { class: "mb-0" }, {
+                  default: c(() => [...m[23] || (m[23] = [
+                    j("Couches affichées avec la catégorie", -1)
+                  ])]),
+                  _: 1
+                }),
+                i(e(rt), null, {
+                  default: c(() => [...m[24] || (m[24] = [
+                    j("Quand on ouvre la catégorie sur la carte, ces couches s'affichent avec ses projets.", -1)
+                  ])]),
+                  _: 1
+                }),
+                t.couches.length ? (u(), _("div", Ki, [
+                  (u(!0), _(te, null, fe(t.couches, (C) => (u(), _("button", {
+                    key: C.name,
+                    type: "button",
+                    "aria-pressed": d.value.couches.includes(C.name),
+                    "data-layer": C.name,
+                    class: oe([
+                      "adm-toggle-item inline-flex h-9 items-center gap-2 rounded-4xl px-3.5 text-sm font-medium transition-all outline-none select-none active:translate-y-px focus-visible:ring-3 focus-visible:ring-ring/30",
+                      d.value.couches.includes(C.name) ? "active bg-primary text-primary-foreground shadow-sm" : "bg-input/50 hover:bg-input"
+                    ]),
+                    onClick: (O) => D(C.name)
+                  }, [
+                    k("i", {
+                      class: oe([e(jt)({ icon_class: C.icon }, "fa-solid fa-layer-group"), "text-xs"]),
+                      "aria-hidden": "true"
+                    }, null, 2),
+                    j(" " + N(C.name), 1)
+                  ], 10, Zi))), 128))
+                ])) : (u(), _("p", Gi, "L'espace n'a encore aucune couche."))
+              ]),
+              _: 1
+            })
+          ]),
+          _: 1
+        })
       ]),
       _: 1
     }, 8, ["modelValue", "titre", "sous-titre"]));
   }
-}, ws = ["aria-busy"], xs = {
+}, Ji = ["aria-busy"], Xi = {
   key: 0,
-  class: "divide-y"
-}, _s = ["data-category"], ks = ["onClick"], Ss = { class: "adm-cat-card__name block truncate text-sm font-medium" }, Cs = { class: "mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground" }, $s = { key: 0 }, Vs = {
+  class: "divide-y",
+  "aria-hidden": "true"
+}, Qi = { class: "flex-1 space-y-2" }, es = ["data-category"], ts = ["onClick"], as = { class: "adm-cat-card__name block truncate font-medium" }, rs = { class: "mt-0.5 flex flex-wrap items-center gap-x-3 text-[0.8rem] text-muted-foreground" }, ls = { key: 0 }, ns = {
   key: 1,
   class: "truncate"
-}, qs = {
+}, os = {
   viewBox: "0 0 56 12",
   class: "hidden h-3 w-14 shrink-0 sm:block",
   "aria-hidden": "true"
-}, js = ["stroke", "stroke-width", "stroke-dasharray"], Ps = {
+}, is = ["stroke", "stroke-width", "stroke-dasharray"], ss = {
   class: "sr-only",
   "aria-live": "polite"
-}, ht = 72, Is = {
+}, It = 72, us = {
   __name: "CategoriesProjets",
-  setup(t, { expose: l }) {
-    const { api: a, toast: r, confirm: u } = qe("contexte"), v = A([]), s = A([]), f = A({}), o = A(!0), m = A(null), p = dt({ ouvert: !1, categorie: null }), g = A(""), _ = A(null);
-    async function y() {
-      const [i, M] = await Promise.all([
+  setup(t, { expose: r }) {
+    const { api: a, toast: l, confirm: n } = he("contexte"), o = B([]), s = B([]), g = B({}), d = B(!0), f = B(null), p = _t({ ouvert: !1, categorie: null }), v = B(""), y = B(null);
+    async function h() {
+      const [b, P] = await Promise.all([
         a.getCategories().catch(() => []),
         a.getLayers().catch(() => [])
       ]);
-      v.value = i || [], s.value = M || [], o.value = !1;
-      const O = await Promise.all(v.value.map((U) => a.listContributions({ category: U.category, page: 1, pageSize: 1 }).then((ee) => ee.count).catch(() => null)));
-      f.value = Object.fromEntries(v.value.map((U, ee) => [U.category, O[ee]]));
+      o.value = b || [], s.value = P || [], d.value = !1;
+      const F = await Promise.all(o.value.map((I) => a.listContributions({ category: I.category, page: 1, pageSize: 1 }).then((U) => U.count).catch(() => null)));
+      g.value = Object.fromEntries(o.value.map((I, U) => [I.category, F[U]]));
     }
-    me(y);
-    function w() {
+    ge(h);
+    function x() {
       p.categorie = null, p.ouvert = !0;
     }
-    function $(i) {
-      p.categorie = i, p.ouvert = !0;
+    function z(b) {
+      p.categorie = b, p.ouvert = !0;
     }
-    l({ nouvelle: w });
-    const D = (i) => i == null ? "" : i === 0 ? "Aucun projet" : `${i} projet${i > 1 ? "s" : ""}`, T = (i) => Array.isArray(i.layers_to_display) ? i.layers_to_display.join(", ") : "", q = z(() => v.value.length);
-    function h(i, M) {
-      if (M < 0 || M >= v.value.length || i === M) return !1;
-      const O = [...v.value], [U] = O.splice(i, 1);
-      return O.splice(M, 0, U), v.value = O, g.value = `${he(U)} : ${M + 1}e sur ${q.value}`, !0;
+    r({ nouvelle: x });
+    const D = (b) => b == null ? "" : b === 0 ? "Aucun projet" : `${b} projet${b > 1 ? "s" : ""}`, E = (b) => Array.isArray(b.layers_to_display) ? b.layers_to_display.join(", ") : "", L = M(() => o.value.length);
+    function m(b, P) {
+      if (P < 0 || P >= o.value.length || b === P) return !1;
+      const F = [...o.value], [I] = F.splice(b, 1);
+      return F.splice(P, 0, I), o.value = F, v.value = `${_e(I)} : ${P + 1}e sur ${L.value}`, !0;
     }
     async function C() {
-      const i = v.value.map((U, ee) => ({ c: U, ordre: (ee + 1) * 10 })).filter(({ c: U, ordre: ee }) => U.display_order !== ee);
-      if (!i.length) return;
-      const O = (await Promise.all(i.map(({ c: U, ordre: ee }) => a.updateCategory(U.category, { display_order: ee }).catch((oe) => ({ success: !1, error: oe.message }))))).find((U) => !(U != null && U.success));
-      if (O) {
-        r(`L'ordre n'a pas pu être enregistré : ${O.error || "la base l'a refusé"}. La liste reprend l'ordre en place : réessayez.`, "error"), await y();
+      const b = o.value.map((I, U) => ({ c: I, ordre: (U + 1) * 10 })).filter(({ c: I, ordre: U }) => I.display_order !== U);
+      if (!b.length) return;
+      const F = (await Promise.all(b.map(({ c: I, ordre: U }) => a.updateCategory(I.category, { display_order: U }).catch((ae) => ({ success: !1, error: ae.message }))))).find((I) => !(I != null && I.success));
+      if (F) {
+        l(`L'ordre n'a pas pu être enregistré : ${F.error || "la base l'a refusé"}. La liste reprend l'ordre en place : réessayez.`, "error"), await h();
         return;
       }
-      i.forEach(({ c: U, ordre: ee }) => {
-        U.display_order = ee;
-      }), r("Ordre enregistré", "success");
+      b.forEach(({ c: I, ordre: U }) => {
+        I.display_order = U;
+      }), l("Ordre enregistré", "success");
     }
-    let W = null, G = 0, Z = 0;
-    function L() {
-      const i = [...m.value.querySelectorAll("[data-category]")], M = i.findIndex((U) => {
-        const ee = U.getBoundingClientRect();
-        return G >= ee.top && G < ee.bottom;
-      }), O = M !== -1 ? M : G < i[0].getBoundingClientRect().top ? 0 : i.length - 1;
-      h(v.value.findIndex((U) => U.category === _.value), O);
+    let O = null, K = 0, Y = 0;
+    function R() {
+      const b = [...f.value.querySelectorAll("[data-category]")], P = b.findIndex((I) => {
+        const U = I.getBoundingClientRect();
+        return K >= U.top && K < U.bottom;
+      }), F = P !== -1 ? P : K < b[0].getBoundingClientRect().top ? 0 : b.length - 1;
+      m(o.value.findIndex((I) => I.category === y.value), F);
     }
-    function K() {
-      const i = G < ht ? -(ht - G) / 6 : G > innerHeight - ht ? (G - innerHeight + ht) / 6 : 0;
-      i && (scrollBy(0, i), L()), Z = requestAnimationFrame(K);
+    function Z() {
+      const b = K < It ? -(It - K) / 6 : K > innerHeight - It ? (K - innerHeight + It) / 6 : 0;
+      b && (scrollBy(0, b), R()), Y = requestAnimationFrame(Z);
     }
-    function F(i) {
-      i.pointerId === W && (G = i.clientY, L());
+    function J(b) {
+      b.pointerId === O && (K = b.clientY, R());
     }
-    function N() {
-      cancelAnimationFrame(Z), removeEventListener("pointermove", F), removeEventListener("pointerup", P), removeEventListener("pointercancel", P);
+    function T() {
+      cancelAnimationFrame(Y), removeEventListener("pointermove", J), removeEventListener("pointerup", V), removeEventListener("pointercancel", V);
     }
-    function P(i) {
-      i.pointerId === W && (N(), _.value = null, C());
+    function V(b) {
+      b.pointerId === O && (T(), y.value = null, C());
     }
-    function k(i, M) {
-      _.value || (i.preventDefault(), _.value = M.category, W = i.pointerId, G = i.clientY, addEventListener("pointermove", F), addEventListener("pointerup", P), addEventListener("pointercancel", P), Z = requestAnimationFrame(K));
+    function w(b, P) {
+      y.value || (b.preventDefault(), y.value = P.category, O = b.pointerId, K = b.clientY, addEventListener("pointermove", J), addEventListener("pointerup", V), addEventListener("pointercancel", V), Y = requestAnimationFrame(Z));
     }
-    Ve(N);
-    let j;
-    function S(i, M) {
-      const O = i.key === "ArrowUp" ? M - 1 : i.key === "ArrowDown" ? M + 1 : null;
-      O != null && (i.preventDefault(), h(M, O) && (clearTimeout(j), j = setTimeout(C, 700)));
+    je(T);
+    let H;
+    function q(b, P) {
+      const F = b.key === "ArrowUp" ? P - 1 : b.key === "ArrowDown" ? P + 1 : null;
+      F != null && (b.preventDefault(), m(P, F) && (clearTimeout(H), H = setTimeout(C, 700)));
     }
-    async function b(i) {
-      const M = f.value[i.category];
-      if (!await u({
+    async function S(b) {
+      const P = g.value[b.category];
+      if (!await n({
         title: "Supprimer cette catégorie ?",
-        message: M ? `« ${he(i)} » sera supprimée. Ses ${D(M).toLowerCase()} restent enregistrés, mais la carte ne les range plus dans aucune catégorie : déplacez-les d'abord vers une autre catégorie pour qu'ils restent visibles.` : `« ${he(i)} » sera supprimée. Aucun projet ne la porte.`,
+        message: P ? `« ${_e(b)} » sera supprimée. Ses ${D(P).toLowerCase()} restent enregistrés, mais la carte ne les range plus dans aucune catégorie : déplacez-les d'abord vers une autre catégorie pour qu'ils restent visibles.` : `« ${_e(b)} » sera supprimée. Aucun projet ne la porte.`,
         confirmLabel: "Supprimer",
         danger: !0
       })) return;
-      const U = await a.deleteCategory(i.category).catch((ee) => ({ success: !1, error: ee.message }));
-      if (!(U != null && U.success)) {
-        r(`La catégorie n'a pas pu être supprimée : ${(U == null ? void 0 : U.error) || "la base l'a refusé"}`, "error");
+      const I = await a.deleteCategory(b.category).catch((U) => ({ success: !1, error: U.message }));
+      if (!(I != null && I.success)) {
+        l(`La catégorie n'a pas pu être supprimée : ${(I == null ? void 0 : I.error) || "la base l'a refusé"}`, "error");
         return;
       }
-      r("Catégorie supprimée", "success"), await y();
+      l("Catégorie supprimée", "success"), await h();
     }
-    return (i, M) => (d(), V("div", null, [
-      M[3] || (M[3] = x("p", { class: "text-sm text-muted-foreground" }, " Leur ordre est celui de la carte publique. Glissez une catégorie par sa poignée pour le changer. ", -1)),
-      x("div", {
-        class: "mt-4 rounded-lg border",
-        "aria-busy": o.value
+    return (b, P) => (u(), _("div", null, [
+      P[3] || (P[3] = k("p", { class: "text-sm text-pretty text-muted-foreground" }, " Leur ordre est celui de la carte publique. Glissez une catégorie par sa poignée pour le changer. ", -1)),
+      k("div", {
+        class: "mt-5 overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10",
+        "aria-busy": d.value
       }, [
-        o.value ? (d(), V("div", xs, [
-          (d(), V(ae, null, pe(4, (O) => x("div", {
-            key: O,
-            class: "flex items-center gap-4 px-4 py-3"
+        d.value ? (u(), _("ul", Xi, [
+          (u(), _(te, null, fe(4, (F) => k("li", {
+            key: F,
+            class: "flex items-center gap-4 px-4 py-4 sm:px-5"
           }, [
-            n(e(we), { class: "size-9 rounded-md" }),
-            n(e(we), { class: "h-4 w-1/3" })
+            i(e(ye), { class: "size-11 rounded-2xl" }),
+            k("div", Qi, [
+              i(e(ye), { class: "h-4 w-1/3" }),
+              i(e(ye), { class: "h-3 w-1/5" })
+            ])
           ])), 64))
-        ])) : v.value.length ? (d(), V("ul", {
+        ])) : o.value.length ? (u(), _("ul", {
           key: 2,
           id: "cat-list",
           ref_key: "liste",
-          ref: m,
+          ref: f,
           class: "divide-y"
         }, [
-          (d(!0), V(ae, null, pe(v.value, (O, U) => (d(), V("li", {
-            key: O.category,
-            "data-category": O.category,
-            class: J(["adm-cat-card group flex items-center gap-3 px-2 py-2.5 transition-colors sm:px-3", _.value === O.category ? "relative z-[1] bg-muted shadow-md" : "hover:bg-muted/50"])
+          (u(!0), _(te, null, fe(o.value, (F, I) => (u(), _("li", {
+            key: F.category,
+            "data-category": F.category,
+            class: oe(["adm-cat-card group flex items-center gap-3 py-3 pr-3 pl-2 transition-colors sm:gap-4 sm:pr-5 sm:pl-3", y.value === F.category ? "relative z-[1] bg-muted shadow-lg" : "hover:bg-muted/40"])
           }, [
-            n(e(te), {
+            i(e(le), {
               variant: "ghost",
               size: "icon-sm",
-              class: J(["adm-cat-card__drag touch-none text-muted-foreground", _.value === O.category ? "cursor-grabbing" : "cursor-grab"]),
-              "aria-label": `Déplacer ${e(he)(O)}, ${U + 1}e sur ${q.value}. Flèches haut et bas pour changer sa place.`,
+              class: oe(["adm-cat-card__drag touch-none text-muted-foreground", y.value === F.category ? "cursor-grabbing" : "cursor-grab"]),
+              "aria-label": `Déplacer ${e(_e)(F)}, ${I + 1}e sur ${L.value}. Flèches haut et bas pour changer sa place.`,
               title: "Glisser pour changer l'ordre",
-              onPointerdown: (ee) => k(ee, O),
-              onKeydown: (ee) => S(ee, U)
+              onPointerdown: (U) => w(U, F),
+              onKeydown: (U) => q(U, I)
             }, {
               default: c(() => [
-                n(e(In))
+                i(Q, { icone: e(Yo) }, null, 8, ["icone"])
               ]),
               _: 1
             }, 8, ["class", "aria-label", "onPointerdown", "onKeydown"]),
-            x("span", {
-              class: "adm-cat-card__icon flex size-9 shrink-0 items-center justify-center rounded-md text-sm text-white",
-              style: Be({ background: e(Te)(O, "#6B7280") }),
+            k("span", {
+              class: "adm-cat-card__icon flex size-11 shrink-0 items-center justify-center rounded-2xl text-base text-white shadow-sm",
+              style: Ae({ background: e(Ye)(F, "#6B7280") }),
               "aria-hidden": "true"
             }, [
-              x("i", {
-                class: J(e(St)(O))
+              k("i", {
+                class: oe(e(jt)(F))
               }, null, 2)
             ], 4),
-            x("button", {
+            k("button", {
               type: "button",
               class: "min-w-0 flex-1 text-left outline-none focus-visible:underline",
-              onClick: (ee) => $(O)
+              onClick: (U) => z(F)
             }, [
-              x("span", Ss, H(e(he)(O)), 1),
-              x("span", Cs, [
-                f.value[O.category] != null ? (d(), V("span", $s, H(D(f.value[O.category])), 1)) : X("", !0),
-                T(O) ? (d(), V("span", Vs, "Couches : " + H(T(O)), 1)) : X("", !0)
+              k("span", as, N(e(_e)(F)), 1),
+              k("span", rs, [
+                g.value[F.category] != null ? (u(), _("span", ls, N(D(g.value[F.category])), 1)) : X("", !0),
+                E(F) ? (u(), _("span", ns, "Couches : " + N(E(F)), 1)) : X("", !0)
               ])
-            ], 8, ks),
-            (d(), V("svg", qs, [
-              x("line", {
+            ], 8, ts),
+            (u(), _("svg", os, [
+              k("line", {
                 x1: "2",
                 y1: "6",
                 x2: "54",
                 y2: "6",
                 "stroke-linecap": "round",
-                stroke: e(Te)(O, "#6B7280"),
-                "stroke-width": Math.min(Number(e(et)(O).weight) || 3, 6),
-                "stroke-dasharray": e(et)(O).dashArray || void 0
-              }, null, 8, js)
+                stroke: e(Ye)(F, "#6B7280"),
+                "stroke-width": Math.min(Number(e(ft)(F).weight) || 3, 6),
+                "stroke-dasharray": e(ft)(F).dashArray || void 0
+              }, null, 8, is)
             ])),
-            n(e(Ia), null, {
+            i(e(wa), null, {
               default: c(() => [
-                n(e(Ma), { "as-child": "" }, {
+                i(e(xa), { "as-child": "" }, {
                   default: c(() => [
-                    n(e(te), {
+                    i(e(le), {
                       variant: "ghost",
                       size: "icon-sm",
-                      "aria-label": `Actions de la catégorie ${e(he)(O)}`
+                      "aria-label": `Actions de la catégorie ${e(_e)(F)}`
                     }, {
                       default: c(() => [
-                        n(e(rl))
+                        i(Q, { icone: e(Ia) }, null, 8, ["icone"])
                       ]),
                       _: 1
                     }, 8, ["aria-label"])
                   ]),
                   _: 2
                 }, 1024),
-                n(e(Aa), {
+                i(e(_a), {
                   align: "end",
-                  class: "w-44"
+                  class: "w-48"
                 }, {
                   default: c(() => [
-                    n(e(Xe), {
+                    i(e(Te), {
                       "data-action": "edit",
-                      onSelect: (ee) => $(O)
+                      onSelect: (U) => z(F)
                     }, {
                       default: c(() => [
-                        n(e(ra)),
-                        M[1] || (M[1] = E(" Modifier", -1))
+                        i(Q, { icone: e(Xt) }, null, 8, ["icone"]),
+                        P[1] || (P[1] = j(" Modifier", -1))
                       ]),
                       _: 1
                     }, 8, ["onSelect"]),
-                    n(e(Oa)),
-                    n(e(Xe), {
+                    i(e(mr)),
+                    i(e(Te), {
                       variant: "destructive",
                       "data-action": "delete",
-                      onSelect: (ee) => b(O)
+                      onSelect: (U) => S(F)
                     }, {
                       default: c(() => [
-                        n(e(Pt)),
-                        M[2] || (M[2] = E(" Supprimer", -1))
+                        i(Q, { icone: e(Mt) }, null, 8, ["icone"]),
+                        P[2] || (P[2] = j(" Supprimer", -1))
                       ]),
                       _: 1
                     }, 8, ["onSelect"])
@@ -5003,272 +4548,532 @@ const lo = {
               ]),
               _: 2
             }, 1024)
-          ], 10, _s))), 128))
-        ], 512)) : (d(), B(za, {
+          ], 10, es))), 128))
+        ], 512)) : (u(), $(fr, {
           key: 1,
-          icone: e(ol),
+          icone: e(Br),
           titre: "Aucune catégorie",
-          texte: "Créez la première catégorie : elle donne aux projets leur icône et leur couleur sur la carte, et les range dans son panneau."
+          texte: "Créez la première catégorie : elle donne aux projets leur icône et leur couleur sur la carte, et les range dans son panneau."
         }, null, 8, ["icone"]))
-      ], 8, ws),
-      x("p", Ps, H(g.value), 1),
-      n(bs, {
+      ], 8, Ji),
+      k("p", ss, N(v.value), 1),
+      i(Yi, {
         modelValue: p.ouvert,
-        "onUpdate:modelValue": M[0] || (M[0] = (O) => p.ouvert = O),
+        "onUpdate:modelValue": P[0] || (P[0] = (F) => p.ouvert = F),
         categorie: p.categorie,
-        categories: v.value,
+        categories: o.value,
         couches: s.value,
-        onEnregistre: y
+        onEnregistre: h
       }, null, 8, ["modelValue", "categorie", "categories", "couches"])
     ]));
   }
-}, ft = {
+}, St = {
   __name: "Alert",
   props: {
-    variant: { type: String, default: void 0 },
-    class: { type: null, default: void 0 }
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    },
+    variant: { type: null, required: !1 }
   },
   setup(t) {
-    const l = t;
-    return (a, r) => (d(), V("div", {
-      role: "alert",
-      class: J(e(se)(e(Ms)({ variant: t.variant }), l.class))
+    const r = t;
+    return (a, l) => (u(), _("div", {
+      "data-slot": "alert",
+      class: oe(e(se)(e(ds)({ variant: t.variant }), r.class)),
+      role: "alert"
     }, [
-      Q(a.$slots, "default")
+      G(a.$slots, "default")
     ], 2));
   }
-}, vt = {
+}, qt = {
   __name: "AlertDescription",
-  props: { class: { type: null, default: void 0 } },
+  props: {
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
   setup(t) {
-    const l = t;
-    return (a, r) => (d(), V("div", {
-      class: J(e(se)("col-start-2 grid justify-items-start gap-1 text-sm [&_p]:leading-relaxed", l.class))
+    const r = t;
+    return (a, l) => (u(), _("div", {
+      "data-slot": "alert-description",
+      class: oe(
+        e(se)(
+          "text-muted-foreground text-sm text-balance md:text-pretty [&_p:not(:last-child)]:mb-4 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
+          r.class
+        )
+      )
     }, [
-      Q(a.$slots, "default")
+      G(a.$slots, "default")
     ], 2));
   }
-}, Ms = Ul(
-  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(theme(spacing.4))_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+}, ds = jl(
+  "grid gap-0.5 rounded-2xl border px-4 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*=size-])]:size-4 group/alert relative w-full",
   {
     variants: {
       variant: {
         default: "bg-card text-card-foreground",
-        destructive: "bg-card text-destructive [&>div]:text-destructive/90",
-        // Hors shadcn : ce qui demande l'attention sans être une erreur
-        warning: "border-warning/30 bg-warning/5 text-warning [&>div]:text-foreground"
+        destructive: "text-destructive bg-card *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+        // Open Projets : ce qui mérite l'attention sans être une erreur
+        warning: "border-warning/25 bg-warning/5 text-warning *:data-[slot=alert-description]:text-foreground/80 *:[svg]:text-current"
       }
     },
     defaultVariants: { variant: "default" }
   }
-), Ge = {
+), cs = ["data-size"], et = {
   __name: "Card",
   props: {
-    as: { type: String, default: "div" },
-    class: { type: null, default: void 0 }
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    },
+    size: { type: String, required: !1, default: "default" }
   },
   setup(t) {
-    const l = t;
-    return (a, r) => (d(), B(Oe(t.as), {
-      class: J(e(se)("rounded-xl border bg-card text-card-foreground shadow-sm", l.class))
-    }, {
-      default: c(() => [
-        Q(a.$slots, "default")
-      ]),
-      _: 3
-    }, 8, ["class"]));
-  }
-}, Ye = {
-  __name: "CardHeader",
-  props: { class: { type: null, default: void 0 } },
-  setup(t) {
-    const l = t;
-    return (a, r) => (d(), V("div", {
-      class: J(e(se)("flex flex-col gap-y-1.5 p-6", l.class))
+    const r = t;
+    return (a, l) => (u(), _("div", {
+      "data-slot": "card",
+      "data-size": t.size,
+      class: oe(
+        e(se)(
+          "bg-card text-card-foreground ring-foreground/5 dark:ring-foreground/10 gap-6 overflow-hidden rounded-4xl py-6 text-sm shadow-md ring-1 has-[>img:first-child]:pt-0 data-[size=sm]:gap-4 data-[size=sm]:py-4 *:[img:first-child]:rounded-t-4xl *:[img:last-child]:rounded-b-4xl group/card flex flex-col",
+          r.class
+        )
+      )
     }, [
-      Q(a.$slots, "default")
+      G(a.$slots, "default")
+    ], 10, cs));
+  }
+}, ct = {
+  __name: "CardContent",
+  props: {
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t;
+    return (a, l) => (u(), _("div", {
+      "data-slot": "card-content",
+      class: oe(e(se)("px-6 group-data-[size=sm]/card:px-4", r.class))
+    }, [
+      G(a.$slots, "default")
     ], 2));
   }
-}, Ze = {
+}, ma = {
+  __name: "CardDescription",
+  props: {
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t;
+    return (a, l) => (u(), _("div", {
+      "data-slot": "card-description",
+      class: oe(e(se)("text-muted-foreground text-sm", r.class))
+    }, [
+      G(a.$slots, "default")
+    ], 2));
+  }
+}, tt = {
+  __name: "CardHeader",
+  props: {
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t;
+    return (a, l) => (u(), _("div", {
+      "data-slot": "card-header",
+      class: oe(
+        e(se)(
+          "gap-1.5 rounded-t-4xl px-6 group-data-[size=sm]/card:px-4 [.border-b]:pb-6 group-data-[size=sm]/card:[.border-b]:pb-4 group/card-header @container/card-header grid auto-rows-min items-start has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]",
+          r.class
+        )
+      )
+    }, [
+      G(a.$slots, "default")
+    ], 2));
+  }
+}, at = {
   __name: "CardTitle",
   props: {
-    as: { type: String, default: "h3" },
-    class: { type: null, default: void 0 }
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    },
+    as: { type: [String, Object], required: !1, default: "div" }
   },
   setup(t) {
-    const l = t;
-    return (a, r) => (d(), B(Oe(t.as), {
-      class: J(e(se)("font-semibold leading-none tracking-tight", l.class))
+    const r = t;
+    return (a, l) => (u(), $(e(ce), {
+      as: t.as,
+      "data-slot": "card-title",
+      class: oe(e(se)("text-base font-medium font-heading", r.class))
     }, {
       default: c(() => [
-        Q(a.$slots, "default")
+        G(a.$slots, "default")
       ]),
       _: 3
-    }, 8, ["class"]));
+    }, 8, ["as", "class"]));
   }
-}, Dt = {
-  __name: "CardDescription",
-  props: { class: { type: null, default: void 0 } },
+}, ps = {
+  __name: "Progress",
+  props: {
+    modelValue: { type: [Number, null], required: !1, default: 0 },
+    max: { type: Number, required: !1 },
+    getValueLabel: { type: Function, required: !1 },
+    getValueText: { type: Function, required: !1 },
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
   setup(t) {
-    const l = t;
-    return (a, r) => (d(), V("p", {
-      class: J(e(se)("text-sm text-muted-foreground", l.class))
-    }, [
-      Q(a.$slots, "default")
-    ], 2));
+    const r = t, a = Ce(r, "class");
+    return (l, n) => (u(), $(e(Wn), re({ "data-slot": "progress" }, e(a), {
+      class: e(se)(
+        "bg-muted h-3 rounded-full relative flex w-full items-center overflow-x-hidden",
+        r.class
+      )
+    }), {
+      default: c(() => [
+        i(e(Kn), {
+          "data-slot": "progress-indicator",
+          class: "bg-primary size-full flex-1 transition-all",
+          style: Ae(`transform: translateX(-${100 - (r.modelValue ?? 0)}%);`)
+        }, null, 8, ["style"])
+      ]),
+      _: 1
+    }, 16, ["class"]));
   }
-}, Je = {
-  __name: "CardContent",
-  props: { class: { type: null, default: void 0 } },
-  setup(t) {
-    const l = t;
-    return (a, r) => (d(), V("div", {
-      class: J(e(se)("p-6 pt-0", l.class))
-    }, [
-      Q(a.$slots, "default")
-    ], 2));
-  }
-}, cl = /* @__PURE__ */ Object.assign({ inheritAttrs: !1 }, {
-  __name: "Textarea",
-  props: /* @__PURE__ */ fe({ class: { type: null, default: void 0 } }, {
-    modelValue: { type: String, default: void 0 },
-    modelModifiers: {}
-  }),
-  emits: ["update:modelValue"],
-  setup(t) {
-    const l = ge(t, "modelValue"), a = t;
-    return (r, u) => jt((d(), V("textarea", ue({
-      "onUpdate:modelValue": u[0] || (u[0] = (v) => l.value = v)
-    }, r.$attrs, {
-      class: e(se)("flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm", a.class)
-    }), null, 16)), [
-      [Ea, l.value]
-    ]);
-  }
-});
-function pl(t) {
-  return !t || typeof t != "object" ? [] : t.type === "FeatureCollection" ? (t.features || []).filter((l) => l == null ? void 0 : l.geometry) : t.type === "Feature" ? t.geometry ? [t] : [] : t.type && t.coordinates ? [{ type: "Feature", geometry: t, properties: {} }] : t.type === "GeometryCollection" ? (t.geometries || []).map((l) => ({ type: "Feature", geometry: l, properties: {} })) : [];
+};
+function ga(t) {
+  return t < 1024 * 1024 ? `${Math.max(1, Math.round(t / 1024))} Ko` : `${(t / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo`;
 }
-const Ht = (t) => ({ type: "FeatureCollection", features: t });
-function fl(t, l) {
+function fs(t) {
+  const r = B(""), a = () => {
+    r.value && URL.revokeObjectURL(r.value);
+  };
+  return ie(() => Ll(t), (l) => {
+    a(), r.value = l ? URL.createObjectURL(l) : "";
+  }, { immediate: !0 }), je(a), r;
+}
+function Dr(t) {
+  return !t || typeof t != "object" ? [] : t.type === "FeatureCollection" ? (t.features || []).filter((r) => r == null ? void 0 : r.geometry) : t.type === "Feature" ? t.geometry ? [t] : [] : t.type && t.coordinates ? [{ type: "Feature", geometry: t, properties: {} }] : t.type === "GeometryCollection" ? (t.geometries || []).map((r) => ({ type: "Feature", geometry: r, properties: {} })) : [];
+}
+const ya = (t) => ({ type: "FeatureCollection", features: t });
+function Rr(t, r) {
   if (!t) return;
-  const a = t.coordinates, r = (u) => {
-    for (const v of u) l.push(v);
+  const a = t.coordinates, l = (n) => {
+    for (const o of n) r.push(o);
   };
   switch (t.type) {
     case "Point":
-      l.push(a);
+      r.push(a);
       break;
     case "MultiPoint":
     case "LineString":
-      r(a);
+      l(a);
       break;
     case "MultiLineString":
     case "Polygon":
-      a.forEach(r);
+      a.forEach(l);
       break;
     case "MultiPolygon":
-      a.forEach((u) => u.forEach(r));
+      a.forEach((n) => n.forEach(l));
       break;
     case "GeometryCollection":
-      (t.geometries || []).forEach((u) => fl(u, l));
+      (t.geometries || []).forEach((n) => Rr(n, r));
       break;
   }
 }
-function wa(t) {
-  const l = [];
-  if (t.forEach((s) => fl(s.geometry, l)), !l.length) return null;
-  let [a, r, u, v] = [1 / 0, 1 / 0, -1 / 0, -1 / 0];
-  for (const [s, f] of l)
-    s < a && (a = s), s > u && (u = s), f < r && (r = f), f > v && (v = f);
-  return [[a, r], [u, v]];
+function Ya(t) {
+  const r = [];
+  if (t.forEach((s) => Rr(s.geometry, r)), !r.length) return null;
+  let [a, l, n, o] = [1 / 0, 1 / 0, -1 / 0, -1 / 0];
+  for (const [s, g] of r)
+    s < a && (a = s), s > n && (n = s), g < l && (l = g), g > o && (o = g);
+  return [[a, l], [n, o]];
 }
-const As = [
+const vs = [
   { types: ["Point", "MultiPoint"], un: "point", plusieurs: "points" },
   { types: ["LineString", "MultiLineString"], un: "ligne", plusieurs: "lignes" },
   { types: ["Polygon", "MultiPolygon"], un: "zone", plusieurs: "zones" }
 ];
-function Es(t) {
-  const l = As.map((a) => [a, t.filter((r) => {
-    var u;
-    return a.types.includes((u = r.geometry) == null ? void 0 : u.type);
-  }).length]).filter(([, a]) => a > 0).map(([a, r]) => `${r} ${r > 1 ? a.plusieurs : a.un}`);
-  return l.length <= 1 ? l[0] || "" : `${l.slice(0, -1).join(", ")} et ${l.at(-1)}`;
+function ms(t) {
+  const r = vs.map((a) => [a, t.filter((l) => {
+    var n;
+    return a.types.includes((n = l.geometry) == null ? void 0 : n.type);
+  }).length]).filter(([, a]) => a > 0).map(([a, l]) => `${l} ${l > 1 ? a.plusieurs : a.un}`);
+  return r.length <= 1 ? r[0] || "" : `${r.slice(0, -1).join(", ")} et ${r.at(-1)}`;
 }
-const Ts = (t) => (t == null ? void 0 : t.message) || (typeof t == "string" ? t : "erreur inconnue");
-async function Ee(t, l) {
+function pt(t) {
+  var r, a;
+  return ((a = (r = window.SecurityUtils) == null ? void 0 : r.sanitizeUrl) == null ? void 0 : a.call(r, t)) || "";
+}
+function Fr(t) {
   try {
-    const a = await l();
+    return /^https?:$/.test(new URL(String(t).trim()).protocol);
+  } catch {
+    return !1;
+  }
+}
+const ht = (t) => (t == null ? void 0 : t.message) || (typeof t == "string" ? t : "erreur inconnue");
+function Nr({ api: t, toast: r, confirm: a }) {
+  return {
+    async publier(l, n) {
+      try {
+        const o = await t.approveContribution(l.id, n);
+        if (o != null && o.error) throw new Error(ht(o.error));
+        return r(n ? "Projet publié sur la carte" : "Projet retiré de la carte", n ? "success" : "warning"), !0;
+      } catch (o) {
+        return r(n ? `Le projet n'a pas pu être publié : ${ht(o)}` : `Le projet n'a pas pu être retiré de la carte : ${ht(o)}`, "error"), !1;
+      }
+    },
+    async supprimer(l) {
+      if (!await a({
+        title: "Supprimer ce projet ?",
+        message: `« ${l.project_name || "Sans nom"} » sera supprimé définitivement, avec son image, son tracé, son article et ses documents.`,
+        confirmLabel: "Supprimer",
+        danger: !0
+      })) return !1;
+      try {
+        const o = await t.deleteContribution(l.id);
+        if ((o == null ? void 0 : o.success) === !1) throw new Error(ht(o.error));
+        return r("Projet supprimé", "success"), !0;
+      } catch (o) {
+        return r(`Le projet n'a pas pu être supprimé : ${ht(o)}`, "error"), !1;
+      }
+    }
+  };
+}
+const na = /* @__PURE__ */ new Map();
+function Hr(t, r) {
+  return r.isAdmin ? (na.has(r.city) || na.set(r.city, t.getUsers().then((a) => new Map(a.map((l) => [l.id, l.email]))).catch(() => /* @__PURE__ */ new Map())), na.get(r.city)) : Promise.resolve(/* @__PURE__ */ new Map());
+}
+function Nt(t, r, a) {
+  var l;
+  return t != null && t.created_by ? t.created_by === ((l = r.user) == null ? void 0 : l.id) ? "vous" : Pl(a == null ? void 0 : a.get(t.created_by)) : "";
+}
+function Ht(t, r) {
+  var a;
+  return t.isAdmin || !!(r != null && r.created_by) && r.created_by === ((a = t.user) == null ? void 0 : a.id);
+}
+function gs(t) {
+  return !(t != null && t.ville) || !t.category_slug || !t.slug ? null : `/fiche/${encodeURIComponent(t.ville)}/${encodeURIComponent(t.category_slug)}/${encodeURIComponent(t.slug)}`;
+}
+const oa = /* @__PURE__ */ new Map();
+function Wr(t, r) {
+  return oa.has(r) || oa.set(r, Promise.all([
+    t.getBranding().catch(() => null),
+    t.getBasemaps().catch(() => [])
+  ]).then(([a, l]) => ({ marque: a, fonds: l }))), oa.get(r);
+}
+function Ur(t) {
+  return {
+    centre: [parseFloat(t == null ? void 0 : t.center_lng) || 4.835, parseFloat(t == null ? void 0 : t.center_lat) || 45.764],
+    zoom: parseFloat(t == null ? void 0 : t.zoom) || 12
+  };
+}
+const ys = (t) => (t == null ? void 0 : t.message) || (typeof t == "string" ? t : "erreur inconnue");
+async function Oe(t, r) {
+  try {
+    const a = await r();
     if (a != null && a.error) throw a.error;
     return a;
   } catch (a) {
-    throw new Error(`${t} : ${Ts(a)}`);
+    throw new Error(`${t} : ${ys(a)}`);
   }
 }
-const Bs = (t) => {
-  var l, a;
-  return ((a = (l = window.SecurityUtils) == null ? void 0 : l.slugify) == null ? void 0 : a.call(l, t || "projet")) || "projet";
+const hs = (t) => {
+  var r, a;
+  return ((a = (r = window.SecurityUtils) == null ? void 0 : r.slugify) == null ? void 0 : a.call(r, t || "projet")) || "projet";
 };
-async function Ds({ api: t, store: l }, a, r, u) {
-  const { nom: v, categorie: s } = a, f = { description: a.description.trim() || null, official_url: a.lien.trim() || null };
-  let o = r.id;
-  o ? (await Ee("Les informations du projet n'ont pas pu être enregistrées", () => t.updateContribution(o, { project_name: v, category: s, ...f })), r.nom && r.nom !== v && await Ee("Les documents n'ont pas suivi le nouveau nom du projet", () => t.renameConsultationDossiers(o, v)), u("ligne", o)) : (o = await Ee("Le projet n'a pas pu être créé", async () => {
-    const p = await t.createContributionRow(v, s, null, f.description, f.official_url, []);
+async function bs({ api: t, store: r }, a, l, n) {
+  const { nom: o, categorie: s } = a, g = { description: a.description.trim() || null, official_url: a.lien.trim() || null };
+  let d = l.id;
+  d ? (await Oe("Les informations du projet n'ont pas pu être enregistrées", () => t.updateContribution(d, { project_name: o, category: s, ...g })), l.nom && l.nom !== o && await Oe("Les documents n'ont pas suivi le nouveau nom du projet", () => t.renameConsultationDossiers(d, o)), n("ligne", d)) : (d = await Oe("Le projet n'a pas pu être créé", async () => {
+    const p = await t.createContributionRow(o, s, null, g.description, g.official_url, []);
     if (!p) throw new Error("la base n'a pas rendu le projet créé");
     return p;
-  }), u("ligne", o)), a.traceChange && (await Ee("Le tracé n'a pas pu être enregistré", async () => {
-    const p = JSON.stringify(Ht(a.entites)), g = new File([p], `${Bs(v)}.geojson`, { type: "application/geo+json" }), _ = await t.uploadGeoJSON(g, s, v, o);
-    return t.updateContribution(o, { geojson_url: _ });
-  }), u("trace"));
-  const { couverture: m } = a;
-  if (m.fichier || m.retiree) {
-    const p = await Ee("L'image n'a pas pu être enregistrée", async () => {
-      const g = m.fichier ? await t.uploadCover(m.fichier, s, v, o) : null, _ = await t.updateContribution(o, { cover_url: g });
-      if (_ != null && _.error) throw _.error;
-      return g;
+  }), n("ligne", d)), a.traceChange && (await Oe("Le tracé n'a pas pu être enregistré", async () => {
+    const p = JSON.stringify(ya(a.entites)), v = new File([p], `${hs(o)}.geojson`, { type: "application/geo+json" }), y = await t.uploadGeoJSON(v, s, o, d);
+    return t.updateContribution(d, { geojson_url: y });
+  }), n("trace"));
+  const { couverture: f } = a;
+  if (f.fichier || f.retiree) {
+    const p = await Oe("L'image n'a pas pu être enregistrée", async () => {
+      const v = f.fichier ? await t.uploadCover(f.fichier, s, o, d) : null, y = await t.updateContribution(d, { cover_url: v });
+      if (y != null && y.error) throw y.error;
+      return v;
     });
-    u("couverture", p);
+    n("couverture", p);
   }
   if (a.articleChange) {
-    const p = a.article.trim(), g = await Ee("L'article n'a pas pu être enregistré", async () => {
-      const _ = p ? await t.uploadMarkdown(new Blob([p], { type: "text/markdown" }), s, v, o) : null, y = await t.updateContribution(o, { markdown_url: _ });
-      if (y != null && y.error) throw y.error;
-      return _;
+    const p = a.article.trim(), v = await Oe("L'article n'a pas pu être enregistré", async () => {
+      const y = p ? await t.uploadMarkdown(new Blob([p], { type: "text/markdown" }), s, o, d) : null, h = await t.updateContribution(d, { markdown_url: y });
+      if (h != null && h.error) throw h.error;
+      return y;
     });
-    u("article", g);
+    n("article", v);
   }
   for (const p of a.documents.retires)
-    await Ee(`Le document « ${p.title || "Document"} » n'a pas pu être retiré`, async () => {
+    await Oe(`Le document « ${p.title || "Document"} » n'a pas pu être retiré`, async () => {
       if (!await t.deleteConsultationDossier(p.id)) throw new Error("la base l'a refusé");
-    }), u("retire", p.id);
+    }), n("retire", p.id);
   for (const p of a.documents.nouveaux) {
-    const g = p.titre.trim() || p.fichier.name.replace(/\.pdf$/i, "");
-    await Ee(`Le document « ${g} » n'a pas pu être ajouté`, async () => {
-      const _ = await t.uploadConsultationPdf(p.fichier, s, v, o);
-      return t.insertConsultationDossiers(v, s, [{ title: g, pdf_url: _ }], o);
-    }), u("document", p.cle);
+    const v = p.titre.trim() || p.fichier.name.replace(/\.pdf$/i, "");
+    await Oe(`Le document « ${v} » n'a pas pu être ajouté`, async () => {
+      const y = await t.uploadConsultationPdf(p.fichier, s, o, d);
+      return t.insertConsultationDossiers(o, s, [{ title: v, pdf_url: y }], d);
+    }), n("document", p.cle);
   }
-  return l.isAdmin && a.publier !== r.approuve && (await Ee(
+  return r.isAdmin && a.publier !== l.approuve && (await Oe(
     a.publier ? "Le projet est enregistré mais n'a pas pu être publié" : "Le projet est enregistré mais n'a pas pu être retiré de la carte",
-    () => t.approveContribution(o, a.publier)
-  ), u("publication", a.publier)), o;
+    () => t.approveContribution(d, a.publier)
+  ), n("publication", a.publier)), d;
 }
-const zs = { class: "space-y-6" }, Ls = { class: "text-sm leading-relaxed text-muted-foreground" }, Rs = {
+const ks = { class: "inline-flex items-center gap-1.5" }, Qt = {
+  __name: "RepereCategorie",
+  props: {
+    categorie: { type: Object, default: null },
+    nom: { type: String, default: "" }
+  },
+  setup(t) {
+    return (r, a) => (u(), _("span", ks, [
+      k("span", {
+        class: "size-2 shrink-0 rounded-full bg-muted-foreground",
+        style: Ae(e(Ye)(t.categorie) ? { background: e(Ye)(t.categorie) } : null)
+      }, null, 4),
+      j(" " + N(e(_e)(t.categorie || t.nom)), 1)
+    ]));
+  }
+}, Cs = ["src"], ea = {
+  __name: "VignetteProjet",
+  props: {
+    image: { type: String, default: "" },
+    categorie: { type: Object, default: null },
+    class: { type: null, default: void 0 },
+    grande: { type: Boolean, default: !1 }
+  },
+  setup(t) {
+    const r = t, a = B(!0);
+    ie(() => r.image, () => {
+      a.value = !0;
+    });
+    const l = M(() => Ye(r.categorie, ""));
+    return (n, o) => (u(), _("div", {
+      class: oe(e(se)("relative shrink-0 overflow-hidden bg-muted", r.class))
+    }, [
+      t.image && a.value ? (u(), _("img", {
+        key: 0,
+        src: t.image,
+        alt: "",
+        loading: "lazy",
+        class: "size-full object-cover",
+        onError: o[0] || (o[0] = (s) => a.value = !1)
+      }, null, 40, Cs)) : (u(), _("div", {
+        key: 1,
+        class: "flex size-full items-center justify-center text-muted-foreground",
+        style: Ae(l.value ? { color: l.value, background: `color-mix(in oklab, ${l.value} 12%, transparent)` } : null),
+        title: "Pas d'image de couverture"
+      }, [
+        k("i", {
+          class: oe([e(jt)(t.categorie), t.grande ? "text-3xl" : "text-base"]),
+          "aria-hidden": "true"
+        }, null, 2)
+      ], 4))
+    ], 2));
+  }
+}, xs = { class: "overflow-hidden rounded-3xl bg-card shadow-md ring-1 ring-foreground/5 dark:ring-foreground/10" }, _s = { class: "p-4" }, ws = {
+  key: 1,
+  class: "text-xs text-muted-foreground"
+}, Ss = {
+  key: 2,
+  class: "mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground"
+}, Kr = {
+  __name: "ApercuCarte",
+  props: {
+    image: { type: String, default: "" },
+    categorie: { type: Object, default: null },
+    nomCategorie: { type: String, default: "" },
+    nom: { type: String, default: "" },
+    description: { type: String, default: "" }
+  },
+  setup(t) {
+    return (r, a) => (u(), _("div", xs, [
+      i(ea, {
+        image: t.image,
+        categorie: t.categorie,
+        grande: "",
+        class: "aspect-[16/9] w-full"
+      }, null, 8, ["image", "categorie"]),
+      k("div", _s, [
+        t.categorie || t.nomCategorie ? (u(), $(Qt, {
+          key: 0,
+          categorie: t.categorie,
+          nom: t.nomCategorie,
+          class: "text-xs font-medium text-muted-foreground"
+        }, null, 8, ["categorie", "nom"])) : (u(), _("p", ws, "Sans catégorie")),
+        k("p", {
+          class: oe(["mt-1.5 line-clamp-2 font-medium", t.nom.trim() ? "" : "text-muted-foreground"])
+        }, N(t.nom.trim() || "Sans nom"), 3),
+        t.description.trim() ? (u(), _("p", Ss, N(t.description), 1)) : X("", !0)
+      ])
+    ]));
+  }
+}, qs = {
+  __name: "Spinner",
+  props: {
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t;
+    return (a, l) => (u(), $(e(Ne), {
+      icon: e(Nl),
+      "stroke-width": 2,
+      role: "status",
+      "aria-label": "Chargement",
+      class: oe(e(se)("size-4 animate-spin", r.class))
+    }, null, 8, ["icon", "class"]));
+  }
+}, $s = { class: "space-y-6" }, js = { class: "text-sm leading-relaxed text-pretty text-muted-foreground" }, Ls = { class: "rounded-3xl bg-muted/50 p-4" }, Ps = {
   key: 3,
-  class: "flex items-center gap-3"
-}, Os = {
+  class: "flex items-center gap-3 rounded-3xl bg-muted/50 py-2 pr-2 pl-4"
+}, Vs = {
   class: "flex-1 text-sm text-muted-foreground",
   "aria-live": "polite"
-}, Fs = {
+}, Ms = {
   key: 5,
   "aria-label": "Proposition de l'assistant",
-  class: "rounded-lg border px-5 py-4"
-}, Us = ["innerHTML"], Ns = {
+  class: "rounded-3xl px-5 py-4 ring-1 ring-foreground/10"
+}, Bs = ["innerHTML"], Is = {
   key: 1,
-  class: "whitespace-pre-wrap text-pretty text-sm leading-relaxed"
-}, Hs = { key: 6 }, Ks = { class: "flex items-center gap-1.5 text-sm font-medium" }, Ws = { class: "mt-2 space-y-1" }, Gs = ["href"], Ys = {
+  class: "text-sm leading-relaxed text-pretty whitespace-pre-wrap"
+}, As = { key: 6 }, Es = { class: "flex items-center gap-1.5 text-sm font-medium [&_svg]:size-4" }, zs = { class: "mt-2 space-y-1" }, Os = ["href"], Ts = {
   __name: "AssistantRedaction",
-  props: /* @__PURE__ */ fe({
+  props: /* @__PURE__ */ Pe({
     projet: { type: Object, required: !0 }
     // { nom, categorie, description, lien, article }
   }, {
@@ -5277,225 +5082,222 @@ const zs = { class: "space-y-6" }, Ls = { class: "text-sm leading-relaxed text-m
     cible: { type: String, default: "description" },
     cibleModifiers: {}
   }),
-  emits: /* @__PURE__ */ fe(["inserer"], ["update:ouvert", "update:cible"]),
-  setup(t, { emit: l }) {
-    const a = ge(t, "ouvert"), r = ge(t, "cible"), u = t, v = l, { store: s, toast: f, confirm: o } = qe("contexte"), m = A(!0), p = A("repos"), g = A(""), _ = A([]), y = A(""), w = A("");
-    let $ = null;
+  emits: /* @__PURE__ */ Pe(["inserer"], ["update:ouvert", "update:cible"]),
+  setup(t, { emit: r }) {
+    const a = Le(t, "ouvert"), l = Le(t, "cible"), n = t, o = r, { store: s, toast: g, confirm: d } = he("contexte"), f = B(!0), p = B("repos"), v = B(""), y = B([]), h = B(""), x = B("");
+    let z = null;
     const D = [
       { valeur: "description", libelle: "Description" },
       { valeur: "article", libelle: "Article" }
-    ], T = z(() => !!u.projet.nom.trim() && !!u.projet.categorie), q = z(() => dl(u.projet.lien) ? u.projet.lien.trim() : ""), h = z(() => p.value === "recherche" || p.value === "redaction"), C = z(() => {
-      const k = ["le nom", "la catégorie"];
-      return q.value && k.push("le lien officiel"), r.value === "article" && u.projet.description.trim() && k.push("la description"), `${k.slice(0, -1).join(", ")} et ${k.at(-1)}`;
-    }), W = z(() => g.value && p.value === "fini" ? "Proposer une autre version" : r.value === "description" ? "Proposer une description" : "Rédiger l'article");
-    le(r, () => {
-      h.value || G();
+    ], E = M(() => !!n.projet.nom.trim() && !!n.projet.categorie), L = M(() => Fr(n.projet.lien) ? n.projet.lien.trim() : ""), m = M(() => p.value === "recherche" || p.value === "redaction"), C = M(() => {
+      const w = ["le nom", "la catégorie"];
+      return L.value && w.push("le lien officiel"), l.value === "article" && n.projet.description.trim() && w.push("la description"), `${w.slice(0, -1).join(", ")} et ${w.at(-1)}`;
+    }), O = M(() => v.value && p.value === "fini" ? "Proposer une autre version" : l.value === "description" ? "Proposer une description" : "Rédiger l'article");
+    ie(l, () => {
+      m.value || K();
     });
-    function G() {
-      g.value = "", w.value = "", _.value = [], y.value = "", p.value = "repos";
+    function K() {
+      v.value = "", x.value = "", y.value = [], h.value = "", p.value = "repos";
     }
-    function Z(k) {
-      return k.replace(/^[ \t]*(?!!)\[[^\]\n]+\]\(https?:\/\/[^)\n]+\)[ \t]*\n*/gm, "").replace(/\s*\(\[[^\]]*\]\(https?:\/\/[^)]+\)\)/g, "").replace(/\s*\[\d+\]/g, "").replace(/^\n+/, "").trim();
+    function Y(w) {
+      return w.replace(/^[ \t]*(?!!)\[[^\]\n]+\]\(https?:\/\/[^)\n]+\)[ \t]*\n*/gm, "").replace(/\s*\(\[[^\]]*\]\(https?:\/\/[^)]+\)\)/g, "").replace(/\s*\[\d+\]/g, "").replace(/^\n+/, "").trim();
     }
-    async function L() {
-      if (r.value !== "article" || !g.value) {
-        w.value = "";
+    async function R() {
+      if (l.value !== "article" || !v.value) {
+        x.value = "";
         return;
       }
       try {
-        await window.MarkdownUtils.loadDeps(), w.value = window.MarkdownUtils.renderMarkdown(g.value).html;
+        await window.MarkdownUtils.loadDeps(), x.value = window.MarkdownUtils.renderMarkdown(v.value).html;
       } catch {
-        w.value = "";
+        x.value = "";
       }
     }
-    async function K() {
-      var S, b;
-      if (h.value || !T.value) return;
-      G(), p.value = m.value ? "recherche" : "redaction", $ = new AbortController();
-      let k = "", j = "";
+    async function Z() {
+      var q, S;
+      if (m.value || !E.value) return;
+      K(), p.value = f.value ? "recherche" : "redaction", z = new AbortController();
+      let w = "", H = "";
       try {
-        const i = { "Content-Type": "application/json" }, M = (S = s.session) == null ? void 0 : S.access_token;
-        M && (i.Authorization = `Bearer ${M}`);
-        const O = await fetch("/api/ai-generate", {
+        const b = { "Content-Type": "application/json" }, P = (q = s.session) == null ? void 0 : q.access_token;
+        P && (b.Authorization = `Bearer ${P}`);
+        const F = await fetch("/api/ai-generate", {
           method: "POST",
-          headers: i,
-          signal: $.signal,
+          headers: b,
+          signal: z.signal,
           body: JSON.stringify({
-            project_name: u.projet.nom.trim(),
-            category: u.projet.categorie,
-            description: u.projet.description.trim(),
-            official_url: q.value,
+            project_name: n.projet.nom.trim(),
+            category: n.projet.categorie,
+            description: n.projet.description.trim(),
+            official_url: L.value,
             city: s.city,
-            target: r.value,
-            web_search: m.value
+            target: l.value,
+            web_search: f.value
           })
         });
-        if (!O.ok) {
-          const be = await O.json().catch(() => ({}));
-          throw new Error(be.error || `le service a répondu ${O.status}`);
+        if (!F.ok) {
+          const pe = await F.json().catch(() => ({}));
+          throw new Error(pe.error || `le service a répondu ${F.status}`);
         }
-        const U = O.body.getReader(), ee = new TextDecoder();
-        let oe = "";
+        const I = F.body.getReader(), U = new TextDecoder();
+        let ae = "";
         for (; ; ) {
-          const { done: be, value: _e } = await U.read();
-          if (be) break;
-          oe += ee.decode(_e, { stream: !0 });
-          const ye = oe.split(`
+          const { done: pe, value: be } = await I.read();
+          if (pe) break;
+          ae += U.decode(be, { stream: !0 });
+          const ve = ae.split(`
 `);
-          oe = ye.pop() || "";
-          for (const Ke of ye) {
-            const ve = Ke.trim();
-            if (!ve.startsWith("data: ") || ve === "data: [DONE]") continue;
-            let ie;
+          ae = ve.pop() || "";
+          for (const He of ve) {
+            const ke = He.trim();
+            if (!ke.startsWith("data: ") || ke === "data: [DONE]") continue;
+            let me;
             try {
-              ie = JSON.parse(ve.slice(6));
+              me = JSON.parse(ke.slice(6));
             } catch {
               continue;
             }
-            ie.status === "searching" && (p.value = "recherche"), ie.content && (p.value = "redaction", k += ie.content, g.value = Z(k)), (b = ie.sources) != null && b.length && (_.value = ie.sources), ie.error && (j = ie.error);
+            me.status === "searching" && (p.value = "recherche"), me.content && (p.value = "redaction", w += me.content, v.value = Y(w)), (S = me.sources) != null && S.length && (y.value = me.sources), me.error && (H = me.error);
           }
         }
-        if (j && !k) throw new Error(j);
+        if (H && !w) throw new Error(H);
         p.value = "fini";
-      } catch (i) {
-        i.name === "AbortError" ? p.value = g.value ? "fini" : "repos" : (y.value = i.message || "erreur inconnue", p.value = "erreur");
+      } catch (b) {
+        b.name === "AbortError" ? p.value = v.value ? "fini" : "repos" : (h.value = b.message || "erreur inconnue", p.value = "erreur");
       } finally {
-        $ = null, L();
+        z = null, R();
       }
     }
-    function F() {
-      $ == null || $.abort();
+    function J() {
+      z == null || z.abort();
     }
-    Ve(F);
-    async function N() {
+    je(J);
+    async function T() {
       try {
-        await navigator.clipboard.writeText(g.value), f("Texte copié", "success");
+        await navigator.clipboard.writeText(v.value), g("Texte copié", "success");
       } catch {
-        f("Le texte n'a pas pu être copié.", "error");
+        g("Le texte n'a pas pu être copié.", "error");
       }
     }
-    async function P() {
-      (r.value === "description" ? u.projet.description : u.projet.article).trim() && !await o({
-        title: r.value === "description" ? "Remplacer la description ?" : "Remplacer l'article ?",
-        message: r.value === "description" ? "La description actuelle du formulaire sera remplacée par celle de l'assistant." : "L'article actuel du formulaire sera remplacé par celui de l'assistant.",
+    async function V() {
+      (l.value === "description" ? n.projet.description : n.projet.article).trim() && !await d({
+        title: l.value === "description" ? "Remplacer la description ?" : "Remplacer l'article ?",
+        message: l.value === "description" ? "La description actuelle du formulaire sera remplacée par celle de l'assistant." : "L'article actuel du formulaire sera remplacé par celui de l'assistant.",
         confirmLabel: "Remplacer"
-      }) || (v("inserer", r.value, g.value), a.value = !1);
+      }) || (o("inserer", l.value, v.value), a.value = !1);
     }
-    return (k, j) => (d(), B(na, {
+    return (w, H) => (u(), $(Tr, {
       modelValue: a.value,
-      "onUpdate:modelValue": j[2] || (j[2] = (S) => a.value = S),
+      "onUpdate:modelValue": H[2] || (H[2] = (q) => a.value = q),
       titre: "Assistant de rédaction",
       "sous-titre": "Il propose, vous relisez avant d'insérer."
-    }, Pa({
+    }, ur({
       default: c(() => [
-        x("div", zs, [
-          n(yt, {
-            modelValue: r.value,
-            "onUpdate:modelValue": j[0] || (j[0] = (S) => r.value = S),
+        k("div", $s, [
+          i(Pt, {
+            modelValue: l.value,
+            "onUpdate:modelValue": H[0] || (H[0] = (q) => l.value = q),
             options: D,
             etiquette: "Texte à rédiger"
           }, null, 8, ["modelValue"]),
-          T.value ? (d(), V(ae, { key: 1 }, [
-            x("p", Ls, [
-              E(" L'assistant s'appuie sur " + H(C.value) + " du projet. ", 1),
-              t.projet.lien.trim() && !q.value ? (d(), V(ae, { key: 0 }, [
-                E(" Le lien officiel saisi n'est pas une adresse complète (https://…) : il n'est pas transmis.")
-              ], 64)) : q.value ? X("", !0) : (d(), V(ae, { key: 1 }, [
-                E(" Ajoutez le lien officiel du projet pour un texte plus précis.")
+          E.value ? (u(), _(te, { key: 1 }, [
+            k("p", js, [
+              j(" L'assistant s'appuie sur " + N(C.value) + " du projet. ", 1),
+              t.projet.lien.trim() && !L.value ? (u(), _(te, { key: 0 }, [
+                j(" Le lien officiel saisi n'est pas une adresse complète (https://…) : il n'est pas transmis.")
+              ], 64)) : L.value ? X("", !0) : (u(), _(te, { key: 1 }, [
+                j(" Ajoutez le lien officiel du projet pour un texte plus précis.")
               ], 64))
             ]),
-            n(oa, {
-              id: "cp-web",
-              modelValue: m.value,
-              "onUpdate:modelValue": j[1] || (j[1] = (S) => m.value = S),
-              libelle: "Chercher sur le web",
-              aide: "Il lit des pages publiques sur le projet avant d'écrire : plus lent, plus précis."
-            }, null, 8, ["modelValue"])
-          ], 64)) : (d(), B(e(ft), {
+            k("div", Ls, [
+              i(Aa, {
+                id: "cp-web",
+                modelValue: f.value,
+                "onUpdate:modelValue": H[1] || (H[1] = (q) => f.value = q),
+                libelle: "Chercher sur le web",
+                aide: "Il lit des pages publiques sur le projet avant d'écrire : plus lent, plus précis."
+              }, null, 8, ["modelValue"])
+            ])
+          ], 64)) : (u(), $(e(St), {
             key: 0,
             variant: "warning"
           }, {
             default: c(() => [
-              n(e(ct)),
-              n(e(vt), null, {
-                default: c(() => [...j[3] || (j[3] = [
-                  x("p", null, "Donnez d'abord un nom et une catégorie au projet : l'assistant s'appuie dessus.", -1)
+              i(Q, { icone: e(wt) }, null, 8, ["icone"]),
+              i(e(qt), null, {
+                default: c(() => [...H[3] || (H[3] = [
+                  k("p", null, "Donnez d'abord un nom et une catégorie au projet : l'assistant s'appuie dessus.", -1)
                 ])]),
                 _: 1
               })
             ]),
             _: 1
           })),
-          h.value ? (d(), V("div", Rs, [
-            j[5] || (j[5] = x("span", {
-              class: "size-2 animate-pulse rounded-full bg-foreground",
-              "aria-hidden": "true"
-            }, null, -1)),
-            x("p", Os, H(p.value === "recherche" ? "Recherche sur le web…" : "Rédaction en cours…"), 1),
-            n(e(te), {
+          m.value ? (u(), _("div", Ps, [
+            i(e(qs), { class: "text-muted-foreground" }),
+            k("p", Vs, N(p.value === "recherche" ? "Recherche sur le web…" : "Rédaction en cours…"), 1),
+            i(e(le), {
               variant: "outline",
               size: "sm",
-              onClick: F
+              onClick: J
             }, {
               default: c(() => [
-                n(e(Ln)),
-                j[4] || (j[4] = E(" Arrêter", -1))
+                i(Q, { icone: e(ii) }, null, 8, ["icone"]),
+                H[4] || (H[4] = j(" Arrêter", -1))
               ]),
               _: 1
             })
-          ])) : (d(), B(e(te), {
+          ])) : (u(), $(e(le), {
             key: 2,
-            variant: g.value ? "outline" : "default",
+            size: "lg",
+            variant: v.value ? "outline" : "default",
             class: "cp-generate w-full",
-            disabled: !T.value,
-            onClick: K
+            disabled: !E.value,
+            onClick: Z
           }, {
             default: c(() => [
-              n(e(_t)),
-              E(" " + H(W.value), 1)
+              i(Q, { icone: e(Tt) }, null, 8, ["icone"]),
+              j(" " + N(O.value), 1)
             ]),
             _: 1
           }, 8, ["variant", "disabled"])),
-          p.value === "erreur" ? (d(), B(e(ft), {
+          p.value === "erreur" ? (u(), $(e(St), {
             key: 4,
             variant: "destructive"
           }, {
             default: c(() => [
-              n(e(ct)),
-              n(e(vt), null, {
+              i(Q, { icone: e(wt) }, null, 8, ["icone"]),
+              i(e(qt), null, {
                 default: c(() => [
-                  x("p", null, "La rédaction n'a pas abouti : " + H(y.value), 1)
+                  k("p", null, "La rédaction n'a pas abouti : " + N(h.value), 1)
                 ]),
                 _: 1
               })
             ]),
             _: 1
           })) : X("", !0),
-          g.value ? (d(), V("section", Fs, [
-            w.value ? (d(), V("div", {
+          v.value ? (u(), _("section", Ms, [
+            x.value ? (u(), _("div", {
               key: 0,
               class: "article-projet",
-              innerHTML: w.value
-            }, null, 8, Us)) : (d(), V("p", Ns, H(g.value), 1))
+              innerHTML: x.value
+            }, null, 8, Bs)) : (u(), _("p", Is, N(v.value), 1))
           ])) : X("", !0),
-          _.value.length && !h.value ? (d(), V("div", Hs, [
-            x("h3", Ks, [
-              n(e(Pn), {
-                class: "size-4",
-                "aria-hidden": "true"
-              }),
-              j[6] || (j[6] = E(" Pages consultées", -1))
+          y.value.length && !m.value ? (u(), _("div", As, [
+            k("h3", Es, [
+              i(Q, { icone: e(va) }, null, 8, ["icone"]),
+              H[5] || (H[5] = j(" Pages consultées", -1))
             ]),
-            x("ul", Ws, [
-              (d(!0), V(ae, null, pe(_.value, (S) => (d(), V("li", {
-                key: S.url
+            k("ul", zs, [
+              (u(!0), _(te, null, fe(y.value, (q) => (u(), _("li", {
+                key: q.url
               }, [
-                x("a", {
-                  href: e(pt)(S.url),
+                k("a", {
+                  href: e(pt)(q.url),
                   target: "_blank",
                   rel: "noopener noreferrer",
                   class: "block truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                }, H(S.title || S.url), 9, Gs)
+                }, N(q.title || q.url), 9, Os)
               ]))), 128))
             ])
           ])) : X("", !0)
@@ -5503,28 +5305,26 @@ const zs = { class: "space-y-6" }, Ls = { class: "text-sm leading-relaxed text-m
       ]),
       _: 2
     }, [
-      g.value && !h.value ? {
+      v.value && !m.value ? {
         name: "pied",
         fn: c(() => [
-          n(e(te), {
+          i(e(le), {
             variant: "ghost",
-            size: "sm",
             class: "-ml-2 mr-auto",
-            onClick: N
+            onClick: T
           }, {
             default: c(() => [
-              n(e(qn)),
-              j[7] || (j[7] = E(" Copier", -1))
+              i(Q, { icone: e(Zo) }, null, 8, ["icone"]),
+              H[6] || (H[6] = j(" Copier", -1))
             ]),
             _: 1
           }),
-          n(e(te), {
-            size: "sm",
+          i(e(le), {
             class: "cp-insert",
-            onClick: P
+            onClick: V
           }, {
             default: c(() => [
-              E(H(r.value === "description" ? "Insérer la description" : "Insérer l'article"), 1)
+              j(N(l.value === "description" ? "Insérer la description" : "Insérer l'article"), 1)
             ]),
             _: 1
           })
@@ -5533,82 +5333,81 @@ const zs = { class: "space-y-6" }, Ls = { class: "text-sm leading-relaxed text-m
       } : void 0
     ]), 1032, ["modelValue"]));
   }
-}, Zs = { class: "text-sm font-medium" }, Js = {
+}, Ds = { class: "mb-1.5 flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-5" }, Rs = { class: "text-sm font-medium" }, Fs = {
   key: 0,
-  class: "max-w-md text-pretty text-[0.8rem] text-muted-foreground"
-}, vl = {
+  class: "max-w-md text-xs text-pretty text-muted-foreground"
+}, Zr = {
   __name: "ZoneDepot",
   props: {
-    icone: { type: [Object, Function], required: !0 },
+    icone: { type: [Array, Object], required: !0 },
     titre: { type: String, required: !0 },
     texte: { type: String, default: "" }
   },
   emits: ["choisir", "deposer"],
-  setup(t, { emit: l }) {
-    const a = l, r = A(!1);
-    function u(v) {
-      var f, o;
-      r.value = !1;
-      const s = (o = (f = v.dataTransfer) == null ? void 0 : f.files) == null ? void 0 : o[0];
+  setup(t, { emit: r }) {
+    const a = r, l = B(!1);
+    function n(o) {
+      var g, d;
+      l.value = !1;
+      const s = (d = (g = o.dataTransfer) == null ? void 0 : g.files) == null ? void 0 : d[0];
       s && a("deposer", s);
     }
-    return (v, s) => (d(), V("button", {
+    return (o, s) => (u(), _("button", {
       type: "button",
-      class: J([
-        "flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-6 py-8 text-center transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-        r.value ? "border-foreground/50 bg-muted" : "border-input hover:bg-muted/50"
+      class: oe([
+        "flex w-full flex-col items-center justify-center gap-1.5 rounded-3xl border-2 border-dashed px-6 py-9 text-center transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        l.value ? "border-primary/60 bg-primary/5" : "border-border hover:border-foreground/20 hover:bg-muted/50"
       ]),
-      onClick: s[0] || (s[0] = (f) => a("choisir")),
-      onDragover: s[1] || (s[1] = xe((f) => r.value = !0, ["prevent"])),
-      onDragleave: s[2] || (s[2] = (f) => r.value = !1),
-      onDrop: xe(u, ["prevent"])
+      onClick: s[0] || (s[0] = (g) => a("choisir")),
+      onDragover: s[1] || (s[1] = Ie((g) => l.value = !0, ["prevent"])),
+      onDragleave: s[2] || (s[2] = (g) => l.value = !1),
+      onDrop: Ie(n, ["prevent"])
     }, [
-      (d(), B(Oe(t.icone), {
-        class: "mb-1 size-5 text-muted-foreground",
-        "aria-hidden": "true"
-      })),
-      x("span", Zs, H(t.titre), 1),
-      t.texte ? (d(), V("span", Js, H(t.texte), 1)) : X("", !0)
+      k("span", Ds, [
+        i(Q, { icone: t.icone }, null, 8, ["icone"])
+      ]),
+      k("span", Rs, N(t.titre), 1),
+      t.texte ? (u(), _("span", Fs, N(t.texte), 1)) : X("", !0)
     ], 34));
   }
-}, Xs = {
+}, Ns = {
   id: "cw-loc-file",
   class: "mt-4"
-}, Qs = {
+}, Hs = {
   key: 0,
   id: "cw-geojson-result",
-  class: "flex items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3"
-}, ei = { class: "min-w-0 flex-1" }, ti = {
+  class: "flex items-center gap-3 rounded-2xl bg-muted/50 py-2 pr-2 pl-2.5"
+}, Ws = { class: "flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-muted-foreground ring-1 ring-foreground/5 [&_svg]:size-4" }, Us = { class: "min-w-0 flex-1" }, Ks = {
   id: "cw-geojson-name",
   class: "truncate text-sm font-medium"
-}, ai = {
+}, Zs = {
   id: "cw-geojson-meta",
   class: "text-[0.8rem] text-muted-foreground"
-}, li = {
+}, Gs = {
   id: "cw-loc-draw",
   class: "mt-4"
-}, ri = {
+}, Ys = {
   key: 0,
-  class: "pointer-events-none absolute left-1/2 top-4 z-[1] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-md border bg-background/95 px-3 py-1.5 text-sm font-medium shadow-sm"
-}, ni = {
+  class: "pointer-events-none absolute top-4 left-1/2 z-[1] flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-background/95 px-3.5 py-1.5 text-sm font-medium shadow-md ring-1 ring-foreground/5 [&_svg]:size-4 [&_svg]:shrink-0"
+}, Js = {
   key: 0,
   id: "cw-draw-toolbar",
-  class: "mt-3 flex min-h-[44px] flex-wrap items-center gap-2"
-}, oi = {
+  class: "mt-3 flex min-h-10 flex-wrap items-center gap-2"
+}, Xs = {
   class: "flex gap-1.5",
   role: "group",
   "aria-label": "Outils de dessin"
-}, si = {
+}, Qs = {
   key: 0,
   class: "ml-auto flex items-center gap-1"
-}, ii = { class: "mr-1 text-sm text-muted-foreground" }, ui = {
+}, eu = { class: "mr-1 text-sm text-muted-foreground" }, tu = {
   class: "flex-1 text-sm text-muted-foreground",
   "aria-live": "polite"
-}, di = { class: "font-semibold text-foreground" }, ci = {
+}, au = { class: "font-semibold text-foreground" }, ru = {
   __name: "CarteTrace",
-  props: /* @__PURE__ */ fe({
-    centre: { type: Array, required: !0 },
-    zoom: { type: Number, default: 13 },
+  props: /* @__PURE__ */ Pe({
+    espace: { type: Object, required: !0 },
+    // { centre, zoom, fonds, fondVille }
     couleur: { type: String, default: "#0B0B0C" },
     invalide: { type: Boolean, default: !1 }
   }, {
@@ -5617,292 +5416,294 @@ const zs = { class: "space-y-6" }, Ls = { class: "text-sm leading-relaxed text-m
   }),
   emits: ["update:modelValue"],
   setup(t) {
-    const l = ge(t, "modelValue"), a = t, { toast: r } = qe("contexte"), u = {
-      marker: { libelle: "Point", icone: Tn, consigne: "Cliquez sur la carte pour poser le point." },
-      line: { libelle: "Ligne", icone: Dn, minimum: 2 },
-      polygon: { libelle: "Zone", icone: zn, minimum: 3 }
-    }, v = A("draw"), s = A(null), f = A([]), o = A(null), m = A(null), p = A(null);
-    let g = null;
-    const _ = [
-      { valeur: "draw", libelle: "Dessiner sur la carte", attrs: { "data-mode": "draw", class: "cw-loc-toggle__btn" } },
-      { valeur: "file", libelle: "Importer un fichier", attrs: { "data-mode": "file", class: "cw-loc-toggle__btn" } }
-    ], y = z(() => Es(l.value)), w = z(() => s.value && s.value !== "marker" && f.value.length >= u[s.value].minimum), $ = z(() => {
-      if (!s.value) return "";
-      if (s.value === "marker") return u.marker.consigne;
-      const j = u[s.value].minimum;
-      return f.value.length ? f.value.length < j ? `${f.value.length} point${f.value.length > 1 ? "s" : ""} posé${f.value.length > 1 ? "s" : ""}, il en faut au moins ${j}.` : `${f.value.length} points posés. Double-cliquez sur le dernier, ou cliquez sur Terminer.` : "Cliquez sur la carte pour poser le premier point.";
-    }), D = {
+    const r = Le(t, "modelValue"), a = t, { toast: l, carte: n } = he("contexte"), o = La(), s = {
+      marker: { libelle: "Point", icone: Mr, consigne: "Cliquez sur la carte pour poser le point." },
+      line: { libelle: "Ligne", icone: oi, minimum: 2 },
+      polygon: { libelle: "Zone", icone: ni, minimum: 3 }
+    }, g = B("draw"), d = B(null), f = B([]), p = B(null), v = B(null), y = B(null);
+    let h = null;
+    const x = [
+      { valeur: "draw", libelle: "Dessiner", icone: Xt, attrs: { "data-mode": "draw", class: "cw-loc-toggle__btn" } },
+      { valeur: "file", libelle: "Importer un fichier", icone: ra, attrs: { "data-mode": "file", class: "cw-loc-toggle__btn" } }
+    ], z = M(() => ms(r.value)), D = M(() => d.value && d.value !== "marker" && f.value.length >= s[d.value].minimum), E = M(() => {
+      if (!d.value) return "";
+      if (d.value === "marker") return s.marker.consigne;
+      const I = s[d.value].minimum;
+      return f.value.length ? f.value.length < I ? `${f.value.length} point${f.value.length > 1 ? "s" : ""} posé${f.value.length > 1 ? "s" : ""}, il en faut au moins ${I}.` : `${f.value.length} points posés. Double-cliquez sur le dernier, ou cliquez sur Terminer.` : "Cliquez sur la carte pour poser le premier point.";
+    }), L = {
       "CooperativeGesturesHandler.WindowsHelpText": "Ctrl et la molette pour zoomer",
       "CooperativeGesturesHandler.MacHelpText": "⌘ et la molette pour zoomer",
       "CooperativeGesturesHandler.MobileHelpText": "Deux doigts pour déplacer la carte",
       "NavigationControl.ZoomIn": "Zoomer",
       "NavigationControl.ZoomOut": "Dézoomer",
       "AttributionControl.ToggleAttribution": "Sources de la carte"
-    }, T = { type: "FeatureCollection", features: [] };
-    function q() {
-      if (!(g != null && g.getSource("trace"))) return;
-      g.getSource("trace").setData(Ht(l.value));
-      const j = f.value, S = j.map((b) => ({ type: "Feature", geometry: { type: "Point", coordinates: b }, properties: {} }));
-      j.length >= 2 && S.push({ type: "Feature", geometry: { type: "LineString", coordinates: s.value === "polygon" && j.length >= 3 ? [...j, j[0]] : j }, properties: {} }), g.getSource("encours").setData(Ht(S));
-    }
-    function h(j = l.value, S = !0) {
-      const b = wa(j);
-      b && g && g.fitBounds(b, { padding: 56, maxZoom: 17, duration: S ? 600 : 0 });
-    }
+    }, m = { type: "FeatureCollection", features: [] };
     function C() {
-      g != null && g.getLayer("trace-ligne") && (g.setPaintProperty("trace-surface", "fill-color", a.couleur), g.setPaintProperty("trace-ligne", "line-color", a.couleur), g.setPaintProperty("trace-point", "circle-color", a.couleur), g.setPaintProperty("encours-ligne", "line-color", a.couleur), g.setPaintProperty("encours-point", "circle-stroke-color", a.couleur));
+      if (!(h != null && h.getSource("trace"))) return;
+      h.getSource("trace").setData(ya(r.value));
+      const I = f.value, U = I.map((ae) => ({ type: "Feature", geometry: { type: "Point", coordinates: ae }, properties: {} }));
+      I.length >= 2 && U.push({ type: "Feature", geometry: { type: "LineString", coordinates: d.value === "polygon" && I.length >= 3 ? [...I, I[0]] : I }, properties: {} }), h.getSource("encours").setData(ya(U));
     }
-    me(() => {
+    function O(I = r.value, U = !0) {
+      const ae = Ya(I);
+      ae && h && h.fitBounds(ae, { padding: 56, maxZoom: 17, duration: U ? 600 : 0 });
+    }
+    function K() {
+      h != null && h.getLayer("trace-ligne") && (h.setPaintProperty("trace-surface", "fill-color", a.couleur), h.setPaintProperty("trace-ligne", "line-color", a.couleur), h.setPaintProperty("trace-point", "circle-color", a.couleur), h.setPaintProperty("encours-ligne", "line-color", a.couleur), h.setPaintProperty("encours-point", "circle-stroke-color", a.couleur));
+    }
+    let Y = null;
+    function R(I) {
+      return Y = n.pickBasemap(a.espace.fonds, { preferred: a.espace.fondVille, theme: I }), n.styleForBasemap(Y);
+    }
+    let Z = !0;
+    function J() {
+      h.getSource("trace") || (h.addSource("trace", { type: "geojson", data: m }), h.addSource("encours", { type: "geojson", data: m }), h.addLayer({ id: "trace-surface", type: "fill", source: "trace", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": a.couleur, "fill-opacity": 0.18 } }), h.addLayer({ id: "trace-ligne", type: "line", source: "trace", filter: ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString", "Polygon", "MultiPolygon"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": a.couleur, "line-width": 3.5 } }), h.addLayer({ id: "trace-point", type: "circle", source: "trace", filter: ["in", ["geometry-type"], ["literal", ["Point", "MultiPoint"]]], paint: { "circle-radius": 7, "circle-color": a.couleur, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5 } }), h.addLayer({ id: "encours-ligne", type: "line", source: "encours", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": a.couleur, "line-width": 2.5, "line-dasharray": [2, 1.5] } }), h.addLayer({ id: "encours-point", type: "circle", source: "encours", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 5, "circle-color": "#ffffff", "circle-stroke-color": a.couleur, "circle-stroke-width": 2.5 } }), C(), Z && (Z = !1, O(r.value, !1)));
+    }
+    ge(() => {
       if (!window.maplibregl) {
-        r("La carte n'a pas pu se charger : rechargez la page, ou importez un fichier.", "error"), v.value = "file";
+        l("La carte n'a pas pu se charger : rechargez la page, ou importez un fichier.", "error"), g.value = "file";
         return;
       }
-      g = new window.maplibregl.Map({
-        container: m.value,
-        style: {
-          version: 8,
-          sources: { osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: "© les contributeurs d'OpenStreetMap" } },
-          layers: [{ id: "osm", type: "raster", source: "osm" }]
-        },
-        center: a.centre,
-        zoom: a.zoom,
+      h = new window.maplibregl.Map({
+        container: v.value,
+        style: R(o.value),
+        center: a.espace.centre,
+        zoom: a.espace.zoom,
         attributionControl: !1,
         cooperativeGestures: !0,
         doubleClickZoom: !1,
-        locale: D
-      }), g.addControl(new window.maplibregl.NavigationControl({ showCompass: !1 }), "bottom-right"), g.addControl(new window.maplibregl.AttributionControl({ compact: !0 }), "bottom-left"), g.on("load", () => {
-        g.addSource("trace", { type: "geojson", data: T }), g.addSource("encours", { type: "geojson", data: T }), g.addLayer({ id: "trace-surface", type: "fill", source: "trace", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": a.couleur, "fill-opacity": 0.18 } }), g.addLayer({ id: "trace-ligne", type: "line", source: "trace", filter: ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString", "Polygon", "MultiPolygon"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": a.couleur, "line-width": 3.5 } }), g.addLayer({ id: "trace-point", type: "circle", source: "trace", filter: ["in", ["geometry-type"], ["literal", ["Point", "MultiPoint"]]], paint: { "circle-radius": 7, "circle-color": a.couleur, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5 } }), g.addLayer({ id: "encours-ligne", type: "line", source: "encours", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": a.couleur, "line-width": 2.5, "line-dasharray": [2, 1.5] } }), g.addLayer({ id: "encours-point", type: "circle", source: "encours", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 5, "circle-color": "#ffffff", "circle-stroke-color": a.couleur, "circle-stroke-width": 2.5 } }), q(), h(l.value, !1);
-      }), g.on("click", (j) => {
-        if (!s.value) return;
-        const S = [j.lngLat.lng, j.lngLat.lat];
-        if (s.value === "marker") {
-          l.value = [...l.value, { type: "Feature", geometry: { type: "Point", coordinates: S }, properties: {} }], s.value = null;
+        locale: L
+      }), h.addControl(new window.maplibregl.NavigationControl({ showCompass: !1 }), "bottom-right"), h.addControl(new window.maplibregl.AttributionControl({ compact: !0 }), "bottom-left"), h.on("style.load", J), h.on("click", (I) => {
+        if (!d.value) return;
+        const U = [I.lngLat.lng, I.lngLat.lat];
+        if (d.value === "marker") {
+          r.value = [...r.value, { type: "Feature", geometry: { type: "Point", coordinates: U }, properties: {} }], d.value = null;
           return;
         }
-        f.value = [...f.value, S];
-      }), g.on("dblclick", () => {
-        s.value !== "line" && s.value !== "polygon" || (f.value = f.value.slice(0, -1), w.value && G());
+        f.value = [...f.value, U];
+      }), h.on("dblclick", () => {
+        d.value !== "line" && d.value !== "polygon" || (f.value = f.value.slice(0, -1), D.value && V());
       });
-    }), Ve(() => {
-      g == null || g.remove(), g = null;
-    }), le([l, f], q), le(() => a.couleur, C), le(s, (j) => {
-      g && (g.getCanvas().style.cursor = j ? "crosshair" : "");
+    }), je(() => {
+      h == null || h.remove(), h = null;
+    }), ie([r, f], C), ie(() => a.couleur, K), ie(d, (I) => {
+      h && (h.getCanvas().style.cursor = I ? "crosshair" : "");
+    }), ie(o, (I) => {
+      const U = Y, ae = R(I);
+      h && Y !== U && h.setStyle(ae);
     });
-    function W(j) {
-      f.value.length && G(), s.value = j;
+    function T(I) {
+      f.value.length && V(), d.value = I;
     }
-    function G() {
-      const j = f.value;
-      s.value === "line" && j.length >= 2 ? l.value = [...l.value, { type: "Feature", geometry: { type: "LineString", coordinates: j }, properties: {} }] : s.value === "polygon" && j.length >= 3 && (l.value = [...l.value, { type: "Feature", geometry: { type: "Polygon", coordinates: [[...j, j[0]]] }, properties: {} }]), f.value = [], s.value = null;
+    function V() {
+      const I = f.value;
+      d.value === "line" && I.length >= 2 ? r.value = [...r.value, { type: "Feature", geometry: { type: "LineString", coordinates: I }, properties: {} }] : d.value === "polygon" && I.length >= 3 && (r.value = [...r.value, { type: "Feature", geometry: { type: "Polygon", coordinates: [[...I, I[0]]] }, properties: {} }]), f.value = [], d.value = null;
     }
-    function Z() {
-      f.value = [], s.value = null;
+    function w() {
+      f.value = [], d.value = null;
     }
-    function L() {
+    function H() {
       f.value = f.value.slice(0, -1);
     }
-    function K() {
-      l.value = l.value.slice(0, -1);
+    function q() {
+      r.value = r.value.slice(0, -1);
     }
-    function F() {
-      l.value = [], o.value = null, Z();
+    function S() {
+      r.value = [], p.value = null, w();
     }
-    function N(j) {
-      s.value && (j.key === "Escape" && (j.stopPropagation(), Z()), j.key === "Enter" && w.value && (j.preventDefault(), G()));
+    function b(I) {
+      d.value && (I.key === "Escape" && (I.stopPropagation(), w()), I.key === "Enter" && D.value && (I.preventDefault(), V()));
     }
-    function P(j) {
-      if (!j) return;
-      if (!/\.(geo)?json$/i.test(j.name)) {
-        r("Le fichier doit être un GeoJSON (.geojson ou .json).", "error");
+    function P(I) {
+      if (!I) return;
+      if (!/\.(geo)?json$/i.test(I.name)) {
+        l("Le fichier doit être un GeoJSON (.geojson ou .json).", "error");
         return;
       }
-      const S = new FileReader();
-      S.onload = () => {
-        let b = [];
+      const U = new FileReader();
+      U.onload = () => {
+        let ae = [];
         try {
-          b = pl(JSON.parse(S.result));
+          ae = Dr(JSON.parse(U.result));
         } catch {
-          r("Ce fichier n'est pas un GeoJSON lisible.", "error");
+          l("Ce fichier n'est pas un GeoJSON lisible.", "error");
           return;
         }
-        if (!b.length) {
-          r("Ce fichier ne contient aucun tracé.", "error");
+        if (!ae.length) {
+          l("Ce fichier ne contient aucun tracé.", "error");
           return;
         }
-        const i = wa(b);
-        if (!i || i.flat().some((M, O) => Math.abs(M) > (O % 2 ? 90 : 180))) {
-          r("Les coordonnées de ce fichier ne sont pas en degrés. Exportez-le en GeoJSON WGS 84 (EPSG:4326) depuis votre logiciel de cartographie.", "error");
+        const pe = Ya(ae);
+        if (!pe || pe.flat().some((be, ve) => Math.abs(be) > (ve % 2 ? 90 : 180))) {
+          l("Les coordonnées de ce fichier ne sont pas en degrés. Exportez-le en GeoJSON WGS 84 (EPSG:4326) depuis votre logiciel de cartographie.", "error");
           return;
         }
-        Z(), l.value = b, o.value = { nom: j.name }, h(b);
-      }, S.readAsText(j);
+        w(), r.value = ae, p.value = { nom: I.name }, O(ae);
+      }, U.readAsText(I);
     }
-    function k() {
-      o.value = null, l.value = [];
+    function F() {
+      p.value = null, r.value = [];
     }
-    return (j, S) => (d(), V("div", { onKeydown: N }, [
-      n(yt, {
-        modelValue: v.value,
-        "onUpdate:modelValue": S[0] || (S[0] = (b) => v.value = b),
-        options: _,
+    return (I, U) => (u(), _("div", { onKeydown: b }, [
+      i(Pt, {
+        modelValue: g.value,
+        "onUpdate:modelValue": U[0] || (U[0] = (ae) => g.value = ae),
+        options: x,
         etiquette: "Façon de donner l'emplacement",
         class: "cw-loc-toggle"
       }, null, 8, ["modelValue"]),
-      jt(x("div", Xs, [
-        o.value ? (d(), V("div", Qs, [
-          n(e(va), {
-            class: "size-5 shrink-0 text-muted-foreground",
-            "aria-hidden": "true"
-          }),
-          x("div", ei, [
-            x("p", ti, H(o.value.nom), 1),
-            x("p", ai, H(y.value) + ", visible sur la carte ci-dessous", 1)
+      Gt(k("div", Ns, [
+        p.value ? (u(), _("div", Hs, [
+          k("span", Ws, [
+            i(Q, { icone: e(ra) }, null, 8, ["icone"])
           ]),
-          n(e(te), {
+          k("div", Us, [
+            k("p", Ks, N(p.value.nom), 1),
+            k("p", Zs, N(z.value) + ", visible sur la carte ci-dessous", 1)
+          ]),
+          i(e(le), {
             id: "cw-geojson-remove",
             variant: "ghost",
             size: "icon-sm",
             "aria-label": "Retirer le fichier et son tracé",
             title: "Retirer le fichier",
-            onClick: k
+            onClick: F
           }, {
             default: c(() => [
-              n(e(Ot))
+              i(Q, { icone: e(ca) }, null, 8, ["icone"])
             ]),
             _: 1
           })
-        ])) : (d(), B(vl, {
+        ])) : (u(), $(Zr, {
           key: 1,
           id: "cw-geojson-drop",
-          icone: e(va),
+          icone: e(ra),
           titre: "Déposez un fichier GeoJSON, ou cliquez pour le choisir",
           texte: "Fichier .geojson ou .json, coordonnées en degrés (WGS 84). Il remplace le tracé actuel.",
-          onChoisir: S[1] || (S[1] = (b) => {
-            var i;
-            return (i = p.value) == null ? void 0 : i.click();
+          onChoisir: U[1] || (U[1] = (ae) => {
+            var pe;
+            return (pe = y.value) == null ? void 0 : pe.click();
           }),
           onDeposer: P
         }, null, 8, ["icone"])),
-        x("input", {
+        k("input", {
           id: "cw-geojson-file",
           ref_key: "entreeFichier",
-          ref: p,
+          ref: y,
           type: "file",
           accept: ".geojson,.json,application/geo+json,application/json",
           class: "hidden",
-          onChange: S[2] || (S[2] = (b) => {
-            var i;
-            P((i = b.target.files) == null ? void 0 : i[0]), b.target.value = "";
+          onChange: U[2] || (U[2] = (ae) => {
+            var pe;
+            P((pe = ae.target.files) == null ? void 0 : pe[0]), ae.target.value = "";
           })
         }, null, 544)
       ], 512), [
-        [Nl, v.value === "file"]
+        [Vl, g.value === "file"]
       ]),
-      x("div", li, [
-        x("div", {
-          class: J(["relative h-[360px] overflow-hidden rounded-lg border sm:h-[420px]", t.invalide ? "border-destructive" : ""])
+      k("div", Gs, [
+        k("div", {
+          class: oe(["relative h-[360px] overflow-hidden rounded-3xl ring-1 sm:h-[420px]", t.invalide ? "ring-2 ring-destructive" : "ring-foreground/5 dark:ring-foreground/10"])
         }, [
-          x("div", {
+          k("div", {
             id: "cw-map",
             ref_key: "conteneur",
-            ref: m,
-            class: "absolute inset-0 bg-muted"
+            ref: v,
+            class: "size-full bg-muted"
           }, null, 512),
-          v.value === "draw" && !s.value && !l.value.length ? (d(), V("p", ri, [
-            n(e(Bn), {
-              class: "size-4",
-              "aria-hidden": "true"
-            }),
-            S[3] || (S[3] = E(" Choisissez Point, Ligne ou Zone sous la carte ", -1))
+          g.value === "draw" && !d.value && !r.value.length ? (u(), _("p", Ys, [
+            i(Q, { icone: e(Go) }, null, 8, ["icone"]),
+            U[3] || (U[3] = j(" Choisissez Point, Ligne ou Zone sous la carte ", -1))
           ])) : X("", !0)
         ], 2),
-        v.value === "draw" ? (d(), V("div", ni, [
-          s.value ? (d(), V(ae, { key: 1 }, [
-            n(e(te), {
+        g.value === "draw" ? (u(), _("div", Js, [
+          d.value ? (u(), _(te, { key: 1 }, [
+            i(e(le), {
               id: "cw-draw-cancel-tool",
               variant: "ghost",
               size: "icon-sm",
               "aria-label": "Abandonner ce dessin",
               title: "Abandonner (Échap)",
-              onClick: Z
+              onClick: w
             }, {
               default: c(() => [
-                n(e(tl))
+                i(Q, { icone: e(Jt) }, null, 8, ["icone"])
               ]),
               _: 1
             }),
-            x("p", ui, [
-              x("strong", di, H(u[s.value].libelle) + ".", 1),
-              E(" " + H($.value), 1)
+            k("p", tu, [
+              k("strong", au, N(s[d.value].libelle) + ".", 1),
+              j(" " + N(E.value), 1)
             ]),
-            f.value.length ? (d(), B(e(te), {
+            f.value.length ? (u(), $(e(le), {
               key: 0,
               id: "cw-draw-undo-pt",
               variant: "ghost",
               size: "sm",
-              onClick: L
+              onClick: H
             }, {
               default: c(() => [
-                n(e(ma)),
-                S[4] || (S[4] = E(" Retirer le dernier point ", -1))
+                i(Q, { icone: e(Wa) }, null, 8, ["icone"]),
+                U[4] || (U[4] = j(" Retirer le dernier point ", -1))
               ]),
               _: 1
             })) : X("", !0),
-            w.value ? (d(), B(e(te), {
+            D.value ? (u(), $(e(le), {
               key: 1,
               id: "cw-draw-finish-btn",
               size: "sm",
-              onClick: G
+              onClick: V
             }, {
               default: c(() => [
-                n(e(Pe)),
-                S[5] || (S[5] = E(" Terminer ", -1))
+                i(Q, { icone: e(we) }, null, 8, ["icone"]),
+                U[5] || (U[5] = j(" Terminer ", -1))
               ]),
               _: 1
             })) : X("", !0)
-          ], 64)) : (d(), V(ae, { key: 0 }, [
-            x("div", oi, [
-              (d(), V(ae, null, pe(u, (b, i) => n(e(te), {
-                key: i,
+          ], 64)) : (u(), _(te, { key: 0 }, [
+            k("div", Xs, [
+              (u(), _(te, null, fe(s, (ae, pe) => i(e(le), {
+                key: pe,
                 variant: "outline",
-                size: "sm",
                 class: "cw-dtb__tool",
-                "data-tool": i,
-                onClick: (M) => W(i)
+                "data-tool": pe,
+                onClick: (be) => T(pe)
               }, {
                 default: c(() => [
-                  (d(), B(Oe(b.icone), { "aria-hidden": "true" })),
-                  E(" " + H(b.libelle), 1)
+                  i(Q, {
+                    icone: ae.icone
+                  }, null, 8, ["icone"]),
+                  j(" " + N(ae.libelle), 1)
                 ]),
                 _: 2
               }, 1032, ["data-tool", "onClick"])), 64))
             ]),
-            l.value.length ? (d(), V("div", si, [
-              x("p", ii, H(y.value), 1),
-              n(e(te), {
+            r.value.length ? (u(), _("div", Qs, [
+              k("p", eu, N(z.value), 1),
+              i(e(le), {
                 id: "cw-draw-undo-feat",
                 variant: "ghost",
                 size: "icon-sm",
                 "aria-label": "Retirer le dernier élément dessiné",
                 title: "Retirer le dernier élément",
-                onClick: K
+                onClick: q
               }, {
                 default: c(() => [
-                  n(e(ma))
+                  i(Q, { icone: e(Wa) }, null, 8, ["icone"])
                 ]),
                 _: 1
               }),
-              n(e(te), {
+              i(e(le), {
                 id: "cw-draw-clear-all",
                 variant: "ghost",
                 size: "icon-sm",
                 class: "hover:bg-destructive/10 hover:text-destructive",
                 "aria-label": "Effacer tout le tracé",
                 title: "Tout effacer",
-                onClick: F
+                onClick: S
               }, {
                 default: c(() => [
-                  n(e(Pt))
+                  i(Q, { icone: e(Mt) }, null, 8, ["icone"])
                 ]),
                 _: 1
               })
@@ -5912,174 +5713,169 @@ const zs = { class: "space-y-6" }, Ls = { class: "text-sm leading-relaxed text-m
       ])
     ], 32));
   }
-};
-function Kt(t) {
-  return t < 1024 * 1024 ? `${Math.max(1, Math.round(t / 1024))} Ko` : `${(t / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo`;
-}
-const pi = {
+}, lu = {
   key: 0,
   id: "cw-docs-list",
   class: "space-y-2"
-}, fi = { class: "min-w-0 flex-1" }, vi = ["href"], mi = {
+}, nu = { class: "min-w-0 flex-1" }, ou = ["href"], iu = {
   key: 0,
   class: "text-xs text-muted-foreground"
-}, gi = { class: "min-w-0 flex-1" }, yi = { class: "mt-1 truncate text-xs text-muted-foreground" }, hi = {
+}, su = { class: "flex size-9 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive [&_svg]:size-4" }, uu = { class: "min-w-0 flex-1" }, du = { class: "mt-1 truncate px-3 text-xs text-muted-foreground" }, cu = {
   key: 1,
-  class: "cw-docs-empty text-sm text-muted-foreground"
-}, bi = {
+  class: "cw-docs-empty text-sm text-pretty text-muted-foreground"
+}, pu = {
   __name: "DocumentsProjet",
-  props: /* @__PURE__ */ fe({ existants: { type: Array, default: () => [] } }, {
+  props: /* @__PURE__ */ Pe({ existants: { type: Array, default: () => [] } }, {
     modelValue: { type: Object, required: !0 },
     modelModifiers: {}
   }),
   emits: ["update:modelValue"],
   setup(t) {
-    const l = ge(t, "modelValue"), { toast: a } = qe("contexte"), r = A(null), u = A(!1);
-    let v = 0;
-    const s = (_) => l.value.retires.some((y) => y.id === _.id);
-    function f(_) {
-      const y = [..._ || []].filter(($) => $.type === "application/pdf" || /\.pdf$/i.test($.name)), w = ((_ == null ? void 0 : _.length) || 0) - y.length;
-      w && a(w > 1 ? `${w} fichiers ne sont pas des PDF : ils n'ont pas été ajoutés.` : "Ce fichier n'est pas un PDF : il n'a pas été ajouté.", "error"), y.length && (l.value = {
-        ...l.value,
-        nouveaux: [...l.value.nouveaux, ...y.map(($) => ({ cle: ++v, fichier: $, titre: $.name.replace(/\.pdf$/i, "") }))]
+    const r = Le(t, "modelValue"), { toast: a } = he("contexte"), l = B(null), n = B(!1);
+    let o = 0;
+    const s = (y) => r.value.retires.some((h) => h.id === y.id);
+    function g(y) {
+      const h = [...y || []].filter((z) => z.type === "application/pdf" || /\.pdf$/i.test(z.name)), x = ((y == null ? void 0 : y.length) || 0) - h.length;
+      x && a(x > 1 ? `${x} fichiers ne sont pas des PDF : ils n'ont pas été ajoutés.` : "Ce fichier n'est pas un PDF : il n'a pas été ajouté.", "error"), h.length && (r.value = {
+        ...r.value,
+        nouveaux: [...r.value.nouveaux, ...h.map((z) => ({ cle: ++o, fichier: z, titre: z.name.replace(/\.pdf$/i, "") }))]
       });
     }
-    function o(_, y) {
-      l.value = { ...l.value, nouveaux: l.value.nouveaux.map((w) => w.cle === _ ? { ...w, titre: y } : w) };
+    function d(y, h) {
+      r.value = { ...r.value, nouveaux: r.value.nouveaux.map((x) => x.cle === y ? { ...x, titre: h } : x) };
     }
-    function m(_) {
-      l.value = { ...l.value, nouveaux: l.value.nouveaux.filter((y) => y.cle !== _) };
+    function f(y) {
+      r.value = { ...r.value, nouveaux: r.value.nouveaux.filter((h) => h.cle !== y) };
     }
-    function p(_) {
-      const y = s(_) ? l.value.retires.filter((w) => w.id !== _.id) : [...l.value.retires, { id: _.id, title: _.title }];
-      l.value = { ...l.value, retires: y };
+    function p(y) {
+      const h = s(y) ? r.value.retires.filter((x) => x.id !== y.id) : [...r.value.retires, { id: y.id, title: y.title }];
+      r.value = { ...r.value, retires: h };
     }
-    function g(_) {
-      var y;
-      u.value = !1, f((y = _.dataTransfer) == null ? void 0 : y.files);
+    function v(y) {
+      var h;
+      n.value = !1, g((h = y.dataTransfer) == null ? void 0 : h.files);
     }
-    return (_, y) => (d(), V("div", {
-      class: J(["rounded-lg transition-colors", u.value ? "bg-muted ring-2 ring-inset ring-ring/40" : ""]),
-      onDragover: y[2] || (y[2] = xe((w) => u.value = !0, ["prevent"])),
-      onDragleave: y[3] || (y[3] = xe((w) => u.value = !1, ["self"])),
-      onDrop: xe(g, ["prevent"])
+    return (y, h) => (u(), _("div", {
+      class: oe(["-m-2 rounded-3xl p-2 transition-colors", n.value ? "bg-primary/5 ring-2 ring-primary/40 ring-inset" : ""]),
+      onDragover: h[2] || (h[2] = Ie((x) => n.value = !0, ["prevent"])),
+      onDragleave: h[3] || (h[3] = Ie((x) => n.value = !1, ["self"])),
+      onDrop: Ie(v, ["prevent"])
     }, [
-      t.existants.length || l.value.nouveaux.length ? (d(), V("ul", pi, [
-        (d(!0), V(ae, null, pe(t.existants, (w) => (d(), V("li", {
-          key: `e${w.id}`,
-          class: "flex items-center gap-3 rounded-md border px-3 py-2"
+      t.existants.length || r.value.nouveaux.length ? (u(), _("ul", lu, [
+        (u(!0), _(te, null, fe(t.existants, (x) => (u(), _("li", {
+          key: `e${x.id}`,
+          class: "flex items-center gap-3 rounded-2xl bg-muted/50 py-2 pr-2 pl-2.5"
         }, [
-          n(e(Ut), {
-            class: "size-4 shrink-0 text-muted-foreground",
-            "aria-hidden": "true"
-          }),
-          x("div", fi, [
-            x("a", {
-              href: e(pt)(w.pdf_url),
+          k("span", {
+            class: oe(["flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-4", s(x) ? "bg-muted text-muted-foreground" : "bg-destructive/10 text-destructive"])
+          }, [
+            i(Q, { icone: e(Ha) }, null, 8, ["icone"])
+          ], 2),
+          k("div", nu, [
+            k("a", {
+              href: e(pt)(x.pdf_url),
               target: "_blank",
               rel: "noopener",
-              class: J(["block truncate text-sm font-medium underline-offset-4 hover:underline", s(w) ? "text-muted-foreground line-through" : ""])
-            }, H(w.title || "Document"), 11, vi),
-            s(w) ? (d(), V("p", mi, "Sera retiré à l'enregistrement")) : X("", !0)
+              class: oe(["block truncate text-sm font-medium underline-offset-4 hover:underline", s(x) ? "text-muted-foreground line-through" : ""])
+            }, N(x.title || "Document"), 11, ou),
+            s(x) ? (u(), _("p", iu, "Sera retiré à l'enregistrement")) : X("", !0)
           ]),
-          s(w) ? (d(), B(e(te), {
+          s(x) ? (u(), $(e(le), {
             key: 0,
             variant: "ghost",
             size: "sm",
-            onClick: ($) => p(w)
+            onClick: (z) => p(x)
           }, {
             default: c(() => [
-              n(e(nl)),
-              y[4] || (y[4] = E(" Garder", -1))
+              i(Q, { icone: e(Vr) }, null, 8, ["icone"]),
+              h[4] || (h[4] = j(" Garder", -1))
             ]),
             _: 1
-          }, 8, ["onClick"])) : (d(), B(e(te), {
+          }, 8, ["onClick"])) : (u(), $(e(le), {
             key: 1,
             variant: "ghost",
             size: "icon-sm",
             class: "hover:bg-destructive/10 hover:text-destructive",
-            "aria-label": `Retirer le document ${w.title || ""}`,
+            "aria-label": `Retirer le document ${x.title || ""}`,
             title: "Retirer le document",
-            onClick: ($) => p(w)
+            onClick: (z) => p(x)
           }, {
             default: c(() => [
-              n(e(Ot))
+              i(Q, { icone: e(ca) }, null, 8, ["icone"])
             ]),
             _: 1
           }, 8, ["aria-label", "onClick"]))
         ]))), 128)),
-        (d(!0), V(ae, null, pe(l.value.nouveaux, (w) => (d(), V("li", {
-          key: `n${w.cle}`,
-          class: "cw-doc-item flex items-center gap-3 rounded-md border border-dashed px-3 py-2"
+        (u(!0), _(te, null, fe(r.value.nouveaux, (x) => (u(), _("li", {
+          key: `n${x.cle}`,
+          class: "cw-doc-item flex items-center gap-3 rounded-2xl border border-dashed py-2 pr-2 pl-2.5"
         }, [
-          n(e(Ut), {
-            class: "size-4 shrink-0 text-muted-foreground",
-            "aria-hidden": "true"
-          }),
-          x("div", gi, [
-            n(e(kt), {
-              "model-value": w.titre,
+          k("span", su, [
+            i(Q, { icone: e(Ha) }, null, 8, ["icone"])
+          ]),
+          k("div", uu, [
+            i(e(Dt), {
+              "model-value": x.titre,
               type: "text",
               maxlength: "200",
-              "aria-label": `Titre affiché du document ${w.fichier.name}`,
+              "aria-label": `Titre affiché du document ${x.fichier.name}`,
               class: "cw-doc-title h-8",
               placeholder: "Titre affiché sur la fiche",
-              "onUpdate:modelValue": ($) => o(w.cle, $)
+              "onUpdate:modelValue": (z) => d(x.cle, z)
             }, null, 8, ["model-value", "aria-label", "onUpdate:modelValue"]),
-            x("p", yi, H(w.fichier.name) + ", " + H(e(Kt)(w.fichier.size)) + ". Envoyé à l'enregistrement.", 1)
+            k("p", du, N(x.fichier.name) + ", " + N(e(ga)(x.fichier.size)) + ". Envoyé à l'enregistrement.", 1)
           ]),
-          n(e(te), {
+          i(e(le), {
             variant: "ghost",
             size: "icon-sm",
-            "data-remove-doc": w.cle,
-            "aria-label": `Ne pas ajouter ${w.fichier.name}`,
+            "data-remove-doc": x.cle,
+            "aria-label": `Ne pas ajouter ${x.fichier.name}`,
             title: "Ne pas ajouter ce document",
-            onClick: ($) => m(w.cle)
+            onClick: (z) => f(x.cle)
           }, {
             default: c(() => [
-              n(e(Ot))
+              i(Q, { icone: e(ca) }, null, 8, ["icone"])
             ]),
             _: 1
           }, 8, ["data-remove-doc", "aria-label", "onClick"])
         ]))), 128))
-      ])) : (d(), V("p", hi, " Aucun document. Les PDF ajoutés ici sont proposés au téléchargement sur la fiche publique. ")),
-      n(e(te), {
+      ])) : (u(), _("p", cu, " Aucun document pour l'instant. Choisissez des PDF, ou déposez-les ici. ")),
+      i(e(le), {
         id: "cw-add-doc",
         variant: "outline",
-        size: "sm",
-        class: "mt-3",
-        onClick: y[0] || (y[0] = (w) => {
-          var $;
-          return ($ = r.value) == null ? void 0 : $.click();
+        class: "mt-4",
+        onClick: h[0] || (h[0] = (x) => {
+          var z;
+          return (z = l.value) == null ? void 0 : z.click();
         })
       }, {
         default: c(() => [
-          n(e(Nt)),
-          y[5] || (y[5] = E(" Ajouter des PDF ", -1))
+          i(Q, { icone: e(fa) }, null, 8, ["icone"]),
+          h[5] || (h[5] = j(" Ajouter des PDF ", -1))
         ]),
         _: 1
       }),
-      x("input", {
+      k("input", {
         id: "cw-doc-file",
         ref_key: "entree",
-        ref: r,
+        ref: l,
         type: "file",
         accept: "application/pdf,.pdf",
         multiple: "",
         class: "hidden",
-        onChange: y[1] || (y[1] = (w) => {
-          f(w.target.files), w.target.value = "";
+        onChange: h[1] || (h[1] = (x) => {
+          g(x.target.files), x.target.value = "";
         })
       }, null, 544)
     ], 34));
   }
-}, wi = {
+}, fu = {
   id: "cw-md-body",
   "data-op-noreplay": "",
   class: "editeur-article"
-}, xi = {
+}, vu = {
   __name: "EditeurArticle",
-  props: /* @__PURE__ */ fe({
+  props: /* @__PURE__ */ Pe({
     categorie: { type: String, default: "" },
     nom: { type: String, default: "" }
   }, {
@@ -6088,8 +5884,8 @@ const pi = {
   }),
   emits: ["update:modelValue"],
   setup(t) {
-    const l = ge(t, "modelValue"), a = t, { api: r, toast: u } = qe("contexte"), v = Ra(), s = A(null), f = A(!1);
-    let o = null, m = l.value;
+    const r = Le(t, "modelValue"), a = t, { api: l, toast: n } = he("contexte"), o = La(), s = B(null), g = B(!1);
+    let d = null, f = r.value;
     const p = [
       ["heading", "bold", "italic", "strike"],
       ["hr", "quote"],
@@ -6097,55 +5893,55 @@ const pi = {
       ["table", "image", "link"],
       ["code", "codeblock"]
     ];
-    async function g(_, y) {
+    async function v(y, h) {
       try {
-        const w = await r.uploadArticleImage(_, a.categorie || "general", a.nom || "article");
-        y(w, _.name || "image");
-      } catch (w) {
-        console.warn("[admin/vue/contributions] image de l'article", w), u(`L'image n'a pas pu être ajoutée à l'article : ${(w == null ? void 0 : w.message) || "erreur inconnue"}`, "error");
+        const x = await l.uploadArticleImage(y, a.categorie || "general", a.nom || "article");
+        h(x, y.name || "image");
+      } catch (x) {
+        console.warn("[admin/vue/contributions] image de l'article", x), n(`L'image n'a pas pu être ajoutée à l'article : ${(x == null ? void 0 : x.message) || "erreur inconnue"}`, "error");
       }
     }
-    return me(() => {
-      var y;
-      const _ = (y = window.toastui) == null ? void 0 : y.Editor;
-      if (!_) {
-        f.value = !0;
+    return ge(() => {
+      var h;
+      const y = (h = window.toastui) == null ? void 0 : h.Editor;
+      if (!y) {
+        g.value = !0;
         return;
       }
-      o = new _({
+      d = new y({
         el: s.value,
         height: "420px",
-        theme: v.value === "dark" ? "dark" : "light",
+        theme: o.value === "dark" ? "dark" : "light",
         initialEditType: "wysiwyg",
-        initialValue: l.value,
+        initialValue: r.value,
         previewStyle: "vertical",
         language: "fr-FR",
         usageStatistics: !1,
         placeholder: "Contexte, calendrier, chiffres clés, images : ce que la fiche publique raconte du projet.",
         toolbarItems: p,
-        hooks: { addImageBlobHook: g },
+        hooks: { addImageBlobHook: v },
         events: { change: () => {
-          m = o.getMarkdown(), l.value = m;
+          f = d.getMarkdown(), r.value = f;
         } }
       });
-    }), le(l, (_) => {
-      o && _ !== m && (m = _, o.setMarkdown(_));
-    }), le(v, (_) => {
-      var y, w;
-      return (w = (y = s.value) == null ? void 0 : y.querySelector(".toastui-editor-defaultUI")) == null ? void 0 : w.classList.toggle("toastui-editor-dark", _ === "dark");
-    }), Ve(() => {
-      o == null || o.destroy(), o = null;
-    }), (_, y) => (d(), V("div", wi, [
-      f.value ? (d(), B(e(cl), {
+    }), ie(r, (y) => {
+      d && y !== f && (f = y, d.setMarkdown(y));
+    }), ie(o, (y) => {
+      var h, x;
+      return (x = (h = s.value) == null ? void 0 : h.querySelector(".toastui-editor-defaultUI")) == null ? void 0 : x.classList.toggle("toastui-editor-dark", y === "dark");
+    }), je(() => {
+      d == null || d.destroy(), d = null;
+    }), (y, h) => (u(), _("div", fu, [
+      g.value ? (u(), $(e(Er), {
         key: 0,
         id: "cw-markdown",
-        modelValue: l.value,
-        "onUpdate:modelValue": y[0] || (y[0] = (w) => l.value = w),
+        modelValue: r.value,
+        "onUpdate:modelValue": h[0] || (h[0] = (x) => r.value = x),
         rows: "14",
         "aria-label": "Article du projet, en Markdown",
         class: "min-h-[300px] font-mono leading-relaxed",
         placeholder: "Rédigez l'article en Markdown : # pour un titre, **gras**, - pour une liste."
-      }, null, 8, ["modelValue"])) : (d(), V("div", {
+      }, null, 8, ["modelValue"])) : (u(), _("div", {
         key: 1,
         id: "cw-editor",
         ref_key: "hote",
@@ -6153,941 +5949,2669 @@ const pi = {
       }, null, 512))
     ]));
   }
-}, _i = { id: "cw-cover" }, ki = {
+}, mu = { id: "cw-cover" }, gu = {
   key: 0,
-  class: "overflow-hidden rounded-lg border"
-}, Si = ["src"], Ci = { class: "flex flex-wrap items-center gap-2 border-t px-4 py-2.5" }, $i = { class: "min-w-0 basis-full text-[0.8rem] text-muted-foreground sm:flex-1 sm:basis-auto sm:truncate" }, Vi = {
+  class: "overflow-hidden rounded-3xl ring-1 ring-foreground/5 dark:ring-foreground/10"
+}, yu = ["src"], hu = { class: "flex flex-wrap items-center gap-2 bg-muted/50 px-4 py-3" }, bu = { class: "min-w-0 basis-full text-[0.8rem] text-muted-foreground sm:flex-1 sm:basis-auto sm:truncate" }, ku = {
   key: 0,
-  class: "mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8rem] text-muted-foreground"
-}, qi = ["accept"], zt = 10, ji = {
+  class: "mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8rem] text-muted-foreground"
+}, Cu = ["accept"], ia = 10, xu = {
   __name: "ImageCouverture",
-  props: /* @__PURE__ */ fe({ actuelle: { type: String, default: "" } }, {
+  props: /* @__PURE__ */ Pe({
+    actuelle: { type: String, default: "" },
+    apercu: { type: String, default: "" }
+  }, {
     modelValue: { type: Object, required: !0 },
     modelModifiers: {}
   }),
   emits: ["update:modelValue"],
   setup(t) {
-    const l = ge(t, "modelValue"), a = t, { toast: r } = qe("contexte"), u = ["image/jpeg", "image/png", "image/webp"], v = A(null), s = A("");
-    le(() => l.value.fichier, (g) => {
-      s.value && URL.revokeObjectURL(s.value), s.value = g ? URL.createObjectURL(g) : "";
-    }, { immediate: !0 }), Ve(() => {
-      s.value && URL.revokeObjectURL(s.value);
-    });
-    const f = z(() => s.value || (l.value.retiree ? "" : a.actuelle));
-    function o(g) {
-      if (g) {
-        if (!u.includes(g.type)) {
-          r("L'image doit être un fichier JPG, PNG ou WebP.", "error");
+    const r = Le(t, "modelValue"), a = t, { toast: l } = he("contexte"), n = ["image/jpeg", "image/png", "image/webp"], o = B(null);
+    function s(f) {
+      if (f) {
+        if (!n.includes(f.type)) {
+          l("L'image doit être un fichier JPG, PNG ou WebP.", "error");
           return;
         }
-        if (g.size > zt * 1024 * 1024) {
-          r(`Cette image pèse ${Kt(g.size)} : la limite est de ${zt} Mo.`, "error");
+        if (f.size > ia * 1024 * 1024) {
+          l(`Cette image pèse ${ga(f.size)} : la limite est de ${ia} Mo.`, "error");
           return;
         }
-        l.value = { fichier: g, retiree: !1 };
+        r.value = { fichier: f, retiree: !1 };
       }
     }
-    function m() {
-      l.value = { fichier: null, retiree: !!a.actuelle };
+    function g() {
+      r.value = { fichier: null, retiree: !!a.actuelle };
     }
-    function p() {
-      l.value = { fichier: null, retiree: !1 };
+    function d() {
+      r.value = { fichier: null, retiree: !1 };
     }
-    return (g, _) => (d(), V("div", _i, [
-      f.value ? (d(), V("figure", ki, [
-        x("img", {
+    return (f, p) => (u(), _("div", mu, [
+      t.apercu ? (u(), _("figure", gu, [
+        k("img", {
           id: "cw-cover-img",
-          src: f.value,
+          src: t.apercu,
           alt: "Image de couverture du projet",
-          class: "h-56 w-full object-cover"
-        }, null, 8, Si),
-        x("figcaption", Ci, [
-          x("span", $i, [
-            l.value.fichier ? (d(), V(ae, { key: 0 }, [
-              E(H(l.value.fichier.name) + ", " + H(e(Kt)(l.value.fichier.size)) + ". Elle sera envoyée à l'enregistrement.", 1)
-            ], 64)) : (d(), V(ae, { key: 1 }, [
-              E("Image actuelle du projet")
+          class: "aspect-[16/9] w-full bg-muted object-cover"
+        }, null, 8, yu),
+        k("figcaption", hu, [
+          k("span", bu, [
+            r.value.fichier ? (u(), _(te, { key: 0 }, [
+              j(N(r.value.fichier.name) + ", " + N(e(ga)(r.value.fichier.size)) + ". Elle sera envoyée à l'enregistrement.", 1)
+            ], 64)) : (u(), _(te, { key: 1 }, [
+              j("Image actuelle du projet")
             ], 64))
           ]),
-          n(e(te), {
+          i(e(le), {
             id: "cw-cover-change-btn",
             variant: "outline",
             size: "sm",
-            onClick: _[0] || (_[0] = (y) => {
-              var w;
-              return (w = v.value) == null ? void 0 : w.click();
+            onClick: p[0] || (p[0] = (v) => {
+              var y;
+              return (y = o.value) == null ? void 0 : y.click();
             })
           }, {
-            default: c(() => [..._[3] || (_[3] = [
-              E("Remplacer", -1)
-            ])]),
+            default: c(() => [
+              i(Q, { icone: e(ei) }, null, 8, ["icone"]),
+              p[3] || (p[3] = j(" Remplacer", -1))
+            ]),
             _: 1
           }),
-          n(e(te), {
+          i(e(le), {
             variant: "ghost",
             size: "sm",
             class: "text-destructive hover:bg-destructive/10 hover:text-destructive",
-            onClick: m
+            onClick: g
           }, {
-            default: c(() => [..._[4] || (_[4] = [
-              E("Retirer", -1)
-            ])]),
+            default: c(() => [
+              i(Q, { icone: e(Mt) }, null, 8, ["icone"]),
+              p[4] || (p[4] = j(" Retirer", -1))
+            ]),
             _: 1
           })
         ])
-      ])) : (d(), V(ae, { key: 1 }, [
-        n(vl, {
+      ])) : (u(), _(te, { key: 1 }, [
+        i(Zr, {
           id: "cw-cover-drop",
-          icone: e(An),
+          icone: e(Qo),
           titre: "Déposez une image, ou cliquez pour la choisir",
-          texte: `JPG, PNG ou WebP, ${zt} Mo au plus. Elle illustre le projet dans la liste et sur sa fiche.`,
-          onChoisir: _[1] || (_[1] = (y) => {
-            var w;
-            return (w = v.value) == null ? void 0 : w.click();
+          texte: `JPG, PNG ou WebP, ${ia} Mo au plus. Une photo en largeur rend le mieux.`,
+          onChoisir: p[1] || (p[1] = (v) => {
+            var y;
+            return (y = o.value) == null ? void 0 : y.click();
           }),
-          onDeposer: o
+          onDeposer: s
         }, null, 8, ["icone", "texte"]),
-        l.value.retiree ? (d(), V("p", Vi, [
-          _[6] || (_[6] = E(" L'image actuelle sera retirée à l'enregistrement. ", -1)),
-          n(e(te), {
+        r.value.retiree ? (u(), _("p", ku, [
+          p[6] || (p[6] = j(" L'image actuelle sera retirée à l'enregistrement. ", -1)),
+          i(e(le), {
             variant: "link",
             size: "sm",
             class: "h-auto p-0",
-            onClick: p
+            onClick: d
           }, {
             default: c(() => [
-              n(e(nl)),
-              _[5] || (_[5] = E(" La garder", -1))
+              i(Q, { icone: e(Vr) }, null, 8, ["icone"]),
+              p[5] || (p[5] = j(" La garder", -1))
             ]),
             _: 1
           })
         ])) : X("", !0)
       ], 64)),
-      x("input", {
+      k("input", {
         id: "cw-cover-file",
         ref_key: "entree",
-        ref: v,
+        ref: o,
         type: "file",
-        accept: u.join(","),
+        accept: n.join(","),
         class: "hidden",
-        onChange: _[2] || (_[2] = (y) => {
-          var w;
-          o((w = y.target.files) == null ? void 0 : w[0]), y.target.value = "";
+        onChange: p[2] || (p[2] = (v) => {
+          var y;
+          s((y = v.target.files) == null ? void 0 : y[0]), v.target.value = "";
         })
-      }, null, 40, qi)
+      }, null, 40, Cu)
     ]));
   }
-}, Pi = ["href"], Ii = {
+}, _u = ["id", "aria-labelledby"], wu = { class: "flex flex-wrap items-start gap-3.5" }, Su = { class: "flex size-10 shrink-0 items-center justify-center rounded-2xl bg-muted text-foreground/70 [&_svg]:size-5" }, qu = { class: "min-w-0 flex-1 space-y-1" }, $u = {
   key: 0,
-  class: "mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]",
+  class: "w-full pl-[3.375rem] sm:w-auto sm:shrink-0 sm:pl-0"
+}, bt = {
+  __name: "SectionProjet",
+  props: {
+    id: { type: String, required: !0 },
+    icone: { type: [Array, Object], required: !0 },
+    titre: { type: String, required: !0 },
+    description: { type: String, default: "" },
+    facultatif: { type: Boolean, default: !1 }
+  },
+  setup(t) {
+    return (r, a) => (u(), _("section", {
+      id: t.id,
+      "aria-labelledby": `${t.id}-titre`,
+      class: "scroll-mt-24"
+    }, [
+      i(e(et), null, {
+        default: c(() => [
+          i(e(tt), null, {
+            default: c(() => [
+              k("div", wu, [
+                k("span", Su, [
+                  i(Q, { icone: t.icone }, null, 8, ["icone"])
+                ]),
+                k("div", qu, [
+                  i(e(at), {
+                    id: `${t.id}-titre`,
+                    as: "h2",
+                    class: "flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5"
+                  }, {
+                    default: c(() => [
+                      j(N(t.titre) + " ", 1),
+                      t.facultatif ? (u(), $(e(Ke), {
+                        key: 0,
+                        variant: "outline",
+                        class: "font-normal text-muted-foreground"
+                      }, {
+                        default: c(() => [...a[0] || (a[0] = [
+                          j("Facultatif", -1)
+                        ])]),
+                        _: 1
+                      })) : X("", !0)
+                    ]),
+                    _: 1
+                  }, 8, ["id"]),
+                  t.description ? (u(), $(e(ma), {
+                    key: 0,
+                    class: "text-pretty"
+                  }, {
+                    default: c(() => [
+                      j(N(t.description), 1)
+                    ]),
+                    _: 1
+                  })) : X("", !0)
+                ]),
+                r.$slots.action ? (u(), _("div", $u, [
+                  G(r.$slots, "action")
+                ])) : X("", !0)
+              ])
+            ]),
+            _: 3
+          }),
+          i(e(ct), null, {
+            default: c(() => [
+              G(r.$slots, "default")
+            ]),
+            _: 3
+          })
+        ]),
+        _: 3
+      })
+    ], 8, _u));
+  }
+}, ju = {
+  key: 0,
   "aria-busy": "true"
-}, Mi = { class: "space-y-6" }, Ai = {
-  key: 1,
-  class: "mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start"
-}, Ei = { class: "min-w-0 space-y-6" }, Ti = {
+}, Lu = { class: "mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]" }, Pu = { class: "space-y-6" }, Vu = ["href"], Mu = { class: "mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start" }, Bu = { class: "min-w-0 space-y-6" }, Iu = {
   key: 0,
   id: "cw-cat-pills",
-  class: "mt-3 flex flex-wrap gap-2"
-}, Bi = ["data-cat"], Di = ["value"], zi = {
+  class: "flex flex-wrap gap-2"
+}, Au = ["data-cat"], Eu = ["value"], zu = {
   key: 0,
   class: "font-normal opacity-70"
-}, Li = ["value"], Ri = { class: "flex flex-wrap items-end justify-between gap-x-3 gap-y-1" }, Oi = { class: "space-y-1.5" }, Fi = {
+}, Ou = ["href"], Tu = ["value"], Du = { class: "flex flex-wrap items-center justify-between gap-x-3 gap-y-2" }, Ru = {
   key: 1,
   class: "flex flex-wrap gap-2"
-}, Ui = {
+}, Fu = {
+  class: "space-y-6 lg:sticky lg:top-8 lg:-m-2 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:p-2",
+  "aria-label": "Publication du projet"
+}, Nu = {
   key: 1,
-  class: "cw-notice--info text-sm leading-snug text-muted-foreground"
-}, Ni = {
-  class: "mt-5 space-y-0.5 border-t pt-4",
+  class: "cw-notice--info text-sm leading-snug text-pretty text-muted-foreground"
+}, Hu = { class: "mt-6 border-t pt-5" }, Wu = { class: "flex items-baseline justify-between gap-3" }, Uu = { class: "text-xs text-muted-foreground tabular-nums" }, Ku = {
+  class: "-mx-2 mt-3 space-y-0.5",
   "aria-label": "Contenu de la fiche"
-}, Hi = ["onClick"], Ki = {
-  key: 2,
+}, Zu = ["onClick"], Gu = {
+  key: 0,
   class: "ml-auto text-xs font-medium text-warning"
-}, Wi = { class: "sr-only" }, Gi = { class: "mt-5 hidden flex-col gap-2 lg:flex" }, Yi = { class: "fixed inset-x-0 bottom-0 z-[150] border-t bg-background/95 px-4 py-3 backdrop-blur lg:hidden" }, bt = 500, Zi = {
+}, Yu = { class: "sr-only" }, Ju = { class: "mt-6 hidden flex-col gap-2 lg:flex" }, Xu = { class: "sticky bottom-4 z-30 mt-8 lg:hidden" }, At = 500, Qu = {
   __name: "FormulaireProjet",
   props: { id: { type: Number, default: null } },
   setup(t) {
-    const l = t, a = qe("contexte"), { store: r, api: u, router: v, toast: s, confirm: f } = a, o = A(!0), m = A([]), p = A(null), g = dt({ id: l.id, nom: "", approuve: !1, trace: !1, couverture: "", article: !1 }), _ = A(!1), y = A(""), w = A(""), $ = A(""), D = A(""), T = ka([]), q = A(!1), h = A({ fichier: null, retiree: !1 }), C = A(""), W = A(!1), G = A(!1), Z = A([]), L = A({ retires: [], nouveaux: [] }), K = A(r.isAdmin), F = dt({ nom: "", categorie: "", trace: "", lien: "" }), N = A(!1), P = A(""), k = A(!1), j = dt({ ouvert: !1, cible: "description" }), S = A(null), b = (Y) => {
-      var I, R;
-      return (R = (I = S.value) == null ? void 0 : I.getRootNode()) == null ? void 0 : R.getElementById(Y);
-    }, i = z(() => g.id != null), M = z(() => m.value.find((Y) => Y.category === w.value) || null), O = z(() => Te(M.value, "#0B0B0C")), U = z(() => {
-      const Y = [...m.value];
-      return w.value && !M.value && Y.push({ category: w.value, absente: !0 }), Y;
-    }), ee = z(() => T.value.length > 0 || g.trace && !q.value), oe = z(() => [
-      { cle: "nom", libelle: "Nom du projet", ok: !!y.value.trim(), section: "cw-sect-identity", requis: !0 },
-      { cle: "categorie", libelle: "Catégorie", ok: !!w.value, section: "cw-sect-identity", requis: !0 },
-      { cle: "trace", libelle: "Emplacement", ok: ee.value, section: "cw-sect-location", requis: !0 },
-      { cle: "description", libelle: "Description", ok: !!$.value.trim(), section: "cw-sect-identity" },
-      { cle: "lien", libelle: "Lien officiel", ok: !!D.value.trim(), section: "cw-sect-identity" },
-      { cle: "image", libelle: "Image de couverture", ok: !!h.value.fichier || !!g.couverture && !h.value.retiree, section: "cw-sect-visual" },
-      { cle: "article", libelle: "Article", ok: !!C.value.trim(), section: "cw-sect-article" },
-      { cle: "documents", libelle: "Documents", ok: Z.value.length - L.value.retires.length + L.value.nouveaux.length > 0, section: "cw-sect-docs" }
-    ]), be = z(() => r.isAdmin ? i.value ? K.value === g.approuve ? "Enregistrer les modifications" : K.value ? "Enregistrer et publier" : "Enregistrer et retirer de la carte" : K.value ? "Publier le projet" : "Enregistrer sans publier" : i.value ? "Enregistrer les modifications" : "Proposer le projet"), _e = z(() => K.value ? i.value && g.approuve ? "Le projet est sur la carte publique. Vos modifications y paraissent dès l'enregistrement." : "Le projet paraîtra sur la carte publique dès l'enregistrement." : "Le projet reste à valider : il n'apparaît pas sur la carte publique."), ye = z(() => i.value ? `/admin/contributions/${g.id}/` : "/admin/contributions/");
-    me(async () => {
-      const [Y, { marque: I }, R] = await Promise.all([
-        u.getCategories().catch(() => []),
-        il(u, r.city),
-        l.id != null ? u.getContribution(l.id).catch(() => null) : null
+    const r = t, a = he("contexte"), l = he("naviguer"), { store: n, api: o, router: s, toast: g, confirm: d } = a, f = B(!0), p = B([]), v = B(null), y = _t({ id: r.id, nom: "", approuve: !1, trace: !1, couverture: "", article: !1 }), h = B(!1), x = B(""), z = B(""), D = B(""), E = B(""), L = rr([]), m = B(!1), C = B({ fichier: null, retiree: !1 }), O = B(""), K = B(!1), Y = B(!1), R = B([]), Z = B({ retires: [], nouveaux: [] }), J = B(n.isAdmin), T = _t({ nom: "", categorie: "", trace: "", lien: "" }), V = B(!1), w = B(""), H = B(!1), q = _t({ ouvert: !1, cible: "description" }), S = B(null), b = (ee) => {
+      var A, W;
+      return (W = (A = S.value) == null ? void 0 : A.getRootNode()) == null ? void 0 : W.getElementById(ee);
+    }, P = M(() => y.id != null), F = M(() => p.value.find((ee) => ee.category === z.value) || null), I = M(() => Ye(F.value, "#0B0B0C")), U = M(() => {
+      const ee = [...p.value];
+      return z.value && !F.value && ee.push({ category: z.value, absente: !0 }), ee;
+    }), ae = M(() => L.value.length > 0 || y.trace && !m.value), pe = fs(() => C.value.fichier), be = M(() => pe.value || (C.value.retiree ? "" : y.couverture)), ve = M(() => [
+      { cle: "nom", libelle: "Nom du projet", ok: !!x.value.trim(), section: "cw-sect-identity", requis: !0 },
+      { cle: "categorie", libelle: "Catégorie", ok: !!z.value, section: "cw-sect-identity", requis: !0 },
+      { cle: "trace", libelle: "Emplacement", ok: ae.value, section: "cw-sect-location", requis: !0 },
+      { cle: "description", libelle: "Description", ok: !!D.value.trim(), section: "cw-sect-identity" },
+      { cle: "lien", libelle: "Lien officiel", ok: !!E.value.trim(), section: "cw-sect-identity" },
+      { cle: "image", libelle: "Image de couverture", ok: !!be.value, section: "cw-sect-visual" },
+      { cle: "article", libelle: "Article", ok: !!O.value.trim(), section: "cw-sect-article" },
+      { cle: "documents", libelle: "Documents", ok: R.value.length - Z.value.retires.length + Z.value.nouveaux.length > 0, section: "cw-sect-docs" }
+    ]), He = M(() => ve.value.filter((ee) => ee.ok).length), ke = M(() => n.isAdmin ? P.value ? J.value === y.approuve ? "Enregistrer les modifications" : J.value ? "Enregistrer et publier" : "Enregistrer et retirer de la carte" : J.value ? "Publier le projet" : "Enregistrer sans publier" : P.value ? "Enregistrer les modifications" : "Proposer le projet"), me = M(() => J.value ? P.value && y.approuve ? "Le projet est sur la carte publique. Vos modifications y paraissent dès l'enregistrement." : "Le projet paraîtra sur la carte publique dès l'enregistrement." : "Le projet reste à valider : il n'apparaît pas sur la carte publique."), Ve = M(() => P.value ? de.projet(y.id) : de.liste), ze = M(() => P.value ? "" : n.isAdmin ? "Le nom, la catégorie et l'emplacement suffisent. Le reste enrichit la fiche publique du projet." : "Le nom, la catégorie et l'emplacement suffisent. Un administrateur de l'espace relira le projet avant de le publier sur la carte.");
+    ge(async () => {
+      const [ee, { marque: A, fonds: W }, xe] = await Promise.all([
+        o.getCategories().catch(() => []),
+        Wr(o, n.city),
+        r.id != null ? o.getContribution(r.id).catch(() => null) : null
       ]);
-      if (m.value = Y || [], p.value = ul(I), l.id != null) {
-        if (!R) {
-          s("Ce projet est introuvable : il a peut-être été supprimé.", "error"), v.navigate("/admin/contributions/", { replace: !0 });
+      if (p.value = ee || [], v.value = { ...Ur(A), fonds: W, fondVille: (A == null ? void 0 : A.default_basemap) || null }, r.id != null) {
+        if (!xe) {
+          g("Ce projet est introuvable : il a peut-être été supprimé.", "error"), l(de.liste, { remplacer: !0 });
           return;
         }
-        if (!Ct(r, R)) {
-          s("Vous ne pouvez modifier que les projets que vous avez proposés.", "error"), v.navigate(`/admin/contributions/${R.id}/`, { replace: !0 });
+        if (!Ht(n, xe)) {
+          g("Vous ne pouvez modifier que les projets que vous avez proposés.", "error"), l(de.projet(xe.id), { remplacer: !0 });
           return;
         }
-        await Ke(R);
-      } else m.value.length === 1 && (w.value = m.value[0].category);
-      o.value = !1, await Le(), q.value = !1, W.value = !1, k.value = !1;
+        await gt(xe);
+      } else p.value.length === 1 && (z.value = p.value[0].category);
+      f.value = !1, await De(), m.value = !1, K.value = !1, H.value = !1;
     });
-    async function Ke(Y) {
-      Object.assign(g, { nom: Y.project_name || "", approuve: !!Y.approved, trace: !!Y.geojson_url, couverture: Y.cover_url || "", article: !!Y.markdown_url }), y.value = Y.project_name || "", w.value = Y.category || "", $.value = Y.description || "", D.value = Y.official_url || "", K.value = !!Y.approved;
-      const [I, R, De] = await Promise.all([
-        Y.geojson_url ? fetch(Y.geojson_url).then((Se) => Se.ok ? Se.json() : null).catch(() => null) : null,
-        Y.markdown_url ? fetch(Y.markdown_url).then((Se) => Se.ok ? Se.text() : null).catch(() => null) : "",
-        u.getConsultationDossiers(Y.project_name).catch(() => [])
+    async function gt(ee) {
+      Object.assign(y, { nom: ee.project_name || "", approuve: !!ee.approved, trace: !!ee.geojson_url, couverture: ee.cover_url || "", article: !!ee.markdown_url }), x.value = ee.project_name || "", z.value = ee.category || "", D.value = ee.description || "", E.value = ee.official_url || "", J.value = !!ee.approved;
+      const [A, W, xe] = await Promise.all([
+        ee.geojson_url ? fetch(ee.geojson_url).then((qe) => qe.ok ? qe.json() : null).catch(() => null) : null,
+        ee.markdown_url ? fetch(ee.markdown_url).then((qe) => qe.ok ? qe.text() : null).catch(() => null) : "",
+        o.getConsultationDossiers(ee.project_name).catch(() => [])
       ]);
-      T.value = pl(I), _.value = !!Y.geojson_url && !T.value.length, R === null && s("L'article actuel n'a pas pu être lu. Il reste en place tant que vous ne l'écrivez pas à nouveau.", "warning"), C.value = R || "", G.value = !!C.value, Z.value = De || [];
+      L.value = Dr(A), h.value = !!ee.geojson_url && !L.value.length, W === null && g("L'article actuel n'a pas pu être lu. Il reste en place tant que vous ne l'écrivez pas à nouveau.", "warning"), O.value = W || "", Y.value = !!O.value, R.value = xe || [];
     }
-    le([y, w, $, D, h, L, K], () => {
-      k.value = !0;
-    }, { deep: !0 }), le(T, () => {
-      q.value = !0, k.value = !0;
-    }), le(C, () => {
-      W.value = !0, k.value = !0;
-    }), le(y, (Y) => {
-      Y.trim() && (F.nom = "");
-    }), le(w, (Y) => {
-      Y && (F.categorie = "");
-    }), le(ee, (Y) => {
-      Y && (F.trace = "");
-    }), le(D, () => {
-      F.lien = "";
+    ie([x, z, D, E, C, Z, J], () => {
+      H.value = !0;
+    }, { deep: !0 }), ie(L, () => {
+      m.value = !0, H.value = !0;
+    }), ie(O, () => {
+      K.value = !0, H.value = !0;
+    }), ie(x, (ee) => {
+      ee.trim() && (T.nom = "");
+    }), ie(z, (ee) => {
+      ee && (T.categorie = "");
+    }), ie(ae, (ee) => {
+      ee && (T.trace = "");
+    }), ie(E, () => {
+      T.lien = "";
     });
-    function ve(Y) {
-      k.value && !N.value && (Y.preventDefault(), Y.returnValue = "");
+    function dt(ee) {
+      H.value && !V.value && (ee.preventDefault(), ee.returnValue = "");
     }
-    window.addEventListener("beforeunload", ve), Ve(() => window.removeEventListener("beforeunload", ve));
-    function ie(Y) {
-      var I;
-      (I = b(Y)) == null || I.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.addEventListener("beforeunload", dt), je(() => window.removeEventListener("beforeunload", dt));
+    function Qe(ee) {
+      var A;
+      (A = b(ee)) == null || A.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    function ke(Y) {
-      j.cible = Y, j.ouvert = !0;
+    function ta(ee) {
+      q.cible = ee, q.ouvert = !0;
     }
-    function Ae(Y, I) {
-      Y === "description" ? ($.value = I.slice(0, bt), s("Description insérée : relisez-la avant d'enregistrer.", "success"), ie("cw-sect-identity")) : (C.value = I, G.value = !0, s("Article inséré : relisez-le avant d'enregistrer.", "success"), Le(() => ie("cw-sect-article")));
+    function Gr(ee, A) {
+      ee === "description" ? (D.value = A.slice(0, At), g("Description insérée : relisez-la avant d'enregistrer.", "success"), Qe("cw-sect-identity")) : (O.value = A, Y.value = !0, g("Article inséré : relisez-le avant d'enregistrer.", "success"), De(() => Qe("cw-sect-article")));
     }
-    async function We(Y) {
-      Y == null || Y.preventDefault(), !(k.value && !await f({ title: "Quitter sans enregistrer ?", message: "Les changements faits sur ce projet seront perdus.", confirmLabel: "Quitter", danger: !0 })) && (k.value = !1, v.navigate(ye.value));
+    async function Ea(ee) {
+      ee && (ee.button !== 0 || ee.metaKey || ee.ctrlKey || ee.shiftKey || ee.altKey) || (ee == null || ee.preventDefault(), !(H.value && !await d({ title: "Quitter sans enregistrer ?", message: "Les changements faits sur ce projet seront perdus.", confirmLabel: "Quitter", danger: !0 })) && (H.value = !1, l(Ve.value)));
     }
-    function lt() {
-      F.nom = y.value.trim() ? "" : "Donnez un nom au projet.", F.categorie = w.value ? "" : "Choisissez la catégorie du projet.", F.trace = ee.value ? "" : "Dessinez l'emplacement du projet sur la carte, ou importez un fichier.", F.lien = !D.value.trim() || dl(D.value) ? "" : "Le lien doit être une adresse web complète, qui commence par https://";
-      const Y = [["nom", "cw-name"], ["categorie", "cw-cat-pills"], ["lien", "cw-official-url"], ["trace", "cw-sect-location"]].find(([Se]) => F[Se]);
-      if (!Y) return !0;
-      const I = [["nom", "le nom"], ["categorie", "la catégorie"], ["trace", "l'emplacement"]].filter(([Se]) => F[Se]).map(([, Se]) => Se);
-      s(I.length > 1 ? `Il manque ${I.slice(0, -1).join(", ")} et ${I.at(-1)} du projet.` : F[Y[0]], "error");
-      const R = b(Y[1]);
-      R == null || R.scrollIntoView({ behavior: "smooth", block: "center" });
-      const De = (R == null ? void 0 : R.tagName) === "INPUT" ? R : R == null ? void 0 : R.querySelector('input:not([type="hidden"]):not([type="file"])');
-      return De == null || De.focus({ preventScroll: !0 }), !1;
+    function Yr() {
+      T.nom = x.value.trim() ? "" : "Donnez un nom au projet.", T.categorie = z.value ? "" : "Choisissez la catégorie du projet.", T.trace = ae.value ? "" : "Dessinez l'emplacement du projet sur la carte, ou importez un fichier.", T.lien = !E.value.trim() || Fr(E.value) ? "" : "Le lien doit être une adresse web complète, qui commence par https://";
+      const ee = [["nom", "cw-name"], ["categorie", "cw-cat-pills"], ["lien", "cw-official-url"], ["trace", "cw-sect-location"]].find(([qe]) => T[qe]);
+      if (!ee) return !0;
+      const A = [["nom", "le nom"], ["categorie", "la catégorie"], ["trace", "l'emplacement"]].filter(([qe]) => T[qe]).map(([, qe]) => qe);
+      g(A.length > 1 ? `Il manque ${A.slice(0, -1).join(", ")} et ${A.at(-1)} du projet.` : T[ee[0]], "error");
+      const W = b(ee[1]);
+      W == null || W.scrollIntoView({ behavior: "smooth", block: "center" });
+      const xe = (W == null ? void 0 : W.tagName) === "INPUT" ? W : W == null ? void 0 : W.querySelector('input:not([type="hidden"]):not([type="file"])');
+      return xe == null || xe.focus({ preventScroll: !0 }), !1;
     }
-    function rt(Y, I) {
-      Y === "ligne" && (g.id == null && Xt(`/admin/contributions/modifier/${I}/`, v), Object.assign(g, { id: I, nom: y.value.trim() })), Y === "trace" && (q.value = !1, g.trace = !0), Y === "couverture" && (g.couverture = I || "", h.value = { fichier: null, retiree: !1 }), Y === "article" && (W.value = !1, g.article = !!I), Y === "retire" && (Z.value = Z.value.filter((R) => R.id !== I), L.value = { ...L.value, retires: L.value.retires.filter((R) => R.id !== I) }), Y === "document" && (L.value = { ...L.value, nouveaux: L.value.nouveaux.filter((R) => R.cle !== I) }), Y === "publication" && (g.approuve = I);
+    function Jr(ee, A) {
+      ee === "ligne" && (y.id == null && Hl(de.modifier(A), s), Object.assign(y, { id: A, nom: x.value.trim() })), ee === "trace" && (m.value = !1, y.trace = !0), ee === "couverture" && (y.couverture = A || "", C.value = { fichier: null, retiree: !1 }), ee === "article" && (K.value = !1, y.article = !!A), ee === "retire" && (R.value = R.value.filter((W) => W.id !== A), Z.value = { ...Z.value, retires: Z.value.retires.filter((W) => W.id !== A) }), ee === "document" && (Z.value = { ...Z.value, nouveaux: Z.value.nouveaux.filter((W) => W.cle !== A) }), ee === "publication" && (y.approuve = A);
     }
-    async function sa() {
-      if (N.value || !lt()) return;
-      N.value = !0, P.value = "";
-      const Y = g.id == null, I = r.isAdmin && K.value !== g.approuve;
+    async function za() {
+      if (V.value || !Yr()) return;
+      V.value = !0, w.value = "";
+      const ee = y.id == null, A = n.isAdmin && J.value !== y.approuve;
       try {
-        const R = await Ds({ api: u, store: r }, {
-          nom: y.value.trim(),
-          categorie: w.value,
-          description: $.value,
-          lien: D.value,
-          entites: T.value,
-          traceChange: q.value,
-          couverture: h.value,
-          article: C.value,
-          articleChange: W.value,
-          documents: L.value,
-          publier: K.value
-        }, g, rt);
-        s(Y ? r.isAdmin ? K.value ? "Projet publié sur la carte" : "Projet enregistré, pas encore sur la carte" : "Projet proposé : un administrateur de l'espace va le relire." : I ? K.value ? "Modifications enregistrées, projet publié sur la carte" : "Modifications enregistrées, projet retiré de la carte" : "Modifications enregistrées", "success"), k.value = !1, v.navigate(`/admin/contributions/${R}/`);
-      } catch (R) {
-        console.warn("[admin/vue/contributions] enregistrement", R), P.value = R.message, s(R.message, "error"), g.id != null && (Z.value = await u.getConsultationDossiers(g.nom).catch(() => Z.value));
+        const W = await bs({ api: o, store: n }, {
+          nom: x.value.trim(),
+          categorie: z.value,
+          description: D.value,
+          lien: E.value,
+          entites: L.value,
+          traceChange: m.value,
+          couverture: C.value,
+          article: O.value,
+          articleChange: K.value,
+          documents: Z.value,
+          publier: J.value
+        }, y, Jr);
+        g(ee ? n.isAdmin ? J.value ? "Projet publié sur la carte" : "Projet enregistré, pas encore sur la carte" : "Projet proposé : un administrateur de l'espace va le relire." : A ? J.value ? "Modifications enregistrées, projet publié sur la carte" : "Modifications enregistrées, projet retiré de la carte" : "Modifications enregistrées", "success"), H.value = !1, l(de.projet(W));
+      } catch (W) {
+        console.warn("[administration] enregistrement du projet", W), w.value = String(W.message || "erreur inconnue").replace(/\.$/, ""), g(W.message, "error"), y.id != null && (R.value = await o.getConsultationDossiers(y.nom).catch(() => R.value));
       } finally {
-        N.value = !1;
+        V.value = !1;
       }
     }
-    return (Y, I) => (d(), V("div", {
+    return (ee, A) => (u(), _("div", {
       ref_key: "racine",
       ref: S,
-      class: "mx-auto max-w-6xl pb-24 lg:pb-0"
+      class: "mx-auto max-w-6xl"
     }, [
-      x("a", {
-        href: ye.value,
-        class: "cw-back-link inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
-        onClick: We
-      }, [
-        n(e(tl), {
-          class: "size-4",
-          "aria-hidden": "true"
-        }),
-        E(" " + H(i.value ? "Retour au projet" : "Contributions"), 1)
-      ], 8, Pi),
-      n(La, {
-        class: "mt-3",
-        titre: i.value ? `Modifier ${g.nom || "le projet"}` : "Nouveau projet",
-        texte: i.value ? "" : e(r).isAdmin ? "Le nom, la catégorie et l'emplacement suffisent. Le reste enrichit la fiche publique du projet." : "Le nom, la catégorie et l'emplacement suffisent. Un administrateur de l'espace relira le projet avant de le publier sur la carte."
-      }, null, 8, ["titre", "texte"]),
-      o.value ? (d(), V("div", Ii, [
-        x("div", Mi, [
-          (d(), V(ae, null, pe(3, (R) => n(e(we), {
-            key: R,
-            class: "h-56 w-full rounded-xl"
-          })), 64))
-        ]),
-        n(e(we), { class: "hidden h-80 w-full rounded-xl lg:block" })
-      ])) : (d(), V("div", Ai, [
-        x("div", Ei, [
-          n(e(Ge), {
-            id: "cw-sect-identity",
-            as: "section",
-            class: "scroll-mt-6",
-            "aria-labelledby": "cw-t-identity"
-          }, {
-            default: c(() => [
-              n(e(Ye), null, {
-                default: c(() => [
-                  n(e(Ze), {
-                    as: "h2",
-                    id: "cw-t-identity"
-                  }, {
-                    default: c(() => [...I[16] || (I[16] = [
-                      E("Le projet", -1)
-                    ])]),
-                    _: 1
-                  })
-                ]),
-                _: 1
-              }),
-              n(e(Je), { class: "space-y-6" }, {
-                default: c(() => [
-                  x("div", null, [
-                    n(e($e), { for: "cw-name" }, {
-                      default: c(() => [...I[17] || (I[17] = [
-                        E("Nom du projet", -1)
-                      ])]),
-                      _: 1
-                    }),
-                    n(e(kt), {
-                      id: "cw-name",
-                      modelValue: y.value,
-                      "onUpdate:modelValue": I[0] || (I[0] = (R) => y.value = R),
-                      type: "text",
-                      maxlength: "120",
-                      autocomplete: "off",
-                      "aria-invalid": !!F.nom,
-                      "aria-describedby": "cw-name-aide",
-                      class: "mt-2 font-medium",
-                      placeholder: "Ex. : Rénovation du parc central"
-                    }, null, 8, ["modelValue", "aria-invalid"]),
-                    F.nom ? (d(), V("p", {
-                      key: 0,
-                      class: J(e(it))
-                    }, H(F.nom), 3)) : (d(), V("p", {
-                      key: 1,
-                      id: "cw-name-aide",
-                      class: J(e(Ue))
-                    }, "Affiché sur la carte et en titre de la fiche publique.", 2))
-                  ]),
-                  x("fieldset", null, [
-                    I[21] || (I[21] = x("legend", { class: "text-sm font-medium leading-none" }, "Catégorie", -1)),
-                    U.value.length ? (d(), V("div", Ti, [
-                      (d(!0), V(ae, null, pe(U.value, (R) => (d(), V("label", {
-                        key: R.category,
-                        "data-cat": R.category,
-                        class: J([
-                          "cw-cat-pill inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm font-medium shadow-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                          w.value === R.category ? "cw-cat-pill--selected border-primary bg-primary text-primary-foreground" : "border-input bg-background hover:bg-accent hover:text-accent-foreground"
-                        ])
-                      }, [
-                        jt(x("input", {
-                          "onUpdate:modelValue": I[1] || (I[1] = (De) => w.value = De),
-                          type: "radio",
-                          name: "cw-categorie",
-                          value: R.category,
-                          class: "sr-only"
-                        }, null, 8, Di), [
-                          [Hl, w.value]
-                        ]),
-                        x("i", {
-                          class: J([e(St)(R), "text-xs"]),
-                          style: Be(w.value === R.category ? null : { color: e(Te)(R) || void 0 }),
-                          "aria-hidden": "true"
-                        }, null, 6),
-                        E(" " + H(e(he)(R)), 1),
-                        R.absente ? (d(), V("span", zi, "(supprimée)")) : X("", !0)
-                      ], 10, Bi))), 128))
-                    ])) : (d(), B(e(ft), {
-                      key: 1,
-                      variant: "warning",
-                      class: "mt-3"
+      f.value ? (u(), _("div", ju, [
+        i(e(ye), { class: "h-4 w-28" }),
+        i(e(ye), { class: "mt-8 h-12 w-2/3 rounded-2xl" }),
+        i(e(ye), { class: "mt-4 h-4 w-1/2" }),
+        k("div", Lu, [
+          k("div", Pu, [
+            (u(), _(te, null, fe(3, (W) => i(e(ye), {
+              key: W,
+              class: "h-64 w-full rounded-4xl"
+            })), 64))
+          ]),
+          i(e(ye), { class: "hidden h-96 w-full rounded-4xl lg:block" })
+        ])
+      ])) : (u(), _(te, { key: 1 }, [
+        i(qa, {
+          surtitre: P.value ? "Modification du projet" : "",
+          titre: P.value ? y.nom || "Sans nom" : "Nouveau projet.",
+          suite: P.value ? "" : "Ce que les habitants verront sur la carte.",
+          texte: ze.value
+        }, {
+          avant: c(() => [
+            k("a", {
+              href: Ve.value,
+              class: "cw-back-link mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-4",
+              onClick: Ea
+            }, [
+              i(Q, { icone: e(Jt) }, null, 8, ["icone"]),
+              j(" " + N(P.value ? "Retour au projet" : "Contributions"), 1)
+            ], 8, Vu)
+          ]),
+          _: 1
+        }, 8, ["surtitre", "titre", "suite", "texte"]),
+        k("div", Mu, [
+          k("div", Bu, [
+            i(bt, {
+              id: "cw-sect-identity",
+              icone: e(li),
+              titre: "Le projet",
+              description: "Ce que la carte et la fiche publique disent du projet."
+            }, {
+              default: c(() => [
+                i(e(Or), null, {
+                  default: c(() => [
+                    i(e(Me), {
+                      "data-invalid": T.nom ? !0 : void 0
                     }, {
                       default: c(() => [
-                        n(e(ct)),
-                        n(e(vt), null, {
+                        i(e(Be), { for: "cw-name" }, {
+                          default: c(() => [...A[16] || (A[16] = [
+                            j("Nom du projet", -1)
+                          ])]),
+                          _: 1
+                        }),
+                        i(e(Dt), {
+                          id: "cw-name",
+                          modelValue: x.value,
+                          "onUpdate:modelValue": A[0] || (A[0] = (W) => x.value = W),
+                          type: "text",
+                          maxlength: "120",
+                          autocomplete: "off",
+                          "aria-invalid": !!T.nom,
+                          "aria-describedby": "cw-name-aide",
+                          class: "h-11 text-base font-medium md:text-base",
+                          placeholder: "Ex. : Rénovation du parc central"
+                        }, null, 8, ["modelValue", "aria-invalid"]),
+                        T.nom ? (u(), $(e(Ct), { key: 0 }, {
                           default: c(() => [
-                            x("p", null, [
-                              I[20] || (I[20] = E(" L'espace n'a encore aucune catégorie de projets. ", -1)),
-                              e(r).isAdmin ? (d(), V(ae, { key: 0 }, [
-                                I[18] || (I[18] = E(" Créez-en une dans ", -1)),
-                                x("a", {
-                                  href: "/admin/contributions/categories/",
-                                  class: "font-medium underline underline-offset-4",
-                                  onClick: I[2] || (I[2] = (R) => e(Qt)(R, "/admin/contributions/categories/", e(v)))
-                                }, "l'onglet Catégories"),
-                                I[19] || (I[19] = E(", puis revenez à ce projet. ", -1))
-                              ], 64)) : (d(), V(ae, { key: 1 }, [
-                                E("Demandez à un administrateur de l'espace d'en créer une.")
-                              ], 64))
+                            j(N(T.nom), 1)
+                          ]),
+                          _: 1
+                        })) : (u(), $(e(rt), {
+                          key: 1,
+                          id: "cw-name-aide"
+                        }, {
+                          default: c(() => [...A[17] || (A[17] = [
+                            j("Affiché sur la carte et en titre de la fiche publique.", -1)
+                          ])]),
+                          _: 1
+                        }))
+                      ]),
+                      _: 1
+                    }, 8, ["data-invalid"]),
+                    i(e(zt), {
+                      "data-invalid": T.categorie ? !0 : void 0,
+                      class: "gap-3"
+                    }, {
+                      default: c(() => [
+                        i(e(Ot), {
+                          variant: "label",
+                          class: "mb-0"
+                        }, {
+                          default: c(() => [...A[18] || (A[18] = [
+                            j("Catégorie", -1)
+                          ])]),
+                          _: 1
+                        }),
+                        U.value.length ? (u(), _("div", Iu, [
+                          (u(!0), _(te, null, fe(U.value, (W) => (u(), _("label", {
+                            key: W.category,
+                            "data-cat": W.category,
+                            class: oe([
+                              "cw-cat-pill inline-flex h-9 cursor-pointer items-center gap-2 rounded-4xl px-3.5 text-sm font-medium transition-all select-none active:translate-y-px has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30 [&_i]:text-[0.8rem]",
+                              z.value === W.category ? "cw-cat-pill--selected bg-primary text-primary-foreground shadow-sm" : "bg-input/50 hover:bg-input"
                             ])
+                          }, [
+                            Gt(k("input", {
+                              "onUpdate:modelValue": A[1] || (A[1] = (xe) => z.value = xe),
+                              type: "radio",
+                              name: "cw-categorie",
+                              value: W.category,
+                              class: "sr-only"
+                            }, null, 8, Eu), [
+                              [Ml, z.value]
+                            ]),
+                            k("i", {
+                              class: oe(e(jt)(W)),
+                              style: Ae(z.value === W.category ? null : { color: e(Ye)(W) || void 0 }),
+                              "aria-hidden": "true"
+                            }, null, 6),
+                            j(" " + N(e(_e)(W)), 1),
+                            W.absente ? (u(), _("span", zu, "(supprimée)")) : X("", !0)
+                          ], 10, Au))), 128))
+                        ])) : (u(), $(e(St), {
+                          key: 1,
+                          variant: "warning"
+                        }, {
+                          default: c(() => [
+                            i(Q, { icone: e(wt) }, null, 8, ["icone"]),
+                            i(e(qt), null, {
+                              default: c(() => [
+                                k("p", null, [
+                                  A[21] || (A[21] = j(" L'espace n'a encore aucune catégorie de projets. ", -1)),
+                                  e(n).isAdmin ? (u(), _(te, { key: 0 }, [
+                                    A[19] || (A[19] = j(" Créez-en une dans ", -1)),
+                                    k("a", {
+                                      href: e(de).categories,
+                                      onClick: A[2] || (A[2] = (W) => e(nt)(W, e(de).categories, { navigate: e(l) }))
+                                    }, "l'onglet Catégories", 8, Ou),
+                                    A[20] || (A[20] = j(", puis revenez à ce projet. ", -1))
+                                  ], 64)) : (u(), _(te, { key: 1 }, [
+                                    j("Demandez à un administrateur de l'espace d'en créer une.")
+                                  ], 64))
+                                ])
+                              ]),
+                              _: 1
+                            })
+                          ]),
+                          _: 1
+                        })),
+                        k("input", {
+                          id: "cw-category",
+                          type: "hidden",
+                          value: z.value
+                        }, null, 8, Tu),
+                        T.categorie ? (u(), $(e(Ct), { key: 2 }, {
+                          default: c(() => [
+                            j(N(T.categorie), 1)
+                          ]),
+                          _: 1
+                        })) : U.value.length ? (u(), $(e(rt), { key: 3 }, {
+                          default: c(() => [...A[22] || (A[22] = [
+                            j("Elle donne au projet son icône et sa couleur sur la carte.", -1)
+                          ])]),
+                          _: 1
+                        })) : X("", !0)
+                      ]),
+                      _: 1
+                    }, 8, ["data-invalid"]),
+                    i(e(Me), null, {
+                      default: c(() => [
+                        k("div", Du, [
+                          i(e(Be), { for: "cw-description" }, {
+                            default: c(() => [...A[23] || (A[23] = [
+                              j("Description ", -1),
+                              k("span", { class: "font-normal text-muted-foreground" }, "(facultatif)", -1)
+                            ])]),
+                            _: 1
+                          }),
+                          i(e(le), {
+                            variant: "secondary",
+                            size: "xs",
+                            class: "cp-trigger",
+                            onClick: A[3] || (A[3] = (W) => ta("description"))
+                          }, {
+                            default: c(() => [
+                              i(Q, {
+                                icone: e(Tt),
+                                class: "text-primary"
+                              }, null, 8, ["icone"]),
+                              A[24] || (A[24] = j(" Rédiger avec l'assistant ", -1))
+                            ]),
+                            _: 1
+                          })
+                        ]),
+                        i(e(Er), {
+                          id: "cw-description",
+                          modelValue: D.value,
+                          "onUpdate:modelValue": A[4] || (A[4] = (W) => D.value = W),
+                          maxlength: At,
+                          "aria-describedby": "cw-desc-aide",
+                          class: "min-h-28 leading-relaxed",
+                          placeholder: "En deux ou trois phrases : ce que fait le projet, où, et pour qui."
+                        }, null, 8, ["modelValue"]),
+                        i(e(rt), {
+                          id: "cw-desc-aide",
+                          class: "flex justify-between gap-3"
+                        }, {
+                          default: c(() => [
+                            A[25] || (A[25] = k("span", null, "Montrée en tête de la fiche et dans les résultats de recherche.", -1)),
+                            k("span", {
+                              id: "cw-desc-count",
+                              class: oe(["shrink-0 tabular-nums", D.value.length > At - 50 ? "font-medium text-warning" : ""])
+                            }, N(D.value.length) + " / " + N(At), 3)
                           ]),
                           _: 1
                         })
                       ]),
                       _: 1
-                    })),
-                    x("input", {
-                      id: "cw-category",
-                      type: "hidden",
-                      value: w.value
-                    }, null, 8, Li),
-                    F.categorie ? (d(), V("p", {
-                      key: 2,
-                      class: J(e(it))
-                    }, H(F.categorie), 3)) : U.value.length ? (d(), V("p", {
-                      key: 3,
-                      class: J(e(Ue))
-                    }, "Elle donne au projet son icône et sa couleur sur la carte.", 2)) : X("", !0)
-                  ]),
-                  x("div", null, [
-                    x("div", Ri, [
-                      n(e($e), { for: "cw-description" }, {
-                        default: c(() => [...I[22] || (I[22] = [
-                          E("Description ", -1),
-                          x("span", { class: "font-normal text-muted-foreground" }, "(facultatif)", -1)
-                        ])]),
-                        _: 1
-                      }),
-                      n(e(te), {
-                        variant: "link",
-                        size: "sm",
-                        class: "cp-trigger h-auto p-0 text-muted-foreground hover:text-foreground",
-                        onClick: I[3] || (I[3] = (R) => ke("description"))
-                      }, {
-                        default: c(() => [
-                          n(e(_t)),
-                          I[23] || (I[23] = E(" Rédiger avec l'assistant ", -1))
-                        ]),
-                        _: 1
-                      })
-                    ]),
-                    n(e(cl), {
-                      id: "cw-description",
-                      modelValue: $.value,
-                      "onUpdate:modelValue": I[4] || (I[4] = (R) => $.value = R),
-                      rows: "4",
-                      maxlength: bt,
-                      "aria-describedby": "cw-desc-aide",
-                      class: "mt-2 resize-y leading-relaxed",
-                      placeholder: "En deux ou trois phrases : ce que fait le projet, où, et pour qui."
-                    }, null, 8, ["modelValue"]),
-                    x("div", {
-                      id: "cw-desc-aide",
-                      class: J([e(Ue), "flex justify-between gap-3"])
-                    }, [
-                      I[24] || (I[24] = x("span", null, "Montrée en tête de la fiche et dans les résultats de recherche.", -1)),
-                      x("span", {
-                        id: "cw-desc-count",
-                        class: J(["shrink-0 tabular-nums", $.value.length > bt - 50 ? "font-medium text-warning" : ""])
-                      }, H($.value.length) + " / " + H(bt), 3)
-                    ], 2)
-                  ]),
-                  x("div", null, [
-                    n(e($e), { for: "cw-official-url" }, {
-                      default: c(() => [...I[25] || (I[25] = [
-                        E("Lien officiel ", -1),
-                        x("span", { class: "font-normal text-muted-foreground" }, "(facultatif)", -1)
-                      ])]),
-                      _: 1
                     }),
-                    n(e(kt), {
-                      id: "cw-official-url",
-                      modelValue: D.value,
-                      "onUpdate:modelValue": I[5] || (I[5] = (R) => D.value = R),
-                      type: "url",
-                      inputmode: "url",
-                      autocomplete: "url",
-                      "aria-invalid": !!F.lien,
-                      class: "mt-2",
-                      placeholder: "https://www.ville.fr/projets/parc-central"
-                    }, null, 8, ["modelValue", "aria-invalid"]),
-                    F.lien ? (d(), V("p", {
-                      key: 0,
-                      class: J(e(it))
-                    }, H(F.lien), 3)) : (d(), V("p", {
-                      key: 1,
-                      class: J(e(Ue))
-                    }, "La page de référence du projet : site de la collectivité, délibération, concertation.", 2))
-                  ])
-                ]),
-                _: 1
-              })
-            ]),
-            _: 1
-          }),
-          n(e(Ge), {
-            id: "cw-sect-location",
-            as: "section",
-            class: "scroll-mt-6",
-            "aria-labelledby": "cw-t-location"
-          }, {
-            default: c(() => [
-              n(e(Ye), null, {
-                default: c(() => [
-                  n(e(Ze), {
-                    as: "h2",
-                    id: "cw-t-location"
-                  }, {
-                    default: c(() => [...I[26] || (I[26] = [
-                      E("Emplacement", -1)
-                    ])]),
-                    _: 1
-                  }),
-                  n(e(Dt), null, {
-                    default: c(() => [...I[27] || (I[27] = [
-                      E("Le tracé du projet sur la carte publique : un ou plusieurs points, lignes ou zones.", -1)
-                    ])]),
-                    _: 1
-                  })
-                ]),
-                _: 1
-              }),
-              n(e(Je), null, {
-                default: c(() => [
-                  _.value && !q.value ? (d(), B(e(ft), {
-                    key: 0,
-                    variant: "warning",
-                    class: "mb-4"
-                  }, {
-                    default: c(() => [
-                      n(e(ct)),
-                      n(e(vt), null, {
-                        default: c(() => [...I[28] || (I[28] = [
-                          x("p", null, "Le tracé actuel n'a pas pu être lu. Il reste en place tant que vous n'en dessinez ou n'en importez pas un autre.", -1)
-                        ])]),
-                        _: 1
-                      })
-                    ]),
-                    _: 1
-                  })) : X("", !0),
-                  n(ci, {
-                    modelValue: T.value,
-                    "onUpdate:modelValue": I[6] || (I[6] = (R) => T.value = R),
-                    centre: p.value.centre,
-                    zoom: p.value.zoom,
-                    couleur: O.value,
-                    invalide: !!F.trace
-                  }, null, 8, ["modelValue", "centre", "zoom", "couleur", "invalide"]),
-                  F.trace ? (d(), V("p", {
-                    key: 1,
-                    class: J(e(it))
-                  }, H(F.trace), 3)) : X("", !0)
-                ]),
-                _: 1
-              })
-            ]),
-            _: 1
-          }),
-          n(e(Ge), {
-            id: "cw-sect-visual",
-            as: "section",
-            class: "scroll-mt-6",
-            "aria-labelledby": "cw-t-visual"
-          }, {
-            default: c(() => [
-              n(e(Ye), null, {
-                default: c(() => [
-                  n(e(Ze), {
-                    as: "h2",
-                    id: "cw-t-visual"
-                  }, {
-                    default: c(() => [...I[29] || (I[29] = [
-                      E("Image de couverture ", -1),
-                      x("span", { class: "text-sm font-normal text-muted-foreground" }, "(facultatif)", -1)
-                    ])]),
-                    _: 1
-                  })
-                ]),
-                _: 1
-              }),
-              n(e(Je), null, {
-                default: c(() => [
-                  n(ji, {
-                    modelValue: h.value,
-                    "onUpdate:modelValue": I[7] || (I[7] = (R) => h.value = R),
-                    actuelle: g.couverture
-                  }, null, 8, ["modelValue", "actuelle"])
-                ]),
-                _: 1
-              })
-            ]),
-            _: 1
-          }),
-          n(e(Ge), {
-            id: "cw-sect-article",
-            as: "section",
-            class: "scroll-mt-6",
-            "aria-labelledby": "cw-t-article"
-          }, {
-            default: c(() => [
-              n(e(Ye), { class: "flex-row flex-wrap items-start justify-between gap-3" }, {
-                default: c(() => [
-                  x("div", Oi, [
-                    n(e(Ze), {
-                      as: "h2",
-                      id: "cw-t-article"
-                    }, {
-                      default: c(() => [...I[30] || (I[30] = [
-                        E("Article ", -1),
-                        x("span", { class: "text-sm font-normal text-muted-foreground" }, "(facultatif)", -1)
-                      ])]),
-                      _: 1
-                    }),
-                    n(e(Dt), null, {
-                      default: c(() => [...I[31] || (I[31] = [
-                        E("Le texte long de la fiche publique : contexte, calendrier, chiffres clés, images.", -1)
-                      ])]),
-                      _: 1
-                    })
-                  ]),
-                  G.value ? (d(), B(e(te), {
-                    key: 0,
-                    variant: "link",
-                    size: "sm",
-                    class: "cp-trigger h-auto p-0 text-muted-foreground hover:text-foreground",
-                    onClick: I[8] || (I[8] = (R) => ke("article"))
-                  }, {
-                    default: c(() => [
-                      n(e(_t)),
-                      I[32] || (I[32] = E(" Rédiger avec l'assistant ", -1))
-                    ]),
-                    _: 1
-                  })) : X("", !0)
-                ]),
-                _: 1
-              }),
-              n(e(Je), null, {
-                default: c(() => [
-                  G.value ? (d(), B(xi, {
-                    key: 0,
-                    modelValue: C.value,
-                    "onUpdate:modelValue": I[9] || (I[9] = (R) => C.value = R),
-                    categorie: w.value,
-                    nom: y.value
-                  }, null, 8, ["modelValue", "categorie", "nom"])) : (d(), V("div", Fi, [
-                    n(e(te), {
-                      id: "cw-md-toggle",
-                      variant: "outline",
-                      size: "sm",
-                      onClick: I[10] || (I[10] = (R) => G.value = !0)
-                    }, {
-                      default: c(() => [...I[33] || (I[33] = [
-                        E("Écrire l'article", -1)
-                      ])]),
-                      _: 1
-                    }),
-                    n(e(te), {
-                      variant: "ghost",
-                      size: "sm",
-                      class: "cp-trigger",
-                      onClick: I[11] || (I[11] = (R) => ke("article"))
+                    i(e(Me), {
+                      "data-invalid": T.lien ? !0 : void 0
                     }, {
                       default: c(() => [
-                        n(e(_t)),
-                        I[34] || (I[34] = E(" Le rédiger avec l'assistant ", -1))
+                        i(e(Be), { for: "cw-official-url" }, {
+                          default: c(() => [...A[26] || (A[26] = [
+                            j("Lien officiel ", -1),
+                            k("span", { class: "font-normal text-muted-foreground" }, "(facultatif)", -1)
+                          ])]),
+                          _: 1
+                        }),
+                        i(e(Dt), {
+                          id: "cw-official-url",
+                          modelValue: E.value,
+                          "onUpdate:modelValue": A[5] || (A[5] = (W) => E.value = W),
+                          type: "url",
+                          inputmode: "url",
+                          autocomplete: "url",
+                          "aria-invalid": !!T.lien,
+                          placeholder: "https://www.ville.fr/projets/parc-central"
+                        }, null, 8, ["modelValue", "aria-invalid"]),
+                        T.lien ? (u(), $(e(Ct), { key: 0 }, {
+                          default: c(() => [
+                            j(N(T.lien), 1)
+                          ]),
+                          _: 1
+                        })) : (u(), $(e(rt), { key: 1 }, {
+                          default: c(() => [...A[27] || (A[27] = [
+                            j("La page de référence du projet : site de la collectivité, délibération, concertation.", -1)
+                          ])]),
+                          _: 1
+                        }))
                       ]),
                       _: 1
-                    })
-                  ]))
-                ]),
-                _: 1
-              })
-            ]),
-            _: 1
-          }),
-          n(e(Ge), {
-            id: "cw-sect-docs",
-            as: "section",
-            class: "scroll-mt-6",
-            "aria-labelledby": "cw-t-docs"
-          }, {
-            default: c(() => [
-              n(e(Ye), null, {
-                default: c(() => [
-                  n(e(Ze), {
-                    as: "h2",
-                    id: "cw-t-docs"
-                  }, {
-                    default: c(() => [...I[35] || (I[35] = [
-                      E("Documents ", -1),
-                      x("span", { class: "text-sm font-normal text-muted-foreground" }, "(facultatif)", -1)
-                    ])]),
-                    _: 1
-                  }),
-                  n(e(Dt), null, {
-                    default: c(() => [...I[36] || (I[36] = [
-                      E("Plans, délibérations, dossiers de concertation, en PDF.", -1)
-                    ])]),
-                    _: 1
-                  })
-                ]),
-                _: 1
-              }),
-              n(e(Je), null, {
-                default: c(() => [
-                  n(bi, {
-                    modelValue: L.value,
-                    "onUpdate:modelValue": I[12] || (I[12] = (R) => L.value = R),
-                    existants: Z.value
-                  }, null, 8, ["modelValue", "existants"])
-                ]),
-                _: 1
-              })
-            ]),
-            _: 1
-          })
-        ]),
-        n(e(Ge), {
-          id: "cw-sect-publish",
-          as: "aside",
-          class: "lg:sticky lg:top-6",
-          "aria-labelledby": "cw-t-publish"
-        }, {
-          default: c(() => [
-            n(e(Ye), { class: "pb-4" }, {
-              default: c(() => [
-                n(e(Ze), {
-                  as: "h2",
-                  id: "cw-t-publish"
-                }, {
-                  default: c(() => [...I[37] || (I[37] = [
-                    E("Publication", -1)
-                  ])]),
+                    }, 8, ["data-invalid"])
+                  ]),
                   _: 1
                 })
               ]),
               _: 1
-            }),
-            n(e(Je), null, {
+            }, 8, ["icone"]),
+            i(bt, {
+              id: "cw-sect-location",
+              icone: e(Mr),
+              titre: "Emplacement",
+              description: "Le tracé du projet sur la carte publique : un ou plusieurs points, lignes ou zones."
+            }, {
               default: c(() => [
-                e(r).isAdmin ? (d(), B(oa, {
+                h.value && !m.value ? (u(), $(e(St), {
                   key: 0,
-                  id: "cw-publish",
-                  modelValue: K.value,
-                  "onUpdate:modelValue": I[13] || (I[13] = (R) => K.value = R),
-                  libelle: "Publier sur la carte",
-                  aide: _e.value
-                }, null, 8, ["modelValue", "aide"])) : (d(), V("p", Ui, H(i.value && g.approuve ? "Ce projet est sur la carte publique : vos modifications y paraissent dès l'enregistrement." : "Un administrateur de l'espace relira le projet avant de le publier sur la carte."), 1)),
-                x("ul", Ni, [
-                  (d(!0), V(ae, null, pe(oe.value, (R) => (d(), V("li", {
-                    key: R.cle
-                  }, [
-                    x("button", {
-                      type: "button",
-                      class: "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                      onClick: (De) => ie(R.section)
-                    }, [
-                      R.ok ? (d(), B(e(Pe), {
-                        key: 0,
-                        class: "size-4 shrink-0 text-success",
-                        "aria-hidden": "true"
-                      })) : (d(), B(e(Gl), {
-                        key: 1,
-                        class: J(["size-4 shrink-0", R.requis ? "text-warning" : "text-muted-foreground/50"]),
-                        "aria-hidden": "true"
-                      }, null, 8, ["class"])),
-                      x("span", {
-                        class: J(R.ok ? "" : "text-muted-foreground")
-                      }, H(R.libelle), 3),
-                      R.requis && !R.ok ? (d(), V("span", Ki, "À remplir")) : X("", !0),
-                      x("span", Wi, H(R.ok ? ", rempli" : R.requis ? ", obligatoire" : ", facultatif"), 1)
-                    ], 8, Hi)
-                  ]))), 128))
-                ]),
-                P.value ? (d(), B(e(ft), {
-                  key: 2,
-                  variant: "destructive",
-                  class: "mt-4"
+                  variant: "warning",
+                  class: "mb-4"
                 }, {
                   default: c(() => [
-                    n(e(ct)),
-                    n(e(vt), null, {
-                      default: c(() => [
-                        x("p", null, H(P.value) + ". Ce qui a déjà été enregistré est gardé : réessayez, seul le reste sera envoyé.", 1)
-                      ]),
+                    i(Q, { icone: e(wt) }, null, 8, ["icone"]),
+                    i(e(qt), null, {
+                      default: c(() => [...A[28] || (A[28] = [
+                        k("p", null, "Le tracé actuel n'a pas pu être lu. Il reste en place tant que vous n'en dessinez ou n'en importez pas un autre.", -1)
+                      ])]),
                       _: 1
                     })
                   ]),
                   _: 1
                 })) : X("", !0),
-                x("div", Gi, [
-                  n(e(te), {
-                    id: "cw-submit",
-                    class: "w-full",
-                    disabled: N.value,
-                    onClick: sa
+                i(ru, {
+                  modelValue: L.value,
+                  "onUpdate:modelValue": A[6] || (A[6] = (W) => L.value = W),
+                  espace: v.value,
+                  couleur: I.value,
+                  invalide: !!T.trace
+                }, null, 8, ["modelValue", "espace", "couleur", "invalide"]),
+                T.trace ? (u(), $(e(Ct), {
+                  key: 1,
+                  class: "mt-3"
+                }, {
+                  default: c(() => [
+                    j(N(T.trace), 1)
+                  ]),
+                  _: 1
+                })) : X("", !0)
+              ]),
+              _: 1
+            }, 8, ["icone"]),
+            i(bt, {
+              id: "cw-sect-visual",
+              icone: e(Xo),
+              titre: "Image de couverture",
+              description: "Elle illustre le projet dans la liste, sur la carte et en tête de sa fiche.",
+              facultatif: ""
+            }, {
+              default: c(() => [
+                i(xu, {
+                  modelValue: C.value,
+                  "onUpdate:modelValue": A[7] || (A[7] = (W) => C.value = W),
+                  actuelle: y.couverture,
+                  apercu: be.value
+                }, null, 8, ["modelValue", "actuelle", "apercu"])
+              ]),
+              _: 1
+            }, 8, ["icone"]),
+            i(bt, {
+              id: "cw-sect-article",
+              icone: e(ri),
+              titre: "Article",
+              description: "Le texte long de la fiche publique : contexte, calendrier, chiffres clés, images.",
+              facultatif: ""
+            }, ur({
+              default: c(() => [
+                Y.value ? (u(), $(vu, {
+                  key: 0,
+                  modelValue: O.value,
+                  "onUpdate:modelValue": A[9] || (A[9] = (W) => O.value = W),
+                  categorie: z.value,
+                  nom: x.value
+                }, null, 8, ["modelValue", "categorie", "nom"])) : (u(), _("div", Ru, [
+                  i(e(le), {
+                    id: "cw-md-toggle",
+                    variant: "outline",
+                    onClick: A[10] || (A[10] = (W) => Y.value = !0)
                   }, {
-                    default: c(() => [
-                      E(H(N.value ? "Enregistrement…" : be.value), 1)
-                    ]),
-                    _: 1
-                  }, 8, ["disabled"]),
-                  n(e(te), {
-                    variant: "ghost",
-                    class: "w-full",
-                    disabled: N.value,
-                    onClick: We
-                  }, {
-                    default: c(() => [...I[38] || (I[38] = [
-                      E("Annuler", -1)
+                    default: c(() => [...A[30] || (A[30] = [
+                      j("Écrire l'article", -1)
                     ])]),
                     _: 1
-                  }, 8, ["disabled"])
+                  }),
+                  i(e(le), {
+                    variant: "secondary",
+                    class: "cp-trigger",
+                    onClick: A[11] || (A[11] = (W) => ta("article"))
+                  }, {
+                    default: c(() => [
+                      i(Q, {
+                        icone: e(Tt),
+                        class: "text-primary"
+                      }, null, 8, ["icone"]),
+                      A[31] || (A[31] = j(" Le rédiger avec l'assistant ", -1))
+                    ]),
+                    _: 1
+                  })
+                ]))
+              ]),
+              _: 2
+            }, [
+              Y.value ? {
+                name: "action",
+                fn: c(() => [
+                  i(e(le), {
+                    variant: "secondary",
+                    size: "xs",
+                    class: "cp-trigger",
+                    onClick: A[8] || (A[8] = (W) => ta("article"))
+                  }, {
+                    default: c(() => [
+                      i(Q, {
+                        icone: e(Tt),
+                        class: "text-primary"
+                      }, null, 8, ["icone"]),
+                      A[29] || (A[29] = j(" Rédiger avec l'assistant ", -1))
+                    ]),
+                    _: 1
+                  })
+                ]),
+                key: "0"
+              } : void 0
+            ]), 1032, ["icone"]),
+            i(bt, {
+              id: "cw-sect-docs",
+              icone: e(Wo),
+              titre: "Documents",
+              description: "Plans, délibérations, dossiers de concertation, en PDF, proposés au téléchargement sur la fiche.",
+              facultatif: ""
+            }, {
+              default: c(() => [
+                i(pu, {
+                  modelValue: Z.value,
+                  "onUpdate:modelValue": A[12] || (A[12] = (W) => Z.value = W),
+                  existants: R.value
+                }, null, 8, ["modelValue", "existants"])
+              ]),
+              _: 1
+            }, 8, ["icone"])
+          ]),
+          k("aside", Fu, [
+            i(e(et), { id: "cw-sect-publish" }, {
+              default: c(() => [
+                i(e(tt), null, {
+                  default: c(() => [
+                    i(e(at), { as: "h2" }, {
+                      default: c(() => [...A[32] || (A[32] = [
+                        j("Publication", -1)
+                      ])]),
+                      _: 1
+                    })
+                  ]),
+                  _: 1
+                }),
+                i(e(ct), null, {
+                  default: c(() => [
+                    e(n).isAdmin ? (u(), $(Aa, {
+                      key: 0,
+                      id: "cw-publish",
+                      modelValue: J.value,
+                      "onUpdate:modelValue": A[13] || (A[13] = (W) => J.value = W),
+                      libelle: "Publier sur la carte",
+                      aide: me.value
+                    }, null, 8, ["modelValue", "aide"])) : (u(), _("p", Nu, N(P.value && y.approuve ? "Ce projet est sur la carte publique : vos modifications y paraissent dès l'enregistrement." : "Un administrateur de l'espace relira le projet avant de le publier sur la carte."), 1)),
+                    k("div", Hu, [
+                      k("div", Wu, [
+                        A[33] || (A[33] = k("h3", { class: "text-sm font-medium" }, "La fiche du projet", -1)),
+                        k("span", Uu, N(He.value) + " sur " + N(ve.value.length), 1)
+                      ]),
+                      i(e(ps), {
+                        "model-value": He.value / ve.value.length * 100,
+                        class: "mt-2.5 h-1.5",
+                        "aria-label": `${He.value} éléments remplis sur ${ve.value.length}`
+                      }, null, 8, ["model-value", "aria-label"]),
+                      k("ul", Ku, [
+                        (u(!0), _(te, null, fe(ve.value, (W) => (u(), _("li", {
+                          key: W.cle
+                        }, [
+                          k("button", {
+                            type: "button",
+                            class: "flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30",
+                            onClick: (xe) => Qe(W.section)
+                          }, [
+                            k("span", {
+                              class: oe([
+                                "flex size-[1.125rem] shrink-0 items-center justify-center rounded-full transition-colors",
+                                W.ok ? "bg-success text-background" : W.requis ? "border-[1.5px] border-dashed border-warning" : "border-[1.5px] border-dashed border-muted-foreground/40"
+                              ]),
+                              "aria-hidden": "true"
+                            }, [
+                              W.ok ? (u(), $(Q, {
+                                key: 0,
+                                icone: e(we),
+                                class: "size-3"
+                              }, null, 8, ["icone"])) : X("", !0)
+                            ], 2),
+                            k("span", {
+                              class: oe(W.ok ? "" : "text-muted-foreground")
+                            }, N(W.libelle), 3),
+                            W.requis && !W.ok ? (u(), _("span", Gu, "À remplir")) : X("", !0),
+                            k("span", Yu, N(W.ok ? ", rempli" : W.requis ? ", obligatoire" : ", facultatif"), 1)
+                          ], 8, Zu)
+                        ]))), 128))
+                      ])
+                    ]),
+                    w.value ? (u(), $(e(St), {
+                      key: 2,
+                      variant: "destructive",
+                      class: "mt-5"
+                    }, {
+                      default: c(() => [
+                        i(Q, { icone: e(wt) }, null, 8, ["icone"]),
+                        i(e(qt), null, {
+                          default: c(() => [
+                            k("p", null, N(w.value) + ". Ce qui a déjà été enregistré est gardé : réessayez, seul le reste sera envoyé.", 1)
+                          ]),
+                          _: 1
+                        })
+                      ]),
+                      _: 1
+                    })) : X("", !0),
+                    k("div", Ju, [
+                      i(e(le), {
+                        id: "cw-submit",
+                        size: "lg",
+                        class: "w-full",
+                        disabled: V.value,
+                        onClick: za
+                      }, {
+                        default: c(() => [
+                          j(N(V.value ? "Enregistrement…" : ke.value), 1)
+                        ]),
+                        _: 1
+                      }, 8, ["disabled"]),
+                      i(e(le), {
+                        variant: "ghost",
+                        class: "w-full",
+                        disabled: V.value,
+                        onClick: Ea
+                      }, {
+                        default: c(() => [...A[34] || (A[34] = [
+                          j("Annuler", -1)
+                        ])]),
+                        _: 1
+                      }, 8, ["disabled"])
+                    ])
+                  ]),
+                  _: 1
+                })
+              ]),
+              _: 1
+            }),
+            k("div", null, [
+              A[35] || (A[35] = k("h2", { class: "px-1 text-sm font-medium" }, "Sur la carte", -1)),
+              i(Kr, {
+                class: "mt-3",
+                image: be.value,
+                categorie: F.value,
+                "nom-categorie": z.value,
+                nom: x.value,
+                description: D.value
+              }, null, 8, ["image", "categorie", "nom-categorie", "nom", "description"])
+            ])
+          ])
+        ]),
+        k("div", Xu, [
+          i(e(le), {
+            size: "lg",
+            class: "w-full shadow-lg",
+            disabled: V.value,
+            onClick: za
+          }, {
+            default: c(() => [
+              j(N(V.value ? "Enregistrement…" : ke.value), 1)
+            ]),
+            _: 1
+          }, 8, ["disabled"])
+        ])
+      ], 64)),
+      i(Ts, {
+        ouvert: q.ouvert,
+        "onUpdate:ouvert": A[14] || (A[14] = (W) => q.ouvert = W),
+        cible: q.cible,
+        "onUpdate:cible": A[15] || (A[15] = (W) => q.cible = W),
+        projet: { nom: x.value, categorie: F.value ? e(_e)(F.value) : z.value, description: D.value, lien: E.value, article: O.value },
+        onInserer: Gr
+      }, null, 8, ["ouvert", "cible", "projet"])
+    ], 512));
+  }
+}, ed = {
+  __name: "Checkbox",
+  props: {
+    defaultValue: { type: null, required: !1 },
+    modelValue: { type: null, required: !1 },
+    disabled: { type: Boolean, required: !1 },
+    parent: { type: Boolean, required: !1 },
+    value: { type: null, required: !1 },
+    id: { type: String, required: !1 },
+    trueValue: { type: Boolean, required: !1 },
+    falseValue: { type: Boolean, required: !1 },
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    name: { type: String, required: !1 },
+    required: { type: Boolean, required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  emits: ["update:modelValue"],
+  setup(t, { emit: r }) {
+    const a = t, l = r, n = Ce(a, "class"), o = st(n, l);
+    return (s, g) => (u(), $(e(Xl), re({ "data-slot": "checkbox" }, e(o), {
+      class: e(se)(
+        "bg-input/90 data-checked:bg-primary data-checked:text-primary-foreground dark:data-checked:bg-primary data-checked:border-primary border-transparent aria-invalid:aria-checked:border-primary aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex size-4 items-center justify-center rounded-[5px] border transition-shadow group-has-disabled/field:opacity-50 focus-visible:ring-3 aria-invalid:ring-3 peer relative shrink-0 outline-none after:absolute after:-inset-x-3 after:-inset-y-2 disabled:cursor-not-allowed disabled:opacity-50",
+        a.class
+      )
+    }), {
+      default: c((d) => [
+        i(e(en), {
+          "data-slot": "checkbox-indicator",
+          class: "[&>svg]:size-3.5 grid place-content-center text-current transition-none"
+        }, {
+          default: c(() => [
+            G(s.$slots, "default", Re(Fe(d)), () => [
+              i(e(Ne), {
+                icon: e(we),
+                "stroke-width": 2
+              }, null, 8, ["icon"])
+            ])
+          ]),
+          _: 2
+        }, 1024)
+      ]),
+      _: 3
+    }, 16, ["class"]));
+  }
+}, Ja = {
+  __name: "Select",
+  props: {
+    open: { type: Boolean, required: !1 },
+    defaultOpen: { type: Boolean, required: !1 },
+    defaultValue: { type: null, required: !1 },
+    modelValue: { type: null, required: !1 },
+    nullableValue: { type: String, required: !1 },
+    by: { type: [String, Function], required: !1 },
+    dir: { type: String, required: !1 },
+    multiple: { type: Boolean, required: !1 },
+    autocomplete: { type: String, required: !1 },
+    disabled: { type: Boolean, required: !1 },
+    name: { type: String, required: !1 },
+    required: { type: Boolean, required: !1 }
+  },
+  emits: ["update:modelValue", "update:open"],
+  setup(t, { emit: r }) {
+    const n = st(t, r);
+    return (o, s) => (u(), $(e(Qn), re({ "data-slot": "select" }, e(n)), {
+      default: c((g) => [
+        G(o.$slots, "default", Re(Fe(g)))
+      ]),
+      _: 3
+    }, 16));
+  }
+}, Xa = /* @__PURE__ */ Object.assign({ inheritAttrs: !1 }, {
+  __name: "SelectContent",
+  props: {
+    forceMount: { type: Boolean, required: !1 },
+    position: { type: String, required: !1, default: "item-aligned" },
+    bodyLock: { type: Boolean, required: !1 },
+    loop: { type: Boolean, required: !1 },
+    memoDependencies: { type: Array, required: !1 },
+    side: { type: null, required: !1 },
+    sideOffset: { type: Number, required: !1 },
+    sideFlip: { type: Boolean, required: !1 },
+    fallbackAxisSideDirection: { type: String, required: !1 },
+    align: { type: null, required: !1, default: "center" },
+    alignOffset: { type: Number, required: !1 },
+    alignFlip: { type: Boolean, required: !1 },
+    avoidCollisions: { type: Boolean, required: !1 },
+    collisionBoundary: { type: null, required: !1 },
+    collisionPadding: { type: [Number, Object], required: !1 },
+    arrowPadding: { type: Number, required: !1 },
+    hideShiftedArrow: { type: Boolean, required: !1 },
+    sticky: { type: String, required: !1 },
+    hideWhenDetached: { type: Boolean, required: !1 },
+    positionStrategy: { type: String, required: !1 },
+    updatePositionStrategy: { type: String, required: !1 },
+    disableUpdateOnLayoutShift: { type: Boolean, required: !1 },
+    prioritizePosition: { type: Boolean, required: !1 },
+    reference: { type: null, required: !1 },
+    dir: { type: String, required: !1 },
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    disableOutsidePointerEvents: { type: Boolean, required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  emits: [
+    "closeAutoFocus",
+    "escapeKeyDown",
+    "pointerDownOutside"
+  ],
+  setup(t, { emit: r }) {
+    const a = t, l = r, n = Ce(a, "class"), o = st(n, l);
+    return (s, g) => (u(), $(e(qo), null, {
+      default: c(() => [
+        i(e(mo), re({
+          "data-slot": "select-content",
+          "data-align-trigger": t.position === "item-aligned"
+        }, { ...s.$attrs, ...e(o) }, {
+          class: e(se)(
+            "dark text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ring-foreground/5 dark:ring-foreground/10 min-w-36 rounded-3xl shadow-lg ring-1 duration-100 data-[side=inline-start]:slide-in-from-right-2 data-[side=inline-end]:slide-in-from-left-2 relative z-50 max-h-(--reka-select-content-available-height) origin-(--reka-select-content-transform-origin) overflow-x-hidden overflow-y-auto data-[align-trigger=true]:animate-none animate-none! relative bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground!",
+            t.position === "popper" && "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
+            a.class
+          )
+        }), {
+          default: c(() => [
+            i(e(rd)),
+            i(e(zo), {
+              "data-position": t.position,
+              class: oe(
+                e(se)(
+                  "data-[position=popper]:h-(--reka-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--reka-select-trigger-width)"
+                )
+              )
+            }, {
+              default: c(() => [
+                G(s.$slots, "default")
+              ]),
+              _: 3
+            }, 8, ["data-position", "class"]),
+            i(e(ad))
+          ]),
+          _: 3
+        }, 16, ["data-align-trigger", "class"])
+      ]),
+      _: 3
+    }));
+  }
+}), td = { class: "pointer-events-none absolute right-2 flex size-4 items-center justify-center" }, kt = {
+  __name: "SelectItem",
+  props: {
+    value: { type: null, required: !0 },
+    disabled: { type: Boolean, required: !1 },
+    textValue: { type: String, required: !1 },
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t, a = Ce(r, "class"), l = Je(a);
+    return (n, o) => (u(), $(e(ko), re({ "data-slot": "select-item" }, e(l), {
+      class: e(se)(
+        "focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground gap-2.5 rounded-2xl py-2 pr-8 pl-3 text-sm font-medium [&_svg:not([class*=size-])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 relative flex w-full cursor-default items-center outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        r.class
+      )
+    }), {
+      default: c(() => [
+        k("span", td, [
+          i(e(xo), null, {
+            default: c(() => [
+              G(n.$slots, "indicator-icon", {}, () => [
+                i(e(Ne), {
+                  icon: e(we),
+                  "stroke-width": 2,
+                  class: "pointer-events-none"
+                }, null, 8, ["icon"])
+              ])
+            ]),
+            _: 3
+          })
+        ]),
+        i(e(wo), null, {
+          default: c(() => [
+            G(n.$slots, "default")
+          ]),
+          _: 3
+        })
+      ]),
+      _: 3
+    }, 16, ["class"]));
+  }
+}, ad = {
+  __name: "SelectScrollDownButton",
+  props: {
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t, a = Ce(r, "class"), l = Je(a);
+    return (n, o) => (u(), $(e(Lo), re({ "data-slot": "select-scroll-down-button" }, e(l), {
+      class: e(se)(
+        "bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*=size-])]:size-4",
+        r.class
+      )
+    }), {
+      default: c(() => [
+        G(n.$slots, "default", {}, () => [
+          i(e(Ne), {
+            icon: e(vr),
+            "stroke-width": 2
+          }, null, 8, ["icon"])
+        ])
+      ]),
+      _: 3
+    }, 16, ["class"]));
+  }
+}, rd = {
+  __name: "SelectScrollUpButton",
+  props: {
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t, a = Ce(r, "class"), l = Je(a);
+    return (n, o) => (u(), $(e(Vo), re({ "data-slot": "select-scroll-up-button" }, e(l), {
+      class: e(se)(
+        "bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*=size-])]:size-4",
+        r.class
+      )
+    }), {
+      default: c(() => [
+        G(n.$slots, "default", {}, () => [
+          i(e(Ne), {
+            icon: e(Ho),
+            "stroke-width": 2
+          }, null, 8, ["icon"])
+        ])
+      ]),
+      _: 3
+    }, 16, ["class"]));
+  }
+}, Qa = {
+  __name: "SelectTrigger",
+  props: {
+    disabled: { type: Boolean, required: !1 },
+    reference: { type: null, required: !1 },
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    },
+    size: { type: String, required: !1, default: "default" }
+  },
+  setup(t) {
+    const r = t, a = Ce(r, "class", "size"), l = Je(a);
+    return (n, o) => (u(), $(e(Bo), re({
+      "data-slot": "select-trigger",
+      "data-size": t.size
+    }, e(l), {
+      class: e(se)(
+        "bg-input/50 border-transparent data-placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 gap-1.5 rounded-3xl border py-2 px-3 text-sm transition-[color,box-shadow,background-color] focus-visible:ring-3 aria-invalid:ring-3 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:gap-1.5 [&_svg:not([class*=size-])]:size-4 flex w-fit items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        r.class
+      )
+    }), {
+      default: c(() => [
+        G(n.$slots, "default"),
+        i(e(yo), { "as-child": "" }, {
+          default: c(() => [
+            i(e(Ne), {
+              icon: e(vr),
+              "stroke-width": 2,
+              class: "text-muted-foreground size-4 pointer-events-none"
+            }, null, 8, ["icon"])
+          ]),
+          _: 1
+        })
+      ]),
+      _: 3
+    }, 16, ["data-size", "class"]));
+  }
+}, er = {
+  __name: "SelectValue",
+  props: {
+    placeholder: { type: String, required: !1 },
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 }
+  },
+  setup(t) {
+    const r = t;
+    return (a, l) => (u(), $(e(Ao), re({ "data-slot": "select-value" }, r), {
+      default: c(() => [
+        G(a.$slots, "default")
+      ]),
+      _: 3
+    }, 16));
+  }
+}, ld = {
+  __name: "Pagination",
+  props: {
+    page: { type: Number, required: !1 },
+    defaultPage: { type: Number, required: !1 },
+    itemsPerPage: { type: Number, required: !0 },
+    total: { type: Number, required: !1 },
+    siblingCount: { type: Number, required: !1 },
+    disabled: { type: Boolean, required: !1 },
+    showEdges: { type: Boolean, required: !1 },
+    clampPage: { type: Boolean, required: !1 },
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  emits: ["update:page"],
+  setup(t, { emit: r }) {
+    const a = t, l = r, n = Ce(a, "class"), o = st(n, l);
+    return (s, g) => (u(), $(e(Ln), re({ "data-slot": "pagination" }, e(o), {
+      class: e(se)("mx-auto flex w-full justify-center", a.class)
+    }), {
+      default: c((d) => [
+        G(s.$slots, "default", Re(Fe(d)))
+      ]),
+      _: 3
+    }, 16, ["class"]));
+  }
+}, nd = {
+  __name: "PaginationContent",
+  props: {
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t, a = Ce(r, "class");
+    return (l, n) => (u(), $(e(Bn), re({ "data-slot": "pagination-content" }, e(a), {
+      class: e(se)("gap-1 flex items-center", r.class)
+    }), {
+      default: c((o) => [
+        G(l.$slots, "default", Re(Fe(o)))
+      ]),
+      _: 3
+    }, 16, ["class"]));
+  }
+}, od = {
+  __name: "PaginationEllipsis",
+  props: {
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t, a = Ce(r, "class");
+    return (l, n) => (u(), $(e(qn), re({ "data-slot": "pagination-ellipsis" }, e(a), {
+      class: e(se)(
+        "size-9 [&_svg:not([class*=size-])]:size-4 flex items-center justify-center",
+        r.class
+      )
+    }), {
+      default: c(() => [
+        G(l.$slots, "default", {}, () => [
+          i(e(Ne), {
+            icon: e(ai),
+            "stroke-width": 2
+          }, null, 8, ["icon"]),
+          n[0] || (n[0] = k("span", { class: "sr-only" }, "Autres pages", -1))
+        ])
+      ]),
+      _: 3
+    }, 16, ["class"]));
+  }
+}, id = {
+  __name: "PaginationItem",
+  props: {
+    value: { type: Number, required: !0 },
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    size: { type: null, required: !1, default: "icon" },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    },
+    isActive: { type: Boolean, required: !1 }
+  },
+  setup(t) {
+    const r = t, a = Ce(r, "class", "size", "isActive");
+    return (l, n) => (u(), $(e(An), re({ "data-slot": "pagination-item" }, e(a), {
+      class: e(se)(
+        e(Sa)({ variant: t.isActive ? "outline" : "ghost", size: t.size }),
+        r.class
+      )
+    }), {
+      default: c(() => [
+        G(l.$slots, "default")
+      ]),
+      _: 3
+    }, 16, ["class"]));
+  }
+}, sd = {
+  __name: "PaginationNext",
+  props: {
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    size: { type: null, required: !1, default: "default" },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t, a = Ce(r, "class", "size"), l = Je(a);
+    return (n, o) => (u(), $(e(zn), re({
+      "data-slot": "pagination-next",
+      class: e(se)(e(Sa)({ variant: "ghost", size: t.size }), "pr-2!", r.class)
+    }, e(l)), {
+      default: c(() => [
+        G(n.$slots, "default", {}, () => [
+          o[0] || (o[0] = k("span", { class: "hidden sm:block" }, "Suivante", -1)),
+          i(e(Ne), {
+            icon: e(Pr),
+            "stroke-width": 2,
+            "data-icon": "inline-end"
+          }, null, 8, ["icon"])
+        ])
+      ]),
+      _: 3
+    }, 16, ["class"]));
+  }
+}, ud = {
+  __name: "PaginationPrevious",
+  props: {
+    asChild: { type: Boolean, required: !1 },
+    as: { type: [String, Object, Function], required: !1 },
+    size: { type: null, required: !1, default: "default" },
+    class: {
+      type: [Boolean, null, String, Object, Array],
+      required: !1,
+      skipCheck: !0
+    }
+  },
+  setup(t) {
+    const r = t, a = Ce(r, "class", "size"), l = Je(a);
+    return (n, o) => (u(), $(e(Tn), re({
+      "data-slot": "pagination-previous",
+      class: e(se)(e(Sa)({ variant: "ghost", size: t.size }), "pl-2!", r.class)
+    }, e(l)), {
+      default: c(() => [
+        G(n.$slots, "default", {}, () => [
+          i(e(Ne), {
+            icon: e(Jt),
+            "stroke-width": 2,
+            "data-icon": "inline-start"
+          }, null, 8, ["icon"]),
+          o[0] || (o[0] = k("span", { class: "hidden sm:block" }, "Précédente", -1))
+        ])
+      ]),
+      _: 3
+    }, 16, ["class"]));
+  }
+}, dd = {
+  key: 0,
+  class: "flex flex-col items-center justify-between gap-3 sm:flex-row"
+}, cd = { class: "text-sm text-muted-foreground tabular-nums" }, pd = {
+  __name: "PaginationListe",
+  props: /* @__PURE__ */ Pe({
+    total: { type: Number, required: !0 },
+    parPage: { type: Number, required: !0 }
+  }, {
+    modelValue: { type: Number, required: !0 },
+    modelModifiers: {}
+  }),
+  emits: ["update:modelValue"],
+  setup(t) {
+    const r = Le(t, "modelValue"), a = t, l = M(() => Math.max(1, Math.ceil(a.total / a.parPage))), n = M(() => Math.min((r.value - 1) * a.parPage + 1, a.total)), o = M(() => Math.min(r.value * a.parPage, a.total));
+    return (s, g) => l.value > 1 ? (u(), _("div", dd, [
+      k("p", cd, N(n.value) + " à " + N(o.value) + " sur " + N(t.total), 1),
+      i(e(ld), {
+        page: r.value,
+        "onUpdate:page": g[0] || (g[0] = (d) => r.value = d),
+        total: t.total,
+        "items-per-page": t.parPage,
+        "sibling-count": 1,
+        class: "mx-0 w-auto"
+      }, {
+        default: c(({ page: d }) => [
+          i(e(nd), null, {
+            default: c(({ items: f }) => [
+              i(e(ud)),
+              (u(!0), _(te, null, fe(f, (p, v) => (u(), _(te, { key: v }, [
+                p.type === "page" ? (u(), $(e(id), {
+                  key: 0,
+                  value: p.value,
+                  "is-active": p.value === d
+                }, {
+                  default: c(() => [
+                    j(N(p.value), 1)
+                  ]),
+                  _: 2
+                }, 1032, ["value", "is-active"])) : (u(), $(e(od), {
+                  key: 1,
+                  index: v
+                }, null, 8, ["index"]))
+              ], 64))), 128)),
+              i(e(sd))
+            ]),
+            _: 2
+          }, 1024)
+        ]),
+        _: 1
+      }, 8, ["page", "total", "items-per-page"])
+    ])) : X("", !0);
+  }
+}, sa = /* @__PURE__ */ new Map(), fd = { pending: "attente", approved: "publies" };
+function vd(t) {
+  sa.has(t) || sa.set(t, _t({ statut: "tous", recherche: "", categorie: "", tri: "created_at:desc", miens: !1, page: 1 }));
+  const r = sa.get(t), a = fd[new URLSearchParams(location.search).get("status")];
+  return a && (r.statut = a, r.page = 1), r;
+}
+const ua = 20, md = {
+  "aria-labelledby": "file-titre",
+  class: "mt-12"
+}, gd = { class: "flex flex-wrap items-end justify-between gap-3" }, yd = { class: "mt-1.5 text-sm text-pretty text-muted-foreground" }, hd = { class: "mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" }, bd = ["href", "onClick"], kd = { class: "flex flex-1 flex-col p-5" }, Cd = { class: "mt-2 line-clamp-2 font-medium text-balance" }, xd = { class: "mt-1 text-[0.8rem] text-muted-foreground" }, _d = { class: "mt-auto flex items-center gap-1 pt-5" }, wd = {
+  __name: "FileAValider",
+  props: {
+    projets: { type: Array, required: !0 },
+    total: { type: Number, required: !0 },
+    parCategorie: { type: Object, required: !0 },
+    equipe: { type: Map, default: null },
+    enCours: { type: Set, required: !0 }
+  },
+  emits: ["publier", "tout-voir"],
+  setup(t, { emit: r }) {
+    const a = t, l = r, { store: n, formatDate: o } = he("contexte"), s = he("naviguer"), g = () => {
+      const d = a.total;
+      return `${d === 1 ? "Un projet attend" : `${d} projets attendent`} votre relecture. ${d === 1 ? "Il n'est" : "Ils ne sont"} pas encore visible${d === 1 ? "" : "s"} sur la carte.`;
+    };
+    return (d, f) => (u(), _("section", md, [
+      k("div", gd, [
+        k("div", null, [
+          f[1] || (f[1] = k("h2", {
+            id: "file-titre",
+            class: "flex items-center gap-2.5 font-heading text-xl font-semibold tracking-tight"
+          }, [
+            k("span", {
+              class: "size-2.5 rounded-full bg-warning",
+              "aria-hidden": "true"
+            }),
+            j(" À valider avant publication ")
+          ], -1)),
+          k("p", yd, N(g()), 1)
+        ]),
+        t.total > t.projets.length ? (u(), $(e(le), {
+          key: 0,
+          variant: "outline",
+          onClick: f[0] || (f[0] = (p) => l("tout-voir"))
+        }, {
+          default: c(() => [
+            j(" Voir les " + N(t.total) + " projets ", 1),
+            i(Q, {
+              icone: e(Pr),
+              "data-icon": "inline-end"
+            }, null, 8, ["icone"])
+          ]),
+          _: 1
+        })) : X("", !0)
+      ]),
+      k("ul", hd, [
+        i(e(zr), { initial: !1 }, {
+          default: c(() => [
+            (u(!0), _(te, null, fe(t.projets, (p, v) => (u(), $(e($a), {
+              key: p.id,
+              as: "li",
+              layout: "",
+              initial: { opacity: 0, y: 12 },
+              animate: { opacity: 1, y: 0, transition: { delay: 0.12 + v * 0.06, duration: 0.45, ease: [0.16, 1, 0.3, 1] } },
+              exit: { opacity: 0, scale: 0.96, transition: { duration: 0.2 } },
+              "data-id": p.id,
+              class: "group/carte flex flex-col overflow-hidden rounded-4xl bg-card text-card-foreground shadow-md ring-1 ring-foreground/5 dark:ring-foreground/10"
+            }, {
+              default: c(() => [
+                k("a", {
+                  href: e(de).projet(p.id),
+                  class: "block overflow-hidden outline-none",
+                  tabindex: "-1",
+                  "aria-hidden": "true",
+                  onClick: (y) => e(nt)(y, e(de).projet(p.id), { navigate: e(s) })
+                }, [
+                  i(ea, {
+                    image: p.cover_url,
+                    categorie: t.parCategorie[p.category],
+                    grande: "",
+                    class: "aspect-[16/9] w-full transition-transform duration-500 group-hover/carte:scale-[1.03]"
+                  }, null, 8, ["image", "categorie"])
+                ], 8, bd),
+                k("div", kd, [
+                  i(Qt, {
+                    categorie: t.parCategorie[p.category],
+                    nom: p.category,
+                    class: "text-xs font-medium text-muted-foreground"
+                  }, null, 8, ["categorie", "nom"]),
+                  k("h3", Cd, N(p.project_name || "Sans nom"), 1),
+                  k("p", xd, [
+                    j(" Proposé " + N(e(ja)(p.created_at, e(o))), 1),
+                    e(Nt)(p, e(n), t.equipe) ? (u(), _(te, { key: 0 }, [
+                      j(", par " + N(e(Nt)(p, e(n), t.equipe)), 1)
+                    ], 64)) : X("", !0)
+                  ]),
+                  k("div", _d, [
+                    i(e(le), {
+                      "data-action": "approve",
+                      "data-id": p.id,
+                      disabled: t.enCours.has(p.id),
+                      onClick: (y) => l("publier", p)
+                    }, {
+                      default: c(() => [
+                        i(Q, { icone: e(we) }, null, 8, ["icone"]),
+                        f[2] || (f[2] = j(" Publier ", -1))
+                      ]),
+                      _: 1
+                    }, 8, ["data-id", "disabled", "onClick"]),
+                    i(e(le), {
+                      variant: "ghost",
+                      as: "a",
+                      href: e(de).projet(p.id),
+                      onClick: (y) => e(nt)(y, e(de).projet(p.id), { navigate: e(s) })
+                    }, {
+                      default: c(() => [
+                        i(Q, { icone: e(Ar) }, null, 8, ["icone"]),
+                        f[3] || (f[3] = j(" Relire ", -1))
+                      ]),
+                      _: 1
+                    }, 8, ["href", "onClick"])
+                  ])
                 ])
+              ]),
+              _: 2
+            }, 1032, ["animate", "data-id"]))), 128))
+          ]),
+          _: 1
+        })
+      ])
+    ]));
+  }
+}, Sd = ["data-id"], qd = { class: "min-w-0 flex-1" }, $d = ["href"], jd = { class: "mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8rem] text-muted-foreground" }, Ld = { class: "relative z-10 flex shrink-0 items-center gap-1" }, Pd = {
+  __name: "LigneProjet",
+  props: {
+    projet: { type: Object, required: !0 },
+    categorie: { type: Object, default: null },
+    equipe: { type: Map, default: null },
+    occupe: { type: Boolean, default: !1 }
+  },
+  emits: ["publier", "supprimer"],
+  setup(t, { emit: r }) {
+    const a = t, l = r, { store: n, formatDate: o } = he("contexte"), s = he("naviguer"), g = M(() => a.projet.project_name || "Sans nom"), d = M(() => `${a.projet.approved ? "Ajouté" : "Proposé"} ${ja(a.projet.created_at, o)}`), f = M(() => Nt(a.projet, n, a.equipe));
+    return (p, v) => (u(), _("li", {
+      "data-id": t.projet.id,
+      class: oe(["adm-list-item group/ligne relative flex items-center gap-4 px-4 py-4 transition-colors hover:bg-muted/40 sm:px-6", t.projet.approved ? "" : "adm-list-item--pending"])
+    }, [
+      i(ea, {
+        image: t.projet.cover_url,
+        categorie: t.categorie,
+        class: "size-14 rounded-2xl ring-1 ring-foreground/5 sm:h-14 sm:w-20"
+      }, null, 8, ["image", "categorie"]),
+      k("div", qd, [
+        k("a", {
+          href: e(de).projet(t.projet.id),
+          class: "adm-list-item__name line-clamp-2 font-medium outline-none after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline",
+          onClick: v[0] || (v[0] = (y) => e(nt)(y, e(de).projet(t.projet.id), { navigate: e(s) }))
+        }, N(g.value), 9, $d),
+        k("p", jd, [
+          i(Qt, {
+            categorie: t.categorie,
+            nom: t.projet.category
+          }, null, 8, ["categorie", "nom"]),
+          v[9] || (v[9] = k("span", { "aria-hidden": "true" }, "·", -1)),
+          k("span", null, [
+            j(N(d.value), 1),
+            f.value ? (u(), _(te, { key: 0 }, [
+              j(", par " + N(f.value), 1)
+            ], 64)) : X("", !0)
+          ]),
+          t.projet.approved ? (u(), $(e(Ke), {
+            key: 0,
+            variant: "success",
+            class: "adm-badge adm-badge--success sm:hidden"
+          }, {
+            default: c(() => [
+              i(Q, { icone: e(we) }, null, 8, ["icone"]),
+              v[7] || (v[7] = j(" Publié", -1))
+            ]),
+            _: 1
+          })) : (u(), $(e(Ke), {
+            key: 1,
+            variant: "warning",
+            class: "adm-badge adm-badge--warning sm:hidden"
+          }, {
+            default: c(() => [
+              i(Q, { icone: e(Ft) }, null, 8, ["icone"]),
+              v[8] || (v[8] = j(" À valider", -1))
+            ]),
+            _: 1
+          }))
+        ])
+      ]),
+      t.projet.approved ? (u(), $(e(Ke), {
+        key: 0,
+        variant: "success",
+        class: "adm-badge adm-badge--success hidden sm:inline-flex"
+      }, {
+        default: c(() => [
+          i(Q, { icone: e(we) }, null, 8, ["icone"]),
+          v[10] || (v[10] = j(" Publié", -1))
+        ]),
+        _: 1
+      })) : (u(), $(e(Ke), {
+        key: 1,
+        variant: "warning",
+        class: "adm-badge adm-badge--warning hidden sm:inline-flex"
+      }, {
+        default: c(() => [
+          i(Q, { icone: e(Ft) }, null, 8, ["icone"]),
+          v[11] || (v[11] = j(" À valider", -1))
+        ]),
+        _: 1
+      })),
+      k("div", Ld, [
+        e(n).isAdmin && !t.projet.approved ? (u(), $(e(le), {
+          key: 0,
+          variant: "outline",
+          size: "sm",
+          class: "hidden md:inline-flex",
+          "data-action": "approve",
+          "data-id": t.projet.id,
+          disabled: t.occupe,
+          onClick: v[1] || (v[1] = (y) => l("publier", !0))
+        }, {
+          default: c(() => [
+            i(Q, { icone: e(we) }, null, 8, ["icone"]),
+            v[12] || (v[12] = j(" Publier ", -1))
+          ]),
+          _: 1
+        }, 8, ["data-id", "disabled"])) : X("", !0),
+        i(e(wa), null, {
+          default: c(() => [
+            i(e(xa), { "as-child": "" }, {
+              default: c(() => [
+                i(e(le), {
+                  variant: "ghost",
+                  size: "icon-sm",
+                  disabled: t.occupe,
+                  "aria-label": `Actions du projet ${g.value}`
+                }, {
+                  default: c(() => [
+                    i(Q, { icone: e(Ia) }, null, 8, ["icone"])
+                  ]),
+                  _: 1
+                }, 8, ["disabled", "aria-label"])
+              ]),
+              _: 1
+            }),
+            i(e(_a), {
+              align: "end",
+              class: "w-52"
+            }, {
+              default: c(() => [
+                i(e(Te), {
+                  "data-action": "detail",
+                  "data-id": t.projet.id,
+                  onSelect: v[2] || (v[2] = (y) => e(s)(e(de).projet(t.projet.id)))
+                }, {
+                  default: c(() => [
+                    i(Q, { icone: e(Ar) }, null, 8, ["icone"]),
+                    v[13] || (v[13] = j(" Ouvrir la page du projet", -1))
+                  ]),
+                  _: 1
+                }, 8, ["data-id"]),
+                e(Ht)(e(n), t.projet) ? (u(), $(e(Te), {
+                  key: 0,
+                  "data-action": "edit",
+                  "data-id": t.projet.id,
+                  onSelect: v[3] || (v[3] = (y) => e(s)(e(de).modifier(t.projet.id)))
+                }, {
+                  default: c(() => [
+                    i(Q, { icone: e(Xt) }, null, 8, ["icone"]),
+                    v[14] || (v[14] = j(" Modifier", -1))
+                  ]),
+                  _: 1
+                }, 8, ["data-id"])) : X("", !0),
+                e(n).isAdmin && !t.projet.approved ? (u(), $(e(Te), {
+                  key: 1,
+                  class: "md:hidden",
+                  onSelect: v[4] || (v[4] = (y) => l("publier", !0))
+                }, {
+                  default: c(() => [
+                    i(Q, { icone: e(we) }, null, 8, ["icone"]),
+                    v[15] || (v[15] = j(" Publier sur la carte", -1))
+                  ]),
+                  _: 1
+                })) : X("", !0),
+                e(n).isAdmin && t.projet.approved ? (u(), $(e(Te), {
+                  key: 2,
+                  "data-action": "unapprove",
+                  "data-id": t.projet.id,
+                  onSelect: v[5] || (v[5] = (y) => l("publier", !1))
+                }, {
+                  default: c(() => [
+                    i(Q, { icone: e(Ir) }, null, 8, ["icone"]),
+                    v[16] || (v[16] = j(" Retirer de la carte", -1))
+                  ]),
+                  _: 1
+                }, 8, ["data-id"])) : X("", !0),
+                e(Ht)(e(n), t.projet) ? (u(), _(te, { key: 3 }, [
+                  i(e(mr)),
+                  i(e(Te), {
+                    variant: "destructive",
+                    "data-action": "delete",
+                    "data-id": t.projet.id,
+                    onSelect: v[6] || (v[6] = (y) => l("supprimer"))
+                  }, {
+                    default: c(() => [
+                      i(Q, { icone: e(Mt) }, null, 8, ["icone"]),
+                      v[17] || (v[17] = j(" Supprimer", -1))
+                    ]),
+                    _: 1
+                  }, 8, ["data-id"])
+                ], 64)) : X("", !0)
               ]),
               _: 1
             })
           ]),
           _: 1
-        }),
-        x("div", Yi, [
-          n(e(te), {
-            class: "w-full",
-            disabled: N.value,
-            onClick: sa
-          }, {
-            default: c(() => [
-              E(H(N.value ? "Enregistrement…" : be.value), 1)
-            ]),
-            _: 1
-          }, 8, ["disabled"])
-        ])
-      ])),
-      n(Ys, {
-        ouvert: j.ouvert,
-        "onUpdate:ouvert": I[14] || (I[14] = (R) => j.ouvert = R),
-        cible: j.cible,
-        "onUpdate:cible": I[15] || (I[15] = (R) => j.cible = R),
-        projet: { nom: y.value, categorie: M.value ? e(he)(M.value) : w.value, description: $.value, lien: D.value, article: C.value },
-        onInserer: Ae
-      }, null, 8, ["ouvert", "cible", "projet"])
-    ], 512));
+        })
+      ])
+    ], 10, Sd));
   }
-}, Ji = {
+}, Vd = { class: "grid grid-cols-3 gap-3 sm:gap-4" }, Md = { class: "mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between" }, Bd = {
+  id: "contrib-tabs",
+  class: "max-w-full"
+}, Id = { class: "flex flex-col gap-2 sm:flex-row sm:items-center" }, Ad = { class: "flex gap-2" }, Ed = {
+  key: 0,
+  class: "mt-3 flex items-center gap-2"
+}, zd = ["aria-busy"], Od = {
   key: 1,
+  class: "divide-y",
+  "aria-hidden": "true"
+}, Td = { class: "flex-1 space-y-2" }, da = "toutes", Dd = {
+  __name: "ListeProjets",
+  setup(t) {
+    const r = he("contexte"), { store: a, api: l, toast: n } = r, o = vd(a.city), s = B([]), g = B(0), d = B(!0), f = B([]), p = B(null), v = B(/* @__PURE__ */ new Set()), y = B({ attente: null, publies: null, mois: null, file: [] }), h = B(null), x = M(() => Object.fromEntries(f.value.map((S) => [S.category, S]))), z = M(() => !!(o.recherche || o.categorie || o.miens)), D = M(() => h.value || { attente: y.value.attente ?? 0, publies: y.value.publies ?? 0 }), E = M(() => [
+      { valeur: "tous", libelle: "Tous", compte: D.value.attente + D.value.publies, attrs: { "data-status": "", class: "adm-tab" } },
+      { valeur: "attente", libelle: "À valider", icone: Ft, compte: D.value.attente, attrs: { "data-status": "pending", class: "adm-tab" } },
+      { valeur: "publies", libelle: "Publiés", icone: we, compte: D.value.publies, attrs: { "data-status": "approved", class: "adm-tab" } }
+    ]), L = M({
+      get: () => o.categorie || da,
+      set: (S) => {
+        o.categorie = S === da ? "" : S;
+      }
+    }), m = () => {
+      const S = /* @__PURE__ */ new Date();
+      return new Date(S.getFullYear(), S.getMonth(), 1).toISOString();
+    };
+    async function C() {
+      try {
+        const [S, b, P] = await Promise.all([
+          l.listContributions({ page: 1, pageSize: 3, approved: !1 }),
+          l.listContributions({ page: 1, pageSize: 1, approved: !0 }),
+          l.listContributions({ page: 1, pageSize: 1, createdAfter: m() })
+        ]);
+        y.value = { attente: S.count, publies: b.count, mois: P.count, file: S.items };
+      } catch (S) {
+        console.warn("[administration] chiffres des projets", S);
+      }
+    }
+    let O = 0;
+    async function K() {
+      const S = ++O;
+      d.value = !0;
+      const [b, P] = o.tri.split(":"), F = { search: o.recherche, category: o.categorie, mineOnly: o.miens, sortBy: b, sortDir: P }, I = { attente: !1, publies: !0 }[o.statut];
+      try {
+        const [U, ae, pe] = await Promise.all([
+          l.listContributions({ ...F, page: o.page, pageSize: ua, approved: I }),
+          z.value ? l.listContributions({ ...F, page: 1, pageSize: 1, approved: !1 }) : null,
+          z.value ? l.listContributions({ ...F, page: 1, pageSize: 1, approved: !0 }) : null
+        ]);
+        if (S !== O) return;
+        if (!U.items.length && o.page > 1 && U.count > 0) {
+          o.page = Math.ceil(U.count / ua);
+          return;
+        }
+        s.value = U.items, g.value = U.count, h.value = z.value ? { attente: ae.count, publies: pe.count } : null;
+      } catch (U) {
+        if (S !== O) return;
+        n(`La liste n'a pas pu se charger : ${U.message}`, "error"), s.value = [], g.value = 0;
+      }
+      d.value = !1;
+    }
+    let Y;
+    ie(() => o.recherche, () => {
+      clearTimeout(Y), Y = setTimeout(() => {
+        o.page = 1, K();
+      }, 350);
+    }), ie(() => [o.statut, o.categorie, o.tri, o.miens], () => {
+      o.page = 1, K();
+    }), ie(() => o.page, K), ge(() => {
+      K(), C(), l.getCategories().then((S) => {
+        f.value = S || [];
+      }).catch(() => {
+      }), Hr(l, a).then((S) => {
+        p.value = S;
+      });
+    });
+    const R = Nr(r);
+    async function Z(S, b) {
+      v.value = new Set(v.value).add(S);
+      try {
+        await b();
+      } finally {
+        const P = new Set(v.value);
+        P.delete(S), v.value = P;
+      }
+    }
+    const J = () => Promise.all([K(), C()]), T = (S, b) => Z(S.id, async () => {
+      await R.publier(S, b) && await J();
+    }), V = (S) => Z(S.id, async () => {
+      await R.supprimer(S) && await J();
+    }), w = B(null);
+    function H() {
+      var S;
+      o.statut = "attente", (S = w.value) == null || S.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    const q = M(() => o.recherche || o.categorie ? { titre: "Aucun projet ne correspond", texte: "Changez la recherche ou la catégorie pour élargir la liste." } : o.statut === "attente" ? { titre: "Aucun projet à valider", texte: "Les projets proposés par l'équipe apparaîtront ici avant leur publication." } : o.statut === "publies" ? { titre: "Aucun projet publié", texte: "Un projet publié apparaît sur la carte de l'espace." } : { titre: "Aucun projet pour l'instant", texte: "Créez le premier projet de l'espace avec le bouton Nouveau projet." });
+    return (S, b) => (u(), _("div", null, [
+      k("div", Vd, [
+        i(aa, {
+          icone: e(Ft),
+          valeur: y.value.attente,
+          libelle: e(a).isAdmin ? y.value.attente === 1 ? "projet à valider" : "projets à valider" : "en attente de relecture",
+          ton: y.value.attente ? "attention" : "neutre",
+          cliquable: "",
+          actif: e(o).statut === "attente",
+          rang: 0,
+          onChoisir: H
+        }, null, 8, ["icone", "valeur", "libelle", "ton", "actif"]),
+        i(aa, {
+          icone: e(Ko),
+          valeur: y.value.publies,
+          libelle: y.value.publies === 1 ? "projet publié" : "projets publiés",
+          ton: "succes",
+          rang: 1
+        }, null, 8, ["icone", "valeur", "libelle"]),
+        i(aa, {
+          icone: e(Uo),
+          valeur: y.value.mois,
+          libelle: y.value.mois === 1 ? "proposé ce mois-ci" : "proposés ce mois-ci",
+          rang: 2
+        }, null, 8, ["icone", "valeur", "libelle"])
+      ]),
+      e(a).isAdmin && y.value.file.length ? (u(), $(wd, {
+        key: 0,
+        projets: y.value.file,
+        total: y.value.attente,
+        "par-categorie": x.value,
+        equipe: p.value,
+        "en-cours": v.value,
+        onPublier: b[0] || (b[0] = (P) => T(P, !0)),
+        onToutVoir: H
+      }, null, 8, ["projets", "total", "par-categorie", "equipe", "en-cours"])) : X("", !0),
+      k("section", {
+        ref_key: "liste",
+        ref: w,
+        "aria-label": "Tous les projets",
+        class: "mt-12 scroll-mt-6"
+      }, [
+        b[12] || (b[12] = k("h2", { class: "font-heading text-xl font-semibold tracking-tight" }, "Tous les projets", -1)),
+        k("div", Md, [
+          k("div", Bd, [
+            i(Pt, {
+              modelValue: e(o).statut,
+              "onUpdate:modelValue": b[1] || (b[1] = (P) => e(o).statut = P),
+              options: E.value,
+              etiquette: "Filtrer les projets par état"
+            }, null, 8, ["modelValue", "options"])
+          ]),
+          k("div", Id, [
+            i(pr, {
+              id: "contrib-search",
+              modelValue: e(o).recherche,
+              "onUpdate:modelValue": b[2] || (b[2] = (P) => e(o).recherche = P),
+              etiquette: "Rechercher un projet par son nom ou sa description",
+              indication: "Rechercher un projet",
+              class: "sm:w-64"
+            }, null, 8, ["modelValue"]),
+            k("div", Ad, [
+              i(e(Ja), {
+                modelValue: L.value,
+                "onUpdate:modelValue": b[3] || (b[3] = (P) => L.value = P)
+              }, {
+                default: c(() => [
+                  i(e(Qa), {
+                    id: "contrib-filter-cat",
+                    "aria-label": "Filtrer par catégorie",
+                    class: "h-10! min-w-0 flex-1 sm:w-48 sm:flex-none"
+                  }, {
+                    default: c(() => [
+                      i(e(er))
+                    ]),
+                    _: 1
+                  }),
+                  i(e(Xa), null, {
+                    default: c(() => [
+                      i(e(kt), { value: da }, {
+                        default: c(() => [...b[7] || (b[7] = [
+                          j("Toutes les catégories", -1)
+                        ])]),
+                        _: 1
+                      }),
+                      (u(!0), _(te, null, fe(f.value, (P) => (u(), $(e(kt), {
+                        key: P.category,
+                        value: P.category
+                      }, {
+                        default: c(() => [
+                          j(N(e(_e)(P)), 1)
+                        ]),
+                        _: 2
+                      }, 1032, ["value"]))), 128))
+                    ]),
+                    _: 1
+                  })
+                ]),
+                _: 1
+              }, 8, ["modelValue"]),
+              i(e(Ja), {
+                modelValue: e(o).tri,
+                "onUpdate:modelValue": b[4] || (b[4] = (P) => e(o).tri = P)
+              }, {
+                default: c(() => [
+                  i(e(Qa), {
+                    id: "contrib-sort",
+                    "aria-label": "Trier les projets",
+                    class: "h-10! w-40 shrink-0"
+                  }, {
+                    default: c(() => [
+                      i(e(er))
+                    ]),
+                    _: 1
+                  }),
+                  i(e(Xa), { align: "end" }, {
+                    default: c(() => [
+                      i(e(kt), { value: "created_at:desc" }, {
+                        default: c(() => [...b[8] || (b[8] = [
+                          j("Plus récents", -1)
+                        ])]),
+                        _: 1
+                      }),
+                      i(e(kt), { value: "created_at:asc" }, {
+                        default: c(() => [...b[9] || (b[9] = [
+                          j("Plus anciens", -1)
+                        ])]),
+                        _: 1
+                      }),
+                      i(e(kt), { value: "project_name:asc" }, {
+                        default: c(() => [...b[10] || (b[10] = [
+                          j("Nom de A à Z", -1)
+                        ])]),
+                        _: 1
+                      })
+                    ]),
+                    _: 1
+                  })
+                ]),
+                _: 1
+              }, 8, ["modelValue"])
+            ])
+          ])
+        ]),
+        e(a).isAdmin ? X("", !0) : (u(), _("div", Ed, [
+          i(e(ed), {
+            id: "contrib-mine-only",
+            modelValue: e(o).miens,
+            "onUpdate:modelValue": b[5] || (b[5] = (P) => e(o).miens = P)
+          }, null, 8, ["modelValue"]),
+          i(e(cr), {
+            for: "contrib-mine-only",
+            class: "font-normal"
+          }, {
+            default: c(() => [...b[11] || (b[11] = [
+              j("Seulement mes projets", -1)
+            ])]),
+            _: 1
+          })
+        ])),
+        k("div", {
+          id: "contrib-list-body",
+          class: "mt-5 overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10",
+          "aria-busy": d.value
+        }, [
+          !d.value && !s.value.length ? (u(), $(fr, {
+            key: 0,
+            icone: e(gr),
+            titre: q.value.titre,
+            texte: q.value.texte
+          }, null, 8, ["icone", "titre", "texte"])) : d.value && !s.value.length ? (u(), _("ul", Od, [
+            (u(), _(te, null, fe(6, (P) => k("li", {
+              key: P,
+              class: "adm-skeleton flex items-center gap-4 px-4 py-4 sm:px-6"
+            }, [
+              i(e(ye), { class: "size-14 shrink-0 rounded-2xl sm:w-20" }),
+              k("div", Td, [
+                i(e(ye), { class: "h-4 w-2/5" }),
+                i(e(ye), { class: "h-3 w-1/4" })
+              ]),
+              i(e(ye), { class: "hidden h-5 w-20 rounded-full sm:block" })
+            ])), 64))
+          ])) : (u(), _("ul", {
+            key: 2,
+            class: oe(["divide-y transition-opacity", d.value ? "opacity-60" : ""])
+          }, [
+            (u(!0), _(te, null, fe(s.value, (P) => (u(), $(Pd, {
+              key: P.id,
+              projet: P,
+              categorie: x.value[P.category] || null,
+              equipe: p.value,
+              occupe: v.value.has(P.id),
+              onPublier: (F) => T(P, F),
+              onSupprimer: (F) => V(P)
+            }, null, 8, ["projet", "categorie", "equipe", "occupe", "onPublier", "onSupprimer"]))), 128))
+          ], 2))
+        ], 8, zd),
+        i(pd, {
+          id: "contrib-pagination",
+          modelValue: e(o).page,
+          "onUpdate:modelValue": b[6] || (b[6] = (P) => e(o).page = P),
+          total: g.value,
+          "par-page": e(ua),
+          class: "mt-5"
+        }, null, 8, ["modelValue", "total", "par-page"])
+      ], 512)
+    ]));
+  }
+}, Rd = {
+  id: "contrib-detail",
   class: "mx-auto max-w-6xl"
-}, Xi = {
+}, Fd = {
+  key: 0,
+  "aria-busy": "true"
+}, Nd = { class: "mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]" }, Hd = ["href"], Wd = { class: "mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start" }, Ud = { class: "min-w-0 space-y-6" }, Kd = {
+  key: 0,
+  class: "sp-description text-[0.95rem] leading-relaxed whitespace-pre-line text-pretty"
+}, Zd = {
+  key: 1,
+  class: "flex flex-wrap gap-1.5"
+}, Gd = ["href"], Yd = { class: "flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-muted-foreground ring-1 ring-foreground/5 [&_svg]:size-4" }, Jd = { class: "min-w-0 flex-1" }, Xd = { class: "block truncate font-medium" }, Qd = ["innerHTML"], ec = { class: "divide-y" }, tc = ["href"], ac = { class: "flex size-9 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive [&_svg]:size-4" }, rc = { class: "min-w-0 flex-1 truncate font-medium group-hover/doc:underline" }, lc = {
+  class: "order-first space-y-6 lg:sticky lg:top-8 lg:order-none",
+  "aria-label": "Publication du projet"
+}, nc = { class: "mt-3 text-sm text-pretty text-muted-foreground" }, oc = ["href"], ic = {
+  __name: "PageProjet",
+  props: { id: { type: Number, required: !0 } },
+  setup(t) {
+    const r = t, a = he("contexte"), l = he("naviguer"), { store: n, api: o, toast: s, formatDate: g, carte: d } = a, f = Nr(a), p = La(), v = B(null), y = B([]), h = B(null), x = B([]), z = B(""), D = B(!1), E = B(null);
+    let L = null, m = [], C = null;
+    const O = M(() => y.value.find((q) => {
+      var S;
+      return q.category === ((S = v.value) == null ? void 0 : S.category);
+    }) || null), K = M(() => {
+      var q;
+      return (q = v.value) != null && q.approved ? gs(v.value) : null;
+    }), Y = M(() => Ht(n, v.value)), R = M(() => {
+      var S;
+      const q = (S = v.value) == null ? void 0 : S.tags;
+      return (Array.isArray(q) ? q : String(q ?? "").split(",")).map((b) => String(b).trim()).filter(Boolean);
+    }), Z = M(() => {
+      const q = v.value;
+      if (!q) return "";
+      const S = Nt(q, n, h.value);
+      return `${`${q.approved ? "Ajouté" : "Proposé"} ${ja(q.created_at, g)}${S ? ` par ${S}` : ""}.`} ${q.approved ? "Visible sur la carte de l'espace." : "Pas encore visible sur la carte."}`;
+    });
+    ge(async () => {
+      const [q, S, b] = await Promise.all([
+        o.getContribution(r.id).catch(() => null),
+        o.getCategories().catch(() => []),
+        Hr(o, n)
+      ]);
+      if (!q) {
+        s("Ce projet est introuvable : il a peut-être été supprimé.", "error"), l(de.liste, { remplacer: !0 });
+        return;
+      }
+      y.value = S || [], h.value = b, v.value = q;
+      const [P, F] = await Promise.all([
+        o.getConsultationDossiers(q.project_name).catch(() => []),
+        q.markdown_url ? fetch(q.markdown_url).then((I) => I.ok ? I.text() : "").catch(() => "") : ""
+      ]);
+      x.value = P || [], z.value = await J(F), await De(), T(q);
+    });
+    async function J(q) {
+      if (!q) return "";
+      try {
+        return await window.MarkdownUtils.loadDeps(), window.MarkdownUtils.renderMarkdown(q).html;
+      } catch (S) {
+        console.warn("[administration] rendu de l'article", S);
+        const b = document.createElement("p");
+        return b.textContent = q, b.outerHTML;
+      }
+    }
+    async function T(q) {
+      if (!(!q.geojson_url || !E.value || !window.maplibregl))
+        try {
+          const [{ marque: S, fonds: b }, P] = await Promise.all([
+            Wr(o, n.city),
+            fetch(q.geojson_url).then((F) => {
+              if (!F.ok) throw new Error(`tracé illisible (${F.status})`);
+              return F.json();
+            })
+          ]);
+          if (!E.value) return;
+          m = b, C = (S == null ? void 0 : S.default_basemap) || null, L = await d.createMiniMap({
+            container: E.value,
+            center: Ur(S).centre,
+            basemap: d.pickBasemap(m, { preferred: C, theme: p.value }),
+            geojson: P,
+            trackStyles: ft(O.value),
+            fallbackColor: Ye(O.value, "#0B0B0C"),
+            theme: p.value
+          }), L.fitTo(P);
+        } catch (S) {
+          console.warn("[administration] carte du projet", S);
+        }
+    }
+    ie(p, (q) => L == null ? void 0 : L.setTheme(q, C ? null : d.pickBasemap(m, { theme: q }))), je(() => {
+      L == null || L.destroy(), L = null;
+    });
+    async function V() {
+      D.value = !0;
+      const q = !v.value.approved;
+      await f.publier(v.value, q) && (v.value = { ...v.value, approved: q }), D.value = !1;
+    }
+    async function w() {
+      D.value = !0, await f.supprimer(v.value) && l(de.liste, { remplacer: !0 }), D.value = !1;
+    }
+    const H = (q, S) => nt(q, S, { navigate: l });
+    return (q, S) => (u(), _("div", Rd, [
+      v.value ? (u(), _(te, { key: 1 }, [
+        i(qa, {
+          titre: v.value.project_name || "Sans nom",
+          texte: Z.value
+        }, {
+          avant: c(() => [
+            k("a", {
+              href: e(de).liste,
+              class: "mb-6 flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-4",
+              onClick: S[0] || (S[0] = (b) => H(b, e(de).liste))
+            }, [
+              i(Q, { icone: e(Jt) }, null, 8, ["icone"]),
+              S[2] || (S[2] = j(" Contributions ", -1))
+            ], 8, Hd),
+            i(Qt, {
+              categorie: O.value,
+              nom: v.value.category,
+              class: "text-sm font-medium text-muted-foreground"
+            }, null, 8, ["categorie", "nom"])
+          ]),
+          default: c(() => [
+            Y.value ? (u(), $(e(le), {
+              key: 0,
+              id: "sp-edit",
+              variant: "outline",
+              size: "lg",
+              as: "a",
+              href: e(de).modifier(v.value.id),
+              onClick: S[1] || (S[1] = (b) => H(b, e(de).modifier(v.value.id)))
+            }, {
+              default: c(() => [
+                i(Q, { icone: e(Xt) }, null, 8, ["icone"]),
+                S[3] || (S[3] = j(" Modifier ", -1))
+              ]),
+              _: 1
+            }, 8, ["href"])) : X("", !0),
+            Y.value || K.value ? (u(), $(e(wa), { key: 1 }, {
+              default: c(() => [
+                i(e(xa), { "as-child": "" }, {
+                  default: c(() => [
+                    i(e(le), {
+                      variant: "outline",
+                      size: "icon-lg",
+                      "aria-label": "Autres actions"
+                    }, {
+                      default: c(() => [
+                        i(Q, { icone: e(Ia) }, null, 8, ["icone"])
+                      ]),
+                      _: 1
+                    })
+                  ]),
+                  _: 1
+                }),
+                i(e(_a), {
+                  align: "end",
+                  class: "w-56"
+                }, {
+                  default: c(() => [
+                    K.value ? (u(), $(e(Te), {
+                      key: 0,
+                      as: "a",
+                      href: K.value,
+                      target: "_blank",
+                      rel: "noopener"
+                    }, {
+                      default: c(() => [
+                        i(Q, { icone: e(va) }, null, 8, ["icone"]),
+                        S[4] || (S[4] = j(" Voir la fiche publique ", -1))
+                      ]),
+                      _: 1
+                    }, 8, ["href"])) : X("", !0),
+                    Y.value ? (u(), $(e(Te), {
+                      key: 1,
+                      id: "sp-delete",
+                      variant: "destructive",
+                      disabled: D.value,
+                      onSelect: w
+                    }, {
+                      default: c(() => [
+                        i(Q, { icone: e(Mt) }, null, 8, ["icone"]),
+                        S[5] || (S[5] = j(" Supprimer le projet ", -1))
+                      ]),
+                      _: 1
+                    }, 8, ["disabled"])) : X("", !0)
+                  ]),
+                  _: 1
+                })
+              ]),
+              _: 1
+            })) : X("", !0)
+          ]),
+          _: 1
+        }, 8, ["titre", "texte"]),
+        k("div", Wd, [
+          k("div", Ud, [
+            v.value.cover_url ? (u(), $(e($a), {
+              key: 0,
+              initial: { opacity: 0, scale: 0.985 },
+              animate: { opacity: 1, scale: 1 },
+              transition: { duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }
+            }, {
+              default: c(() => [
+                i(ea, {
+                  image: v.value.cover_url,
+                  categorie: O.value,
+                  grande: "",
+                  class: "sp-cover aspect-[16/9] w-full rounded-4xl ring-1 ring-foreground/5"
+                }, null, 8, ["image", "categorie"])
+              ]),
+              _: 1
+            })) : X("", !0),
+            v.value.description || e(pt)(v.value.official_url) || R.value.length ? (u(), $(e(et), { key: 1 }, {
+              default: c(() => [
+                i(e(tt), null, {
+                  default: c(() => [
+                    i(e(at), { as: "h2" }, {
+                      default: c(() => [...S[6] || (S[6] = [
+                        j("Le projet", -1)
+                      ])]),
+                      _: 1
+                    })
+                  ]),
+                  _: 1
+                }),
+                i(e(ct), { class: "space-y-5" }, {
+                  default: c(() => [
+                    v.value.description ? (u(), _("p", Kd, N(v.value.description), 1)) : X("", !0),
+                    R.value.length ? (u(), _("div", Zd, [
+                      (u(!0), _(te, null, fe(R.value, (b) => (u(), $(e(Ke), {
+                        key: b,
+                        variant: "secondary"
+                      }, {
+                        default: c(() => [
+                          j(N(b), 1)
+                        ]),
+                        _: 2
+                      }, 1024))), 128))
+                    ])) : X("", !0),
+                    e(pt)(v.value.official_url) ? (u(), _("a", {
+                      key: 2,
+                      href: e(pt)(v.value.official_url),
+                      target: "_blank",
+                      rel: "noopener",
+                      class: "sp-meta-item group/lien flex items-center gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm transition-colors hover:bg-muted"
+                    }, [
+                      k("span", Yd, [
+                        i(Q, { icone: e(ti) }, null, 8, ["icone"])
+                      ]),
+                      k("span", Jd, [
+                        S[7] || (S[7] = k("span", { class: "block text-xs text-muted-foreground" }, "Site officiel du projet", -1)),
+                        k("span", Xd, N(v.value.official_url), 1)
+                      ]),
+                      i(Q, {
+                        icone: e(Ra),
+                        class: "size-4 text-muted-foreground transition-transform group-hover/lien:translate-x-0.5 group-hover/lien:-translate-y-0.5"
+                      }, null, 8, ["icone"])
+                    ], 8, Gd)) : X("", !0)
+                  ]),
+                  _: 1
+                })
+              ]),
+              _: 1
+            })) : X("", !0),
+            v.value.geojson_url ? (u(), $(e(et), {
+              key: 2,
+              class: "pb-0"
+            }, {
+              default: c(() => [
+                i(e(tt), null, {
+                  default: c(() => [
+                    i(e(at), { as: "h2" }, {
+                      default: c(() => [...S[8] || (S[8] = [
+                        j("Emplacement", -1)
+                      ])]),
+                      _: 1
+                    }),
+                    i(e(ma), null, {
+                      default: c(() => [...S[9] || (S[9] = [
+                        j("Le tracé du projet, dans le style de sa catégorie sur la carte publique.", -1)
+                      ])]),
+                      _: 1
+                    })
+                  ]),
+                  _: 1
+                }),
+                k("div", {
+                  ref_key: "conteneurCarte",
+                  ref: E,
+                  class: "h-80 bg-muted sm:h-96"
+                }, null, 512)
+              ]),
+              _: 1
+            })) : X("", !0),
+            z.value ? (u(), $(e(et), { key: 3 }, {
+              default: c(() => [
+                i(e(tt), null, {
+                  default: c(() => [
+                    i(e(at), { as: "h2" }, {
+                      default: c(() => [...S[10] || (S[10] = [
+                        j("Article", -1)
+                      ])]),
+                      _: 1
+                    })
+                  ]),
+                  _: 1
+                }),
+                i(e(ct), null, {
+                  default: c(() => [
+                    k("div", {
+                      class: "article-projet",
+                      innerHTML: z.value
+                    }, null, 8, Qd)
+                  ]),
+                  _: 1
+                })
+              ]),
+              _: 1
+            })) : X("", !0),
+            x.value.length ? (u(), $(e(et), { key: 4 }, {
+              default: c(() => [
+                i(e(tt), null, {
+                  default: c(() => [
+                    i(e(at), { as: "h2" }, {
+                      default: c(() => [...S[11] || (S[11] = [
+                        j("Documents", -1)
+                      ])]),
+                      _: 1
+                    }),
+                    i(e(ma), null, {
+                      default: c(() => [
+                        j(N(x.value.length === 1 ? "Un document joint" : `${x.value.length} documents joints`) + " à la fiche publique.", 1)
+                      ]),
+                      _: 1
+                    })
+                  ]),
+                  _: 1
+                }),
+                i(e(ct), null, {
+                  default: c(() => [
+                    k("ul", ec, [
+                      (u(!0), _(te, null, fe(x.value, (b) => (u(), _("li", {
+                        key: b.id
+                      }, [
+                        k("a", {
+                          href: e(pt)(b.pdf_url),
+                          target: "_blank",
+                          rel: "noopener",
+                          class: "group/doc flex items-center gap-3 py-3 text-sm"
+                        }, [
+                          k("span", ac, [
+                            i(Q, { icone: e(Jo) }, null, 8, ["icone"])
+                          ]),
+                          k("span", rc, N(b.title || "Document"), 1),
+                          i(Q, {
+                            icone: e(Ra),
+                            class: "size-4 text-muted-foreground"
+                          }, null, 8, ["icone"])
+                        ], 8, tc)
+                      ]))), 128))
+                    ])
+                  ]),
+                  _: 1
+                })
+              ]),
+              _: 1
+            })) : X("", !0)
+          ]),
+          k("aside", lc, [
+            i(e(et), null, {
+              default: c(() => [
+                i(e(tt), null, {
+                  default: c(() => [
+                    i(e(at), { as: "h2" }, {
+                      default: c(() => [...S[12] || (S[12] = [
+                        j("Publication", -1)
+                      ])]),
+                      _: 1
+                    })
+                  ]),
+                  _: 1
+                }),
+                i(e(ct), null, {
+                  default: c(() => [
+                    v.value.approved ? (u(), $(e(Ke), {
+                      key: 0,
+                      variant: "success",
+                      class: "adm-badge adm-badge--success h-6 px-2.5"
+                    }, {
+                      default: c(() => [
+                        i(Q, { icone: e(we) }, null, 8, ["icone"]),
+                        S[13] || (S[13] = j(" Publié sur la carte", -1))
+                      ]),
+                      _: 1
+                    })) : (u(), $(e(Ke), {
+                      key: 1,
+                      variant: "warning",
+                      class: "adm-badge adm-badge--warning h-6 px-2.5"
+                    }, {
+                      default: c(() => [...S[14] || (S[14] = [
+                        j("À valider", -1)
+                      ])]),
+                      _: 1
+                    })),
+                    k("p", nc, [
+                      v.value.approved ? (u(), _(te, { key: 0 }, [
+                        j("Les habitants le voient sur la carte et dans les résultats de recherche.")
+                      ], 64)) : e(n).isAdmin ? (u(), _(te, { key: 1 }, [
+                        j("Une fois publié, le projet apparaît sur la carte et dans les résultats de recherche.")
+                      ], 64)) : (u(), _(te, { key: 2 }, [
+                        j("Un administrateur de l'espace le relira avant de le publier sur la carte.")
+                      ], 64))
+                    ]),
+                    e(n).isAdmin ? (u(), $(e(le), {
+                      key: 2,
+                      id: "sp-toggle-approve",
+                      class: "mt-5 w-full",
+                      size: "lg",
+                      variant: v.value.approved ? "outline" : "default",
+                      disabled: D.value,
+                      onClick: V
+                    }, {
+                      default: c(() => [
+                        v.value.approved ? (u(), _(te, { key: 0 }, [
+                          i(Q, { icone: e(Ir) }, null, 8, ["icone"]),
+                          S[15] || (S[15] = j(" Retirer de la carte", -1))
+                        ], 64)) : (u(), _(te, { key: 1 }, [
+                          i(Q, { icone: e(we) }, null, 8, ["icone"]),
+                          S[16] || (S[16] = j(" Publier sur la carte", -1))
+                        ], 64))
+                      ]),
+                      _: 1
+                    }, 8, ["variant", "disabled"])) : X("", !0)
+                  ]),
+                  _: 1
+                })
+              ]),
+              _: 1
+            }),
+            k("div", null, [
+              S[18] || (S[18] = k("h2", { class: "px-1 text-sm font-medium" }, "Sur la carte", -1)),
+              i(Kr, {
+                class: "mt-3",
+                image: v.value.cover_url,
+                categorie: O.value,
+                "nom-categorie": v.value.category,
+                nom: v.value.project_name || "",
+                description: v.value.description || ""
+              }, null, 8, ["image", "categorie", "nom-categorie", "nom", "description"]),
+              K.value ? (u(), _("a", {
+                key: 0,
+                href: K.value,
+                target: "_blank",
+                rel: "noopener",
+                class: "mt-3 inline-flex items-center gap-1.5 px-1 text-sm font-medium underline-offset-4 hover:underline [&_svg]:size-4"
+              }, [
+                i(Q, { icone: e(va) }, null, 8, ["icone"]),
+                S[17] || (S[17] = j(" Voir la fiche publique ", -1))
+              ], 8, oc)) : X("", !0)
+            ])
+          ])
+        ])
+      ], 64)) : (u(), _("div", Fd, [
+        i(e(ye), { class: "h-4 w-28" }),
+        i(e(ye), { class: "mt-8 h-12 w-3/4 rounded-2xl" }),
+        i(e(ye), { class: "mt-4 h-4 w-1/2" }),
+        k("div", Nd, [
+          i(e(ye), { class: "aspect-[16/9] w-full rounded-4xl" }),
+          i(e(ye), { class: "hidden h-72 rounded-4xl lg:block" })
+        ])
+      ]))
+    ]));
+  }
+}, sc = {
+  key: 2,
+  class: "mx-auto max-w-6xl"
+}, uc = {
   key: 0,
   "aria-label": "Pages de la section Contributions",
-  class: "mt-6 flex gap-6 border-b"
-}, Qi = ["href", "data-tab", "aria-current", "onClick"], eu = {
+  class: "mt-10 flex gap-6 border-b"
+}, dc = ["href", "data-tab", "aria-current", "onClick"], cc = {
   __name: "ContributionsEcran",
   props: { contexte: { type: Object, required: !0 } },
   setup(t) {
-    const l = t, { store: a, parametres: r, router: u } = l.contexte, v = r.id === "nouveau" ? { id: null } : r.id === "modifier" && /^\d+$/.test(r.sub || "") ? { id: Number(r.sub) } : null, s = /^\d+$/.test(r.id || "") ? Number(r.id) : null, f = A(r.id === "categories" && a.isAdmin ? "categories" : "projets"), o = { projets: "/admin/contributions/", categories: "/admin/contributions/categories/" };
-    !v && !s && Xt(o[f.value], u), le(f, (y) => u.navigate(o[y], { skipRender: !0 }));
-    function m(y, w) {
-      y.button !== 0 || y.metaKey || y.ctrlKey || y.shiftKey || y.altKey || (y.preventDefault(), f.value = w);
+    const r = t, { store: a, router: l } = r.contexte, n = B(Ka(location.pathname));
+    n.value.page === "categories" && !a.isAdmin && (n.value = { page: "liste" }), n.value.page === "liste" && location.pathname !== de.liste && l.navigate(de.liste + location.search, { replace: !0, skipRender: !0 });
+    function o(v, { remplacer: y = !1 } = {}) {
+      l.navigate(v, { replace: y, skipRender: !0 }), n.value = Ka(v), window.scrollTo({ top: 0 });
     }
-    const p = [
-      { valeur: "projets", libelle: "Projets", icone: ll },
-      { valeur: "categories", libelle: "Catégories", icone: ol }
-    ], g = z(() => f.value === "categories" ? "Les catégories rangent les projets sur la carte : chacune a son icône, sa couleur et le style de ses tracés." : a.isAdmin ? "Les contributeurs proposent des projets, un administrateur les relit puis les publie sur la carte." : "Proposez un projet : un administrateur de l'espace le relira avant de le publier sur la carte."), _ = A(null);
-    return (y, w) => e(v) ? (d(), B(Zi, {
-      key: 0,
-      id: e(v).id
-    }, null, 8, ["id"])) : (d(), V("div", Ji, [
-      n(La, {
-        titre: "Contributions",
-        texte: g.value
-      }, {
-        default: c(() => [
-          f.value === "projets" ? (d(), B(e(te), {
-            key: 0,
-            id: "contrib-new",
-            as: "a",
-            href: "/admin/contributions/nouveau/",
-            onClick: w[0] || (w[0] = ($) => e(Qt)($, "/admin/contributions/nouveau/", e(u)))
-          }, {
-            default: c(() => [
-              n(e(Nt)),
-              w[2] || (w[2] = E(" Nouveau projet ", -1))
-            ]),
-            _: 1
-          })) : (d(), B(e(te), {
-            key: 1,
-            id: "cat-add-btn",
-            onClick: w[1] || (w[1] = ($) => {
-              var D;
-              return (D = _.value) == null ? void 0 : D.nouvelle();
-            })
-          }, {
-            default: c(() => [
-              n(e(Nt)),
-              w[3] || (w[3] = E(" Nouvelle catégorie ", -1))
-            ]),
-            _: 1
-          }))
-        ]),
-        _: 1
-      }, 8, ["texte"]),
-      e(a).isAdmin ? (d(), V("nav", Xi, [
-        (d(), V(ae, null, pe(p, ($) => x("a", {
-          key: $.valeur,
-          href: o[$.valeur],
-          "data-tab": $.valeur,
-          "aria-current": f.value === $.valeur ? "page" : void 0,
-          class: J([
-            "-mb-px inline-flex h-10 items-center gap-2 border-b-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4",
-            f.value === $.valeur ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+    Bl("naviguer", o);
+    const s = M(() => n.value.page === "categories" ? "liste" : `${n.value.page}-${n.value.id ?? ""}`), g = [
+      { page: "liste", adresse: de.liste, libelle: "Projets", icone: gr },
+      { page: "categories", adresse: de.categories, libelle: "Catégories", icone: Br }
+    ], d = M(() => n.value.page === "categories" ? "Les catégories rangent les projets sur la carte : chacune a son icône, sa couleur et le style de ses tracés." : a.isAdmin ? "Les projets proposés par l'équipe. Un administrateur les relit, puis les publie sur la carte de l'espace." : "Proposez un projet : un administrateur de l'espace le relira avant de le publier sur la carte."), f = B(null);
+    function p(v, y) {
+      nt(v, y.adresse, { navigate: (h) => o(h, { remplacer: !0 }) });
+    }
+    return (v, y) => (u(), $(e(zr), {
+      mode: "wait",
+      initial: !1
+    }, {
+      default: c(() => [
+        (u(), $(e($a), {
+          key: s.value,
+          initial: { opacity: 0, y: 8 },
+          animate: { opacity: 1, y: 0 },
+          exit: { opacity: 0, y: -4 },
+          transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] }
+        }, {
+          default: c(() => [
+            n.value.page === "formulaire" ? (u(), $(Qu, {
+              key: 0,
+              id: n.value.id
+            }, null, 8, ["id"])) : n.value.page === "projet" ? (u(), $(ic, {
+              key: 1,
+              id: n.value.id
+            }, null, 8, ["id"])) : (u(), _("div", sc, [
+              i(qa, {
+                surtitre: "Carte des projets",
+                titre: "Contributions.",
+                suite: "Ce que la carte montre aux habitants.",
+                texte: d.value
+              }, {
+                default: c(() => [
+                  n.value.page === "liste" ? (u(), $(e(le), {
+                    key: 0,
+                    id: "contrib-new",
+                    size: "lg",
+                    as: "a",
+                    href: e(de).nouveau,
+                    onClick: y[0] || (y[0] = (h) => e(nt)(h, e(de).nouveau, { navigate: o }))
+                  }, {
+                    default: c(() => [
+                      i(Q, { icone: e(fa) }, null, 8, ["icone"]),
+                      y[2] || (y[2] = j(" Nouveau projet ", -1))
+                    ]),
+                    _: 1
+                  }, 8, ["href"])) : (u(), $(e(le), {
+                    key: 1,
+                    id: "cat-add-btn",
+                    size: "lg",
+                    onClick: y[1] || (y[1] = (h) => {
+                      var x;
+                      return (x = f.value) == null ? void 0 : x.nouvelle();
+                    })
+                  }, {
+                    default: c(() => [
+                      i(Q, { icone: e(fa) }, null, 8, ["icone"]),
+                      y[3] || (y[3] = j(" Nouvelle catégorie ", -1))
+                    ]),
+                    _: 1
+                  }))
+                ]),
+                _: 1
+              }, 8, ["texte"]),
+              e(a).isAdmin ? (u(), _("nav", uc, [
+                (u(), _(te, null, fe(g, (h) => k("a", {
+                  key: h.page,
+                  href: h.adresse,
+                  "data-tab": h.page === "liste" ? "projets" : "categories",
+                  "aria-current": n.value.page === h.page ? "page" : void 0,
+                  class: oe([
+                    "-mb-px inline-flex h-11 items-center gap-2 border-b-2 text-sm font-medium transition-colors outline-none focus-visible:text-foreground [&_svg]:size-4",
+                    n.value.page === h.page ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+                  ]),
+                  onClick: (x) => p(x, h)
+                }, [
+                  i(Q, {
+                    icone: h.icone
+                  }, null, 8, ["icone"]),
+                  j(" " + N(h.libelle), 1)
+                ], 10, dc)), 64))
+              ])) : X("", !0),
+              n.value.page === "liste" ? (u(), $(Dd, {
+                key: 1,
+                class: oe(e(a).isAdmin ? "mt-8" : "mt-10")
+              }, null, 8, ["class"])) : (u(), $(us, {
+                key: 2,
+                ref_key: "categories",
+                ref: f,
+                class: "mt-8"
+              }, null, 512))
+            ]))
           ]),
-          onClick: (D) => m(D, $.valeur)
-        }, [
-          (d(), B(Oe($.icone), { "aria-hidden": "true" })),
-          E(" " + H($.libelle), 1)
-        ], 10, Qi)), 64))
-      ])) : X("", !0),
-      f.value === "projets" ? (d(), B(Do, {
-        key: 1,
-        "fiche-initiale": e(s),
-        class: "mt-6"
-      }, null, 8, ["fiche-initiale"])) : (d(), B(Is, {
-        key: 2,
-        ref_key: "categories",
-        ref: _,
-        class: "mt-6"
-      }, null, 512))
-    ]));
+          _: 1
+        }))
+      ]),
+      _: 1
+    }));
   }
 };
-function ou(t, l) {
-  return Kl(eu, t, l);
+function yc(t, r) {
+  return Il(cc, t, r);
 }
 export {
-  ou as monter
+  yc as monter
 };

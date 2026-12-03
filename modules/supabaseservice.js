@@ -369,6 +369,7 @@
           sortBy = 'created_at',
           sortDir = 'desc',
           approved,
+          createdAfter,
           city
         } = params || {};
 
@@ -382,6 +383,8 @@
         if (category) query = query.eq('category', category);
         // Filtre d'état facultatif (publiées ou en attente), appliqué par la base sur toutes les pages
         if (typeof approved === 'boolean') query = query.eq('approved', approved);
+        // Filtre de date facultatif : les projets proposés depuis cette date (ISO)
+        if (createdAfter) query = query.gte('created_at', createdAfter);
 
         // Filtre par ville active (metropole-lyon par défaut)
         const activeCity = city !== undefined ? sanitizeCity(city) : getActiveCity();

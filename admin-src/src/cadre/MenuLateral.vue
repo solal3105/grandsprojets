@@ -1,76 +1,99 @@
 <script setup>
 import { computed, inject } from 'vue'
-import { ArrowUpRight, Map } from 'lucide-vue-next'
-import { suivreLien } from '@console/lib/navigation.js'
+import { ArrowUpRight01Icon, MapsIcon } from '@hugeicons/core-free-icons'
+import {
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar,
+} from '@/components/ui/sidebar'
+import Icone from '@/components/Icone.vue'
+import { suivreLien } from '@/lib/navigation.js'
 import ChoixEspace from './ChoixEspace.vue'
 import MenuCompte from './MenuCompte.vue'
-import { boutonMenu } from './bouton-menu.js'
-import { groupesVisibles } from './sections.js'
+import { TEINTES, groupesVisibles, pageDe } from './sections.js'
 
-/* Le contenu du menu latéral, le même sur ordinateur et dans le panneau du
- * téléphone : la marque, l'espace, les pages, la carte publique et le compte. */
+/* Le menu latéral : la marque, l'espace, les pages, la carte publique et le
+ * compte. Sur téléphone, le même menu s'ouvre en panneau (Sidebar le fait). */
 const props = defineProps({
   section: { type: String, default: '' },
   marque: { type: Object, default: () => ({}) },
   // Change à chaque changement de compte ou d'espace, pour relire les droits
   version: { type: Number, default: 0 },
 })
-const emit = defineEmits(['naviguer', 'espace'])
-// Servi par le site, hors du paquet de l'administration
-const LOGO = '/img/logos/icon-192.png'
+const emit = defineEmits(['espace'])
+// Servis par le site, hors du paquet de l'administration : le logo en couleur
+// sur fond clair, le logo blanc sur fond sombre
+const LOGO = '/img/logos/square_color.png'
+const LOGO_SOMBRE = '/img/logos/square_white-4.png'
 const { store, router } = inject('contexte')
+const { setOpenMobile } = useSidebar()
 
 const groupes = computed(() => (props.version, groupesVisibles(store)))
-const actif = (section) => props.section === section || (section === 'contributions' && props.section === 'categories')
+const active = computed(() => pageDe(props.section)?.section)
 const carte = computed(() => (store.city ? `/ville/${encodeURIComponent(store.city)}/carte` : '/'))
 
 function ouvrir(evenement, section) {
   suivreLien(evenement, `/admin/${section}/`, router)
-  emit('naviguer')
+  setOpenMobile(false)
+}
+function changerEspace(code) {
+  setOpenMobile(false)
+  emit('espace', code)
 }
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
-    <div class="flex flex-col gap-2 p-2">
-      <a href="/" class="flex items-center gap-2 rounded-md px-2 py-1.5 outline-none ring-sidebar-ring focus-visible:ring-2" aria-label="Open Projets, retour au site">
-        <img :src="LOGO" alt="" class="size-7 shrink-0" />
+  <Sidebar collapsible="offcanvas">
+    <SidebarHeader class="gap-3 p-3">
+      <a href="/" class="flex items-center gap-2.5 rounded-xl px-2 py-1.5 outline-none ring-sidebar-ring focus-visible:ring-2" aria-label="Open Projets, retour au site">
+        <img :src="LOGO" alt="" class="size-8 shrink-0 object-contain dark:hidden">
+        <img :src="LOGO_SOMBRE" alt="" class="hidden size-8 shrink-0 object-contain dark:block">
         <span class="grid leading-tight">
-          <span class="text-sm font-semibold tracking-tight">Open Projets</span>
-          <span class="text-xs text-sidebar-foreground/70">Administration</span>
+          <span class="font-heading text-[0.95rem] font-semibold tracking-tight">Open Projets</span>
+          <span class="text-xs text-sidebar-foreground/60">Administration</span>
         </span>
       </a>
-      <ChoixEspace :nom="marque.nom" :logo="marque.logo" @change="emit('espace', $event)" />
-    </div>
+      <ChoixEspace :nom="marque.nom" :logo="marque.logo" @change="changerEspace" />
+    </SidebarHeader>
 
-    <nav class="min-h-0 flex-1 overflow-y-auto" aria-label="Pages de l'administration">
-      <div v-for="g in groupes" :key="g.titre" class="flex w-full min-w-0 flex-col p-2">
-        <p class="flex h-8 shrink-0 items-center px-2 text-xs font-medium text-sidebar-foreground/70">{{ g.titre }}</p>
-        <ul class="flex w-full min-w-0 flex-col gap-1">
-          <li v-for="p in g.pages" :key="p.section">
-            <a
-              :href="`/admin/${p.section}/`"
-              :class="boutonMenu()"
-              :data-active="actif(p.section)"
-              :aria-current="actif(p.section) ? 'page' : undefined"
-              :data-section="p.section"
-              @click="ouvrir($event, p.section)"
-            >
-              <component :is="p.icone" :class="p.teinte" />
-              <span>{{ p.libelle }}</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </nav>
+    <SidebarContent>
+      <nav aria-label="Pages de l'administration">
+        <SidebarGroup v-for="g in groupes" :key="g.titre">
+          <SidebarGroupLabel>{{ g.titre }}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu class="gap-0.5">
+              <SidebarMenuItem v-for="p in g.pages" :key="p.section">
+                <SidebarMenuButton
+                  as="a"
+                  :href="`/admin/${p.section}/`"
+                  :is-active="active === p.section"
+                  :aria-current="active === p.section ? 'page' : undefined"
+                  :data-section="p.section"
+                  class="h-10 gap-3"
+                  @click="ouvrir($event, p.section)"
+                >
+                  <span :class="['flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4', p.module ? TEINTES[p.module] : 'bg-sidebar-accent text-sidebar-foreground/80']">
+                    <Icone :icone="p.icone" />
+                  </span>
+                  <span>{{ p.libelle }}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </nav>
+    </SidebarContent>
 
-    <div class="flex flex-col gap-1 border-t border-sidebar-border p-2">
-      <a :href="carte" target="_blank" rel="noopener" :class="boutonMenu()">
-        <Map />
-        <span class="flex-1">Voir la carte publique</span>
-        <ArrowUpRight class="text-sidebar-foreground/60" />
-      </a>
+    <SidebarFooter class="gap-2 p-3">
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton as="a" :href="carte" target="_blank" rel="noopener" variant="outline" class="h-10 gap-3">
+            <Icone :icone="MapsIcon" />
+            <span class="flex-1">Voir la carte publique</span>
+            <Icone :icone="ArrowUpRight01Icon" class="text-sidebar-foreground/50" />
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
       <MenuCompte />
-    </div>
-  </div>
+    </SidebarFooter>
+  </Sidebar>
 </template>

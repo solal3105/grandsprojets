@@ -1,6 +1,8 @@
-import { Building2, FolderKanban, HardHat, MapPinned, Megaphone, Palette, Puzzle, Search, Users } from 'lucide-vue-next'
+import {
+  City03Icon, Folder01Icon, HardHatIcon, Megaphone02Icon, PaintBoardIcon, PuzzleIcon, SearchVisualIcon, UserGroupIcon, ScanIcon,
+} from '@hugeicons/core-free-icons'
 
-/* Les pages de l'administration, rangées comme dans le menu. `teinte` donne la
+/* Les pages de l'administration, rangées comme dans le menu. `module` donne la
  * couleur du module du site que la page sert ; `role` réserve la page aux
  * administrateurs (`admin`) ou aux super administrateurs (`global`). Les
  * catégories n'y sont plus : elles sont un onglet de Contributions. */
@@ -8,28 +10,36 @@ export const GROUPES = [
   {
     titre: 'Modules',
     pages: [
-      { section: 'contributions', libelle: 'Contributions', icone: FolderKanban, teinte: 'text-module-carte' },
-      { section: 'participer', libelle: 'Signalement', icone: Megaphone, teinte: 'text-module-participer' },
-      { section: 'travaux', libelle: 'Travaux', icone: HardHat, teinte: 'text-module-travaux', role: 'admin' },
-      { section: 'diagnostic', libelle: 'Diagnostic terrain', icone: MapPinned, teinte: 'text-module-diagnostic', role: 'admin' },
+      { section: 'contributions', libelle: 'Contributions', icone: Folder01Icon, module: 'carte' },
+      { section: 'participer', libelle: 'Signalement', icone: Megaphone02Icon, module: 'participer' },
+      { section: 'travaux', libelle: 'Travaux', icone: HardHatIcon, module: 'travaux', role: 'admin' },
+      { section: 'diagnostic', libelle: 'Diagnostic terrain', icone: ScanIcon, module: 'diagnostic', role: 'admin' },
     ],
   },
   {
     titre: 'Espace',
     pages: [
-      { section: 'utilisateurs', libelle: 'Utilisateurs', icone: Users, role: 'admin' },
-      { section: 'structure', libelle: 'Structure', icone: Palette, role: 'admin' },
+      { section: 'utilisateurs', libelle: 'Utilisateurs', icone: UserGroupIcon, role: 'admin' },
+      { section: 'structure', libelle: 'Structure', icone: PaintBoardIcon, role: 'admin' },
     ],
   },
   {
     titre: 'Toutes les villes',
     pages: [
-      { section: 'villes', libelle: 'Villes', icone: Building2, role: 'global' },
-      { section: 'modules', libelle: 'Modules', icone: Puzzle, role: 'global' },
-      { section: 'referencement', libelle: 'Référencement', icone: Search, role: 'global' },
+      { section: 'villes', libelle: 'Villes', icone: City03Icon, role: 'global' },
+      { section: 'modules', libelle: 'Modules', icone: PuzzleIcon, role: 'global' },
+      { section: 'referencement', libelle: 'Référencement', icone: SearchVisualIcon, role: 'global' },
     ],
   },
 ]
+
+/* Les teintes de chaque module, écrites en entier pour que Tailwind les trouve */
+export const TEINTES = {
+  carte: 'bg-module-carte/10 text-module-carte',
+  participer: 'bg-module-participer/10 text-module-participer',
+  travaux: 'bg-module-travaux/10 text-module-travaux',
+  diagnostic: 'bg-module-diagnostic/10 text-module-diagnostic',
+}
 
 /** Les groupes et les pages que ce compte peut ouvrir. */
 export function groupesVisibles(store) {
@@ -39,14 +49,10 @@ export function groupesVisibles(store) {
     .filter((g) => g.pages.length)
 }
 
-/** Le nom de la page ouverte, pour l'en-tête sur téléphone. */
-export function libelleSection(section) {
-  if (section === 'categories') return 'Contributions'
-  for (const g of GROUPES) {
-    const page = g.pages.find((p) => p.section === section)
-    if (page) return page.libelle
-  }
-  return 'Administration'
+/** La page du menu qui correspond à une section ouverte (les catégories vivent dans Contributions). */
+export function pageDe(section) {
+  const cherchee = section === 'categories' ? 'contributions' : section
+  return GROUPES.flatMap((g) => g.pages).find((p) => p.section === cherchee) || null
 }
 
 /** Le rôle du compte, en toutes lettres. */

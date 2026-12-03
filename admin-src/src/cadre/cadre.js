@@ -1,4 +1,4 @@
-import { monterEcran } from '@console/lib/monter.js'
+import { monterEcran } from '@/lib/monter.js'
 import CadreAdministration from './CadreAdministration.vue'
 
 export { toast, confirm } from './affichage.js'

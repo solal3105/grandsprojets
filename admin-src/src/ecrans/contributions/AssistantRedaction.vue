@@ -1,12 +1,14 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
-import { Copy, Globe, Square, Sparkles, AlertTriangle } from 'lucide-vue-next'
-import { Alert, AlertDescription } from '@console/components/ui/alert'
-import { Button } from '@console/components/ui/button'
-import ChampInterrupteur from '@console/components/ChampInterrupteur.vue'
-import ChoixSegments from '@console/components/ChoixSegments.vue'
-import PanneauLateral from '@console/components/PanneauLateral.vue'
-import { estAdresseWeb, lienSur } from '@console/lib/securite.js'
+import { Alert02Icon, Copy01Icon, Globe02Icon, SparklesIcon, StopIcon } from '@hugeicons/core-free-icons'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
+import ChoixSegments from '@/components/ChoixSegments.vue'
+import Icone from '@/components/Icone.vue'
+import PanneauLateral from '@/components/PanneauLateral.vue'
+import { estAdresseWeb, lienSur } from '@/lib/securite.js'
 
 /* L'assistant de rédaction : il propose la description ou l'article d'un
  * projet à partir de ce que la fiche contient déjà (nom, catégorie, lien
@@ -162,42 +164,44 @@ async function inserer() {
       <ChoixSegments v-model="cible" :options="cibles" etiquette="Texte à rédiger" />
 
       <Alert v-if="!pret" variant="warning">
-        <AlertTriangle />
-        <AlertDescription><p>Donnez d'abord un nom et une catégorie au projet : l'assistant s'appuie dessus.</p></AlertDescription>
+        <Icone :icone="Alert02Icon" />
+        <AlertDescription><p>Donnez d'abord un nom et une catégorie au projet : l'assistant s'appuie dessus.</p></AlertDescription>
       </Alert>
       <template v-else>
-        <p class="text-sm leading-relaxed text-muted-foreground">
+        <p class="text-sm leading-relaxed text-pretty text-muted-foreground">
           L'assistant s'appuie sur {{ appui }} du projet.
-          <template v-if="projet.lien.trim() && !lien"> Le lien officiel saisi n'est pas une adresse complète (https://…) : il n'est pas transmis.</template>
+          <template v-if="projet.lien.trim() && !lien"> Le lien officiel saisi n'est pas une adresse complète (https://…) : il n'est pas transmis.</template>
           <template v-else-if="!lien"> Ajoutez le lien officiel du projet pour un texte plus précis.</template>
         </p>
-        <ChampInterrupteur id="cp-web" v-model="web" libelle="Chercher sur le web" aide="Il lit des pages publiques sur le projet avant d'écrire : plus lent, plus précis." />
+        <div class="rounded-3xl bg-muted/50 p-4">
+          <ChampInterrupteur id="cp-web" v-model="web" libelle="Chercher sur le web" aide="Il lit des pages publiques sur le projet avant d'écrire : plus lent, plus précis." />
+        </div>
       </template>
 
-      <Button v-if="!enCours" :variant="texte ? 'outline' : 'default'" class="cp-generate w-full" :disabled="!pret" @click="lancer">
-        <Sparkles /> {{ action }}
+      <Button v-if="!enCours" size="lg" :variant="texte ? 'outline' : 'default'" class="cp-generate w-full" :disabled="!pret" @click="lancer">
+        <Icone :icone="SparklesIcon" /> {{ action }}
       </Button>
-      <div v-else class="flex items-center gap-3">
-        <span class="size-2 animate-pulse rounded-full bg-foreground" aria-hidden="true" />
+      <div v-else class="flex items-center gap-3 rounded-3xl bg-muted/50 py-2 pr-2 pl-4">
+        <Spinner class="text-muted-foreground" />
         <p class="flex-1 text-sm text-muted-foreground" aria-live="polite">
           {{ etat === 'recherche' ? 'Recherche sur le web…' : 'Rédaction en cours…' }}
         </p>
-        <Button variant="outline" size="sm" @click="arreter"><Square /> Arrêter</Button>
+        <Button variant="outline" size="sm" @click="arreter"><Icone :icone="StopIcon" /> Arrêter</Button>
       </div>
 
       <Alert v-if="etat === 'erreur'" variant="destructive">
-        <AlertTriangle />
-        <AlertDescription><p>La rédaction n'a pas abouti : {{ erreur }}</p></AlertDescription>
+        <Icone :icone="Alert02Icon" />
+        <AlertDescription><p>La rédaction n'a pas abouti : {{ erreur }}</p></AlertDescription>
       </Alert>
 
-      <section v-if="texte" aria-label="Proposition de l'assistant" class="rounded-lg border px-5 py-4">
+      <section v-if="texte" aria-label="Proposition de l'assistant" class="rounded-3xl px-5 py-4 ring-1 ring-foreground/10">
         <!-- HTML nettoyé par MarkdownUtils (DOMPurify) -->
         <div v-if="rendu" class="article-projet" v-html="rendu" />
-        <p v-else class="whitespace-pre-wrap text-pretty text-sm leading-relaxed">{{ texte }}</p>
+        <p v-else class="text-sm leading-relaxed text-pretty whitespace-pre-wrap">{{ texte }}</p>
       </section>
 
       <div v-if="sources.length && !enCours">
-        <h3 class="flex items-center gap-1.5 text-sm font-medium"><Globe class="size-4" aria-hidden="true" /> Pages consultées</h3>
+        <h3 class="flex items-center gap-1.5 text-sm font-medium [&_svg]:size-4"><Icone :icone="Globe02Icon" /> Pages consultées</h3>
         <ul class="mt-2 space-y-1">
           <li v-for="s in sources" :key="s.url">
             <a :href="lienSur(s.url)" target="_blank" rel="noopener noreferrer" class="block truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{{ s.title || s.url }}</a>
@@ -207,8 +211,8 @@ async function inserer() {
     </div>
 
     <template v-if="texte && !enCours" #pied>
-      <Button variant="ghost" size="sm" class="-ml-2 mr-auto" @click="copier"><Copy /> Copier</Button>
-      <Button size="sm" class="cp-insert" @click="inserer">{{ cible === 'description' ? 'Insérer la description' : 'Insérer l\'article' }}</Button>
+      <Button variant="ghost" class="-ml-2 mr-auto" @click="copier"><Icone :icone="Copy01Icon" /> Copier</Button>
+      <Button class="cp-insert" @click="inserer">{{ cible === 'description' ? 'Insérer la description' : 'Insérer l\'article' }}</Button>
     </template>
   </PanneauLateral>
 </template>

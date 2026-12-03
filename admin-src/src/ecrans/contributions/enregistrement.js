@@ -8,7 +8,7 @@
  * n'est perdu et une nouvelle tentative ne renvoie que ce qui manque ; un
  * projet déjà créé n'est jamais créé deux fois. */
 
-import { collection } from '@console/lib/geo.js'
+import { collection } from '@/lib/geo.js'
 
 const message = (e) => e?.message || (typeof e === 'string' ? e : 'erreur inconnue')
 
