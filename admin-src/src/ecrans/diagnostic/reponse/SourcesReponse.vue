@@ -40,7 +40,7 @@ const libelle = (o) => (o.group ? `${o.label || o.layer} : ${nombre(o.count ?? (
         <li v-for="c in lecture.cites" :key="c.ref">
           <button
             type="button" class="flex w-full items-start gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-            @mouseenter="survoler(c.ref)" @mouseleave="survoler(null)" @click="choisir(echange, c.ref)"
+            @mouseenter="survoler(c.ref)" @mouseleave="survoler(null)" @click="choisir(echange, c.ref, 'sources')"
           >
             <span class="mt-0.5 inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1 text-[11px] font-semibold text-white tabular-nums" :style="{ background: couleurRenvoi(lecture.plan, c.ref) }">{{ c.repere }}</span>
             <span class="min-w-0">

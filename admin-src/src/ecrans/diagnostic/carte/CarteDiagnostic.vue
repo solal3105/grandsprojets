@@ -11,6 +11,7 @@ import { poserTrace, traceAuDessus } from '../lib/accueil.js'
 import { nomDeZoneAffiche } from '../lib/carte.js'
 import { allerAuRenvoi, cadrer, calquesInteractifs, dessiner, eventail, marquerRenvois, preparer, viderReponse } from '../lib/dessin.js'
 import { ficheDObjet, ficheDeRenvoi } from '../lib/fiche.js'
+import * as mesure from '../lib/mesure.js'
 import { aUneCarte } from '../lib/reponse.js'
 import CadreChargement from './CadreChargement.vue'
 import FicheObjet from './FicheObjet.vue'
@@ -125,8 +126,9 @@ function cliquer(ev) {
   if (props.trace || accueil.value || props.compacte) return
   const f = touches(ev)[0]
   if (!f) { fiche.value = null; return }
-  if (f.layer.id === 'dg-renvois') { renvois.choisir(props.echange, f.properties.ref); return }
+  if (f.layer.id === 'dg-renvois') { renvois.choisir(props.echange, f.properties.ref, 'map'); return }
   fiche.value = ficheDObjet(f.properties, territoire.noms.value, nomDeCouche(f.properties.layer))
+  mesure.objetOuvert(f.properties.layer)
 }
 let image = 0
 function pointer(ev) {
@@ -142,6 +144,11 @@ watch(map, (m) => {
   m.on('mousemove', pointer)
   m.on('zoomend', () => eventail(m))
 }, { immediate: true })
+
+function basculer(k) {
+  ac.basculer(k)
+  mesure.coucheBasculee(k, !ac.masquees.value.has(k))
+}
 
 const zoomer = (d) => map.value?.easeTo({ zoom: map.value.getZoom() + d, duration: 250 })
 function recadrer() {
@@ -236,7 +243,7 @@ const outils = computed(() => [
         <div ref="basDeCarte" class="pointer-events-auto min-w-0">
           <CadreChargement
             v-if="accueil" :territoire="territoire" :mode="ac.mode.value" :masquees="ac.masquees.value" :replie="Boolean(zone.zone.value) || fermable"
-            @basculer="ac.basculer"
+            @basculer="basculer"
           />
           <LegendeCarte v-else :key="echange.r.id" :echange="echange" :ouverte="!fermable" />
         </div>

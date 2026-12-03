@@ -10,6 +10,7 @@ import { Spinner } from '@/components/ui/spinner'
 import Icone from '@/components/Icone.vue'
 import { nomDuCompte } from '@/lib/espace.js'
 import { emporterGeojson, emporterTableaux, tableauxDe, texteACopier } from '../lib/emporter.js'
+import * as mesure from '../lib/mesure.js'
 import { aUneCarte, homonymes } from '../lib/reponse.js'
 import DocumentReponse from './DocumentReponse.vue'
 import EmpreinteReponse from './EmpreinteReponse.vue'
@@ -57,20 +58,26 @@ const autres = computed(() => (aboutie.value ? homonymes(r.value.events) : null)
 const sansPoint = (q) => String(q).replace(/\s*\?\s*$/, '')
 const demandeSansLieu = () => ({ ...r.value.demande, lieu: null, libelle: '' })
 
-const reposer = () => emit('reposer', r.value.question, r.value.demande || {})
+// Le troisième argument dit d'où la question repart, pour la mesure : un nouvel essai après un échec ou un arrêt, la même question reposée, un lieu, une commune.
+const reposer = (origine) => emit('reposer', r.value.question, r.value.demande || {}, origine)
 const choisirLieu = (o) => emit('reposer', r.value.question, {
   ...demandeSansLieu(), lieu: { place: o.place || o.label, commune: o.commune, ...(o.pres_de ? { pres_de: o.pres_de } : {}) }, libelle: o.label,
-})
-const autreCommune = (commune) => emit('reposer', `${sansPoint(r.value.question)} à ${commune} ?`, demandeSansLieu())
+}, 'place_choice')
+const autreCommune = (commune) => emit('reposer', `${sansPoint(r.value.question)} à ${commune} ?`, demandeSansLieu(), 'other_commune')
 
 const copie = ref(false)
 async function copier() {
-  await navigator.clipboard?.writeText(texteACopier(props.echange.r)).catch(() => {})
+  const reussi = await navigator.clipboard?.writeText(texteACopier(props.echange.r)).then(() => true, () => false)
+  mesure.reponseEmportee(props.echange.r, 'copy', Boolean(reussi))
   copie.value = true
   setTimeout(() => { copie.value = false }, 1600)
 }
 const tableaux = computed(() => (aboutie.value ? tableauxDe(r.value).length : 0))
-const emporterCarte = () => emporterGeojson(props.echange.r, territoire.noms.value.nom)
+function emporter(format) {
+  if (format === 'csv') emporterTableaux(props.echange.r)
+  else emporterGeojson(props.echange.r, territoire.noms.value.nom)
+  mesure.reponseEmportee(props.echange.r, format)
+}
 </script>
 
 <template>
@@ -108,11 +115,11 @@ const emporterCarte = () => emporterGeojson(props.echange.r, territoire.noms.val
 
     <div v-if="r.erreur" class="flex flex-col items-start gap-3 rounded-2xl bg-muted px-4 py-3 text-sm" role="alert">
       <p class="flex items-start gap-2.5 text-pretty"><Icone :icone="AlertCircleIcon" class="mt-0.5 size-4 shrink-0 text-destructive" />{{ r.erreur }}</p>
-      <Button size="sm" variant="outline" data-action="reessayer" @click="reposer"><Icone :icone="RepeatIcon" data-icon="inline-start" />Réessayer</Button>
+      <Button size="sm" variant="outline" data-action="reessayer" @click="reposer('retry')"><Icone :icone="RepeatIcon" data-icon="inline-start" />Réessayer</Button>
     </div>
     <div v-else-if="r.arretee" class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
       Vous avez arrêté la réponse.
-      <Button size="sm" variant="outline" data-action="reessayer" @click="reposer"><Icone :icone="RepeatIcon" data-icon="inline-start" />Réessayer</Button>
+      <Button size="sm" variant="outline" data-action="reessayer" @click="reposer('retry')"><Icone :icone="RepeatIcon" data-icon="inline-start" />Réessayer</Button>
     </div>
 
     <p v-if="r.manquantes.length" class="flex items-start gap-2.5 text-sm text-pretty text-muted-foreground">
@@ -147,11 +154,11 @@ const emporterCarte = () => emporterGeojson(props.echange.r, territoire.noms.val
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" class="w-72">
               <DropdownMenuLabel>Emporter la réponse</DropdownMenuLabel>
-              <DropdownMenuItem v-if="tableaux" data-emporter="csv" @select="emporterTableaux(echange.r)">{{ tableaux > 1 ? 'Ses tableaux' : 'Son tableau' }} pour un tableur (CSV)</DropdownMenuItem>
-              <DropdownMenuItem v-if="aCarte" data-emporter="geojson" @select="emporterCarte">La zone et les objets de la carte (GeoJSON)</DropdownMenuItem>
+              <DropdownMenuItem v-if="tableaux" data-emporter="csv" @select="emporter('csv')">{{ tableaux > 1 ? 'Ses tableaux' : 'Son tableau' }} pour un tableur (CSV)</DropdownMenuItem>
+              <DropdownMenuItem v-if="aCarte" data-emporter="geojson" @select="emporter('geojson')">La zone et les objets de la carte (GeoJSON)</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button size="sm" variant="ghost" data-action="reposer" @click="reposer"><Icone :icone="RepeatIcon" data-icon="inline-start" />Reposer la question</Button>
+          <Button size="sm" variant="ghost" data-action="reposer" @click="reposer('ask_again')"><Icone :icone="RepeatIcon" data-icon="inline-start" />Reposer la question</Button>
           <span class="ml-auto"><EmpreinteReponse :events="r.events" /></span>
         </div>
 

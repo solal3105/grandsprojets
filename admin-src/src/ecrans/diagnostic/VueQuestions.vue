@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import Icone from '@/components/Icone.vue'
 import { planDeCarte } from './lib/carte.js'
 import { FICHIERS_MAX, envoyables, lireFichier } from './lib/fichiers.js'
+import * as mesure from './lib/mesure.js'
 import AccueilDiagnostic from './AccueilDiagnostic.vue'
 import CarteDiagnostic from './carte/CarteDiagnostic.vue'
 import CarteReduite from './carte/CarteReduite.vue'
@@ -51,7 +52,8 @@ function planDe(e) {
 provide('planDe', planDe)
 provide('renvois', {
   survoler: (ref) => { survol.value = ref },
-  choisir: (e, ref) => {
+  choisir: (e, ref, depuis = 'text') => {
+    mesure.renvoiChoisi(e.r, depuis)
     actif.value = echanges.indexOf(e)
     focus.value = { ref, n: Date.now() }
     if (petit.value) agrandie.value = actif.value
@@ -73,26 +75,28 @@ async function joindre(fichiers) {
       joints.value = [...joints.value, { nom: f.name, ...lu }]
     } catch (e) {
       avis.value = e.message
+      mesure.pieceRefusee(f)
     } finally {
       lecture.value--
     }
   }
 }
 
-function partir(q, demande) {
+function partir(q, demande, origine) {
   avis.value = ''
-  conversation.poser(q, demande)
+  conversation.poser(q, demande, origine)
   emit('posee')
   nextTick(() => fil.value?.querySelector('[data-echange]:last-of-type')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
 }
 
 // Une question posée d'ici : elle part avec ce qui est ajouté à la zone de question, qui se vide ensuite.
-function poser(texte, extra = {}) {
+// `origine` dit d'où elle vient, pour la mesure : écrite, idée de l'accueil, suite proposée, panneau de la zone.
+function poser(texte, extra = {}, origine = 'typed') {
   const q = String(texte || '').trim()
   if (!q || occupe.value || lecture.value) return
   if (!envoyables(joints.value.map((j) => j.joint))) { avis.value = 'Les fichiers joints sont trop lourds pour partir ensemble. Retirez-en un.'; return }
   const z = zone.zone.value
-  partir(q, { fichiers: joints.value, zone: z && { geometry: z.geometry, label: z.label }, note: options.note, web: options.web, ...extra })
+  partir(q, { fichiers: joints.value, zone: z && { geometry: z.geometry, label: z.label }, note: options.note, web: options.web, ...extra }, origine)
   question.value = ''
   joints.value = []
   Object.assign(options, { note: false, web: false })
@@ -101,9 +105,11 @@ function poser(texte, extra = {}) {
 
 // Une question reposée depuis une réponse (un lieu choisi, une autre commune, un nouvel essai) : elle part avec ce
 // qui accompagnait la première, et ce qu'on est en train d'écrire reste en place.
-function reposer(texte, demande) {
-  if (!occupe.value) partir(texte, demande)
+function reposer(texte, demande, origine) {
+  if (!occupe.value) partir(texte, demande, origine)
 }
+// Une question du panneau de la zone tracée : une idée, ou le rapport de la zone.
+const depuisLaCarte = (q, extra = {}) => poser(q, extra, extra.rapport ? 'zone_report' : 'zone_suggestion')
 
 // Un outil de la zone de question ou de la carte. Sur téléphone, un tracé se fait sur la carte en grand.
 function outil(nom) {
@@ -116,6 +122,7 @@ function outil(nom) {
 
 // Sur téléphone, la carte reste ouverte sur la zone tracée : son panneau propose déjà des questions.
 function tracee({ geometry, label }) {
+  mesure.zoneTracee(trace.value)
   trace.value = null
   zone.tracer(geometry, label)
   if (!petit.value) focaliser()
@@ -132,6 +139,7 @@ function suivre() {
 }
 
 const agrandieEchange = computed(() => (typeof agrandie.value === 'number' ? echanges[agrandie.value] : null))
+watch(agrandie, (a, avant) => { if (a !== null && avant === null) mesure.carteAgrandie(typeof a === 'number' ? 'answer' : 'territory') })
 </script>
 
 <template>
@@ -153,7 +161,7 @@ const agrandieEchange = computed(() => (typeof agrandie.value === 'number' ? ech
             </template>
           </AccueilDiagnostic>
           <div v-for="(e, i) in echanges" :key="e.r.id" data-echange class="scroll-mt-6">
-            <EchangeDiagnostic :echange="e" :derniere="i === echanges.length - 1" @suite="poser" @reposer="reposer">
+            <EchangeDiagnostic :echange="e" :derniere="i === echanges.length - 1" @suite="(s) => poser(s, {}, 'follow_up')" @reposer="reposer">
               <template v-if="petit" #carte>
                 <CarteReduite :echange="e" @agrandir="agrandie = i" />
               </template>
@@ -187,7 +195,7 @@ const agrandieEchange = computed(() => (typeof agrandie.value === 'number' ? ech
       <div class="relative flex-1 overflow-hidden rounded-4xl ring-1 ring-foreground/8">
         <CarteDiagnostic
           :echange="echangeActif" :rang="actif" :total="echanges.length" :survol="survol" :focus="focus" :trace="trace"
-          @tracer="outil" @tracee="tracee" @annuler-trace="trace = null" @question="poser"
+          @tracer="outil" @tracee="tracee" @annuler-trace="trace = null" @question="depuisLaCarte"
         />
       </div>
     </section>
@@ -201,7 +209,7 @@ const agrandieEchange = computed(() => (typeof agrandie.value === 'number' ? ech
         <div class="relative min-h-0 flex-1">
           <CarteDiagnostic
             v-if="agrandie !== null" :echange="agrandieEchange" :rang="agrandie" :total="echanges.length" :focus="focus" :trace="trace" fermable
-            @fermer="agrandie = null" @tracer="outil" @tracee="tracee" @annuler-trace="trace = null" @question="(q, extra) => { agrandie = null; poser(q, extra) }"
+            @fermer="agrandie = null" @tracer="outil" @tracee="tracee" @annuler-trace="trace = null" @question="(q, extra) => { agrandie = null; depuisLaCarte(q, extra) }"
           />
         </div>
       </SheetContent>

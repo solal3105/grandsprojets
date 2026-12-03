@@ -1,6 +1,7 @@
 import { computed, markRaw, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { decoderApercu, clesApercu, couleursApercu } from './lib/apercu.js'
 import { avancement, nouveauChargement, recevoir } from './lib/chargement.js'
+import * as mesure from './lib/mesure.js'
 import { prechauffer } from './lib/suivi.js'
 import { nomsDuTerritoire } from './lib/territoire.js'
 
@@ -45,15 +46,18 @@ export function useTerritoire(api) {
     image = requestAnimationFrame(pas)
   }
 
+  // `froid` : le moteur a dû charger le territoire. Un rappel discret n'est mesuré que dans ce cas.
   async function charger({ discret = false } = {}) {
     if (document.visibilityState !== 'visible') return
-    const et = nouveauChargement(territoire.value.ville, territoire.value.nom)
+    const et = nouveauChargement(territoire.value.ville, territoire.value.nom), debut = Date.now()
+    let froid = false
     if (!discret) { chargement.value = markRaw(et); animer() }
     try {
       const ok = await prechauffer(api, {
         signal: controle.signal,
         recevoir: (e) => {
           // Un rappel discret ne se montre que si le moteur recharge vraiment le territoire.
+          if (e.etape === 'debut') froid = true
           if (discret && e.etape === 'debut') { chargement.value = markRaw(et); animer() }
           const fini = recevoir(et, e)
           tic.value++
@@ -68,6 +72,7 @@ export function useTerritoire(api) {
     }
     if (et.phase !== 'pret') et.phase = 'echec'
     tic.value++
+    if (!discret || froid) mesure.territoireCharge(et.phase === 'pret', debut, { fond: discret, froid })
   }
 
   const visible = () => {
@@ -78,12 +83,14 @@ export function useTerritoire(api) {
 
   async function lire() {
     etat.value = 'lecture'
+    const debut = Date.now()
     try {
       const d = await api.getDiagnosticTerritory()
-      if (!d?.territoire) { etat.value = 'absent'; return }
+      if (!d?.territoire) { etat.value = 'absent'; mesure.territoireLu('absent', debut); return }
       territoire.value = markRaw(d.territoire)
       espace.value = markRaw(d.espace || { couches: [], modules: [] })
       etat.value = 'pret'
+      mesure.territoireLu('pret', debut, d.territoire)
       api.getDiagnosticOverview().then((a) => { apercu.value = markRaw(decoderApercu(a) || { couches: {}, voies: null }) }).catch(() => { apercu.value = markRaw({ couches: {}, voies: null }) })
       api.getDiagnosticOutline().then((c) => { contour.value = markRaw(c) }).catch(() => {})
       charger()
@@ -92,6 +99,7 @@ export function useTerritoire(api) {
     } catch (e) {
       etat.value = e.statut === 503 ? 'indisponible' : e.statut === 409 ? 'absent' : 'erreur'
       message.value = e.message
+      mesure.territoireLu(etat.value, debut)
     }
   }
 

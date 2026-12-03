@@ -1,10 +1,11 @@
 <script setup>
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { Alert02Icon, ArrowRight01Icon, BicycleIcon, Bus01Icon, Clock01Icon, DatabaseIcon, Home01Icon, WalkingIcon } from '@hugeicons/core-free-icons'
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import Icone from '@/components/Icone.vue'
 import { nomDuCompte } from '@/lib/espace.js'
+import * as mesure from './lib/mesure.js'
 import { nombre } from './lib/texte.js'
 import { couchesDeDonnees, ideesDeQuestions } from './lib/territoire.js'
 import ZoneQuestion from './ZoneQuestion.vue'
@@ -46,11 +47,17 @@ api.getDiagnosticQuestions({ limit: 30 }).then((lignes) => {
 }).catch(() => {})
 const auteur = (l) => nomDuCompte(l.user_id, store, equipe.value)
 
+// Une idée placée dans la question : la mesure dit ensuite si elle est partie telle quelle ou retouchée.
 const zone = ref(null)
+const idee = ref('')
 function choisir(q) {
   question.value = q
+  idee.value = q
+  mesure.ideeChoisie(theme.value)
   zone.value?.focaliser()
 }
+const origine = (q) => (!idee.value ? 'typed' : q === idee.value ? 'idea' : 'idea_edited')
+watch(question, (v) => { if (!v.trim()) idee.value = '' })
 defineExpose({ focaliser: () => zone.value?.focaliser() })
 </script>
 
@@ -64,7 +71,7 @@ defineExpose({ focaliser: () => zone.value?.focaliser() })
     <ZoneQuestion
       ref="zone" v-model="question" v-model:note="note" v-model:web="web" grande class="accueil-bloc" :joints="joints" :lecture="lecture"
       invite="Par exemple : où les cyclistes demandent-ils du stationnement autour de la gare ?"
-      @envoyer="emit('poser', $event)" @outil="emit('outil', $event)" @joindre="emit('joindre', $event)" @retirer="emit('retirer', $event)"
+      @envoyer="(q) => emit('poser', q, {}, origine(q))" @outil="emit('outil', $event)" @joindre="emit('joindre', $event)" @retirer="emit('retirer', $event)"
     />
 
     <div v-if="$slots.carte" class="accueil-bloc"><slot name="carte" /></div>

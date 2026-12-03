@@ -26,7 +26,7 @@ capte rien : aucune page n'est cassée pendant l'attente.
 | Espace | Fichier de la balise | `data-op-space` | Pages vues |
 |---|---|---|---|
 | Carte publique (`/ville/{ville}/{module}`) | `index.html` | `carte` | automatiques |
-| Administration | `admin/index.html` | `admin` | manuelles (`admin/router.js`) |
+| Administration | `admin/index.html` | `admin` | manuelles (`admin/router.js`) : chaque section, et chaque page qu'un écran ouvre lui-même dans une nouvelle entrée de l'historique (onglet, fiche, conversation), retour arrière compris. Un simple remplacement d'adresse n'en compte pas |
 | Fiche projet | `fiche/index.html` | `fiche` | automatiques |
 | Hub ville | `ville/index.html` | `ville` | automatiques |
 | Démo salon | `demo/index.html` | `demo` | automatiques |
@@ -112,6 +112,38 @@ rejoués. Il n'y a donc pas d'ordre d'initialisation à respecter.
 | `login_github_started` | login | L'usage réel de la connexion GitHub |
 | `contribution_created` | admin | La métrique d'activation d'un compte client |
 | `contribution_approved` | admin | La modération est-elle suivie |
+| `participer_published`, `participer_status_changed` | admin | Les signalements sont-ils traités |
+| `diagnostic_*` | admin | L'usage réel de l'assistant du Diagnostic terrain : voir ci-dessous |
+
+### Diagnostic terrain
+
+Le catalogue vit dans un seul fichier, `admin-src/src/ecrans/diagnostic/lib/mesure.js`,
+et se vérifie dans `tests/unauth.administration.diagnostic.spec.js` (20.10.13 à 20.10.15).
+Rien de ce qu'une personne écrit ou dépose ne part : ni le texte d'une question,
+ni le nom d'un fichier, ni le lien d'un flux, ni la forme d'une zone. Seulement des
+identifiants techniques, des comptes, des durées, des états et les clés des couches.
+
+| Événement | Ce qu'il sert à décider |
+|---|---|
+| `diagnostic_territory_opened` | Les espaces couverts par l'assistant, et ceux qui ouvrent la page sans territoire (`state`) |
+| `diagnostic_territory_loaded` | Le moteur avait-il le territoire en mémoire (`cold`), et combien de temps son chargement fait attendre |
+| `diagnostic_idea_picked` | Les thèmes d'idées de l'accueil réellement choisis |
+| `diagnostic_question_asked` | Le volume de questions et d'où elles partent (`origin` : écrite, idée telle quelle ou retouchée, suite proposée, nouvel essai, lieu choisi, autre commune, panneau ou rapport de la zone), avec ce qui les accompagne (fichiers, zone, lieu, note, web) |
+| `diagnostic_answer_finished` | L'issue de chaque réponse posée dans la page (`outcome` : complete, clarification, failed, stopped, refused avec son `http_status`, abandoned), sa durée, son coût en dollars, ce qu'elle contient |
+| `diagnostic_answer_map_composed` | Le moteur compose-t-il la carte, et en combien de temps |
+| `diagnostic_answer_exported` | Ce qu'on emporte d'une réponse : copie, CSV, GeoJSON, note PDF, rapport de zone |
+| `diagnostic_reference_opened` | Les renvois suivis, depuis le texte, la liste des sources ou la carte |
+| `diagnostic_map_object_opened`, `diagnostic_map_styled`, `diagnostic_map_layer_toggled`, `diagnostic_map_expanded` | La carte est-elle lue et réglée, et sur quelles couches |
+| `diagnostic_zone_drawn`, `diagnostic_zone_measured` | Les zones tracées (contour, cercle, zone d'un ancien dossier) et le calcul de leurs chiffres |
+| `diagnostic_attachment_failed` | Les fichiers joints à une question que la page n'a pas su lire, par extension |
+| `diagnostic_history_opened`, `diagnostic_conversation_opened` | Les questions de l'espace sont-elles relues, et par quel chemin |
+| `diagnostic_data_add_opened`, `diagnostic_data_added`, `diagnostic_data_add_failed`, `diagnostic_data_changed` | Les collectivités ajoutent-elles leurs données (formats, exports reconnus, flux Waze), et où l'ajout casse |
+| `diagnostic_old_dossier_opened`, `diagnostic_old_dossier_exported` | Les dossiers de l'ancien outil servent-ils encore |
+
+Une réponse n'est mesurée que dans la page qui a posé la question : une
+conversation rouverte compte son ouverture, pas les réponses qu'elle relit. Les
+coûts mesurés ici servent à lire l'usage ; le décompte qui fait foi reste celui
+de la base (`reserve_diagnostic_question`, `settle_diagnostic_question`).
 
 Convention : nom en anglais `snake_case`, propriétés en anglais `snake_case`.
 Aucune adresse électronique, aucun nom de personne dans les propriétés
