@@ -11,12 +11,9 @@
 -- netlify/functions/lib/assistant-diagnostic.mjs) et tenu ici, sous verrou :
 -- deux questions simultanées ne dépassent jamais l'enveloppe.
 --
--- L'ancien Diagnostic terrain s'en va : ses dossiers de zone restent lisibles,
--- sans plus s'écrire, et les copies de données nationales qu'il rangeait dans
--- diagnostic_layers disparaissent (l'assistant lit ces sources lui-même), comme
--- les lignes qui désignaient un module Open Projets (l'assistant lit ceux de
--- l'espace d'office). Les flux Waze passent désormais par le relais de
--- l'assistant (référence « waze:?feed=&part= »).
+-- Rien ici ne touche à l'ancien Diagnostic terrain : son retrait est la migration
+-- suivante (20261204100000_ancien_diagnostic_retire.sql), appliquée à la mise en
+-- ligne. L'assistant peut ainsi s'essayer sur un aperçu sans changer l'ancien outil.
 
 create table public.diagnostic_questions (
   id uuid primary key,
@@ -100,23 +97,3 @@ revoke all on function public.reserve_diagnostic_question(uuid, uuid, integer, t
 revoke all on function public.settle_diagnostic_question(uuid, text, bigint, text, text) from public, anon, authenticated;
 grant execute on function public.reserve_diagnostic_question(uuid, uuid, integer, text, uuid, text, text, bigint, bigint) to service_role;
 grant execute on function public.settle_diagnostic_question(uuid, text, bigint, text, text) to service_role;
-
--- Les dossiers de zone de l'ancien Diagnostic terrain se lisent, sans plus s'écrire.
-drop policy if exists diagnostic_reports_insert_admin on public.diagnostic_reports;
-drop policy if exists diagnostic_reports_update_admin on public.diagnostic_reports;
-drop policy if exists diagnostic_reports_delete_admin on public.diagnostic_reports;
-
--- Copies de sources nationales et modules Open Projets : l'assistant les lit lui-même.
-delete from public.diagnostic_layers
- where source_type = 'internal'
-    or popup->>'source' in ('fub', 'accidents', 'comptages', 'osm-cycleways', 'baac', 'osm', 'education');
-
--- Flux Waze : la référence ne désigne plus l'ancien relais /api/sources/waze, et
--- la longueur des bouchons n'est plus additionnée (Waze donne celle du bouchon
--- entier, coupé à la limite de la zone : la somme serait fausse).
-update public.diagnostic_layers
-   set source_ref = 'waze:?' || substring(source_ref from position('?' in source_ref) + 1),
-       popup = jsonb_set(popup, '{metrics}', coalesce(
-         (select jsonb_agg(m) from jsonb_array_elements(popup->'metrics') m where m->>'field' <> 'longueur_m'), '[]'::jsonb)),
-       updated_at = now()
- where source_ref like '/api/sources/waze?%';

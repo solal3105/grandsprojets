@@ -12,11 +12,13 @@ import { poidsFichier } from '@/lib/fichiers.js'
 import { nombre } from './texte.js'
 
 const BIBLIOTHEQUES = {
-  shp: 'https://cdn.jsdelivr.net/npm/shpjs@4.0.4/dist/shp.min.js',
+  shp: 'https://cdnjs.cloudflare.com/ajax/libs/shpjs/6.2.0/shp.min.js',
   kml: 'https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js',
   tableur: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
 }
+/** Le lecteur de shapefiles (shpjs, global `shp`), chargé au premier besoin : ici, et pour les données de l'espace. */
+export const chargerShapefile = () => chargerScript(BIBLIOTHEQUES.shp)
 export const FICHIERS_MAX = 6
 export const ACCEPTES = '.geojson,.json,.zip,.kml,.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.png,.jpg,.jpeg,.webp'
 const OBJETS_MAX = 20000, OCTETS_MAX = 15e6, LIGNES_MAX = 400
@@ -59,7 +61,7 @@ async function lireCouche(fichier, ext) {
     return gj
   }
   if (ext === 'zip') {
-    await chargerScript(BIBLIOTHEQUES.shp)
+    await chargerShapefile()
     const r = await window.shp(await fichier.arrayBuffer())
     return Array.isArray(r) ? { type: 'FeatureCollection', features: r.flatMap((x) => x.features) } : r
   }

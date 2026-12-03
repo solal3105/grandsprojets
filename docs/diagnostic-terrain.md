@@ -28,7 +28,7 @@ s'emporte de deux façons : la note PDF de la réponse, et le rapport de la zone
 |---|---|
 | Écran | `admin-src/src/ecrans/diagnostic/` : `EcranDiagnostic.vue` (en-tête, onglets, adresses), `VueQuestions.vue`, `carte/`, `reponse/`, `donnees/`, `dossiers/`, et la logique sans interface dans `lib/` |
 | Relais | `netlify/functions/assistant-diagnostic.mjs` (routes `/api/diagnostic/*`, liste en tête du fichier), décisions sans réseau dans `lib/assistant-diagnostic.mjs`, appel du moteur dans `lib/assistant-moteur.mjs`, flux Waze dans `lib/waze-feed.mjs` |
-| Base | `supabase/migrations/20261204090000_assistant_diagnostic.sql` : la table `diagnostic_questions`, la réserve et le règlement d'une question |
+| Base | `supabase/migrations/20261204090000_assistant_diagnostic.sql` : la table `diagnostic_questions`, la réserve et le règlement d'une question ; `20261204100000_ancien_diagnostic_retire.sql` : le retrait de l'ancien outil, appliqué à la mise en ligne |
 | Moteur | le site de l'assistant (dépôt `diagnostic-assistant`), qui calcule la réponse |
 
 Le navigateur ne parle jamais au moteur. Le relais vérifie que le compte

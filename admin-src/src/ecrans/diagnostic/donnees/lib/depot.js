@@ -6,11 +6,10 @@
  * rattaché par une colonne commune, et un export connu (recettes.js) est
  * réglé d'office. Les messages disent quoi faire, jamais ce qui a planté.
  */
-import { chargerScript } from '@/lib/scripts.js'
+import { chargerShapefile } from '../../lib/fichiers.js'
 import { applyJoin, buildJoinIndex, csvDistinct, csvHead, parseCsv, readTextFile, toNumber } from './csv.js'
 import { colonne, recetteDe } from './recettes.js'
 
-const SHPJS = 'https://cdnjs.cloudflare.com/ajax/libs/shpjs/6.2.0/shp.min.js'
 const extension = (f) => (f.name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase()
 const racine = (f) => f.name.replace(/\.[^.]+$/, '')
 
@@ -109,7 +108,7 @@ export function guessLatLng(headers) {
 
 async function lireCarte(geo) {
   if (geo.kind === 'shapefile') {
-    await chargerScript(SHPJS).catch(() => { throw new Error('L\'outil qui lit les shapefiles n\'a pas pu être chargé. Vérifiez votre connexion, puis réessayez.') })
+    await chargerShapefile().catch(() => { throw new Error('L\'outil qui lit les shapefiles n\'a pas pu être chargé. Vérifiez votre connexion, puis réessayez.') })
     const [shp, dbf, prj, cpg] = await Promise.all([geo.shp.arrayBuffer(), geo.dbf?.arrayBuffer(), geo.prj?.text(), geo.cpg?.text()])
     let fc
     try {
