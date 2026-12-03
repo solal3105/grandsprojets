@@ -2,7 +2,8 @@ import {
   City03Icon, HardHatIcon, MapsLocation01Icon, Megaphone02Icon, PaintBoardIcon, PuzzleIcon, SearchVisualIcon, UserGroupIcon, ScanIcon,
 } from '@hugeicons/core-free-icons'
 
-/* Les pages de l'administration, rangées comme dans le menu. `module` donne la
+/* Les pages de l'administration, rangées comme dans le menu : celles d'un
+ * espace, puis celles de toute la plateforme. `module` donne la
  * couleur du module du site que la page sert ; `role` réserve la page aux
  * administrateurs (`admin`) ou aux super administrateurs (`global`). La page
  * Carte (section `contributions`) porte le nom du module : ses projets et,
@@ -22,13 +23,13 @@ const GROUPES = [
     pages: [
       { section: 'utilisateurs', libelle: 'Utilisateurs', icone: UserGroupIcon, role: 'admin' },
       { section: 'structure', libelle: 'Structure', icone: PaintBoardIcon, role: 'admin' },
+      { section: 'modules', libelle: 'Modules', icone: PuzzleIcon, role: 'global' },
     ],
   },
   {
     titre: 'Toutes les villes',
     pages: [
       { section: 'villes', libelle: 'Villes', icone: City03Icon, role: 'global' },
-      { section: 'modules', libelle: 'Modules', icone: PuzzleIcon, role: 'global' },
       { section: 'referencement', libelle: 'Référencement', icone: SearchVisualIcon, role: 'global' },
     ],
   },

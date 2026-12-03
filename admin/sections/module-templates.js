@@ -8,16 +8,16 @@ export const MODULE_TEMPLATES = {
   carte: {
     label: 'Carte',
     icon_class: 'fa-solid fa-map',
-    description: 'Module principal - carte interactive et catégories',
+    description: 'La carte des projets de l\'espace, rangés par catégories.',
   },
   travaux: {
     label: 'Travaux',
     icon_class: 'fa-solid fa-helmet-safety',
-    description: 'Chantiers, travaux en cours et informations voirie',
+    description: 'Les chantiers en cours et à venir, avec leurs dates.',
   },
   participer: {
     label: 'Signalement',
     icon_class: 'fa-solid fa-bullhorn',
-    description: 'Signalements des habitants - dépôt sans compte, modération, suivi par email',
+    description: 'Les habitants signalent un problème sans compte, et suivent son traitement par courriel.',
   },
 };

@@ -39,6 +39,7 @@ export default defineConfig({
         travaux: 'src/ecrans/travaux/travaux.js',
         structure: 'src/ecrans/structure/structure.js',
         villes: 'src/ecrans/villes/villes.js',
+        modules: 'src/ecrans/modules/modules.js',
       },
       preserveEntrySignatures: 'strict',
       output: {
