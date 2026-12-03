@@ -18,7 +18,8 @@ jobs:
       - name: Jeton de lecture du moteur
         env:
           JETON: ${{ secrets.MOTEUR_DIAGNOSTIC_LECTURE }}
-        run: test -n "$JETON" || { echo "Secret MOTEUR_DIAGNOSTIC_LECTURE absent : le contrat ne peut pas être vérifié."; exit 1; }
+        run: |
+          test -n "$JETON" || { echo "Secret MOTEUR_DIAGNOSTIC_LECTURE absent : le contrat ne peut pas être vérifié."; exit 1; }
       - uses: actions/checkout@v4
         with:
           repository: solal3105/diagnostic-assistant
