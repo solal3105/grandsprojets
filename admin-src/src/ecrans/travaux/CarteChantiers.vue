@@ -11,7 +11,8 @@ import { ETATS } from './etat.js'
  * se répondent : un chantier survolé dans la liste grossit sur la carte, un
  * clic sur la carte choisit le chantier (`choisir`), et le chantier choisi
  * est cadré. Le slot `apercu` se pose sur la carte (la fiche du chantier
- * choisi). Sans WebGL, la carte s'efface et la liste reste utilisable. */
+ * choisi). Sans WebGL, la carte s'efface : la liste reste utilisable et la fiche
+ * du chantier choisi se pose à sa place. */
 const props = defineProps({
   collection: { type: Object, required: true },
   survol: { type: String, default: null },
@@ -137,6 +138,10 @@ onBeforeUnmount(() => { demontee = true; try { map?.remove() } catch { /* carte 
         {{ e.libelle }}
       </li>
     </ul>
+    <slot name="apercu" />
+  </div>
+  <!-- Sans carte, la fiche du chantier choisi reste à sa place, dans le flux de la page -->
+  <div v-else class="[&>*]:static!">
     <slot name="apercu" />
   </div>
 </template>
