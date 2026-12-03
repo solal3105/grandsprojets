@@ -136,7 +136,9 @@ async function _handleListClick(e) {
     });
     if (!yes) return;
     try {
-      await api.deleteCityModule(key);
+      // L'API rend le refus de la base au lieu de le lever : il ne devient pas une réussite
+      const { error } = await api.deleteCityModule(key);
+      if (error) throw error;
       toast('Module supprimé', 'success');
       _showList(_container);
       await _loadModules(_container);
