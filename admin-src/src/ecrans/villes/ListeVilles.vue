@@ -93,7 +93,7 @@ async function supprimer(v) {
 </script>
 
 <template>
-  <div>
+  <div class="mx-auto max-w-6xl">
     <EnTete titre="Villes">
       <Button id="ville-create-btn" as="a" :href="adresses.nouvelle" @click="suivreLien($event, adresses.nouvelle, { navigate: naviguer })">
         <Icone :icone="Add01Icon" /> Nouvelle ville

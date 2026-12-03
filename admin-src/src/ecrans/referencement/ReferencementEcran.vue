@@ -99,7 +99,7 @@ async function basculer(ligne, propose) {
     titre="Référencement"
     texte="Le choix des espaces proposés aux moteurs de recherche vaut pour toute la plateforme. Demandez à un super administrateur de retirer un espace des moteurs ou de l'y remettre."
   />
-  <div v-else>
+  <div v-else class="mx-auto max-w-6xl">
     <EnTete titre="Référencement" />
 
     <Onglets id="idx-tabs" v-model="etat.filter" :options="onglets" etiquette="Filtrer les espaces" class="mt-8">

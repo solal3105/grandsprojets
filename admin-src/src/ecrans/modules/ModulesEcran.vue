@@ -158,7 +158,7 @@ async function supprimer(m) {
     titre="Modules"
     texte="Ajouter, retirer ou renommer un module de la carte publique se demande à un super administrateur. Les réglages propres à chaque module restent dans sa page, comme Travaux."
   />
-  <div v-else class="mx-auto max-w-3xl">
+  <div v-else class="mx-auto max-w-6xl">
     <EnTete titre="Modules">
       <Button v-if="!chargement && !erreur && modeles.length" id="mod-add-btn" @click="ajout = true">
         <Icone :icone="Add01Icon" /> Ajouter un module

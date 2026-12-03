@@ -4,10 +4,11 @@ L'administration (`/admin/`) réécrite en Vue 3, écran par écran, sur
 **shadcn-vue** installé par sa CLI, avec **Tailwind 4** et le preset choisi pour
 les deux produits d'Open Projets (`b2pjI13qd`) : style **Luma**, gris neutres,
 thème émeraude, police **Geist**, icônes **Hugeicons**, menus sombres
-translucides. Les effets de mouvement passent par `motion-v` (et Inspira UI
-pour les rares effets prêts à l'emploi, comme le compteur de `ChiffreCle`).
-Seuls le logo et la couleur de chaque module viennent d'Open Projets. `@`
-désigne `src/`.
+translucides. Les passages d'une page ou d'un onglet à l'autre sont animés par
+`motion-v`. Seuls le logo et la couleur de chaque module viennent d'Open
+Projets. `@` désigne `src/`, `@admin` le dossier `admin/` de l'ancienne
+administration, pour les modèles qu'elle partage encore avec les écrans en Vue
+(`sections/referencement/model.js`, `sections/module-templates.js`).
 
 - `npm ci && npm run build` construit dans `admin/vue/` le cadre (`cadre.js`),
   chaque écran (`<écran>.js`), leurs morceaux communs, une seule feuille
@@ -46,6 +47,12 @@ téléphone. Il porte aussi les messages (Sonner) et la fenêtre de confirmation
 (`setCadreAffichage`). En Vue, l'administration garde l'émeraude du preset :
 la couleur de la marque d'un espace ne la teinte pas.
 
+Deux événements du document tiennent le cadre à jour : `adm:marque` (la page
+Structure a changé le nom ou le logo de l'espace : le menu et le choix de
+l'espace les relisent) et `adm:espaces` (une ville a été créée ou supprimée :
+le choix de l'espace relit sa liste). Le menu se replie en icônes sur
+ordinateur et devient un panneau sur téléphone.
+
 ## Les écrans et leur ombre
 
 - Chaque écran vit dans une ombre (shadow DOM, `src/lib/monter.js`) : la
@@ -59,65 +66,158 @@ la couleur de la marque d'un espace ne la teinte pas.
   (`ConfigProvider`), donc dans son ombre.
 - Un écran reçoit ce que l'administration partage (`monterEcranVue` de
   `admin/vue-ecrans.js`), injecté sous le nom `contexte` : `store`, `api`,
-  `router`, `toast`, `confirm`, `formatDate`, `formatRelativeDate`,
-  `parametres` (l'adresse demandée), `carte` (`createMiniMap`, `pickBasemap`,
-  `styleForBasemap`) et `icones` (le catalogue Font Awesome des catégories). Il
-  n'appelle jamais la base lui-même et lit toujours le vrai résultat d'un
-  appel : une écriture refusée par les règles de la base ne devient jamais un
-  message de réussite.
-- Briques communes : `src/components/ui/` (shadcn-vue), `src/components/`
-  (en-tête de page `EnTete`, chiffre clé, recherche, choix à segments,
-  pagination, état vide, panneau latéral, interrupteur avec son libellé, zone de
-  dépôt, `Icone` pour Hugeicons) et `src/lib/` (catégories, dates, géométrie,
-  fichiers, adresses sûres, thème, navigation, textes). Les formulaires sont
-  faits des composants `Field` de shadcn-vue.
+  `router`, `toast`, `confirm`, `formatDate`, `formatDateTime`,
+  `formatRelativeDate`, `parametres` (l'adresse demandée), `carte`
+  (`createMiniMap`, `pickBasemap`, `styleForBasemap`) et `icones` (le
+  catalogue Font Awesome des catégories). Il n'appelle jamais la base
+  lui-même et lit toujours le vrai résultat d'un appel : une écriture refusée
+  par les règles de la base ne devient jamais un message de réussite.
+- Un seul écran à la fois : `monterEcranVue` démonte le précédent et numérote
+  chaque demande. Si une autre arrive pendant le chargement du code de l'écran
+  (un changement d'espace suivi d'un clic dans le menu), la première
+  abandonne au lieu de monter un second écran par-dessus.
+- Les icônes de l'interface sont celles de Hugeicons (`Icone.vue`). Font
+  Awesome ne sert qu'aux icônes qui sont des données de l'espace (catégorie de
+  projet ou de signalement, bouton d'un module, boutons de la carte) : la
+  carte publique les dessine avec ses classes, et la base ne garde que des
+  classes de cette forme (`is_icon_class`).
+- Briques communes : `src/components/ui/` (shadcn-vue) et `src/components/` :
+  - la page : `EnTete` (un titre et ses actions, sans surtitre ni sous-titre),
+    `Onglets` (onglets avec leur nombre et des outils à droite),
+    `CarteListe` (une liste en carte, avec son chargement et son état vide),
+    `EtatVide`, `PaginationListe`, `LienRetour`, `PageReservee` (ce qu'on
+    montre à qui ouvre par son adresse une page réservée aux super
+    administrateurs) ;
+  - les formulaires, faits des composants `Field` de shadcn-vue :
+    `SectionFormulaire`, `BarreEnregistrement` (la barre du bas qui
+    enregistre ou annule), `PanneauLateral`, `ChampRecherche`,
+    `ChampInterrupteur`, `ChampNombre`, `ChoixPastilles`, `ChoixCouleur`,
+    `ChoixIcone`, `ChoixImage` (image déposée ou adresse, avec aperçu),
+    `ChoixVue` (centre et zoom d'ouverture d'une carte, avec recherche de
+    commune), `ZoneDepot` ;
+  - l'affichage : `Icone` (Hugeicons), `TuileIcone`, `PastilleEtat`,
+    `LogoEspace` (le logo d'un espace, celui fait pour fond sombre en thème
+    sombre), `MiniCarte`, `CarteTrace`.
+
+  `src/lib/` tient le reste : catégories, dates, géométrie, fichiers,
+  adresses sûres, thème, navigation, textes, ce que les cartes lisent de
+  l'espace (`espace.js`) et le montage dans l'ombre (`monter.js`).
 - L'éditeur d'article (Toast UI, chargé par la page) est habillé du thème par
   un bloc de `src/style.css` posé hors couche : sa feuille n'est dans aucune
   couche, elle l'emporterait sur toute règle `@layer`.
 
 ## Écrans convertis
 
-**Contributions** (`src/ecrans/contributions/`), avec les catégories en onglet :
-l'entrée Catégories du menu disparaît en Vue et son adresse mène à l'onglet.
+Toutes les pages de l'administration sont en Vue, sauf Diagnostic terrain.
+Chaque section garde ses adresses : un lien copié ou le retour du navigateur
+rouvre la même page, et on passe d'une page à l'autre sans recharger l'écran.
+
+**Carte** (section `contributions`, `src/ecrans/contributions/`) : les projets
+de la carte publique et, en onglet pour les administrateurs, leurs catégories
+(l'entrée Catégories du menu disparaît en Vue, son adresse mène à l'onglet).
 
 | Adresse | Ce qui s'affiche |
 |---|---|
-| `/admin/contributions/` | les chiffres clés, la file des projets à valider, puis la liste (état, catégorie, recherche, tri, pages) |
+| `/admin/contributions/` | les projets, en onglets par état avec leur nombre (Tous, À valider, Publiés), recherche, catégorie, tri, pages |
 | `/admin/contributions/123/` | la page du projet 123 : image, texte, tracé, article, documents, publication et aperçu sur la carte |
 | `/admin/contributions/nouveau/` | la création d'un projet |
 | `/admin/contributions/modifier/123/` | la modification du projet 123 |
 | `/admin/contributions/categories/` | les catégories (admins seulement) |
 
 - Le formulaire (`FormulaireProjet.vue`) tient sur une page en cinq parties
-  (`SectionProjet.vue`) : le projet (nom, catégorie, description, lien),
-  l'emplacement (`CarteTrace.vue` : dessin sur le fond de carte de l'espace,
-  qui suit le thème, ou fichier GeoJSON), l'image (`ImageCouverture.vue`),
-  l'article (`EditeurArticle.vue`) et les documents (`DocumentsProjet.vue`). À
-  côté, la publication, ce qui manque à la fiche, et l'aperçu du projet sur la
-  carte (`ApercuCarte.vue`) mis à jour pendant la saisie. Rien ne part avant
+  (`SectionFormulaire`) : le projet (nom, catégorie, description, lien),
+  l'emplacement (`CarteTrace` : dessin sur le fond de carte de l'espace, qui
+  suit le thème, ou fichier GeoJSON), l'image (`ChoixImage`), l'article
+  (`EditeurArticle.vue`) et les documents (`DocumentsProjet.vue`). À côté, la
+  publication, ce qui manque à la fiche, et l'aperçu du projet sur la carte
+  (`ApercuCarte.vue`) mis à jour pendant la saisie. Rien ne part avant
   « Enregistrer » ; l'enregistrement (`enregistrement.js`) n'envoie que ce qui
   a changé, étape par étape, et après une panne, seul le reste repart.
 - L'assistant de rédaction (`AssistantRedaction.vue`) appelle `/api/ai-generate`
   et ne remplace un texte qu'après confirmation.
-- Les catégories (`CategoriesProjets.vue`, `FormulaireCategorie.vue`,
-  `ChoixIcone.vue`) : ordre de la carte au glisser (souris ou doigt) ou aux
-  flèches du clavier, nombre de projets, icône, couleur, style des tracés et
-  couches affichées.
+- Les catégories (`CategoriesProjets.vue`, `FormulaireCategorie.vue`) : ordre
+  de la carte au glisser (souris ou doigt) ou aux flèches du clavier, nombre
+  de projets, icône, couleur, style des tracés et couches affichées.
 
-**Utilisateurs** (`src/ecrans/utilisateurs/`) : chiffres de l'équipe,
-filtres par rôle avec leur nombre (et « Jamais connectés » tant qu'il en
-reste), recherche, invitation dans une fenêtre (`InviterPersonne.vue`, rôle
-expliqué), renvoi d'une invitation jamais ouverte et changement de rôle depuis
-la ligne (`LigneUtilisateur.vue`), avec confirmation. Le rôle ne se propose
-pas là où la base le refuserait (`equipe.js` : son propre compte, un compte
-qui a aussi d'autres espaces quand on n'est pas super administrateur) : c'est
-le miroir de `profiles_rights_guard`, la protection reste en base.
+**Signalement** (section `participer`, `src/ecrans/signalement/`) : la file des
+signalements des habitants, que toute l'équipe traite, et pour les
+administrateurs trois onglets de réglage. La section est fermée à qui n'est pas
+de l'équipe : la file contient des données personnelles, la base restant la
+vraie barrière.
 
-## Les pages pas encore converties
+| Adresse | Ce qui s'affiche |
+|---|---|
+| `/admin/participer/` | la file (À traiter, En cours, Clos, Tous, avec leur nombre), recherche, export tableur ; un signalement s'ouvre en panneau (`FicheSignalement.vue`) |
+| `/admin/participer/categories/` | ce que les habitants peuvent signaler |
+| `/admin/participer/statuts/` | les mots, couleurs et courriels des statuts |
+| `/admin/participer/config/` | les réglages du module (textes, alertes, pause des dépôts, garde-fous) |
 
-Travaux, Signalement, Diagnostic, Structure, Villes, Modules et Référencement
-s'affichent dans le cadre avec leur ancien code. `admin/admin-vue.css` leur
-donne l'allure des nouveaux écrans en redonnant aux jetons `--adm-*` les
+- L'export (`export.js`) ne contient ni courriel ni empreinte de connexion, et
+  chaque cellule passe par `SecurityUtils.csvCell`.
+- Une lecture des réglages en échec ne montre pas de formulaire : enregistré,
+  il écraserait les vrais réglages par ceux par défaut.
+
+**Travaux** (`src/ecrans/travaux/`) : les chantiers que l'espace saisit pour sa
+carte publique et, en onglet pour les administrateurs, les réglages du module.
+
+| Adresse | Ce qui s'affiche |
+|---|---|
+| `/admin/travaux/` | les chantiers (Tous, À valider, Publiés, avec leur nombre), recherche, tri, pages ; un bandeau dit quand la carte publique ne les montre pas |
+| `/admin/travaux/nouveau/` | la création d'un chantier |
+| `/admin/travaux/123/` | la modification du chantier 123 |
+| `/admin/travaux/config/` | les réglages : module affiché, source des chantiers (saisis ici ou flux open data), icône, couches |
+
+Quand la carte lit un flux open data, les chantiers saisis ici restent
+consultables mais ne se créent ni ne se modifient plus.
+
+**Utilisateurs** (`src/ecrans/utilisateurs/`) : onglets par rôle avec leur
+nombre (et « Jamais connectés » tant qu'il en reste), recherche, invitation dans
+une fenêtre (`InviterPersonne.vue`, rôle expliqué), renvoi d'une invitation
+jamais ouverte et changement de rôle depuis la ligne (`LigneUtilisateur.vue`),
+avec confirmation. Le rôle ne se propose pas là où la base le refuserait
+(`equipe.js` : son propre compte, un compte qui a aussi d'autres espaces quand
+on n'est pas super administrateur) : c'est le miroir de
+`profiles_rights_guard`, la protection reste en base.
+
+**Structure** (`src/ecrans/structure/`, `/admin/structure/`) : l'espace tel
+que la carte publique le montre, sur une page : son nom, ses logos (clair et
+sombre) et son icône d'onglet, sa couleur (avec son contraste sur blanc), la
+vue et le fond de carte d'ouverture (`ChoixVue`), les boutons de la carte
+(`BoutonsCarte.vue`, catalogue commun `ui_toggles`) et les espaces de son
+sélecteur (`EspacesSelecteur.vue`). Une lecture en échec ne montre pas de
+formulaire. Après un enregistrement, les cartes des écrans relisent la marque
+(`oublierEspace`) et le cadre aussi (`adm:marque`).
+
+**Villes** (`src/ecrans/villes/`, super administrateurs) :
+
+| Adresse | Ce qui s'affiche |
+|---|---|
+| `/admin/villes/` | toutes les villes rangées par nom, recherche, pages ; administrer une ville, régler sa structure, la supprimer |
+| `/admin/villes/nouvelle/` | la création d'une ville : nom, code (proposé d'après le nom) et vue d'ouverture ; la page Structure de la nouvelle ville s'ouvre ensuite |
+
+**Modules** (`src/ecrans/modules/`, `/admin/modules/`, super
+administrateurs) : les modules que la carte publique de l'espace propose, dans
+l'ordre de ses boutons. On en allume ou éteint un, on change son nom, son
+icône ou sa place, on en ajoute un (`AjoutModule.vue`, modèles de
+`admin/sections/module-templates.js`) ou on en supprime un. Chaque écriture
+garde les réglages propres du module (`config`). Ajouter Signalement crée ses
+statuts et catégories de départ.
+
+**Référencement** (`src/ecrans/referencement/`, `/admin/referencement/`, super
+administrateurs) : quels espaces sont proposés aux moteurs de recherche
+(`city_branding.indexable`), en onglets Tous, Proposés, Retirés, avec
+recherche, puis le journal des derniers changements (`city_indexing_log`). Les
+calculs et les textes de confirmation viennent de
+`admin/sections/referencement/model.js`, testé en pur JS ; la base garde le
+réglage et tient le journal.
+
+## Diagnostic terrain, seule page restante
+
+Diagnostic terrain s'affiche dans le cadre avec son ancien code : l'assistant
+de diagnostic doit la remplacer, et elle ne se refait pas avant. Pour elle
+seule, `admin/admin-vue.css` redonne aux jetons `--adm-*` d'`admin.css` les
 valeurs du preset (fonds unis, bords fins, rayons et ombres de Luma, émeraude,
-Geist) ; les gris neutres sont posés dans `styles/00-colors.css`, sous
-`html.adm-vue` seulement. Ce pont disparaît avec la dernière page convertie.
+Geist) et retire le verre dépoli ; les gris neutres sont posés dans
+`styles/00-colors.css`, sous `html.adm-vue` seulement. Ce pont disparaît avec
+la page. Le reste d'`admin-vue.css` place le cadre (menu et panneau de la
+page) et sert à toutes les pages.

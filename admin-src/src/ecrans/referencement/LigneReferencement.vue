@@ -28,7 +28,7 @@ const details = computed(() => [
 <template>
   <Item role="listitem" :data-ville="e.ville" :data-indexable="propose ? 'true' : 'false'" class="transition-colors hover:bg-muted/40">
     <ItemMedia>
-      <span :class="['flex size-10 shrink-0 items-center justify-center rounded-2xl [&_svg]:size-5', propose ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground']" aria-hidden="true">
+      <span :class="['flex size-10 shrink-0 items-center justify-center rounded-2xl [&_svg]:size-5', propose ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground']" aria-hidden="true">
         <Icone :icone="propose ? ViewIcon : ViewOffSlashIcon" />
       </span>
     </ItemMedia>

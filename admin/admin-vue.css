@@ -1,19 +1,21 @@
 /* ============================================================================
-   Administration en Vue (?vue=1) : le pont des anciennes pages
+   Administration en Vue (?vue=1) : le cadre, et le pont de Diagnostic terrain
    ----------------------------------------------------------------------------
    Les écrans refaits en Vue (admin-src, shadcn-vue, style Luma) ont leur
-   propre feuille, dans leur ombre. Les pages pas encore converties (Travaux,
-   Signalement, Diagnostic, Structure, Villes, Modules, Référencement) gardent
-   admin.css : cette feuille leur donne l'allure des nouveaux écrans en
-   redonnant aux jetons --adm-* les valeurs du preset. Fonds unis à la place
-   du verre dépoli, bords fins, rayons et ombres de Luma, émeraude, Geist.
-   Elle ne s'applique que sous html.adm-vue, posée par admin/vue-ecrans.js.
+   propre feuille, dans leur ombre : Carte, Signalement, Travaux,
+   Utilisateurs, Structure, Villes, Modules et Référencement. Cette feuille
+   ne les touche pas. Elle tient deux choses, sous html.adm-vue seulement,
+   posée par admin/vue-ecrans.js :
 
-   Les gris neutres et les alias sémantiques du preset sont posés dans
-   styles/00-colors.css, seul fichier autorisé à les redéfinir.
-
-   Temporaire : chaque page convertie en Vue n'en a plus besoin, et cette
-   feuille disparaît avec la dernière, en même temps qu'admin.css.
+   1. La place du cadre en Vue (menu et panneau de la page), pour toutes les
+      pages. Elle reste tant que l'administration garde son HTML d'origine.
+   2. Le pont de Diagnostic terrain, seule page encore écrite avec admin.css :
+      les jetons --adm-* reprennent les valeurs du preset (fonds unis, bords
+      fins, rayons et ombres de Luma, émeraude, Geist) et le verre dépoli est
+      retiré. Ce pont disparaît avec la page, quand l'assistant de diagnostic
+      la remplace, comme le bloc html.adm-vue de styles/00-colors.css, seul
+      fichier autorisé à redéfinir les gris. admin.css ne sert plus alors
+      qu'à l'ancienne administration (?vue=0), et part avec elle.
    ============================================================================ */
 
 /* ── Le cadre en Vue (admin-src/src/cadre) ──
@@ -50,7 +52,7 @@ html.adm-vue .adm-main {
   html.adm-vue .adm-main__inner { padding-top: 72px; }
 }
 
-/* ── Jetons de l'ancienne administration, aux valeurs du preset ── */
+/* ── Pont de Diagnostic terrain : jetons d'admin.css aux valeurs du preset ── */
 html.adm-vue {
   /* Émeraude du preset (emerald-700), à la place de la couleur de la marque */
   --adm-primary-rgb: 4, 120, 87;
@@ -103,14 +105,14 @@ html.adm-vue[data-theme='dark'] {
   --adm-bg-mesh: #0a0a0a;
 }
 
-/* ── Fond, police et verre dépoli ── */
+/* ── Fond et police (toutes les pages), verre dépoli (Diagnostic terrain) ── */
 html.adm-vue body {
   background: var(--adm-vue-fond-menu);
   font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 }
 /* Les fonds sont unis : le flou derrière eux ne se voit plus et coûte cher.
    admin.css l'écrit en dur dans une soixantaine de règles, d'où ce retrait
-   global, limité aux pages de l'administration en Vue. */
+   global. Il n'atteint pas les écrans en Vue, rangés dans leur ombre. */
 html.adm-vue body * {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
