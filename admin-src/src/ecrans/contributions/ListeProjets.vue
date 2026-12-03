@@ -1,26 +1,32 @@
 <script setup>
 import { computed, inject, onMounted, ref, watch } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { suivreLien } from '@/lib/navigation.js'
-import { Add01Icon, Clock01Icon, Folder01Icon, Search01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, Clock01Icon, Folder01Icon, LeftToRightListBulletIcon, MapsIcon, Search01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import ChampRecherche from '@/components/ChampRecherche.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import Onglets from '@/components/Onglets.vue'
 import PaginationListe from '@/components/PaginationListe.vue'
-import { nomCategorie } from '@/lib/categories.js'
 import { PAR_PAGE, etatListe } from './etat.js'
 import { auteursEspace, gestesProjet } from './projets.js'
 import { adresses } from './adresses.js'
+import CarteProjets from './CarteProjets.vue'
+import FiltreCategories from './FiltreCategories.vue'
 import LigneProjet from './LigneProjet.vue'
 
-/* La liste des projets de l'espace : onglets par état (avec leur nombre),
- * recherche, catégorie, tri, « mes projets » pour un contributeur, pages de
- * vingt. Les repères des essais de l'ancien écran (#contrib-*) sont gardés. */
+/* Les projets de l'espace, en liste à côté de leur carte : onglets par état
+ * (avec leur nombre), recherche, tri, catégories en pastilles avec le nombre
+ * de projets de chacune, « mes projets » pour un contributeur, pages de
+ * vingt. La carte montre les projets de la page ; survoler l'une éclaire
+ * l'autre. Sur un écran étroit, on bascule entre la liste et la carte. Les
+ * repères des essais de l'ancien écran (#contrib-*) sont gardés. */
 const contexte = inject('contexte')
 const { store, api, toast } = contexte
 
@@ -45,12 +51,27 @@ const segments = computed(() => [
   { valeur: 'attente', libelle: 'À valider', icone: Clock01Icon, compte: comptes.value.attente, ton: 'attention', attrs: { 'data-status': 'pending' } },
   { valeur: 'publies', libelle: 'Publiés', icone: Tick02Icon, compte: comptes.value.publies, attrs: { 'data-status': 'approved' } },
 ])
-// Une liste de reka-ui n'accepte pas la valeur vide : « toutes » en tient lieu
-const TOUTES = 'toutes'
-const categorie = computed({
-  get: () => etat.categorie || TOUTES,
-  set: (v) => { etat.categorie = v === TOUTES ? '' : v },
+// Le nombre de projets de chaque catégorie dans l'onglet ouvert, avec la recherche
+const repartition = ref(null)
+// Les nombres de l'onglet sans la catégorie choisie : ceux de la pastille « Toutes »
+const chiffresOnglet = ref({ attente: null, publies: null })
+const totalOnglet = computed(() => {
+  const c = chiffresOnglet.value
+  if (c.attente == null) return null
+  return { tous: c.attente + c.publies, attente: c.attente, publies: c.publies }[etat.statut]
 })
+
+// Liste et carte côte à côte sur un grand écran ; sinon l'une ou l'autre
+const large = useMediaQuery('(min-width: 1280px)')
+const affichage = ref('liste')
+const survol = ref(null)
+const surCarte = computed(() => projets.value.map((p) => ({
+  id: p.id,
+  nom: p.project_name || 'Sans nom',
+  categorie: parCategorie.value[p.category] || null,
+  publie: !!p.approved,
+  trace: p.geojson_url,
+})))
 
 async function chargerChiffres() {
   try {
@@ -61,6 +82,25 @@ async function chargerChiffres() {
     chiffres.value = { attente: attente.count, publies: publies.count }
   } catch (e) {
     console.warn('[administration] chiffres des projets', e)
+  }
+}
+
+let jetonRepartition = 0
+async function chargerRepartition() {
+  const n = ++jetonRepartition
+  const approved = { attente: false, publies: true }[etat.statut]
+  const filtres = { search: etat.recherche, mineOnly: etat.miens, page: 1, pageSize: 1, approved }
+  try {
+    const [attente, publies, ...parCat] = await Promise.all([
+      api.listContributions({ ...filtres, approved: false }),
+      api.listContributions({ ...filtres, approved: true }),
+      ...categories.value.map((c) => api.listContributions({ ...filtres, category: c.category })),
+    ])
+    if (n !== jetonRepartition) return
+    chiffresOnglet.value = { attente: attente.count, publies: publies.count }
+    repartition.value = Object.fromEntries(categories.value.map((c, i) => [c.category, parCat[i].count]))
+  } catch (e) {
+    console.warn('[administration] répartition des projets', e)
   }
 }
 
@@ -93,13 +133,14 @@ async function charger() {
 }
 
 let minuterie
-watch(() => etat.recherche, () => { clearTimeout(minuterie); minuterie = setTimeout(() => { etat.page = 1; charger() }, 350) })
+watch(() => etat.recherche, () => { clearTimeout(minuterie); minuterie = setTimeout(() => { etat.page = 1; charger(); chargerRepartition() }, 350) })
+watch(() => [etat.statut, etat.miens], chargerRepartition)
 watch(() => [etat.statut, etat.categorie, etat.tri, etat.miens], () => { etat.page = 1; charger() })
 watch(() => etat.page, charger)
 onMounted(() => {
   charger()
   chargerChiffres()
-  api.getCategories().then((c) => { categories.value = c || [] }).catch(() => {})
+  api.getCategories().then((c) => { categories.value = c || []; chargerRepartition() }).catch(() => {})
   auteursEspace(api, store).then((e) => { equipe.value = e })
 })
 
@@ -110,11 +151,12 @@ async function pendant(id, action) {
     const suite = new Set(enCours.value); suite.delete(id); enCours.value = suite
   }
 }
-const rafraichir = () => Promise.all([charger(), chargerChiffres()])
+const rafraichir = () => Promise.all([charger(), chargerChiffres(), chargerRepartition()])
 const publier = (p, oui) => pendant(p.id, async () => { if (await gestes.publier(p, oui)) await rafraichir() })
 const supprimer = (p) => pendant(p.id, async () => { if (await gestes.supprimer(p)) await rafraichir() })
 
 const naviguer = inject('naviguer')
+const ouvrir = (id) => naviguer(adresses.projet(id))
 function effacerFiltres() {
   etat.recherche = ''
   etat.categorie = ''
@@ -132,69 +174,73 @@ const vide = computed(() => {
 <template>
   <Onglets id="contrib-tabs" v-model="etat.statut" :options="segments" etiquette="Filtrer les projets par état">
     <template #outils>
-      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <ChampRecherche id="contrib-search" v-model="etat.recherche" etiquette="Rechercher un projet par son nom ou sa description" indication="Rechercher un projet" class="sm:w-60" />
-        <div class="flex gap-2">
-          <Select v-model="categorie">
-            <SelectTrigger id="contrib-filter-cat" aria-label="Filtrer par catégorie" class="h-10! min-w-0 flex-1 sm:w-52 sm:flex-none">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem :value="TOUTES">Toutes les catégories</SelectItem>
-              <SelectItem v-for="c in categories" :key="c.category" :value="c.category">{{ nomCategorie(c) }}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select v-model="etat.tri">
-            <SelectTrigger id="contrib-sort" aria-label="Trier les projets" class="h-10! w-36 shrink-0">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="created_at:desc">Plus récents</SelectItem>
-              <SelectItem value="created_at:asc">Plus anciens</SelectItem>
-              <SelectItem value="project_name:asc">Nom de A à Z</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+      <div class="flex flex-wrap gap-2 sm:flex-nowrap">
+        <ChampRecherche id="contrib-search" v-model="etat.recherche" etiquette="Rechercher un projet par son nom ou sa description" indication="Rechercher un projet" class="min-w-0 basis-full sm:w-64 sm:basis-auto" />
+        <Select v-model="etat.tri">
+          <SelectTrigger id="contrib-sort" aria-label="Trier les projets" class="h-10! min-w-0 flex-1 sm:w-36 sm:flex-none">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="end">
+            <SelectItem value="created_at:desc">Plus récents</SelectItem>
+            <SelectItem value="created_at:asc">Plus anciens</SelectItem>
+            <SelectItem value="project_name:asc">Nom de A à Z</SelectItem>
+          </SelectContent>
+        </Select>
+        <ToggleGroup v-if="!large" v-model="affichage" type="single" :spacing="1" class="h-10 shrink-0 rounded-full bg-muted p-1" aria-label="Afficher les projets en liste ou sur la carte">
+          <ToggleGroupItem value="liste" class="h-8 rounded-full px-3 data-[state=on]:bg-background data-[state=on]:shadow-sm" aria-label="En liste"><Icone :icone="LeftToRightListBulletIcon" /></ToggleGroupItem>
+          <ToggleGroupItem value="carte" class="h-8 rounded-full px-3 data-[state=on]:bg-background data-[state=on]:shadow-sm" aria-label="Sur la carte" data-affichage="carte"><Icone :icone="MapsIcon" /></ToggleGroupItem>
+        </ToggleGroup>
       </div>
     </template>
+
+    <FiltreCategories v-if="categories.length" v-model="etat.categorie" :categories="categories" :comptes="repartition" :total="totalOnglet" class="mb-4" />
 
     <div v-if="!store.isAdmin" class="mb-4 flex items-center gap-2">
       <Checkbox id="contrib-mine-only" v-model="etat.miens" />
       <Label for="contrib-mine-only" class="font-normal">Seulement mes projets</Label>
     </div>
 
-    <!-- Liste -->
-    <div id="contrib-list-body" class="overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10" :aria-busy="chargement">
-      <EtatVide v-if="!chargement && !projets.length" :icone="vide.icone" :titre="vide.titre" :texte="vide.texte">
-        <Button v-if="vide.effacer" variant="outline" @click="effacerFiltres">Effacer les filtres</Button>
-        <Button v-else-if="vide.creer" as="a" :href="adresses.nouveau" @click="suivreLien($event, adresses.nouveau, { navigate: naviguer })">
-          <Icone :icone="Add01Icon" /> Nouveau projet
-        </Button>
-      </EtatVide>
-      <ul v-else-if="chargement && !projets.length" class="divide-y" aria-hidden="true">
-        <li v-for="n in 6" :key="n" class="flex items-center gap-4 px-4 py-4 sm:px-6">
-          <Skeleton class="size-14 shrink-0 rounded-2xl sm:w-20" />
-          <div class="flex-1 space-y-2">
-            <Skeleton class="h-4 w-2/5" />
-            <Skeleton class="h-3 w-1/4" />
-          </div>
-          <Skeleton class="hidden h-5 w-20 rounded-full sm:block" />
-        </li>
-      </ul>
-      <ul v-else :class="['divide-y transition-opacity', chargement ? 'opacity-60' : '']">
-        <LigneProjet
-          v-for="p in projets"
-          :key="p.id"
-          :projet="p"
-          :categorie="parCategorie[p.category] || null"
-          :equipe="equipe"
-          :occupe="enCours.has(p.id)"
-          @publier="publier(p, $event)"
-          @supprimer="supprimer(p)"
-        />
-      </ul>
-    </div>
+    <div class="gap-6 xl:grid xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:items-start">
+      <div class="min-w-0">
+        <!-- Liste -->
+        <div v-if="large || affichage === 'liste'" id="contrib-list-body" class="overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10" :aria-busy="chargement">
+          <EtatVide v-if="!chargement && !projets.length" :icone="vide.icone" :titre="vide.titre" :texte="vide.texte">
+            <Button v-if="vide.effacer" variant="outline" @click="effacerFiltres">Effacer les filtres</Button>
+            <Button v-else-if="vide.creer" as="a" :href="adresses.nouveau" @click="suivreLien($event, adresses.nouveau, { navigate: naviguer })">
+              <Icone :icone="Add01Icon" /> Nouveau projet
+            </Button>
+          </EtatVide>
+          <ul v-else-if="chargement && !projets.length" class="divide-y" aria-hidden="true">
+            <li v-for="n in 6" :key="n" class="flex items-center gap-4 px-4 py-4 sm:px-5">
+              <Skeleton class="size-14 shrink-0 rounded-2xl sm:w-20" />
+              <div class="flex-1 space-y-2">
+                <Skeleton class="h-4 w-2/5" />
+                <Skeleton class="h-3 w-1/4" />
+              </div>
+              <Skeleton class="hidden h-5 w-20 rounded-full sm:block" />
+            </li>
+          </ul>
+          <ul v-else :class="['divide-y transition-opacity', chargement ? 'opacity-60' : '']">
+            <LigneProjet
+              v-for="p in projets"
+              :key="p.id"
+              :projet="p"
+              :categorie="parCategorie[p.category] || null"
+              :equipe="equipe"
+              :occupe="enCours.has(p.id)"
+              :eclaire="survol === p.id"
+              @survol="survol = $event ? p.id : (survol === p.id ? null : survol)"
+              @publier="publier(p, $event)"
+              @supprimer="supprimer(p)"
+            />
+          </ul>
+        </div>
+        <CarteProjets v-else v-model:survol="survol" :projets="surCarte" class="h-[68dvh] min-h-96" @ouvrir="ouvrir" />
 
-    <PaginationListe id="contrib-pagination" v-model="etat.page" :total="total" :par-page="PAR_PAGE" class="mt-5" />
+        <PaginationListe id="contrib-pagination" v-model="etat.page" :total="total" :par-page="PAR_PAGE" class="mt-5" />
+      </div>
+
+      <CarteProjets v-if="large" v-model:survol="survol" :projets="surCarte" class="sticky top-6 h-[calc(100dvh-19rem)] min-h-[30rem]" @ouvrir="ouvrir" />
+    </div>
   </Onglets>
 </template>

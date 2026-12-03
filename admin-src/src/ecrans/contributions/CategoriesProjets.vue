@@ -10,6 +10,7 @@ import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
 import FormulaireCategorie from './FormulaireCategorie.vue'
+import PanneauPublic from './PanneauPublic.vue'
 
 /* Les catégories des projets de l'espace (onglet de la section Carte, admins) :
  * leur ordre sur la carte, qu'on change en glissant la poignée ou avec les
@@ -47,6 +48,11 @@ defineExpose({ nouvelle })
 const projets = (n) => (n == null ? '' : n === 0 ? 'Aucun projet' : `${n} projet${n > 1 ? 's' : ''}`)
 const nomsCouches = (c) => (Array.isArray(c.layers_to_display) ? c.layers_to_display.join(', ') : '')
 const total = computed(() => categories.value.length)
+// La part de la catégorie, rapportée à la plus fournie : une barre pleine pour celle-ci
+const part = (c) => {
+  const max = Math.max(0, ...Object.values(comptes.value).filter((n) => n != null))
+  return max ? Math.round(((comptes.value[c.category] || 0) / max) * 100) : 0
+}
 
 /* ── Ordre ── */
 function deplacer(de, vers) {
@@ -153,7 +159,7 @@ async function supprimer(c) {
 </script>
 
 <template>
-  <div>
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
     <div class="overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10" :aria-busy="chargement">
       <ul v-if="chargement" class="divide-y" aria-hidden="true">
         <li v-for="n in 4" :key="n" class="flex items-center gap-4 px-4 py-4 sm:px-5">
@@ -193,7 +199,12 @@ async function supprimer(c) {
           <button type="button" class="min-w-0 flex-1 text-left outline-none focus-visible:underline" @click="modifier(c)">
             <span class="block truncate font-medium">{{ nomCategorie(c) }}</span>
             <span class="mt-0.5 flex flex-wrap items-center gap-x-3 text-[0.8rem] text-muted-foreground">
-              <span v-if="comptes[c.category] != null">{{ projets(comptes[c.category]) }}</span>
+              <span v-if="comptes[c.category] != null" class="inline-flex items-center gap-2">
+                <span class="h-1.5 w-16 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                  <span class="block h-full rounded-full" :style="{ width: `${part(c)}%`, background: couleurCategorie(c, '#6B7280') }" />
+                </span>
+                {{ projets(comptes[c.category]) }}
+              </span>
               <span v-if="nomsCouches(c)" class="truncate">Couches : {{ nomsCouches(c) }}</span>
             </span>
           </button>
@@ -215,6 +226,11 @@ async function supprimer(c) {
         </li>
       </ul>
     </div>
+    <!-- L'ordre de la liste est celui du panneau de la carte publique : on le voit ici -->
+    <aside v-if="categories.length" class="max-lg:hidden lg:sticky lg:top-8" aria-label="Sur la carte publique">
+      <h2 class="px-1 text-sm font-medium">Sur la carte publique</h2>
+      <PanneauPublic :categories="categories" class="mt-3" />
+    </aside>
     <p class="sr-only" aria-live="polite">{{ annonce }}</p>
 
     <FormulaireCategorie v-model="formulaire.ouvert" :categorie="formulaire.categorie" :categories="categories" :couches="couches" @enregistre="charger" />

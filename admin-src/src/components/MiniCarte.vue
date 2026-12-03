@@ -30,6 +30,7 @@ let fonds = []
 let fondVille = null
 let demontee = false
 let posee = false
+let taille = null
 
 async function poser(geo) {
   if (posee || !geo || !conteneur.value) return
@@ -55,6 +56,10 @@ async function poser(geo) {
     })
     if (demontee) { creee.destroy(); return }
     apercu = creee
+    // Posée pendant une animation d'entrée, la carte a pu mesurer un cadre provisoire
+    taille = new ResizeObserver(() => apercu?.map.resize())
+    taille.observe(conteneur.value)
+    apercu.map.resize()
     if (!props.centre) apercu.fitTo(geo)
   } catch (e) {
     console.warn('[administration] carte d\'aperçu', e)
@@ -64,7 +69,7 @@ async function poser(geo) {
 onMounted(() => poser(props.geojson))
 watch(() => props.geojson, poser, { flush: 'post' })
 watch(theme, (t) => apercu?.setTheme(t, fondVille ? null : carte.pickBasemap(fonds, { theme: t })))
-onBeforeUnmount(() => { demontee = true; apercu?.destroy(); apercu = null })
+onBeforeUnmount(() => { demontee = true; taille?.disconnect(); apercu?.destroy(); apercu = null })
 </script>
 
 <template>

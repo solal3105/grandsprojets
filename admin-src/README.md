@@ -126,12 +126,25 @@ de la carte publique et, en onglet pour les administrateurs, leurs catégories
 
 | Adresse | Ce qui s'affiche |
 |---|---|
-| `/admin/contributions/` | les projets, en onglets par état avec leur nombre (Tous, À valider, Publiés), recherche, catégorie, tri, pages |
-| `/admin/contributions/123/` | la page du projet 123 : image, texte, tracé, article, documents, publication et aperçu sur la carte |
+| `/admin/contributions/` | les projets, en onglets par état avec leur nombre (Tous, À valider, Publiés), recherche, tri, catégories en pastilles comptées, pages ; la liste à côté de la carte de ses projets |
+| `/admin/contributions/123/` | la page du projet 123 : image et tracé en tête, texte, article, documents ; étapes de la publication, contenu de la fiche, aperçu sur la carte |
 | `/admin/contributions/nouveau/` | la création d'un projet |
 | `/admin/contributions/modifier/123/` | la modification du projet 123 |
 | `/admin/contributions/categories/` | les catégories (admins seulement) |
 
+- La liste (`ListeProjets.vue`) tient à côté de la carte des projets de la
+  page (`CarteProjets.vue`) : chaque tracé au style de sa catégorie, un
+  repère à son icône, plein s'il est publié, évidé s'il attend sa
+  validation. Survoler une ligne éclaire son projet sur la carte et
+  inversement, cliquer un repère ouvre sa page. Sous 1 280 px, on bascule
+  entre la liste et la carte. Les catégories sont des pastilles
+  (`FiltreCategories.vue`) qui comptent les projets de l'onglet ouvert, et
+  survoler l'image d'une ligne montre le projet tel qu'il paraît sur la
+  carte publique. Les tracés sont lus une fois par session (`traces.js`).
+- La page d'un projet (`PageProjet.vue`) montre ses étapes de publication
+  (Stepper) et ce que contient sa fiche (`ContenuFiche.vue`, partagé avec le
+  formulaire) : un élément manquant ouvre sa partie du formulaire
+  (`/admin/contributions/modifier/123/#cw-sect-article`).
 - Le formulaire (`FormulaireProjet.vue`) tient sur une page en cinq parties
   (`SectionFormulaire`) : le projet (nom, catégorie, description, lien),
   l'emplacement (`CarteTrace` : dessin sur le fond de carte de l'espace, qui
@@ -145,7 +158,9 @@ de la carte publique et, en onglet pour les administrateurs, leurs catégories
   et ne remplace un texte qu'après confirmation.
 - Les catégories (`CategoriesProjets.vue`, `FormulaireCategorie.vue`) : ordre
   de la carte au glisser (souris ou doigt) ou aux flèches du clavier, nombre
-  de projets, icône, couleur, style des tracés et couches affichées.
+  de projets et part de chaque catégorie, icône, couleur, style des tracés et
+  couches affichées. À côté, le panneau Carte de la carte publique tel que
+  les habitants le verront dans cet ordre (`PanneauPublic.vue`).
 
 **Signalement** (section `participer`, `src/ecrans/signalement/`) : la file des
 signalements des habitants, que toute l'équipe traite, et pour les

@@ -1,14 +1,13 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import {
-  Alert02Icon, Attachment01Icon, Image02Icon, Location01Icon, News01Icon, Note01Icon, SparklesIcon, Tick02Icon,
+  Alert02Icon, Attachment01Icon, Image02Icon, Location01Icon, News01Icon, Note01Icon, SparklesIcon,
 } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
@@ -27,6 +26,7 @@ import { donneesEspace, vueEspace } from '@/lib/espace.js'
 import { peutModifier } from './projets.js'
 import { enregistrerProjet } from './enregistrement.js'
 import ApercuCarte from './ApercuCarte.vue'
+import ContenuFiche from './ContenuFiche.vue'
 import AssistantRedaction from './AssistantRedaction.vue'
 import CarteTrace from '@/components/CarteTrace.vue'
 import DocumentsProjet from './DocumentsProjet.vue'
@@ -106,7 +106,6 @@ const reperes = computed(() => [
   { cle: 'article', libelle: 'Article', ok: !!article.value.trim(), section: 'cw-sect-article' },
   { cle: 'documents', libelle: 'Documents', ok: documents.value.length - choixDocuments.value.retires.length + choixDocuments.value.nouveaux.length > 0, section: 'cw-sect-docs' },
 ])
-const remplis = computed(() => reperes.value.filter((r) => r.ok).length)
 const libelleEnvoi = computed(() => {
   if (!store.isAdmin) return edition.value ? 'Enregistrer les modifications' : 'Proposer le projet'
   if (!edition.value) return publier.value ? 'Publier le projet' : 'Enregistrer sans publier'
@@ -141,6 +140,8 @@ onMounted(async () => {
   traceChange.value = false
   articleChange.value = false
   modifie.value = false
+  // Venu de la page du projet par un élément de sa fiche : on ouvre sa partie
+  if (/^#cw-sect-[a-z]+$/.test(location.hash)) aller(location.hash.slice(1))
 })
 
 async function remplir(p) {
@@ -397,29 +398,7 @@ async function enregistrer() {
                 {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Un administrateur de l\'espace relira le projet avant de le publier sur la carte.' }}
               </p>
 
-              <div class="mt-6 border-t pt-5">
-                <div class="flex items-baseline justify-between gap-3">
-                  <h3 class="text-sm font-medium">La fiche du projet</h3>
-                  <span class="text-xs text-muted-foreground tabular-nums">{{ remplis }} sur {{ reperes.length }}</span>
-                </div>
-                <Progress :model-value="(remplis / reperes.length) * 100" class="mt-2.5 h-1.5" :aria-label="`${remplis} éléments remplis sur ${reperes.length}`" />
-                <ul class="-mx-2 mt-3 space-y-0.5" aria-label="Contenu de la fiche">
-                  <li v-for="r in reperes" :key="r.cle">
-                    <button type="button" class="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30" @click="aller(r.section)">
-                      <span
-                        :class="['flex size-[1.125rem] shrink-0 items-center justify-center rounded-full transition-colors',
-                                 r.ok ? 'bg-success text-background' : r.requis ? 'border-[1.5px] border-dashed border-warning' : 'border-[1.5px] border-dashed border-muted-foreground/40']"
-                        aria-hidden="true"
-                      >
-                        <Icone v-if="r.ok" :icone="Tick02Icon" class="size-3" />
-                      </span>
-                      <span :class="r.ok ? '' : 'text-muted-foreground'">{{ r.libelle }}</span>
-                      <span v-if="r.requis && !r.ok" class="ml-auto text-xs font-medium text-warning">À remplir</span>
-                      <span class="sr-only">{{ r.ok ? ', rempli' : r.requis ? ', obligatoire' : ', facultatif' }}</span>
-                    </button>
-                  </li>
-                </ul>
-              </div>
+              <ContenuFiche :reperes="reperes" class="mt-6 border-t pt-5" @aller="aller($event.section)" />
 
               <Alert v-if="echec" variant="destructive" class="mt-5">
                 <Icone :icone="Alert02Icon" />

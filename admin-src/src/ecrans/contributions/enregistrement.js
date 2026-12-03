@@ -9,6 +9,7 @@
  * projet déjà créé n'est jamais créé deux fois. */
 
 import { collection } from '@/lib/geo.js'
+import { oublierTrace } from './traces.js'
 
 const message = (e) => e?.message || (typeof e === 'string' ? e : 'erreur inconnue')
 
@@ -63,6 +64,8 @@ export async function enregistrerProjet({ api, store }, fiche, base, fait) {
       const texte = JSON.stringify(collection(fiche.entites))
       const fichier = new File([texte], `${slug(nom)}.geojson`, { type: 'application/geo+json' })
       const adresse = await api.uploadGeoJSON(fichier, categorie, nom, id)
+      // Le fichier peut garder son adresse : la carte de la liste le relira
+      oublierTrace(adresse)
       return api.updateContribution(id, { geojson_url: adresse })
     })
     fait('trace')

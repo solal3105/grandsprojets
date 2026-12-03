@@ -8,24 +8,30 @@ import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import Icone from '@/components/Icone.vue'
 import { ilYA } from '@/lib/dates.js'
 import { suivreLien } from '@/lib/navigation.js'
 import { adresses } from './adresses.js'
 import { auteur, peutModifier } from './projets.js'
+import ApercuCarte from './ApercuCarte.vue'
 import RepereCategorie from './RepereCategorie.vue'
 import VignetteProjet from './VignetteProjet.vue'
 
 /* Une ligne de la liste des projets : son image, son nom (lien vers sa page,
  * qui couvre toute la ligne), sa catégorie, qui l'a proposé et quand, son
- * état. Publier se fait depuis la ligne, les autres gestes depuis son menu. */
+ * état. Publier se fait depuis la ligne, les autres gestes depuis son menu.
+ * Survoler l'image montre le projet tel qu'il paraît sur la carte publique ;
+ * survoler la ligne éclaire le projet sur la carte voisine (`survol`), et
+ * la ligne s'éclaire quand on survole son repère (`eclaire`). */
 const props = defineProps({
   projet: { type: Object, required: true },
   categorie: { type: Object, default: null },
   equipe: { type: Map, default: null },
   occupe: { type: Boolean, default: false },
+  eclaire: { type: Boolean, default: false },
 })
-const emit = defineEmits(['publier', 'supprimer'])
+const emit = defineEmits(['publier', 'supprimer', 'survol'])
 const { store, formatDate } = inject('contexte')
 const naviguer = inject('naviguer')
 
@@ -37,9 +43,22 @@ const par = computed(() => auteur(props.projet, store, props.equipe))
 <template>
   <li
     :data-id="projet.id"
-    class="group/ligne relative flex items-center gap-4 px-4 py-4 transition-colors hover:bg-muted/40 sm:px-6"
+    :data-eclaire="eclaire || undefined"
+    class="group/ligne relative flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-muted/50 data-eclaire:bg-muted/50 sm:px-5"
+    @mouseenter="emit('survol', true)"
+    @mouseleave="emit('survol', false)"
   >
-    <VignetteProjet :image="projet.cover_url" :categorie="categorie" class="size-14 rounded-2xl ring-1 ring-foreground/5 sm:h-14 sm:w-20" />
+    <HoverCard :open-delay="350" :close-delay="80">
+      <HoverCardTrigger as-child>
+        <a :href="adresses.projet(projet.id)" tabindex="-1" aria-hidden="true" class="relative z-10 shrink-0" @click="suivreLien($event, adresses.projet(projet.id), { navigate: naviguer })">
+          <VignetteProjet :image="projet.cover_url" :categorie="categorie" class="size-14 rounded-2xl ring-1 ring-foreground/5 sm:h-14 sm:w-20" />
+        </a>
+      </HoverCardTrigger>
+      <HoverCardContent side="right" align="start" :side-offset="12" class="w-72 p-0 ring-0 shadow-none bg-transparent">
+        <p class="sr-only">Sur la carte publique</p>
+        <ApercuCarte :image="projet.cover_url" :categorie="categorie" :nom-categorie="projet.category" :nom="projet.project_name || ''" :description="projet.description || ''" />
+      </HoverCardContent>
+    </HoverCard>
 
     <div class="min-w-0 flex-1">
       <a
@@ -47,17 +66,14 @@ const par = computed(() => auteur(props.projet, store, props.equipe))
         class="line-clamp-2 font-medium outline-none after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
         @click="suivreLien($event, adresses.projet(projet.id), { navigate: naviguer })"
       >{{ nom }}</a>
-      <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8rem] text-muted-foreground">
+      <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8rem] text-muted-foreground">
+        <!-- Publié est l'état ordinaire : seul ce qui attend une validation se signale -->
+        <Badge v-if="!projet.approved" variant="warning"><Icone :icone="Clock01Icon" /> À valider</Badge>
         <RepereCategorie :categorie="categorie" :nom="projet.category" />
         <span aria-hidden="true">·</span>
         <span>{{ quand }}<template v-if="par">, par {{ par }}</template></span>
-        <Badge v-if="projet.approved" variant="success" class="sm:hidden"><Icone :icone="Tick02Icon" /> Publié</Badge>
-        <Badge v-else variant="warning" class="sm:hidden"><Icone :icone="Clock01Icon" /> À valider</Badge>
       </p>
     </div>
-
-    <Badge v-if="projet.approved" variant="success" class="hidden sm:inline-flex"><Icone :icone="Tick02Icon" /> Publié</Badge>
-    <Badge v-else variant="warning" class="hidden sm:inline-flex"><Icone :icone="Clock01Icon" /> À valider</Badge>
 
     <div class="relative z-10 flex shrink-0 items-center gap-1">
       <Button v-if="store.isAdmin && !projet.approved" variant="outline" size="sm" class="hidden md:inline-flex" data-action="approve" :data-id="projet.id" :disabled="occupe" @click="emit('publier', true)">

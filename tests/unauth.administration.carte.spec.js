@@ -34,10 +34,60 @@ test.describe('20.2 - Carte', () => {
     await expect(lignes(page)).toHaveCount(1);
     await expect(ligne(page, 103)).toBeVisible();
     await page.getByLabel('Rechercher un projet par son nom ou sa description').fill('');
-    await page.locator('#contrib-filter-cat').click();
-    await page.getByRole('option', { name: 'Mobilité' }).click();
+    await page.locator('#contrib-filter-cat [data-categorie="mobilité"]').click();
     await expect(lignes(page)).toHaveCount(1);
     await expect(ligne(page, 104)).toBeVisible();
+    // Un second clic sur la même pastille revient à toutes les catégories
+    await page.locator('#contrib-filter-cat [data-categorie="mobilité"]').click();
+    await expect(lignes(page)).toHaveCount(20);
+  });
+
+  test('20.2.7 - Les pastilles de catégorie comptent les projets de l\'onglet ouvert', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/');
+    const pastille = (cle) => page.locator(`#contrib-filter-cat [data-categorie="${cle}"]`);
+    await expect(pastille('vélo')).toContainText('21');
+    await expect(page.locator('#contrib-filter-cat').getByRole('button', { name: /Toutes/ })).toContainText('24');
+    await onglet(page, 'pending').click();
+    await expect(pastille('vélo')).toContainText('1');
+    await expect(pastille('urbanisme')).toContainText('1');
+    await expect(pastille('patrimoine')).toContainText('0');
+    await expect(page.locator('#contrib-filter-cat').getByRole('button', { name: /Toutes/ })).toContainText('2');
+    // Seul ce qui attend une validation porte un état dans la liste
+    await onglet(page, '').click();
+    await expect(ligne(page, 101).getByText('À valider')).toBeVisible();
+    await expect(ligne(page, 103).getByText('À valider')).toHaveCount(0);
+  });
+
+  test('20.2.8 - Sur un écran étroit, la liste laisse la place à la carte des projets', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await ouvrirAdministration(page, '/admin/contributions/');
+    await expect(page.locator('#contrib-list-body')).toBeVisible();
+    await page.getByRole('button', { name: 'Sur la carte' }).click();
+    await expect(page.locator('#contrib-list-body')).toHaveCount(0);
+    // La carte, ou, sans WebGL, ce qu'elle dit de son absence
+    await expect(page.getByRole('region', { name: 'Carte des projets de la liste' }).or(page.getByText('La carte n\'a pas pu s\'afficher'))).toBeVisible();
+    await expect(page.locator('#contrib-pagination')).toBeVisible();
+    await page.getByRole('button', { name: 'En liste' }).click();
+    await expect(lignes(page)).toHaveCount(20);
+  });
+
+  test('20.2.9 - La page d\'un projet dit ce que contient sa fiche, et mène à ce qui manque', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/104/');
+    const fiche = page.getByRole('list', { name: 'Contenu de la fiche' });
+    await expect(fiche).toBeVisible();
+    await expect(page.getByText('3 sur 6')).toBeVisible();
+    await expect(page.getByText('Publié sur la carte', { exact: true })).toBeVisible();
+    await fiche.locator('[data-repere="article"]').click();
+    await expect(page).toHaveURL(/\/admin\/contributions\/modifier\/104\/#cw-sect-article$/);
+    await expect(page.locator('#cw-name')).toHaveValue('Nouvelle ligne de bus vers la gare');
+  });
+
+  test('20.2.10 - Un contributeur lit la fiche du projet d\'un autre sans lien vers le formulaire', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/103/', { role: 'invited' });
+    const fiche = page.getByRole('list', { name: 'Contenu de la fiche' });
+    await expect(fiche).toBeVisible();
+    await expect(fiche.getByRole('button')).toHaveCount(0);
+    await expect(page.locator('#sp-toggle-approve')).toHaveCount(0);
   });
 
   test('20.2.2 - Publier un projet depuis la liste, le supprimer après confirmation', async ({ page }) => {

@@ -59,7 +59,7 @@ const categories = ref(null)
       <FormulaireProjet v-if="vue.page === 'formulaire'" :id="vue.id" />
       <PageProjet v-else-if="vue.page === 'projet'" :id="vue.id" />
 
-      <div v-else class="mx-auto max-w-6xl">
+      <div v-else :class="['mx-auto', vue.page === 'liste' ? 'max-w-[100rem]' : 'max-w-6xl']">
         <EnTete titre="Carte">
           <Button v-if="vue.page === 'liste'" id="contrib-new" as="a" :href="adresses.nouveau" @click="suivreLien($event, adresses.nouveau, { navigate: naviguer })">
             <Icone :icone="Add01Icon" /> Nouveau projet

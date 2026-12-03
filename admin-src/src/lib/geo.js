@@ -58,3 +58,21 @@ export function resumeTrace(entites) {
   if (morceaux.length <= 1) return morceaux[0] || ''
   return `${morceaux.slice(0, -1).join(', ')} et ${morceaux.at(-1)}`
 }
+
+/** Le point où poser le repère d'un tracé : le point lui-même, le milieu
+ * d'une ligne, le centre de l'emprise d'une zone (première entité). */
+export function pointRepere(entites) {
+  const g = entites.find((f) => f.geometry)?.geometry
+  if (!g) return null
+  const c = g.coordinates
+  switch (g.type) {
+    case 'Point': return c
+    case 'MultiPoint': return c[0] || null
+    case 'LineString': return c[Math.floor(c.length / 2)] || null
+    case 'MultiLineString': return c[0]?.[Math.floor(c[0].length / 2)] || null
+    default: {
+      const b = emprise([{ geometry: g }])
+      return b ? [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2] : null
+    }
+  }
+}
