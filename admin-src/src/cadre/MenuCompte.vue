@@ -13,12 +13,16 @@ import { libelleRole } from './sections.js'
 
 /* Le compte connecté, en pied du menu : son adresse, son rôle, et ce qu'on fait
  * de sa session (thème de l'écran, déconnexion). */
+const props = defineProps({
+  // Change à chaque changement de compte ou d'espace : le store n'est pas réactif
+  version: { type: Number, default: 0 },
+})
 const { store, compte } = inject('contexte')
 const { isMobile } = useSidebar()
 const theme = useTheme()
 
-const email = computed(() => store.user?.email || '')
-const role = computed(() => libelleRole(store))
+const email = computed(() => (props.version, store.user?.email || ''))
+const role = computed(() => (props.version, libelleRole(store)))
 </script>
 
 <template>

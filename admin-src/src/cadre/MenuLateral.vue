@@ -32,7 +32,8 @@ const { setOpenMobile, state } = useSidebar()
 
 const groupes = computed(() => (props.version, groupesVisibles(store)))
 const active = computed(() => pageDe(props.section)?.section)
-const carte = computed(() => (store.city ? `/ville/${encodeURIComponent(store.city)}/carte` : '/'))
+// Le store n'est pas réactif : `version` change à chaque changement d'espace et force la relecture
+const carte = computed(() => (props.version, store.city ? `/ville/${encodeURIComponent(store.city)}/carte` : '/'))
 
 watch(state, (s) => document.documentElement.classList.toggle('adm-menu-replie', s === 'collapsed'), { immediate: true })
 
@@ -102,7 +103,7 @@ function changerEspace(code) {
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
-      <MenuCompte />
+      <MenuCompte :version="version" />
     </SidebarFooter>
     <SidebarRail />
   </Sidebar>
