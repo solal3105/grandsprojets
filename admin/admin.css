@@ -71,6 +71,16 @@ body {
   .adm-main__inner { padding: 72px 16px 20px; }
 }
 
+/* Diagnostic terrain prend toute la page : sa carte va jusqu'aux bords du
+   panneau, sans marges ni largeur maximale (ecrans/diagnostic/diagnostic.js). */
+.adm-main__inner--plein {
+  max-width: none;
+  padding: 0;
+}
+@media (max-width: 767px) {
+  .adm-main__inner--plein { padding: 56px 0 0; }
+}
+
 /* Chaque page entre en glissant légèrement */
 .adm-main__inner > * {
   animation: adm-entree 0.3s cubic-bezier(0.16, 1, 0.3, 1);

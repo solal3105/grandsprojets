@@ -77,6 +77,7 @@ export function useTerritoire(api) {
   }
 
   async function lire() {
+    etat.value = 'lecture'
     try {
       const d = await api.getDiagnosticTerritory()
       if (!d?.territoire) { etat.value = 'absent'; return }

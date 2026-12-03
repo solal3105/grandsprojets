@@ -91,3 +91,22 @@ export function ideesDeQuestions(t) {
   ]
   return themes.map((x) => ({ ...x, questions: x.questions.filter(Boolean) })).filter((x) => x.questions.length)
 }
+
+/**
+ * Les questions proposées sur une zone tracée, selon ce qu'elle contient
+ * (chiffres.presentes : les couches qui y ont des objets) et les sources du
+ * territoire. La comparaison se fait avec la commune quand la zone tient dans
+ * une seule, avec le territoire sinon. Quatre au plus.
+ */
+export function questionsDeZone(chiffres, t) {
+  const presentes = new Set(chiffres?.presentes || []), D = t?.donnees || {}
+  const communes = chiffres?.communes || []
+  return [
+    presentes.has('accidents') && 'Où se produisent les accidents dans cette zone, et qui en sont les victimes ?',
+    D.horaires !== false && 'Comment cette zone est-elle desservie par les transports en commun le matin ?',
+    [...presentes].some((k) => k.startsWith('barometre')) && 'Que demandent les cyclistes dans cette zone ?',
+    D['rp-logement-iris'] !== false && 'Qui habite cette zone, et dans quels logements ?',
+    D.bpe !== false && 'Quels commerces et services trouve-t-on à pied dans cette zone ?',
+    `En quoi cette zone diffère-t-elle du reste ${communes.length === 1 ? commune(communes[0]).de : 'du territoire'} ?`,
+  ].filter(Boolean).slice(0, 4)
+}
