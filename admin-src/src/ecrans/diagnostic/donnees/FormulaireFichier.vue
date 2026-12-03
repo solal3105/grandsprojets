@@ -13,6 +13,7 @@ import ChoixPastilles from '@/components/ChoixPastilles.vue'
 import Icone from '@/components/Icone.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import ZoneDepot from '@/components/ZoneDepot.vue'
+import * as mesure from '../lib/mesure.js'
 import { nombre } from '../lib/texte.js'
 import { lireDepot } from './lib/depot.js'
 import { AGREGATS, CHAMPS_MAX, coucheDuReglage, reglageInitial } from './lib/couche.js'
@@ -39,6 +40,7 @@ const ville = ref('')
 const r = reactive({ nom: '', nature: 'temoignages', titre: '', champs: [], mesures: [], description: '' })
 const erreurs = reactive({ nom: '', description: '', champs: '' })
 const choix = ref(null)
+const formats = ref([])
 
 watch(ouvert, (o) => { if (o) recommencer() })
 function recommencer() {
@@ -50,6 +52,7 @@ function recommencer() {
 async function lire(fichiers) {
   if (!fichiers.length) return
   ville.value = store.city
+  formats.value = mesure.formatsDe(fichiers)
   erreur.value = ''
   etat.value = 'lecture'
   try {
@@ -61,6 +64,7 @@ async function lire(fichiers) {
   } catch (e) {
     erreur.value = e.message
     etat.value = 'depot'
+    mesure.ajoutEchoue('file', 'read', formats.value)
   }
 }
 const choisir = (e) => { lire([...e.target.files]); e.target.value = '' }
@@ -99,12 +103,14 @@ async function ajouter() {
     const ref = await api.uploadDiagnosticGeoJSON(geojson, ville.value)
     const { error } = await api.addDiagnosticLayer(couche(ref), ville.value)
     if (error) throw error
+    mesure.fichierAjoute(lecture.value, r, formats.value)
     toast(`« ${r.nom.trim()} » est ajouté : l'assistant le lira dès la prochaine question.`, 'success')
     ouvert.value = false
     emit('ajoute')
   } catch (e) {
     erreur.value = e.lisible ? e.message : 'Le fichier n\'a pas pu être enregistré. Vérifiez votre connexion, puis réessayez.'
     etat.value = 'reglage'
+    mesure.ajoutEchoue('file', 'save', formats.value)
   }
 }
 </script>

@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { FORMES, conditions, nomCourt } from '../lib/carte.js'
+import * as mesure from '../lib/mesure.js'
 import { nombre } from '../lib/texte.js'
 
 /* Les réglages de la carte d'une réponse : pour chaque couche, sa forme
@@ -40,7 +41,14 @@ function changer(reglages) {
   e.r.versionCarte++
   e.vc = e.r.versionCarte
 }
-const regler = (k, changement) => changer({ ...props.echange.r.reglages, [k]: { ...props.echange.r.reglages[k], ...changement } })
+function regler(k, changement) {
+  changer({ ...props.echange.r.reglages, [k]: { ...props.echange.r.reglages[k], ...changement } })
+  mesure.carteReglee(props.echange.r, k, changement)
+}
+function revenir() {
+  changer({})
+  mesure.carteReglee(props.echange.r)
+}
 const mettreEnAvant = (k, v) => regler(k, {
   mettre_en_avant: v === AUCUN ? null : v.split('&').map((x) => { const [champ, valeurs] = x.split('='); return { champ, valeurs: valeurs.split('|') } }),
 })
@@ -53,7 +61,7 @@ const mettreEnAvant = (k, v) => regler(k, {
         <p class="font-medium">Réglages de la carte</p>
         <p v-if="lecture.pourquoi" class="mt-0.5 text-xs leading-5 text-pretty text-muted-foreground">{{ lecture.pourquoi }}</p>
       </div>
-      <Button v-if="lecture.modifiee" variant="ghost" size="sm" class="-mr-2 shrink-0" @click="changer({})">Revenir au choix de l'assistant</Button>
+      <Button v-if="lecture.modifiee" variant="ghost" size="sm" class="-mr-2 shrink-0" @click="revenir">Revenir au choix de l'assistant</Button>
     </div>
     <p v-if="!lecture.couches.length" class="px-4 py-3 text-muted-foreground">Cette carte n'a pas de couche de données à régler.</p>
     <ul v-else class="flex flex-col divide-y overflow-y-auto">

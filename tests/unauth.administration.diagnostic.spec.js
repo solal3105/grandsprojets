@@ -32,6 +32,29 @@ async function poser(page, question = QUESTION) {
   await expect(echanges(page).last()).toContainText('3 accidents corporels');
 }
 
+/**
+ * Note ce que la page remet à PostHog (window.OPAnalytics), dès son
+ * chargement : la mesure se coupe d'elle-même sous Playwright, ce sont donc
+ * les appels de la page que l'on lit, pas des envois.
+ */
+async function ecouterMesure(page) {
+  await page.addInitScript(() => {
+    window.__mesures = [];
+    let module;
+    Object.defineProperty(window, 'OPAnalytics', {
+      configurable: true,
+      get: () => module,
+      set: (m) => {
+        const { capture, pageview } = m;
+        m.capture = (evenement, proprietes) => { window.__mesures.push({ evenement, proprietes }); return capture.call(m, evenement, proprietes); };
+        m.pageview = (proprietes) => { window.__mesures.push({ evenement: '$pageview', proprietes, chemin: location.pathname }); return pageview.call(m, proprietes); };
+        module = m;
+      },
+    });
+  });
+}
+const mesures = (page, evenement) => page.evaluate((e) => window.__mesures.filter((m) => m.evenement === e), evenement);
+
 /** Ouvre le menu d'une donnée de l'espace et choisit une action. */
 async function agirSur(page, nom, action) {
   await couches(page).filter({ hasText: nom }).getByRole('button', { name: `Actions sur ${nom}` }).click();
@@ -254,19 +277,99 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(echange).toContainText(QUESTION);
   });
 
-  test('20.10.13 - Mesure d\'audience : la question posée et son issue partent à PostHog, sans le texte de la question', async ({ page }) => {
-    // Le vrai module se tait sous Playwright : on le remplace par un relevé des événements, que le module ne peut écraser.
-    await page.addInitScript(() => {
-      const releve = { capture: (evenement, proprietes) => window.__mesures.push([evenement, proprietes]) };
-      window.__mesures = [];
-      Object.defineProperty(window, 'OPAnalytics', { get: () => new Proxy(releve, { get: (o, k) => o[k] || (() => {}) }), set: () => {} });
-    });
+  test('20.10.13 - Mesure : une question suivie de son départ à sa fin, sans rien de ce qui est écrit', async ({ page }) => {
+    await ecouterMesure(page);
     await ouvrir(page);
-    await poser(page);
-    await expect.poll(async () => (await page.evaluate(() => window.__mesures)).map(([e]) => e)).toEqual(expect.arrayContaining(['assistant_question_asked', 'assistant_answer_completed']));
-    const mesures = await page.evaluate(() => window.__mesures);
-    const [, fin] = mesures.find(([e]) => e === 'assistant_answer_completed');
-    expect(fin).toMatchObject({ issue: 'reponse', tour: 1 });
-    expect(JSON.stringify(mesures)).not.toContain('accidents autour');
+    await expect.poll(async () => (await mesures(page, 'diagnostic_territory_opened')).map((m) => m.proprietes.state)).toEqual(['ready']);
+    // Une idée de l'accueil, retouchée avant de partir
+    await page.locator('[data-idee]').first().click();
+    expect(await mesures(page, 'diagnostic_idea_picked')).toHaveLength(1);
+    await champQuestion(page).fill(QUESTION);
+    await page.keyboard.press('Enter');
+    await expect(echanges(page).last()).toContainText('3 accidents corporels');
+    const [posee] = await mesures(page, 'diagnostic_question_asked');
+    expect(posee.proprietes).toMatchObject({ origin: 'idea_edited', turn: 1, question_length: QUESTION.length, file_count: 0, has_zone: false, pdf_note: false, web: false });
+    await expect.poll(async () => (await mesures(page, 'diagnostic_answer_finished')).length).toBe(1);
+    const [finie] = await mesures(page, 'diagnostic_answer_finished');
+    expect(finie.proprietes).toMatchObject({ question_id: posee.proprietes.question_id, conversation_id: posee.proprietes.conversation_id, outcome: 'complete', reference_count: 3 });
+    expect(finie.proprietes.duration_ms).toBeGreaterThanOrEqual(0);
+    // La suite proposée, puis la copie de la réponse
+    await echanges(page).first().locator('[data-suite]').first().click();
+    await expect(echanges(page)).toHaveCount(2);
+    await expect(echanges(page).last()).toContainText('3 accidents corporels');
+    expect((await mesures(page, 'diagnostic_question_asked')).map((m) => m.proprietes.origin)).toEqual(['idea_edited', 'follow_up']);
+    await echanges(page).last().locator('[data-action="copier"]').click();
+    // La copie attend le presse-papiers avant d'être mesurée
+    await expect.poll(async () => (await mesures(page, 'diagnostic_answer_exported')).map((m) => m.proprietes.format)).toEqual(['copy']);
+    // Rien de ce que la personne écrit ne part : ni la question, ni la suite choisie
+    const tout = JSON.stringify(await page.evaluate(() => window.__mesures));
+    expect(tout).not.toContain(QUESTION);
+    expect(tout).not.toContain('Quels carrefours');
+    // Un onglet est une page vue ; la conversation qui prend son adresse à la première question ne l'est pas
+    await page.getByRole('tab', { name: 'Données' }).click();
+    const vues = await mesures(page, '$pageview');
+    expect(vues.map((v) => v.chemin)).toEqual(['/admin/diagnostic/', '/admin/diagnostic/donnees/']);
+  });
+
+  test('20.10.14 - Mesure : une question refusée dit pourquoi, une conversation rouverte et le retour arrière sont comptés', async ({ page }) => {
+    await ecouterMesure(page);
+    await ouvrir(page, '/admin/diagnostic/', { relais: { pannes: { question: { status: 429, error: 'Les questions reprennent demain.' } } } });
+    await champQuestion(page).fill(QUESTION);
+    await page.keyboard.press('Enter');
+    await expect(echanges(page).first().getByRole('alert')).toBeVisible();
+    expect((await mesures(page, 'diagnostic_answer_finished')).map((m) => m.proprietes)).toEqual([expect.objectContaining({ outcome: 'refused', http_status: 429 })]);
+    // L'historique, une conversation rouverte, puis le retour arrière
+    await page.locator('[data-action="historique"]').click();
+    await page.locator('[data-historique] [data-conversation]').first().click();
+    await expect(echanges(page)).toHaveCount(1);
+    expect(await mesures(page, 'diagnostic_history_opened')).toHaveLength(1);
+    expect((await mesures(page, 'diagnostic_conversation_opened')).map((m) => m.proprietes)).toEqual([{ conversation_id: DG_CONVERSATION, turn_count: 1, from: 'history' }]);
+    await page.goBack();
+    await expect(echanges(page)).toHaveCount(0);
+    // La question refusée avait donné son adresse à sa conversation : le retour arrière y revient
+    const [{ proprietes: refusee }] = await mesures(page, 'diagnostic_question_asked');
+    expect((await mesures(page, '$pageview')).map((v) => v.chemin)).toEqual([
+      '/admin/diagnostic/', `/admin/diagnostic/conversations/${DG_CONVERSATION}/`, `/admin/diagnostic/conversations/${refusee.conversation_id}/`,
+    ]);
+    // Une réponse rouverte n'est pas mesurée comme une nouvelle
+    expect(await mesures(page, 'diagnostic_answer_finished')).toHaveLength(1);
+  });
+
+  test('20.10.15 - Mesure : les données ajoutées, changées et retirées, sans le lien ni le nom du fichier', async ({ page }) => {
+    await ecouterMesure(page);
+    await ouvrir(page, '/admin/diagnostic/donnees/');
+    await page.locator('[data-action="ajouter-donnees"]').click();
+    await page.locator('[data-choix="waze"]').click();
+    const formulaire = page.locator('[data-formulaire-waze]');
+    await formulaire.getByLabel('Lien du flux').fill('https://exemple.fr/flux.json');
+    await formulaire.locator('[data-action="relier-waze"]').click();
+    await expect(formulaire.locator('[data-slot="field-error"]')).toBeVisible();
+    const lien = 'https://www.waze.com/partnerhub-api/feeds-tvt/?id=1234567890&format=1';
+    await formulaire.getByLabel('Lien du flux').fill(lien);
+    await formulaire.locator('[data-action="relier-waze"]').click();
+    await expect(messages(page).last()).toContainText('Flux Waze relié');
+    expect((await mesures(page, 'diagnostic_data_add_opened')).map((m) => m.proprietes.kind)).toEqual(['waze']);
+    expect((await mesures(page, 'diagnostic_data_add_failed')).map((m) => m.proprietes)).toEqual([{ kind: 'waze', step: 'link' }]);
+    expect((await mesures(page, 'diagnostic_data_added')).map((m) => m.proprietes)).toEqual([{ kind: 'waze', alert_count: 12, jam_count: 4, replaced: false }]);
+    // Un fichier lu dans le navigateur, puis enregistré
+    await page.locator('[data-action="ajouter-donnees"]').click();
+    await page.locator('[data-choix="fichier"]').click();
+    const depot = page.locator('[data-formulaire-fichier]');
+    await depot.locator('[data-champ-fichier]').setInputFiles(csv('comptages-secrets.csv', ['latitude;longitude;passages', '45.7641;4.8352;1840', '45.7612;4.8371;2210']));
+    await depot.getByLabel('Nom', { exact: true }).fill('Comptages');
+    await depot.getByLabel('Description pour l\'assistant').fill('Passages comptés à la main.');
+    await depot.locator('[data-action="ajouter-fichier"]').click();
+    await expect(messages(page).last()).toContainText('« Comptages » est ajouté');
+    expect((await mesures(page, 'diagnostic_data_added')).at(-1).proprietes).toMatchObject({ kind: 'file', formats: ['csv'], feature_count: 2, recipe: null, joined_table: false });
+    // Une donnée éteinte puis retirée
+    await couches(page).filter({ hasText: 'Remontées des agents' }).getByRole('switch').click();
+    await expect(messages(page).last()).toContainText('L\'assistant lit de nouveau');
+    await agirSur(page, 'Comptages vélo 2025', 'Retirer de l\'espace');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer' }).click();
+    await expect(messages(page).last()).toContainText('est retiré des données de l\'espace');
+    expect((await mesures(page, 'diagnostic_data_changed')).map((m) => [m.proprietes.action, m.proprietes.succeeded])).toEqual([['enabled', true], ['removed', true]]);
+    const tout = JSON.stringify(await page.evaluate(() => window.__mesures));
+    expect(tout).not.toContain('1234567890');
+    expect(tout).not.toContain('comptages-secrets');
   });
 });

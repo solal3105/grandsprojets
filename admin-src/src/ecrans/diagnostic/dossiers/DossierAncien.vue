@@ -12,6 +12,7 @@ import LienRetour from '@/components/LienRetour.vue'
 import { donneesEspace } from '@/lib/espace.js'
 import { contourSvg, lireDossier } from '../lib/dossier-ancien.js'
 import { imageDeCarte, telechargerDossier } from '../lib/dossier-ancien-pdf.js'
+import * as mesure from '../lib/mesure.js'
 import CarteDossier from './CarteDossier.vue'
 import ConstatDossier from './ConstatDossier.vue'
 
@@ -48,6 +49,7 @@ function chargerImages(l) {
 onBeforeUnmount(() => adresses.forEach((u) => URL.revokeObjectURL(u)))
 
 api.getDiagnosticReport(props.id).then((row) => {
+  mesure.ancienDossierOuvert(props.id, Boolean(row))
   if (!row) { etat.value = 'introuvable'; return }
   lecture.value = lireDossier(row, store.city)
   etat.value = 'pret'
@@ -62,9 +64,10 @@ async function telecharger() {
     for (const [c, src] of images) if (src) composees.set(c, await imageDeCarte(src, c).catch(() => null))
     const { marque } = await donneesEspace(api, store.city)
     await telechargerDossier(lecture.value, composees, { espace: marque?.brand_name || store.city })
-    window.OPAnalytics?.capture('assistant_pdf_downloaded', { document: 'dossier_ancien' })
+    mesure.ancienDossierTelecharge(props.id, true)
   } catch {
     toast('Le PDF n\'a pas pu être préparé. Réessayez.', 'error')
+    mesure.ancienDossierTelecharge(props.id, false)
   } finally {
     prepare.value = false
   }
