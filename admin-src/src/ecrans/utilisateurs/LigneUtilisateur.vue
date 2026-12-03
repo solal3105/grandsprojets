@@ -42,7 +42,7 @@ const activite = computed(() => (u.value.last_sign_in_at
         <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span class="truncate font-medium">{{ nomLisible(u.email) || u.email }}</span>
           <Badge v-if="u.id === store.user?.id" variant="secondary">Vous</Badge>
-          <Badge v-if="jamaisConnecte(u)" variant="warning"  title="Cette personne n'a jamais ouvert le lien de son invitation">Jamais connecté</Badge>
+          <Badge v-if="jamaisConnecte(u)" variant="outline" title="Cette personne n'a jamais ouvert le lien de son invitation">Jamais connecté</Badge>
         </p>
         <p class="mt-0.5 truncate text-sm text-muted-foreground">{{ u.email }}</p>
         <p class="mt-1 text-xs text-muted-foreground">

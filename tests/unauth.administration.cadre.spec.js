@@ -104,6 +104,38 @@ test.describe('20.1 - Cadre de l\'administration en Vue', () => {
     await expect(menu(page)).toBeHidden();
   });
 
+  test('20.1.9 - Les couleurs : agir à l\'encre, la couleur au module et à l\'espace', async ({ page }) => {
+    // Une couleur calculée sans teinte : gris, noir ou blanc (oklch ou rgb selon le navigateur)
+    const sansTeinte = (couleur) => {
+      const ok = couleur.match(/^oklch\(\S+ (\S+)/)
+      if (ok) return Number(ok[1]) < 0.01
+      const [r, g, b] = couleur.match(/[\d.]+/g).map(Number)
+      return Math.max(r, g, b) - Math.min(r, g, b) < 6
+    }
+    const fond = (loc) => loc.evaluate((el) => getComputedStyle(el).backgroundColor)
+    const texte = (loc) => loc.evaluate((el) => getComputedStyle(el).color)
+
+    // Le bouton principal est à l'encre, pas au vert de Chantiers ; la page porte la couleur de son module
+    await ouvrirAdministration(page, '/admin/contributions/', { role: 'global' });
+    expect(sansTeinte(await fond(page.locator('#contrib-new')))).toBe(true);
+    await expect(page.locator('header [data-module="carte"]')).toBeVisible();
+
+    // Une file à traiter n'est pas une alerte : sans retard, pas d'orange
+    await page.goto('/admin/participer/?vue=1');
+    await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
+    await expect(page.locator('header [data-module="participer"]')).toBeVisible();
+    const tuile = page.locator('[data-tab="a-traiter"] > span:first-child > span');
+    await expect(tuile).toBeVisible();
+    expect(sansTeinte(await texte(tuile))).toBe(true);
+
+    // Un espace sans logo montre ses initiales sur sa couleur, la seule place de cette couleur
+    await changerEspace(page, 'Agglomération exemple');
+    const vignette = page.locator('#adm-espace-vignette');
+    await expect(vignette).toHaveText('AE');
+    await expect.poll(() => fond(vignette)).toBe('rgb(27, 95, 168)');
+    expect(await texte(vignette)).toBe('rgb(255, 255, 255)');
+  });
+
   test('20.1.8 - ?vue=0 rend l\'ancienne administration', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/contributions/');
     await expect(page.locator('html')).toHaveClass(/adm-vue/);

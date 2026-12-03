@@ -6,10 +6,20 @@
 @import "../../styles/gp-custom-markers.css";
 
 /* Le design system de l'administration : shadcn-vue, style Luma, avec le
- * preset choisi pour les deux produits (b2pjI13qd : gris neutres, thème
- * émeraude, police Geist, icônes Hugeicons, menus sombres translucides). Les
- * valeurs viennent telles quelles de la CLI de shadcn ; seules la couleur de
- * chaque module et deux états (à valider, publié) sont à Open Projets.
+ * preset choisi pour les deux produits (b2pjI13qd : gris neutres, police
+ * Geist, icônes Hugeicons, menus sombres translucides). Les valeurs viennent
+ * de la CLI de shadcn, sauf les couleurs, qui suivent la règle du site :
+ * - agir est à l'encre : boutons pleins, interrupteurs, cases, sélection
+ *   (`primary`, noir en clair, blanc cassé en sombre). L'émeraude du preset
+ *   est la couleur de Chantiers, pas celle d'Open Projets ;
+ * - la couleur d'un module dit où l'on est : son icône dans le menu et à côté
+ *   du titre de sa page (`module-*`, celles du site), jamais un bouton ;
+ * - la couleur d'un espace (`city_branding.primary_color`) ne marque que sa
+ *   vignette dans le menu : 93 espaces sur 221 gardent le vert par défaut et
+ *   certaines sont trop claires pour porter un texte blanc ;
+ * - rouge, orange et vert ne disent qu'un état : erreur ou suppression, retard
+ *   ou manque, publié ou fait. Une file de travail (à traiter, à valider) n'est
+ *   pas une alerte : elle reste à l'encre.
  *
  * Chaque écran vit dans une ombre (shadow DOM) : les jetons sont posés sur sa
  * racine `.op-racine`, qui porte `data-theme` recopié de la page
@@ -82,7 +92,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  /* Open Projets : deux états et la couleur de chaque module (celles du site) */
+  /* Open Projets : deux états (manque ou retard, publié ou fait) et la couleur
+     de chaque module (celles du site) */
   --color-warning: var(--warning);
   --color-success: var(--success);
   --color-module-carte: var(--module-carte);
@@ -98,8 +109,8 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.508 0.118 165.612);
-  --primary-foreground: oklch(0.979 0.021 166.113);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.97 0 0);
@@ -110,11 +121,11 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.871 0.15 154.449);
-  --chart-2: oklch(0.723 0.219 149.579);
-  --chart-3: oklch(0.627 0.194 149.214);
-  --chart-4: oklch(0.527 0.154 150.069);
-  --chart-5: oklch(0.448 0.119 151.328);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
   /* L'échelle des rayons, recalculée ici où --radius existe : Tailwind la pose
      sur :host, où --radius manque, et le menu du preset s'en sert par
@@ -128,8 +139,8 @@
   --radius-4xl: calc(var(--radius) * 2.6);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.596 0.145 163.225);
-  --sidebar-primary-foreground: oklch(0.979 0.021 166.113);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
@@ -153,8 +164,8 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.432 0.095 166.913);
-  --primary-foreground: oklch(0.979 0.021 166.113);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -167,8 +178,8 @@
   --ring: oklch(0.556 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.696 0.17 162.48);
-  --sidebar-primary-foreground: oklch(0.262 0.051 172.552);
+  --sidebar-primary: oklch(0.922 0 0);
+  --sidebar-primary-foreground: oklch(0.205 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);

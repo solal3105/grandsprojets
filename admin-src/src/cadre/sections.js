@@ -51,6 +51,11 @@ export function groupesVisibles(store) {
     .filter((g) => g.pages.length)
 }
 
+/** La page du menu qui sert un module du site (`carte`, `participer`…). */
+export function pageDuModule(cle) {
+  return GROUPES.flatMap((g) => g.pages).find((p) => p.module === cle) || null
+}
+
 /** La page du menu qui correspond à une section ouverte (les catégories vivent dans Carte). */
 export function pageDe(section) {
   const cherchee = section === 'categories' ? 'contributions' : section

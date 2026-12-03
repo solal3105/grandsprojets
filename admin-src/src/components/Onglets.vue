@@ -7,7 +7,8 @@ import Icone from './Icone.vue'
  * `ligne` : les pages d'une section, soulignées sous l'en-tête (Projets,
  * Catégories). Sinon des pastilles : les états d'une liste (À valider,
  * Publiés). Chaque onglet peut porter une icône Hugeicons, un nombre
- * (`compte`, en couleur quand `ton` vaut `attention`) et des attributs
+ * (`compte`, sur une pastille d'encre quand `ton` vaut `attention` : une file
+ * qui attend quelqu'un, pas une alerte) et des attributs
  * (`attrs`). Le slot `outils` se place à droite des onglets (recherche, tri),
  * le slot par défaut est le panneau : sans lui, les onglets changent ce que
  * leur parent montre (le mode d'un tracé). `aLaLigne` fait passer les onglets
@@ -43,7 +44,7 @@ const props = defineProps({
             {{ o.libelle }}
             <span
               v-if="o.compte != null"
-              :class="['tabular-nums', o.ton === 'attention' && o.compte ? 'rounded-full bg-warning/12 px-1.5 text-xs leading-5 font-semibold text-warning' : 'text-muted-foreground']"
+              :class="['tabular-nums', o.ton === 'attention' && o.compte ? 'rounded-full bg-foreground px-1.5 text-xs leading-5 font-semibold text-background' : 'text-muted-foreground']"
             >{{ o.compte }}</span>
           </TabsTrigger>
         </TabsList>

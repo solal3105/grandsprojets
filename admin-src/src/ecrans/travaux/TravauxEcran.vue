@@ -73,7 +73,7 @@ const peutCreer = computed(() => reglages.value !== undefined && mode.value.sour
       <FormulaireChantier v-if="vue.page === 'formulaire'" :id="vue.id" :reglages="reglages ?? null" />
 
       <div v-else class="mx-auto max-w-7xl">
-        <EnTete titre="Travaux">
+        <EnTete titre="Travaux" module="travaux">
           <Button v-if="carte" as="a" :href="carte" target="_blank" rel="noopener" variant="outline">
             Voir sur la carte publique <Icone :icone="ArrowUpRight01Icon" />
           </Button>

@@ -91,7 +91,7 @@ function cliquer(e) {
         </Tooltip>
       </div>
       <div v-if="aValider || depasse" class="mt-1 flex flex-wrap gap-1.5 sm:hidden">
-        <Badge v-if="aValider" variant="warning"><Icone :icone="Clock01Icon" /> À valider</Badge>
+        <Badge v-if="aValider" variant="outline"><Icone :icone="Clock01Icon" /> À valider</Badge>
         <Badge v-if="depasse" variant="warning"><Icone :icone="Alert02Icon" /> Fin passée</Badge>
       </div>
     </ItemContent>
@@ -103,7 +103,7 @@ function cliquer(e) {
         </TooltipTrigger>
         <TooltipContent class="max-w-64 text-pretty">Sa date de fin est passée mais il est encore « {{ etat.libelle }} » : passez-le en Terminé, ou repoussez sa fin.</TooltipContent>
       </Tooltip>
-      <Badge v-if="aValider" variant="warning" class="hidden sm:inline-flex"><Icone :icone="Clock01Icon" /> À valider</Badge>
+      <Badge v-if="aValider" variant="outline" class="hidden sm:inline-flex"><Icone :icone="Clock01Icon" /> À valider</Badge>
       <template v-if="!lectureSeule">
         <Button v-if="store.isAdmin && aValider" variant="outline" size="sm" class="hidden md:inline-flex" data-action="approve" :data-id="c.id" :disabled="occupe" @click="emit('publier', true)">
           <Icone :icone="Tick02Icon" /> Publier

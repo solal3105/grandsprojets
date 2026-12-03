@@ -3,10 +3,17 @@
 L'administration (`/admin/`) réécrite en Vue 3, écran par écran, sur
 **shadcn-vue** installé par sa CLI, avec **Tailwind 4** et le preset choisi pour
 les deux produits d'Open Projets (`b2pjI13qd`) : style **Luma**, gris neutres,
-thème émeraude, police **Geist**, icônes **Hugeicons**, menus sombres
-translucides. Les passages d'une page ou d'un onglet à l'autre sont animés par
-`motion-v`. Seuls le logo et la couleur de chaque module viennent d'Open
-Projets. `@` désigne `src/`, `@admin` le dossier `admin/` de l'ancienne
+police **Geist**, icônes **Hugeicons**, menus sombres translucides. Les
+passages d'une page ou d'un onglet à l'autre sont animés par `motion-v`.
+
+Les couleurs suivent la règle du site (en tête de `src/style.css`) : agir est
+à l'encre (boutons pleins, interrupteurs, cases, sélection : `primary`, noir en
+clair, blanc cassé en sombre ; l'émeraude du preset est la couleur de
+Chantiers) ; la couleur d'un module dit où l'on est (son icône dans le menu et
+à côté du titre de sa page, `EnTete module="…"`) ; la couleur d'un espace ne
+marque que sa vignette dans le menu quand il n'a pas de logo ; rouge, orange
+et vert ne disent qu'un état (erreur, retard ou manque, publié ou fait). Une
+file de travail (à traiter, à valider, jamais connecté) reste à l'encre. `@` désigne `src/`, `@admin` le dossier `admin/` de l'ancienne
 administration, pour les modèles qu'elle partage encore avec les écrans en Vue
 (`sections/referencement/model.js`, `sections/module-templates.js`).
 
@@ -51,8 +58,9 @@ latéral (`MenuLateral.vue`, pages dans `sections.js`), choix de l'espace
 téléphone. Il porte aussi les messages (Sonner) et la fenêtre de confirmation
 (`Confirmation.vue`) de **toutes** les pages : `toast()` et `confirm()` de
 `admin/components/ui.js` lui passent la main dès qu'il est monté
-(`setCadreAffichage`). En Vue, l'administration garde l'émeraude du preset :
-la couleur de la marque d'un espace ne la teinte pas.
+(`setCadreAffichage`). La couleur de l'espace (`city_branding.primary_color`)
+ne teinte que sa vignette, avec un texte blanc ou à l'encre selon ce qu'elle
+porte (`texteSur` de `src/lib/couleur.js`).
 
 Deux événements du document tiennent le cadre à jour : `adm:marque` (la page
 Structure a changé le nom ou le logo de l'espace : le menu et le choix de
@@ -275,8 +283,8 @@ sien.
 Diagnostic terrain s'affiche dans le cadre avec son ancien code : l'assistant
 de diagnostic doit la remplacer, et elle ne se refait pas avant. Pour elle
 seule, `admin/admin-vue.css` redonne aux jetons `--adm-*` d'`admin.css` les
-valeurs du preset (fonds unis, bords fins, rayons et ombres de Luma, émeraude,
-Geist) et retire le verre dépoli ; les gris neutres sont posés dans
+valeurs du preset (fonds unis, bords fins, rayons et ombres de Luma, Geist,
+et encore l'émeraude, qui part avec la page) et retire le verre dépoli ; les gris neutres sont posés dans
 `styles/00-colors.css`, sous `html.adm-vue` seulement. Ce pont disparaît avec
 la page. Le reste d'`admin-vue.css` place le cadre (menu et panneau de la
 page) et sert à toutes les pages.

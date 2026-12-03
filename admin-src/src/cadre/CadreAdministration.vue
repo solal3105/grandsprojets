@@ -4,6 +4,7 @@ import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { Separator } from '@/components/ui/separator'
 import { Toaster } from '@/components/ui/sonner'
 import { useTheme } from '@/lib/theme.js'
+import { HEX6 } from '@/lib/couleur.js'
 import Confirmation from './Confirmation.vue'
 import MenuLateral from './MenuLateral.vue'
 import { pageDe } from './sections.js'
@@ -17,17 +18,18 @@ const { store, api, router } = inject('contexte')
 const theme = useTheme()
 
 const section = ref(router.currentSection || 'contributions')
-const marque = ref({ nom: '', logo: '', sombre: false })
+const marque = ref({ nom: '', logo: '', sombre: false, couleur: '' })
 const page = computed(() => pageDe(section.value))
 
 async function lireMarque() {
   try {
     const b = await api.getBranding()
     const sombre = theme.value === 'dark' && !!b?.dark_logo_url
-    marque.value = { nom: b?.brand_name || '', logo: (sombre ? b.dark_logo_url : b?.logo_url) || '', sombre }
+    const couleur = HEX6.test(b?.primary_color || '') ? b.primary_color : ''
+    marque.value = { nom: b?.brand_name || '', logo: (sombre ? b.dark_logo_url : b?.logo_url) || '', sombre, couleur }
   } catch (e) {
     console.warn('[administration] marque de l\'espace', e)
-    marque.value = { nom: '', logo: '', sombre: false }
+    marque.value = { nom: '', logo: '', sombre: false, couleur: '' }
   }
 }
 

@@ -31,7 +31,7 @@ defineProps({ options: { type: Array, required: true } })
         <span class="truncate">{{ o.libelle }}</span>
       </span>
       <span class="flex w-full flex-col gap-0.5">
-        <span :class="['text-[1.75rem] leading-none font-semibold tracking-tight', o.ton === 'attention' && o.compte ? 'text-warning' : 'text-foreground']">
+        <span class="text-[1.75rem] leading-none font-semibold tracking-tight text-foreground">
           <NumberTicker :value="o.compte" :duration="700" />
         </span>
         <span class="min-h-4 truncate text-xs font-normal text-muted-foreground">{{ o.detail }}</span>

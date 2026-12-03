@@ -9,6 +9,8 @@ import { FILES } from './referentiel.js'
 /* Les quatre files en grandes cartes, qui servent aussi à choisir celle qu'on
  * regarde : leur nombre (celui de la recherche en cours), et la phrase qui
  * dit ce qui presse. « À traiter » dit depuis quand le plus ancien attend,
+ * en orange seulement quand il a passé le délai d'alerte : une file n'est
+ * pas une alerte, un retard en est une.
  * « Clos » combien sont résolus et en combien de temps, « Tous » montre les
  * arrivées des douze derniers mois. */
 const file = defineModel({ type: String, required: true })
@@ -58,7 +60,7 @@ function phrase(valeur) {
         <span
           :class="[
             'flex size-7 items-center justify-center rounded-xl [&_svg]:size-4',
-            f.valeur === 'a-traiter' && comptes[f.valeur] ? 'bg-warning/12 text-warning' : file === f.valeur ? 'bg-primary/12 text-primary' : 'bg-muted text-foreground/70',
+            f.valeur === 'a-traiter' && retard ? 'bg-warning/12 text-warning' : file === f.valeur ? 'bg-primary/12 text-primary' : 'bg-muted text-foreground/70',
           ]"
         ><Icone :icone="ICONES[f.valeur]" /></span>
         {{ f.libelle }}

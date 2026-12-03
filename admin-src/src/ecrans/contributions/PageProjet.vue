@@ -257,7 +257,7 @@ const suivre = (e, adresse) => suivreLien(e, adresse, { navigate: naviguer })
                 </StepperItem>
                 <StepperItem :step="2" class="items-start gap-3">
                   <StepperIndicator
-                    :class="['size-8 shrink-0 [&_svg]:size-4', projet.approved ? 'bg-success! text-background!' : 'bg-warning/12! text-warning!']"
+                    :class="['size-8 shrink-0 [&_svg]:size-4', projet.approved ? 'bg-success! text-background!' : 'bg-muted! text-foreground!']"
                   >
                     <Icone :icone="projet.approved ? Globe02Icon : Clock01Icon" />
                   </StepperIndicator>

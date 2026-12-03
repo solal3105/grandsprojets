@@ -84,7 +84,7 @@ const categories = ref(null)
 <template>
   <TooltipProvider :delay-duration="200">
     <div :class="['mx-auto', page === 'file' ? 'max-w-[90rem]' : 'max-w-6xl']">
-      <EnTete titre="Signalement">
+      <EnTete titre="Signalement" module="participer">
         <template v-if="equipe">
           <Button v-if="page === 'file'" id="pt-export-btn" variant="outline" :disabled="file?.exportEnCours" @click="file?.exporter()">
             <Icone :icone="Download01Icon" /> Exporter en tableur

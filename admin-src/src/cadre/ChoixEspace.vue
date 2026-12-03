@@ -6,15 +6,18 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar'
 import Icone from '@/components/Icone.vue'
 import { initialesNom } from '@/lib/texte.js'
+import { texteSur } from '@/lib/couleur.js'
 
-/* L'espace sur lequel on travaille : son nom, et la liste des autres espaces du
- * compte pour en changer. Au-delà de quelques espaces, un champ les filtre. La
+/* L'espace sur lequel on travaille : son nom, sa vignette (son logo, ou ses
+ * initiales sur sa couleur, seule place de la couleur d'un espace dans
+ * l'administration), et la liste des autres espaces du compte pour en changer. Au-delà de quelques espaces, un champ les filtre. La
  * liste se relit quand une ville est créée ou supprimée (adm:espaces) et quand
  * un espace change de nom (adm:marque). */
 const props = defineProps({
   nom: { type: String, default: '' },
   logo: { type: String, default: '' },
   sombre: { type: Boolean, default: false }, // le logo est celui fait pour fond sombre
+  couleur: { type: String, default: '' }, // #rrggbb, la couleur de l'espace
 })
 const emit = defineEmits(['change'])
 const { store, api } = inject('contexte')
@@ -30,6 +33,7 @@ watch(ville, () => { logoLisible.value = true })
 
 const nomAffiche = computed(() => props.nom || espaces.value.find((e) => e.value === ville.value)?.label || ville.value || 'Aucun espace')
 const plusieurs = computed(() => espaces.value.length > 1)
+const teinte = computed(() => (props.couleur ? { backgroundColor: props.couleur, color: texteSur(props.couleur) } : null))
 
 async function charger() {
   let liste = []
@@ -66,7 +70,11 @@ onBeforeUnmount(() => {
             class="h-14 gap-3 px-2.5 data-[state=open]:bg-sidebar-accent disabled:opacity-100 group-data-[collapsible=icon]:shadow-none!"
             :aria-label="plusieurs ? `Espace ${nomAffiche}. Changer d'espace` : `Espace ${nomAffiche}`"
           >
-            <span :class="['flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl text-xs font-semibold group-data-[collapsible=icon]:size-8', logo && logoLisible ? [sombre ? 'bg-zinc-900' : 'bg-white', 'p-1 ring-1 ring-foreground/10'] : 'bg-sidebar-primary text-sidebar-primary-foreground']">
+            <span
+              id="adm-espace-vignette"
+              :class="['flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl text-xs font-semibold group-data-[collapsible=icon]:size-8', logo && logoLisible ? [sombre ? 'bg-zinc-900' : 'bg-white', 'p-1 ring-1 ring-foreground/10'] : !teinte && 'bg-sidebar-primary text-sidebar-primary-foreground']"
+              :style="logo && logoLisible ? null : teinte"
+            >
               <img v-if="logo && logoLisible" :src="logo" alt="" class="size-full object-contain" @error="logoLisible = false">
               <template v-else>{{ initialesNom(nomAffiche) }}</template>
             </span>

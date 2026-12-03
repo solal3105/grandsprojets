@@ -18,7 +18,7 @@ import Icone from '@/components/Icone.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
 import { oublierEspace } from '@/lib/espace.js'
 import BoutonsCarte from './BoutonsCarte.vue'
-import { HEX6, contrasteAvecBlanc } from './couleur.js'
+import { HEX6, contrasteAvecBlanc } from '@/lib/couleur.js'
 
 /* La structure de l'espace, telle que la carte publique la montre : son nom,
  * ses logos et son icône d'onglet, sa couleur, la vue et le fond sur lesquels

@@ -125,7 +125,7 @@ function creerRepere(p) {
   el.append(cadre)
   if (!p.publie) {
     const marque = document.createElement('span')
-    marque.className = 'absolute -top-1 -right-1 z-10 size-3 rounded-full bg-warning ring-2 ring-background'
+    marque.className = 'absolute -top-1 -right-1 z-10 size-3 rounded-full bg-foreground ring-2 ring-background'
     marque.setAttribute('aria-hidden', 'true')
     el.append(marque)
   }
@@ -268,7 +268,7 @@ watch(theme, (t) => {
       <!-- Combien de projets la carte montre ; seuls ceux à valider sont marqués, le reste est dessiné comme sur la carte publique -->
       <div class="pointer-events-none absolute top-4 left-4 flex items-center gap-3 rounded-full bg-background/80 px-3.5 py-2 text-xs font-medium shadow-sm ring-1 ring-foreground/5 backdrop-blur-md">
         <span id="contrib-carte-nombre" class="tabular-nums">{{ projets.length }} {{ projets.length > 1 ? 'projets' : 'projet' }}</span>
-        <span v-if="projets.some((p) => !p.publie)" class="inline-flex items-center gap-1.5 text-muted-foreground"><span class="size-3 rounded-full bg-warning ring-2 ring-background" /> À valider</span>
+        <span v-if="projets.some((p) => !p.publie)" class="inline-flex items-center gap-1.5 text-muted-foreground"><span class="size-3 rounded-full bg-foreground ring-2 ring-background" /> À valider</span>
       </div>
     </template>
   </div>

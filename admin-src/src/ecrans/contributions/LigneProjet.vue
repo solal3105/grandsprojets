@@ -68,7 +68,7 @@ const par = computed(() => auteur(props.projet, store, props.equipe))
       >{{ nom }}</a>
       <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8rem] text-muted-foreground">
         <!-- Publié est l'état ordinaire : seul ce qui attend une validation se signale -->
-        <Badge v-if="!projet.approved" variant="warning"><Icone :icone="Clock01Icon" /> À valider</Badge>
+        <Badge v-if="!projet.approved" variant="outline"><Icone :icone="Clock01Icon" /> À valider</Badge>
         <RepereCategorie :categorie="categorie" :nom="projet.category" />
         <span aria-hidden="true">·</span>
         <span>{{ quand }}<template v-if="par">, par {{ par }}</template></span>

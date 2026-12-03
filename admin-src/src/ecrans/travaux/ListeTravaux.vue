@@ -115,7 +115,7 @@ const tuiles = computed(() => {
     const aValider = nombre(l, 'a-valider')
     return [
       { valeur: 'tous', libelle: 'Tous les chantiers', compte: l.length, detail: `${pluriel(l.length - aValider, 'publié', 'publiés')} sur la carte`, attrs: { 'data-status': '' } },
-      { valeur: 'a-valider', libelle: 'À valider', compte: aValider, ton: 'attention', detail: aValider ? 'Attendent un administrateur' : 'Rien en attente', attrs: { 'data-status': 'pending' } },
+      { valeur: 'a-valider', libelle: 'À valider', compte: aValider, detail: aValider ? 'Attendent un administrateur' : 'Rien en attente', attrs: { 'data-status': 'pending' } },
       ...avancement,
     ]
   }

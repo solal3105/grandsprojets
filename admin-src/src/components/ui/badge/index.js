@@ -12,7 +12,8 @@ export const badgeVariants = cva(
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:
           "bg-destructive/10 [a]:hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 text-destructive dark:bg-destructive/20",
-        // Open Projets : les deux états d'un contenu, publié ou à valider
+        // Open Projets : deux états, publié ou fait, et manque ou retard (une file
+        // à valider n'en est pas un : elle se marque en `outline`)
         success: "bg-success/10 text-success dark:bg-success/15",
         warning: "bg-warning/10 text-warning dark:bg-warning/15",
         outline:
