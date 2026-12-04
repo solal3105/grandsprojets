@@ -1,5 +1,6 @@
 <script setup>
 import { computed, provide, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { AnimatePresence, Motion } from 'motion-v'
 import {
   Add01Icon, Download01Icon, InboxIcon, LockIcon, Settings02Icon, Tag01Icon, TaskDone01Icon,
@@ -10,11 +11,13 @@ import EnTete from '@/components/EnTete.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import Onglets from '@/components/Onglets.vue'
-import { PAGES, lirePage } from './adresses.js'
+import { PAGES, pageDe } from './adresses.js'
 import CategoriesSignalement from './CategoriesSignalement.vue'
 import FileSignalements from './FileSignalements.vue'
 import ReglagesSignalement from './ReglagesSignalement.vue'
 import StatutsSignalement from './StatutsSignalement.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
 
 /* La section Signalement : la file des signalements des habitants, que toute
  * l'équipe traite, et pour les administrateurs ce qu'on peut signaler, les
@@ -22,11 +25,12 @@ import StatutsSignalement from './StatutsSignalement.vue'
  * les statuts de l'espace sont lus une fois et partagés par les onglets. La
  * file contient des données personnelles : la section est fermée à qui n'est
  * pas de l'équipe, la base restant la vraie barrière. */
-const props = defineProps({ contexte: { type: Object, required: true } })
-const { store, api, router } = props.contexte
+const route = useRoute()
+const router = useRouter()
 
 const equipe = store.isAdmin || store.isInvited
-const page = ref(store.isAdmin ? lirePage(location.pathname) : 'file')
+// Les onglets autres que la file sont réservés aux administrateurs
+const page = computed(() => (store.isAdmin ? pageDe(route) : 'file'))
 const referentiel = reactive({ categories: [], statuts: [], lu: false })
 
 async function relireReferentiel() {
@@ -69,13 +73,10 @@ const onglets = [
 ]
 const onglet = computed({
   get: () => page.value,
-  set: (p) => {
-    router.navigate(PAGES[p] + location.search, { replace: true, skipRender: true })
-    page.value = p
-  },
+  set: (p) => router.replace(PAGES[p]),
 })
-// Une adresse qui ne correspond à rien, ou réservée, est ramenée à la page montrée
-if (equipe && location.pathname !== PAGES[page.value]) router.navigate(PAGES[page.value] + location.search, { replace: true, skipRender: true })
+// Une adresse réservée est ramenée à la file
+if (equipe && route.name !== PAGES[page.value].name) router.replace({ ...PAGES[page.value], query: route.query })
 
 const file = ref(null)
 const categories = ref(null)

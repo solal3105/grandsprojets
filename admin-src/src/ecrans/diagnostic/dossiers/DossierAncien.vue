@@ -1,5 +1,6 @@
 <script setup>
-import { computed, inject, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { ArrowDown01Icon, ArrowUpRight01Icon, FileNotFoundIcon, InformationCircleIcon, MessageSearch01Icon, Pdf01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -15,14 +16,20 @@ import { imageDeCarte, telechargerDossier } from '../lib/dossier-ancien-pdf.js'
 import * as mesure from '../lib/mesure.js'
 import CarteDossier from './CarteDossier.vue'
 import ConstatDossier from './ConstatDossier.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Un dossier de zone de l'ancien Diagnostic terrain, en lecture seule : tel
  * qu'il a été enregistré, quel que soit son format (lib/dossier-ancien.js).
  * On le télécharge en PDF, ou l'on pose une question sur sa zone à
  * l'assistant, qui la trace sur la carte des questions. */
-const props = defineProps({ id: { type: String, required: true } })
-const emit = defineEmits(['retour', 'questionner'])
-const { api, store, toast } = inject('contexte')
+const props = defineProps({
+  id: { type: String, required: true },
+  // La page des questions où l'on revient (la conversation en cours, s'il y en a une)
+  retour: { type: Object, required: true },
+})
+const emit = defineEmits(['questionner'])
 
 const etat = ref('chargement')
 const lecture = ref(null)
@@ -62,7 +69,7 @@ async function telecharger() {
   try {
     const composees = new Map()
     for (const [c, src] of images) if (src) composees.set(c, await imageDeCarte(src, c).catch(() => null))
-    const { marque } = await donneesEspace(api, store.city)
+    const { marque } = await donneesEspace()
     await telechargerDossier(lecture.value, composees, { espace: marque?.brand_name || store.city })
     mesure.ancienDossierTelecharge(props.id, true)
   } catch {
@@ -78,7 +85,7 @@ const paragraphes = (t) => String(t || '').split(/\n+/).filter(Boolean)
 <template>
   <div class="overflow-y-auto overscroll-contain" data-dossier-ancien>
     <div class="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-8 sm:px-8">
-      <LienRetour adresse="/admin/diagnostic/" class="mb-0" @click.prevent="emit('retour')">Questions</LienRetour>
+      <LienRetour :vers="retour" class="mb-0">Questions</LienRetour>
 
       <div v-if="etat === 'chargement'" class="flex flex-col gap-4" aria-busy="true">
         <Skeleton class="h-4 w-48" /><Skeleton class="h-10 w-3/4" /><Skeleton class="h-24 w-full rounded-2xl" /><Skeleton class="aspect-[3/2] w-full rounded-2xl" />
@@ -88,7 +95,7 @@ const paragraphes = (t) => String(t || '').split(/\n+/).filter(Boolean)
         :titre="etat === 'introuvable' ? 'Ce dossier n\'existe pas dans cet espace' : 'Le dossier n\'a pas pu être ouvert'"
         :texte="etat === 'introuvable' ? 'Il a peut-être été enregistré dans un autre espace. Les dossiers de cet espace sont dans la liste des questions posées.' : 'Vérifiez votre connexion, puis rechargez la page.'"
       >
-        <Button variant="outline" @click="emit('retour')">Revenir aux questions</Button>
+        <Button variant="outline" as-child><RouterLink :to="retour">Revenir aux questions</RouterLink></Button>
       </EtatVide>
 
       <template v-else>

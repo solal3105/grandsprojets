@@ -1,7 +1,7 @@
 <script setup>
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { useTheme } from '@/composables/theme.js'
+import { useTheme } from '@admin/theme.js'
 
 const { theme } = useTheme()
 </script>

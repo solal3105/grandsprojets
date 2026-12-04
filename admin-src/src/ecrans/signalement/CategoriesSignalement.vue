@@ -15,6 +15,8 @@ import TuileIcone from '@/components/TuileIcone.vue'
 import { fileDe } from './apercu.js'
 import { ICONE_CATEGORIE, couleurCategorieSignalement } from './referentiel.js'
 import FormulaireCategorieSignalement from './FormulaireCategorieSignalement.vue'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
 
 /* Ce que les habitants peuvent signaler (onglet des administrateurs) : une
  * carte par catégorie, telle que l'habitant la voit (icône, couleur, phrase
@@ -22,7 +24,6 @@ import FormulaireCategorieSignalement from './FormulaireCategorieSignalement.vue
  * attendent encore. On la propose ou la masque d'un geste, on la règle en
  * panneau. Les catégories viennent du référentiel de la section, relu après
  * chaque changement pour que la file et sa fiche suivent. */
-const { api, toast, confirm } = inject('contexte')
 const referentiel = inject('referentiel')
 const relireReferentiel = inject('relireReferentiel')
 

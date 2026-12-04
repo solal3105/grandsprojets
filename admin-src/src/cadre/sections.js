@@ -64,10 +64,9 @@ export function pageDuModule(cle) {
   return GROUPES.flatMap((g) => g.pages).find((p) => p.section && p.module === cle) || null
 }
 
-/** La page du menu qui correspond à une section ouverte (les catégories vivent dans Carte). */
+/** La page du menu qui correspond à une section ouverte. */
 export function pageDe(section) {
-  const cherchee = section === 'categories' ? 'contributions' : section
-  return GROUPES.flatMap((g) => g.pages).find((p) => p.section && p.section === cherchee) || null
+  return GROUPES.flatMap((g) => g.pages).find((p) => p.section && p.section === section) || null
 }
 
 /** Le rôle du compte, en toutes lettres. */

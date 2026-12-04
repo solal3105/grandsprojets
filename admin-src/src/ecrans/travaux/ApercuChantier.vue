@@ -1,13 +1,14 @@
 <script setup>
-import { computed, inject } from 'vue'
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import { Calendar03Icon, Cancel01Icon, Location01Icon, PencilEdit02Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
 import PastilleEtat from '@/components/PastilleEtat.vue'
 import TuileIcone from '@/components/TuileIcone.vue'
-import { suivreLien } from '@/lib/navigation.js'
 import { adresses } from './adresses.js'
 import { ICONE_CHANTIER, avancementDe, etatDe, periode } from './etat.js'
+import { formatDate } from '@/lib/dates.js'
 
 /* La fiche du chantier choisi, posée sur la carte : ce qu'un habitant en lit
  * (nom, avancement, dates, adresse, description) et, pour un chantier saisi
@@ -20,8 +21,6 @@ const props = defineProps({
   apercu: { type: Boolean, default: false },
 })
 defineEmits(['fermer'])
-const { formatDate } = inject('contexte')
-const naviguer = inject('naviguer')
 
 const c = computed(() => props.chantier)
 const etat = computed(() => etatDe(c.value.etat))
@@ -50,8 +49,8 @@ const avancement = computed(() => avancementDe(c.value))
       <div v-if="c.localisation" class="flex items-center gap-2"><dt class="sr-only">Adresse</dt><Icone :icone="Location01Icon" class="size-3.5 shrink-0" /><dd class="truncate">{{ c.localisation }}</dd></div>
     </dl>
     <p v-if="c.description" :class="['mt-2.5 line-clamp-2 text-xs leading-relaxed text-pretty', !apercu && 'max-sm:hidden']">{{ c.description }}</p>
-    <Button v-if="!lectureSeule && !apercu" as="a" :href="adresses.chantier(c.id)" variant="outline" size="sm" class="mt-3 w-full" @click="suivreLien($event, adresses.chantier(c.id), { navigate: naviguer })">
-      <Icone :icone="PencilEdit02Icon" /> Modifier le chantier
+    <Button v-if="!lectureSeule && !apercu" variant="outline" size="sm" class="mt-3 w-full" as-child>
+      <RouterLink :to="adresses.chantier(c.id)"><Icone :icone="PencilEdit02Icon" /> Modifier le chantier</RouterLink>
     </Button>
   </article>
 </template>

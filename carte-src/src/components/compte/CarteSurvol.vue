@@ -2,7 +2,7 @@
 import maplibregl from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useSansAnimation } from '@/composables/ecran.js'
-import { useTheme } from '@/composables/theme.js'
+import { useTheme } from '@admin/theme.js'
 import { cameraDArrivee } from '@admin/carte/animer.js'
 import { pickBasemap, styleDuFond } from '@admin/carte/fonds.js'
 import { replierAttribution } from '@admin/carte/outils.js'

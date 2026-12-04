@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -10,6 +10,8 @@ import PanneauLateral from '@/components/PanneauLateral.vue'
 import TuileIcone from '@/components/TuileIcone.vue'
 import { couleurDonnee, iconeDonnee } from '@/lib/presentation.js'
 import { ICONE_CATEGORIE, cleDe } from './referentiel.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Créer ou régler une catégorie de signalement : son libellé, sa clé
  * technique (tirée du libellé, définitive une fois créée), son icône, sa
@@ -21,7 +23,6 @@ const props = defineProps({
   categories: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['enregistre'])
-const { api, toast } = inject('contexte')
 
 const COULEUR = '#6B7280'
 const f = ref({})

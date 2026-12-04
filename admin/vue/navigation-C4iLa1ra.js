@@ -1,1 +1,0 @@
-function i(a,r,t){a.button!==0||a.metaKey||a.ctrlKey||a.shiftKey||a.altKey||(a.preventDefault(),t.navigate(r))}function s(a,r){location.pathname!==a&&r.navigate(a+location.search,{replace:!0,skipRender:!0})}export{s as r,i as s};

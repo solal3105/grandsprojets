@@ -16,13 +16,14 @@ import FormulaireFichier from './FormulaireFichier.vue'
 import FormulaireWaze from './FormulaireWaze.vue'
 import LigneCouche from './LigneCouche.vue'
 import ReglageCouche from './ReglageCouche.vue'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
 
 /* Ce que l'assistant lit pour répondre sur l'espace : les données que la
  * collectivité a ajoutées (qu'elle allume, renomme, décrit ou retire), ce que
  * l'espace publie sur Open Projets, et les données qu'Open Projets suit pour
  * tout son territoire. */
 const { territoire } = inject('diagnostic')
-const { api, toast, confirm } = inject('contexte')
 
 const fichiers = computed(() => territoire.espace.value?.couches || [])
 const donnees = computed(() => couchesDeDonnees(territoire.territoire.value))

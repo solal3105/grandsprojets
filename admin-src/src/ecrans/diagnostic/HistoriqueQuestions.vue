@@ -10,6 +10,9 @@ import PanneauLateral from '@/components/PanneauLateral.vue'
 import { nomDuCompte } from '@/lib/espace.js'
 import { comparable } from '@/lib/texte.js'
 import { apercuDossier } from './lib/dossier-ancien.js'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { formatDate } from '@/lib/dates.js'
 
 /* Les questions posées dans l'espace, par conversation et par période, avec
  * qui les a posées ; puis les dossiers de zone de l'ancien Diagnostic
@@ -17,7 +20,6 @@ import { apercuDossier } from './lib/dossier-ancien.js'
 const ouvert = defineModel('open', { type: Boolean, default: false })
 defineProps({ actuelle: { type: String, default: null } })
 const emit = defineEmits(['ouvrir', 'dossier'])
-const { api, store, formatDate } = inject('contexte')
 const { equipe } = inject('diagnostic')
 
 const etat = ref('chargement')

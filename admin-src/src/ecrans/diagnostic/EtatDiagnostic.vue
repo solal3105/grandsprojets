@@ -6,16 +6,16 @@ import {
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
-import { suivreLien } from '@/lib/navigation.js'
 import { ideesDeQuestions } from './lib/territoire.js'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { RouterLink } from 'vue-router'
 
 /* Diagnostic terrain quand l'assistant ne peut pas répondre à l'espace, en
  * pleine page : le module n'est pas allumé (ce qu'il apporte, qui peut
  * l'allumer), les données du territoire se préparent, le service n'est pas
  * branché sur ce site, ou il ne répond pas. Chaque cas dit ce qui se passe
  * ensuite et ce que l'on peut faire. */
-const props = defineProps({ contexte: { type: Object, required: true } })
-const { store, api, router } = props.contexte
 const { territoire } = inject('diagnostic')
 const { etat, relire } = territoire
 
@@ -24,7 +24,7 @@ const nom = ref(store.city)
 api.getBranding?.().then((b) => { if (b?.brand_name) nom.value = b.brand_name }).catch(() => {})
 
 // La page Modules, où un super administrateur allume le module ; la page du module sur le site, où l'équipe reçoit la demande
-const PAGE_MODULES = '/admin/modules/'
+const PAGE_MODULES = { name: 'modules' }
 const DEMANDE = '/diagnostic#contact'
 // Un territoire pas encore prêt : un message à Solal, qui le prépare
 const ecrire = computed(() => `mailto:solal@vazy.app?subject=${encodeURIComponent(`Diagnostic terrain pour ${nom.value}`)}`)
@@ -81,8 +81,8 @@ const cas = computed(() => ({
 
         <div class="flex flex-col gap-3">
           <div class="flex flex-wrap gap-2">
-            <Button v-if="store.isGlobalAdmin" as="a" :href="PAGE_MODULES" size="lg" data-action="allumer" @click="suivreLien($event, PAGE_MODULES, router)">
-              <Icone :icone="PuzzleIcon" data-icon="inline-start" />Allumer dans la page Modules
+            <Button v-if="store.isGlobalAdmin" size="lg" data-action="allumer" as-child>
+              <RouterLink :to="PAGE_MODULES"><Icone :icone="PuzzleIcon" data-icon="inline-start" />Allumer dans la page Modules</RouterLink>
             </Button>
             <Button v-else as="a" :href="DEMANDE" target="_blank" rel="noopener" size="lg" data-action="demander">
               Demander l'ouverture à Open Projets<Icone :icone="ArrowUpRight01Icon" data-icon="inline-end" />

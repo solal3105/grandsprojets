@@ -68,7 +68,7 @@ test.describe('20.7 - Villes', () => {
     await expect(page).toHaveURL(/\/admin\/structure\/$/);
     await expect(page.getByLabel('Nom de l\'espace')).toHaveValue('Métropole de Lyon');
     await expect.poll(() => espaceActif(page)).toBe('metropole-lyon');
-    await expect(page.locator('#adm-content .op-vue-hote')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   });
 
   test('20.7.5 - Supprimer : annuler ne fait rien, confirmer retire la ville partout', async ({ page }) => {
@@ -177,7 +177,7 @@ test.describe('20.7 - Villes', () => {
     await expect.poll(() => espaceActif(page)).toBe('grand-besancon');
     await expect(page.getByLabel('Nom de l\'espace')).toHaveValue('Grand Besançon');
     await expect(messages(page).filter({ hasText: 'Ville créée.' })).toBeVisible();
-    await expect(page.locator('#adm-content .op-vue-hote')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   });
 
   test('20.7.11 - Quitter le formulaire sans créer demande confirmation', async ({ page }) => {

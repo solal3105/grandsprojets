@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   ArrowLeft01Icon, Cancel01Icon, CursorPointer01Icon, Delete02Icon, FileUploadIcon, Location01Icon, PencilEdit02Icon, Pentagon01Icon,
   Route01Icon, Tick02Icon, Undo02Icon,
@@ -12,6 +12,7 @@ import { pickBasemap } from '@/lib/carte/fonds.js'
 import { changerFond, nouvelleCarte } from '@/lib/carte/nouvelle.js'
 import { collection, emprise, entitesDe, resumeTrace } from '@/lib/geo.js'
 import { useTheme } from '@/lib/theme.js'
+import { toast } from '@/lib/messages.js'
 
 /* L'emplacement d'un projet : on le dessine sur la carte (points, lignes,
  * zones) ou on importe un fichier GeoJSON. Dans les deux cas la carte montre
@@ -25,8 +26,7 @@ const props = defineProps({
   couleur: { type: String, default: '#0B0B0C' },
   invalide: { type: Boolean, default: false },
 })
-const { toast } = inject('contexte')
-const theme = useTheme()
+const { theme } = useTheme()
 
 const OUTILS = {
   marker: { libelle: 'Point', icone: Location01Icon, consigne: 'Cliquez sur la carte pour poser le point.' },

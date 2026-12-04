@@ -1,10 +1,11 @@
 <script setup>
-import { computed, inject } from 'vue'
+import { computed } from 'vue'
 import { ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { Switch } from '@/components/ui/switch'
 import Icone from '@/components/Icone.vue'
 import { authorLabel, displayName, fichesLabel } from './modele.js'
+import { formatDate } from '@/lib/dates.js'
 
 /* Un espace face aux moteurs de recherche : son nom, son code, ses fiches
  * publiques et son dernier changement, et l'interrupteur qui le propose aux
@@ -14,7 +15,6 @@ const props = defineProps({
   occupe: { type: Boolean, default: false },
 })
 const emit = defineEmits(['basculer'])
-const { formatDate } = inject('contexte')
 
 const e = computed(() => props.espace)
 const propose = computed(() => e.value.indexable !== false)

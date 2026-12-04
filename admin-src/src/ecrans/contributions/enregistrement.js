@@ -8,7 +8,9 @@
  * n'est perdu et une nouvelle tentative ne renvoie que ce qui manque ; un
  * projet déjà créé n'est jamais créé deux fois. */
 
+import * as api from '@/lib/api.js'
 import { collection } from '@/lib/geo.js'
+import { store } from '@/lib/store.js'
 import { oublierTrace } from './traces.js'
 
 const message = (e) => e?.message || (typeof e === 'string' ? e : 'erreur inconnue')
@@ -27,7 +29,6 @@ async function etape(phrase, action) {
 const slug = (nom) => window.SecurityUtils?.slugify?.(nom || 'projet') || 'projet'
 
 /**
- * @param {{ api: object, store: object }} contexte
  * @param {object} fiche ce que montre le formulaire : nom, categorie, description, lien,
  *   entites + traceChange, couverture { fichier, retiree }, article + articleChange,
  *   documents { retires: [{ id, title }], nouveaux: [{ cle, fichier, titre }] }, publier
@@ -35,7 +36,7 @@ const slug = (nom) => window.SecurityUtils?.slugify?.(nom || 'projet') || 'proje
  * @param {(etape: string, valeur?: any) => void} fait
  * @returns {Promise<number>} l'identifiant du projet
  */
-export async function enregistrerProjet({ api, store }, fiche, base, fait) {
+export async function enregistrerProjet(fiche, base, fait) {
   const { nom, categorie } = fiche
   const champs = { description: fiche.description.trim() || null, official_url: fiche.lien.trim() || null }
   let id = base.id

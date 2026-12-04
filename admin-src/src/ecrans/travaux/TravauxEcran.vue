@@ -1,51 +1,45 @@
 <script setup>
-import { computed, provide, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { AnimatePresence, Motion } from 'motion-v'
 import { Add01Icon, ArrowUpRight01Icon, HardHatIcon, Settings02Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import EnTete from '@/components/EnTete.vue'
 import Icone from '@/components/Icone.vue'
 import Onglets from '@/components/Onglets.vue'
-import { suivreLien } from '@/lib/navigation.js'
-import { adresses, lireAdresse } from './adresses.js'
+import { adresses, pageDe } from './adresses.js'
 import { modeDe } from './etat.js'
 import FormulaireChantier from './FormulaireChantier.vue'
 import ListeTravaux from './ListeTravaux.vue'
 import ReglagesTravaux from './ReglagesTravaux.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
 
 /* La section Travaux : les chantiers que l'espace saisit pour sa carte
  * publique, leur création et leur modification, et pour les administrateurs
  * les réglages du module (onglet). Quand la carte lit un flux open data, les
  * chantiers saisis ici restent consultables mais ne se créent ni ne se
  * modifient plus. Les réglages sont lus une fois et partagés par les pages. */
-const props = defineProps({ contexte: { type: Object, required: true } })
-const { store, api, router } = props.contexte
+const route = useRoute()
+const router = useRouter()
 
-const vue = ref(lireAdresse(location.pathname))
-if (vue.value.page === 'reglages' && !store.isAdmin) vue.value = { page: 'liste' }
+// Les réglages sont réservés aux administrateurs : un contributeur est ramené à la liste
+if (route.name === 'travaux-reglages' && !store.isAdmin) router.replace(adresses.liste)
+const vue = computed(() => {
+  const v = pageDe(route)
+  return v.page === 'reglages' && !store.isAdmin ? { page: 'liste' } : v
+})
 
 // undefined tant que la lecture n'est pas finie ; null pour un module jamais réglé
 const reglages = ref(undefined)
 const mode = computed(() => modeDe(reglages.value))
 
-/** Ouvre une autre page de la section, l'adresse suit. */
-function naviguer(adresse, { remplacer = false } = {}) {
-  router.navigate(adresse, { replace: remplacer, skipRender: true })
-  vue.value = lireAdresse(adresse)
-  window.scrollTo({ top: 0 })
-}
-provide('naviguer', naviguer)
-
 async function lireReglages() {
   reglages.value = await api.getTravauxConfig().catch(() => null)
   // Un flux open data remplace la saisie : création et modification ramènent à la liste
-  if (vue.value.page === 'formulaire' && mode.value.source !== 'saisie') naviguer(adresses.liste, { remplacer: true })
+  if (vue.value.page === 'formulaire' && mode.value.source !== 'saisie') router.replace(adresses.liste)
 }
 lireReglages()
-
-// Une adresse qui ne correspond à rien, ou réservée, est ramenée à la page montrée
-const montree = vue.value.page === 'reglages' ? adresses.reglages : vue.value.page === 'liste' ? adresses.liste : null
-if (montree && location.pathname !== montree) router.navigate(montree + location.search, { replace: true, skipRender: true })
 
 const cle = computed(() => (vue.value.page === 'formulaire' ? `formulaire-${vue.value.id ?? ''}` : 'section'))
 const onglets = [
@@ -54,7 +48,7 @@ const onglets = [
 ]
 const onglet = computed({
   get: () => vue.value.page,
-  set: (page) => naviguer(page === 'reglages' ? adresses.reglages : adresses.liste, { remplacer: true }),
+  set: (page) => router.replace(page === 'reglages' ? adresses.reglages : adresses.liste),
 })
 // La page Travaux de la carte publique de l'espace, que l'agent compare à ce qu'il saisit
 const carte = computed(() => (store.city ? `/ville/${encodeURIComponent(store.city)}/travaux` : null))
@@ -77,8 +71,8 @@ const peutCreer = computed(() => reglages.value !== undefined && mode.value.sour
           <Button v-if="carte" as="a" :href="carte" target="_blank" rel="noopener" variant="outline">
             Voir sur la carte publique <Icone :icone="ArrowUpRight01Icon" />
           </Button>
-          <Button v-if="vue.page === 'liste' && peutCreer" id="tw-new" as="a" :href="adresses.nouveau" @click="suivreLien($event, adresses.nouveau, { navigate: naviguer })">
-            <Icone :icone="Add01Icon" /> Nouveau chantier
+          <Button v-if="vue.page === 'liste' && peutCreer" id="tw-new" as-child>
+            <RouterLink :to="adresses.nouveau"><Icone :icone="Add01Icon" /> Nouveau chantier</RouterLink>
           </Button>
         </EnTete>
 

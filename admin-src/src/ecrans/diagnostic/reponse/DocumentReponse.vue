@@ -8,6 +8,7 @@ import { imageDeCarte } from '../lib/image-carte.js'
 import * as mesure from '../lib/mesure.js'
 import { resumeNote, telechargerNote } from '../lib/note.js'
 import { aUneCarte } from '../lib/reponse.js'
+import { toast } from '@/lib/messages.js'
 
 /* Le document PDF que l'assistant a rédigé (une note, ou le rapport d'une
  * zone tracée) : son titre, ce qu'il contient, et son téléchargement. Le PDF
@@ -15,7 +16,6 @@ import { aUneCarte } from '../lib/reponse.js'
  * que la page les dessine (la sienne, ou celle d'une question précédente de
  * la conversation). */
 const props = defineProps({ echange: { type: Object, required: true } })
-const { toast } = inject('contexte')
 const { territoire, conversation } = inject('diagnostic')
 const planDe = inject('planDe')
 

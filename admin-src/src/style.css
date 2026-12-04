@@ -18,11 +18,8 @@
  *   ou manque, publié ou fait. Une file de travail (à traiter, à valider) n'est
  *   pas une alerte : elle reste à l'encre.
  *
- * Chaque écran vit dans une ombre (shadow DOM) : les jetons de la charte y
- * sont posés sur `:host`, et sa racine `.op-racine` prend la classe `dark`
- * quand la page est sombre (src/lib/monter.js). Les règles qu'une ombre ignore
- * (@property des utilitaires, @font-face de Geist) sont recopiées dans la page
- * par src/lib/regles-globales.js. */
+ * La page porte `.op-racine`, et la classe `dark` quand elle est sombre
+ * (modules/theme-init.js avant le premier rendu, puis src/lib/theme.js). */
 @import "../../charte/polices.css";
 @import "../../charte/charte.css";
 
@@ -72,8 +69,8 @@
 }
 
 @layer base {
-  :host { display: block; }
-  .op-racine { @apply bg-transparent font-sans text-foreground antialiased; }
+  /* Le fond est celui du menu : la page se pose dessus, en panneau arrondi (App.vue) */
+  body { @apply min-h-svh bg-sidebar font-sans text-foreground antialiased; }
 }
 
 /* L'article d'un projet (Markdown rendu par MarkdownUtils), lu dans la fiche */
@@ -99,11 +96,11 @@
   .article-projet pre { @apply my-4 overflow-x-auto rounded-xl bg-muted p-4; }
 }
 
-/* L'éditeur d'article (Toast UI, chargé par la page) habillé du thème.
+/* L'éditeur d'article (Toast UI) habillé du thème.
  * Exception mesurée : ce bloc est hors couche. La feuille de Toast UI n'est
  * dans aucune couche, elle passerait donc devant toute règle @layer ; posée
- * après elle dans l'ombre (src/lib/monter.js), celle-ci l'emporte à
- * sélecteur égal. Elle ne touche que l'éditeur, sous `.editeur-article`. */
+ * après elle dans la page (index.html la charge avant celle-ci), celle-ci
+ * l'emporte à sélecteur égal. Elle ne touche que l'éditeur, sous `.editeur-article`. */
 .editeur-article .toastui-editor-defaultUI {
   overflow: hidden;
   border: 1px solid var(--input);

@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import Icone from '@/components/Icone.vue'
 import PastilleEtat from '@/components/PastilleEtat.vue'
 import TuileIcone from '@/components/TuileIcone.vue'
-import { ilYA } from '@/lib/dates.js'
+import { ilYA, formatDate } from '@/lib/dates.js'
 import { duree, joursDepuis } from './apercu.js'
 import { ICONE_CATEGORIE, categorieDe, couleurStatut, libelleCategorie, libelleStatut } from './referentiel.js'
 
@@ -21,7 +21,6 @@ const props = defineProps({
   alerte: { type: Number, default: 7 },
 })
 const emit = defineEmits(['ouvrir', 'survol'])
-const { formatDate } = inject('contexte')
 const referentiel = inject('referentiel')
 
 const s = computed(() => props.signalement)
@@ -58,7 +57,7 @@ const enRetard = computed(() => attente.value != null && attente.value > props.a
         <span v-if="s.adresse" class="inline-flex min-w-0 items-center gap-1"><Icone :icone="Location01Icon" class="shrink-0" /><span class="truncate">{{ s.adresse }}</span></span>
         <span :class="['inline-flex items-center gap-1 whitespace-nowrap', enRetard && 'font-medium text-warning']">
           <Icone :icone="Clock01Icon" />
-          {{ enRetard ? `En attente depuis ${duree(attente)}` : ilYA(s.created_at, formatDate) }}
+          {{ enRetard ? `En attente depuis ${duree(attente)}` : ilYA(s.created_at) }}
         </span>
         <span v-if="s.photo_path && !s.photo_url" class="inline-flex items-center gap-1"><Icone :icone="Camera01Icon" /> Photo</span>
       </ItemDescription>

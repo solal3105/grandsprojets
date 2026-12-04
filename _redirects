@@ -109,10 +109,9 @@
 # La carte postale, outil de salon, page de la même application
 /carte-postale      /carte-publique/carte-postale.html  200
 /carte-postale/*    /carte-publique/carte-postale.html  200
-/assistant-ia/*     /assistant-ia/:splat  200
 
-# Admin SPA - fallback pour routing côté client
-# Sans !, Netlify sert les fichiers statiques (css, js…) en priorité
+# L'administration (admin-src, construite dans /admin/) : une application, son
+# routeur lit l'adresse. Sans !, Netlify sert d'abord ses fichiers (assets/)
 /admin              /admin/index.html     200
 /admin/*            /admin/index.html     200
 

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr" class="op-racine">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <title>Administration - Open Projets</title>
+  <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- Le thème avant le premier rendu : la même clé que tout le site -->
+  <script src="/modules/theme-init.js"></script>
+  <!-- Les pages vues sont émises par le routeur (src/router.js) ; l'écran n'est pas enregistré -->
+  <script defer src="/modules/analytics.js" data-op-space="admin" data-op-pageview="manual" data-op-replay="off"></script>
+  <!-- Les icônes saisies par les collectivités (catégories, boutons de la
+       carte) sont des classes Font Awesome. L'éditeur d'article (Toast UI)
+       charge son script à la demande ; sa feuille vient avant celle de
+       l'administration, qui l'habille (src/style.css). -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="https://uicdn.toast.com/editor/3.2.2/toastui-editor.min.css">
+  <link rel="stylesheet" href="https://uicdn.toast.com/editor/3.2.2/theme/toastui-editor-dark.min.css">
+  <!-- Les scripts partagés avec la carte, dans l'ordre : garde-fous, client
+       Supabase et session (même clé de session que tout le site), données,
+       article d'un projet. Différés, ils passent avant l'application. -->
+  <script defer src="/modules/security-utils.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+  <script defer src="/modules/auth.js"></script>
+  <script defer src="/modules/supabaseservice.js"></script>
+  <script defer src="/modules/markdownutils.js"></script>
+  <style>
+    /* Le chargement, avant la feuille de l'application, au fond du menu */
+    body { margin: 0; background: oklch(0.985 0 0); font-family: system-ui, sans-serif; }
+    .dark body { background: oklch(0.205 0 0); }
+    #adm-splash { display: flex; min-height: 100svh; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: #737373; font-size: 14px; }
+    #adm-splash .roue { width: 28px; height: 28px; border: 3px solid #e5e5e5; border-top-color: #171717; border-radius: 50%; animation: roue 0.8s linear infinite; }
+    .dark #adm-splash .roue { border-color: #262626; border-top-color: #fafafa; }
+    #adm-splash strong { font-size: 18px; color: #171717; }
+    .dark #adm-splash strong { color: #fafafa; }
+    #adm-splash a { color: inherit; font-weight: 600; }
+    @keyframes roue { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="adm-splash" role="status">
+    <span class="roue" aria-hidden="true"></span>
+    <span>Chargement…</span>
+  </div>
+  <div id="app"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

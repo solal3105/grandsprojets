@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Alert02Icon, Database02Icon, Layers01Icon, PencilEdit02Icon, TestTube01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -15,6 +15,8 @@ import { estAdresseWeb } from '@/lib/securite.js'
 import { COULEUR_CHANTIER } from './etat.js'
 import { useFlux } from './flux.js'
 import EssaiFlux from './EssaiFlux.vue'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Les réglages propres au module Travaux (onglet des administrateurs) : d'où
  * viennent ses chantiers (saisis ici, ou un flux open data) et les couches qui
@@ -23,7 +25,6 @@ import EssaiFlux from './EssaiFlux.vue'
  * quels. */
 const props = defineProps({ reglages: { type: Object, default: undefined } })
 const emit = defineEmits(['enregistre'])
-const { api, toast } = inject('contexte')
 
 // La couche des chantiers eux-mêmes : toujours chargée avec le module, elle ne se choisit pas
 const COUCHE_CHANTIERS = 'travaux'

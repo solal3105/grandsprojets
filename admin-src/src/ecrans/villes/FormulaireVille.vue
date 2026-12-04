@@ -1,5 +1,5 @@
 <script setup>
-import { inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { Building03Icon, MapsGlobal01Icon } from '@hugeicons/core-free-icons'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -9,15 +9,19 @@ import ChoixVue from '@/components/ChoixVue.vue'
 import EnTete from '@/components/EnTete.vue'
 import LienRetour from '@/components/LienRetour.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
+import { useGardeDepart } from '@/lib/garde.js'
 import { comparable } from '@/lib/texte.js'
 import { adresses } from './adresses.js'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
+import { useRouter } from 'vue-router'
 
 /* La création d'une ville : son nom, son code (celui de l'adresse de sa carte,
  * proposé d'après le nom) et la vue sur laquelle sa carte s'ouvre. Le reste
  * (logos, couleur, boutons) se règle ensuite dans sa page Structure, où mène
  * la création. */
-const { store, api, router, toast, confirm } = inject('contexte')
-const naviguer = inject('naviguer')
+const router = useRouter()
 
 const FRANCE = { centre: [2.35, 46.85], zoom: 5 }
 const COULEUR_PAR_DEFAUT = '#14AE5C'
@@ -30,7 +34,6 @@ const erreurs = reactive({ nom: '', code: '', vue: '' })
 const codeSaisi = ref(false)
 const envoi = ref(false)
 const fonds = ref([])
-const racine = ref(null)
 api.getBasemaps().then((l) => { fonds.value = l || [] }).catch(() => {})
 
 /** Le code tiré d'un nom : « Saint-Étienne Métropole » donne saint-etienne-metropole. */
@@ -49,19 +52,12 @@ function saisirCode(valeur) {
 }
 
 const modifie = () => !!(f.nom.trim() || f.vue)
-function avantDeQuitter(e) { if (modifie() && !envoi.value) { e.preventDefault(); e.returnValue = '' } }
-window.addEventListener('beforeunload', avantDeQuitter)
-onBeforeUnmount(() => window.removeEventListener('beforeunload', avantDeQuitter))
+// Une fois la ville créée, on part vers sa page Structure sans question
+let creee = false
+useGardeDepart(() => modifie() && !envoi.value && !creee, { title: 'Quitter sans créer la ville ?', message: 'Ce que vous avez saisi sera perdu.' })
 
-async function quitter(e) {
-  // Un clic qui ouvre un nouvel onglet garde le comportement du navigateur
-  if (e && (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return
-  e?.preventDefault()
-  if (modifie() && !(await confirm({ title: 'Quitter sans créer la ville ?', message: 'Ce que vous avez saisi sera perdu.', confirmLabel: 'Quitter', danger: true }))) return
-  naviguer(adresses.liste)
-}
-
-const element = (id) => racine.value?.getRootNode()?.getElementById(id)
+const quitter = () => router.push(adresses.liste)
+const element = (id) => document.getElementById(id)
 
 function refusCode(code) {
   if (!code) return 'Donnez un code à la ville.'
@@ -121,9 +117,10 @@ async function creer() {
   }
 
   // La nouvelle ville devient l'espace administré, et sa page Structure s'ouvre
-  document.dispatchEvent(new CustomEvent('adm:espaces'))
+  store.espacesChanges()
   store.setCity(f.code)
-  router.navigate('/admin/structure/')
+  creee = true
+  router.push({ name: 'structure' })
   toast('Ville créée. Réglez maintenant ses logos, sa couleur et ses boutons.', 'success')
 }
 
@@ -131,10 +128,10 @@ onMounted(() => element('ville-nom')?.focus({ preventScroll: true }))
 </script>
 
 <template>
-  <div ref="racine" class="mx-auto max-w-3xl">
+  <div class="mx-auto max-w-3xl">
     <EnTete titre="Nouvelle ville">
       <template #avant>
-        <LienRetour :adresse="adresses.liste" @click="quitter">Villes</LienRetour>
+        <LienRetour :vers="adresses.liste">Villes</LienRetour>
       </template>
     </EnTete>
 

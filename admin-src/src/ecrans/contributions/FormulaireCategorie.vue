@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -11,6 +11,8 @@ import ChoixPastilles from '@/components/ChoixPastilles.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import { iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
 import ChoixIcone from '@/components/ChoixIcone.vue'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Créer ou régler une catégorie de projets : son nom, son icône, sa couleur,
  * le style de ses tracés (aperçu en direct) et les couches que la carte
@@ -23,7 +25,6 @@ const props = defineProps({
   couches: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['enregistre'])
-const { api, toast } = inject('contexte')
 
 const COULEUR = '#6366f1' // proposée pour une nouvelle catégorie
 // « plein » plutôt qu'une valeur vide : un choix vide ne se sélectionne pas

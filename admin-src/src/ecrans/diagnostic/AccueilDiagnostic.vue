@@ -9,6 +9,9 @@ import * as mesure from './lib/mesure.js'
 import { nombre } from './lib/texte.js'
 import { couchesDeDonnees, ideesDeQuestions } from './lib/territoire.js'
 import ZoneQuestion from './ZoneQuestion.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { formatDate } from '@/lib/dates.js'
 
 /* L'accueil des questions : ce que l'assistant lit sur le territoire, la
  * question à poser, les dernières conversations de l'espace à rouvrir, et
@@ -21,7 +24,6 @@ const emit = defineEmits(['poser', 'outil', 'joindre', 'retirer', 'rouvrir'])
 const question = defineModel({ type: String, default: '' })
 const note = defineModel('note', { type: Boolean, default: false })
 const web = defineModel('web', { type: Boolean, default: false })
-const { store, api, formatDate } = inject('contexte')
 const diagnostic = inject('diagnostic')
 const { territoire, contour } = diagnostic.territoire
 const { equipe } = diagnostic

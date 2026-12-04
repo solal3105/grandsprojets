@@ -1,11 +1,12 @@
 <script setup>
-import { inject, nextTick, reactive, ref, watch } from 'vue'
+import { nextTick, reactive, ref, watch } from 'vue'
 import { Add01Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
 import LogoEspace from '@/components/LogoEspace.vue'
+import * as api from '@/lib/api.js'
 
 /* Les espaces que propose le sélecteur d'espace de la carte publique, dans
  * l'ordre où il les montre. Chacun se montre comme sur la carte, par son nom
@@ -13,7 +14,6 @@ import LogoEspace from '@/components/LogoEspace.vue'
  * existant. `erreur` vient de l'enregistrement (sélecteur allumé sans espace). */
 const espaces = defineModel({ type: Array, required: true })
 const props = defineProps({ erreur: { type: String, default: '' } })
-const { api } = inject('contexte')
 
 // Une erreur d'enregistrement mène au champ qui la corrige
 const champ = ref(null)

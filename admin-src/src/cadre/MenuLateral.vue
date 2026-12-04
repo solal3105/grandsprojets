@@ -1,46 +1,38 @@
 <script setup>
-import { computed, inject, watch } from 'vue'
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import { ArrowUpRight01Icon, Globe02Icon } from '@hugeicons/core-free-icons'
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, SidebarTrigger, useSidebar,
 } from '@/components/ui/sidebar'
 import Icone from '@/components/Icone.vue'
-import { suivreLien } from '@/lib/navigation.js'
+import { store } from '@/lib/store.js'
 import ChoixEspace from './ChoixEspace.vue'
 import MenuCompte from './MenuCompte.vue'
 import { TEINTES, groupesVisibles, pageDe } from './sections.js'
 
 /* Le menu latéral : la marque, l'espace, les pages, le lien vers Chantiers,
  * la carte publique et le compte. Sur ordinateur, il se replie en une
- * colonne d'icônes (bouton en tête, ou clic sur son bord) et s'en souvient ;
- * la page se pose alors plus à gauche (classe adm-menu-replie, lue par
- * admin/admin.css). Sur téléphone, le même menu s'ouvre en panneau (Sidebar le fait). */
+ * colonne d'icônes (bouton en tête, ou clic sur son bord) et s'en souvient.
+ * Sur téléphone, le même menu s'ouvre en panneau (Sidebar le fait). */
 const props = defineProps({
   section: { type: String, default: '' },
   marque: { type: Object, default: () => ({}) },
 })
-const emit = defineEmits(['espace'])
 // Servis par le site, hors du paquet de l'administration : le logo en couleur
 // sur fond clair, le logo blanc sur fond sombre
 const LOGO = '/img/logos/square_color.png'
 const LOGO_SOMBRE = '/img/logos/square_white-4.png'
-const { store, router } = inject('contexte')
-const { setOpenMobile, state } = useSidebar()
+const { setOpenMobile } = useSidebar()
 
 const groupes = computed(() => groupesVisibles(store))
 const active = computed(() => pageDe(props.section)?.section)
 const carte = computed(() => (store.city ? `/ville/${encodeURIComponent(store.city)}/carte` : '/'))
 
-watch(state, (s) => document.documentElement.classList.toggle('adm-menu-replie', s === 'collapsed'), { immediate: true })
-
-function ouvrir(evenement, section) {
-  suivreLien(evenement, `/admin/${section}/`, router)
-  setOpenMobile(false)
-}
 function changerEspace(code) {
   setOpenMobile(false)
-  emit('espace', code)
+  store.setCity(code)
 }
 </script>
 
@@ -87,14 +79,14 @@ function changerEspace(code) {
                 </SidebarMenuButton>
                 <SidebarMenuButton
                   v-else
-                  as="a"
-                  :href="`/admin/${p.section}/`"
+                  :as="RouterLink"
+                  :to="`/${p.section}/`"
                   :is-active="active === p.section"
                   :aria-current="active === p.section ? 'page' : undefined"
                   :data-section="p.section"
                   :tooltip="p.libelle"
                   class="h-10 gap-3 pl-1.5 group-data-[collapsible=icon]:p-0.5!"
-                  @click="ouvrir($event, p.section)"
+                  @click="setOpenMobile(false)"
                 >
                   <span :class="['flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4', p.module ? TEINTES[p.module] : 'bg-sidebar-accent text-sidebar-foreground/80']">
                     <Icone :icone="p.icone" />

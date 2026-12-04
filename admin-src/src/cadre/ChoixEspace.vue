@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Tick02Icon, UnfoldMoreIcon } from '@hugeicons/core-free-icons'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -7,12 +7,14 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/c
 import Icone from '@/components/Icone.vue'
 import { initialesNom } from '@/lib/texte.js'
 import { texteSur } from '@/lib/couleur.js'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
 
 /* L'espace sur lequel on travaille : son nom, sa vignette (son logo, ou ses
  * initiales sur sa couleur, seule place de la couleur d'un espace dans
- * l'administration), et la liste des autres espaces du compte pour en changer. Au-delà de quelques espaces, un champ les filtre. La
- * liste se relit quand une ville est créée ou supprimée (adm:espaces) et quand
- * un espace change de nom (adm:marque). */
+ * l'administration), et la liste des autres espaces du compte pour en changer.
+ * Au-delà de quelques espaces, un champ les filtre. La liste se relit quand une
+ * ville est créée ou supprimée et quand un espace change de nom. */
 const props = defineProps({
   nom: { type: String, default: '' },
   logo: { type: String, default: '' },
@@ -20,7 +22,6 @@ const props = defineProps({
   couleur: { type: String, default: '' }, // #rrggbb, la couleur de l'espace
 })
 const emit = defineEmits(['change'])
-const { store, api } = inject('contexte')
 const { state, isMobile } = useSidebar()
 const replie = computed(() => state.value === 'collapsed' && !isMobile.value)
 
@@ -48,15 +49,7 @@ function choisir(code) {
   if (code && code !== store.city) emit('change', code)
 }
 
-onMounted(() => {
-  charger()
-  document.addEventListener('adm:espaces', charger)
-  document.addEventListener('adm:marque', charger)
-})
-onBeforeUnmount(() => {
-  document.removeEventListener('adm:espaces', charger)
-  document.removeEventListener('adm:marque', charger)
-})
+watch([() => store.versionEspaces, () => store.versionMarque], charger, { immediate: true })
 </script>
 
 <template>

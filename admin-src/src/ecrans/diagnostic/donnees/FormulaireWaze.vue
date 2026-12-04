@@ -1,10 +1,12 @@
 <script setup>
-import { inject, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import * as mesure from '../lib/mesure.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Le flux Waze for Cities de la collectivité : on colle le lien que donne
  * PartnerHub, le relais le lit une fois pour le vérifier, puis l'assistant le
@@ -14,7 +16,6 @@ import * as mesure from '../lib/mesure.js'
 const ouvert = defineModel({ type: Boolean, default: false })
 const props = defineProps({ remplace: { type: Boolean, default: false } })
 const emit = defineEmits(['relie'])
-const { api, toast } = inject('contexte')
 
 const lien = ref('')
 const erreur = ref('')

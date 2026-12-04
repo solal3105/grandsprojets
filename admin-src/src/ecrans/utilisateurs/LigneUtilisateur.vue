@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject } from 'vue'
+import { computed } from 'vue'
 import { ArrowDown01Icon, SentIcon, Tick02Icon, UserIcon } from '@hugeicons/core-free-icons'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -9,9 +9,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import Icone from '@/components/Icone.vue'
-import { ilYA } from '@/lib/dates.js'
+import { ilYA, formatDate } from '@/lib/dates.js'
 import { initiales, nomLisible } from '@/lib/texte.js'
 import { ROLES, autresEspaces, jamaisConnecte, libelleRole, roleFige } from './equipe.js'
+import { store } from '@/lib/store.js'
 
 /* Une personne de l'équipe : son nom tiré de son adresse, son adresse, sa
  * dernière connexion ou son invitation restée sans suite, les autres espaces
@@ -22,13 +23,12 @@ const props = defineProps({
   occupe: { type: Boolean, default: false },
 })
 const emit = defineEmits(['renvoyer', 'role'])
-const { store, formatDate } = inject('contexte')
 
 const u = computed(() => props.utilisateur)
 const fige = computed(() => roleFige(u.value, store))
 const ailleurs = computed(() => autresEspaces(u.value, store.city))
 const activite = computed(() => (u.value.last_sign_in_at
-  ? `Dernière connexion ${ilYA(u.value.last_sign_in_at, formatDate)}`
+  ? `Dernière connexion ${ilYA(u.value.last_sign_in_at)}`
   : `Invité le ${formatDate(u.value.created_at)}`))
 </script>
 

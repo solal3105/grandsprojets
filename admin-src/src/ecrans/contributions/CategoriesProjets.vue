@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Add01Icon, Delete02Icon, DragDropVerticalIcon, MoreHorizontalIcon, PencilEdit02Icon, Tag01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,11 +11,12 @@ import Icone from '@/components/Icone.vue'
 import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
 import FormulaireCategorie from './FormulaireCategorie.vue'
 import PanneauPublic from './PanneauPublic.vue'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
 
 /* Les catégories des projets de l'espace (onglet de la section Carte, admins) :
  * leur ordre sur la carte, qu'on change en glissant la poignée ou avec les
  * flèches du clavier, leur nombre de projets, et leur réglage en panneau. */
-const { api, toast, confirm } = inject('contexte')
 
 const categories = ref([])
 const couches = ref([])

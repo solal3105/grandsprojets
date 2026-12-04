@@ -1,10 +1,12 @@
 /* Ce que les écrans lisent de l'espace : sa marque (centre, zoom, fond par
  * défaut), ses fonds de carte et les comptes de son équipe. */
+import * as api from './api.js'
+import { store } from './store.js'
 import { nomLisible } from './texte.js'
 
 // Lues une fois par espace, et relues après un changement de sa marque (oublierEspace)
 const espaces = new Map()
-export function donneesEspace(api, ville) {
+export function donneesEspace(ville = store.city) {
   if (!espaces.has(ville)) {
     espaces.set(ville, Promise.all([
       api.getBranding().catch(() => null),
@@ -31,7 +33,7 @@ export function vueEspace(marque) {
  * une fois par espace, et seulement par un administrateur (un contributeur ne
  * lit pas les comptes de l'équipe). */
 const equipes = new Map()
-export function auteursEspace(api, store) {
+export function auteursEspace() {
   if (!store.isAdmin) return Promise.resolve(new Map())
   if (!equipes.has(store.city)) {
     equipes.set(store.city, api.getUsers()

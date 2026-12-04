@@ -1,7 +1,7 @@
 <script setup>
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
-import { suivreLien } from '@/lib/navigation.js'
 import { Add01Icon, Clock01Icon, Folder01Icon, LeftToRightListBulletIcon, MapsIcon, Search01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -21,14 +21,16 @@ import { adresses } from './adresses.js'
 import CarteProjets from './CarteProjets.vue'
 import FiltreCategories from './FiltreCategories.vue'
 import LigneProjet from './LigneProjet.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Les projets de l'espace, en liste à côté de leur carte : onglets par état
  * (avec leur nombre), recherche, tri, catégories en pastilles avec le nombre
  * de projets de chacune, « mes projets » pour un contributeur, pages de
  * vingt. La carte montre tous les projets de l'onglet et des filtres ; survoler l'une éclaire
  * l'autre. Sur un écran étroit, on bascule entre la liste et la carte. */
-const contexte = inject('contexte')
-const { store, api, toast } = contexte
+const router = useRouter()
 
 const etat = etatListe(store.city)
 const projets = ref([])
@@ -171,10 +173,10 @@ onMounted(() => {
   chargerCarte()
   chargerChiffres()
   api.getCategories().then((c) => { categories.value = c || []; chargerRepartition() }).catch(() => {})
-  auteursEspace(api, store).then((e) => { equipe.value = e })
+  auteursEspace().then((e) => { equipe.value = e })
 })
 
-const gestes = gestesProjet(contexte)
+
 async function pendant(id, action) {
   enCours.value = new Set(enCours.value).add(id)
   try { await action() } finally {
@@ -182,11 +184,10 @@ async function pendant(id, action) {
   }
 }
 const rafraichir = () => Promise.all([charger(), chargerCarte(), chargerChiffres(), chargerRepartition()])
-const publier = (p, oui) => pendant(p.id, async () => { if (await gestes.publier(p, oui)) await rafraichir() })
-const supprimer = (p) => pendant(p.id, async () => { if (await gestes.supprimer(p)) await rafraichir() })
+const publier = (p, oui) => pendant(p.id, async () => { if (await gestesProjet.publier(p, oui)) await rafraichir() })
+const supprimer = (p) => pendant(p.id, async () => { if (await gestesProjet.supprimer(p)) await rafraichir() })
 
-const naviguer = inject('naviguer')
-const ouvrir = (id) => naviguer(adresses.projet(id))
+const ouvrir = (id) => router.push(adresses.projet(id))
 function effacerFiltres() {
   etat.recherche = ''
   etat.categorie = ''
@@ -236,8 +237,8 @@ const vide = computed(() => {
         <div v-if="large || affichage === 'liste'" id="contrib-list-body" class="overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10" :aria-busy="chargement">
           <EtatVide v-if="!chargement && !projets.length" :icone="vide.icone" :titre="vide.titre" :texte="vide.texte">
             <Button v-if="vide.effacer" variant="outline" @click="effacerFiltres">Effacer les filtres</Button>
-            <Button v-else-if="vide.creer" as="a" :href="adresses.nouveau" @click="suivreLien($event, adresses.nouveau, { navigate: naviguer })">
-              <Icone :icone="Add01Icon" /> Nouveau projet
+            <Button v-else-if="vide.creer" as-child>
+              <RouterLink :to="adresses.nouveau"><Icone :icone="Add01Icon" /> Nouveau projet</RouterLink>
             </Button>
           </EtatVide>
           <ul v-else-if="chargement && !projets.length" class="divide-y" aria-hidden="true">

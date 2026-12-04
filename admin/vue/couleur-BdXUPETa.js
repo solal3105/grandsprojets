@@ -1,1 +1,0 @@
-const s=/^#[0-9a-f]{6}$/i;function e(n){const c=[1,3,5].map(a=>{const t=parseInt(n.slice(a,a+2),16)/255;return t<=.04045?t/12.92:((t+.055)/1.055)**2.4});return 1.05/(.2126*c[0]+.7152*c[1]+.0722*c[2]+.05)}function f(n){return e(n)>=4.4?"#ffffff":"oklch(0.145 0 0)"}export{s as H,e as c,f as t};

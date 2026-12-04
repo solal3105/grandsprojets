@@ -22,7 +22,7 @@ const props = defineProps({
   repli: { type: Object, required: true }, // { centre, zoom }
   invalide: { type: Boolean, default: false },
 })
-const theme = useTheme()
+const { theme } = useTheme()
 
 const conteneur = ref(null)
 const indisponible = ref(false)

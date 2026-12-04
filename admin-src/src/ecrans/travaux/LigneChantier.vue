@@ -1,5 +1,6 @@
 <script setup>
-import { computed, inject } from 'vue'
+import { computed } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { Alert02Icon, Clock01Icon, Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon, Tick02Icon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,9 +13,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import Icone from '@/components/Icone.vue'
 import PastilleEtat from '@/components/PastilleEtat.vue'
 import TuileIcone from '@/components/TuileIcone.vue'
-import { suivreLien } from '@/lib/navigation.js'
 import { adresses } from './adresses.js'
 import { ICONE_CHANTIER, avancementDe, etatDe, periode } from './etat.js'
+import { store } from '@/lib/store.js'
+import { formatDate } from '@/lib/dates.js'
 
 /* Une ligne de la liste des chantiers : son icône sur la carte, son nom, sa
  * nature et son adresse, puis où il en est (une barre du temps écoulé entre
@@ -31,8 +33,7 @@ const props = defineProps({
   choisi: { type: Boolean, default: false },
 })
 const emit = defineEmits(['publier', 'supprimer', 'choisir', 'survoler'])
-const { store, formatDate } = inject('contexte')
-const naviguer = inject('naviguer')
+const router = useRouter()
 
 const c = computed(() => props.chantier)
 const nom = computed(() => c.value.name || 'Chantier sans nom')
@@ -65,12 +66,11 @@ function cliquer(e) {
     <ItemContent class="min-w-0 gap-1.5">
       <ItemTitle class="w-full font-sans">
         <button v-if="lectureSeule" type="button" class="line-clamp-2 text-left outline-none hover:underline focus-visible:underline" @click="emit('choisir')">{{ nom }}</button>
-        <a
+        <RouterLink
           v-else
-          :href="adresses.chantier(c.id)"
+          :to="adresses.chantier(c.id)"
           class="line-clamp-2 outline-none hover:underline focus-visible:underline"
-          @click="suivreLien($event, adresses.chantier(c.id), { navigate: naviguer })"
-        >{{ nom }}</a>
+        >{{ nom }}</RouterLink>
       </ItemTitle>
       <ItemDescription v-if="details" class="line-clamp-1 text-[0.8rem]">{{ details }}</ItemDescription>
       <div class="mt-1 flex w-full flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -115,7 +115,7 @@ function cliquer(e) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="w-52">
-            <DropdownMenuItem data-action="edit" :data-id="c.id" @select="naviguer(adresses.chantier(c.id))"><Icone :icone="PencilEdit02Icon" /> Modifier</DropdownMenuItem>
+            <DropdownMenuItem data-action="edit" :data-id="c.id" @select="router.push(adresses.chantier(c.id))"><Icone :icone="PencilEdit02Icon" /> Modifier</DropdownMenuItem>
             <DropdownMenuItem v-if="store.isAdmin && aValider" class="md:hidden" @select="emit('publier', true)"><Icone :icone="Tick02Icon" /> Publier sur la carte</DropdownMenuItem>
             <DropdownMenuItem v-if="store.isAdmin && c.approved" data-action="unapprove" :data-id="c.id" @select="emit('publier', false)"><Icone :icone="ViewOffSlashIcon" /> Retirer de la carte</DropdownMenuItem>
             <DropdownMenuSeparator />

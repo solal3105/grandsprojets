@@ -3,7 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import './scene.css'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useSansAnimation } from '@/composables/ecran.js'
-import { useTheme } from '@/composables/theme.js'
+import { useTheme } from '@admin/theme.js'
 import { creerScene, webglDisponible } from '@/lib/demo/scene.js'
 
 /* Le fond de la démo : la scène de carte (lib/demo/scene.js), sur tout

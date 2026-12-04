@@ -14,13 +14,14 @@ import PanneauLateral from '@/components/PanneauLateral.vue'
 import PastilleEtat from '@/components/PastilleEtat.vue'
 import { couleurDonnee } from '@/lib/presentation.js'
 import { STATUTS_CLOS } from './referentiel.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Les mots des statuts (onglet des administrateurs), rangés sur le parcours
  * d'un signalement : à l'arrivée, pendant le traitement, à la clôture. Le
  * parcours est le même partout : on choisit le libellé, la couleur, l'ordre
  * et si l'habitant est prévenu par courriel, jamais la clé. Chaque statut dit
  * combien de signalements le portent aujourd'hui. */
-const { api, toast } = inject('contexte')
 const referentiel = inject('referentiel')
 const relireReferentiel = inject('relireReferentiel')
 

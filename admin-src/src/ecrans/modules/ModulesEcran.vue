@@ -11,6 +11,9 @@ import PageReservee from '@/components/PageReservee.vue'
 import AjoutModule from './AjoutModule.vue'
 import LigneModule from './LigneModule.vue'
 import ReglageModule from './ReglageModule.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
 
 /* Les modules de l'espace : ceux que sa carte publique propose (carte,
  * signalement, travaux), dans l'ordre de ses boutons, et ceux qui servent ses
@@ -18,8 +21,6 @@ import ReglageModule from './ReglageModule.vue'
  * on change son nom, son icône ou sa place, on en ajoute ou on en supprime.
  * Réservé aux super administrateurs.
  * Chaque écriture garde les réglages propres du module (config). */
-const props = defineProps({ contexte: { type: Object, required: true } })
-const { store, api, toast, confirm } = props.contexte
 
 const modules = ref([])
 const chargement = ref(true)

@@ -17,6 +17,10 @@ import ParcoursSignalement from './ParcoursSignalement.vue'
 import {
   AVANT_PUBLICATION, EVENEMENTS, couleurCategorieSignalement, couleurStatut, libelleCategorie, libelleStatut, statutDe,
 } from './referentiel.js'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
+import { formatDate, formatDateTime } from '@/lib/dates.js'
 
 /* Un signalement ouvert en panneau : son parcours (reçu, pris en compte, en
  * cours, clos), ce que l'habitant a écrit et photographié (la photo
@@ -26,7 +30,6 @@ import {
  * retirent ou le suppriment. Le serveur revérifie chacun de ces droits. */
 const props = defineProps({ signalement: { type: Object, default: null } })
 const emit = defineEmits(['fermer', 'change', 'supprime'])
-const { store, api, toast, confirm, formatDate, formatDateTime } = inject('contexte')
 const referentiel = inject('referentiel')
 
 const ouvert = computed({

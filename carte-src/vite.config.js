@@ -24,6 +24,8 @@ export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/carte-publique/' : '/',
   plugins: [vue(), tailwindcss()],
   resolve: {
+    // Le thème vient de l'administration (@admin/theme.js) : une seule Vue, celle de la carte
+    dedupe: ['vue'],
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
       // Les calculs purs que l'administration a déjà écrits (couleurs et icônes

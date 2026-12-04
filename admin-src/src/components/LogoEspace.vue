@@ -14,7 +14,7 @@ const props = defineProps({
   sombre: { type: String, default: '' },
   class: { type: null, default: undefined },
 })
-const theme = useTheme()
+const { theme } = useTheme()
 const nuit = computed(() => theme.value === 'dark' && !!props.sombre)
 const adresse = computed(() => (nuit.value ? props.sombre : props.clair))
 const lisible = ref(true)

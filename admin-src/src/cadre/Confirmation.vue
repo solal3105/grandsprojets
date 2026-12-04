@@ -6,18 +6,20 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
-import { etat } from './affichage.js'
+import { etat } from '@/lib/messages.js'
 
 /* La fenêtre qui demande confirmation avant un geste qui ne se défait pas.
  * Le texte affiché reste celui de la dernière demande pendant la fermeture,
- * pour qu'il ne s'efface pas sous les yeux. */
+ * pour qu'il ne s'efface pas sous les yeux. Chaque demande reprend une
+ * fenêtre neuve, posée en dernier dans la page : elle passe ainsi au-dessus
+ * d'un panneau ouvert après le premier affichage (fiche d'un signalement). */
 const affichee = ref(null)
 watch(() => etat.demande, (d) => { if (d) affichee.value = d })
 const fermer = (ouverte) => { if (!ouverte) etat.demande?.repondre(false) }
 </script>
 
 <template>
-  <AlertDialog :open="!!etat.demande" @update:open="fermer">
+  <AlertDialog :key="affichee?.numero" :open="!!etat.demande" @update:open="fermer">
     <AlertDialogContent id="adm-confirmation">
       <AlertDialogHeader>
         <AlertDialogMedia :class="affichee?.danger ? 'bg-destructive/10 text-destructive' : ''">

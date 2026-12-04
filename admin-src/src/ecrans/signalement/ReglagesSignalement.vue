@@ -12,13 +12,14 @@ import ChampNombre from '@/components/ChampNombre.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
 
 /* Les réglages du module Signalement (onglet des administrateurs) : ce que
  * lit l'habitant, où l'équipe est prévenue, la pause des dépôts, les
  * garde-fous et les valeurs par défaut. Une lecture en échec ne montre pas
  * de formulaire : enregistré, il écraserait les vrais réglages de l'espace
  * par ceux par défaut. */
-const { api, toast, confirm } = inject('contexte')
 const relireReferentiel = inject('relireReferentiel')
 
 // Les valeurs que prend l'espace tant qu'il n'a rien réglé (celles de la table)

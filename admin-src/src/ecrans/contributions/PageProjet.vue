@@ -1,5 +1,6 @@
 <script setup>
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { Motion } from 'motion-v'
 import {
   ArrowUpRight01Icon, Clock01Icon, Delete02Icon, File01Icon, Globe02Icon, Link01Icon, Location01Icon, MoreHorizontalIcon,
@@ -16,8 +17,7 @@ import Icone from '@/components/Icone.vue'
 import LienRetour from '@/components/LienRetour.vue'
 import MiniCarte from '@/components/MiniCarte.vue'
 import { couleurCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
-import { ilYA } from '@/lib/dates.js'
-import { suivreLien } from '@/lib/navigation.js'
+import { ilYA, formatDate } from '@/lib/dates.js'
 import { collection, resumeTrace } from '@/lib/geo.js'
 import { lienSur } from '@/lib/securite.js'
 import { adresses } from './adresses.js'
@@ -28,6 +28,9 @@ import ContenuFiche from './ContenuFiche.vue'
 import { lireTrace } from './traces.js'
 import RepereCategorie from './RepereCategorie.vue'
 import VignetteProjet from './VignetteProjet.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* La page d'un projet, telle qu'un administrateur la relit avant de la
  * publier : en tête, son image et son emplacement sur une carte en relief au
@@ -37,10 +40,7 @@ import VignetteProjet from './VignetteProjet.vue'
  * élément manquant mène à sa partie du formulaire) et montre le projet tel
  * qu'il paraît sur la carte. */
 const props = defineProps({ id: { type: Number, required: true } })
-const contexte = inject('contexte')
-const naviguer = inject('naviguer')
-const { store, api, toast, formatDate } = contexte
-const gestes = gestesProjet(contexte)
+const router = useRouter()
 
 const projet = ref(null)
 const categories = ref([])
@@ -63,7 +63,7 @@ const quand = computed(() => {
   if (!p) return ''
   const qui = auteur(p, store, equipe.value)
   // Le titre de l'étape dit déjà « Proposé » ou « Ajouté » : ici, quand et par qui
-  const date = ilYA(p.created_at, formatDate)
+  const date = ilYA(p.created_at)
   return `${date.charAt(0).toUpperCase()}${date.slice(1)}${qui ? `, par ${qui}` : ''}.`
 })
 
@@ -71,9 +71,9 @@ onMounted(async () => {
   const [p, cats, e] = await Promise.all([
     api.getContribution(props.id).catch(() => null),
     api.getCategories().catch(() => []),
-    auteursEspace(api, store),
+    auteursEspace(),
   ])
-  if (!p) { toast('Ce projet est introuvable : il a peut-être été supprimé.', 'error'); naviguer(adresses.liste, { remplacer: true }); return }
+  if (!p) { toast('Ce projet est introuvable : il a peut-être été supprimé.', 'error'); router.replace(adresses.liste); return }
   categories.value = cats || []
   equipe.value = e
   projet.value = p
@@ -118,20 +118,19 @@ const reperes = computed(() => {
     { cle: 'documents', libelle: 'Documents', ok: dossiers.value.length > 0, section: 'cw-sect-docs' },
   ]
 })
-const vers = (r) => naviguer(`${adresses.modifier(projet.value.id)}#${r.section}`)
+const vers = (r) => router.push({ ...adresses.modifier(projet.value.id), hash: `#${r.section}` })
 
 async function basculer() {
   occupe.value = true
   const publier = !projet.value.approved
-  if (await gestes.publier(projet.value, publier)) projet.value = { ...projet.value, approved: publier }
+  if (await gestesProjet.publier(projet.value, publier)) projet.value = { ...projet.value, approved: publier }
   occupe.value = false
 }
 async function supprimer() {
   occupe.value = true
-  if (await gestes.supprimer(projet.value)) naviguer(adresses.liste, { remplacer: true })
+  if (await gestesProjet.supprimer(projet.value)) router.replace(adresses.liste)
   occupe.value = false
 }
-const suivre = (e, adresse) => suivreLien(e, adresse, { navigate: naviguer })
 </script>
 
 <template>
@@ -149,11 +148,11 @@ const suivre = (e, adresse) => suivreLien(e, adresse, { navigate: naviguer })
     <template v-else>
       <EnTete :titre="projet.project_name || 'Sans nom'">
         <template #avant>
-          <LienRetour :adresse="adresses.liste" @click="suivre($event, adresses.liste)">Carte</LienRetour>
+          <LienRetour :vers="adresses.liste">Carte</LienRetour>
           <RepereCategorie :categorie="categorie" :nom="projet.category" class="mb-1.5 text-sm font-medium text-muted-foreground" />
         </template>
-        <Button v-if="modifiable" id="sp-edit" variant="outline" size="lg" as="a" :href="adresses.modifier(projet.id)" @click="suivre($event, adresses.modifier(projet.id))">
-          <Icone :icone="PencilEdit02Icon" /> Modifier
+        <Button v-if="modifiable" id="sp-edit" variant="outline" size="lg" as-child>
+          <RouterLink :to="adresses.modifier(projet.id)"><Icone :icone="PencilEdit02Icon" /> Modifier</RouterLink>
         </Button>
         <DropdownMenu v-if="modifiable || fichePublique">
           <DropdownMenuTrigger as-child>
