@@ -32,6 +32,11 @@
 /img/cover/*
   Cache-Control: public, max-age=2592000
 
+# La police de la charte : les e-mails la chargent depuis le site
+# (supabase/functions/_shared/courriel.mjs), d'où l'origine ouverte
+/charte/*
+  Access-Control-Allow-Origin: *
+
 # Le flux produits lu par ChatGPT : relu à chaque passage de la plateforme
 # d'OpenAI, il suit le dernier déploiement (cache d'une heure au plus)
 /flux-produits.jsonl
