@@ -1,6 +1,6 @@
 // modules/thememanager.js
-// Thème clair/sombre de l'administration et des pages des villes : choix
-// enregistré, sinon celui du système, qu'on suit tant qu'on n'a pas choisi.
+// Thème clair/sombre de l'administration : choix enregistré, sinon celui du
+// système, qu'on suit tant qu'on n'a pas choisi.
 
 ;(function(win) {
   'use strict';
@@ -35,9 +35,6 @@
         root.classList.remove('dark');
       }
 
-      // Les couleurs résolues par le shim MapLibre (carte du hub d'une ville) suivent le thème
-      if (window.L?.clearColorCache) window.L.clearColorCache();
-
       // Forcer un reflow pour appliquer les changements
       void root.offsetHeight;
       
@@ -47,30 +44,6 @@
           root.classList.remove('theme-transitioning');
         });
       });
-    },
-
-    /**
-     * Trouve un fond de carte adapté au thème courant
-     */
-    findBasemapForTheme(theme) {
-      const list = window.basemaps || [];
-      if (!Array.isArray(list) || list.length === 0) return null;
-      const lc = (s) => String(s || '').toLowerCase();
-
-      // 1) Propriété explicite `theme` si fournie par la base ("dark" | "light").
-      //    Parmi les fonds du thème, celui marqué `is_default` prime sur l'ordre de tri.
-      const sameTheme = list.filter(b => lc(b.theme) === theme);
-      let bm = sameTheme.find(b => b.is_default) || sameTheme[0];
-      if (bm) return bm;
-
-      // 2) Heuristiques sur les labels/noms
-      const darkKeys = ['dark', 'noir', 'sombre', 'night', 'nuit'];
-      const lightKeys = ['light', 'clair', 'day', 'jour', 'positron', 'osm', 'streets', 'standard'];
-      const keys = theme === 'dark' ? darkKeys : lightKeys;
-      bm = list.find(b => keys.some(k => lc(b.label).includes(k) || lc(b.name).includes(k)));
-      if (bm) return bm;
-
-      return null;
     },
 
     /**
@@ -109,11 +82,7 @@
 
         // Écouter les changements
         this.osThemeHandler = applyFromOS;
-        if (typeof this.osThemeMediaQuery.addEventListener === 'function') {
-          this.osThemeMediaQuery.addEventListener('change', this.osThemeHandler);
-        } else if (typeof this.osThemeMediaQuery.addListener === 'function') {
-          this.osThemeMediaQuery.addListener(this.osThemeHandler);
-        }
+        this.osThemeMediaQuery.addEventListener('change', this.osThemeHandler);
       } catch (e) { console.debug('[theme] OS theme sync setup failed:', e); }
     },
 
@@ -124,13 +93,7 @@
       try {
         if (!this.osThemeMediaQuery) return;
         
-        if (this.osThemeHandler) {
-          if (typeof this.osThemeMediaQuery.removeEventListener === 'function') {
-            this.osThemeMediaQuery.removeEventListener('change', this.osThemeHandler);
-          } else if (typeof this.osThemeMediaQuery.removeListener === 'function') {
-            this.osThemeMediaQuery.removeListener(this.osThemeHandler);
-          }
-        }
+        if (this.osThemeHandler) this.osThemeMediaQuery.removeEventListener('change', this.osThemeHandler);
         
         this.osThemeMediaQuery = null;
         this.osThemeHandler = null;

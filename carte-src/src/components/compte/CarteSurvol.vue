@@ -5,6 +5,7 @@ import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@/composables/theme.js'
 import { cameraDArrivee } from '@admin/carte/animer.js'
 import { pickBasemap, styleDuFond } from '@admin/carte/fonds.js'
+import { replierAttribution } from '@admin/carte/outils.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
 
 /* La carte derrière les pages de compte : la France vue de haut, qui tourne
@@ -57,6 +58,7 @@ onMounted(async () => {
     })
     carte.setPadding(props.marges)
     carte.once('load', () => {
+      replierAttribution(carte)
       visible.value = true
       tourner()
     })

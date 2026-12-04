@@ -97,6 +97,9 @@
 /login/*            /carte-publique/connexion.html    200
 /logout             /carte-publique/deconnexion.html  200
 /logout/*           /carte-publique/deconnexion.html  200
+# Une adresse courte inconnue : l'edge lien-court redirige celles qui existent,
+# et sert cette page en 404 pour les autres
+/l/*                /carte-publique/lien-inconnu.html 200
 # La carte postale, outil de salon, page de la même application
 /carte-postale      /carte-publique/carte-postale.html  200
 /carte-postale/*    /carte-publique/carte-postale.html  200

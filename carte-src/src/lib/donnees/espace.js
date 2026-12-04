@@ -5,6 +5,7 @@ import { client } from './client.js'
 import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@admin/categories.js'
 import { couleurDonnee, iconeDonnee } from '@admin/presentation.js'
 import { lienSur } from '@admin/securite.js'
+import { MODULES_CARTE } from '@titres'
 import { lire, unefois } from './memoire.js'
 
 // Le contrôle commun (security-utils.js, chargé avant l'application) : sans lui, aucune ville
@@ -84,7 +85,9 @@ export function lireEspace(ville) {
     // Les espaces entre lesquels on passe (city_branding.enabled_cities), l'espace courant compris
     const voisins = (marque.enabled_cities || []).filter((v) => estCodeVille(v))
     if (voisins.length && !voisins.includes(ville)) voisins.unshift(ville)
-    const listeModules = modules.map(module).filter((m) => ['carte', 'travaux', 'participer'].includes(m.cle))
+    // Seuls les modules qui ont une page sur la carte : le Diagnostic terrain, activé
+    // dans l'administration, n'y prend pas d'onglet
+    const listeModules = modules.map(module).filter((m) => MODULES_CARTE.includes(m.cle))
     return {
       ville,
       nom: marque.brand_name || ville,

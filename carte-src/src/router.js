@@ -3,6 +3,7 @@
  * projet, un chantier, un signalement) est dans la requête : l'adresse se
  * partage, et le retour de l'appareil le referme. */
 import { createRouter, createWebHistory } from 'vue-router'
+import { MODULES_CARTE } from '@titres'
 import { pageVue } from '@/lib/mesure.js'
 
 const PageCarte = () => import('./pages/PageCarte.vue')
@@ -14,7 +15,7 @@ export const router = createRouter({
     // En production, ces deux adresses ne mènent pas ici (_redirects) : elles servent au développement
     { path: '/', redirect: '/ville/metropole-lyon/carte' },
     { path: '/ville/:ville', redirect: (to) => `/ville/${to.params.ville}/carte` },
-    { path: '/ville/:ville/:module(carte|travaux|participer)', name: 'carte', component: PageCarte },
+    { path: `/ville/:ville/:module(${MODULES_CARTE.join('|')})`, name: 'carte', component: PageCarte },
     { path: '/fiche/:ville/:categorie/:projet', name: 'fiche', component: PageFiche },
     // La coquille /fiche/ sans projet (fiche-ssr a déjà redirigé les anciennes adresses)
     { path: '/fiche/:reste(.*)*', name: 'fiche-introuvable', component: PageFiche },
