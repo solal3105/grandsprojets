@@ -179,11 +179,11 @@ const ROUTES = {
       p_question: d.question, p_territoire: t.ville, p_reserve: RESERVE_MICRO, p_limit: ENVELOPPE_MICRO,
     });
     if (reserve.status === 'budget') return erreur(429, 'L\'espace a posé toutes les questions de la journée. Les questions reprennent demain.');
-    const { history, previous } = memoireDe(tours, d.tour);
+    const { history } = memoireDe(tours, d.tour);
     try {
       await moteur.lancer({
         job: d.id, territoire: t.ville, conversation: d.conversation, tour: d.tour,
-        question: d.question, history, previous, plafond: PLAFOND_REPONSE,
+        question: d.question, history, plafond: PLAFOND_REPONSE,
         ...(d.lieu ? { place: d.lieu } : {}), ...(d.zone ? { zone_tracee: d.zone } : {}),
         ...(d.fichiers.length ? { fichiers: d.fichiers } : {}), ...(d.note ? { document: 'pdf' } : {}), ...(d.web ? { web: true } : {}), ...(d.rapport ? { rapport: true } : {}),
         espace: { couches: await couchesPourMoteur(origine, ville) },

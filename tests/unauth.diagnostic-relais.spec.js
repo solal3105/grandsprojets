@@ -129,8 +129,8 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     const m = memoireDe(lignes, 7);
     expect(m.history.map((h) => h.question)).toEqual(['Q2', 'Q3', 'Q4', 'Q6']);
     expect(m.history[0].answer_summary).toBe('Réponse 2 suite.');
-    expect(m.previous).toEqual({ question: 'Q6', zone: 'Gare' });
-    expect(memoireDe(lignes, 1)).toEqual({ history: [], previous: undefined });
+    expect(m.history.at(-1).zone).toBe('Gare');
+    expect(memoireDe(lignes, 1)).toEqual({ history: [] });
   });
 
   test('0.101.11 - Le bilan d\'une réponse : son état, son coût arrondi au millionième supérieur, son lieu', () => {
