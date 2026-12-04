@@ -24,7 +24,7 @@ const props = defineProps({
 const VARIANTES = {
   plein: { variant: 'default' },
   contour: { variant: 'outline' },
-  fantome: { variant: 'ghost' },
+  fantome: { variant: 'ghost', classe: 'text-ink/70 hover:text-ink' },
   clair: { variant: 'default', classe: 'bg-white text-ink hover:bg-white/90' },
   sombre: { variant: 'outline', classe: 'border-white/15 bg-white/4 text-white hover:bg-white/8 hover:text-white' },
 }
