@@ -2,9 +2,9 @@
  * Travaux : les emprises remplies sous les noms du fond, les tracés, et les
  * chantiers ponctuels en repères (pastilles de loin, gouttes à l'icône du
  * chantier de près). La date choisie filtre tout sans relire la liste. */
-import { degradeJusqua } from '@/lib/carte/animer.js'
-import { SOUS_LES_NOMS, poserCouche, poserSource } from '@/lib/carte/outils.js'
-import { decalagePicto, nomPicto } from '@/lib/carte/pictos.js'
+import { degradeJusqua } from '@admin/carte/animer.js'
+import { SOUS_LES_NOMS, poserCouche, poserSource } from '@admin/carte/outils.js'
+import { decalagePicto, nomPicto } from '@admin/carte/pictos.js'
 
 export const SOURCE = 'op-chantiers'
 export const CHOISI = 'op-chantier-choisi'

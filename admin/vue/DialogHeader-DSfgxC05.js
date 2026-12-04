@@ -1,1 +1,0 @@
-import{o as r,i as l,h as o,s as t,u as c,a as n}from"./sections-BAe0sETV.js";const u={__name:"DialogHeader",props:{class:{type:[Boolean,null,String,Object,Array],required:!1,skipCheck:!0}},setup(e){const a=e;return(s,p)=>(r(),l("div",{"data-slot":"dialog-header",class:t(c(n)("gap-1.5 flex flex-col",a.class))},[o(s.$slots,"default")],2))}};export{u as _};

@@ -19,13 +19,13 @@ import { useSansAnimation } from '@/composables/ecran.js'
 import { useInteraction } from '@/composables/interaction.js'
 import { useChoix, usePage } from '@/composables/page.js'
 import { useTheme } from '@/composables/theme.js'
-import { attendrePoliceIcones } from '@/lib/carte/pictos.js'
+import { attendrePoliceIcones } from '@admin/carte/pictos.js'
 import { lireReglage, lireSignalements, lireSuiviPersonnel } from '@/lib/donnees/participer.js'
 import { mesurer } from '@/lib/mesure.js'
 import { ilYA } from '@admin/dates.js'
 import DetailSignalement from './DetailSignalement.vue'
 import Signaler from './Signaler.vue'
-import { INTERACTIVES, SOURCE, mettreEnAvant, ouvrirGroupe, poserSignalements, teinterGroupes } from './couches.js'
+import { INTERACTIVES, SOURCE, mettreEnAvant, ouvrirGroupe, poserSignalements, teinterGroupes } from '@admin/carte/signalements.js'
 
 /* Le module Signalement : ce que les habitants ont signalé et où en est son
  * traitement, et le bouton pour signaler à son tour. La liste suit la zone

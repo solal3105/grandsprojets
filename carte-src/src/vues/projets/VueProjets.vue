@@ -10,13 +10,13 @@ import { useCouchesContexte } from '@/composables/couches-contexte.js'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useInteraction } from '@/composables/interaction.js'
 import { useChoix, usePage } from '@/composables/page.js'
-import { dessinerLigne } from '@/lib/carte/animer.js'
-import { cadrer } from '@/lib/carte/outils.js'
+import { dessinerLigne } from '@admin/carte/animer.js'
+import { cadrer } from '@admin/carte/outils.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
 import DetailProjet from './DetailProjet.vue'
-import { CHOISI, SOURCE, coucheInteractives, filtrerProjets, mettreEnAvant, poserProjets } from './couches.js'
+import { CHOISI, SOURCE, coucheInteractives, filtrerProjets, mettreEnAvant, poserProjets } from '@admin/carte/projets.js'
 
 /* Le module Carte : les projets de l'espace, en liste et en tracés. Les
  * catégories filtrent les deux à la fois ; survoler une ligne allume son

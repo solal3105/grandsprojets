@@ -3,8 +3,8 @@ import { watch } from 'vue'
 import { useCouches } from '@/composables/carte.js'
 import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import { useInteraction } from '@/composables/interaction.js'
-import { cadrer } from '@/lib/carte/outils.js'
-import { SOURCE, coucheInteractives, filtrerProjets, poserProjets } from '@/vues/projets/couches.js'
+import { cadrer } from '@admin/carte/outils.js'
+import { SOURCE, coucheInteractives, filtrerProjets, poserProjets } from '@admin/carte/projets.js'
 
 /* Les tracés des projets sur la carte de la page d'une ville, ceux de la
  * carte elle-même (vues/projets/couches.js). La carte suit la liste : elle ne

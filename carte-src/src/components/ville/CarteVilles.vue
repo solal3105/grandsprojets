@@ -1,12 +1,11 @@
 <script setup>
 import maplibregl from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { pickBasemap } from '@admin/carte.js'
+import { pickBasemap, styleDuFond } from '@admin/carte/fonds.js'
 import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import { useTheme } from '@/composables/theme.js'
-import { faireEntrer } from '@/lib/carte/animer.js'
-import { GESTES_DANS_LA_PAGE, cadrer, garderNosCouches, poserCouche, poserSource, replierAttribution } from '@/lib/carte/outils.js'
-import { styleDuFond } from '@/lib/carte/fond.js'
+import { faireEntrer } from '@admin/carte/animer.js'
+import { GESTES_DANS_LA_PAGE, cadrer, garderNosCouches, poserCouche, poserSource, replierAttribution } from '@admin/carte/outils.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
 
