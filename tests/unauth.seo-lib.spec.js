@@ -113,7 +113,7 @@ test.describe('0.47 - SEO : gardes sur les URLs et les couleurs', () => {
 
   test('0.47.6 - safeHexColor ne rend jamais autre chose qu\'un hexa à 6 chiffres', async () => {
     // Cette valeur est injectée SANS échappement dans un attribut style=
-    // (ville-hub renderCard). C'est la validation qui tient lieu de garde.
+    // (fiche-ssr, couleur de l'espace). C'est la validation qui tient lieu de garde.
     expect(safeHexColor('#14AE5C')).toBe('#14AE5C');
     expect(safeHexColor('#14ae5c')).toBe('#14ae5c');
     expect(safeHexColor('  #FF0037  ')).toBe('#FF0037');

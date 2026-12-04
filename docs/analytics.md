@@ -28,7 +28,7 @@ capte rien : aucune page n'est cassée pendant l'attente.
 | Carte publique (`/ville/{ville}/{module}`) | `carte-src/index.html` | `carte` | manuelles (`carte-src/src/router.js`) : changer de ville, de module ou de fiche ; ouvrir un projet dans la carte n'est pas une page vue, son événement le dit |
 | Administration | `admin/index.html` | `admin` | manuelles (`admin/router.js`) : chaque section, et chaque page qu'un écran ouvre lui-même dans une nouvelle entrée de l'historique (onglet, fiche, conversation), retour arrière compris. Un simple remplacement d'adresse n'en compte pas |
 | Fiche projet | `carte-src/fiche.html` | `fiche` | manuelles (même routeur : la carte et les fiches sont une seule application, l'espace de mesure suit l'adresse) |
-| Hub ville | `ville/index.html` | `ville` | automatiques |
+| Pages des villes | `carte-src/ville.html` | `ville` | automatiques |
 | Démo salon | `demo/index.html` | `demo` | automatiques |
 | Les cartes des communes (stand) | `cartes/index.html` | `cartes` | automatiques |
 | Carte postale | `carte-postale/index.html` | `carte-postale` | automatiques |
@@ -83,11 +83,12 @@ rejoués. Il n'y a donc pas d'ordre d'initialisation à respecter.
 |---|---|---|
 | `project_opened` | carte | Quels projets une ville doit mettre en avant |
 | `module_opened` | carte | Quels modules (Carte, Travaux, Signalement) vivent réellement |
-| `category_opened` | carte | Quelles catégories méritent d'exister |
+| `category_opened` | carte, ville | Quelles catégories méritent d'exister (`module` : le module de la carte, ou `ville` sur la page d'une ville) |
 | `participer_detail_opened` | carte | Les signalements publiés sont-ils lus par les habitants |
 | `participer_submitted` | carte | Combien de signalements sont déposés depuis la carte, et dans quelles catégories |
 | `project_page_viewed` | fiche | Le référencement des fiches rapporte-t-il du trafic |
-| `city_project_clicked` | ville | Le hub ville convertit-il vers les fiches |
+| `city_index_clicked` | ville | La liste des villes mène-t-elle aux pages des villes (`depuis` : `liste` ou `carte`) |
+| `city_project_clicked` | ville | La page d'une ville convertit-elle vers les fiches (`depuis` : `liste` ou `carte`) |
 | `demo_generation_started` | demo | Combien de communes sont testées en salon |
 | `demo_generation_completed` | demo | Taux de réussite et durée réelle de génération |
 | `demo_generation_failed` | demo | Où le tunnel casse, et à quelle phase |

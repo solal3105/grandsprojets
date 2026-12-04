@@ -43,7 +43,9 @@ const ROBOTS_INDEX = 'index, follow, max-image-preview:large, max-snippet:-1';
 
 /** Headers du shell statique privés de leurs validateurs de cache : on sert un
     corps réécrit (≠ du shell), donc son ETag/Last-Modified ne doivent pas fuiter
-    - sinon une revalidation renverrait 304 + corps vide → page blanche cachée */
+    - sinon une revalidation renverrait 304 + corps vide → page blanche cachée.
+    Le type est reposé dans toutes les réponses : sans lui, le navigateur
+    affichait le code de la page d'une ville sans projet au lieu de la page. */
 function safeShellHeaders(response) {
   const h = Object.fromEntries(response.headers.entries());
   delete h.etag;
@@ -54,7 +56,7 @@ function safeShellHeaders(response) {
   // (Headers fusionnerait les deux valeurs en une liste)
   delete h['cache-control'];
   delete h['content-type'];
-  return h;
+  return { ...h, 'Content-Type': 'text/html; charset=utf-8' };
 }
 
 // < encodé : un nom contenant </script> ne peut pas fermer le bloc (XSS stocké)
@@ -276,7 +278,6 @@ async function renderIndex(context) {
     status: 200,
     headers: {
       ...safeShellHeaders(response),
-      'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'public, s-maxage=600, max-age=60, stale-while-revalidate=3600',
       'X-Robots-Tag': ROBOTS_INDEX,
     },
@@ -304,6 +305,9 @@ function contenuVille({ villeSlug, villeLabel, projects, truncated }) {
 
 export default async (request, context) => {
   const url = new URL(request.url);
+  // /ville sans barre finale : la liste est à /ville/ (le dossier statique
+  // d'avant le faisait de lui-même)
+  if (url.pathname === '/ville') return Response.redirect(new URL(`/ville/${url.search}`, url), 301);
 
   // Format strict : /ville/{ville} - tout segment supplémentaire est refusé
   // (sinon /ville/x/n-importe-quoi servirait un duplicata indexable)
@@ -400,7 +404,6 @@ export default async (request, context) => {
     status: 200,
     headers: {
       ...safeShellHeaders(response),
-      'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'public, s-maxage=300, max-age=60, stale-while-revalidate=600',
       'X-Robots-Tag': robots,
     },
@@ -408,7 +411,7 @@ export default async (request, context) => {
 };
 
 export const config = {
-  path: '/ville/*',
+  path: ['/ville', '/ville/*'],
   // Honore le Cache-Control retourné (sinon la réponse edge n'est pas cachée
   // par le CDN et chaque passage refait les lectures)
   cache: 'manual',
