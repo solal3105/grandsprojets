@@ -4,8 +4,9 @@ import { cn } from '@/lib/utils.js'
 import { useCarteEspace } from '@/lib/carte-espace.js'
 import { dessinerLigne } from '@/lib/carte/animer.js'
 import { sansAnimation } from '@/lib/carte/nouvelle.js'
-import { SOUS_LES_NOMS, cadrer, pointilles, poserCouche, poserSource, relief } from '@/lib/carte/outils.js'
+import { SOUS_LES_NOMS, pointilles, poserCouche, poserSource, relief } from '@/lib/carte/outils.js'
 import { decalagePicto, nomPicto } from '@/lib/carte/pictos.js'
+import { emprise } from '@/lib/geo.js'
 
 /* Une carte d'aperçu (le tracé d'un projet, le point d'un signalement), sur
  * le fond de l'espace et dessinée comme la carte publique : le tracé au style
@@ -85,7 +86,9 @@ function poser(m) {
       paint: { 'circle-color': couleur, 'circle-radius': 8, 'circle-opacity': opacite, 'circle-stroke-width': 2.5, 'circle-stroke-color': '#ffffff' },
     })
   }
-  if (!props.centre) cadrer(m, liste, { maxZoom: 16.5, duree: 0 })
+  // Cadrée sur le tracé, sans perdre son inclinaison
+  const boite = !props.centre && emprise(liste)
+  if (boite) m.fitBounds(boite, { padding: 48, maxZoom: 16.5, duration: 0, bearing: m.getBearing(), pitch: m.getPitch() })
   if (dash) return
   // Le tracé se dessine quand la carte paraît à l'écran
   const observateur = new IntersectionObserver(([e]) => {
