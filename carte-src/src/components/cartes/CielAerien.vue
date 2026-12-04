@@ -293,6 +293,13 @@ defineExpose({ versVille, versFrance, precharger })
     linear-gradient(0deg, rgb(var(--v) / 0.92) 0%, rgb(var(--v) / 0.5) 22%, rgb(var(--v) / 0) 48%),
     linear-gradient(180deg, rgb(var(--v) / 0.55) 0%, rgb(var(--v) / 0) 22%);
 }
+@media (orientation: portrait) {
+  .ciel__voile {
+    background:
+      linear-gradient(0deg, rgb(var(--v) / 0.94) 0%, rgb(var(--v) / 0.86) 45%, rgb(var(--v) / 0.4) 62%, rgb(var(--v) / 0) 74%),
+      linear-gradient(180deg, rgb(var(--v) / 0.55) 0%, rgb(var(--v) / 0) 22%);
+  }
+}
 .op-racine:not(.dark) .ciel__voile { --v: 244 245 247; }
 .ciel__nuit {
   position: absolute;

@@ -25,7 +25,7 @@ const CHIFFRES = [
       Tapez son nom. Nous lisons son site, la presse locale et les marchés publics, et sa carte se construit sous vos yeux, projet par projet.
     </Motion>
     <Motion v-if="totaux?.communes" as="dl" v-bind="entree(2)" data-ciel-evite class="mt-[4.5vh] bas:mt-[2.5vh] grid max-w-[46rem] grid-cols-3 gap-[2vw]">
-      <div v-for="c in CHIFFRES" :key="c.cle" class="flex flex-col-reverse">
+      <div v-for="c in CHIFFRES" :key="c.cle" class="flex flex-col-reverse justify-end">
         <dt class="mt-[0.6vh] text-[clamp(0.875rem,1.05vw,1.25rem)] leading-snug text-foreground/70">{{ c.libelle }}</dt>
         <dd class="text-[clamp(2rem,4vw,4.5rem)] leading-none font-semibold tracking-[-0.04em] tabular-nums">
           <NumberTicker :value="totaux[c.cle]" :decimal-places="0" :duration="1600" />
