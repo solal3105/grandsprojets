@@ -91,6 +91,17 @@ export class Scene {
     this.map.on('zoomend', (ev) => {
       if (!ev.scene) this.zoomVoulu = this.map.getZoom()
     })
+    /* Un geste pendant la plongée la termine d'un coup : la personne reprend
+     * la main au-dessus de sa commune, jamais au milieu du trajet. */
+    this.arrivee = null
+    this.epoque = null
+    for (const geste of ['wheel', 'mousedown', 'touchstart']) this.map.on(geste, () => this.#arriver())
+    // Arrivée au bout de la plongée : l'époque a pu changer en route
+    this.map.on('moveend', (ev) => {
+      if (!ev.scene || !this.arrivee) return
+      this.arrivee = null
+      this.#caler()
+    })
     this.prete = new Promise((ok) => this.map.once('load', ok))
 
     try {
@@ -164,10 +175,8 @@ export class Scene {
    * voulu, et y revient avec une époque plus fine. */
   async poser(e) {
     await this.prete
-    if (this.zoomVoulu !== null && !this.map.isMoving()) {
-      const zoom = zoomLisible(e, this.zoomVoulu)
-      if (Math.abs(zoom - this.map.getZoom()) > 0.05) this.map.easeTo({ zoom, duration: this.calme ? 0 : 1400, essential: true }, SCENE)
-    }
+    this.epoque = e
+    if (!this.arrivee && !this.map.isMoving()) this.#caler()
     const id = `ign-${this.compteur++}`
     const ancienne = this.active
     this.active = id
@@ -259,6 +268,7 @@ export class Scene {
 
   /** Le point de vue : à plat ou rasant. */
   angle(vue) {
+    this.#arriver()
     this.map.easeTo({ ...VUES[vue], duration: this.calme ? 0 : FONDU, essential: true }, SCENE)
   }
 
@@ -267,20 +277,36 @@ export class Scene {
   aller({ lng, lat, zoom, epoque: e, vue = null }) {
     cancelAnimationFrame(this.image)
     this.image = 0
+    this.arrivee = null
     this.map.stop()
+    this.epoque = e
     this.zoomVoulu = zoom
-    this.map.flyTo({
-      center: [lng, lat], zoom: zoomLisible(e, zoom), ...(vue ? VUES[vue] : {}),
-      duration: this.calme ? 0 : vue ? 4600 : 1600, curve: 1.5, essential: true,
-    }, SCENE)
+    this.arrivee = { center: [lng, lat], ...(vue ? VUES[vue] : {}) }
+    this.map.flyTo({ ...this.arrivee, zoom: zoomLisible(e, zoom), duration: this.calme ? 0 : vue ? 4600 : 1600, curve: 1.5, essential: true }, SCENE)
+  }
+
+  /** Termine la plongée en cours, d'un saut jusqu'à son arrivée. */
+  #arriver() {
+    if (!this.arrivee) return
+    const arrivee = this.arrivee
+    this.arrivee = null
+    this.map.jumpTo({ ...arrivee, zoom: zoomLisible(this.epoque, this.zoomVoulu) }, SCENE)
+  }
+
+  /** Le zoom voulu, plafonné par l'époque posée. */
+  #caler() {
+    if (this.zoomVoulu === null || !this.epoque) return
+    const zoom = zoomLisible(this.epoque, this.zoomVoulu)
+    if (Math.abs(zoom - this.map.getZoom()) > 0.05) this.map.easeTo({ zoom, duration: this.calme ? 0 : 1400, essential: true }, SCENE)
   }
 
   /* Seule la densité de pixels monte pour l'impression : agrandir le conteneur
-   * à zoom constant élargirait le territoire visible, surtout en vue inclinée.
+   * à zoom constant élargirait le territoire visible, surtout en vue rasante.
    * La densité d'origine revient ensuite, même en cas d'échec. */
   async capturer({ largeur, hauteur }) {
     const el = this.map.getContainer()
     if (!el.clientWidth || !el.clientHeight) return null
+    this.#arriver()
     this.map.stop()
     const densite = this.map.getPixelRatio()
     try {
