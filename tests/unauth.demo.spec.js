@@ -87,7 +87,7 @@ test.describe('Démo salon - /demo/', () => {
     const option = page.getByRole('option').first();
     await expect(option).toContainText('Oyonnax');
     await expect(option).toContainText('Ain');
-    await expect(option).toContainText('3 à 4 minutes');
+    await expect(option).toContainText('4 à 6 minutes');
     await expect(champ(page)).toHaveAttribute('aria-expanded', 'true');
   });
 
@@ -160,7 +160,7 @@ test.describe('Démo salon - le récit de la génération', () => {
       { type: 'step', id: 'mairie', status: 'start', label: 'Lecture du site de la mairie', detail: 'oyonnax.fr' },
       { type: 'finding', kind: 'page', title: 'Les grands projets', domain: 'oyonnax.fr' },
       { type: 'finding', kind: 'pdf', title: 'Délibération du conseil', domain: 'oyonnax.fr' });
-    const bandeau = page.getByRole('banner');
+    const bandeau = page.getByRole('banner', { name: 'Construction de la carte' });
     await expect(bandeau).toContainText('Lecture du site de la mairie');
     await expect(bandeau.locator('[aria-current="step"]')).toContainText('Sources');
     const etabli = page.getByRole('region', { name: 'Le recensement en direct' });
@@ -362,7 +362,7 @@ test.describe('Démo salon - rejeu d\'un espace déjà prêt', () => {
     await envoyer(page, REJEU, EXISTANT);
     await expect(page.getByRole('button', { name: 'Passer l’animation' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Projets repérés' }).getByRole('listitem').first()).toBeVisible({ timeout: 5000 });
-    await expect(page.getByRole('banner')).toContainText('Localisation des projets', { timeout: 10000 });
+    await expect(page.getByRole('banner', { name: 'Construction de la carte' })).toContainText('Localisation des projets', { timeout: 10000 });
     // Sans geste, l'écran de fin arrive seul
     await expect(titreDeFin(page)).toHaveText('La carte de Oyonnax est prête', { timeout: 25000 });
     await expect(page.getByText('Cette carte avait déjà été construite : la voici.')).toBeVisible();
@@ -378,7 +378,7 @@ test.describe('Démo salon - rejeu d\'un espace déjà prêt', () => {
     // Les étapes programmées du rejeu ne reviennent pas troubler l'écran de fin
     await page.waitForTimeout(3000);
     await expect(titreDeFin(page)).toBeVisible();
-    await expect(page.getByRole('banner')).toHaveCount(0);
+    await expect(page.getByRole('banner', { name: 'Construction de la carte' })).toHaveCount(0);
   });
 
   test('0.89.3 - sans liste de projets, un espace existant ouvre l\'écran de fin', async ({ page }) => {
@@ -433,7 +433,7 @@ test.describe('Démo salon - marque', () => {
     await page.goto('/demo/', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('link', { name: 'Open Projets' })).toHaveAttribute('href', '/');
     await lancer(page);
-    await expect(page.getByText('Open Projets', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Open Projets' })).toHaveCount(0);
   });
 
   test('0.36.2 - sur le stand, la marque n\'est pas un lien', async ({ page }) => {

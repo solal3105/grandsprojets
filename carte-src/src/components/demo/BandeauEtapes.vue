@@ -19,7 +19,7 @@ watch(() => props.etat.logo, () => { logoPret.value = false })
 </script>
 
 <template>
-  <header class="verre relative mx-auto w-full max-w-5xl overflow-hidden rounded-[1.75rem]">
+  <header class="verre relative mx-auto w-full max-w-5xl overflow-hidden rounded-[1.75rem]" aria-label="Construction de la carte">
     <div class="flex items-center gap-4 px-4 py-3 sm:gap-6 sm:px-5">
       <!-- La commune : son logo, ou son nom -->
       <div class="flex h-11 max-w-36 min-w-0 shrink-0 items-center sm:max-w-44">
