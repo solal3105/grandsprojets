@@ -227,7 +227,7 @@ import { ArrowLeft, Calculator, Clapperboard, Loader, MapPinned, Maximize, Minim
 import { modules, ARRETE_URL, ARRETE_STAND_URL, DIAGNOSTIC_ASSISTANT_URL } from '../data/modules.js'
 import { lotsRoue } from '../data/roue.js'
 import { videoAvantApres } from '../data/videoAvantApres.js'
-import { KIOSK_URL, SALON_COMMUNES_PATH, SITE_URL } from '@/data/siteUrls.js'
+import { KIOSK_URL, SALON_COMMUNES_PATH, SITE_URL, spaceUrl } from '@/data/siteUrls.js'
 import SalonFilms from '../components/SalonFilms.vue'
 import SalonModules from '../components/SalonModules.vue'
 
@@ -247,28 +247,31 @@ const SYMBOLE = `${import.meta.env.BASE_URL}img/logo-min-new.svg`
 // Le Diagnostic n'a pas d'espace de démonstration public : sur le salon, son
 // bouton ouvre l'assistant de diagnostic terrain.
 const demosSalon = {
+  participer: {
+    url: spaceUrl('metropole-lyon', 'participer'),
+    consigne: "Les signalements publiés sur l'espace de démonstration de la Métropole de Lyon. Ouvrez-en un, ou signalez un problème.",
+  },
   diagnostic: {
     url: DIAGNOSTIC_ASSISTANT_URL,
     consigne: "Cherchez votre commune, puis posez une question ou tracez une zone : l'assistant vous répond à partir des données publiques du territoire, avec ses sources.",
   },
 }
 
-// Ce que le visiteur trouve en touchant chaque module, en une phrase
-const accroches = {
-  carte: 'Les projets urbains de la Métropole de Lyon.',
-  travaux: 'Les chantiers en cours de la Métropole de Lyon.',
-  chantiers: "Une demande de travaux, jusqu'à l'arrêté.",
-  participer: 'Ce que signalent les habitants de Lyon.',
-  diagnostic: "Posez une question sur votre commune à l'assistant.",
+// Les modules montrés sur la carte publique, capturés tels qu'ils sont
+// aujourd'hui ; les autres gardent la capture de leur page.
+const capturesSalon = {
+  carte: 'img/salon/carte.webp',
+  travaux: 'img/salon/travaux.webp',
+  participer: 'img/salon/signalement.webp',
 }
 
-const vuesModules = modules.map((m) => ({ ...m, demo: m.demo || demosSalon[m.key] })).map((m) => ({
+const vuesModules = modules.map((m) => ({ ...m, demo: demosSalon[m.key] || m.demo })).map((m) => ({
   key: m.key,
   court: m.short,
   titre: m.name,
   socle: m.tone.socle,
   icone: m.icon,
-  accroche: accroches[m.key],
+  capture: capturesSalon[m.key] || m.capture.src,
   url: m.demo?.url || null,
   lien: m.demo?.url || `/${m.key}`,
   consigne: m.demo?.consigne || null,

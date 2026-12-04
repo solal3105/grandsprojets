@@ -40,7 +40,7 @@ import { test, expect } from '@playwright/test';
 const OUTILS = {
   Carte: 'https://openprojets.com/ville/metropole-lyon/carte',
   Travaux: 'https://openprojets.com/ville/metropole-lyon/travaux',
-  Signalement: 'https://openprojets.com/ville/villedelyon/participer',
+  Signalement: 'https://openprojets.com/ville/metropole-lyon/participer',
   Chantiers: 'https://openprojets-chantiers.com/app/?demo',
   Diagnostic: 'https://assistant-diagnostic-terrain.netlify.app/',
 };
@@ -150,15 +150,14 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect(page.getByRole('link', { name: 'Films' })).toHaveAttribute('href', '/video');
   });
 
-  test("0.76.24 chaque module dit en une phrase ce qu'on y trouve, et ils s'offrent l'un après l'autre tant que rien n'est ouvert", async ({ page }) => {
+  test("0.76.24 les cinq modules s'ouvrent l'un après l'autre sur leur capture tant que rien n'est ouvert", async ({ page }) => {
     const modules = page.getByRole('navigation', { name: 'Les cinq modules' });
     await expect(modules.getByRole('link')).toHaveCount(5);
-    await expect(modules.getByRole('link', { name: 'Carte', exact: true })).toHaveAccessibleDescription('Les projets urbains de la Métropole de Lyon.');
-    await expect(modules.getByRole('link', { name: 'Diagnostic', exact: true })).toHaveAccessibleDescription("Posez une question sur votre commune à l'assistant.");
-    const offert = modules.locator('.tuile--offerte');
-    await expect(offert).toHaveCount(1);
-    const premier = await offert.getAttribute('href');
-    await expect.poll(() => offert.getAttribute('href'), { timeout: 5000 }).not.toBe(premier);
+    const ouvert = modules.locator('.panneau--ouvert');
+    await expect(ouvert).toHaveCount(1);
+    await expect(ouvert.locator('img')).toHaveAttribute('src', /\.webp$/);
+    const premier = await ouvert.getAttribute('href');
+    await expect.poll(() => ouvert.getAttribute('href'), { timeout: 6000 }).not.toBe(premier);
   });
 
   test("0.76.5 un clic sur l'image met en pause sans passer en plein écran", async ({ page }) => {

@@ -1,112 +1,153 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ArrowRight } from 'lucide-vue-next'
 
-/* Les cinq modules sur l'écran du stand, chacun sur sa couleur, son nom en
- * grand et ce qu'on y trouve en une phrase. Tant que personne n'ouvre rien,
- * ils s'offrent l'un après l'autre : celui qui s'offre montre la flèche
- * pleine, pour qu'on voie de loin que l'écran se touche. Le nom du lien reste
- * le nom du module, la phrase en est la description. */
+/* Les cinq modules sur l'écran du stand, à la manière de l'Expandable Gallery
+ * d'Inspira UI : un panneau par module, sur sa couleur, et l'un d'eux ouvert
+ * en grand sur la vraie capture du produit. Tant que personne n'ouvre rien,
+ * ils s'ouvrent l'un après l'autre : l'écran bouge de lui-même et montre de
+ * loin ce qu'on peut toucher. Un appui ouvre le module, ouvert ou non. */
 const props = defineProps({
   vues: { type: Array, required: true },
   enPause: { type: Boolean, default: false },
 })
 const emit = defineEmits(['ouvrir'])
 
-const id = useId()
-const offert = ref(0)
+const BASE = import.meta.env.BASE_URL
+const ouvert = ref(0)
 let minuteur = null
 
 onMounted(() => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    offert.value = -1
-    return
-  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   minuteur = setInterval(() => {
-    if (!props.enPause) offert.value = (offert.value + 1) % props.vues.length
-  }, 3200)
+    if (!props.enPause) ouvert.value = (ouvert.value + 1) % props.vues.length
+  }, 4000)
 })
 onBeforeUnmount(() => clearInterval(minuteur))
 </script>
 
 <template>
-  <nav class="flex flex-col gap-2.5" aria-label="Les cinq modules">
-    <p class="text-[15px] font-medium text-white/70 2xl:text-lg">Touchez un module pour l'essayer</p>
+  <nav class="galerie" aria-label="Les cinq modules">
     <a
       v-for="(v, i) in vues"
       :key="v.key"
       :href="v.lien"
-      class="tuile"
-      :class="[v.socle, { 'tuile--offerte': i === offert }]"
-      :style="{ '--rang': i }"
-      :aria-labelledby="`${id}-${v.key}`"
-      :aria-describedby="`${id}-${v.key}-phrase`"
+      class="panneau"
+      :class="[v.socle, { 'panneau--ouvert': i === ouvert }]"
+      :style="{ '--teinte': `var(--color-mod-${v.key})`, '--rang': i }"
       @click="emit('ouvrir', $event, v)"
     >
-      <component :is="v.icone" class="tuile__picto" aria-hidden="true" />
-      <span class="min-w-0 flex-1">
-        <span :id="`${id}-${v.key}`" class="tuile__nom">{{ v.court }}</span>
-        <span :id="`${id}-${v.key}-phrase`" class="tuile__phrase">{{ v.accroche }}</span>
-      </span>
-      <span class="tuile__fleche" aria-hidden="true">
-        <ArrowRight class="w-5 h-5" />
+      <img class="panneau__image" :src="`${BASE}${v.capture}`" alt="" decoding="async">
+      <span class="panneau__voile" aria-hidden="true" />
+      <span class="panneau__titre">
+        <component :is="v.icone" class="panneau__picto" aria-hidden="true" />
+        <span class="panneau__nom">{{ v.court }}</span>
+        <span class="panneau__fleche" aria-hidden="true">
+          <ArrowRight class="w-5 h-5" />
+        </span>
       </span>
     </a>
   </nav>
 </template>
 
 <style scoped>
-.tuile {
-  position: relative;
-  flex: 1 1 0;
-  min-height: 76px;
+.galerie {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 14px 12px 18px;
+  flex-direction: column;
+  gap: 8px;
+}
+@media (max-width: 899px), (orientation: portrait) {
+  .galerie { min-height: 440px; }
+}
+.panneau {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 0;
+  min-height: 56px;
+  overflow: hidden;
   border-radius: 20px;
   color: #fff;
   -webkit-tap-highlight-color: transparent;
-  animation: arrivee 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: calc(var(--rang) * 70ms + 150ms);
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease;
+  animation: arrivee 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--rang) * 80ms + 150ms);
+  transition: flex-grow 0.8s cubic-bezier(0.65, 0, 0.35, 1), transform 0.15s ease;
 }
-.tuile:hover {
-  filter: brightness(1.08);
+.panneau--ouvert {
+  flex-grow: 4.2;
 }
-.tuile:active {
-  transform: scale(0.98);
+.panneau:active {
+  transform: scale(0.985);
 }
-.tuile:focus-visible {
+.panneau:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
-.tuile__picto {
-  width: 28px;
-  height: 28px;
+
+/* La capture : à peine visible sur la couleur d'un panneau fermé, entière et
+   qui s'approche lentement sur le panneau ouvert. */
+.panneau__image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left 30%;
+  opacity: 0;
+  transform: scale(1.12);
+  transition: opacity 0.8s ease, transform 4.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.panneau--ouvert .panneau__image {
+  opacity: 1;
+  transform: scale(1);
+}
+/* Sous le nom, la couleur du module remonte sur la capture pour qu'il se lise. */
+.panneau__voile {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, var(--teinte) 0%, color-mix(in oklab, var(--teinte) 75%, transparent) 22%, transparent 55%);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.panneau--ouvert .panneau__voile {
+  opacity: 1;
+}
+
+.panneau__titre {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px 0 20px;
+  height: 100%;
+  max-height: 72px;
+}
+.panneau__picto {
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
 }
-.tuile__nom {
-  display: block;
+.panneau__nom {
+  flex: 1;
+  min-width: 0;
   font-family: var(--font-heading);
   font-weight: 600;
   font-size: 22px;
-  line-height: 1.15;
+  line-height: 1.1;
   letter-spacing: -0.01em;
-}
-.tuile__phrase {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  white-space: nowrap;
   overflow: hidden;
-  margin-top: 3px;
-  font-size: 14px;
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.88);
+  text-overflow: ellipsis;
+  transition: font-size 0.6s cubic-bezier(0.65, 0, 0.35, 1);
 }
-/* La flèche : un trait sur la couleur du module, pleine sur celui qui
-   s'offre. */
-.tuile__fleche {
+.panneau--ouvert .panneau__nom {
+  font-size: 28px;
+}
+.panneau__fleche {
   display: grid;
   place-items: center;
   width: 44px;
@@ -114,29 +155,30 @@ onBeforeUnmount(() => clearInterval(minuteur))
   flex-shrink: 0;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
-  transition: background-color 0.4s ease, color 0.4s ease, box-shadow 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.5s ease, color 0.5s ease, box-shadow 0.5s ease;
 }
-.tuile--offerte .tuile__fleche {
+.panneau--ouvert .panneau__fleche {
   background: #fff;
   color: var(--color-ink);
   box-shadow: none;
-  transform: translateX(4px);
 }
+
 @media (min-width: 1536px) {
-  .tuile {
-    gap: 20px;
-    padding: 16px 18px 16px 24px;
-    border-radius: 24px;
-  }
-  .tuile__picto { width: 34px; height: 34px; }
-  .tuile__nom { font-size: 28px; }
-  .tuile__phrase { font-size: 16px; }
-  .tuile__fleche { width: 52px; height: 52px; }
+  .galerie { gap: 12px; }
+  .panneau { border-radius: 24px; }
+  .panneau__titre { max-height: 92px; padding: 0 20px 0 28px; gap: 18px; }
+  .panneau__picto { width: 32px; height: 32px; }
+  .panneau__nom { font-size: 28px; }
+  .panneau--ouvert .panneau__nom { font-size: 38px; }
+  .panneau__fleche { width: 56px; height: 56px; }
 }
 @keyframes arrivee {
-  from { opacity: 0; transform: translateX(24px); }
+  from { opacity: 0; transform: translateX(32px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tuile { animation: none; transition: none; }
+  .panneau,
+  .panneau__image,
+  .panneau__voile,
+  .panneau__nom { animation: none; transition: none; }
 }
 </style>
