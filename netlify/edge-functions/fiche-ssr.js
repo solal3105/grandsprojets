@@ -130,6 +130,20 @@ function renderTable(headerRow, bodyRows) {
   return html + '</table></div>';
 }
 
+/** Le niveau du plus haut titre d'un article Markdown (1 à 6), hors blocs de code. */
+function plusHautTitre(lines) {
+  let fence = null;
+  let haut = 6;
+  for (const line of lines) {
+    const t = line.trim();
+    if (fence) { if (t.startsWith(fence)) fence = null; continue; }
+    if (/^(```|~~~)/.test(t)) { fence = t.slice(0, 3); continue; }
+    const h = t.match(/^(#{1,6})\s+\S/);
+    if (h) haut = Math.min(haut, h[1].length);
+  }
+  return haut;
+}
+
 function mdToHtml(rawMd) {
   if (!rawMd) return '';
   const blocks = [];
@@ -143,6 +157,7 @@ function mdToHtml(rawMd) {
   md = escHtml(md);
 
   const lines = md.split('\n');
+  const ecartTitres = 2 - plusHautTitre(lines);
   const out = [];
   let para = [];
   let listType = null;
@@ -184,11 +199,12 @@ function mdToHtml(rawMd) {
       continue;
     }
 
-    // Titres - niveau décalé de +1 : le h1 de la page est le nom du projet
+    // Titres : le plus haut de l'article devient un h2 (le h1 de la page est
+    // le nom du projet), les autres gardent leur rang par rapport à lui
     const h = trimmed.match(/^(#{1,6})\s+(.*)$/);
     if (h) {
       flushAll();
-      const lvl = Math.min(h[1].length + 1, 6);
+      const lvl = Math.min(h[1].length + ecartTitres, 6);
       out.push(`<h${lvl}>${mdInline(h[2].replace(/\s#+\s*$/, ''))}</h${lvl}>`);
       continue;
     }

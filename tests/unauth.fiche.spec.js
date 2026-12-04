@@ -167,6 +167,23 @@ test.describe('0.6 - Fiche : l\'application', () => {
     expect((await article.innerText()).length).toBeGreaterThan(40);
   });
 
+  test('0.6.10b - Le plus haut titre de l\'article devient un h2, quel que soit son niveau écrit (régression)', async ({ page }) => {
+    // Un article qui commençait par « ## » sautait du h1 de la page à un h3
+    test.skip(!MD_PROJECT, 'Aucun projet avec article en base');
+    for (const [md, attendu] of [
+      ['# Le projet\n\nTexte.\n\n## Le calendrier\n\nTexte.', ['H2', 'H3']],
+      ['## Le projet\n\nTexte.\n\n### Le calendrier\n\nTexte.', ['H2', 'H3']],
+      ['### Le projet\n\nTexte.\n\n#### Le calendrier\n\nTexte.', ['H2', 'H3']],
+    ]) {
+      await page.unrouteAll();
+      await page.route(MD_PROJECT.markdown_url, (r) => r.fulfill({ contentType: 'text/markdown', body: md }));
+      await waitForFicheBoot(page, ficheUrl(MD_PROJECT.slug, MD_PROJECT.category_slug, MD_PROJECT.ville));
+      const titres = page.locator('.article-projet').locator('h1, h2, h3, h4, h5, h6');
+      await expect(titres).toHaveCount(2, { timeout: 15000 });
+      expect(await titres.evaluateAll((t) => t.map((x) => x.tagName)), md).toEqual(attendu);
+    }
+  });
+
   test('0.6.11 - Un article piégé n\'exécute rien', async ({ page }) => {
     test.skip(!MD_PROJECT, 'Aucun projet avec article en base');
     await page.route(MD_PROJECT.markdown_url, (r) => r.fulfill({

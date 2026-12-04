@@ -52,16 +52,21 @@ export async function lireProjet(ville, slugCategorie, slug) {
   return lignes[0] ? projet(lignes[0]) : null
 }
 
-/* Les titres d'un article descendent d'un niveau : le h1 de la page est le
- * nom du projet, comme dans le rendu serveur (fiche-ssr). */
+/* Les titres d'un article prennent la suite du h1 de la page, le nom du
+ * projet : le plus haut devient un h2 et les autres gardent leur rang par
+ * rapport à lui, comme dans le rendu serveur (fiche-ssr). */
 function decalerTitres(html) {
   const modele = document.createElement('template')
   modele.innerHTML = html
-  for (const titre of modele.content.querySelectorAll('h1, h2, h3, h4, h5')) {
-    const plus = document.createElement(`h${Number(titre.tagName[1]) + 1}`)
-    if (titre.id) plus.id = titre.id
-    plus.append(...titre.childNodes)
-    titre.replaceWith(plus)
+  const titres = [...modele.content.querySelectorAll('h1, h2, h3, h4, h5, h6')]
+  const ecart = 2 - Math.min(6, ...titres.map((t) => Number(t.tagName[1])))
+  for (const titre of titres) {
+    const niveau = Math.min(Number(titre.tagName[1]) + ecart, 6)
+    if (niveau === Number(titre.tagName[1])) continue
+    const autre = document.createElement(`h${niveau}`)
+    if (titre.id) autre.id = titre.id
+    autre.append(...titre.childNodes)
+    titre.replaceWith(autre)
   }
   return modele.innerHTML
 }

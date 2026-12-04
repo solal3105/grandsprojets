@@ -61,7 +61,7 @@
 
 /* L'article d'un projet (Markdown de la collectivité), lu dans la fiche */
 @layer components {
-  .article-projet { @apply text-[1.0625rem] leading-[1.75] text-foreground/85; }
+  .article-projet { @apply max-w-[36rem] text-[1.0625rem] leading-[1.75] text-foreground/85; }
   .article-projet > :first-child { @apply mt-0; }
   .article-projet :is(h1, h2, h3, h4) { @apply mt-12 mb-3 scroll-mt-28 font-heading font-semibold tracking-tight text-foreground; }
   .article-projet h1 { @apply text-3xl; }
