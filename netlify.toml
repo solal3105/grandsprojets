@@ -1,8 +1,9 @@
 [build]
   # Le site vitrine (home-src) est reconstruit et prérendu à chaque déploiement,
   # dans /home/ ; _redirects le sert à la racine. Les écrans de
-  # l'administration (admin-src) sont construits dans /admin/vue/.
-  command = "cd home-src && npm ci && npm run build && cd ../admin-src && npm ci && npm run build"
+  # l'administration (admin-src) sont construits dans /admin/vue/, la carte
+  # publique et les fiches (carte-src) dans /carte-publique/.
+  command = "cd home-src && npm ci && npm run build && cd ../admin-src && npm ci && npm run build && cd ../carte-src && npm ci && npm run build"
   publish = "."
   edge_functions = "netlify/edge-functions"
 
@@ -116,8 +117,16 @@
   function = "carte-seo"
 
 [[edge_functions]]
+  path = "/ville"
+  function = "ville-hub"
+
+[[edge_functions]]
   path = "/ville/*"
   function = "ville-hub"
+
+[[edge_functions]]
+  path = "/cartes"
+  function = "cartes"
 
 [[edge_functions]]
   path = "/cartes/"
@@ -187,19 +196,6 @@
 # /llms.txt - idem (config.path dans llms-txt.mjs)
 # Pas de redirect nécessaire
 
-# ============================================
-# Écran de démo salon : jamais de feuille de style périmée
-# ============================================
-# Par défaut, les fichiers statiques sont servis avec max-age=86400 et
-# stale-while-revalidate=604800 : une correction de style met jusqu'à 24 h à
-# atteindre un navigateur, et jusqu'à 7 jours s'il se contente du périmé.
-# Sur un écran de salon déjà venu sur le site, cela garantit un affichage cassé
-# le jour J. Le trafic de cette page est négligeable, la fraîcheur prime.
-[[headers]]
-  for = "/demo/*"
-  [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
-
 # La fabrique de liens est une page d'équipe. Le routeur pose déjà sa balise
 # noindex, mais elle n'existe qu'une fois le JavaScript exécuté : l'en-tête la
 # met hors des moteurs dès la première réponse, y compris pour les robots qui
@@ -268,47 +264,24 @@
 # ============================================
 # Le code de l'application doit revalider
 # ============================================
-# Hors du home, aucun fichier JS/CSS n'a de nom versionné : `main.js` reste
-# `main.js` d'un déploiement à l'autre. Avec le cache par défaut
-# (max-age=86400 + stale-while-revalidate=604800), un visiteur déjà venu
-# continue d'exécuter l'ANCIEN code pendant 24 h, et jusqu'à 7 jours s'il se
-# contente du périmé - alors que `index.html`, lui, revalide à chaque fois.
-# Un nouveau module se retrouve donc annoncé par un HTML à jour mais servi par
-# des scripts périmés : bouton présent, fonctionnalité absente. C'est
-# exactement ce qui s'est produit à la mise en ligne du module Participer.
+# Les scripts partagés (/modules/*) et le code de l'administration n'ont pas
+# de nom versionné : `auth.js` reste `auth.js` d'un déploiement à l'autre. Avec le cache par défaut (max-age=86400 +
+# stale-while-revalidate=604800), un visiteur déjà venu continuerait
+# d'exécuter l'ANCIEN code pendant 24 h, et jusqu'à 7 jours s'il se contente
+# du périmé, alors que le HTML, lui, revalide à chaque fois.
 #
 # `must-revalidate` ne retélécharge rien : le navigateur envoie une requête
 # conditionnelle et reçoit un 304 vide tant que le fichier n'a pas changé.
 #
-# Le home est exclu : son build Vite produit des noms hachés
-# (`index-VQTl2WDf.js`), qui peuvent et doivent rester en cache longtemps.
-[[headers]]
-  for = "/main.js"
-  [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
-
+# Le site et la carte publique sont exclus : leurs builds Vite produisent des
+# noms hachés (`index-VQTl2WDf.js`), qui peuvent et doivent rester en cache.
 [[headers]]
   for = "/modules/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
-  for = "/styles/*"
-  [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
-
-[[headers]]
   for = "/admin/*"
-  [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
-
-[[headers]]
-  for = "/fiche/*"
-  [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
-
-[[headers]]
-  for = "/login/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 

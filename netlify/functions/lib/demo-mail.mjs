@@ -33,8 +33,8 @@ const replyTo = () => String(process.env.DEMO_MAIL_REPLY_TO || '')
    visiteur : c'est ce qui permet de rappeler en sachant ce qu'il a sous les
    yeux, lien compris.
 
-   Le code de service tapé dans le champ de l'adresse (`LEAD_BYPASS` dans
-   demo/demo.js) n'atteint jamais cette fonction : il ouvre l'espace sans
+   Le code de service tapé dans le champ de l'adresse (`PORTE_DE_SERVICE` dans
+   carte-src/src/composables/demo/adresse.js) n'atteint jamais cette fonction : il ouvre l'espace sans
    appeler /api/demo-lead, donc sans lead ni message. Aucune copie n'en part,
    par construction et non par filtre.
 

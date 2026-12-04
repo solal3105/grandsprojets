@@ -2,12 +2,11 @@
 // Évite N+1 requêtes client : 1 seule requête → FeatureCollection complète
 //
 // Le squelette (CORS, validation ville, requête, lots, agrégation) est partagé
-// avec contributions-geojson.mjs ; l'enrichissement des features est partagé
-// avec le repli client de supabaseservice.loadCityTravauxGeoJSON.
-// Voir modules/feature-enrich.js.
+// avec contributions-geojson.mjs ; les propriétés de chaque entité sont
+// décidées par lib/feature-enrich.mjs.
 
 import { createGeoJSONAggregator } from './lib/geojson-aggregate.mjs';
-import { enrichTravaux, TRAVAUX_COLUMNS } from '../../modules/feature-enrich.js';
+import { enrichTravaux, TRAVAUX_COLUMNS } from './lib/feature-enrich.mjs';
 
 export const handler = createGeoJSONAggregator({
   table: 'city_travaux',

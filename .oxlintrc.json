@@ -3,6 +3,7 @@
     "home/assets/**",
     "_home/assets/**",
     "admin/vue/**",
+    "apercu/**",
     "node_modules/**"
   ],
   "overrides": [

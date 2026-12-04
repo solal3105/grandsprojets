@@ -69,19 +69,8 @@ export function summarize(text, maxLen = 160) {
   return clean.slice(0, cut > 0 ? cut : maxLen).replace(/[\s,;:(«]+$/, '') + '…';
 }
 
-/**
- * Assemble un titre de page. Google n'affiche qu'une soixantaine de
- * caractères : au-dela, on sacrifie le suffixe (marque ou nom de la
- * collectivité) plutot que le nom du projet ou de la ville, qui est ce que
- * l'internaute a cherché.
- */
-export function fitTitle(head, suffix, maxLen = 60) {
-  const name = String(head || '').trim();
-  const brand = String(suffix || '').trim();
-  if (!brand) return name;
-  const full = `${name} | ${brand}`;
-  return full.length <= maxLen ? full : name;
-}
+// Le titre d'une page : partagé avec l'application de la carte (titres-pages.mjs)
+export { fitTitle } from '../../lib/titres-pages.mjs';
 
 /** Transforme un slug en label lisible : "sport-culture" → "Sport Culture". */
 export function humanize(slug) {

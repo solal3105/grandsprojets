@@ -72,21 +72,18 @@ Le développement côté Phaos est piloté par **Arthur Combe (AXOPEN)** - `arth
 ---
 
 ### Étape 2 - Module Phaos auth dans la page carte ✅
-**Fichiers :** `modules/phaos-auth.js` + `main.js` Phase 0a + `index.html`
+**Fichiers :** `modules/phaos-auth.js`, chargé par `carte-src/index.html` (`defer`, après `auth.js`)
 
-- [x] IIFE `window.PhaosAuth` - pattern carte (pas d'ES module)
+- [x] IIFE `window.PhaosAuth` (script classique, partagé avec l'application Vue de la carte)
 - [x] Détecter si l'app tourne dans une iframe : `window.self !== window.top`
-- [x] Si **hors iframe** → `waitForSession()` résout immédiatement - **zéro impact** sur la navigation directe
-- [x] Si **iframe Phaos** → bloquer l'init normale (Phase 1+) jusqu'à réception du token
+- [x] Si **hors iframe** → aucun effet, `PhaosAuth.isHost()` répond `false`
+- [x] Si **iframe Phaos** → la carte s'affiche tout de suite, sans attendre le token : elle suit la session quand elle arrive (`onAuthStateChange` du client de `auth.js`). Depuis la carte en Vue (décembre 2026), il n'y a plus d'init à bloquer
 - [x] Écouter `window.addEventListener('message', ...)` en validant `event.origin` contre `PHAOS_ORIGINS`
 - [x] Sur `{ type: 'ID_TOKEN', idToken }` → appeler `POST /api/auth/token` avec `{ idToken, city }` (`city` lu depuis le chemin `/ville/<slug>/…` de l'URL courante, ou l'ancien `?city=` à défaut)
-- [x] Si succès → `supabase.auth.setSession({ access_token, refresh_token })` → débloquer l'init
-- [x] Si échec de l'échange → résoudre quand même (carte chargée en état non connecté, pas d'écran blanc)
-- [x] Timeout 15s - si Phaos ne répond pas, init débloquée en état non connecté
+- [x] Si succès → `supabase.auth.setSession({ access_token, refresh_token })`, et `PhaosAuth.isHost()` répond `true`
+- [x] Si échec de l'échange → la carte reste en état non connecté, pas d'écran blanc
 - [x] Surveiller `expires_in` → envoyer `postMessage({ type: 'TOKEN_EXPIRED' })` au parent ~60s avant expiry
 - [x] Sur réception d'un nouveau `ID_TOKEN` (renouvellement) → session mise à jour silencieusement
-- [x] `main.js` Phase 0a : `await win.PhaosAuth?.waitForSession()` - avant health check et Phase 1
-- [x] `index.html` : `<script defer src="modules/phaos-auth.js">` inséré après `auth.js` et avant `main.js`
 
 **Inconnues / TODO avant prod :**
 - [x] ~~☐ **Domaine(s) de l'app Phaos**~~ - **reçus le 15/05/2026** :
@@ -103,7 +100,7 @@ Le développement côté Phaos est piloté par **Arthur Combe (AXOPEN)** - `arth
 - [x] Validation de l'origin des `postMessage` implémentée (whitelist `PHAOS_ORIGINS`) - **☐ domaine réel à renseigner**
 - [x] Logs structurés : succès/échec JWT, résultat lookup/create user
 - [x] **Rate-limiting** : 10 req/min par IP, fenêtre glissante 60s, in-memory dans `auth-token.mjs` - retourne 429. Note : par instance Netlify (cold start = reset). Acceptable pour un usage B2B V1.
-- [x] **`_headers` `frame-ancestors`** : `'none'` sur toutes les routes par défaut. `*` uniquement sur `/` et `/index.html` (la carte). **☐ Remplacer `*` par le domaine Phaos** une fois connu.
+- [x] **`_headers` `frame-ancestors`** : l'administration et la connexion ne s'affichent que sur notre site et dans Phaos (origines https de `PHAOS_ORIGINS`, tenues identiques par le test 0.58.1). La carte, les fiches et les cartes des communes restent intégrables partout.
 
 ---
 
@@ -123,17 +120,16 @@ Le développement côté Phaos est piloté par **Arthur Combe (AXOPEN)** - `arth
 - [x] 0.3.4 - GET → 405
 
 **Section 0.4 - Module iframe (E2E Playwright) :**
-- [x] 0.4.1.1 - Navigation directe : carte chargée normalement sans blocage PhaosAuth
-- [x] 0.4.1.2 - `window.PhaosAuth.waitForSession()` résout immédiatement en navigation directe
+- [x] 0.4.1.1 - Navigation directe : carte chargée normalement
+- [x] 0.4.1.2 - `window.PhaosAuth.isHost()` répond `false` en navigation directe
 - [x] 0.4.2.1 - Mode iframe + token invalide : échange échoué → carte chargée quand même (résilience)
-- [x] 0.4.2.2 - Aucun loader infini après échec échange token
-- [x] 0.4.2.3 - `window.PhaosAuth` exposé dans l'iframe avec `waitForSession`
+- [x] 0.4.2.2 - Aucun chargement sans fin après échec de l'échange : la liste des projets paraît
+- [x] 0.4.2.3 - Échange réussi (fonction simulée) : `window.PhaosAuth.isHost()` répond `true` dans l'iframe
 
 **Non testables en E2E (raisons documentées) :**
 - ✗ Fonction : token valide + user existant → session - nécessite un vrai token Azure B2C signé
 - ✗ Fonction : auto-provisioning user inconnu → session - idem
 - ✗ Fonction : `SUPABASE_SERVICE_ROLE_KEY` absente → 500 - nécessite de modifier les env vars en cours de test
-- ✗ Iframe : timeout 15s (pas de message) → trop lent pour CI
 - ✗ Flow `TOKEN_EXPIRED` → renewal complet → nécessite un vrai token Azure
 
 ---
@@ -146,7 +142,7 @@ Arthur demande 2 URLs :
 |-----|-----|
 | **Tous les utilisateurs** | **`https://openprojets.com/ville/<slug>/carte`** - la carte directement. Si l'utilisateur est inconnu, il est **auto-créé** (acté 08/04/2026). |
 
-Phaos doit passer le slug de ville dans le chemin de l'iframe (`/ville/metropole-lyon/carte` par exemple) ; `/ville/<slug>/travaux` ouvre directement le module Travaux. `getActiveCity()` lit la ville dans le chemin. Depuis la mise en ligne du site vitrine à la racine (14/09/2026), l'ancienne adresse `https://openprojets.com/?city=<slug>` est redirigée en 301 vers la nouvelle (edge `carte-legacy`) : une iframe qui l'utilise encore fonctionne, mais doit être mise à jour à la prochaine occasion. Il n'y a plus de redirect vers la page Hélios - tous les utilisateurs B2C valides accèdent à la carte.
+Phaos doit passer le slug de ville dans le chemin de l'iframe (`/ville/metropole-lyon/carte` par exemple) ; `/ville/<slug>/travaux` ouvre directement le module Travaux. La carte lit la ville dans le chemin. Depuis la mise en ligne du site vitrine à la racine (14/09/2026), l'ancienne adresse `https://openprojets.com/?city=<slug>` est redirigée en 301 vers la nouvelle (edge `carte-legacy`) : une iframe qui l'utilise encore fonctionne, mais doit être mise à jour à la prochaine occasion. Il n'y a plus de redirect vers la page Hélios - tous les utilisateurs B2C valides accèdent à la carte.
 
 > **Note :** `https://openprojets.com/helios` reste la landing commerciale Helios × Open Projets pour les visiteurs non-authentifiés (hors index, absente du menu ; l'ancienne adresse `/home/helios` y redirige). Elle n'est pas une destination de fallback du flow iframe.
 
@@ -167,7 +163,7 @@ Phaos doit passer le slug de ville dans le chemin de l'iframe (`/ville/metropole
 - [x] `_headers` - `frame-ancestors` restreint aux 3 domaines Phaos
 - [x] `modules/phaos-auth.js` - `scheduleRenewal()` : `phaosOrigin` mémorisé au premier `ID_TOKEN` reçu, utilisé comme `targetOrigin` exact du `postMessage`
 - [ ] Retirer les entrées localhost de `PHAOS_ORIGINS` si elles ne sont plus nécessaires en prod
-- [x] `_headers` (10/11/2026) - la carte reste intégrable partout (règle générale retirée le 19/05/2026) ; la console et la connexion ne s'affichent que sur notre site et dans Phaos, production et recette (`frame-ancestors` sur `/admin` et `/login`). Une origine https ajoutée à `PHAOS_ORIGINS` s'ajoute aussi à cette règle, le test 0.58.1 le vérifie. Dans le cadre de Phaos, la console s'ouvre sur place une fois le jeton reçu (`PhaosAuth.isHost()`)
+- [x] `_headers` (10/11/2026) - la carte reste intégrable partout (règle générale retirée le 19/05/2026) ; l'administration et la connexion ne s'affichent que sur notre site et dans Phaos, production et recette (`frame-ancestors` sur `/admin` et `/login`). Une origine https ajoutée à `PHAOS_ORIGINS` s'ajoute aussi à cette règle, le test 0.58.1 le vérifie. Dans le cadre de Phaos, l'administration s'ouvre sur place une fois le jeton reçu (`PhaosAuth.isHost()`)
 
 ### ② Claim email confirmé par Arthur - 15/05/2026 ✅
 
@@ -182,5 +178,5 @@ Phaos doit passer le slug de ville dans le chemin de l'iframe (`/ville/metropole
 ## Ce qui existe déjà (ne pas recréer)
 
 - **`/helios`** - landing page commerciale Helios × Open Projets (`home-src/src/v2/views/HeliosView.vue`). Page marketing complète, hors index, rien à modifier.
-- **`getActiveCity()`** dans `supabaseservice.js` - lit la ville du chemin via `CityManager`, pas de code à écrire pour ça.
+- **La ville** vient du chemin de l'iframe (`/ville/<slug>/…`), lu par le routeur de la carte : pas de code à écrire pour ça.
 - **Whitelist CORS HTTP** dans `ai-generate.mjs` - pattern réutilisable tel quel pour `auth-token.mjs`.

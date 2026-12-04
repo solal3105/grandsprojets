@@ -174,4 +174,16 @@ test.describe('20.3 - Signalement', () => {
     await expect(onglet(page, 'categories')).toHaveCount(0);
     await expect(onglet(page, 'reglages')).toHaveCount(0);
   });
+
+  test('20.3.11 - La carte de la file pose les signalements en gouttes, comme la carte publique', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/');
+    const carte = page.getByRole('region', { name: 'Carte des signalements' });
+    await expect.poll(() => carte.evaluate((el) => !!el.__carte?.getLayer('op-signalements-reperes')), { timeout: 15000 }).toBe(true);
+    const etat = await carte.evaluate((el) => {
+      const m = el.__carte;
+      return { entites: m.getStyle().sources['op-signalements'].data.features.length, picto: JSON.stringify(m.getLayoutProperty('op-signalements-reperes', 'icon-image')).includes('op-picto|') };
+    });
+    expect(etat.entites).toBeGreaterThan(0);
+    expect(etat.picto).toBe(true);
+  });
 });

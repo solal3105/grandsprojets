@@ -18,7 +18,7 @@
    maximale d'exécution (la version monolithique était tuée en vol).
 
    Villes créées sous le préfixe `essai-` : exclues du sitemap et du
-   llms.txt, noindex (voir demo/README.md pour la désinstallation complète).
+   llms.txt, noindex (voir docs/demo.md pour la désinstallation complète).
    ============================================================================ */
 
 // Empreinte des pages lues, pour ne jamais relire la meme sous une autre adresse
@@ -61,7 +61,7 @@ const OPENAI_VISION_MODEL = process.env.DEMO_OPENAI_VISION_MODEL || OPENAI_MODEL
    posait un probleme enorme a un gros modele. Un modele leger y suffit et coute
    quinze fois moins ; a l'echelle de quatre-vingt-dix pages, c'est ce qui rend
    la lecture page par page MOINS chere que l'ancien depouillement en bloc.
-   Verifie par comparaison sur Vannes avant adoption (voir demo/README.md). */
+   Verifie par comparaison sur Vannes avant adoption (voir docs/demo.md). */
 const OPENAI_MODEL_LIGHT = process.env.DEMO_OPENAI_MODEL_LIGHT || 'gpt-4o-mini';
 
 // Code INSEE d'une commune : 5 caracteres. Metropole (69244), Corse (2A004,
@@ -8394,7 +8394,7 @@ async function runCreate(send, step, ville, runState) {
     ? `Espace créé aux couleurs de ${commune.nom} (${mairie.themeColor})`
     : `Espace ${commune.nom} créé`);
   await insertRows('city_modules', [{
-    ville, module_key: 'carte', label: 'Menu', icon_class: 'fas fa-map', sort_order: 0, enabled: true, config: {},
+    ville, module_key: 'carte', label: 'Carte', icon_class: 'fas fa-map', sort_order: 0, enabled: true, config: {},
   }], { onConflict: 'ville,module_key' });
 
   // Catégories complètes : icône Font Awesome + couleur, comme une vraie ville

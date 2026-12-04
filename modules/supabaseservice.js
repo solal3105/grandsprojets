@@ -99,64 +99,19 @@
     if (!v) return '';
 
     // Validateur partagé - jamais de regex locale ici. Toutes les pages qui chargent
-    // ce module chargent aussi security-utils.js (carte, admin, fiche) : pas de repli,
+    // ce module chargent aussi security-utils.js : pas de repli,
     // une absence doit lever plutôt que valider trop largement.
     return win.SecurityUtils.isValidCityCode(v) ? v : '';
   }
 
-  // Ville par défaut de la carte : seule définition, partagée par CityManager
-  // et par les repli de chaque page (carte, admin, fiche).
+  // Ville par défaut : seule définition, pour les pages qui n'en ont pas choisi.
   const DEFAULT_CITY = 'metropole-lyon';
 
-  // Helper: get active city (toujours une ville, jamais null/vide)
-  const getActiveCity = () => {
-    try {
-      // Source unique : CityManager
-      if (win.CityManager?.getActiveCity) {
-        const city = win.CityManager.getActiveCity();
-        if (city) return sanitizeCity(city);
-      }
-      
-      // Fallback pour les pages sans CityManager (ex: /fiche/)
-      if (win.activeCity) {
-        return sanitizeCity(win.activeCity);
-      }
-      
-      // Dernier fallback
-      console.debug('[supabaseService] getActiveCity: aucune source disponible, ville par défaut');
-      return DEFAULT_CITY;
-    } catch {
-      console.debug('[supabaseService] getActiveCity: Erreur, ville par défaut');
-      return DEFAULT_CITY;
-    }
-  };
+  // La ville de la page : celle que l'administration a choisie, sinon la ville par défaut
+  const getActiveCity = () => (win.activeCity ? sanitizeCity(win.activeCity) : DEFAULT_CITY);
 
   // Cache mémoire du branding par ville (voir getCityBranding)
   const _brandingCache = new Map();
-
-  // Helper: consomme un prefetch early-fetch si la ville correspond (ou si city===null = pas de check ville)
-  const consumePrefetch = async (key, activeCity, validate) => {
-    if (!win.__earlyFetches?.[key]) return null;
-    if (activeCity !== null && win.__earlyCity !== activeCity) return null;
-    try {
-      const early = await win.__earlyFetches[key];
-      delete win.__earlyFetches[key];
-      if (validate ? validate(early) : early != null) return early;
-    } catch { /* fallback requête normale */ }
-    return null;
-  };
-
-  // Helper: applique le filtre approved/created_by sur une query contribution_uploads
-  const applyVisibilityFilter = async (query) => {
-    try {
-      const { data: userData } = await supabaseClient.auth.getUser();
-      const uid = userData?.user?.id;
-      if (uid) return query.or(`approved.eq.true,created_by.eq.${uid}`);
-      return query.eq('approved', true);
-    } catch {
-      return query.eq('approved', true);
-    }
-  };
 
   // Helper: parse un champ ville (peut être array JS, string JSON, ou format PostgreSQL {a,b})
   const parseVilleArray = (raw) => {
@@ -173,148 +128,6 @@
     DEFAULT_CITY,
     getActiveCity: getActiveCity,
     compressImage: compressImage,
-
-    /**
-     * Récupère toutes les couches dans la table 'layers'
-     * @returns {Promise<Array<{name:string, url:string, style:string, is_default:boolean}>>}
-     */
-    fetchLayersConfig: async function() {
-      const activeCity = getActiveCity();
-      if (!activeCity) return [];
-
-      const parseRows = (rows) => (rows || []).filter(r => r?.name).map(row => {
-        let parsedStyle = row.style;
-        if (typeof parsedStyle === 'string') {
-          try { parsedStyle = JSON.parse(parsedStyle); } catch { parsedStyle = {}; }
-        }
-        return { name: row.name, url: row.url || '', style: parsedStyle, is_default: row.is_default || false, ville: row.ville, icon: row.icon || null, icon_color: row.icon_color || null };
-      });
-
-      const early = await consumePrefetch('layersConfig', activeCity, Array.isArray);
-      if (early) return parseRows(early);
-
-      const { data, error } = await supabaseClient
-        .from('layers')
-        .select('name, url, style, is_default, ville, icon, icon_color')
-        .eq('ville', activeCity);
-
-      if (error) return [];
-      return parseRows(data);
-    },
-
-    /**
-     * Récupère les catégories et leurs icônes depuis la table 'category_icons'
-     * Filtrage par ville active (metropole-lyon par défaut)
-     * @returns {Promise<Array<{category:string, icon_class:string, display_order:number, layers_to_display:string[]}>>}
-     */
-    fetchCategoryIcons: async function() {
-      try {
-        const activeCity = getActiveCity();
-        if (!activeCity) return [];
-
-        if (this._categoryIconsCache) return this._categoryIconsCache;
-
-        const early = await consumePrefetch('categoryIcons', activeCity, Array.isArray);
-        if (early) {
-          this._categoryIconsCache = early.filter(row => row?.category);
-          return this._categoryIconsCache;
-        }
-
-        const { data, error } = await supabaseClient
-          .from('category_icons')
-          .select('category, icon_class, display_order, layers_to_display, category_styles, ville, available_tags')
-          .eq('ville', activeCity)
-          .order('display_order', { ascending: true });
-
-        if (error) {
-          console.debug('[supabaseService] fetchCategoryIcons error:', error);
-          return [];
-        }
-
-        this._categoryIconsCache = (data || []).filter(row => row && row.category);
-        return this._categoryIconsCache;
-      } catch (e) {
-        console.debug('[supabaseService] fetchCategoryIcons exception:', e);
-        return [];
-      }
-    },
-
-    /**
-     * Construit le mapping catégorie → layers depuis les données de category_icons
-     * Le layer de la catégorie elle-même est toujours inclus automatiquement
-     * @param {Array<{category:string, layers_to_display:string[]}>} categoryIcons - Données depuis fetchCategoryIcons
-     * @returns {Object<string, string[]>} - Ex: { 'mobilite': ['mobilite', 'metro', 'tram'], 'urbanisme': ['urbanisme'] }
-     */
-    buildCategoryLayersMap: function(categoryIcons) {
-      const map = {};
-      
-      if (!Array.isArray(categoryIcons)) {
-        console.debug('[supabaseService] buildCategoryLayersMap: categoryIcons n\'est pas un tableau');
-        return map;
-      }
-
-      categoryIcons.forEach(cat => {
-        if (!cat || !cat.category) return;
-        
-        const layers = [];
-        
-        // Toujours inclure le layer de la catégorie elle-même en premier
-        layers.push(cat.category);
-        
-        // Ajouter les layers additionnels depuis layers_to_display (s'ils existent)
-        if (Array.isArray(cat.layers_to_display) && cat.layers_to_display.length > 0) {
-          cat.layers_to_display.forEach(layerName => {
-            // Éviter les doublons (si layers_to_display contient déjà le nom de la catégorie)
-            if (layerName !== cat.category && !layers.includes(layerName)) {
-              layers.push(layerName);
-            }
-          });
-        }
-        
-        map[cat.category] = layers;
-      });
-
-      return map;
-    },
-
-    /**
-     * Construit le mapping catégorie → styles depuis les données de category_icons
-     * @param {Array<{category:string, category_styles:Object}>} categoryIcons - Données depuis fetchCategoryIcons
-     * @returns {Object<string, Object>} - Ex: { 'urbanisme': {fill: true, color: '#3F52F3', ...}, 'mobilite': {color: '#8C368C', ...} }
-     */
-    buildCategoryStylesMap: function(categoryIcons) {
-      const map = {};
-      
-      if (!Array.isArray(categoryIcons)) {
-        console.debug('[supabaseService] buildCategoryStylesMap: categoryIcons n\'est pas un tableau');
-        return map;
-      }
-
-      categoryIcons.forEach(cat => {
-        if (!cat || !cat.category) return;
-        
-        // Parser category_styles si c'est une string JSON
-        let styles = cat.category_styles;
-        if (typeof styles === 'string') {
-          try {
-            styles = JSON.parse(styles);
-          } catch {
-            console.debug(`[supabaseService] Impossible de parser category_styles pour ${cat.category}:`, styles);
-            return;
-          }
-        }
-        
-        // Si category_styles existe et n'est pas vide, l'ajouter au mapping
-        if (styles && typeof styles === 'object' && Object.keys(styles).length > 0) {
-          // Si la catégorie existe déjà, ne pas écraser si le nouveau style est vide
-          if (!map[cat.category] || Object.keys(map[cat.category]).length === 0) {
-            map[cat.category] = styles;
-          }
-        }
-      });
-
-      return map;
-    },
 
     /**
      * Téléverse un PDF de dossier de concertation vers Supabase Storage
@@ -634,196 +447,6 @@
       }
     },
 
-    /**
-     * Récupère tous les projets depuis contribution_uploads.
-     *
-     * Colonnes limitées à ce que les trois consommateurs lisent réellement :
-     * la liste des catégories (main.js, nav-panel.js) n'a besoin que de
-     * `category`, et le repli N+1 de datamodule n'utilise que `geojson_url`
-     * plus ce qu'exige `enrichContribution`. `id` manquait, ce qui privait les
-     * features du repli de leur identifiant ; `description`, `markdown_url`,
-     * `meta` et `ville` n'avaient aucun lecteur et pesaient l'essentiel des
-     * 52 Ko de la réponse.
-     *
-     * Doit rester synchrone avec la requête `contributions` de early-fetch,
-     * sinon le prefetch renvoie des lignes incomplètes.
-     * @returns {Promise<Array<{id:number, project_name:string, category:string, geojson_url:string, cover_url:string}>>}
-     */
-    fetchAllProjects: async function() {
-      const activeCity = getActiveCity();
-      if (!activeCity) return [];
-
-      const early = await consumePrefetch('contributions', activeCity, Array.isArray);
-      if (early) return early;
-
-      let q = supabaseClient
-        .from('contribution_uploads')
-        .select('id, project_name, category, geojson_url, cover_url')
-        .eq('ville', activeCity)
-        .order('created_at', { ascending: false });
-      q = await applyVisibilityFilter(q);
-      
-      const { data, error } = await q;
-      if (error) return [];
-      return data; 
-    },
-
-    /**
-     * Récupère les projets par catégorie depuis contribution_uploads
-     * @param {string} category - La catégorie de projets à récupérer
-     * @returns {Promise<Array>}
-     */
-    fetchProjectsByCategory: async function(category) {
-      const activeCity = getActiveCity();
-      if (!activeCity) return [];
-      
-      let q = supabaseClient
-        .from('contribution_uploads')
-        .select('id, project_name, category, category_slug, slug, geojson_url, cover_url, markdown_url, meta, description, ville')
-        .eq('category', category)
-        .eq('ville', activeCity)
-        .order('created_at', { ascending: false });
-      q = await applyVisibilityFilter(q);
-      
-      const { data, error } = await q;
-      if (error) {
-        console.debug('fetchProjectsByCategory error:', error);
-        return [];
-      }
-      return data; 
-    },
-
-    /**
-     * Récupère un projet de la ville active par catégorie et nom. Le nom est
-     * soit le nom exact (clic sur la carte), soit le slug que porte l'adresse
-     * partagée (?cat=&project=, écrite par uimodule avec SecurityUtils.slugify).
-     * La catégorie est comparée par son slug, comme dans l'adresse.
-     * @param {string} category
-     * @param {string} projectName - nom exact ou slug
-     * @returns {Promise<Object|null>} la ligne, avec son id
-     */
-    fetchProjectByCategoryAndName: async function(category, projectName) {
-      try {
-        if (!category || !projectName) return null;
-        // On résout l'uid AVANT de construire le query builder.
-        // Raison : `applyVisibilityFilter` est `async` et retourne un builder Postgrest,
-        // qui est lui-même thenable. Un `await applyVisibilityFilter(q)` déroule
-        // récursivement le thenable et renvoie `{data, error}` au lieu du builder,
-        // ce qui casse l'appel à `.maybeSingle()`.
-        let uid = null;
-        try {
-          const { data: userData } = await supabaseClient.auth.getUser();
-          uid = userData?.user?.id || null;
-        } catch { /* non bloquant */ }
-
-        const ville = getActiveCity();
-        const findBy = async (column, value) => {
-          let q = supabaseClient
-            .from('contribution_uploads')
-            .select('id, project_name, category, geojson_url, cover_url, markdown_url, meta, description, official_url, ville')
-            .eq('ville', ville)
-            .eq('category_slug', slugify(category))
-            .eq(column, value)
-            .order('created_at', { ascending: true })
-            .limit(1);
-          q = uid
-            ? q.or(`approved.eq.true,created_by.eq.${uid}`)
-            : q.eq('approved', true);
-          const { data, error } = await q.maybeSingle();
-          if (error) console.debug('[supabaseService] fetchProjectByCategoryAndName error:', error);
-          return data || null;
-        };
-        // Nom exact d'abord (deux projets peuvent partager un slug), puis slug
-        return await findBy('project_name', projectName)
-          || await findBy('slug', slugify(projectName));
-      } catch (e) {
-        console.debug('[supabaseService] fetchProjectByCategoryAndName exception:', e);
-        return null;
-      }
-    },
-
-    /**
-     * Récupère un projet par ses slugs (nouveau format d'URL /fiche/{ville}/{cat_slug}/{slug})
-     * @param {string} villeSlug
-     * @param {string} categorySlug
-     * @param {string} projSlug
-     * @returns {Promise<Object|null>}
-     */
-    fetchProjectBySlug: async function(villeSlug, categorySlug, projSlug) {
-      try {
-        if (!villeSlug || !categorySlug || !projSlug) return null;
-
-        let uid = null;
-        try {
-          const { data: userData } = await supabaseClient.auth.getUser();
-          uid = userData?.user?.id || null;
-        } catch { /* non bloquant */ }
-
-        let q = supabaseClient
-          .from('contribution_uploads')
-          .select('project_name, category, category_slug, slug, geojson_url, cover_url, markdown_url, meta, description, official_url, ville')
-          .eq('category_slug', categorySlug)
-          .eq('slug', projSlug)
-          .eq('ville', villeSlug)
-          .limit(1);
-        q = uid
-          ? q.or(`approved.eq.true,created_by.eq.${uid}`)
-          : q.eq('approved', true);
-
-        const { data, error } = await q.maybeSingle();
-        if (error) {
-          console.debug('[supabaseService] fetchProjectBySlug error:', error);
-          return null;
-        }
-        return data || null;
-      } catch (e) {
-        console.debug('[supabaseService] fetchProjectBySlug exception:', e);
-        return null;
-      }
-    },
-
-    /**
-     * Récupère les items de filtres depuis filter_items pour les labels et icônes
-     * @returns {Promise<Array>}
-     */
-    fetchFilterItems: async function() {
-      const activeCity = getActiveCity();
-      
-      if (!activeCity) {
-        console.debug('[supabaseService] fetchFilterItems: Pas de ville, retour vide');
-        return [];
-      }
-      
-      // Récupérer les layers de la ville active uniquement
-      let layersQuery = supabaseClient
-        .from('layers')
-        .select('name, ville')
-        .eq('ville', activeCity);
-      
-      const { data: layerRows, error: layerErr } = await layersQuery;
-      
-      if (layerErr) {
-        console.debug('[supabaseService] fetchFilterItems layers error:', layerErr);
-        return [];
-      }
-      
-      const allowedLayers = new Set((layerRows || []).map(r => r.name).filter(Boolean));
-      
-      // Récupérer tous les filter_items et filtrer par layers autorisés
-      const { data, error } = await supabaseClient
-        .from('filter_items')
-        .select('id, layer, icon, label');
-        
-      if (error) {
-        console.debug('[supabaseService] fetchFilterItems error:', error);
-        return [];
-      }
-      
-      const filtered = (data || []).filter(item => allowedLayers.has(item.layer));
-      
-      return filtered;
-    },
-    
     // (Auth helpers migrated to modules/auth.js)
 
     /**
@@ -832,9 +455,6 @@
      * @returns {Promise<Array<{name:string, label:string, kind:string, url:string, style_url?:string, attribution:string, theme?:string, is_default:boolean}>>}
      */
     fetchBasemaps: async function() {
-      const early = await consumePrefetch('basemaps', null, Array.isArray);
-      if (early) return early;
-
       const { data, error } = await supabaseClient
         .from('basemaps_v2')
         .select('*')
@@ -874,19 +494,12 @@
         const v = String(ville || '').trim();
         if (!v) return null;
 
-        // Mémoïsation par ville. Le branding de la ville active était demandé
-        // trois fois par boot (CityManager.updateLogoForCity, renderCityMenu,
-        // CityBrandingModule.init), chacune repartant sur le réseau parce que
-        // le prefetch n'est consommable qu'une fois. On mémoïse la PROMESSE :
-        // les appels concurrents partagent la même requête au lieu d'en lancer
-        // trois. Quand l'administration change une marque (updateCity), la
-        // mémoire prend la ligne enregistrée.
+        // Mémoïsation par ville : on garde la PROMESSE, les appels concurrents
+        // partagent la même requête. Quand l'administration change une marque
+        // (updateCity), la mémoire prend la ligne enregistrée.
         if (_brandingCache.has(v)) return _brandingCache.get(v);
 
         const p = (async () => {
-          const early = await consumePrefetch('branding', v, e => e != null);
-          if (early) return Array.isArray(early) ? early[0] || null : early;
-
           const { data, error } = await supabaseClient
             .from('city_branding')
             .select('*')
@@ -911,49 +524,6 @@
       } catch (e) {
         console.debug('[supabaseService] getCityBranding exception:', e);
         return null;
-      }
-    },
-
-    /**
-     * Retourne la liste des villes valides (distinctes) depuis la base.
-     * Source principale: city_branding.ville
-     * Fallback: union de layers.ville et contribution_uploads.ville
-     * @returns {Promise<string[]>}
-     */
-    getValidCities: async function() {
-      try {
-        const norm = (v) => String(v || '').toLowerCase().trim();
-        const collect = (set, res) => {
-          if (res.status === 'fulfilled' && !res.value.error && Array.isArray(res.value.data)) {
-            res.value.data.forEach(r => { const v = norm(r && r.ville); if (v) set.add(v); });
-          }
-          return set;
-        };
-
-        // `city_branding` est la source de référence : toute ville exploitée y a
-        // une ligne. Les deux autres sources ne sont qu'un filet de sécurité et
-        // partaient systématiquement, alors que cet appel est attendu en Phase 1
-        // et bloque donc la résolution de la ville. `contribution_uploads` était
-        // le pire des trois : une ligne renvoyée par contribution, juste pour en
-        // extraire un nom de ville constant.
-        const set = new Set();
-        const rows = await consumePrefetch('validCities', null, Array.isArray)
-          || (await supabaseClient.from('city_branding').select('ville')).data;
-        (rows || []).forEach(r => { const v = norm(r && r.ville); if (v) set.add(v); });
-        if (set.size) return Array.from(set);
-
-        // Base sans branding renseigné : on retombe sur l'union des deux autres.
-        const [layersRes, contribRes] = await Promise.allSettled([
-          supabaseClient.from('layers').select('ville'),
-          supabaseClient.from('contribution_uploads').select('ville')
-        ]);
-        collect(set, layersRes);
-        collect(set, contribRes);
-
-        return Array.from(set);
-      } catch (e) {
-        console.debug('[supabaseService] getValidCities exception (global):', e);
-        return [];
       }
     },
 
@@ -1376,65 +946,6 @@
       }
     },
 
-
-    /**
-     * Charge toutes les données fetch* en parallèle,
-     * injecte window.<nom> et retourne un objet agrégé (ex: { layersConfig, mobilityData, filtersConfig, basemaps, ... }).
-     * Note: projectPages (legacy) n'est plus chargé automatiquement.
-     * @returns {Promise<Record<string, any>>}
-     */
-    initAllData: async function() {
-      const svc = this;
-      // Repérer toutes les méthodes commençant par 'fetch' (sauf celles à exclure de l'auto-chargement).
-      // Deux motifs d'exclusion :
-      //  - fetchers à paramètres : appelés sans argument ils retournent immédiatement (garde en
-      //    tête de fonction) et n'injectent qu'un tableau vide que personne ne lit ;
-      //  - fetchUIToggles : catalogue des contrôles, consommé uniquement par l'admin
-      //    (page Structure de l'administration). L'auto-charger ici coûtait une requête à chaque
-      //    boot de la carte publique pour un résultat jamais lu.
-      const exclude = [
-        'fetchAllProjects', 'fetchProjectsByCategory', 'fetchProjectByCategoryAndName',
-        'fetchMyTravaux', 'fetchProjectBySlug', 'fetchCityTravaux',
-        'fetchDiagnosticReports', 'fetchDiagnosticReport', 'fetchUIToggles',
-      ];
-      const fetchers = Object
-        .entries(svc)
-        .filter(([key, fn]) => key.startsWith('fetch') && typeof fn === 'function')
-        .filter(([key]) => !exclude.includes(key));
-
-      // Appeler tous les fetchers en parallèle avec Promise.allSettled
-      const settledResults = await Promise.allSettled(
-        fetchers.map(([key, fn]) => fn.call(svc).catch(err => {
-          console.debug(`[supabaseService] initAllData: ${key} failed:`, err);
-          return null;
-        }))
-      );
-      
-      const results = settledResults.map((result, i) => {
-        if (result.status === 'fulfilled') {
-          return result.value;
-        } else {
-          console.debug(`[supabaseService] initAllData: ${fetchers[i][0]} rejected:`, result.reason);
-          return null;
-        }
-      });
-
-      // Construire l'objet de retour et injecter sur window
-      const out = {};
-      fetchers.forEach(([key], i) => {
-        let prop;
-        switch(key) {
-          case 'fetchLayersConfig': prop = 'layersConfig'; break;
-          case 'fetchBasemaps':             prop = 'basemaps';             break;
-          default:
-            const name = key.replace(/^fetch/, '');
-            prop = name[0].toLowerCase() + name.slice(1);
-        }
-        out[prop] = results[i] ?? [];
-        window[prop] = results[i] ?? [];
-      });
-      return out;
-    },
 
     // CRUD pour category_icons
 
@@ -2108,38 +1619,6 @@
       return data || [];
     },
 
-    // CITY TRAVAUX (Module Travaux multi-villes)
-
-    /**
-     * Récupère les chantiers travaux pour une ville.
-    /**
-     * Récupère les travaux proposés par l'utilisateur connecté pour une ville
-     * @param {string} city - Code ville
-     * @returns {Promise<Array>}
-     */
-    async fetchMyTravaux(city) {
-      try {
-        const sanitized = sanitizeCity(city);
-        if (!sanitized) return [];
-        const { data: { user } } = await supabaseClient.auth.getUser();
-        if (!user) return [];
-        const { data, error } = await supabaseClient
-          .from('city_travaux')
-          .select('*')
-          .eq('ville', sanitized)
-          .eq('created_by', user.id)
-          .order('created_at', { ascending: false });
-        if (error) {
-          console.debug('[supabaseService] fetchMyTravaux error:', error);
-          return [];
-        }
-        return data || [];
-      } catch (e) {
-        console.debug('[supabaseService] fetchMyTravaux exception:', e);
-        return [];
-      }
-    },
-
     /**
      * Charge les chantiers travaux d'une ville depuis city_travaux.
      * - Admins : tous les chantiers (approuvés ou non)
@@ -2175,69 +1654,6 @@
       } catch (e) {
         console.error('[supabaseService] fetchCityTravaux exception:', e);
         return [];
-      }
-    },
-
-    /**
-     * Charge et agrège tous les GeoJSON des chantiers d'une ville
-     * @param {string} city - Code ville
-     * @returns {Promise<Object>} FeatureCollection agrégé
-     */
-    async loadCityTravauxGeoJSON(city) {
-      try {
-        const chantiers = await this.fetchCityTravaux(city);
-        
-        if (!chantiers.length) {
-          return { type: 'FeatureCollection', features: [] };
-        }
-
-        // Charger les GeoJSON par lots de 5 pour éviter la saturation réseau
-        const BATCH_SIZE = 5;
-        const allFeatures = [];
-
-        for (let i = 0; i < chantiers.length; i += BATCH_SIZE) {
-          const batch = chantiers.slice(i, i + BATCH_SIZE);
-          const results = await Promise.all(batch.map(async (chantier) => {
-            try {
-              const response = await fetch(chantier.geojson_url);
-              if (!response.ok) {
-                console.debug(`[supabaseService] Impossible de charger ${chantier.geojson_url}`);
-                return null;
-              }
-              const geojson = await response.json();
-            
-              // Enrichissement partagé avec netlify/functions/travaux-geojson.mjs :
-              // ce repli N+1 doit produire exactement les mêmes propriétés que
-              // l'agrégateur serveur. Voir modules/feature-enrich.js.
-              // `created_by` a été retiré : UUID d'utilisateur, aucun consommateur,
-              // et ces GeoJSON sont servis publiquement.
-              if (geojson.features && Array.isArray(geojson.features)) {
-                geojson.features.forEach(feature => win.FeatureEnrich.enrichTravaux(feature, chantier));
-              }
-            
-              return geojson;
-            } catch (err) {
-              console.debug(`[supabaseService] Erreur chargement ${chantier.name}:`, err);
-              return null;
-            }
-          }));
-
-          for (const geojson of results) {
-            if (geojson?.features) {
-              for (let j = 0; j < geojson.features.length; j++) {
-                allFeatures.push(geojson.features[j]);
-              }
-            }
-          }
-        }
-
-        return {
-          type: 'FeatureCollection',
-          features: allFeatures
-        };
-      } catch (e) {
-        console.error('[supabaseService] loadCityTravauxGeoJSON exception:', e);
-        return { type: 'FeatureCollection', features: [] };
       }
     },
 
@@ -2373,39 +1789,6 @@
       } catch (e) {
         console.error('[supabaseService] deleteCityTravaux exception:', e);
         throw e;
-      }
-    },
-
-    /* ────────────────────────────────────────────────────────────────
-     *  city_modules - table unique pour les modules par ville
-     * ──────────────────────────────────────────────────────────────── */
-
-    /**
-     * Récupère tous les modules activés pour une ville, triés par sort_order
-     * @param {string} ville
-     * @returns {Promise<Array>}
-     */
-    fetchCityModules: async function(ville) {
-      try {
-        ville = ville || getActiveCity();
-        if (!ville) return [];
-
-        const early = await consumePrefetch('cityModules', ville, Array.isArray);
-        if (early) return early;
-
-        const { data, error } = await supabaseClient
-          .from('city_modules')
-          .select('*')
-          .eq('ville', ville)
-          .order('sort_order', { ascending: true });
-        if (error) {
-          console.debug('[supabaseService] Erreur fetchCityModules:', error);
-          return [];
-        }
-        return data || [];
-      } catch (e) {
-        console.error('[supabaseService] fetchCityModules exception:', e);
-        return [];
       }
     },
 
@@ -2831,22 +2214,6 @@
         if (!data || data.length < 1000) break;
       }
       return lignes;
-    },
-
-    /** Nombre de signalements confirmés encore au statut « nouveau ». */
-    fetchParticiperPendingCount: async function(ville) {
-      try {
-        if (!ville) return 0;
-        const { count, error } = await supabaseClient
-          .from('participer_signalements')
-          .select('id', { count: 'exact', head: true })
-          .eq('ville', ville)
-          .eq('statut_key', 'nouveau')
-          .eq('email_confirmed', true);
-        return error ? 0 : (count || 0);
-      } catch {
-        return 0;
-      }
     },
 
     /** Historique complet d'un signalement (tous types, vue équipe). */

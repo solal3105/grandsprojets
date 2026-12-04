@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr" class="op-racine dark" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- La carte postale, outil de salon, servie sous /carte-postale/ (_redirects).
+         Un studio sombre quel que soit le thème du site : la carte postale y est
+         le seul objet éclairé. -->
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#0a0a0a">
+    <title>Carte postale de votre commune | Open Projets</title>
+    <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preconnect" href="https://data.geopf.fr" crossorigin>
+    <!-- Ce qui s'imprime est une image au format exact de la carte, sans marge -->
+    <style>@page { size: 100mm 148mm; margin: 0; }</style>
+    <script defer src="/modules/analytics.js" data-op-space="carte-postale"></script>
+  </head>
+  <body>
+    <noscript>
+      <p style="padding:3rem;text-align:center;font-family:system-ui,sans-serif">La carte postale a besoin de JavaScript.</p>
+    </noscript>
+    <div id="app"></div>
+    <script type="module" src="/src/entrees/carte-postale.js"></script>
+  </body>
+</html>

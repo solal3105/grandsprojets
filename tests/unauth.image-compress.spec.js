@@ -2,13 +2,23 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * Attend que supabaseService soit chargé sur la carte publique.
- * Le helper de compression est pur client - pas besoin d'auth ni du boot complet.
+ * Une page d'essai qui charge supabaseService comme l'administration (ses
+ * seuls utilisateurs) : la compression est pur client, ni session ni écran.
  */
 async function waitForService(page) {
-  await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
+  await page.route('**/essai-compression', (route) => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><html><head>
+      <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+      <script src="/modules/security-utils.js"></script>
+      <script src="/modules/auth.js"></script>
+      <script src="/modules/supabaseservice.js"></script>
+    </head><body></body></html>`,
+  }));
+  await page.goto('/essai-compression', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(
     () => typeof window.supabaseService?.compressImage === 'function',
+    null,
     { timeout: 20000 }
   );
 }

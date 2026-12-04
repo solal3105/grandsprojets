@@ -1,5 +1,7 @@
 node_modules
 dist
+# La carte publique et les fiches : construites au déploiement (carte-src)
+/carte-publique/
 _home
 .DS_Store
 *.local

@@ -133,12 +133,15 @@ test.describe('0.98 - Lien de connexion', () => {
     return appels;
   }
 
+  const ME_CONNECTER = { name: 'Me connecter' };
+  const champ = (page) => page.getByLabel('Adresse e-mail');
+
   test('0.98.5 - Non-régression du 17/11 : visiter le lien n\'échange pas le jeton', async ({ page }) => {
     const appels = await surveillerVerify(page, { status: 403, contentType: 'application/json', body: '{"code":403,"error_code":"otp_expired","msg":"Email link is invalid or has expired"}' });
     // La visite d'un antivirus : la page se charge, scripts compris, sans clic
-    await page.goto('/login/?token_hash=h-antivirus&type=magiclink', { waitUntil: 'networkidle' });
-    await expect(page.locator('#confirm-btn')).toBeVisible();
-    await expect(page.locator('#email-form')).toBeHidden();
+    await page.goto('/login/?token_hash=h-antivirus&type=magiclink', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('button', ME_CONNECTER)).toBeVisible({ timeout: 15000 });
+    await expect(champ(page)).toHaveCount(0);
     await page.waitForTimeout(1500);
     expect(appels).toHaveLength(0);
   });
@@ -146,20 +149,20 @@ test.describe('0.98 - Lien de connexion', () => {
   test('0.98.6 - Le clic sur « Me connecter » échange le jeton, une seule fois', async ({ page }) => {
     const appels = await surveillerVerify(page, { status: 403, contentType: 'application/json', body: '{"code":403,"error_code":"otp_expired","msg":"Email link is invalid or has expired"}' });
     await page.goto('/login/?token_hash=h-agent&type=invite', { waitUntil: 'domcontentloaded' });
-    await page.locator('#confirm-btn').click();
-    await expect(page.locator('#status')).toContainText('déjà servi ou a expiré');
+    await page.getByRole('button', ME_CONNECTER).click();
+    await expect(page.getByRole('alert')).toContainText('déjà servi ou a expiré');
     expect(appels).toHaveLength(1);
     expect(appels[0]).toMatchObject({ token_hash: 'h-agent', type: 'invite' });
     // Le jeton quitte l'adresse, le formulaire revient pour en demander un autre
     expect(new URL(page.url()).search).toBe('');
-    await expect(page.locator('#email-form')).toBeVisible();
-    await expect(page.locator('#link-confirm')).toBeHidden();
+    await expect(champ(page)).toBeVisible();
+    await expect(page.getByRole('button', ME_CONNECTER)).toHaveCount(0);
   });
 
   test('0.98.7 - Un type de lien inconnu laisse la page de connexion telle quelle', async ({ page }) => {
     await page.goto('/login/?token_hash=x&type=recovery', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('#email-form')).toBeVisible();
-    await expect(page.locator('#link-confirm')).toBeHidden();
+    await expect(champ(page)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('button', ME_CONNECTER)).toHaveCount(0);
   });
 
   test('0.98.8 - Demander un lien passe par notre fonction, chaque issue a sa phrase', async ({ page }) => {
@@ -173,21 +176,75 @@ test.describe('0.98 - Lien de connexion', () => {
     let otp = 0;
     await page.route(/\/auth\/v1\/otp/, (route) => { otp += 1; return route.abort(); });
 
-    const attendus = {
-      envoye: 'cliquez sur « Me connecter »',
+    const erreurs = {
       inconnu: 'Aucun compte ne porte cette adresse',
       plafond: 'Trop de liens demandés',
       echec: "Le lien n'a pas pu partir",
     };
-    for (const [cas, phrase] of Object.entries(attendus)) {
+    for (const [cas, phrase] of Object.entries(erreurs)) {
       issue = cas;
       await page.goto('/login/', { waitUntil: 'domcontentloaded' });
-      await page.fill('#email-input', 'agent@metropole.fr');
-      await page.locator('#magic-btn').click();
-      await expect(page.locator('#status')).toContainText(phrase);
+      await champ(page).fill('agent@metropole.fr');
+      await page.getByRole('button', { name: 'Recevoir un lien de connexion' }).click();
+      await expect(page.getByRole('alert')).toContainText(phrase);
+      await expect(champ(page)).toHaveAttribute('aria-invalid', 'true');
     }
+    issue = 'envoye';
+    await page.goto('/login/', { waitUntil: 'domcontentloaded' });
+    await champ(page).fill(' agent@metropole.fr ');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Vérifiez votre boîte mail' })).toBeVisible();
+    await expect(page.getByText('agent@metropole.fr', { exact: true })).toBeVisible();
+    await expect(page.getByText('cliquez sur « Me connecter »')).toBeVisible();
     expect(corps.every((c) => c.email === 'agent@metropole.fr')).toBe(true);
     // Supabase n'envoie plus rien lui-même
     expect(otp).toBe(0);
+  });
+
+  test('0.98.9 - Une adresse mal formée ne part pas, la page dit quoi saisir', async ({ page }) => {
+    let appels = 0;
+    await page.route('**/api/lien-connexion', (route) => { appels += 1; return route.abort(); });
+    await page.goto('/login/', { waitUntil: 'domcontentloaded' });
+    await champ(page).fill('agent.metropole.fr');
+    await page.getByRole('button', { name: 'Recevoir un lien de connexion' }).click();
+    await expect(page.getByRole('alert')).toContainText('Saisissez une adresse e-mail valide');
+    await expect(champ(page)).toBeFocused();
+    expect(appels).toBe(0);
+  });
+
+  test('0.98.10 - Lien parti : le renvoi attend trente secondes', async ({ page }) => {
+    // Une horloge d'essai qui avance d'elle-même (les animations en ont besoin), et qu'on fait sauter
+    await page.clock.install();
+    await page.clock.resume();
+    let appels = 0;
+    await page.route('**/api/lien-connexion', (route) => {
+      appels += 1;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{"issue":"envoye"}' });
+    });
+    await page.goto('/login/', { waitUntil: 'domcontentloaded' });
+    await champ(page).fill('agent@metropole.fr');
+    await page.getByRole('button', { name: 'Recevoir un lien de connexion' }).click();
+    const renvoyer = page.getByRole('button', { name: /Renvoyer le lien/ });
+    await expect(renvoyer).toBeDisabled();
+    await expect(renvoyer).toContainText(/dans (30|29) s/);
+    await page.clock.runFor(31000);
+    await expect(renvoyer).toBeEnabled();
+    await renvoyer.click();
+    await expect(page.getByText('Un nouveau lien vient de partir.')).toBeVisible();
+    expect(appels).toBe(2);
+  });
+
+  test('0.98.12 - Lien parti : « Changer d\'adresse » ramène au formulaire, l\'adresse saisie gardée', async ({ page }) => {
+    await page.route('**/api/lien-connexion', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"issue":"envoye"}' }));
+    await page.goto('/login/', { waitUntil: 'domcontentloaded' });
+    await champ(page).fill('agent@metropole.fr');
+    await page.getByRole('button', { name: 'Recevoir un lien de connexion' }).click();
+    await page.getByRole('button', { name: "Changer d'adresse" }).click();
+    await expect(champ(page)).toHaveValue('agent@metropole.fr');
+  });
+
+  test('0.98.11 - Retour d\'un lien périmé de Supabase : la page le dit', async ({ page }) => {
+    await page.goto('/login/#error=access_denied&error_code=otp_expired', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('alert')).toContainText('Ce lien a expiré');
   });
 });

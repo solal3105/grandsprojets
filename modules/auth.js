@@ -160,14 +160,6 @@
       win.__CONTRIB_ROLE = '';
       win.__CONTRIB_IS_ADMIN = false;
       win.__CONTRIB_VILLES = null;
-      
-      
-      // Rafraîchir les toggles
-      const branding = win.CityManager?.getBranding();
-      if (win.CityBrandingModule?.applyTogglesConfig && branding?.enabled_toggles) {
-        win.CityBrandingModule.applyTogglesConfig(branding.enabled_toggles, null);
-      }
-      
     } catch (err) {
       console.debug('[Auth] Erreur basculement mode non-connecté:', err);
     }

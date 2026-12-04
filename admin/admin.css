@@ -10,17 +10,26 @@
    4rem replié en icônes (html.adm-menu-replie, posée par le menu) ; la page
    est un panneau arrondi posé sur le fond du menu, comme SidebarInset. Sous
    768px, une barre de 56px en haut ouvre le menu en panneau. Les fonds
-   reprennent --sidebar et --background du preset (admin-src/src/style.css).
+   reprennent --sidebar et --background du preset (admin-src/src/style.css),
+   les textes et le filet du chargement ses gris neutres.
    ============================================================================ */
 
 :root {
   --adm-menu: 16rem;
   --adm-fond-menu: oklch(0.985 0 0);
   --adm-fond-page: oklch(1 0 0);
+  --adm-texte: #171717;
+  --adm-texte-doux: #404040;
+  --adm-texte-discret: #737373;
+  --adm-filet: #e5e5e5;
 }
 html[data-theme='dark'] {
   --adm-fond-menu: oklch(0.205 0 0);
   --adm-fond-page: oklch(0.145 0 0);
+  --adm-texte: #fafafa;
+  --adm-texte-doux: #e5e5e5;
+  --adm-texte-discret: #a3a3a3;
+  --adm-filet: #262626;
 }
 html.adm-menu-replie { --adm-menu: 4rem; }
 
@@ -39,7 +48,7 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   background: var(--adm-fond-menu);
-  color: var(--gray-900);
+  color: var(--adm-texte);
   font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -107,15 +116,15 @@ body {
   justify-content: center;
   gap: 16px;
   min-height: calc(100vh - 1rem);
-  color: var(--gray-500);
+  color: var(--adm-texte-discret);
   font-size: 14px;
   transition: opacity 0.3s;
 }
 .adm-splash__roue {
   width: 28px;
   height: 28px;
-  border: 3px solid var(--gray-200);
-  border-top-color: var(--gray-900);
+  border: 3px solid var(--adm-filet);
+  border-top-color: var(--adm-texte);
   border-radius: 50%;
   animation: adm-roue 0.8s linear infinite;
 }
@@ -127,7 +136,7 @@ body {
   gap: 8px;
   padding: 40px;
   text-align: center;
-  color: var(--gray-700);
+  color: var(--adm-texte-doux);
 }
-.adm-splash__erreur strong { font-size: 18px; color: var(--gray-900); }
-.adm-splash__erreur a { margin-top: 8px; color: var(--gray-900); font-weight: 600; }
+.adm-splash__erreur strong { font-size: 18px; color: var(--adm-texte); }
+.adm-splash__erreur a { margin-top: 8px; color: var(--adm-texte); font-weight: 600; }

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr" class="op-racine">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Ce HTML sert les pages des villes : /ville/ (toutes les villes) et
+         /ville/{ville} (les projets d'une ville). L'edge function ville-hub y
+         pose titre, description, partage, canonical, robots, données
+         structurées, le contenu pour les robots en tête de body (#vh-ssr), que
+         l'application remplace en démarrant, et pour l'index la liste des
+         villes (#vh-villes). Les balises ci-dessous sont celles qu'elle
+         cherche : leur forme compte. Hors des moteurs tant qu'elle n'a pas parlé. -->
+    <meta name="robots" content="noindex, follow">
+    <meta name="description" content="Les projets urbains des collectivités, ville par ville : leur liste, leur avancement et leur place sur la carte.">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <title>Projets urbains par ville | Open Projets</title>
+    <link rel="canonical" href="https://openprojets.com/ville/">
+    <link rel="alternate" hreflang="fr" href="https://openprojets.com/ville/">
+    <meta property="og:site_name" content="Open Projets">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Projets urbains par ville | Open Projets">
+    <meta property="og:description" content="Les projets urbains des collectivités, ville par ville : leur liste, leur avancement et leur place sur la carte.">
+    <meta property="og:url" content="https://openprojets.com/ville/">
+    <meta property="og:image" content="https://openprojets.com/img/cover/meta.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Projets urbains par ville | Open Projets">
+    <meta name="twitter:description" content="Les projets urbains des collectivités, ville par ville : leur liste, leur avancement et leur place sur la carte.">
+    <meta name="twitter:image" content="https://openprojets.com/img/cover/meta.png">
+
+    <link rel="preconnect" href="https://wqqsuybmyqemhojsamgq.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
+    <script type="application/ld+json" id="vh-jsonld">{"@context":"https://schema.org","@type":"CollectionPage","name":"Projets urbains par ville","url":"https://openprojets.com/ville/","inLanguage":"fr"}</script>
+
+    <script src="/modules/theme-init.js"></script>
+    <!-- Le contenu pré-rendu sert les robots et les navigateurs sans
+         JavaScript ; ailleurs, l'application le remplace sans qu'il clignote -->
+    <script>document.documentElement.classList.add('js')</script>
+    <style>
+      .js #vh-ssr { display: none }
+      #vh-ssr { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; font: 17px/1.7 system-ui, sans-serif }
+    </style>
+    <!-- Les icônes des catégories sont des données de l'espace, en Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/fontawesome.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/solid.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script defer src="/modules/security-utils.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+    <script defer src="/modules/auth.js"></script>
+    <script defer src="/modules/analytics.js" data-op-space="ville"></script>
+    <script defer src="/modules/ga-init.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/entrees/ville.js"></script>
+  </body>
+</html>

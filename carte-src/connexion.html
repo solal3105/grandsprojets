@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr" class="op-racine">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- La connexion, servie sous /login/ (_redirects). Le lien reçu par
+         e-mail y mène (?token_hash=…&type=…), comme le retour de GitHub. -->
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <title>Connexion | Open Projets</title>
+    <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preconnect" href="https://wqqsuybmyqemhojsamgq.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <script src="/modules/theme-init.js"></script>
+    <!-- La session commune au site, à la carte et à l'administration. L'écran
+         n'est pas enregistré (data-op-replay="off"), la mesure d'audience reste. -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+    <script defer src="/modules/auth.js"></script>
+    <script defer src="/modules/analytics.js" data-op-space="login" data-op-replay="off"></script>
+  </head>
+  <body>
+    <noscript>
+      <p style="padding:3rem;text-align:center;font-family:system-ui,sans-serif">La connexion a besoin de JavaScript.</p>
+    </noscript>
+    <div id="app"></div>
+    <script type="module" src="/src/entrees/connexion.js"></script>
+  </body>
+</html>

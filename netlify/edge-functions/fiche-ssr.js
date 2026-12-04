@@ -8,8 +8,8 @@
    • Contenu sémantique HTML (visible par les crawlers)
    • Canonical URL
    
-   Le client-side JS (fiche-v2.js) prend le relais pour la carte,
-   les interactions, le markdown, etc.
+   L'application (carte-src, page PageFiche.vue) remplace ensuite ce contenu
+   par la fiche complète : carte du tracé, article, documents, voisins.
    ============================================================================ */
 
 // Helpers partagés avec ville-hub.js (échappement, troncature, markdown, URLs,
@@ -19,7 +19,6 @@ import {
   escAttr,
   escHtml,
   summarize,
-  fitTitle,
   humanize as humanizeCategory,
   stripMarkdown,
   safeUrl,
@@ -28,6 +27,8 @@ import {
   fetchRows,
 } from './_lib/seo.js';
 import { isGeneratedSpace, projectModifiedAt } from '../lib/project-seo.mjs';
+// Le titre de la fiche, repris par l'application quand on navigue
+import { titreFiche } from '../lib/titres-pages.mjs';
 
 /* ─── Markdown → HTML (rendu serveur, sans dépendance) ───
    Sous-ensemble de ce que rend le client (marked + DOMPurify) : titres,
@@ -121,12 +122,26 @@ function renderTable(headerRow, bodyRows) {
   // Split sur | non échappé (support GFM \|) après retrait des pipes de bordure
   const parseRow = r => r.replace(/^\s*\||\|\s*$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
   const head = parseRow(headerRow);
-  // .table-wrapper = même conteneur overflow-x que le rendu client (.fv2-prose)
+  // .table-wrapper : un tableau large défile au lieu d'élargir la page
   let html = '<div class="table-wrapper"><table><thead><tr>' + head.map(c => `<th>${mdInline(c)}</th>`).join('') + '</tr></thead>';
   if (bodyRows.length) {
     html += '<tbody>' + bodyRows.map(r => '<tr>' + parseRow(r).map(c => `<td>${mdInline(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
   }
   return html + '</table></div>';
+}
+
+/** Le niveau du plus haut titre d'un article Markdown (1 à 6), hors blocs de code. */
+function plusHautTitre(lines) {
+  let fence = null;
+  let haut = 6;
+  for (const line of lines) {
+    const t = line.trim();
+    if (fence) { if (t.startsWith(fence)) fence = null; continue; }
+    if (/^(```|~~~)/.test(t)) { fence = t.slice(0, 3); continue; }
+    const h = t.match(/^(#{1,6})\s+\S/);
+    if (h) haut = Math.min(haut, h[1].length);
+  }
+  return haut;
 }
 
 function mdToHtml(rawMd) {
@@ -142,6 +157,7 @@ function mdToHtml(rawMd) {
   md = escHtml(md);
 
   const lines = md.split('\n');
+  const ecartTitres = 2 - plusHautTitre(lines);
   const out = [];
   let para = [];
   let listType = null;
@@ -183,11 +199,12 @@ function mdToHtml(rawMd) {
       continue;
     }
 
-    // Titres - niveau décalé de +1 : le h1 de la page est le nom du projet
+    // Titres : le plus haut de l'article devient un h2 (le h1 de la page est
+    // le nom du projet), les autres gardent leur rang par rapport à lui
     const h = trimmed.match(/^(#{1,6})\s+(.*)$/);
     if (h) {
       flushAll();
-      const lvl = Math.min(h[1].length + 1, 6);
+      const lvl = Math.min(h[1].length + ecartTitres, 6);
       out.push(`<h${lvl}>${mdInline(h[2].replace(/\s#+\s*$/, ''))}</h${lvl}>`);
       continue;
     }
@@ -489,9 +506,8 @@ function buildSsrContentBlock(project, category, catLabel, related, cityBrand, s
     html += '<p>Cette fiche est publiée par Open Projets à partir de sources publiques, sans participation de la commune.</p>';
   }
 
-  // Article complet si disponible (même logique que le client : la description
-  // est masquée quand un markdown existe). .fv2-prose = typographie partagée
-  // avec le rendu client - ne pas créer de ruleset dédié.
+  // Article complet si disponible (même logique que l'application : la
+  // description est masquée quand un markdown existe).
   if (articleHtml) {
     html += `
     <section class="fv2-ssr__article fv2-prose" itemprop="articleBody">
@@ -579,7 +595,7 @@ function injectIntoHtml(html, project, category, catLabel, canonical, related, c
   const metaDesc = summarize(stripMarkdown(project.description || '') || articlePlain || defaultDesc, 160);
   // Image de partage = cover du projet si elle existe, sinon fallback générique
   const cover = project.cover_url || `${BASE_ORIGIN}/img/cover/meta.png`;
-  const pageTitle = fitTitle(name, structureName);
+  const pageTitle = titreFiche(name, structureName);
 
   // ⚠️  Toujours passer une FONCTION à html.replace() quand le remplacement
   // contient du contenu projet/article : une chaîne y ferait interpréter
@@ -660,13 +676,11 @@ function injectIntoHtml(html, project, category, catLabel, canonical, related, c
   );
 
   // 7. Couleur de marque de la ville (même traitement que ville-hub).
-  // Sans ça, la page est servie avec le vert par défaut du fichier statique puis
-  // corrigée par fiche-v2.js après le fetch branding : barre de navigateur et
-  // accents affichent brièvement la marque d'une autre collectivité.
+  // Sans ça, la barre du navigateur garde la teinte neutre du fichier statique
+  // le temps que l'application lise l'espace.
   const brandColor = safeHexColor(cityBrand?.primary_color);
   if (brandColor) {
     html = html.replace(/(<meta\s+name="theme-color"\s+content=")[^"]*"/, (_, p1) => `${p1}${brandColor}"`);
-    html = html.replace('</head>', () => `  <style id="fv2-brand">:root { --color-primary: ${brandColor}; }</style>\n</head>`);
   }
 
   // 8. Contenu sémantique SSR - injecter juste après <body>
@@ -725,8 +739,8 @@ export default async (request, context) => {
   }
 
   // Pas de projet trouvé → servir la page normalement (200) mais avec noindex
-  // ⚠️  Ne pas retourner 404 : le JS client (fiche-v2.js) doit s'exécuter
-  //     pour afficher l'écran d'erreur côté navigateur.
+  // ⚠️  Ne pas retourner 404 : l'application doit s'exécuter pour afficher
+  //     son écran « Ce projet n'est pas en ligne ».
   if (!project) {
     const response = await responsePromise;
     return new Response(response.body, {
@@ -806,6 +820,4 @@ export default async (request, context) => {
 
 export const config = {
   path: ['/fiche/', '/fiche/*/*/*'],
-  // Ne pas exécuter pour les assets statiques
-  excludedPath: ['/fiche/*.css', '/fiche/*.js', '/fiche/*.map'],
 };

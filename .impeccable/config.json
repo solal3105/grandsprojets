@@ -22,51 +22,6 @@
         "reason": "Rebond des boutons flottants explicitement prescrit par AGENTS.md."
       },
       {
-        "rule": "cream-palette",
-        "value": "*",
-        "files": [
-          "carte-postale/index.html"
-        ],
-        "createdAt": "2026-09-17T08:42:13.884Z",
-        "reason": "Papier crème de la carte postale existante, conservé pour cette retouche du format et du contact."
-      },
-      {
-        "rule": "buried-raster",
-        "value": "*",
-        "files": [
-          "carte-postale/index.html"
-        ],
-        "createdAt": "2026-09-17T08:42:14.072Z",
-        "reason": "Le fond à 0.03 est un grain SVG décoratif existant ; il ne masque pas la photographie IGN qui reste à pleine opacité."
-      },
-      {
-        "rule": "dark-glow",
-        "value": "*",
-        "files": [
-          "carte-postale/index.html"
-        ],
-        "createdAt": "2026-09-17T08:42:25.914Z",
-        "reason": "Accent lumineux du studio carte postale existant, conservé dans cette retouche ciblée."
-      },
-      {
-        "rule": "radial-halo",
-        "value": "*",
-        "files": [
-          "carte-postale/index.html"
-        ],
-        "createdAt": "2026-09-17T08:42:26.070Z",
-        "reason": "Décor du studio carte postale existant, conservé dans cette retouche ciblée."
-      },
-      {
-        "rule": "dark-glow",
-        "value": "*",
-        "files": [
-          "cartes/index.html"
-        ],
-        "createdAt": "2026-09-17T12:53:35.795Z",
-        "reason": "L’éclairage coloré du stand et les couleurs des communes font partie de la page existante décrite dans cartes/README.md. Ils sont conservés pendant la correction responsive demandée."
-      },
-      {
         "rule": "dark-glow",
         "value": "*",
         "files": [
@@ -89,6 +44,15 @@
         "value": "geist",
         "createdAt": "2026-12-03T02:14:12.345Z",
         "reason": "Geist est la police du preset shadcn Luma (b2pjI13qd) choisi par Solal pour l'administration en Vue et Chantiers."
+      },
+      {
+        "rule": "oversized-h1",
+        "value": "*",
+        "files": [
+          "carte-src/src/components/cartes/SceneAccueil.vue"
+        ],
+        "createdAt": "2026-12-04T12:29:12.464Z",
+        "reason": "Écran du stand, lu à deux ou trois mètres : ce titre est la seule phrase de l’accueil et porte l’écran entre deux scènes."
       }
     ]
   }
