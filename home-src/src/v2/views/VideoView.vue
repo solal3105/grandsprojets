@@ -1,6 +1,6 @@
 <template>
-  <!-- L'écran de salon. Un seul accueil : la vidéo en boucle et les icônes des
-       écrans à ouvrir. Chaque icône ouvre la chose elle-même, jamais une page de
+  <!-- L'écran de salon. Un seul accueil : la vidéo en boucle, les cinq modules
+       et ce qu'on fait sur le stand. Chaque lien ouvre la chose elle-même, jamais une page de
        présentation : l'outil d'un module (l'assistant pour le Diagnostic),
        l'écran des communes, le générateur d'arrêtés, la roue des lots,
        l'estimation des prix. L'écran ouvert prend tout l'écran,
@@ -13,16 +13,30 @@
   <div class="page-video relative isolate min-h-dvh bg-ink text-white">
     <h1 class="sr-only">{{ videoAvantApres.nom }}</h1>
 
-    <!-- Le fond reprend l'image de la vidéo, en tout petit, agrandie et floutée :
-         il en suit les couleurs, en fondu. Un voile l'assombrit vers le bas pour
-         que les icônes restent lisibles. -->
-    <canvas ref="ambiance" class="ambiance" width="32" height="18" aria-hidden="true" />
-    <div class="fixed inset-0 -z-10 bg-linear-to-b from-ink/10 via-ink/40 to-ink/85 pointer-events-none" aria-hidden="true" />
-
-    <!-- Sur un écran en largeur, la vidéo à gauche et les icônes dans une
-         colonne à droite, centrées sur le lecteur ; sur un écran en hauteur,
-         les icônes passent sous la vidéo. -->
+    <!-- L'accueil, comme les autres écrans du stand : la marque en haut à
+         gauche, le plein écran en haut à droite. Sur un écran en largeur, le
+         film à gauche et les cinq modules à droite ; sur un écran en hauteur,
+         les modules passent sous le film. En bas, toujours à la même place, ce
+         qu'on fait sur le stand. -->
     <div class="scene" :inert="ouverte ? '' : null">
+      <header class="entete">
+        <span class="inline-flex items-center gap-2.5">
+          <img :src="SYMBOLE" alt="" width="34" height="32" class="h-8 w-auto">
+          <span class="text-[1.0625rem] font-semibold tracking-tight">Open Projets</span>
+        </span>
+        <!-- Le seul plein écran du salon : il vise la page entière, et tient
+             donc pour tous les écrans qu'on ouvre ensuite. -->
+        <button
+          type="button"
+          class="bouton-rond"
+          :aria-label="plein ? 'Quitter le plein écran' : 'Passer en plein écran'"
+          @click="basculerPleinEcran"
+        >
+          <Minimize v-if="plein" class="w-5 h-5" />
+          <Maximize v-else class="w-5 h-5" />
+        </button>
+      </header>
+
       <div class="lecteur">
         <div class="ecran relative bg-black overflow-hidden">
           <!-- Un clic sur l'image met en pause ou relance, comme dans tout
@@ -51,9 +65,9 @@
         </div>
 
         <!-- Les commandes restent sous l'image, pour ne pas cacher la fin des
-             sous-titres. Sur un téléphone, la barre de lecture prend une ligne
-             à elle seule. -->
-        <div class="commandes flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap sm:gap-3">
+             sous-titres. Le son d'abord : sur un stand, c'est le geste qu'on
+             cherche. -->
+        <div class="commandes">
           <button
             type="button"
             class="bouton-rond"
@@ -64,7 +78,7 @@
             <Play v-else class="w-4 h-4" />
           </button>
           <input
-            class="curseur order-first basis-full min-w-0 sm:order-0 sm:basis-0 sm:flex-1"
+            class="curseur min-w-0 flex-1"
             type="range"
             min="0"
             :max="duree"
@@ -75,7 +89,7 @@
             :aria-valuetext="`${horloge(temps)} sur ${horloge(duree)}`"
             @input="chercher"
           >
-          <span class="mr-auto text-sm tabular-nums text-white/75 whitespace-nowrap">
+          <span class="text-sm tabular-nums text-white/70 whitespace-nowrap">
             {{ horloge(temps) }} / {{ horloge(duree) }}
           </span>
           <button
@@ -88,48 +102,31 @@
             <Volume2 v-else class="w-4 h-4" />
             {{ muet ? 'Activer le son' : 'Couper le son' }}
           </button>
-          <!-- Le seul plein écran du salon : il vise la page entière, et tient
-               donc pour tous les écrans qu'on ouvre ensuite. -->
-          <button type="button" class="bouton" @click="basculerPleinEcran">
-            <Minimize v-if="plein" class="w-4 h-4" />
-            <Maximize v-else class="w-4 h-4" />
-            <span class="sr-only sm:not-sr-only">{{ plein ? 'Quitter le plein écran' : 'Passer en plein écran' }}</span>
-          </button>
         </div>
       </div>
 
-      <!-- Les icônes, comme sur l'écran d'accueil d'une tablette : les cinq
-           modules en grille, et dans le dock ce qu'on fait sur le stand. Les
-           liens gardent une adresse : un appui ordinaire ouvre l'écran ici, un
-           clic avec Cmd, Ctrl ou la molette l'ouvre dans un nouvel onglet. -->
-      <nav class="applis" aria-label="Écrans à ouvrir">
-        <ul class="applis__grille" aria-label="Les cinq modules">
-          <li v-for="v in vuesModules" :key="v.key">
-            <a :href="v.lien" class="appli" @click="ouvrir($event, v)">
-              <span class="appli__icone" :class="v.socle" aria-hidden="true">
-                <component :is="v.icone" class="appli__picto" />
-              </span>
-              <span class="appli__nom">{{ v.court }}</span>
-            </a>
-          </li>
-        </ul>
-        <ul class="applis__dock" aria-label="Sur le stand">
-          <li v-for="v in vuesStand" :key="v.key">
-            <a :href="v.lien" class="appli" @click="ouvrir($event, v)">
-              <span class="appli__icone appli__icone--blanc" :class="v.teinte" aria-hidden="true">
-                <!-- L'icône de la roue est la roue elle-même, aux couleurs de ses lots -->
-                <svg v-if="v.key === 'roue'" class="appli__roue" viewBox="-1.1 -1.1 2.2 2.2">
-                  <path v-for="q in quartiersRoue" :key="q.d" :d="q.d" :fill="q.teinte" />
-                  <circle r="0.3" fill="#fff" />
-                  <circle r="0.12" fill="#111" />
-                  <path d="M-0.16 -1.08 L0.16 -1.08 L0 -0.78 Z" fill="#FF0037" stroke="#fff" stroke-width="0.05" />
-                </svg>
-                <component :is="v.icone" v-else class="appli__picto" />
-              </span>
-              <span class="appli__nom">{{ v.court }}</span>
-            </a>
-          </li>
-        </ul>
+      <!-- Les liens gardent une adresse : un appui ordinaire ouvre l'écran ici,
+           un clic avec Cmd, Ctrl ou la molette l'ouvre dans un nouvel onglet. -->
+      <SalonModules class="modules" :vues="vuesModules" :en-pause="!!ouverte" @ouvrir="ouvrir" />
+
+      <nav class="stand" aria-label="Sur le stand">
+        <a
+          v-for="v in vuesStand"
+          :key="v.key"
+          :href="v.lien"
+          class="stand__lien"
+          :class="{ 'stand__lien--principal': v.key === 'commune' }"
+          @click="ouvrir($event, v)"
+        >
+          <!-- L'icône de la roue est la roue elle-même, aux couleurs de ses lots -->
+          <svg v-if="v.key === 'roue'" class="w-6 h-6 shrink-0" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true">
+            <path v-for="q in quartiersRoue" :key="q.d" :d="q.d" :fill="q.teinte" />
+            <circle r="0.3" fill="#fff" />
+            <circle r="0.12" fill="#111" />
+          </svg>
+          <component :is="v.icone" v-else class="w-5 h-5 shrink-0" aria-hidden="true" />
+          <span class="truncate">{{ v.court }}</span>
+        </a>
       </nav>
     </div>
 
@@ -232,6 +229,10 @@ import { lotsRoue } from '../data/roue.js'
 import { videoAvantApres } from '../data/videoAvantApres.js'
 import { KIOSK_URL, SALON_COMMUNES_PATH, SITE_URL } from '@/data/siteUrls.js'
 import SalonFilms from '../components/SalonFilms.vue'
+import SalonModules from '../components/SalonModules.vue'
+
+// Le symbole d'Open Projets, le même que sur l'écran des communes
+const SYMBOLE = `${import.meta.env.BASE_URL}img/logo-min-new.svg`
 
 /* ---- Les écrans ----
  *
@@ -252,12 +253,22 @@ const demosSalon = {
   },
 }
 
+// Ce que le visiteur trouve en touchant chaque module, en une phrase
+const accroches = {
+  carte: 'Les projets urbains de la Métropole de Lyon.',
+  travaux: 'Les chantiers en cours de la Métropole de Lyon.',
+  chantiers: "Une demande de travaux, jusqu'à l'arrêté.",
+  participer: 'Ce que signalent les habitants de Lyon.',
+  diagnostic: "Posez une question sur votre commune à l'assistant.",
+}
+
 const vuesModules = modules.map((m) => ({ ...m, demo: m.demo || demosSalon[m.key] })).map((m) => ({
   key: m.key,
   court: m.short,
   titre: m.name,
   socle: m.tone.socle,
   icone: m.icon,
+  accroche: accroches[m.key],
   url: m.demo?.url || null,
   lien: m.demo?.url || `/${m.key}`,
   consigne: m.demo?.consigne || null,
@@ -269,12 +280,12 @@ const vuesModules = modules.map((m) => ({ ...m, demo: m.demo || demosSalon[m.key
 // elle qui lève le quota de constructions par adresse IP (demo/README.md).
 const cleStand = (new URLSearchParams(window.location.search).get('k') || '').slice(0, 80)
 const commune = {
-  key: 'commune', court: 'Ma commune', titre: 'Voir la carte de votre commune', icone: MapPinned, teinte: 'text-mod-carte',
+  key: 'commune', court: 'Ma commune', titre: 'Voir la carte de votre commune', icone: MapPinned,
   url: cleStand ? `${SALON_COMMUNES_PATH}&k=${encodeURIComponent(cleStand)}` : SALON_COMMUNES_PATH,
   lien: KIOSK_URL, liens: 'communes', fond: 'sombre',
 }
 const films = {
-  key: 'films', court: 'Films', titre: "Regarder le film d'un module", icone: Clapperboard, teinte: 'text-mod-carte',
+  key: 'films', court: 'Films', titre: "Regarder le film d'un module", icone: Clapperboard,
   lien: '/video', liens: 'films', fond: 'sombre',
   consigne: 'Touchez un module pour lancer son film, avec le son.',
 }
@@ -282,13 +293,13 @@ const vuesStand = [
   films,
   commune,
   {
-    key: 'arretes', court: 'Arrêtés', titre: 'Générer un arrêté de circulation ou de voirie', icone: Stamp, teinte: 'text-mod-chantiers',
+    key: 'arretes', court: 'Arrêtés', titre: 'Générer un arrêté de circulation ou de voirie', icone: Stamp,
     url: ARRETE_STAND_URL, lien: ARRETE_URL, liens: 'outil', fond: 'clair',
     consigne: 'Touchez « Créer mon arrêté gratuitement » et choisissez ce que vous avez prévu : votre arrêté se rédige sous vos yeux, sans compte.',
   },
   { key: 'roue', court: 'Roue des lots', titre: 'Tourner la roue des lots', url: '/roue', lien: '/roue', liens: 'page', fond: 'sombre' },
   {
-    key: 'tarification', court: 'Tarification', titre: "Estimer le prix d'Open Projets", icone: Calculator, teinte: 'text-ink',
+    key: 'tarification', court: 'Tarification', titre: "Estimer le prix d'Open Projets", icone: Calculator,
     url: '/tarification?salon=1', lien: '/tarification', liens: 'page', fond: 'clair',
   },
 ]
@@ -707,27 +718,14 @@ function cadreCharge() {
   doc.addEventListener('keydown', toucheClavier)
 }
 
-/* ---- Le fond d'ambiance ---- */
-
-/* Dix fois par seconde, l'image courante est posée à 20 % sur la précédente
- * dans un canvas de 32 x 18 pixels. Ce mélange fait le fondu d'une scène à
- * l'autre ; l'agrandissement et le flou font le reste. La même boucle fait
- * avancer le curseur de lecture, à chaque image pour qu'il glisse. */
-const ambiance = ref(null)
+/* ---- Le curseur de lecture ----
+ *
+ * Il avance à chaque image, pour qu'il glisse. */
 let boucle = 0
-let derniere = 0
-function animer(t) {
+function animer() {
   boucle = requestAnimationFrame(animer)
   const v = video.value
-  if (!v) return
-  if (!v.paused) temps.value = v.currentTime
-  if (t - derniere < 100 || ouverte.value) return
-  derniere = t
-  const c = ambiance.value
-  if (!c || v.readyState < 2) return
-  const x = c.getContext('2d')
-  x.globalAlpha = 0.2
-  x.drawImage(v, 0, 0, c.width, c.height)
+  if (v && !v.paused) temps.value = v.currentTime
 }
 
 onMounted(() => {
@@ -764,7 +762,7 @@ onBeforeUnmount(() => {
   GESTES.forEach((ev) => window.removeEventListener(ev, toucher, { capture: true }))
   window.removeEventListener('click', retablirPleinEcran, true)
   window.removeEventListener('keydown', retablirPleinEcran, true)
-  window.removeEventListener('blur-sm', focusCadre)
+  window.removeEventListener('blur', focusCadre)
   window.removeEventListener('message', recevoir)
   clearInterval(minuteurVeille)
   clearTimeout(minuteurLien)
@@ -779,185 +777,136 @@ onBeforeUnmount(() => {
   overflow-x: clip;
 }
 
-/* Sur un écran en hauteur (téléphone, tablette debout) : une colonne, la vidéo
-   en tête, les icônes dessous, les cinq modules sur une ligne et le dock du stand
-   en dessous, comme sur l'écran d'accueil d'un téléphone. */
+/* Sur un écran en hauteur (téléphone, tablette debout) : une colonne, la
+   marque, le film, les modules, puis le stand. */
 .scene {
-  --icone: min(14vw, 64px);
-  --case: calc(var(--icone) + 14px);
+  --marge: 16px;
+  --ecart: 20px;
   min-height: 100dvh;
-  padding: 16px;
+  padding: var(--marge);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'entete' 'lecteur' 'modules' 'stand';
+  align-content: start;
+  gap: var(--ecart);
+}
+.entete {
+  grid-area: entete;
   display: flex;
-  flex-direction: column;
-  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+.lecteur {
+  grid-area: lecteur;
+}
+.modules {
+  grid-area: modules;
+}
+.stand {
+  grid-area: stand;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .ecran {
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: 16px;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 .ecran video {
   cursor: pointer;
 }
 .commandes {
   margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 @media (min-width: 640px) {
   .scene {
-    --icone: 72px;
-    --case: calc(var(--icone) + 26px);
-    padding: 24px;
-  }
-}
-
-/* Les icônes d'applications */
-.applis {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-}
-.applis__grille {
-  display: grid;
-  grid-template-columns: repeat(5, var(--case));
-  justify-content: center;
-  gap: 18px 4px;
-}
-.applis__dock {
-  display: flex;
-  justify-content: center;
-  gap: 4px;
-  padding: 12px 10px 10px;
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-.appli {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: var(--case);
-  border-radius: 12px;
-  text-align: center;
-  -webkit-tap-highlight-color: transparent;
-}
-.appli:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 4px;
-}
-.appli__icone {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--icone);
-  height: var(--icone);
-  border-radius: 23%;
-  overflow: hidden;
-  box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.35),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-/* Le reflet du haut, comme sur les icônes d'un écran d'accueil */
-.appli__icone::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%);
-  pointer-events: none;
-}
-.appli:hover .appli__icone {
-  transform: scale(1.06);
-}
-.appli:active .appli__icone {
-  transform: scale(0.92);
-}
-.appli__icone--blanc {
-  background: #fff;
-}
-.appli__picto {
-  position: relative;
-  z-index: 1;
-  width: 48%;
-  height: 48%;
-  color: #fff;
-}
-/* Sur une icône blanche, le picto prend la teinte posée sur l'icône */
-.appli__icone--blanc .appli__picto {
-  color: inherit;
-}
-.appli__roue {
-  position: relative;
-  z-index: 1;
-  width: 74%;
-  height: 74%;
-}
-.appli__nom {
-  max-width: 100%;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.2;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-}
-@media (max-width: 639px) {
-  .appli__nom { font-size: 11.5px; }
-}
-
-/* Sur un écran en largeur (salon, ordinateur) : la vidéo à gauche, qui prend
-   toute la place restante sans défilement, et les icônes à droite, sur deux
-   colonnes, le dock compris. */
-@media (min-width: 1024px) and (orientation: landscape) {
-  .scene {
     --marge: 24px;
-    --ecart: 28px;
-    --commandes: 56px;
-    --icone: clamp(64px, 8.6vh, 96px);
-    --case: calc(var(--icone) + 26px);
-    /* La colonne tient le dock, un peu plus large que deux icônes. */
-    --colonne: calc(2 * var(--case) + 44px);
-    padding: var(--marge);
-    display: grid;
-    grid-template-columns: auto var(--colonne);
-    justify-content: center;
-    align-content: center;
-    column-gap: var(--ecart);
+    --ecart: 24px;
   }
-  .applis {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: center;
-    gap: 24px;
-  }
-  .applis__grille {
-    grid-template-columns: repeat(2, var(--case));
-    gap: 20px 12px;
-  }
-  .applis__dock {
-    display: grid;
-    grid-template-columns: repeat(2, var(--case));
-    gap: 16px 12px;
-    padding: 16px 14px 12px;
-  }
-  .appli__nom {
-    font-size: 14px;
+}
+
+/* Sur un écran en largeur (tablette couchée, salon, ordinateur) : tout tient
+   sans défilement. Le film à gauche, aussi grand que la hauteur le permet, et
+   les cinq modules dans une colonne à droite, qui se partage la même
+   hauteur. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .scene {
+    --entete: 44px;
+    --pied: 64px;
+    --commandes: 52px;
+    --colonne: clamp(320px, 31vw, 520px);
+    height: 100dvh;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) var(--colonne);
+    grid-template-rows: var(--entete) minmax(0, 1fr) var(--pied);
+    grid-template-areas: 'entete entete' 'lecteur modules' 'stand stand';
+    column-gap: calc(var(--ecart) + 8px);
   }
   .lecteur {
-    grid-column: 1;
-    grid-row: 1;
     align-self: center;
-    width: min(
-      calc(100vw - 2 * var(--marge) - var(--colonne) - var(--ecart)),
-      calc((100dvh - 2 * var(--marge) - var(--commandes)) * 16 / 9),
-      1760px
-    );
+    justify-self: center;
+    width: min(100%, calc((100dvh - 2 * var(--marge) - var(--entete) - var(--pied) - 2 * var(--ecart) - var(--commandes)) * 16 / 9));
+  }
+  .modules {
+    min-height: 0;
   }
 }
 @media (min-width: 1536px) and (orientation: landscape) {
   .scene {
-    --marge: 32px;
-    --ecart: 36px;
+    --marge: 36px;
+    --ecart: 32px;
+    --entete: 52px;
+    --pied: 76px;
+  }
+}
+
+/* Ce qu'on fait sur le stand : des boutons de verre, et la carte de sa
+   commune, le geste que le stand propose d'abord, en blanc. */
+.stand__lien {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  font-size: 15px;
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+.stand__lien:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.stand__lien:active {
+  transform: scale(0.97);
+}
+.stand__lien:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.stand__lien--principal,
+.stand__lien--principal:hover {
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: none;
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  .stand__lien {
+    min-height: 100%;
+  }
+}
+@media (min-width: 1536px) and (orientation: landscape) {
+  .stand__lien {
+    font-size: 17px;
   }
 }
 
@@ -980,8 +929,8 @@ onBeforeUnmount(() => {
   padding: 10px 16px;
 }
 .bouton-rond {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
 }
 .bouton:hover,
 .bouton-rond:hover {
@@ -1043,20 +992,7 @@ onBeforeUnmount(() => {
 @keyframes entree {
   from { opacity: 0; transform: translateY(12px); }
 }
-
-.ambiance {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -20;
-  filter: blur(48px) saturate(1.3);
-  opacity: 0.7;
-  transform: scale(1.15);
-  pointer-events: none;
-}
 @media (prefers-reduced-motion: reduce) {
-  .ambiance { display: none; }
   .vue { animation: none; }
 }
 </style>
