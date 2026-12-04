@@ -7,7 +7,8 @@
  * l'espace (`window.__dgCouches`) et les questions posées (`window.__dgQuestions`).
  *
  * `simulerRelaisDiagnostic(page, options)` :
- * - `territoire`, `apercu`, `contour` : ce que le moteur décrit (par défaut un
+ * - `territoire`, `apercu`, `contour` : ce que le moteur décrit (`apercu` peut
+ *   être une fonction du rang de la lecture ; par défaut un
  *   petit territoire fictif autour de « Ville exemple ») ;
  * - `reponse(question)` : les événements du moteur pour une question (par
  *   défaut une réponse courte sur les accidents, avec une zone et trois objets) ;
@@ -92,7 +93,11 @@ export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, a
         espace: { couches: lignes.map(({ source_ref, ...l }) => ({ ...l, cle: cleDeCouche(l.id), lue: estLue({ ...l, source_ref }) })), modules: modules.map((m) => ({ module_key: m, label: m })) },
       }));
     }
-    if (nom === 'apercu') return route.fulfill(apercu ? json(apercu) : json({ error: 'Aperçu non publié.' }, 404));
+    if (nom === 'apercu') {
+      // `apercu` peut dépendre de la lecture : le moteur ajoute celui des couches de l'espace une fois préchauffé.
+      const a = typeof apercu === 'function' ? apercu(relais.demandes.filter((d) => d.route === 'apercu').length) : apercu;
+      return route.fulfill(a ? json(a) : json({ error: 'Aperçu non publié.' }, 404));
+    }
     if (nom === 'contour') return route.fulfill(json(contour));
     if (nom === 'prechauffer') return route.fulfill(json({ job: 'prechauffage' }, 202));
     if (nom === 'zone') return route.fulfill(json({ job: 'zone' }, 202));

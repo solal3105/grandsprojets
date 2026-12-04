@@ -2,9 +2,10 @@
 import { test, expect } from '@playwright/test';
 import {
   CARTE_MICRO, ENVELOPPE_MICRO, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
-  estLue, jobSigne, jobValide, legendeDeLespace, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
+  clesDeLespace, estLue, jobSigne, jobValide, legendeDeLespace, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
 } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 import { alertsToGeoJSON, isAllowedFeedUrl, jamsToGeoJSON } from '../netlify/functions/lib/waze-feed.mjs';
+import { creerMoteur } from '../netlify/functions/lib/assistant-moteur.mjs';
 
 /**
  * 0.101 - Diagnostic terrain : ce que le relais décide sans réseau
@@ -147,5 +148,18 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(jobValide('autre-secret', 'ville-exemple', job)).toBe(false);
     expect(jobValide('secret-de-test', 'ville-exemple', 'j-a1b2c3d4e5f6a1b2c3d4e5f6-0000000000000000')).toBe(false);
     expect(jobValide('secret-de-test', 'ville-exemple', 'n-importe-quoi')).toBe(false);
+  });
+  test('0.101.13 - La carte d\'accueil demande au moteur l\'aperçu des données de l\'espace, celles que la légende nomme', async () => {
+    const lignes = [ligne(), ligne({ id: '0d1a2b3c-0000-4000-8000-000000000002', enabled: false }), ligne({ id: '7e2f9a10-0000-4000-8000-000000000003', source_ref: referenceWaze(FLUX, 'alerts'), popup: { source: 'waze', kind: 'reference' } })];
+    const cles = clesDeLespace(lignes, ['participer'], 'ville-exemple');
+    expect(cles).toEqual(Object.keys(legendeDeLespace(lignes, ['participer'], 'ville-exemple')));
+    expect(cles).toEqual([cleDeCouche(lignes[0].id), cleDeCouche(lignes[2].id), 'signalements']);
+    // Le client du moteur envoie l'espace et ses clés avec la demande d'aperçu
+    const appels = [];
+    const moteur = creerMoteur(async (url, init) => { appels.push({ url, init }); return Response.json({ couches: {} }); });
+    await moteur.apercu('territoire-exemple', { espace: 'ville-exemple', cles });
+    expect(appels[0].url).toMatch(/\/api\/administration\/apercu\?ville=territoire-exemple$/);
+    expect(appels[0].init.method).toBe('POST');
+    expect(JSON.parse(appels[0].init.body)).toEqual({ espace: 'ville-exemple', cles });
   });
 });

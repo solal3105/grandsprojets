@@ -90,8 +90,11 @@ export function useAccueilCarte(map, { territoire, actif, sombre }) {
   }
 
   watch(() => territoire.avance.value, () => appliquer())
+  // Un aperçu relu (les couches de l'espace arrivées au préchauffage) est reposé en entier : chaque couche y reprend sa couleur.
   watch([() => territoire.apercu.value, () => territoire.contour.value], () => {
-    if (actif.value && map.value?.getLayer('acc-communes')) poser(map.value)
+    if (!actif.value || !map.value?.getLayer('acc-communes')) return
+    retirerAccueil(map.value)
+    poser(map.value)
   })
   onBeforeUnmount(() => clearTimeout(minuterie))
 

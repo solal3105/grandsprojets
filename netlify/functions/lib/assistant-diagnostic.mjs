@@ -132,9 +132,13 @@ export const couchesDuTerritoire = (layers) => Object.fromEntries(Object.entries
  * légende et ses sources sans connaître la clé que le moteur leur donne.
  */
 export function legendeDeLespace(lignes, modules, ville) {
-  const couches = [...lignes.filter(estLue).map((l) => coucheDeLespace(l, null)), ...couchesDesModules('', ville, modules)];
-  return Object.fromEntries(couches.map((c) => [c.cle, { label: c.nom, short: c.nom, source: c.source, kind: 'donnees', origine: 'espace', nature: c.nature, ...(c.module ? { module: c.module } : {}) }]));
+  return Object.fromEntries(couchesDecrites(lignes, modules, ville).map((c) => [c.cle, { label: c.nom, short: c.nom, source: c.source, kind: 'donnees', origine: 'espace', nature: c.nature, ...(c.module ? { module: c.module } : {}) }]));
 }
+
+/** Les clés des couches que l'espace apporte au moteur : celles dont la carte d'accueil demande l'aperçu. */
+export const clesDeLespace = (lignes, modules, ville) => couchesDecrites(lignes, modules, ville).map((c) => c.cle);
+
+const couchesDecrites = (lignes, modules, ville) => [...lignes.filter(estLue).map((l) => coucheDeLespace(l, null)), ...couchesDesModules('', ville, modules)];
 
 /**
  * La demande d'une question, bornée avant tout appel. Lève une erreur au
