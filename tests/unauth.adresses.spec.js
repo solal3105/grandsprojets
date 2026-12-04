@@ -114,7 +114,7 @@ test.describe('0.71 - Anciennes adresses de la carte', () => {
     expect(res.status()).toBe(200);
     const html = await res.text();
     expect(html).toContain('<div id="app"');
-    expect(html).not.toContain('id="gp-sidebar"');
+    expect(html).not.toContain('/carte-publique/assets/');
   });
 });
 
@@ -159,39 +159,36 @@ test.describe('0.72 - La carte d\'une collectivité : titre par ville et par mod
     expect(await res.text()).toMatch(/<meta\s+name="robots"\s+content="noindex, follow"/);
   });
 
-  test('0.72.4 - Une ville inconnue ne charge aucune carte : une page hors index, avec le chemin vers les villes', async ({ request }) => {
+  test('0.72.4 - Une ville inconnue est servie hors index, sans adresse canonique', async ({ request }) => {
+    // L'application dit elle-même que la carte n'existe pas (unauth.carte 0.2.2)
     const res = await request.get('/ville/ville-qui-nexiste-pas-xyz/carte');
     expect(res.status()).toBe(200);
     expect(res.headers()['x-robots-tag'] || '').toContain('noindex');
     const html = await res.text();
-    expect(html).toContain("Cette carte n'existe pas");
-    expect(html).toContain('href="/ville/"');
-    expect(html).not.toContain('id="gp-sidebar"');
+    expect(html).toContain("<title>Cette carte n'existe pas | Open Projets</title>");
+    expect(html).toMatch(/<meta\s+name="robots"\s+content="noindex"/);
+    expect(html).not.toContain('rel="canonical"');
   });
 
   test('0.72.5 - Le HTML de la carte est le même pour chaque module : scripts et styles en absolu', async ({ request }) => {
     const html = await (await request.get('/ville/test-e2e/carte')).text();
-    expect(html).toContain('src="/main.js"');
-    expect(html).toContain('href="/styles/00-colors.css"');
-    expect(html).not.toMatch(/src="modules\//);
+    expect(html).toMatch(/<script type="module"[^>]*src="\/carte-publique\/assets\//);
+    expect(html).toContain('src="/modules/analytics.js"');
+    expect(html).not.toMatch(/(src|href)="(modules|assets|styles)\//);
   });
 });
 
 test.describe('0.72b - Les scripts de la carte se chargent depuis la racine', () => {
 
-  test('0.72.6 - Les modules chargés à la demande arrivent quel que soit le chemin de la page', async ({ page }) => {
-    // Régression : quatre modules étaient demandés en chemin relatif
-    // (modules/…), ce qui ne se voyait pas tant que la carte vivait à la
-    // racine. Sous /ville/{ville}/carte, ils partaient chercher
-    // /ville/{ville}/modules/… et recevaient du HTML.
+  test('0.72.6 - Les morceaux chargés à la demande arrivent quel que soit le chemin de la page', async ({ page }) => {
+    // Régression : des scripts demandés en chemin relatif partaient chercher
+    // /ville/{ville}/modules/… et recevaient du HTML
     const refus = [];
-    page.on('console', (m) => { if (/Refused to execute script/i.test(m.text())) refus.push(m.text()); });
+    page.on('console', (m) => { if (/Refused to execute script|Failed to fetch dynamically imported module/i.test(m.text())) refus.push(m.text()); });
+    page.on('pageerror', (e) => refus.push(e.message));
     await page.goto('/ville/test-e2e/carte', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(
-      () => window.NavigationModule?.showSpecificContribution && window.SearchModule && window.GeolocationModule && window.FeatureInteractions,
-      null,
-      { timeout: 20000 },
-    );
+    await expect(page.getByRole('navigation', { name: 'Modules de la carte' })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole('region', { name: 'Carte', exact: true })).toBeAttached();
     expect(refus).toEqual([]);
   });
 });
@@ -199,24 +196,23 @@ test.describe('0.72b - Les scripts de la carte se chargent depuis la racine', ()
 test.describe('0.73 - L\'adresse suit le module ouvert', () => {
 
   // test-e2e a le module participer activé (et pas travaux)
-  test('0.73.1 - Ouvrir un module réécrit le chemin, sans entrée d\'historique', async ({ page }) => {
+  test('0.73.1 - Ouvrir un module réécrit le chemin, et le retour y revient', async ({ page }) => {
     await page.goto('/ville/test-e2e/carte', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#gp-sidebar', { state: 'visible', timeout: 20000 });
-    const participer = page.locator('.gp-sidebar__btn--module[data-module="participer"]');
-    await expect(participer).toBeVisible({ timeout: 20000 });
-    const avant = await page.evaluate(() => history.length);
-    await participer.click();
-    await page.waitForFunction(() => location.pathname === '/ville/test-e2e/participer', null, { timeout: 10000 });
-    expect(await page.evaluate(() => history.length)).toBe(avant);
+    const onglets = page.getByRole('navigation', { name: 'Modules de la carte' });
+    const signalement = onglets.locator('a[href="/ville/test-e2e/participer"]');
+    await expect(signalement).toBeVisible({ timeout: 20000 });
+    await signalement.click();
+    await expect(page).toHaveURL(/\/ville\/test-e2e\/participer$/);
+    await expect(signalement).toHaveAttribute('aria-current', 'page');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/ville\/test-e2e\/carte$/);
   });
 
-  test('0.73.2 - Arriver sur /ville/{ville}/participer ouvre le module', async ({ page }) => {
+  test('0.73.2 - Arriver sur /ville/{ville}/participer ouvre le module Signalement', async ({ page }) => {
     await page.goto('/ville/test-e2e/participer', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#gp-sidebar', { state: 'visible', timeout: 20000 });
-    const participer = page.locator('.gp-sidebar__btn--module[data-module="participer"]');
-    await expect(participer).toHaveClass(/active/, { timeout: 20000 });
-    await expect(page.locator('#nav-panel')).toHaveAttribute('data-module', 'participer');
-    // L'adresse reste celle du module
+    const onglets = page.getByRole('navigation', { name: 'Modules de la carte' });
+    await expect(onglets.locator('[aria-current="page"]')).toHaveAttribute('href', '/ville/test-e2e/participer', { timeout: 20000 });
+    await expect(page.getByText('Signalements', { exact: true }).first()).toBeVisible({ timeout: 20000 });
     expect(new URL(page.url()).pathname).toBe('/ville/test-e2e/participer');
   });
 

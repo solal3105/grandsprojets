@@ -56,26 +56,27 @@ async function relirePoint() {
   } catch { /* le geste suivant a pris la main */ }
 }
 const lever = () => { leve.value = true }
-onMounted(() => {
-  deplier('milieu')
-  const m = map.value
+onMounted(() => deplier('milieu'))
+// Le formulaire peut s'ouvrir avant la carte (une adresse ?signaler=1 rouverte) : le repère attend qu'elle soit là
+watch(map, (m, _, nettoyer) => {
+  if (!m) return
   if (m.getZoom() < 15) m.easeTo({ zoom: 16, duration: 900 })
   m.on('movestart', lever)
   m.on('moveend', relirePoint)
   relirePoint()
-})
-onBeforeUnmount(() => {
-  map.value?.off('movestart', lever)
-  map.value?.off('moveend', relirePoint)
-  controleur?.abort()
-})
+  nettoyer(() => {
+    m.off('movestart', lever)
+    m.off('moveend', relirePoint)
+  })
+}, { immediate: true })
+onBeforeUnmount(() => controleur?.abort())
 const localiser = ref(false)
 function maPosition() {
   if (!navigator.geolocation) return
   localiser.value = true
   navigator.geolocation.getCurrentPosition(({ coords }) => {
     localiser.value = false
-    map.value.flyTo({ center: [coords.longitude, coords.latitude], zoom: 17.5, duration: 1400, essential: true })
+    map.value?.flyTo({ center: [coords.longitude, coords.latitude], zoom: 17.5, duration: 1400, essential: true })
   }, () => {
     localiser.value = false
     toast.warning('Votre position n\'est pas disponible', { description: 'Déplacez la carte jusqu\'à l\'endroit à signaler.' })

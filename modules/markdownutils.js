@@ -145,8 +145,8 @@
     }
     // Le texte d'un contributeur ne porte non plus aucune accroche de nos
     // écrans : ni classe, ni attribut data-*, et ses identifiants sont
-    // préfixés (user-content-). Un bouton, un lien de menu ou un style de la
-    // console ne peut donc pas être désigné depuis un article.
+    // préfixés (user-content-). Un bouton, un lien de menu ou un style de
+    // l'administration ne peut donc pas être désigné depuis un article.
     const safeHtml = window.DOMPurify.sanitize(html, {
       ADD_TAGS: ['figure', 'figcaption'],
       FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select'],

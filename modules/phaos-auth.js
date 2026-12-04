@@ -1,16 +1,15 @@
 // modules/phaos-auth.js
 // SSO Phaos → Open Projets via iframe + postMessage
 //
-// Rôle : intercepter l'init de la carte quand elle tourne dans une iframe Phaos,
-// attendre le token Azure B2C envoyé par Phaos via postMessage, l'échanger contre
-// une session Supabase via /api/auth/token, puis débloquer l'init normale.
+// Rôle : quand la carte tourne dans une iframe Phaos, recevoir le token Azure B2C
+// envoyé par Phaos via postMessage et l'échanger contre une session Supabase
+// (/api/auth/token). La carte ne l'attend pas : elle s'affiche tout de suite et
+// suit la session quand elle arrive (onAuthStateChange du client de auth.js).
 //
 // Utilisé uniquement quand window.self !== window.top (iframe Phaos).
 // En navigation directe (hors iframe), ce module n'a aucun effet.
 //
-// Intégration :
-//   - Chargé dans index.html juste avant main.js (defer)
-//   - main.js Phase 0 : await win.PhaosAuth?.waitForSession()
+// Intégration : chargé par carte-src/index.html après auth.js (defer).
 //
 
 ;(function (win) {
@@ -27,10 +26,6 @@
   ];
 
   const AUTH_TOKEN_URL = '/api/auth/token';
-
-  // Timeout d'attente du premier ID_TOKEN (15s) - évite un loader infini si
-  // Phaos ne répond pas (ex : bug côté Phaos, mauvaise URL)
-  const INIT_TIMEOUT_MS = 15_000;
 
   // ── Détection iframe Phaos ──────────────────────────────────────────────────
   // Le seul critère fiable est `window.self !== window.top` (on est dans une iframe).
@@ -57,26 +52,11 @@
   const isInPhaosIframe = detectPhaosIframe();
 
   if (!isInPhaosIframe) {
-    win.PhaosAuth = { waitForSession: () => Promise.resolve(), isHost: () => false };
+    win.PhaosAuth = { isHost: () => false };
     return;
   }
 
-  console.log('[PhaosAuth] Mode iframe Phaos détecté - init suspendue en attente du token');
-
-  // ── Promise de débloquage ────────────────────────────────────────────────────
-  // main.js attend cette Promise. Elle est résolue quand la session Supabase est prête.
-  let resolveSession;
-  const sessionReady = new Promise((res) => {
-    resolveSession = res;
-  });
-
-  // Timeout de sécurité - évite un loader infini côté utilisateur.
-  // On résout (pas reject) : la carte se chargera en mode anonyme si aucun token Phaos
-  // n'arrive (ex : iframe générique, vazy.app, openprojets.com/).
-  const initTimeoutId = setTimeout(() => {
-    console.warn('[PhaosAuth] Timeout : aucun ID_TOKEN reçu de Phaos en', INIT_TIMEOUT_MS, 'ms - init en mode anonyme');
-    resolveSession();
-  }, INIT_TIMEOUT_MS);
+  console.log('[PhaosAuth] Mode iframe Phaos détecté - en attente du token');
 
   // ── Gestion du renouvellement ────────────────────────────────────────────────
   // Timer qui envoie TOKEN_EXPIRED ~60s avant que la session Supabase expire.
@@ -134,8 +114,9 @@
   }
 
   // ── Listener postMessage ─────────────────────────────────────────────────────
-  let sessionEstablished = false;
-
+  // Un échec laisse la carte comme elle est, hors session : l'utilisateur voit
+  // l'état non connecté plutôt qu'un écran vide. Un nouvel ID_TOKEN (renouvellement)
+  // refait l'échange.
   win.addEventListener('message', async (event) => {
     // ① Valider l'origine
     if (PHAOS_ORIGINS.length > 0 && !PHAOS_ORIGINS.includes(event.origin)) {
@@ -150,33 +131,13 @@
     phaosOrigin = event.origin;
     try {
       await applySession(event.data.idToken);
-
-      if (!sessionEstablished) {
-        // Première connexion - débloquer l'init de la carte
-        sessionEstablished = true;
-        clearTimeout(initTimeoutId);
-        resolveSession();
-      }
-      // Reconnexion silencieuse (renouvellement) - session déjà active, rien à débloquer
     } catch (err) {
       console.error('[PhaosAuth] Échec échange token :', err.message);
-      if (!sessionEstablished) {
-        clearTimeout(initTimeoutId);
-        // On résout quand même (pas reject) - la carte se chargera sans session.
-        // L'utilisateur verra l'état non connecté plutôt qu'un écran vide.
-        resolveSession();
-      }
     }
   });
 
   // ── API publique ─────────────────────────────────────────────────────────────
   win.PhaosAuth = {
-    /**
-     * Appelé par main.js Phase 0.
-     * Résout quand la session Supabase est prête (ou après timeout/erreur).
-     */
-    waitForSession: () => sessionReady,
-
     /**
      * Vrai une fois qu'un jeton est arrivé d'une origine de PHAOS_ORIGINS : la
      * page qui nous encadre est bien Phaos, pas un autre site.

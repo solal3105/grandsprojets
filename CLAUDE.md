@@ -12,13 +12,15 @@ npx playwright test --grep "20.2.4"                            # cibler un test
 
 Build du site vitrine : `cd home-src && npm ci && npm run build` → output prérendu dans `/home/`, servi à la racine par `_redirects`.
 
+Build de la carte et des fiches : `cd carte-src && npm ci && npm run build` → `/carte-publique/` (non suivi par git, refait au déploiement, comme `admin/vue/` l'est par `admin-src`). Sans ce build, `netlify dev` ne sert ni la carte ni les fiches.
+
 ## Architecture
 
 | Zone | Stack |
 |---|---|
-| **Carte** (`/index.html` + `main.js` à la racine, servie sous `/ville/{ville}/carte`, `/travaux`, `/participer`) | Vanilla JS, modules IIFE sur `window`, pas de bundler. La ville et le module ouvert viennent du chemin (`CityManager.parseCityFromPath` / `parseModuleFromPath`), l'adresse suit le module ouvert (`NavPanel.openModule`). Les anciennes adresses (`/?city=`, `/besancon`, `/default`) sont redirigées (`_redirects`, edge `carte-legacy`) |
+| **Carte** (`carte-src/`, construite dans `/carte-publique/`, servie sous `/ville/{ville}/carte`, `/travaux`, `/participer`) | Vue 3 + Vite + vue-router, shadcn-vue (preset Luma, Tailwind 4, installé par sa CLI), motion-v pour les animations, MapLibre GL 5 utilisé directement. Une seule application pour la carte et les fiches (deux pages HTML : `index.html`, `fiche.html`). La ville et le module ouvert viennent du chemin, ce qu'on regarde (projet, chantier, signalement) de la requête (`?projet=`, `?chantier=`, `?signalement=`, `?signaler=1`). Les anciennes adresses (`/?city=`, `/besancon`, `/default`, `?cat=&project=`) sont redirigées (`_redirects`, edge `carte-legacy`) ou rouvertes par l'application |
 | **Admin** (`/admin/`) | Vue 3 + shadcn-vue + Tailwind 4 (`admin-src/`, construit dans `admin/vue/`), monté par des ES modules sans bundler (`admin/*.js`, routeur pushState custom) |
-| **Fiche** (`/fiche/`) | Vanilla JS, IIFE autonome (`fiche-v2.js`) |
+| **Fiche** (`/fiche/{ville}/{catégorie}/{projet}`) | La page `fiche.html` de `carte-src` (`src/pages/PageFiche.vue`), pré-rendue pour les robots par l'edge `fiche-ssr` |
 | **Cartes des communes** (`/cartes/`) | Vanilla JS, module ES (`cartes.js` + `catalogue.js` partagé avec l'edge `cartes`), page site + écran de salon `?kiosk=1` - doc `cartes/README.md` |
 | **Site vitrine** (`/home-src/`, sources dans `src/v2/` + vues partagées `src/views/`, build prérendu dans `/home/`, servi à la racine `/`) | Vue 3 + Vite + Tailwind, build séparé. Pages : accueil, `/carte` `/travaux` `/participer` `/chantiers` `/diagnostic` (modules), `/tarification`, `/ressources`, `/a-propos`, `/aide`, `/confidentialite`, `/alternative-*`, `/helios`, `/lien`, `/video` (écran de salon : un seul accueil, chaque icône ouvre l'outil lui-même sur tout l'écran sous une barre unique dont le retour remonte d'un cran, retour à la vidéo après une minute sans geste ; plein écran de la page tenu, rétabli au geste suivant après une sortie imposée, cadres en bac à sable sans plein écran ni nouvel onglet, chaque écran ouvert a son entrée d'historique `?ecran=` pour que le retour de l'appareil le referme sans quitter la page, et l'accueil garde une entrée à son adresse derrière lui ; nos pages y tournent avec `?salon=1`, sans en-tête ni retours propres, l'écran des communes en `/cartes/?kiosk=1&salon=1` piloté par `postMessage`, doc `cartes/README.md`) et `/roue` (roue des lots du stand, moteur pur JS dans `src/v2/roue/`) (noindex, hors menu) |
 | **Fonctions** (`/netlify/functions/`) | Node.js ESM `.mjs`, Netlify Functions v2 |
@@ -26,18 +28,25 @@ Build du site vitrine : `cd home-src && npm ci && npm run build` → output pré
 
 ## Patterns de code
 
-### Modules carte (`modules/*.js`)
-- **IIFE sur `window`** : `window.Module = (() => { ... return {...}; })();`
-- Communication inter-modules via `window` globals + optional chaining : `window.FilterManager?.syncUI?.()`
-- **NE PAS** convertir en ES modules - l'ordre de chargement dans `index.html` en dépend
-- `modules/ui/toggles.js` est la seule exception : `<script type="module">`
-- `main.js` (à la racine du repo, pas dans `modules/`) orchestre l'init en phases **0→9**, avec sous-phases : 0a (SSO Phaos), 0b (health-check localStorage), 2.5 (branding), 5.5 (layers par défaut)
+### Carte et fiches (`carte-src/`)
+- Vue 3 `<script setup>`, routeur `src/router.js` (`/ville/:ville/:module(carte|travaux|participer)` et `/fiche/:ville/:categorie/:projet`), entrée `src/main.js`. `npm run dev` dans `carte-src` sert l'application seule sur `:5173` ; pour les fonctions, les edge et les vraies adresses, construire puis passer par `netlify dev`
+- Alias Vite (`vite.config.js`) : `@` → `src/`, `@admin` → `admin-src/src/lib` (ce que la carte partage avec l'administration), `@titres` → `netlify/lib/titres-pages.mjs` (titres et descriptions, les mêmes que ceux posés par `carte-seo` et `fiche-ssr`), `@projet-seo` → `netlify/lib/project-seo.mjs` (`isGeneratedSpace` : une carte d'essai bâtie sans la commune)
+- Scripts classiques partagés, chargés en `defer` avant l'application par `index.html` et `fiche.html` : `security-utils.js`, le client Supabase, `auth.js` (session commune avec le site et l'administration, `window.__supabaseClient`), `markdownutils.js` (article d'un projet), `phaos-auth.js` (carte seule), `analytics.js` (`data-op-pageview="manual"`, les pages vues viennent du routeur) et `ga-init.js`. Toute lecture de la base passe par `src/lib/donnees/` (`client.js` reprend le client de `auth.js`, `memoire.js` fait chaque lecture une fois par visite et oublie celle qui a échoué)
+- La carte : `useCarte()` (`src/composables/carte.js`) fournit `{ map, prete }`. `map.value` n'existe qu'une fois MapLibre chargé : tout code qui touche la carte l'attend (`watch(map, ..., { immediate: true })` ou `map.value?.`), un formulaire ou un détail peut s'ouvrir avant elle par son adresse (essai 0.7.6)
+- Un module est une vue de `src/vues/<clé>/` (`VueProjets`, `VueTravaux`, `VueParticiper`) : elle pose ses couches sur la carte (`couches.js` du dossier, aidé de `src/lib/carte/`) et sa liste dans le panneau. Le registre est `VUES` dans `src/components/coque/EcranCarte.vue`. Un module que l'espace n'a pas ouvert mène au premier des siens, comme le fait `carte-seo`
+- Ce que l'espace règle (`city_modules`, `city_branding` et ses `enabled_toggles`, `category_icons`, `layers`, `filter_items`, fonds `basemaps_v2`) est lu par `src/lib/donnees/espace.js` : aucun libellé, couleur ou icône de module n'est écrit dans le code. Les icônes de données passent par `IconeDonnee.vue` (`normalizeIconClass`), les couleurs par `SecurityUtils.safeColor`
+- Les noms des modules sont Carte, Signalement et Travaux partout (la clé technique `participer` reste celle de la base et des adresses)
+- Encart des espaces de démonstration et des cartes d'essai : `src/components/coque/EncartDemo.vue` (jamais dans un cadre, repli retenu dans `gp-invite-collapsed`, essais `unauth.encart.spec.js`)
+- Le shim `modules/maplibre-compat.js` (`window.L`, API Leaflet sur MapLibre) ne sert plus qu'à la carte d'accueil du hub `/ville/{ville}` (`ville/ville-hub.js`) et à la carte de l'administration. Ne jamais importer Leaflet
 
-### `window.L` N'EST PAS Leaflet
-`maplibre-compat.js` expose un shim `window.L` (API Leaflet → MapLibre GL JS en interne). Ne jamais importer Leaflet. Les couches GeoJSON passent par `datamodule.js` (`createGeoJsonLayer`) et `layerregistry.js`.
+**Ajouter un module :**
+1. Créer `carte-src/src/vues/<clé>/Vue<Clé>.vue` (sa liste, son détail dans la requête par `useChoix`, ses couches dans `couches.js`) et l'inscrire dans `VUES` de `EcranCarte.vue`
+2. Ajouter la clé au chemin du routeur (`src/router.js`), aux réécritures de `_redirects`, à la route `carte-seo` de `netlify.toml` et aux titres de `netlify/lib/titres-pages.mjs`
+3. Insérer une ligne dans `city_modules` pour chaque ville qui active ce module
+4. Ajouter le template dans `MODULE_TEMPLATES` de `admin-src/src/ecrans/modules/modeles.js` (lu par la page Modules), puis reconstruire l'administration
 
 ### SSO Phaos (iframe Azure AD B2C)
-Quand la carte tourne dans une iframe Phaos (`window.self !== window.top`), `modules/phaos-auth.js` intercepte l'init : il attend le token Azure B2C envoyé par `postMessage` (origines strictement allowlistées dans `PHAOS_ORIGINS` - c'est le garde-fou de sécurité), l'échange contre une session Supabase via `/api/auth/token`, puis débloque `main.js` (Phase 0a). Hors iframe : aucun effet. Doc complète : `phaos-integration.md` à la racine.
+Quand la carte tourne dans une iframe Phaos (`window.self !== window.top`), `modules/phaos-auth.js` attend le token Azure B2C envoyé par `postMessage` (origines strictement allowlistées dans `PHAOS_ORIGINS` - c'est le garde-fou de sécurité) et l'échange contre une session Supabase via `/api/auth/token`. La carte ne l'attend pas : elle s'affiche tout de suite et suit la session quand elle arrive. Hors iframe : aucun effet. Doc complète : `phaos-integration.md` à la racine.
 
 ### Admin (`admin/*.js`, `admin-src/`)
 - Dire « administration », jamais « console », dans l'interface comme dans les textes
@@ -46,26 +55,6 @@ Quand la carte tourne dans une iframe Phaos (`window.self !== window.top`), `mod
 - Feuilles : `admin/admin.css` ne tient que la page autour du cadre (fond, police Geist, chargement, place à côté du menu) ; `styles/00-colors.css` pose les gris neutres sous `html.adm`
 - Écrans : sources dans `admin-src/` (Vue 3, shadcn-vue installé par sa CLI sur Tailwind 4, preset Luma : gris neutres, Geist, Hugeicons ; `cd admin-src && npm ci && npm run build`, build minifié dans `admin/vue/`, refait au déploiement). Couleurs : agir à l'encre (jamais le vert, couleur de Chantiers), la couleur du module dans le menu et à côté du titre de sa page, celle de l'espace sur sa seule vignette, rouge, orange et vert pour de vrais états seulement (une file à traiter n'est pas une alerte), règle en tête de `admin-src/src/style.css`. Chaque écran est monté dans une ombre par `admin/vue-ecrans.js` et reçoit un `contexte` (`store`, `api`, `router`, `toast`, `confirm`, `formatDate`, `formatDateTime`). Un composant s'ajoute par `npx shadcn-vue@2.9.0 add` puis `npm run ui:corriger`, jamais recopié à la main. Le cadre (menu, espace, compte) affiche les messages et confirmations de toutes les pages (`toast` et `confirm` du contexte). Pages : Carte (section `contributions` : liste, page d'un projet, formulaire avec assistant de rédaction, catégories en onglet `/admin/contributions/categories/`), Signalement (file, catégories, statuts et réglages en onglets), Travaux (chantiers saisis, ou ceux du flux open data avec leur carte, réglages propres au module en onglet ; allumer, nommer, ranger un module ne se fait que dans Modules), Utilisateurs, Structure, Villes, Modules (modèles de modules dans `admin-src/src/ecrans/modules/modeles.js`), Référencement (calculs et textes dans `admin-src/src/ecrans/referencement/modele.js`, testés en pur JS par `unauth.referencement-modele.spec.js` ; la base garde le réglage par trigger et tient le journal `city_indexing_log`, l'écran lit la vue `city_indexing_overview` - doc `docs/seo.md`) et Diagnostic terrain (ci-dessous). Le menu porte aussi Chantiers, montré à tous : un lien vers son application (`openprojets-chantiers.com/app/`) dans un nouvel onglet, pas une page (`lien` dans `admin-src/src/cadre/sections.js`). Icônes de l'interface en Hugeicons ; Font Awesome ne reste que pour les icônes qui sont des données de l'espace (catégories, boutons de la carte : catalogue `admin-src/src/lib/icones.js`). Le store est vu par Vue à travers `admin-src/src/lib/store.js` (posé par `monterEcran`) : un composant lit `store.city` ou `store.isAdmin` et suit l'espace sans s'abonner. Essais : `tests/unauth.administration.*.spec.js` (section 20, base simulée `tests/fixtures/administration-simulee.js`, sans compte réel avec `--no-deps`). Doc `admin-src/README.md`
 - Diagnostic terrain (`admin-src/src/ecrans/diagnostic/`, doc `docs/diagnostic-terrain.md`) : l'assistant qui répond aux administrateurs d'un espace sur leur territoire, en texte, tableaux, graphiques et sur la carte (MapLibre). Trois vues : les questions (`/admin/diagnostic/`, une conversation à `/admin/diagnostic/conversations/{id}/`, commune aux administrateurs de l'espace), les données que lit l'assistant (`/admin/diagnostic/donnees/` : fichiers et flux Waze de la collectivité, modules publiés de l'espace, données suivies pour le territoire) et les dossiers de zone de l'ancien outil, en lecture seule (`/admin/diagnostic/dossiers/{id}/`, l'ancienne adresse `/admin/diagnostic/{id}/` y mène). Une réponse s'emporte en note PDF ou en rapport de la zone. Le navigateur ne parle qu'au relais `netlify/functions/assistant-diagnostic.mjs` (`/api/diagnostic/*`), jamais au moteur. Un retour arrière qui reste dans la page ne la remonte pas (`router.suivreAdresse`) : la carte et la conversation restent. Chaque geste est mesuré dans PostHog par `lib/mesure.js` (événements `diagnostic_*`, catalogue dans `docs/analytics.md`), sans rien de ce qui est écrit ou déposé
-
-### Modules carte - architecture découplée
-
-La carte publique utilise un **système de modules enregistrables** piloté par la table Supabase `city_modules`. Chaque ville définit ses modules actifs (carte, travaux, etc.) sans code spécifique dans le tronc commun.
-
-| Couche | Rôle |
-|---|---|
-| **`city_modules`** (Supabase) | Source de vérité : `(ville, module_key, label, icon_class, sort_order, enabled, config)` |
-| **`sidebar.js`** | Génère les boutons modules depuis `win._cityModules` |
-| **`nav-panel.js`** | Contrôleur 3 niveaux (L1→L3) + registre `registerModule(key, renderer)` |
-| **`modules/carte/carte-nav.js`** | Renderer carte : L2 = catégories, L3 = contenu catégorie |
-| **`modules/travaux/travaux-nav.js`** | Renderer travaux : L2 = sections (timeline/admin/contrib), L3 = vue |
-| **`modules/travaux/travaux-views.js`** | Builders partagés : `buildTimeline`, `buildFilters`, `buildAdmin`, `buildContributor`, `drawPanelHTML`, `bindListActions` |
-
-**Ajouter un module :**
-1. Créer `modules/<key>/<key>-nav.js` - IIFE exposant `win.<Key>Nav` avec `register()` qui appelle `NavPanel.registerModule(key, { renderL2, renderL3, clearLayers, onBack, onClose })`
-2. Ajouter le `<script>` dans `index.html` après `nav-panel.js`
-3. Appeler `win.<Key>Nav?.register()` dans `main.js` Phase 5
-4. Insérer une ligne dans `city_modules` pour chaque ville qui active ce module
-5. Ajouter le template dans `MODULE_TEMPLATES` de `admin-src/src/ecrans/modules/modeles.js` (lu par la page Modules), puis reconstruire l'administration
 
 ### Site vitrine (`home-src/`)
 - Vue 3 Composition API (`<script setup>`), Tailwind 3.4, icônes `lucide-vue-next`. Chrome à l'encre (`ink`, `paper`, `line`) et une couleur par module (`mod-carte`, `mod-travaux`, `mod-chantiers`, `mod-participer`, `mod-diagnostic`, chacune avec son `-soft`)
@@ -144,40 +133,27 @@ peut empêcher le chargement, aucune fonctionnalité ne doit en dépendre.
 - Doc complète : `docs/analytics.md`. GA4 reste en place en parallèle.
 
 ## Supabase
-- Client instancié une seule fois sur `win.__supabaseClient` (partagé `auth.js` + `supabaseservice.js`)
-- **Couches par ville** : table `layers` (`name`, `url`, `style` jsonb, `is_default`, `icon`). Un tracé portant `properties._color` est colorié par la donnée (expression MapLibre native du shim) - JAMAIS de table de correspondance de couleurs par ville. C'est le contrat des couches `transports` générées depuis OpenStreetMap par `netlify/functions/lib/transit-osm.mjs` (transport lourd uniquement : métro/tram/funiculaire, une entité par ligne, couleur officielle, opacité 0.55, affichée par défaut) ; une catégorie `category_icons` avec `layers_to_display` en fait un filtre activable dans le panneau carte (une catégorie peut exister par ses seules couches, sans fiche)
-- `window.supabaseService` = couche données centralisée - toute requête passe par là
+- Client instancié une seule fois sur `win.__supabaseClient` par `auth.js`, repris par `supabaseservice.js` (administration) et par `carte-src/src/lib/donnees/client.js` (carte et fiches)
+- **Couches par ville** : table `layers` (`name`, `url`, `style` jsonb, `is_default`, `icon`). Un tracé portant `properties._color` est colorié par la donnée (expression MapLibre native, `carte-src/src/lib/carte/couches-donnees.js`) - JAMAIS de table de correspondance de couleurs par ville. C'est le contrat des couches `transports` générées depuis OpenStreetMap par `netlify/functions/lib/transit-osm.mjs` (transport lourd uniquement : métro/tram/funiculaire, une entité par ligne, couleur officielle, opacité 0.55, affichée par défaut) ; une catégorie `category_icons` avec `layers_to_display` en fait un filtre activable dans le panneau carte (une catégorie peut exister par ses seules couches, sans fiche)
+- Administration : `window.supabaseService` est sa couche de données, toute requête y passe par `admin/api.js`. Carte et fiches : `carte-src/src/lib/donnees/`
 - **Fonctions Supabase** (`supabase/functions/`, sources suivies par git, déployées à la main sur Supabase) : `clever-endpoint` (demande de démo → équipe) et `invite-user` (invitation depuis l'administration, logique pure dans `inviter.mjs` testée par `unauth.invitation.spec.js`). Règle : un envoi d'e-mail qui échoue répond en erreur, jamais 200 (le 3/11/2026, `invite-user` répondait 200 sans avoir rien envoyé). Les liens d'invitation sont fabriqués par `generateLink` et envoyés par Resend : les inscriptions libres du projet sont fermées, un lien demandé par `/otp` pour un compte non confirmé est refusé. La page Utilisateurs de l'administration signale « Jamais connecté » (RPC `profils_etat_acces`) et propose « Renvoyer l'invitation »
-- **City-scoping** : toujours `supabaseService.getActiveCity()` (fallback `metropole-lyon`)
+- **City-scoping** : la carte et la fiche prennent la ville dans le chemin et la valident (`estCodeVille`) ; l'administration passe par `supabaseService.getActiveCity()` (repli `metropole-lyon`)
 - **Géographie d'un espace** : `city_branding.insee` porte le code INSEE de la commune (posé à la création par `demo-generate`), croisé avec la table de référence `fr_departements` (code, nom, région, découpage officiel) pour ranger les villes par région sur `/ville/`
 - **Indexation par espace** : `city_branding.indexable` ne se change que par un super administrateur (`is_global_admin()`, trigger `city_indexing_guard`), chaque changement est journalisé par la base (`city_indexing_log`) ; un admin ne modifie que les villes de son profil (plus de règle « tout admin, toute ville »)
-- Clé anon hardcodée (RLS protège les données) - cache TTL 10 min dans `datamodule.js` (override : 1 h pour `layer_travaux`)
+- Clé anon hardcodée (RLS protège les données)
 
 ## CSS
 
-- Pas de build CSS pour la carte - chaque feuille est chargée par un `<link>` individuel dans `index.html`. **L'ordre réel = l'ordre des `<link>`** (`00-colors.css` toujours en premier). La numérotation `00-` → `14-` est indicative, pas exhaustive (fichiers non numérotés : `gp-*`, `hover-popup`, `demo-banner`). Nouvelle feuille → ajouter le `<link>` dans `index.html`.
-- Nommage BEM-like : `dock-panel__header`, préfixe `gp-` pour les composants carte, états `.is-active / .is-visible` (du legacy `.active` / `.open` subsiste - tout nouveau code en `.is-*`)
-- **Transitions : PAS de `*` global.** `01-base.css` applique `transition: all 0.3s ease-in-out` à une allowlist de sélecteurs (`a`, `button`, `input`, `[class*="btn"]`, `[class*="card"]`, …). Un nouvel élément animé doit y être ajouté ou définir sa propre transition. Les exemptions MapLibre (`.maplibregl-* { transition: none !important }`) sont en place - ne pas les casser.
+### Carte et fiches (`carte-src/src/style.css`)
+- Tailwind 4 et le preset de l'administration importé tel quel (`admin-src/src/preset.css` : jetons Luma, gris neutres, Geist, couleurs des modules, variante sombre). La page porte `.op-racine` et son thème dans `data-theme` (`light` ou `dark`), comme le site et l'administration (`theme-init.js` le pose avant le premier rendu)
+- Même règle de couleurs que l'administration, écrite en tête du fichier : agir à l'encre, la couleur d'un module pour dire où l'on est, celle de l'espace sur sa seule vignette, rouge, orange et vert pour de vrais états ; la couleur d'une catégorie, d'un statut ou d'un tracé est une donnée de l'espace et ne colore que ce qu'elle désigne
+- Ce qui flotte sur la carte est en verre : l'utilitaire `verre` (fond `--verre`, flou, filet, `shadow-flottant`), jamais recopié à la main
+- Les animations passent par motion-v (`Motion`, `AnimatePresence`) et s'effacent sous `prefers-reduced-motion` (`useSansAnimation`)
+- Un composant shadcn-vue s'ajoute par `npx shadcn-vue@2.9.0 add` dans `carte-src`, puis `npm run ui:corriger`, jamais recopié à la main
 
-### Couleurs - 3 couches (ne pas bypasser)
-1. **Tokens** : `--color-primary #14AE5C`, `--color-danger #EF4444`, `--color-info #2563EB`, `--color-warning #F59E0B`, `--color-success #10B981` + `--gray-50`→`--gray-900` (`--primary` existe comme alias de `--color-primary`)
-2. **Variantes alpha** : `--primary-alpha-12` (fond), `--primary-alpha-35` (bordure) - via `color-mix()`. `00-colors.css` ne contient **que les paliers réellement consommés** (audit code mort 2026-07) : un palier manquant s'ajoute au fichier, on n'invente pas un `var()` qui n'existe pas.
-3. **Alias sémantiques** (à utiliser dans tout nouveau CSS) : `--text-primary/secondary/tertiary`, `--surface-base/raised/overlay`, `--border-light/medium`
-
-**Pattern badge/pill** : `color: var(--primary); background: var(--primary-alpha-12); border: 1px solid var(--primary-alpha-35); border-radius: 999px;` (référence : `.etat-pill` dans `04-components.css`)
-
-### Dark mode
-Activé par `html[data-theme='dark']`. Le bloc dark de `00-colors.css` redéfinit l'échelle `--gray-*`, les alias sémantiques et les tokens d'état - **c'est le SEUL fichier autorisé à le faire**. Dans un CSS de composant, un bloc `[data-theme='dark']` ne touche que des tokens locaux de composant (`--dock-bg`, `--sb-bg`, …), jamais les alias sémantiques ni les tokens globaux.
-- `box-shadow` : toujours `rgba(0,0,0,...)` hardcodé
-- Hover dark : `color-mix(in srgb, var(--color-primary) 115%, white)` (s'éclaircit)
-
-### Glassmorphism
-Signature commune des panneaux : fond translucide clair + `backdrop-filter: blur(28-44px) saturate(160-180%)` + shimmer `inset 0 1.5px 0 rgba(255,255,255,0.95)` - **le shimmer est la signature visuelle, toujours présent**. Les panneaux existants portent leur fond dans un token de composant (`--dock-bg`, `--sb-bg`, `--nav-panel-bg`). Pour un NOUVEAU panneau : `background: color-mix(in srgb, var(--surface-base) 75%, transparent)` + `backdrop-filter: blur(16px) saturate(160%)` + le shimmer signature (référence : boutons flottants de `04-components.css`).
-
-### Rayons / Spacing / Animations
-- Panneaux `18-22px` (nav-panel 18, dock 20, sidebar 22), cards `16px`, boutons `11-14px`, pills `999px` - spacing multiples de 4px
-- Durée standard : `0.3s ease-in-out` - rebond : `cubic-bezier(0.34, 1.56, 0.64, 1)` - entrée panneau : `cubic-bezier(0.16, 1, 0.3, 1)`
-- Hover bouton flottant : `scale(1.08)` - bouton fermer : `scale(1.12) rotate(90deg)`
+### Pages servies telles quelles (`/ville/`, `/login/`, `/logout/`, `/cartes/`)
+- Chacune a sa feuille (`ville/ville-hub.css`, `login/login.css`, `cartes/cartes.css`) ; `styles/00-colors.css` porte leurs jetons communs (`--color-primary`, échelle `--gray-*`, alias sémantiques `--text-*`, `--surface-*`, `--border-*`, variantes alpha réellement consommées) et leur bloc sombre sous `html[data-theme='dark']`, le SEUL endroit où ces jetons sont redéfinis
+- `box-shadow` : toujours `rgba(0,0,0,...)` ; pattern badge : `color: var(--primary); background: var(--primary-alpha-12); border: 1px solid var(--primary-alpha-35); border-radius: 999px;`
 
 ### Vérification du design (Impeccable)
 Après avoir créé ou remanié un écran, une page, un composant ou une feuille de style, passer le détecteur sur les fichiers touchés **avant de committer** :
@@ -220,7 +196,7 @@ L'outil est installé par poste : `.claude/` n'est pas suivi par git. S'il manqu
 ## Conventions
 - **Jamais de tirets longs** (U+2013, U+2014, U+2015) : nulle part (code, commentaires, UI, docs, commits). Tiret simple `-` uniquement.
 - Code **anglais**, commentaires/logs **français** - Pas de TypeScript
-- Icônes : Font Awesome 6.2 (`fas fa-*`) - Home : `lucide-vue-next`
+- Icônes : Hugeicons dans l'interface de l'administration, de la carte et des fiches ; Font Awesome (`fas fa-*`) seulement pour les icônes qui sont des données de l'espace (catégories, modules) et dans les pages servies telles quelles - Home : `lucide-vue-next`
 - Données configurables → Supabase (jamais de mapping JS/CSS hardcodé)
 
 ### Titres et descriptions (ce que Google affiche)
@@ -228,7 +204,7 @@ Une seule grammaire pour toutes les pages publiques, vérifiée par `tests/unaut
 - Le `<title>` tient en **60 caractères**, un seul suffixe après la barre verticale : `| Open Projets` pour les pages du produit (site, cartes des villes, demo, index des villes), `| {Nom de la collectivité}` pour les fiches. `fitTitle(nom, suffixe)` de `netlify/edge-functions/_lib/seo.js` sacrifie le suffixe, jamais le nom.
 - La `meta description` tient en **160 caractères** et se termine sur une phrase entière : `summarize(texte, 160)` s'arrête à la dernière ponctuation forte, et ne pose l'ellipse que s'il a fallu couper un mot. Jamais d'énumération d'étiquettes brutes de la base (les libellés de catégories sont saisis par la collectivité, accents compris ou non).
 - Les nombres passent par `frNumber()` (espace fine insécable).
-- Les métas posées côté client (`fiche/fiche-v2.js`) appliquent les mêmes règles que le rendu serveur : les deux doivent produire le même titre.
+- Les titres et descriptions de la carte et des fiches sont écrits une seule fois, dans `netlify/lib/titres-pages.mjs` : `carte-seo` et `fiche-ssr` les posent pour les robots, l'application les relit par l'alias `@titres` en changeant de module ou de fiche. Les deux produisent donc le même titre.
 
 ## Tests - Règles
 
@@ -249,7 +225,7 @@ Une seule grammaire pour toutes les pages publiques, vérifiée par `tests/unaut
 - 1 fichier par section, numérotation `2.7.1`, `2.7.2`...
 - Helpers des essais à compte réel : `waitForBoot(page, path = '/admin/')` - **dupliqué inline en tête de chaque spec** (pas de fichier helper partagé) : copier depuis un spec existant. Ceux de l'administration simulée viennent de sa base (`ouvrirAdministration`, `journal`, `messages`)
 - Projets Playwright : `setup` → `admin` + `invited` → `admin-logout` ; `unauth` ne dépend que de `setup` (tourne en parallèle des autres)
-- Messages de l'administration : ceux du cadre (`[data-sonner-toast]`, avec `data-type="success|error|warning"` ; `messages(page)` de la base simulée), ≠ `.gp-toast` de la carte. La confirmation est `getByRole('alertdialog')`, le menu `getByRole('navigation', { name: 'Pages de l\'administration' })`
+- Messages de l'administration : ceux du cadre (`[data-sonner-toast]`, avec `data-type="success|error|warning"` ; `messages(page)` de la base simulée). La confirmation est `getByRole('alertdialog')`, le menu `getByRole('navigation', { name: 'Pages de l\'administration' })`
 - Administration : `tests/unauth.administration.*.spec.js` tournent sur la base simulée `tests/fixtures/administration-simulee.js` (compte du rôle voulu, écritures notées dans `window.__journal`, pannes à la demande) ; aucun identifiant n'est nécessaire (`npx playwright test tests/unauth.administration. --no-deps`). Toute page de l'administration en Vue qui change met ses essais à jour
 
 ### Projets Playwright - ordre garanti
@@ -270,15 +246,16 @@ setTimeout(hide, 250); // fallback headless
 ### Ce qui n'est PAS testable en E2E actuellement
 - **Villes - cycle réel créer puis supprimer** : nécessite un vrai super administrateur (non configuré). Les pages Villes et Référencement se parcourent sur la base simulée (`unauth.administration.villes`, `.referencement`) ; la vraie base refuse ces écritures à un administrateur de ville, et c'est ce que vérifient `admin.villes.spec.js` et `admin.referencement.spec.js`
 - **Draw tools** : WebGL requis (MapLibre en headless)
+- **Carte publique - ce que dessine MapLibre** : les essais de la carte (`unauth.carte`, `unauth.encart`, `unauth.adresses`) passent par l'interface (panneau, onglets, recherche, adresses, formulaire de signalement) et tournent avec le WebGL logiciel de `--use-angle=swiftshader` ; l'aspect des tracés et des pictos se vérifie à l'œil, captures à l'appui. Un signalement ne part jamais vers la vraie base : `simulerSignalement` de `unauth.carte.spec.js` répond à la place de `/api/participer/*`
 - **Diagnostic terrain - carte et moteur réel** : la carte MapLibre demande WebGL, que le Chromium de Playwright ne donne qu'avec `--enable-unsafe-swiftshader --use-angle=swiftshader --use-gl=angle` ; une vraie question est payante et ne se pose qu'à la main. L'écran se parcourt sur la base simulée, le relais simulé par `page.route` (`unauth.administration.diagnostic.spec.js`), ses calculs et le relais en pur JS (`unauth.diagnostic-*.spec.js`), la migration sur PGlite (`unauth.diagnostic-base.spec.js`)
 - **Démo salon - scène WebGL** : fond de carte, rejeu de scène à la bascule de thème (`MapFX.setTheme`) - WebGL requis ; l'attribut `data-theme`, l'interrupteur et sa persistance se testent sans (section 0.35)
 - **Drag-drop reorder** : interactions Playwright DnD complexes
 - **SSO Phaos** : l'échange de token Azure B2C réel (l'intégration iframe est testée avec token factice dans `unauth.phaos-iframe.spec.js`)
 
 ### Couverture - lacunes connues (compte réel : `ls tests/*.spec.js | wc -l`)
-La suite couvre l'**admin**, la **carte publique** (UI/navigation), la **fiche** (`unauth.fiche.spec.js` : boot, canonical, og:url, JSON-LD) et la **mesure d'audience** (`unauth.analytics.spec.js` : chargement par espace, garde-fous, refus visiteur). Aucun test sur :
+La suite couvre l'**admin**, la **carte publique** (`unauth.carte.spec.js` : démarrage, ville inconnue, onglets et adresses, projets, recherche, thème, commandes, signalement de bout en bout ; `unauth.encart.spec.js`, `unauth.adresses.spec.js`, `unauth.phaos-iframe.spec.js`), la **fiche** (`unauth.fiche.spec.js` : boot, canonical, og:url, JSON-LD), le **contrat des GeoJSON publics** (`unauth.feature-enrich.spec.js`) et la **mesure d'audience** (`unauth.analytics.spec.js` : chargement par espace, garde-fous, refus visiteur). Aucun test sur :
 
-**Carte publique** : `feature-interactions.js` (markers), vues de `modules/travaux/`, `lightbox.js`, `geolocation.js`, `layerregistry.js`, `datamodule.js`, `citybranding.js` / `citymanager.js`
+**Carte publique** : le module Travaux au-delà de son onglet (frise, détail d'un chantier), le menu de l'espace (changer de ville, de fond de carte), la géolocalisation réelle
 
 **Home Vue SPA** : toutes les vues (`HomeView`, `HelpView`, `FeaturesView`, etc.) - aucun test E2E
 
@@ -287,15 +264,13 @@ La suite couvre l'**admin**, la **carte publique** (UI/navigation), la **fiche**
 **Edge Functions** : `home-seo`, `domain-redirect` - aucun test dédié (`fiche-ssr` et `ville-hub` sont couverts par `unauth.fiche` / `unauth.ville`, le sitemap par `unauth.sitemap`)
 
 ## Pièges courants
-- `modules/ui/toggles.js` est le seul `<script type="module">` de la carte
-- `main.js` est à la racine du repo, pas dans `modules/`
-- L'admin charge `auth.js` et `supabaseservice.js` via `<script>` → les IIFE doivent rester fonctionnelles
+- Éditer `carte-src/**`, jamais `carte-publique/**` (build non suivi)
+- L'administration et la carte chargent `auth.js`, `supabaseservice.js` (administration) et `security-utils.js` via `<script>` → ces IIFE doivent rester fonctionnelles
 - Éditer `/home-src/**`, jamais `/home/**` (build) - idem `ds-bundle/**` (généré par design-sync)
 - La racine `/` est le site vitrine (réécriture forcée vers `/home/index.html`) : la carte n'est joignable que sous `/ville/{ville}/{module}`. Dans les tests, ouvrir la carte sur `/ville/metropole-lyon/carte` (ou `/ville/test-e2e/carte`), jamais sur `/`
 - Après connexion, `login/` envoie la personne sur la carte de sa première ville (`profiles.ville`), l'administrateur global dans `/admin/`
-- `activeCity` : toujours via `supabaseService.getActiveCity()` (3 sources possibles)
-- Transitions : allowlist dans `01-base.css` - un nouvel élément n'est PAS animé par défaut ; exemptions MapLibre à préserver
-- En iframe Phaos, l'init carte attend le SSO (Phase 0a) - en navigation directe, aucun effet
+- Carte : `map.value` vaut `null` tant que MapLibre n'a pas chargé ; un écran ouvert par son adresse arrive souvent avant elle
+- En iframe Phaos, la carte s'affiche sans attendre le SSO et suit la session quand elle arrive - en navigation directe, aucun effet
 
 ## Règle absolue - Pas de données métier dans le code
 Labels, icônes, couleurs, URLs, ordres, activation → **table Supabase** (colonnes `label`, `icon`, `sort_order`, `active`). En cas de doute, demander avant de coder.

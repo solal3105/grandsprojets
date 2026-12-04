@@ -50,6 +50,8 @@ const options = computed(() => {
     .map((c) => ({ cle: c.cle, nom: c.nom, icone: c.icone, couleur: c.couleur, nombre: n.get(c.cle) ?? null }))
 })
 const visibles = computed(() => (projets.value || []).filter((p) => !actives.value.length || actives.value.includes(p.categorie)))
+// Une catégorie faite de ses seules couches (un réseau de transport) n'est pas vide : elle est sur la carte
+const surLaCarte = computed(() => actives.value.length > 0 && actives.value.every((cle) => categorie(cle)?.couches.length))
 
 const choisi = computed(() => projets.value?.find((p) => p.id === choix.valeur.value) || null)
 
@@ -124,7 +126,9 @@ const delai = (i) => (sansAnimation.value || i > 14 ? 0 : 0.05 + i * 0.03)
       <div v-else-if="!projets" class="mt-5 space-y-2" aria-busy="true">
         <div v-for="i in 7" :key="i" class="flex gap-3.5 p-2"><Skeleton class="size-16 rounded-xl" /><div class="flex-1 space-y-2 pt-1"><Skeleton class="h-4 w-4/5" /><Skeleton class="h-3 w-1/3" /></div></div>
       </div>
-      <p v-else-if="!visibles.length" class="mt-8 text-sm text-muted-foreground">Aucun projet dans cette catégorie pour le moment.</p>
+      <p v-else-if="!visibles.length" class="mt-8 text-sm text-muted-foreground">
+        {{ surLaCarte ? 'Ces informations s\'affichent directement sur la carte.' : 'Aucun projet dans cette catégorie pour le moment.' }}
+      </p>
 
       <ul v-else class="mt-4 -mx-2 space-y-0.5">
         <Motion

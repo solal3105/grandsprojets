@@ -8,8 +8,8 @@
    • Contenu sémantique HTML (visible par les crawlers)
    • Canonical URL
    
-   Le client-side JS (fiche-v2.js) prend le relais pour la carte,
-   les interactions, le markdown, etc.
+   L'application (carte-src, page PageFiche.vue) remplace ensuite ce contenu
+   par la fiche complète : carte du tracé, article, documents, voisins.
    ============================================================================ */
 
 // Helpers partagés avec ville-hub.js (échappement, troncature, markdown, URLs,
@@ -122,7 +122,7 @@ function renderTable(headerRow, bodyRows) {
   // Split sur | non échappé (support GFM \|) après retrait des pipes de bordure
   const parseRow = r => r.replace(/^\s*\||\|\s*$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
   const head = parseRow(headerRow);
-  // .table-wrapper = même conteneur overflow-x que le rendu client (.fv2-prose)
+  // .table-wrapper : un tableau large défile au lieu d'élargir la page
   let html = '<div class="table-wrapper"><table><thead><tr>' + head.map(c => `<th>${mdInline(c)}</th>`).join('') + '</tr></thead>';
   if (bodyRows.length) {
     html += '<tbody>' + bodyRows.map(r => '<tr>' + parseRow(r).map(c => `<td>${mdInline(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
@@ -490,9 +490,8 @@ function buildSsrContentBlock(project, category, catLabel, related, cityBrand, s
     html += '<p>Cette fiche est publiée par Open Projets à partir de sources publiques, sans participation de la commune.</p>';
   }
 
-  // Article complet si disponible (même logique que le client : la description
-  // est masquée quand un markdown existe). .fv2-prose = typographie partagée
-  // avec le rendu client - ne pas créer de ruleset dédié.
+  // Article complet si disponible (même logique que l'application : la
+  // description est masquée quand un markdown existe).
   if (articleHtml) {
     html += `
     <section class="fv2-ssr__article fv2-prose" itemprop="articleBody">
@@ -661,13 +660,11 @@ function injectIntoHtml(html, project, category, catLabel, canonical, related, c
   );
 
   // 7. Couleur de marque de la ville (même traitement que ville-hub).
-  // Sans ça, la page est servie avec le vert par défaut du fichier statique puis
-  // corrigée par fiche-v2.js après le fetch branding : barre de navigateur et
-  // accents affichent brièvement la marque d'une autre collectivité.
+  // Sans ça, la barre du navigateur garde la teinte neutre du fichier statique
+  // le temps que l'application lise l'espace.
   const brandColor = safeHexColor(cityBrand?.primary_color);
   if (brandColor) {
     html = html.replace(/(<meta\s+name="theme-color"\s+content=")[^"]*"/, (_, p1) => `${p1}${brandColor}"`);
-    html = html.replace('</head>', () => `  <style id="fv2-brand">:root { --color-primary: ${brandColor}; }</style>\n</head>`);
   }
 
   // 8. Contenu sémantique SSR - injecter juste après <body>
@@ -726,8 +723,8 @@ export default async (request, context) => {
   }
 
   // Pas de projet trouvé → servir la page normalement (200) mais avec noindex
-  // ⚠️  Ne pas retourner 404 : le JS client (fiche-v2.js) doit s'exécuter
-  //     pour afficher l'écran d'erreur côté navigateur.
+  // ⚠️  Ne pas retourner 404 : l'application doit s'exécuter pour afficher
+  //     son écran « Ce projet n'est pas en ligne ».
   if (!project) {
     const response = await responsePromise;
     return new Response(response.body, {
@@ -807,6 +804,4 @@ export default async (request, context) => {
 
 export const config = {
   path: ['/fiche/', '/fiche/*/*/*'],
-  // Ne pas exécuter pour les assets statiques
-  excludedPath: ['/fiche/*.css', '/fiche/*.js', '/fiche/*.map'],
 };

@@ -13,8 +13,8 @@ import { lireTrace } from './traces.js'
 
 /* Les projets de la liste sur la carte de l'espace, dessinés comme sur la
  * carte publique : chaque tracé au style de sa catégorie (couleur, épaisseur,
- * opacité, pointillés), chaque point sous le même repère en goutte (feuille
- * partagée styles/gp-custom-markers.css). Un projet qui attend sa validation
+ * opacité, pointillés), chaque point sous un repère en goutte (feuille
+ * reperes.css). Un projet qui attend sa validation
  * garde ce dessin, son tracé pâli et son repère marqué d'un point orange.
  * Survoler une ligne de la liste éclaire son projet ici et estompe les autres,
  * comme la carte publique ; survoler un tracé ou un repère éclaire sa ligne

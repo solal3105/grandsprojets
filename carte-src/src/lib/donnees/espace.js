@@ -7,8 +7,8 @@ import { couleurDonnee, iconeDonnee } from '@admin/presentation.js'
 import { lienSur } from '@admin/securite.js'
 import { lire, unefois } from './memoire.js'
 
-// Le même contrôle que la carte actuelle (SecurityUtils.isValidCityCode)
-export const estCodeVille = (ville) => /^[a-z0-9-]{1,60}$/.test(String(ville || ''))
+// Le contrôle commun (security-utils.js, chargé avant l'application) : sans lui, aucune ville
+export const estCodeVille = (ville) => String(ville || '').length <= 60 && window.SecurityUtils?.isValidCityCode?.(ville) === true
 
 /** La catégorie telle que l'écran l'emploie : nom, icône, couleur, style de tracé. */
 function categorie(ligne) {

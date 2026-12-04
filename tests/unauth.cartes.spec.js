@@ -427,8 +427,8 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     await expect(page.locator('#generation')).toBeHidden();
     await expect(page.locator('#couche-cadre')).toHaveAttribute('src', `/ville/${ville.slug}/carte`);
     const carte = page.frameLocator('#couche-cadre');
-    await expect(carte.locator('#map')).toHaveAttribute('role', 'application');
-    await expect(carte.locator('script[src="/main.js"]')).toHaveCount(1);
+    await expect(carte.getByRole('region', { name: 'Carte', exact: true })).toBeAttached({ timeout: 20000 });
+    await expect(carte.locator('script[src^="/carte-publique/assets/"]')).toHaveCount(1);
     expect(new URL(page.url()).pathname).toBe('/cartes/');
     expect(page.context().pages()).toHaveLength(1);
   });

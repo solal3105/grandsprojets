@@ -107,7 +107,7 @@ function lecture() {
       />
     </div>
     <Slider v-model="valeur" :min="DEBUT" :max="FIN" :step="1" class="mt-2" aria-label="Jour montré sur la carte" />
-    <div class="relative mt-2 h-4 text-[0.6875rem] text-muted-foreground" aria-hidden="true">
+    <div class="relative mt-2 h-4 text-[0.6875rem] font-medium text-foreground/70" aria-hidden="true">
       <span v-for="m in mois" :key="m.cle" class="absolute -translate-x-1/2" :style="{ left: `${m.x}%` }">{{ m.nom }}</span>
     </div>
   </div>

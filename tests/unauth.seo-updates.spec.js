@@ -83,7 +83,7 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
       expect(xml).toContain('<lastmod>2026-09-16</lastmod>');
       expect(xml).toContain('image.jpg?a=1&amp;b=2');
       expect(xml).not.toContain('<image:title>');
-      const shell = readFileSync('fiche/index.html', 'utf8');
+      const shell = readFileSync('carte-src/fiche.html', 'utf8');
       const response = await ficheSsr(new Request('https://openprojets.com/fiche/essai-paris/urbanisme/un-projet'), {
         next: async () => new Response(shell, { headers: { 'Content-Type': 'text/html' } }),
       });
@@ -149,9 +149,10 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     expect(article.publisher.name).toBe('Open Projets');
     expect(article.about.name).toBe('Paris');
     await page.goto(path, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('#fv2-provenance')).toBeVisible();
-    await expect(page.locator('#fv2-provenance')).toContainText('publiée par Open Projets');
+    await expect(page.locator('main h1')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('[data-provenance]')).toContainText('publiée par Open Projets');
     await page.goto('/fiche/metropole-lyon/urbanisme/parc-aux-herissons', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('#fv2-provenance')).toBeHidden();
+    await expect(page.locator('main h1')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('[data-provenance]')).toHaveCount(0);
   });
 });

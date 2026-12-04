@@ -1,6 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
+import path from 'node:path';
 
 /**
  * 0.7 - Validateur de code ville, source de vérité unique.
@@ -13,8 +14,8 @@ import fs from 'node:fs';
  *
  * Conséquence : pour une ville dont le code contient un chiffre (`test-e2e` en
  * base, ou un futur `paris-14`), le health check effaçait `activeCity` du
- * localStorage à chaque boot. L'utilisateur perdait son espace dès qu'il
- * revenait sur une URL sans `?city=`.
+ * localStorage à chaque boot. La carte lit désormais sa ville dans le chemin
+ * et ce contrôle a disparu avec main.js ; reste la règle : un seul validateur.
  */
 test.describe('0.7 - Code ville : un seul validateur', () => {
 
@@ -50,52 +51,21 @@ test.describe('0.7 - Code ville : un seul validateur', () => {
     expect(r.pointVirgule).toBe(false);
   });
 
-  test('0.7.2 le health check ne détruit plus une ville contenant un chiffre', async ({ page }) => {
-    // La ville vient du chemin : la résolution réécrirait la clé juste après
-    // un effacement et masquerait le bug. Le contrôle est donc appelé à la
-    // main, sur une ville à chiffre persistée.
-    await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window._storageHealthCheck && window.SecurityUtils, null, { timeout: 20000 });
-
-    const r = await page.evaluate(() => {
-      localStorage.setItem('activeCity', 'test-e2e');
-      const res = window._storageHealthCheck();
-      return { issues: res.issues, stored: localStorage.getItem('activeCity') };
-    });
-    expect(r.stored).toBe('test-e2e');
-    expect(r.issues.filter((i) => /activeCity/.test(i))).toEqual([]);
-  });
-
-  test('0.7.3 le health check nettoie toujours une valeur réellement invalide', async ({ page }) => {
-    await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => localStorage.setItem('activeCity', 'ville invalide/x'));
-
-    await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(
-      () => document.querySelector('#filters-toggle')?.getAttribute('data-ready') === 'true',
-      { timeout: 20000 }
-    );
-
-    // La valeur corrompue a été retirée puis remplacée par la ville réellement résolue
-    const stored = await page.evaluate(() => localStorage.getItem('activeCity'));
-    expect(stored).not.toBe('ville invalide/x');
-    expect(await page.evaluate(() => window.SecurityUtils.isValidCityCode(localStorage.getItem('activeCity') || 'x'))).toBe(true);
-  });
-
   test('0.7.4 aucun consommateur ne réintroduit sa propre expression', async ({ page }) => {
     // Test structurel : c'est la divergence des copies qui a produit le bug, donc
     // on vérifie qu'il ne reste qu'une seule expression, dans security-utils.js.
     // Les fichiers sont lus tels qu'ils sont SERVIS, pas depuis le disque.
     // La page Villes de l'administration (admin-src) ne lit pas de code : elle en
     // fait nommer un nouveau, avec une règle plus étroite que celle-ci.
-    const consommateurs = ['/main.js', '/modules/supabaseservice.js'];
+    // La carte en Vue est servie construite : on lit sa source
+    const consommateurs = ['/modules/supabaseservice.js', 'carte-src/src/lib/donnees/espace.js'];
 
-    // Reconnaît /^[a-z-]+$/, /^[a-z0-9-]+$/ et /^[a-z0-9_-]+$/, les trois variantes
-    // qui coexistaient. Ne matche pas ESSAI_RE (/^essai-[…]/), qui a un autre rôle.
-    const REGEX_CODE_VILLE = /\/\^\[a-z[^\]]*\]\+\$\//g;
+    // Reconnaît /^[a-z-]+$/, /^[a-z0-9-]+$/, /^[a-z0-9_-]+$/ et leurs variantes
+    // bornées ({1,60}). Ne matche pas ESSAI_RE (/^essai-[…]/), qui a un autre rôle.
+    const REGEX_CODE_VILLE = /\/\^\[a-z[^\]]*-\](\+|\{[\d,]+\})\$\//g;
 
     for (const chemin of consommateurs) {
-      const src = await (await page.request.get(chemin)).text();
+      const src = chemin.startsWith('/') ? await (await page.request.get(chemin)).text() : fs.readFileSync(chemin, 'utf8');
 
       const locales = src.match(REGEX_CODE_VILLE) || [];
       expect(locales, `${chemin} contient encore une regex de code ville locale : ${locales.join(', ')}`).toHaveLength(0);
@@ -124,19 +94,17 @@ test.describe('0.7 - Code ville : un seul validateur', () => {
  */
 test.describe('0.8 - Échappement : pas de repli fail-open', () => {
 
-  test('0.8.1 aucun module carte ne prévoit de repli non échappant', async ({ page }) => {
+  test('0.8.1 ni le service de données ni la carte ne prévoient de repli non échappant', async ({ page }) => {
     await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
 
-    const modules = [
-      '/modules/carte/carte-nav.js',
-      '/modules/citymanager.js',
-      '/modules/navigationmodule.js',
-      '/modules/lightbox.js',
-      '/modules/travaux/travaux-views.js',
-    ];
+    // Le service de données tel qu'il est servi, et les sources de la carte en Vue
+    const sources = fs.readdirSync('carte-src/src', { recursive: true })
+      .filter((f) => /\.(js|vue)$/.test(String(f)) && !String(f).startsWith('components/ui'))
+      .map((f) => `carte-src/src/${f}`);
+    expect(sources.length).toBeGreaterThan(30);
 
-    for (const chemin of modules) {
-      const src = await (await page.request.get(chemin)).text();
+    for (const chemin of ['/modules/supabaseservice.js', ...sources]) {
+      const src = chemin.startsWith('/') ? await (await page.request.get(chemin)).text() : fs.readFileSync(chemin, 'utf8');
 
       // Motif interdit : un ternaire ou un ?? qui contourne SecurityUtils
       const replis = src.match(/SecurityUtils\s*(\?[^.]|\?\.)[^;\n]*(:|\?\?)/g) || [];
@@ -145,16 +113,17 @@ test.describe('0.8 - Échappement : pas de repli fail-open', () => {
   });
 
   test('0.8.2 security-utils.js est chargé avant ses consommateurs', async ({ page }) => {
-    // Le HTML de la carte, servi sous /ville/{ville}/{module} (la racine est le site)
-    const html = await (await page.request.get('/ville/metropole-lyon/carte')).text();
-    const posUtils = html.indexOf('modules/security-utils.js');
-    expect(posUtils, 'security-utils.js absent de index.html').toBeGreaterThan(-1);
-
-    // Tout module qui référence SecurityUtils au chargement doit venir après
-    for (const m of ['modules/travaux/travaux-views.js', 'modules/citymanager.js', 'modules/carte/carte-nav.js', 'modules/lightbox.js']) {
-      const pos = html.indexOf(m);
-      expect(pos, `${m} absent de index.html`).toBeGreaterThan(-1);
-      expect(pos, `${m} est chargé AVANT security-utils.js`).toBeGreaterThan(posUtils);
+    // Le HTML de la carte, servi sous /ville/{ville}/{module} (la racine est le site),
+    // et celui de la fiche : l'application lit SecurityUtils dès son démarrage
+    for (const adresse of ['/ville/metropole-lyon/carte', '/fiche/']) {
+      const html = await (await page.request.get(adresse)).text();
+      const posUtils = html.indexOf('/modules/security-utils.js');
+      expect(posUtils, `security-utils.js absent de ${adresse}`).toBeGreaterThan(-1);
+      for (const m of ['/modules/auth.js', '/modules/markdownutils.js', '/carte-publique/assets/']) {
+        const pos = html.indexOf(m);
+        expect(pos, `${m} absent de ${adresse}`).toBeGreaterThan(-1);
+        expect(pos, `${m} est chargé AVANT security-utils.js sur ${adresse}`).toBeGreaterThan(posUtils);
+      }
     }
   });
 
@@ -201,80 +170,54 @@ test.describe('0.8 - Échappement : pas de repli fail-open', () => {
     expect(r.couleurVar).toBe('var(--color-warning)');
   });
   /**
-   * Les deux essais suivants chargent les fichiers réels de la carte dans une
-   * page vide, sans serveur ni base : la configuration de la ville est posée à
-   * la main, piégée, et le rendu est lu dans le DOM.
+   * Les deux essais suivants ouvrent la vraie carte, dont la base répond des
+   * réglages piégés : l'icône et la couleur d'une catégorie, celles d'un module.
    */
-  async function pageDeRendu(page, script) {
-    await page.goto('about:blank');
-    await page.setContent('<!doctype html><html><body><div id="l2"></div><div id="l3"></div></body></html>');
-    await page.evaluate(() => {
-      window.__rendus = {};
-      window.NavPanel = { registerModule: (cle, rendu) => { window.__rendus[cle] = rendu; } };
+  const PIEGE_ICONE = 'fa-bus"><img src=x onerror="window.__xssIcone=1">';
+  const PIEGE_COULEUR = 'red" onmouseover="window.__xssCouleur=1';
+  async function pieger(page, table, modifier) {
+    await page.route(`**/rest/v1/${table}?*`, async (route) => {
+      const reponse = await route.fetch();
+      const lignes = await reponse.json();
+      await route.fulfill({ response: reponse, json: Array.isArray(lignes) ? lignes.map(modifier) : lignes });
     });
-    await page.addScriptTag({ path: 'modules/security-utils.js' });
-    await page.addScriptTag({ path: script });
   }
+  const gestionnaires = (page) => page.evaluate(() => [...document.querySelectorAll('body *')]
+    .filter((el) => [...el.attributes].some((a) => a.name.startsWith('on'))).length);
 
-  // La carte d'un projet sans image affiche l'icône de sa catégorie : elle passe
-  // par la validation commune, comme la base la tient déjà (is_icon_class).
-  test('0.8.5 la carte d’un projet ne laisse passer aucun HTML par l’icône de sa catégorie', async ({ page }) => {
-    await pageDeRendu(page, 'modules/carte/carte-nav.js');
-    const r = await page.evaluate(async () => {
-      window.categoryIcons = [{
-        category: 'mobilite',
-        icon_class: 'fa-bus"><img src=x onerror="window.__xssIcone=1">',
-        category_styles: { color: 'red" onmouseover="window.__xssCouleur=1' },
-      }];
-      window.supabaseService = { fetchProjectsByCategory: async () => [{ id: 7, project_name: 'Tramway T9' }] };
-      window.CarteNav.register();
-      const panel = { _level3: document.getElementById('l3'), _currentModule: 'carte' };
-      await window.__rendus.carte.renderL3(panel, 'mobilite', { color: '' });
-      await new Promise((ok) => setTimeout(ok, 200));
-      const carte = panel._level3.querySelector('.project-card');
-      return {
-        cartes: panel._level3.querySelectorAll('.project-card').length,
-        images: panel._level3.querySelectorAll('img').length,
-        gestionnaires: [...panel._level3.querySelectorAll('*')].filter((el) => [...el.attributes].some((a) => a.name.startsWith('on'))).length,
-        icone: carte?.querySelector('.card-hero i')?.className,
-        xss: [window.__xssIcone, window.__xssCouleur],
-      };
-    });
-    expect(r.cartes).toBe(1);
-    expect(r.images).toBe(0);
-    expect(r.gestionnaires).toBe(0);
-    // Il ne reste que des caractères de nom de classe.
-    expect(r.icone).toMatch(/^fa-solid fa-bus[\w\s-]*$/);
-    expect(r.xss).toEqual([undefined, undefined]);
+  // La carte d'un projet et les filtres affichent l'icône de sa catégorie : elle
+  // passe par la validation commune, comme la base la tient déjà (is_icon_class).
+  test('0.8.5 la carte ne laisse passer aucun HTML par l’icône ou la couleur d’une catégorie', async ({ page }) => {
+    await pieger(page, 'category_icons', (l) => ({ ...l, icon_class: PIEGE_ICONE, category_styles: { color: PIEGE_COULEUR } }));
+    await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
+    const filtres = page.getByRole('group', { name: 'Catégories de projets' });
+    await expect(filtres).toBeVisible({ timeout: 20000 });
+    await expect(page.getByLabel('Panneau de la carte').locator('ul > li > button').first()).toBeVisible({ timeout: 20000 });
+    expect(await page.locator('img[src="x"]').count()).toBe(0);
+    expect(await gestionnaires(page)).toBe(0);
+    // Il ne reste que des caractères de nom de classe : rien ne sort de l'attribut
+    for (const classe of await filtres.locator('i').evaluateAll((is) => is.map((i) => i.className))) {
+      expect(classe).not.toMatch(/[<>"'=]/);
+    }
+    expect(await page.evaluate(() => [window.__xssIcone, window.__xssCouleur])).toEqual([undefined, undefined]);
   });
 
-  // La couleur du module Travaux, réglée par la ville, passe par la validation
-  // commune avant d'entrer dans un attribut style (la base tient is_css_color).
-  test('0.8.6 le panneau Travaux ne laisse passer aucun HTML par la couleur du module', async ({ page }) => {
-    await pageDeRendu(page, 'modules/travaux/travaux-nav.js');
-    const rendre = (couleur) => page.evaluate(async (color) => {
-      window._cityModules = [{ module_key: 'travaux', enabled: true, icon_class: 'fa-solid fa-helmet-safety', config: { color } }];
-      window.TravauxNav.register();
-      const panel = { _level2: document.getElementById('l2'), _currentModule: 'travaux', _skeletonL2Items: () => '' };
-      await window.__rendus.travaux.renderL2(panel);
-      const boutons = [...panel._level2.querySelectorAll('.nav-panel__item')];
-      return {
-        boutons: boutons.length,
-        gestionnaires: boutons.filter((b) => [...b.attributes].some((a) => a.name.startsWith('on'))).length,
-        couleurs: [...new Set(boutons.map((b) => b.style.getPropertyValue('--item-color').trim()))],
-      };
-    }, couleur);
-
-    const piege = await rendre('red" onmouseover="window.__xssTravaux=1" x="');
-    expect(piege.boutons).toBeGreaterThan(0);
-    expect(piege.gestionnaires).toBe(0);
-    // Une couleur refusée laisse la couleur par défaut du module.
-    expect(piege.couleurs).toEqual(['#FF6B35']);
-
-    const reglee = await rendre('#2563EB');
-    expect(reglee.couleurs).toEqual(['#2563EB']);
+  // La couleur et l'icône d'un module, réglées par la ville, passent par la
+  // validation commune avant d'entrer dans la page (la base tient is_css_color).
+  test('0.8.6 les onglets des modules ne laissent passer aucun HTML par leur icône ou leur couleur', async ({ page }) => {
+    await pieger(page, 'city_modules', (l) => ({ ...l, icon_class: PIEGE_ICONE, config: { ...l.config, color: PIEGE_COULEUR } }));
+    await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
+    const onglets = page.getByRole('navigation', { name: 'Modules de la carte' });
+    await expect(onglets).toBeVisible({ timeout: 20000 });
+    expect(await page.locator('img[src="x"]').count()).toBe(0);
+    expect(await gestionnaires(page)).toBe(0);
+    for (const classe of await onglets.locator('i').evaluateAll((is) => is.map((i) => i.className))) {
+      expect(classe).not.toMatch(/[<>"'=]/);
+    }
+    expect(await page.evaluate(() => [window.__xssIcone, window.__xssCouleur])).toEqual([undefined, undefined]);
   });
-  // Le texte d'un contributeur s'affiche dans la fiche et dans la console : il
+
+  // Le texte d'un contributeur s'affiche dans la fiche et dans l'administration : il
   // ne porte aucune des accroches que nos écrans emploient.
   test('0.8.7 l’article d’un contributeur ne porte ni identifiant de nos écrans, ni classe, ni attribut data-*', async ({ page }) => {
     await page.goto('about:blank');
@@ -456,16 +399,24 @@ test.describe('0.8 - Échappement : pas de repli fail-open', () => {
   test('0.8.13 aucune recherche ni aucun export ne réécrit sa propre règle', async () => {
     // Test structurel, sur les fichiers du dépôt : un filtre `ilike` bâti à la
     // main avec le texte saisi, ou une cellule de CSV faite sur place.
-    const dossiers = ['modules', 'admin'];
+    // Les sources : l'administration et la carte construites se lisent dans
+    // admin-src et carte-src, pas dans leur sortie minifiée (admin/vue)
+    const dossiers = ['modules', 'admin', 'admin-src/src', 'carte-src/src'];
     const fichiers = dossiers.flatMap((d) => fs.readdirSync(d, { recursive: true })
-      .filter((f) => String(f).endsWith('.js'))
+      .filter((f) => /\.(js|vue)$/.test(String(f)) && !String(f).startsWith('vue/'))
       .map((f) => `${d}/${f}`))
       .filter((f) => f !== 'modules/security-utils.js');
     expect(fichiers.length).toBeGreaterThan(50);
+    // Un fichier qui écrit un CSV passe par csvCell, lui-même ou par le module qu'il importe pour en faire les lignes
+    const passeParCsvCell = (fichier, src) => src.includes('SecurityUtils.csvCell')
+      || [...src.matchAll(/from '(\.{1,2}\/[^']+)'/g)].some(([, chemin]) => {
+        const cible = path.join(path.dirname(fichier), chemin);
+        return fs.existsSync(cible) && fs.readFileSync(cible, 'utf8').includes('SecurityUtils.csvCell');
+      });
     for (const fichier of fichiers) {
       const src = fs.readFileSync(fichier, 'utf8');
       expect(src, `${fichier} bâtit un filtre ilike avec une variable`).not.toMatch(/ilike\.["%*]*\$\{/);
-      if (/text\/csv/.test(src)) expect(src, `${fichier} écrit un CSV sans csvCell`).toContain('SecurityUtils.csvCell');
+      if (/text\/csv/.test(src)) expect(passeParCsvCell(fichier, src), `${fichier} écrit un CSV sans csvCell`).toBe(true);
     }
     const service = fs.readFileSync('modules/supabaseservice.js', 'utf8');
     expect(service.match(/SecurityUtils\.ilikeAny\(/g)).toHaveLength(2);
@@ -560,7 +511,7 @@ test.describe('0.9 - Slugification alignée sur Postgres', () => {
       expect(src, `${chemin} réimplémente une slugification`).not.toMatch(/normalize\(\s*['"]NFD['"]\s*\)/);
       expect(src, `${chemin} n'utilise pas SecurityUtils.slugify`).toMatch(/SecurityUtils\??\.slugify/);
     };
-    for (const chemin of ['/modules/supabaseservice.js', '/modules/uimodule.js']) {
+    for (const chemin of ['/modules/supabaseservice.js']) {
       verifier(chemin, await (await page.request.get(chemin)).text());
     }
     // L'administration est servie construite : on lit sa source (enregistrement d'un projet)

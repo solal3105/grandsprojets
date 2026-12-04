@@ -45,6 +45,8 @@ function maPosition() {
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
       localiser.value = false
+      const m = map.value
+      if (!m) return
       const point = [coords.longitude, coords.latitude]
       if (!repere) {
         const el = document.createElement('span')
@@ -52,8 +54,8 @@ function maPosition() {
         el.setAttribute('aria-label', 'Votre position')
         repere = new maplibregl.Marker({ element: el })
       }
-      repere.setLngLat(point).addTo(map.value)
-      map.value.flyTo({ center: point, zoom: Math.max(map.value.getZoom(), 15.5), duration: 1600, essential: true })
+      repere.setLngLat(point).addTo(m)
+      m.flyTo({ center: point, zoom: Math.max(m.getZoom(), 15.5), duration: 1600, essential: true })
     },
     () => {
       localiser.value = false

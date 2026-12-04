@@ -6,7 +6,7 @@
 # Les règles de ce fichier passent AVANT celles de netlify.toml.
 
 # ── Le site vitrine : construit dans /home/ (home-src), servi à la racine ──
-# La racine porte un index.html physique (la carte) : la règle est forcée.
+# La racine sert le site, devant tout fichier qui y serait : la règle est forcée.
 /                             /home/index.html                        200!
 /assets/*                     /home/assets/:splat                     200
 # Images et sons de home-src/public/ : en repli, quand la racine du dépôt

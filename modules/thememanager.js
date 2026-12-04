@@ -1,5 +1,6 @@
 // modules/thememanager.js
-// Gestion du thème clair/sombre avec synchronisation système et basemaps
+// Thème clair/sombre de l'administration et des pages des villes : choix
+// enregistré, sinon celui du système, qu'on suit tant qu'on n'a pas choisi.
 
 ;(function(win) {
   'use strict';
@@ -34,21 +35,8 @@
         root.classList.remove('dark');
       }
 
-      // Mettre à jour l'icône du bouton theme dans la sidebar
-      const sidebarThemeBtn = document.querySelector('.gp-sidebar [data-action="theme"]');
-      if (sidebarThemeBtn) {
-        const icon = sidebarThemeBtn.querySelector('i');
-        if (icon) icon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
-        sidebarThemeBtn.setAttribute('data-tooltip', theme === 'dark' ? 'Mode clair' : 'Mode sombre');
-      }
-      
-      // Invalider le cache de couleurs CSS résolues (MapLibre compat)
+      // Les couleurs résolues par le shim MapLibre (carte du hub d'une ville) suivent le thème
       if (window.L?.clearColorCache) window.L.clearColorCache();
-
-      // Repeindre toutes les couches MapLibre (données, bâtiments 3D, ciel)
-      if (window.MapModule?.map?.onThemeChanged) {
-        window.MapModule.map.onThemeChanged();
-      }
 
       // Forcer un reflow pour appliquer les changements
       void root.offsetHeight;
@@ -86,30 +74,6 @@
     },
 
     /**
-     * Applique le fond de carte correspondant au thème
-     * SAUF si la ville a un basemap configuré (window._cityPreferredBasemap)
-     */
-    syncBasemapToTheme(theme) {
-      try {
-        // Si la ville a un basemap configuré, ne pas le changer automatiquement
-        // L'admin a choisi ce basemap, il prime sur le thème
-        if (window._cityPreferredBasemap) {
-          return;
-        }
-        
-        const bm = this.findBasemapForTheme(theme);
-        if (!bm) return;
-
-        // Change le fond de carte via le compat shim (raster ou vectoriel selon bm.kind)
-        const layer = L.createBasemapLayer(bm);
-        window.MapModule?.setBaseLayer?.(layer);
-        window.UIModule?.setActiveBasemap?.(bm.label);
-      } catch (e) {
-        console.debug('[ThemeManager] Erreur lors du changement de fond de carte', e);
-      }
-    },
-
-    /**
      * Vérifie si l'utilisateur a une préférence sauvegardée
      */
     hasSavedPreference() {
@@ -138,16 +102,6 @@
         const applyFromOS = () => {
           const next = this.osThemeMediaQuery.matches ? 'dark' : 'light';
           this.applyTheme(next);
-          
-          try { 
-            this.syncBasemapToTheme(next); 
-          } catch (e) { console.debug('[theme] basemap sync failed:', e); }
-          
-          try { 
-            if (win.CityManager?.updateLogoForCity) {
-              win.CityManager.updateLogoForCity(win.CityManager.getActiveCity()); 
-            }
-          } catch (e) { console.debug('[theme] logo update failed:', e); }
         };
 
         // Appliquer immédiatement
@@ -208,13 +162,7 @@
       const next = current === 'dark' ? 'light' : 'dark';
       
       this.applyTheme(next);
-      this.syncBasemapToTheme(next);
-      
-      // Mettre à jour le logo
-      if (win.CityManager?.updateLogoForCity) {
-        win.CityManager.updateLogoForCity(win.CityManager.getActiveCity());
-      }
-      
+
       try { 
         localStorage.setItem('theme', next); 
       } catch (e) { console.debug('[theme] localStorage write failed:', e); }

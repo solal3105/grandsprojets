@@ -7,10 +7,10 @@
    (city_branding.indexable) et les données structurées. Cette fonction les
    pose à la volée, comme ville-hub le fait pour la page de la ville.
 
-   • Ville inconnue → une page courte, hors index, qui renvoie vers l'index
-     des villes. Servie en 200 : un 404 rendu par une edge function n'arrive
-     pas au navigateur, Netlify reprend alors les règles de _redirects et
-     servirait la coquille du hub sous cette adresse.
+   • Ville inconnue → l'application, hors index, qui le dit et renvoie vers
+     l'index des villes. Servie en 200 : un 404 rendu par une edge function
+     n'arrive pas au navigateur, Netlify reprend alors les règles de
+     _redirects et servirait la coquille du hub sous cette adresse.
    • Module non activé sur la ville → 301 vers la carte de la ville : l'adresse
      n'existe pas, l'application ignorerait de toute façon le module.
    • Le HTML de départ porte des valeurs neutres : si cette fonction ne
@@ -30,35 +30,20 @@ const PUBLIC_MODULES = new Set(['carte', 'travaux', 'participer']);
 const SLUG = /^[a-z0-9-]{1,60}$/;
 const ORG_ID = `${BASE_ORIGIN}/#organization`;
 
-function notFound(villeSlug) {
-  const html = `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex">
-  <title>Cette carte n'existe pas | Open Projets</title>
-  <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
-  <style>
-    body { margin: 0; font-family: Inter, system-ui, sans-serif; color: #111; background: #FAFAFA; }
-    main { max-width: 560px; margin: 0 auto; padding: 96px 24px; }
-    h1 { font-size: 28px; line-height: 1.2; margin: 0 0 16px; }
-    p { font-size: 16px; line-height: 1.6; color: #555; margin: 0 0 24px; }
-    a { color: #C4002A; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Cette carte n'existe pas</h1>
-    <p>Aucune collectivité ne répond à l'adresse « ${escHtml(villeSlug)} ». Elle a peut-être changé de nom, ou le lien a été mal recopié.</p>
-    <p><a href="/ville/">Voir toutes les collectivités qui ont une carte</a> · <a href="/">Découvrir Open Projets</a></p>
-  </main>
-</body>
-</html>`;
-  return new Response(html, {
-    status: 200,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'public, max-age=0, must-revalidate' },
-  });
+/* Une ville inconnue : l'application le dit elle-même (son écran « Cette carte
+   n'existe pas » mène à l'index des villes), sur une page hors index et sans
+   adresse canonique. */
+async function notFound(response) {
+  if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
+  const html = (await response.text())
+    .replace(/<title>[^<]*<\/title>/, () => '<title>Cette carte n\'existe pas | Open Projets</title>')
+    .replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, () => '<meta name="robots" content="noindex">')
+    .replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>\s*/, '');
+  const headers = new Headers(response.headers);
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  headers.set('X-Robots-Tag', 'noindex');
+  return new Response(html, { status: 200, headers });
 }
 
 function injectMeta(html, { title, description, canonical, robots, jsonLd }) {
@@ -101,7 +86,7 @@ export default async (request, context) => {
   ]);
 
   const branding = brandingRows?.[0];
-  if (!branding) return notFound(villeSlug);
+  if (!branding) return notFound(response);
 
   const enabled = new Set((moduleRows || []).filter((m) => m.enabled).map((m) => String(m.module_key)));
   // La carte reste l'adresse de repli d'une ville : un module non activé y renvoie

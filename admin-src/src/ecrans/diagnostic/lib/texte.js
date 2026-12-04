@@ -130,7 +130,8 @@ export function blocs(texte, { refs = [], lettres = false } = {}) {
 
 /** Un tableau en CSV pour un tableur (point-virgule, comme Excel en français). */
 export function tableauCsv({ brut }) {
-  const cell = (c) => (/[;"\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)
+  // Une cellule qui commence comme une formule reste du texte dans le tableur
+  const cell = (c) => window.SecurityUtils.csvCell(c)
   return [...(brut.entetes ? [brut.entetes] : []), ...brut.rangees].map((r) => r.map(cell).join(';')).join('\r\n')
 }
 

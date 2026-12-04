@@ -25,6 +25,8 @@ export default defineConfig(({ command }) => ({
       '@admin': fileURLToPath(new URL('../admin-src/src/lib', import.meta.url)),
       // Les titres des pages, ceux que posent les edge functions (carte-seo, fiche-ssr)
       '@titres': fileURLToPath(new URL('../netlify/lib/titres-pages.mjs', import.meta.url)),
+      // Ce qui distingue une carte d'essai (recensée sans la commune), même règle que les edge functions
+      '@projet-seo': fileURLToPath(new URL('../netlify/lib/project-seo.mjs', import.meta.url)),
     },
   },
   esbuild: { legalComments: 'none' },

@@ -101,11 +101,13 @@ onKeyStroke((e) => (e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/'
 // Une adresse trouvée : la carte y va et la marque d'un repère
 let repere = null
 function montrerAdresse(a) {
+  const m = map.value
+  if (!m) return
   const el = document.createElement('span')
   el.className = 'repere-adresse'
   repere?.remove()
-  repere = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(a.position).addTo(map.value)
-  map.value.flyTo({ center: a.position, zoom: 16.5, duration: 1800, essential: true })
+  repere = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(a.position).addTo(m)
+  m.flyTo({ center: a.position, zoom: 16.5, duration: 1800, essential: true })
 }
 
 const ARRIVEE = { type: 'spring', bounce: 0.12, duration: 0.7 }

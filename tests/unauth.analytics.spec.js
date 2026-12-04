@@ -30,6 +30,8 @@ const SPACES = [
 /** SPA : leurs pages vues sont émises par leur routeur, jamais automatiquement. */
 const SPA = [
   { n: 1, path: '/', space: 'home' },
+  { n: 2, path: '/ville/metropole-lyon/carte', space: 'carte' },
+  { n: 3, path: '/fiche/', space: 'fiche' },
 ];
 
 /** Attend que le module partagé se soit exposé sur window. */
@@ -56,21 +58,23 @@ test.describe('15.1 Mesure d\'audience - chargement par espace', () => {
     });
   }
 
-  test('15.1.10 le module précède le bundle applicatif du site', async ({ page }) => {
+  for (const { n, path, space } of SPA) {
     // Les scripts différés s'exécutent dans l'ordre du document : si la balise
-    // arrive après le bundle Vue, la page vue initiale de l'accueil est perdue.
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const ordre = await page.evaluate(() => {
-      const scripts = [...document.head.querySelectorAll('script[src]')];
-      return {
-        analytics: scripts.findIndex(s => s.src.includes('/modules/analytics.js')),
-        bundle: scripts.findIndex(s => s.type === 'module'),
-      };
+    // arrive après le bundle Vue, la page vue initiale est perdue.
+    test(`15.1.${SPACES.length + SPA.length + n} ${path} (${space}) charge le module avant son bundle`, async ({ page }) => {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      const ordre = await page.evaluate(() => {
+        const scripts = [...document.head.querySelectorAll('script[src]')];
+        return {
+          analytics: scripts.findIndex(s => s.src.includes('/modules/analytics.js')),
+          bundle: scripts.findIndex(s => s.type === 'module'),
+        };
+      });
+      expect(ordre.analytics).toBeGreaterThanOrEqual(0);
+      expect(ordre.bundle).toBeGreaterThanOrEqual(0);
+      expect(ordre.analytics).toBeLessThan(ordre.bundle);
     });
-    expect(ordre.analytics).toBeGreaterThanOrEqual(0);
-    expect(ordre.bundle).toBeGreaterThanOrEqual(0);
-    expect(ordre.analytics).toBeLessThan(ordre.bundle);
-  });
+  }
 });
 
 test.describe('15.2 Mesure d\'audience - garde-fous', () => {
@@ -111,11 +115,11 @@ test.describe('15.2 Mesure d\'audience - garde-fous', () => {
     expect(thirdParty).toEqual([]);
   });
 
-  // La console et la connexion affichent des comptes et des signalements :
+  // L'administration et la connexion affichent des comptes et des signalements :
   // leur écran n'est pas enregistré. La balise réelle de chaque page est posée sur un site
   // fictif qui passe les garde-fous, et la configuration remise à PostHog est
   // lue telle que le module la construit. Aucune requête ne quitte l'essai.
-  test('15.2.4 la console et la connexion ne sont pas enregistrées, la carte l\'est', async ({ browser }) => {
+  test('15.2.4 l\'administration et la connexion ne sont pas enregistrées, la carte l\'est', async ({ browser }) => {
     const balise = (fichier) => /<script[^>]*src="\/modules\/analytics\.js"[^>]*><\/script>/.exec(fs.readFileSync(fichier, 'utf8'))[0];
     const context = await browser.newContext({
       userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
@@ -137,7 +141,7 @@ test.describe('15.2 Mesure d\'audience - garde-fous', () => {
     };
     expect(await enregistrementCoupe('admin/index.html')).toBe(true);
     expect(await enregistrementCoupe('login/index.html')).toBe(true);
-    expect(await enregistrementCoupe('index.html')).toBe(false);
+    expect(await enregistrementCoupe('carte-src/index.html')).toBe(false);
     await context.close();
   });
 });

@@ -408,10 +408,6 @@
           pool.features.splice(idx, 1);
 
           if (pool.features.length === 0) {
-            // Notify FeatureInteractions before removing the source
-            if (win.FeatureInteractions) {
-              win.FeatureInteractions.invalidateSource(pool.sourceId);
-            }
             // Remove empty pool - clean up all layers
             try {
               if (pool.fillLayerId && mlMap.getLayer(pool.fillLayerId)) {
@@ -1685,7 +1681,6 @@
       for (const { sourceId, layerIds } of this._directSourceIds) {
         removeLayersAndSource(mlMap, layerIds, sourceId);
         if (L._sourcePool) {
-          if (win.FeatureInteractions) win.FeatureInteractions.invalidateSource(sourceId);
           L._sourcePool._pools.delete(sourceId);
         }
       }

@@ -25,9 +25,9 @@ capte rien : aucune page n'est cassée pendant l'attente.
 
 | Espace | Fichier de la balise | `data-op-space` | Pages vues |
 |---|---|---|---|
-| Carte publique (`/ville/{ville}/{module}`) | `index.html` | `carte` | automatiques |
+| Carte publique (`/ville/{ville}/{module}`) | `carte-src/index.html` | `carte` | manuelles (`carte-src/src/router.js`) : changer de ville, de module ou de fiche ; ouvrir un projet dans la carte n'est pas une page vue, son événement le dit |
 | Administration | `admin/index.html` | `admin` | manuelles (`admin/router.js`) : chaque section, et chaque page qu'un écran ouvre lui-même dans une nouvelle entrée de l'historique (onglet, fiche, conversation), retour arrière compris. Un simple remplacement d'adresse n'en compte pas |
-| Fiche projet | `fiche/index.html` | `fiche` | automatiques |
+| Fiche projet | `carte-src/fiche.html` | `fiche` | manuelles (même routeur : la carte et les fiches sont une seule application, l'espace de mesure suit l'adresse) |
 | Hub ville | `ville/index.html` | `ville` | automatiques |
 | Démo salon | `demo/index.html` | `demo` | automatiques |
 | Les cartes des communes (stand) | `cartes/index.html` | `cartes` | automatiques |
@@ -82,8 +82,10 @@ rejoués. Il n'y a donc pas d'ordre d'initialisation à respecter.
 | Événement | Espace | Ce qu'il sert à décider |
 |---|---|---|
 | `project_opened` | carte | Quels projets une ville doit mettre en avant |
-| `module_opened` | carte | Quels modules (carte, travaux) vivent réellement |
+| `module_opened` | carte | Quels modules (Carte, Travaux, Signalement) vivent réellement |
 | `category_opened` | carte | Quelles catégories méritent d'exister |
+| `participer_detail_opened` | carte | Les signalements publiés sont-ils lus par les habitants |
+| `participer_submitted` | carte | Combien de signalements sont déposés depuis la carte, et dans quelles catégories |
 | `project_page_viewed` | fiche | Le référencement des fiches rapporte-t-il du trafic |
 | `city_project_clicked` | ville | Le hub ville convertit-il vers les fiches |
 | `demo_generation_started` | demo | Combien de communes sont testées en salon |

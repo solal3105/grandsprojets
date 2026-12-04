@@ -42,6 +42,10 @@
 }
 .op-racine { --verre: oklch(1 0 0 / 0.8); }
 .op-racine[data-theme="dark"] { --verre: oklch(0.205 0 0 / 0.78); }
+/* Le texte secondaire d'un panneau se lit à travers le verre, sur une carte
+ * plus ou moins sombre : le gris du preset (oklch 0.556, 4,2:1 sur ce fond)
+ * passe sous 4,5:1. Un cran plus sombre, en clair seulement. */
+.op-racine:not([data-theme="dark"]) { --muted-foreground: oklch(0.5 0 0); }
 
 @utility verre {
   background: var(--verre);

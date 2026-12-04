@@ -20,6 +20,7 @@ import { lireEspace } from '@/lib/donnees/espace.js'
 import { adresseFiche, lireArticle, lireDossiers, lireProjet, lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
 import { resumeTrace } from '@admin/geo.js'
+import { isGeneratedSpace } from '@projet-seo'
 import { titreFiche } from '@titres'
 
 /* La fiche d'un projet, à son adresse publique : une page qui se lit comme un
@@ -61,10 +62,22 @@ watch(() => route.params, async ({ ville, categorie, projet: slug }) => {
 const categorie = computed(() => espace.value?.categories.find((c) => c.cle === projet.value?.categorie))
 const couleur = computed(() => categorie.value?.couleur || couleurDuTheme('--module-carte'))
 const logo = computed(() => (theme.value === 'dark' ? espace.value?.logoSombre : espace.value?.logo))
+// Une carte d'essai est recensée par Open Projets sans la commune : la fiche le dit, comme celle que lit Google
+const genere = computed(() => isGeneratedSpace(route.params.ville))
 const misEnLigne = computed(() => (projet.value?.creeLe ? new Date(projet.value.creeLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''))
 const retourCarte = computed(() => ({ name: 'carte', params: { ville: route.params.ville, module: 'carte' }, query: projet.value ? { projet: projet.value.id } : {} }))
 // Sans espace, la carte des collectivités (une page du site, hors de l'application)
 const retourSansEspace = computed(() => (espace.value ? `/ville/${espace.value.ville}/carte` : '/ville/'))
+// Ouverte depuis la page des projets d'une ville (hors de l'application), la
+// fiche y ramène, avec son filtre de catégorie
+const depuisHub = (() => {
+  try {
+    const r = new URL(document.referrer)
+    return r.origin === location.origin && /^\/ville\/[a-z0-9-]+\/?$/i.test(r.pathname) ? r.pathname + r.hash : null
+  } catch {
+    return null
+  }
+})()
 
 // Le titre que fiche-ssr a posé pour les robots, et le même en naviguant
 watchEffect(() => {
@@ -109,6 +122,11 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
         <Button v-if="!route.params.ville" as="a" href="/ville/" variant="ghost" size="sm" class="-ml-2">
           <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
           Les cartes
+        </Button>
+        <Button v-else-if="depuisHub" as="a" :href="depuisHub" variant="ghost" size="sm" class="-ml-2">
+          <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
+          <span class="hidden sm:inline">Retour aux projets</span>
+          <span class="sm:hidden">Projets</span>
         </Button>
         <Button v-else as-child variant="ghost" size="sm" class="-ml-2">
           <RouterLink :to="retourCarte">
@@ -160,6 +178,9 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
         <Motion v-if="projet.resume" v-bind="entree(2)" as="p" class="mt-6 max-w-3xl text-lg leading-relaxed text-foreground/70 sm:text-xl">
           {{ projet.resume }}
         </Motion>
+        <Motion v-if="genere" v-bind="entree(3)" as="p" class="mt-5 max-w-3xl text-sm text-muted-foreground" data-provenance>
+          Cette fiche est publiée par Open Projets à partir de sources publiques, sans participation de la commune.
+        </Motion>
       </section>
 
       <Motion
@@ -189,7 +210,7 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
           <div v-if="article === null && projet.article" class="space-y-3"><Skeleton v-for="i in 6" :key="i" class="h-5" :class="i % 3 ? 'w-full' : 'w-2/3'" /></div>
           <div v-else-if="article" class="article-projet" v-html="article" />
           <p v-else-if="projet.description" class="article-projet whitespace-pre-line">{{ projet.description }}</p>
-          <p v-else class="text-muted-foreground">La collectivité n'a pas encore publié de présentation détaillée pour ce projet.</p>
+          <p v-else class="text-muted-foreground">Ce projet n'a pas encore de présentation détaillée.</p>
         </Motion>
 
         <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
@@ -258,7 +279,10 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
 
       <footer class="border-t">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:px-6">
-          <RouterLink :to="retourCarte" class="font-medium text-foreground hover:underline hover:underline-offset-4">La carte des projets de {{ espace.nom }}</RouterLink>
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <RouterLink :to="retourCarte" class="font-medium text-foreground hover:underline hover:underline-offset-4">La carte des projets de {{ espace.nom }}</RouterLink>
+            <a :href="`/ville/${espace.ville}`" class="hover:text-foreground hover:underline hover:underline-offset-4">Tous les projets en liste</a>
+          </div>
           <a href="https://openprojets.com/?ref=fiche" target="_blank" rel="noopener" class="hover:text-foreground">Propulsé par Open Projets</a>
         </div>
       </footer>

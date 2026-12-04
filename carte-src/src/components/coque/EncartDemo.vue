@@ -4,10 +4,10 @@ import { computed, onMounted, ref } from 'vue'
 import { ArrowRight01Icon, ArrowUpRight01Icon, Cancel01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import { Button } from '@/components/ui/button'
+import { isGeneratedSpace } from '@projet-seo'
 
-/* L'encart des espaces de démonstration et des cartes d'essai, sur la même
- * règle que la carte actuelle (index.html) : jamais dans un cadre, jamais sur
- * l'espace d'une collectivité. Fermé, il se replie en pastille, jamais ne
+/* L'encart des espaces de démonstration et des cartes d'essai : jamais dans
+ * un cadre, jamais sur l'espace d'une collectivité. Fermé, il se replie en pastille, jamais ne
  * disparaît : le visiteur retrouve le lien sans recharger. */
 const props = defineProps({
   ville: { type: String, required: true },
@@ -35,7 +35,7 @@ const VARIANTES = {
 const variante = computed(() => {
   try { if (window.self !== window.top) return null } catch { return null }
   if (['default', 'metropole-lyon'].includes(props.ville)) return VARIANTES.demo
-  if (/^essai-[a-z0-9-]+$/.test(props.ville)) return VARIANTES.essai
+  if (isGeneratedSpace(props.ville)) return VARIANTES.essai
   return null
 })
 

@@ -83,7 +83,7 @@
     },
 
     /**
-     * Ouvre une page de compte (connexion, console). Ces pages ne s'affichent
+     * Ouvre une page de compte (connexion, administration). Ces pages ne s'affichent
      * que sur notre site et dans Phaos (règle frame-ancestors de _headers) :
      * depuis une carte intégrée dans un autre site, elles s'ouvrent dans un
      * nouvel onglet, où la personne se connecte sur notre domaine.

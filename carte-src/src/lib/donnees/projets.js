@@ -1,8 +1,6 @@
 /* Les projets d'un espace (table contribution_uploads) : la liste, les tracés,
  * une fiche, son article et ses dossiers de concertation. Seuls les projets
  * publiés sont lus, comme pour un visiteur de la carte actuelle. */
-import DOMPurify from 'dompurify'
-import { marked } from 'marked'
 import { client } from './client.js'
 import { lienSur } from '@admin/securite.js'
 import { lire, unefois } from './memoire.js'
@@ -54,17 +52,29 @@ export async function lireProjet(ville, slugCategorie, slug) {
   return lignes[0] ? projet(lignes[0]) : null
 }
 
-/** L'article Markdown du projet, nettoyé : ni script, ni style, ni formulaire. */
+/* Les titres d'un article descendent d'un niveau : le h1 de la page est le
+ * nom du projet, comme dans le rendu serveur (fiche-ssr). */
+function decalerTitres(html) {
+  const modele = document.createElement('template')
+  modele.innerHTML = html
+  for (const titre of modele.content.querySelectorAll('h1, h2, h3, h4, h5')) {
+    const plus = document.createElement(`h${Number(titre.tagName[1]) + 1}`)
+    if (titre.id) plus.id = titre.id
+    plus.append(...titre.childNodes)
+    titre.replaceWith(plus)
+  }
+  return modele.innerHTML
+}
+
+/* L'article Markdown du projet, rendu par MarkdownUtils comme dans
+ * l'administration : mêmes directives (::content-image, ::banner), même
+ * nettoyage (ni script, ni style, ni formulaire, ni accroche de nos écrans). */
 export function lireArticle(adresse) {
   if (!adresse) return Promise.resolve('')
   return unefois(`article:${adresse}`, async () => {
-    const r = await fetch(adresse)
+    const [r] = await Promise.all([fetch(adresse), window.MarkdownUtils.loadDeps()])
     if (!r.ok) return ''
-    const html = marked.parse(await r.text(), { gfm: true, breaks: false })
-    return DOMPurify.sanitize(html, {
-      FORBID_TAGS: ['style', 'form', 'input', 'button', 'iframe'],
-      FORBID_ATTR: ['style', 'class'],
-    })
+    return decalerTitres(window.MarkdownUtils.renderMarkdown(await r.text()).html)
   })
 }
 

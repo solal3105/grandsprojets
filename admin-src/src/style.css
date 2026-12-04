@@ -2,8 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn-vue/tailwind.css";
 @import "vue-sonner/style.css";
-/* Les repères de la carte publique, repris tels quels sur les cartes de projets */
-@import "../../styles/gp-custom-markers.css";
+/* Les repères en goutte des cartes de projets (venus de l'ancienne carte publique) */
+@import "./reperes.css";
 /* Le preset partagé avec la carte publique : variante sombre, jetons, modules */
 @import "./preset.css";
 
