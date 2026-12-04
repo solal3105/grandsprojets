@@ -84,16 +84,14 @@ async function enregistrer() {
 
   envoi.value = true
   try {
-    let r
+    let suivis = 0
     if (edition.value) {
-      r = await api.updateCategory(props.categorie.category, donnees)
+      suivis = await api.updateCategory(props.categorie.category, donnees)
     } else {
-      // À la fin de la liste ; l'ordre part de 10, le service lit 0 comme « pas d'ordre »
+      // À la fin de la liste ; l'ordre part de 10
       const dernier = Math.max(0, ...props.categories.map((c) => c.display_order ?? 0))
-      r = await api.createCategory({ ...donnees, display_order: dernier + 10 })
+      await api.createCategory({ ...donnees, display_order: dernier + 10 })
     }
-    if (!r?.success) throw new Error(r?.error || 'la base a refusé l\'enregistrement')
-    const suivis = r.updatedContributions
     toast(edition.value
       ? (suivis ? `Catégorie renommée : ${suivis} projet${suivis > 1 ? 's la suivent' : ' la suit'}` : 'Catégorie enregistrée')
       : 'Catégorie créée', 'success')

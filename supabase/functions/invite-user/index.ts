@@ -1,7 +1,7 @@
 // Fonction Supabase « invite-user », déployée sur le projet de production.
 //
-// Appelée par la console d'administration (admin/sections/users.js, via
-// supabaseService.inviteUser) pour inviter quelqu'un dans un espace, ou lui
+// Appelée par l'administration (page Utilisateurs, inviteUser de
+// admin-src/src/lib/donnees/comptes.js) pour inviter quelqu'un dans un espace, ou lui
 // renvoyer son invitation. Cette copie est la source suivie par git : elle se
 // déploie sur Supabase avec ses deux fichiers (index.ts et inviter.mjs).
 //

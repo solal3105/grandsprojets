@@ -26,7 +26,7 @@ capte rien : aucune page n'est cassée pendant l'attente.
 | Espace | Fichier de la balise | `data-op-space` | Pages vues |
 |---|---|---|---|
 | Carte publique (`/ville/{ville}/{module}`) | `carte-src/index.html` | `carte` | manuelles (`carte-src/src/router.js`) : changer de ville, de module ou de fiche ; ouvrir un projet dans la carte n'est pas une page vue, son événement le dit |
-| Administration | `admin/index.html` | `admin` | manuelles (`admin/router.js`) : chaque section, et chaque page qu'un écran ouvre lui-même dans une nouvelle entrée de l'historique (onglet, fiche, conversation), retour arrière compris. Un simple remplacement d'adresse n'en compte pas |
+| Administration | `admin-src/index.html` | `admin` | manuelles (`admin-src/src/router.js`, après chaque navigation de vue-router) : chaque section, et chaque page qu'un écran ouvre lui-même dans une nouvelle entrée de l'historique (onglet, fiche, conversation), retour arrière compris. Un simple remplacement d'adresse n'en compte pas |
 | Fiche projet | `carte-src/fiche.html` | `fiche` | manuelles (même routeur : la carte et les fiches sont une seule application, l'espace de mesure suit l'adresse) |
 | Pages des villes | `carte-src/ville.html` | `ville` | automatiques |
 | Démo salon | `carte-src/demo.html` | `demo` | automatiques |

@@ -12,7 +12,7 @@ Deux autres restes ouvraient le même compartiment : `temp_anon_reimport_france`
 
 Les fonctions Netlify utilisent la clé de service et ne passent pas par ces politiques. Côté navigateur, deux parcours suppriment des fichiers :
 
-- `deleteContribution` (`modules/supabaseservice.js`) retire les fichiers d'une contribution : `geojson/projects/`, `img/cover/`, `md/projects/` (et l'ancien `markdown/`), `pdfs/projects/`, et `demo/<espace>/` dans les espaces de démonstration. Il est déclenché dans l'administration par l'auteur de la contribution ou par un administrateur, comme le permettent `contrib_delete_owner` et `contrib_delete_admin` sur la table `contribution_uploads`.
+- `deleteContribution` (`admin-src/src/lib/donnees/projets.js`) retire les fichiers d'une contribution, ceux que désignent sa ligne (tracé, couverture, article) et les PDF de ses documents de concertation, avant sa ligne. Il est déclenché dans l'administration par l'auteur de la contribution ou par un administrateur, comme le permettent `contrib_delete_owner` et `contrib_delete_admin` sur la table `contribution_uploads`.
 - `deleteDiagnosticLayer` retire le fichier d'une couche du diagnostic : `uploads/diagnostic/<ville>/` pour les anciennes couches, le compartiment privé `diagnostic` pour les nouvelles. Les deux sont réservés à l'administrateur de la ville.
 
 Aucun parcours ne supprime une image de marque ni ne remplace un fichier existant : tous les dépôts se font sans écrasement (`upsert: false`).

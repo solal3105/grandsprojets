@@ -51,7 +51,7 @@ const relire = () => territoire.rafraichirEspace().catch(() => toast('La liste n
 async function changer(c, champs, message, action) {
   occupes.add(c.id)
   try {
-    const { error } = await api.updateDiagnosticLayer(c.id, champs)
+    const { error } = await api.resultat(api.updateDiagnosticLayer(c.id, champs))
     mesure.donneeChangee(c, action, !error)
     if (error) { toast('Le changement n\'a pas été enregistré. Vérifiez votre connexion, puis réessayez.', 'error'); return false }
     await relire()
@@ -79,9 +79,9 @@ async function retirer(c) {
   if (!oui) return
   occupes.add(c.id)
   try {
-    const { success } = await api.deleteDiagnosticLayer(c.id)
-    mesure.donneeChangee(c, 'removed', Boolean(success))
-    if (!success) { toast('Cette donnée n\'a pas pu être retirée. Vérifiez votre connexion, puis réessayez.', 'error'); return }
+    const { error } = await api.resultat(api.deleteDiagnosticLayer(c.id))
+    mesure.donneeChangee(c, 'removed', !error)
+    if (error) { toast('Cette donnée n\'a pas pu être retirée. Vérifiez votre connexion, puis réessayez.', 'error'); return }
     await relire()
     toast(`« ${c.label} » est retiré des données de l'espace.`, 'success')
   } finally {

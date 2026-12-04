@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, journal, messages } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, ecrits, messages } from './fixtures/administration-simulee.js';
 
 /**
  * 20.3 - Administration en Vue : Signalement
@@ -15,7 +15,7 @@ import { ouvrirAdministration, journal, messages } from './fixtures/administrati
 const lignes = (page) => page.locator('#pt-list-body [role="listitem"]');
 const ligne = (page, reference) => lignes(page).filter({ hasText: reference });
 const onglet = (page, valeur) => page.locator(`[data-tab="${valeur}"]`);
-const actions = async (page, type) => (await journal(page)).filter((l) => l[0] === type);
+const actions = async (page) => (await ecrits(page, 'participer')).map(([, d]) => d);
 
 test.describe('20.3 - Signalement', () => {
 
@@ -42,12 +42,12 @@ test.describe('20.3 - Signalement', () => {
     await fiche.locator('#ptadm-statut').getByRole('radio', { name: 'Non retenu' }).click();
     await fiche.locator('#ptadm-apply').click();
     await expect(fiche.getByText('Dites à l\'habitant pourquoi son signalement n\'est pas retenu.')).toBeVisible();
-    expect(await actions(page, 'sig-action')).toHaveLength(0);
+    expect(await actions(page)).toHaveLength(0);
 
     await fiche.locator('#ptadm-message').fill('Le passage est rouvert depuis mardi.');
     await fiche.locator('#ptadm-apply').click();
     await expect(messages(page).filter({ hasText: 'Statut appliqué : l\'habitant est prévenu par courriel.' })).toBeVisible();
-    expect(await actions(page, 'sig-action')).toContainEqual(['sig-action', 'set_statut', 'p0', 'rejete', 'Le passage est rouvert depuis mardi.']);
+    expect(await actions(page)).toContainEqual({ action: 'set_statut', id: 'p0', ville: 'ville-exemple', statut_key: 'rejete', message_public: 'Le passage est rouvert depuis mardi.' });
   });
 
   test('20.3.3 - Publier un signalement sur la carte, après confirmation', async ({ page }) => {
@@ -59,7 +59,7 @@ test.describe('20.3 - Signalement', () => {
     await expect(dialogue).toContainText('Publier ce signalement sur la carte ?');
     await dialogue.getByRole('button', { name: 'Publier' }).click();
     await expect(messages(page).filter({ hasText: 'Signalement publié sur la carte.' })).toBeVisible();
-    expect((await actions(page, 'sig-action')).map((l) => l.slice(0, 3))).toContainEqual(['sig-action', 'publish', 'p2']);
+    expect(await actions(page)).toContainEqual(expect.objectContaining({ action: 'publish', id: 'p2', ville: 'ville-exemple' }));
     await expect(page.locator('#ptadm-unpublish')).toBeVisible();
   });
 
@@ -76,14 +76,14 @@ test.describe('20.3 - Signalement', () => {
     await page.locator('#ptc-key').fill('chantier');
     await page.locator('#ptc-save').click();
     await expect(page.locator('#ptc-form [data-slot="field-error"]')).not.toHaveCount(0);
-    expect(await actions(page, 'sig-categorie')).toHaveLength(0);
+    expect(await ecrits(page, 'insert', 'participer_categories')).toHaveLength(0);
     await page.locator('#ptc-key').fill('eclairage');
     await page.locator('#ptc-help').fill('Lampadaire éteint ou qui clignote');
     await page.locator('#ptc-save').click();
     await expect(messages(page).filter({ hasText: 'Catégorie créée.' })).toBeVisible();
     await expect(liste).toHaveCount(4);
-    const [, cree] = (await actions(page, 'sig-categorie'))[0];
-    expect(cree).toMatchObject({ category_key: 'eclairage', label: 'Éclairage public en panne', help_text: 'Lampadaire éteint ou qui clignote' });
+    const [[, , cree]] = await ecrits(page, 'insert', 'participer_categories');
+    expect(cree).toMatchObject({ ville: 'ville-exemple', category_key: 'eclairage', label: 'Éclairage public en panne', help_text: 'Lampadaire éteint ou qui clignote' });
 
     await page.locator('#ptcat-list [data-toggle]').first().click();
     await expect(messages(page).filter({ hasText: 'est masquée du formulaire.' })).toBeVisible();
@@ -102,8 +102,8 @@ test.describe('20.3 - Signalement', () => {
     await page.locator('#pts-notify').click();
     await page.locator('#pts-save').click();
     await expect(messages(page).filter({ hasText: 'Statut mis à jour.' })).toBeVisible();
-    const [, id, maj] = (await actions(page, 'sig-statut'))[0];
-    expect(id).toBe('s3');
+    const [[, , egalites, maj]] = await ecrits(page, 'update', 'participer_statuts');
+    expect(egalites).toEqual({ id: 's3', ville: 'ville-exemple' });
     expect(maj).toMatchObject({ label: 'Réglé', notify: false });
 
     await onglet(page, 'file').click();
@@ -121,8 +121,8 @@ test.describe('20.3 - Signalement', () => {
     await page.getByRole('button', { name: 'Enregistrer les réglages' }).click();
     await expect(messages(page).filter({ hasText: 'Réglages enregistrés.' })).toBeVisible();
     await expect(barre).toHaveCount(0);
-    const [, reglages] = (await actions(page, 'sig-reglages'))[0];
-    expect(reglages).toMatchObject({ quota_email_jour: 100, notify_email: 'participation@ville-exemple.fr' });
+    const [[, , reglages]] = await ecrits(page, 'upsert', 'participer_settings');
+    expect(reglages).toMatchObject({ ville: 'ville-exemple',  quota_email_jour: 100, notify_email: 'participation@ville-exemple.fr' });
   });
 
   test('20.3.8 - Les chiffres de la file disent ce qui presse, les pastilles filtrent par catégorie', async ({ page }) => {

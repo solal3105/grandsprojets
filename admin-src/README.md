@@ -20,18 +20,25 @@ et vert ne disent qu'un état (erreur, retard ou manque, publié ou fait). Une
 file de travail (à traiter, à valider, jamais connecté) reste à l'encre. `@`
 désigne `src/`.
 
-- `npm ci && npm run build` construit dans `admin/vue/` le cadre (`cadre.js`),
-  chaque écran (`<écran>.js`), leurs morceaux communs, une seule feuille
-  (`style.css`) et les deux jeux de Geist (latin et latin étendu, tirés de `charte/`). Le code est
-  minifié. La commande de déploiement de `netlify.toml` le fait après le site.
-- La page servie, `admin/index.html`, charge les bibliothèques (Supabase,
-  Toast UI, Font Awesome ; MapLibre est livré avec les écrans, dans son
-  propre morceau `maplibre-*.js`) et `admin/app.js`, qui ouvre la session
-  (`admin/store.js`), monte le cadre puis l'écran de la section demandée
-  (`admin/vue-ecrans.js`, routeur `admin/router.js`). Les appels à la base
-  passent tous par `admin/api.js`. Sa feuille, `admin/admin.css`, ne tient que
-  la page autour du cadre : fond, police, écran de chargement, place de la
-  page à côté du menu.
+- C'est une seule application Vite : `index.html` (la page servie sous
+  `/admin/`), `src/main.js` (ouvre la session, choisit l'espace de départ, monte
+  l'application) et `src/router.js` (vue-router, une route par section, ses
+  sous-pages en routes nommées). `npm ci && npm run build` la construit,
+  minifiée, dans `admin/` à la racine du dépôt (non suivi par git, refait au
+  déploiement, comme la carte l'est dans `carte-publique/`). MapLibre a son
+  propre morceau (`maplibre-*.js`), chargé par les pages qui ont une carte.
+- La page charge, avant l'application, les scripts partagés avec la carte et
+  le site : `security-utils.js`, le client Supabase et `auth.js` (la même
+  session partout), `markdownutils.js` (article d'un projet). Les feuilles de
+  Font Awesome et de Toast UI aussi.
+- Toute lecture et toute écriture passent par `src/lib/donnees/`, une couche
+  par domaine sur le client Supabase de `auth.js` : `projets.js` (projets de la
+  carte, catégories, documents), `espaces.js` (marque, villes, référencement),
+  `modules.js`, `comptes.js`, `travaux.js`, `signalements.js`, `diagnostic.js`
+  (couches, dossiers, relais de l'assistant), et `client.js` pour ce qu'elles
+  partagent (l'espace administré, validé ; le dépôt d'un fichier). Les écrans
+  les lisent par `src/lib/api.js`. Une écriture refusée lève une erreur : un
+  écran ne la prend jamais pour une réussite.
 
 ## Ajouter un composant shadcn-vue
 
@@ -60,51 +67,34 @@ chiffres des pages Travaux et Signalement).
 
 ## Le cadre
 
-Le cadre (`src/cadre/`) tient tout ce qui entoure les pages : menu
-latéral (`MenuLateral.vue`, pages dans `sections.js`), choix de l'espace
+Le cadre (`src/App.vue` et `src/cadre/`) tient tout ce qui entoure les pages :
+menu latéral (`MenuLateral.vue`, pages dans `sections.js`), choix de l'espace
 (`ChoixEspace.vue`), compte et thème (`MenuCompte.vue`), barre et panneau sur
 téléphone. Il porte aussi les messages (Sonner) et la fenêtre de confirmation
-(`Confirmation.vue`) de **toutes** les pages : le `toast()` et le `confirm()`
-du contexte de chaque écran (`admin/vue-ecrans.js`) lui passent la main dès
-qu'il est monté. La couleur de l'espace (`city_branding.primary_color`)
-ne teinte que sa vignette, avec un texte blanc ou à l'encre selon ce qu'elle
-porte (`texteSur` de `src/lib/couleur.js`).
+(`Confirmation.vue`) de **toutes** les pages : un écran appelle `toast()` et
+`confirm()` de `src/lib/messages.js`. La couleur de l'espace
+(`city_branding.primary_color`) ne teinte que sa vignette, avec un texte blanc
+ou à l'encre selon ce qu'elle porte (`texteSur` de `src/lib/couleur.js`). Le
+menu se replie en icônes sur ordinateur et devient un panneau sur téléphone.
 
-Deux événements du document tiennent le cadre à jour : `adm:marque` (la page
-Structure a changé le nom ou le logo de l'espace : le menu et le choix de
-l'espace les relisent) et `adm:espaces` (une ville a été créée ou supprimée :
-le choix de l'espace relit sa liste). Le menu se replie en icônes sur
-ordinateur et devient un panneau sur téléphone.
+## Les écrans
 
-## Les écrans et leur ombre
-
-- Chaque écran vit dans une ombre (shadow DOM, `src/lib/monter.js`) : la
-  feuille de l'administration ne l'atteint pas et la sienne ne déborde pas. Les
-  feuilles des bibliothèques que la page charge (Toast UI, Font Awesome) y
-  sont recopiées ; celle de MapLibre est importée par `src/style.css`. Une ombre ignore les `@property` de Tailwind et
-  les `@font-face` : `src/lib/regles-globales.js` les déclare une fois dans la
-  page.
-- Les menus, listes et fenêtres s'ouvrent dans le portail de l'écran
-  (`ConfigProvider`), donc dans son ombre.
-- Un écran reçoit ce que l'administration partage (`monterEcran` de
-  `admin/vue-ecrans.js`), injecté sous le nom `contexte` : `store`, `api`,
-  `router`, `toast`, `confirm`, `formatDate` et `formatDateTime` ; le cadre
-  reçoit en plus `compte` (déconnexion, thème). L'écran lit lui-même son
-  adresse. Il n'appelle jamais la base
-  lui-même et lit toujours le vrai résultat d'un appel : une écriture refusée
-  par les règles de la base ne devient jamais un message de réussite.
-- Le `store` du contexte est le store de l'administration (`admin/store.js`,
-  un objet à abonnés que Vue ne voit pas changer) vu à travers
-  `src/lib/store.js` : `monterEcran` le pose pour le cadre et pour chaque
-  écran. Toute lecture faite dans un gabarit, un `computed` ou un `watch`
-  (`store.city`, `store.isAdmin`, `store.user`...) se refait d'elle-même quand
-  l'espace ou le compte change. Aucun composant ne s'abonne lui-même au store
-  ni ne tient de compteur pour se relire : c'est ce qui laissait le lien de la
-  carte publique sur l'espace d'avant.
-- Un seul écran à la fois : `monterEcran` démonte le précédent et numérote
-  chaque demande. Si une autre arrive pendant le chargement du code de l'écran
-  (un changement d'espace suivi d'un clic dans le menu), la première
-  abandonne au lieu de monter un second écran par-dessus.
+- Un écran est le composant de sa section (`src/ecrans/<section>/`), posé par
+  le routeur à côté du menu. Il lit ses sous-pages dans `route.name` et
+  `route.params` : passer d'une sous-page à l'autre ne le remonte pas, la
+  carte et ce qu'il a déjà lu restent. Changer d'espace remonte la page.
+- Le compte et l'espace sont dans `src/lib/store.js`, un état réactif : un
+  gabarit, un `computed` ou un `watch` qui lit `store.city`, `store.isAdmin`
+  ou `store.user` se refait de lui-même quand l'espace ou le compte change.
+  Deux compteurs disent aux lecteurs de relire : `store.espacesChanges()`
+  (une ville créée ou supprimée) et `store.marqueChangee()` (le nom ou le logo
+  de l'espace changés par la page Structure).
+- Un formulaire qui garde des modifications non enregistrées retient le
+  départ (`useGardeDepart` de `src/lib/garde.js`) : changer de page par un
+  lien, le menu ou le retour du navigateur demande confirmation, fermer
+  l'onglet aussi.
+- Les pages vues sont émises après chaque navigation du routeur ; un simple
+  remplacement d'adresse n'en compte pas.
 - Les icônes de l'interface sont celles de Hugeicons (`Icone.vue`). Font
   Awesome ne sert qu'aux icônes qui sont des données de l'espace (catégorie de
   projet ou de signalement, bouton d'un module, boutons de la carte) : la
@@ -131,8 +121,8 @@ ordinateur et devient un panneau sur téléphone.
   `src/lib/` tient le reste : catégories, dates, géométrie, fichiers,
   adresses sûres, thème, navigation, textes, ce que les cartes lisent de
   l'espace (`espace.js`), la carte posée sur le fond de l'espace
-  (`carte-espace.js`, `useCarteEspace`), le catalogue d'icônes des catégories (`icones.js`) et le
-  montage dans l'ombre (`monter.js`).
+  (`carte-espace.js`, `useCarteEspace`), le catalogue d'icônes des catégories
+  (`icones.js`) et la couche de données (`donnees/`).
 - `src/lib/carte/` est le code des cartes commun à l'administration et à la
   carte publique (`carte-src` le lit sous `@admin/carte/`) : fonds
   (`fonds.js`), création d'une carte en français (`nouvelle.js`), gestes et
@@ -254,7 +244,7 @@ vue et le fond de carte d'ouverture (`ChoixVue`), les boutons de la carte
 (`BoutonsCarte.vue`, catalogue commun `ui_toggles`) et les espaces de son
 sélecteur (`EspacesSelecteur.vue`). Une lecture en échec ne montre pas de
 formulaire. Après un enregistrement, les cartes des écrans relisent la marque
-(`oublierEspace`) et le cadre aussi (`adm:marque`).
+(`oublierEspace`) et le cadre aussi (`store.marqueChangee()`).
 
 **Villes** (`src/ecrans/villes/`, super administrateurs) :
 
@@ -292,14 +282,13 @@ l'espace, en texte, tableaux, graphiques et sur la carte. Doc complète :
 | `/admin/diagnostic/donnees/` | ce que lit l'assistant : les fichiers et le flux Waze de la collectivité (ajouter, allumer, renommer, retirer), les modules publiés de l'espace, les données suivies pour le territoire |
 | `/admin/diagnostic/dossiers/{id}/` | un dossier de zone de l'ancien outil, en lecture seule, avec son PDF |
 
-- L'écran ne parle qu'au relais `/api/diagnostic/*` (`api.js` :
-  `relaisDiagnostic`). La conversation, la zone tracée et le territoire sont
+- L'écran ne parle qu'au relais `/api/diagnostic/*` (`lib/donnees/diagnostic.js`). La conversation, la zone tracée et le territoire sont
   tenus par l'écran (`useConversation.js`, `useZone.js`, `useTerritoire.js`)
   et fournis à ses vues sous le nom `diagnostic` : passer aux données et
   revenir ne perd rien.
-- Le routeur laisse l'écran suivre lui-même ses adresses
-  (`router.suivreAdresse`) : un retour arrière dans la page rouvre la
-  conversation d'avant sans redessiner la carte.
+- Ses quatre adresses sont des routes nommées de la même section
+  (`adresses.js`) : un retour arrière dans la page rouvre la conversation
+  d'avant sans redessiner la carte.
 - Les questions posées (`HistoriqueQuestions.vue`) sont celles de tout
   l'espace, avec leur auteur, et les anciens dossiers de zone à la suite.
 - Un fichier ajouté est lu dans le navigateur (`donnees/lib/depot.js` : GeoJSON,
@@ -311,8 +300,11 @@ l'espace, en texte, tableaux, graphiques et sur la carte. Doc complète :
 
 Chaque page a ses essais Playwright, sur une base simulée
 (`tests/fixtures/administration-simulee.js` : un compte du rôle voulu, un
-espace fictif, chaque écriture notée dans `window.__journal`, des pannes à la
-demande) : `tests/unauth.administration.*.spec.js`, section 20 (20.1 le cadre,
+espace fictif, des pannes à la demande). La simulation se tient au niveau
+HTTP : le vrai client Supabase et la vraie couche `src/lib/donnees/` tournent,
+la base simulée lit leurs requêtes comme PostgREST (filtres, tris, pages,
+comptes) et note chaque écriture reçue dans `window.__base.journal`
+(`journal`, `ecrits`, `depose`) : `tests/unauth.administration.*.spec.js`, section 20 (20.1 le cadre,
 puis une page par fichier). Aucun compte réel n'est nécessaire :
 
 ```bash

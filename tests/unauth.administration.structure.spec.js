@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, journal, messages } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, ecrits, messages } from './fixtures/administration-simulee.js';
 
 /**
  * 20.6 - Administration en Vue : Structure
@@ -19,8 +19,10 @@ const champErreur = (page, texte) => page.locator('[data-slot="field-error"]').f
 
 /** La dernière écriture de la structure, une fois qu'il y en a `n`. */
 async function derniereEcriture(page, n) {
-  await expect.poll(async () => (await journal(page)).filter((l) => l[0] === 'st-update').length).toBe(n);
-  return (await journal(page)).filter((l) => l[0] === 'st-update').at(-1)[2];
+  await expect.poll(async () => (await ecrits(page, 'update', 'city_branding')).length).toBe(n);
+  const [, , egalites, corps] = (await ecrits(page, 'update', 'city_branding')).at(-1);
+  expect(egalites).toEqual({ ville: 'ville-exemple' });
+  return corps;
 }
 
 test.describe('20.6 - Structure', () => {
@@ -63,7 +65,7 @@ test.describe('20.6 - Structure', () => {
     await expect(messages(page).filter({ hasText: 'Structure enregistrée.' })).toBeVisible();
     const d = await derniereEcriture(page, 1);
     expect(d.brand_name).toBe('Ville modèle');
-    expect(d.logo_url).toMatch(/^blob:/);
+    expect(d.logo_url).toMatch(/^https:\/\/faux\.supabase\.co\/storage\/v1\/object\/public\/uploads\/branding\/ville-exemple\/logo-\d+\.\w+$/);
     expect(d.dark_logo_url).toBe('/img/logos/square_white-4.png');
     // Les boutons gardent leur ordre, et celui que le catalogue ne connaît pas reste
     expect(d.enabled_toggles).toEqual(['filters', 'basemap', 'theme', 'search', 'location', 'city', 'info', 'contribute']);
@@ -92,7 +94,7 @@ test.describe('20.6 - Structure', () => {
     }
     await enregistrer(page);
     await expect(champErreur(page, 'Ajoutez au moins un espace, ou masquez le sélecteur d\'espace.')).toBeVisible();
-    expect((await journal(page)).filter((l) => l[0] === 'st-update')).toHaveLength(0);
+    expect(await ecrits(page, 'update', 'city_branding')).toHaveLength(0);
 
     // Masquer le sélecteur vide sa liste
     await page.locator('#st-toggle-city').click();
@@ -135,8 +137,9 @@ test.describe('20.6 - Structure', () => {
     await page.evaluate(() => { window.__stRefus = false; });
     await enregistrer(page);
     const d = await derniereEcriture(page, 2);
-    expect(d.favicon_url).toMatch(/^blob:/);
-    expect((await journal(page)).filter((l) => l[0] === 'st-upload' && l[1] === 'favicon')).toHaveLength(1);
+    expect(d.favicon_url).toMatch(/\/uploads\/branding\/ville-exemple\/favicon-\d+\.svg$/);
+    const depots = (await ecrits(page, 'depot', 'uploads')).filter((l) => l[2].startsWith('branding/ville-exemple/favicon-'));
+    expect(depots).toEqual([['depot', 'uploads', d.favicon_url.split('/uploads/')[1], 'image/svg+xml']]);
   });
 
   test('20.6.7 - Lecture en échec, puis Réessayer', async ({ page }) => {

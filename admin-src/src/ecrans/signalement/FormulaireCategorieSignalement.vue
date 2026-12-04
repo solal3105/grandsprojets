@@ -69,7 +69,7 @@ async function enregistrer() {
   if (erreurs.value.libelle || erreurs.value.cle) return
 
   envoi.value = true
-  const { error } = await api.upsertParticiperCategory({
+  const { error } = await api.resultat(api.upsertParticiperCategory({
     id: props.categorie?.id,
     category_key: cle,
     label: libelle,
@@ -78,7 +78,7 @@ async function enregistrer() {
     help_text: f.value.aide.trim() || null,
     sort_order: f.value.ordre,
     enabled: props.categorie ? props.categorie.enabled : true,
-  })
+  }))
   envoi.value = false
   if (error) {
     if (/duplicate|unique/i.test(error.message)) { erreurs.value.cle = 'Une autre catégorie porte déjà cette clé : choisissez-en une autre.'; return }

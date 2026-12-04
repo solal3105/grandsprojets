@@ -103,8 +103,7 @@ async function ajouter() {
   try {
     const { geojson, couche } = coucheDuReglage(lecture.value, r)
     const ref = await api.uploadDiagnosticGeoJSON(geojson, ville.value)
-    const { error } = await api.addDiagnosticLayer(couche(ref), ville.value)
-    if (error) throw error
+    await api.addDiagnosticLayer(couche(ref), ville.value)
     mesure.fichierAjoute(lecture.value, r, formats.value)
     toast(`« ${r.nom.trim()} » est ajouté : l'assistant le lira dès la prochaine question.`, 'success')
     ouvert.value = false

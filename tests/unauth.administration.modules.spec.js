@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, journal, messages } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, journal, ecrits, messages } from './fixtures/administration-simulee.js';
 
 /**
  * 20.8 - Administration en Vue : Modules (super administrateur)
@@ -19,8 +19,9 @@ const actions = (page, nom) => page.getByRole('button', { name: `Actions du modu
 
 /** La dernière écriture du module `cle`, une fois qu'il y en a `n`. */
 async function ecrit(page, cle, n = 1) {
-  await expect.poll(async () => (await journal(page)).filter((l) => l[0] === 'module' && l[1] === cle).length).toBe(n);
-  return (await journal(page)).filter((l) => l[0] === 'module' && l[1] === cle).at(-1)[2];
+  const duModule = async () => (await ecrits(page, 'upsert', 'city_modules')).filter((l) => l[2].module_key === cle);
+  await expect.poll(async () => (await duModule()).length).toBe(n);
+  return (await duModule()).at(-1)[2];
 }
 
 test.describe('20.8 - Modules', () => {
@@ -98,7 +99,7 @@ test.describe('20.8 - Modules', () => {
     await page.evaluate(() => { window.__modRefusSuppression = false; });
     await supprimer();
     await expect(ligne(page, 'participer')).toHaveCount(0);
-    expect(await journal(page)).toContainEqual(['module-delete', 'participer']);
+    expect(await journal(page)).toContainEqual(['delete', 'city_modules', { ville: 'ville-exemple', module_key: 'participer' }]);
 
     // Seuls les modules manquants sont proposés ; il revient avec son modèle, à la fin
     await page.locator('#mod-add-btn').click();
@@ -107,7 +108,7 @@ test.describe('20.8 - Modules', () => {
     const e = await ecrit(page, 'participer');
     expect(e).toMatchObject({ label: 'Signalement', icon_class: 'fa-solid fa-bullhorn', enabled: true, sort_order: 2 });
     // Les statuts et catégories de départ du Signalement sont créés avec lui
-    await expect.poll(() => journal(page)).toContainEqual(['sig-amorce']);
+    await expect.poll(() => journal(page)).toContainEqual(['rpc', 'participer_seed_ville', { p_ville: 'ville-exemple' }]);
     await expect(messages(page).filter({ hasText: 'Module Signalement ajouté' })).toBeVisible();
     await expect.poll(() => cles(page)).toEqual(['carte', 'travaux', 'participer']);
   });

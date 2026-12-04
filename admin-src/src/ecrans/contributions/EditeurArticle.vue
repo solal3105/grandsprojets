@@ -38,7 +38,7 @@ async function envoyerImage(fichier, rappel) {
     const adresse = await api.uploadArticleImage(fichier, props.categorie || 'general', props.nom || 'article')
     rappel(adresse, fichier.name || 'image')
   } catch (e) {
-    console.warn('[admin/vue/contributions] image de l\'article', e)
+    console.warn('[administration] image de l\'article', e)
     toast(`L'image n'a pas pu être ajoutée à l'article : ${e?.message || 'erreur inconnue'}`, 'error')
   }
 }

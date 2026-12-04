@@ -63,7 +63,7 @@ const duFlux = computed(() => enFlux.value && etat.filtre !== 'saisis')
 
 async function charger() {
   try {
-    chantiers.value = (await api.getTravaux({ adminMode: true })) || []
+    chantiers.value = await api.getTravaux()
     erreur.value = ''
   } catch (e) {
     // Une liste illisible n'est pas une liste vide : on le dit

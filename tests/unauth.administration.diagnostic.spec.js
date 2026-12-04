@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { DG_CONVERSATION, DG_DOSSIER, ouvrirAdministration, journal, messages } from './fixtures/administration-simulee.js';
+import { DG_CONVERSATION, DG_DOSSIER, ouvrirAdministration, ecrits, depose, messages } from './fixtures/administration-simulee.js';
 import { simulerRelaisDiagnostic } from './fixtures/diagnostic-simule.js';
 import { cleDeCouche } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 
@@ -17,7 +17,6 @@ import { cleDeCouche } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 const QUESTION = 'Combien d\'accidents autour de la gare ?';
 const champQuestion = (page) => page.getByRole('textbox', { name: /question/i }).first();
 const echanges = (page) => page.locator('[data-echange]');
-const ecrits = async (page, type) => (await journal(page)).filter((l) => l[0] === type);
 const couches = (page) => page.locator('[data-section="fichiers"] [data-couche]');
 const csv = (nom, lignes) => ({ name: nom, mimeType: 'text/csv', buffer: Buffer.from(lignes.join('\n')) });
 
@@ -95,7 +94,7 @@ test.describe('20.10 - Diagnostic terrain', () => {
     expect(envoi?.methode).toBe('POST');
     expect(envoi?.corps).toMatchObject({ ville: 'ville-exemple', question: QUESTION, tour: 1 });
     // La question est notée en base pour l'espace, terminée
-    const posees = await page.evaluate(() => window.__dgQuestions.map((q) => ({ question: q.question, status: q.status })));
+    const posees = await page.evaluate(() => window.__base.tables.diagnostic_questions.map((q) => ({ question: q.question, status: q.status })));
     expect(posees).toContainEqual({ question: QUESTION, status: 'complete' });
   });
 
@@ -159,12 +158,16 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await formulaire.locator('[data-action="ajouter-fichier"]').click();
     // La description est demandée : l'assistant s'en sert pour savoir quand lire le fichier
     await expect(formulaire.locator('[data-slot="field-error"]')).toContainText('Dites en une phrase ce que contient ce fichier');
-    expect(await ecrits(page, 'dg-depot')).toHaveLength(0);
+    expect(await ecrits(page, 'depot', 'diagnostic')).toHaveLength(0);
     await formulaire.getByLabel('Description pour l\'assistant').fill('Passages de vélos comptés à la main en mai 2026.');
     await formulaire.locator('[data-action="ajouter-fichier"]').click();
     await expect(messages(page).last()).toContainText('« Comptages manuels 2026 » est ajouté');
-    expect(await ecrits(page, 'dg-depot')).toEqual([['dg-depot', 3]]);
-    expect(await ecrits(page, 'dg-ajout')).toHaveLength(1);
+    // Le fichier part compressé dans le compartiment privé de l'espace, et la couche le désigne
+    const [[, , chemin]] = await ecrits(page, 'depot', 'diagnostic');
+    expect(chemin).toMatch(/^ville-exemple\/[\w-]+\.geojson\.gz$/);
+    expect(JSON.parse(await depose(page, 'diagnostic', chemin)).features).toHaveLength(3);
+    const [[, , couche]] = await ecrits(page, 'insert', 'diagnostic_layers');
+    expect(couche).toMatchObject({ ville: 'ville-exemple', label: 'Comptages manuels 2026', source_type: 'storage', source_ref: `storage:diagnostic/${chemin}` });
     await expect(couches(page)).toHaveCount(3);
     await expect(couches(page).filter({ hasText: 'Comptages manuels 2026' })).toBeVisible();
   });
@@ -182,7 +185,7 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(formulaire.locator('[data-nature="reference"] [role="radio"]')).toHaveAttribute('data-state', 'checked');
     await formulaire.locator('[data-action="ajouter-fichier"]').click();
     await expect(messages(page).last()).toContainText('« Flux Strava 2025 » est ajouté');
-    expect(await ecrits(page, 'dg-ajout')).toHaveLength(1);
+    expect(await ecrits(page, 'insert', 'diagnostic_layers')).toHaveLength(1);
   });
 
   test('20.10.6c - Un tableau déposé avec sa carte lui est rattaché par la colonne commune', async ({ page }) => {
@@ -198,7 +201,7 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await ouvrir(page, '/admin/diagnostic/donnees/');
     await couches(page).filter({ hasText: 'Remontées des agents' }).getByRole('switch').click();
     await expect(messages(page).last()).toContainText('L\'assistant lit de nouveau « Remontées des agents »');
-    expect((await ecrits(page, 'dg-maj')).length).toBe(1);
+    expect(await ecrits(page, 'update', 'diagnostic_layers')).toHaveLength(1);
 
     await agirSur(page, 'Comptages vélo 2025', 'Renommer et décrire');
     const reglage = page.locator('[data-reglage-couche]');
@@ -215,7 +218,7 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(confirmation).toContainText('Retirer « Comptages vélo de 2025 » ?');
     await confirmation.getByRole('button', { name: 'Retirer' }).click();
     await expect(messages(page).last()).toContainText('« Comptages vélo de 2025 » est retiré des données de l\'espace.');
-    expect(await ecrits(page, 'dg-retrait')).toHaveLength(1);
+    expect(await ecrits(page, 'delete', 'diagnostic_layers')).toHaveLength(1);
     await expect(couches(page)).toHaveCount(1);
   });
 

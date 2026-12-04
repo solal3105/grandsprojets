@@ -85,15 +85,20 @@ async function enregistrer() {
   if (f.value.source === 'url' && !url) { erreurUrl.value = 'Donnez l\'adresse du flux, ou revenez à la saisie dans l\'administration.'; return }
   if (f.value.source === 'url' && !estAdresseWeb(url)) { erreurUrl.value = 'L\'adresse du flux doit être une adresse web complète, qui commence par https://'; return }
   envoi.value = true
-  const { error } = await api.updateTravauxConfig({
-    ...props.reglages,
-    // Un module jamais réglé naît éteint : c'est la page Modules qui l'allume
-    enabled: props.reglages?.enabled ?? false,
-    source_type: f.value.source,
-    url: f.value.source === 'url' ? url : null,
-    layers_to_display: [COUCHE_CHANTIERS, ...f.value.couches],
-  })
-  if (error) { envoi.value = false; toast(`Les réglages n'ont pas été enregistrés : ${error.message}`, 'error'); return }
+  try {
+    await api.updateTravauxConfig({
+      ...props.reglages,
+      // Un module jamais réglé naît éteint : c'est la page Modules qui l'allume
+      enabled: props.reglages?.enabled ?? false,
+      source_type: f.value.source,
+      url: f.value.source === 'url' ? url : null,
+      layers_to_display: [COUCHE_CHANTIERS, ...f.value.couches],
+    })
+  } catch (e) {
+    envoi.value = false
+    toast(`Les réglages n'ont pas été enregistrés : ${e.message}`, 'error')
+    return
+  }
   const relus = await api.getTravauxConfig().catch(() => null)
   envoi.value = false
   toast('Réglages enregistrés.', 'success')

@@ -1,0 +1,109 @@
+import { store } from '../store.js'
+import { base, deposer, espace, lignes, slug } from './client.js'
+import { compressImage, formatDepose } from './images.js'
+
+/* Les espaces : ceux que le compte administre, la marque de chacun
+ * (city_branding), les fonds de carte et les boutons proposés, la gestion des
+ * villes et leur référencement, réservés aux super administrateurs (la base
+ * refuse leurs écritures à tout autre compte). */
+
+const capitale = (code) => code.charAt(0).toUpperCase() + code.slice(1)
+
+/** Les espaces que le compte peut administrer : [{ value, label }]. */
+export async function getAvailableCities() {
+  if (!store.isAdmin) return []
+  if (!store.isGlobalAdmin) return store.villes.filter((v) => v !== 'global').map((v) => ({ value: v, label: capitale(v) }))
+  const villes = await lignes(base().from('city_branding').select('ville, brand_name').order('ville'))
+  return villes.map((v) => ({ value: v.ville, label: v.brand_name || capitale(v.ville) }))
+}
+
+/* La marque d'un espace, lue une fois par visite : on garde la promesse, les
+ * lectures simultanées la partagent. Une lecture en échec, ou d'un espace qui
+ * n'existe pas encore, est oubliée : la suivante relit. Une marque créée ou
+ * enregistrée remplace celle gardée. */
+const marques = new Map()
+
+export function getBrandingForCity(ville) {
+  if (!ville) return Promise.resolve(null)
+  if (!marques.has(ville)) {
+    marques.set(ville, Promise.resolve(base().from('city_branding').select('*').eq('ville', ville).maybeSingle()).then(({ data, error }) => {
+      if (error) console.warn('[administration] marque de l\'espace', error)
+      if (error || !data) marques.delete(ville)
+      return data || null
+    }))
+  }
+  return marques.get(ville)
+}
+
+export const getBranding = () => getBrandingForCity(espace())
+
+async function updateCity(ville, champs) {
+  const ligne = await lignes(base().from('city_branding').update(champs).eq('ville', ville).select().single())
+  marques.set(ville, Promise.resolve(ligne))
+  return ligne
+}
+
+export const updateBranding = (champs) => updateCity(espace(), champs)
+
+/** Dépose un logo, un logo sombre ou une icône d'onglet et rend son adresse. */
+export async function uploadBrandingAsset(fichier, type) {
+  // L'icône d'onglet reste en PNG : un .webp en <link rel="icon"> est mal pris en charge
+  const reduite = await compressImage(fichier, type === 'favicon' ? { maxWidth: 128, mime: 'image/png' } : { maxWidth: 512 })
+  const { ext, type: contentType } = formatDepose(fichier, reduite)
+  return deposer('uploads', `branding/${slug(espace())}/${type}-${Date.now()}.${ext}`, reduite || fichier, contentType)
+}
+
+/** Les fonds de carte proposés (basemaps_v2, actifs). */
+export async function getBasemaps() {
+  const { data, error } = await base().from('basemaps_v2').select('*').eq('active', true).order('sort_order')
+  if (error) console.warn('[administration] fonds de carte', error)
+  return data || []
+}
+
+/** Le catalogue des boutons de la carte (ui_toggles). */
+export async function getUIToggles() {
+  const { data, error } = await base().from('ui_toggles').select('*').order('sort_order')
+  if (error) console.warn('[administration] boutons de la carte', error)
+  return data || []
+}
+
+/* ── Villes (super administrateurs) ── */
+
+/** Toutes les villes, avec le nombre d'administrateurs de chacune (`admin_count`). */
+export async function getAllCities() {
+  const c = base()
+  const [villes, { data: comptes }] = await Promise.all([
+    lignes(c.from('city_branding').select('*').order('ville')),
+    c.from('profiles').select('ville, role').eq('role', 'admin'),
+  ])
+  const admins = {}
+  for (const v of (comptes || []).flatMap((p) => [].concat(p.ville || []))) if (v !== 'global') admins[v] = (admins[v] || 0) + 1
+  return villes.map((v) => ({ ...v, admin_count: admins[v.ville] || 0 }))
+}
+
+export async function createCity(champs) {
+  const ligne = await lignes(base().from('city_branding').insert(champs).select().single())
+  marques.set(ligne.ville, Promise.resolve(ligne))
+  return ligne
+}
+
+export async function deleteCity(ville) {
+  await lignes(base().from('city_branding').delete().eq('ville', ville))
+  marques.delete(ville)
+}
+
+/* ── Référencement (super administrateurs) : la base garde le réglage et en tient le journal ── */
+
+/** Chaque espace face aux moteurs de recherche (vue city_indexing_overview). */
+export const getIndexingOverview = () => lignes(base().from('city_indexing_overview').select('*').order('ville'))
+
+/** Propose ou retire un espace des moteurs de recherche ; rend sa ligne relue. */
+export async function setCityIndexable(ville, indexable) {
+  const c = base()
+  await lignes(c.from('city_branding').update({ indexable: !!indexable }).eq('ville', ville).select('ville').single())
+  return lignes(c.from('city_indexing_overview').select('*').eq('ville', ville).single())
+}
+
+/** Les derniers changements d'indexation, du plus récent au plus ancien. */
+export const getIndexingLog = (limit = 30) =>
+  lignes(base().from('city_indexing_log').select('*').order('changed_at', { ascending: false }).order('id', { ascending: false }).limit(limit))

@@ -33,14 +33,14 @@ test.describe('2.9 - Fichiers d’une contribution supprimés avec elle', () => 
     expect(insertError).toBeNull();
     try {
       const { data: row } = await contributor.from('contribution_uploads').select('id').eq('project_name', name).single();
-      // La suppression passe par la même fonction que la page Carte de l'administration
-      await waitForBoot(page);
-      const resultat = await page.evaluate(async (id) => {
-        const api = await import('/admin/api.js');
-        const r = await api.deleteContribution(id);
-        return { success: r?.success, erreur: r?.error?.message || null };
-      }, row.id);
-      expect(resultat).toEqual({ success: true, erreur: null });
+      // L'administrateur le supprime depuis la page Carte, comme tout le monde
+      await waitForBoot(page, '/admin/contributions/');
+      await page.getByLabel('Rechercher un projet par son nom ou sa description').fill(name);
+      const ligne = page.locator(`#contrib-list-body li[data-id="${row.id}"]`);
+      await ligne.getByRole('button', { name: `Actions du projet ${name}` }).click();
+      await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click();
+      await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Projet supprimé' })).toBeVisible({ timeout: 15000 });
       const { data: reste } = await contributor.from('contribution_uploads').select('id').eq('id', row.id);
       expect(reste).toEqual([]);
       await expect.poll(async () => (await fetch(`${url}?v=${Date.now()}`)).status, { timeout: 10000 }).not.toBe(200);

@@ -68,10 +68,9 @@ function deplacer(de, vers) {
 async function enregistrerOrdre() {
   const changes = categories.value.map((c, i) => ({ c, ordre: (i + 1) * 10 })).filter(({ c, ordre }) => c.display_order !== ordre)
   if (!changes.length) return
-  const r = await Promise.all(changes.map(({ c, ordre }) => api.updateCategory(c.category, { display_order: ordre }).catch((e) => ({ success: false, error: e.message }))))
-  const refus = r.find((x) => !x?.success)
+  const refus = (await Promise.allSettled(changes.map(({ c, ordre }) => api.updateCategory(c.category, { display_order: ordre })))).find((r) => r.status === 'rejected')
   if (refus) {
-    toast(`L'ordre n'a pas pu être enregistré : ${refus.error || 'la base l\'a refusé'}. La liste reprend l'ordre en place : réessayez.`, 'error')
+    toast(`L'ordre n'a pas pu être enregistré : ${refus.reason?.message || 'la base l\'a refusé'}. La liste reprend l'ordre en place : réessayez.`, 'error')
     await charger()
     return
   }
@@ -152,8 +151,12 @@ async function supprimer(c) {
     danger: true,
   })
   if (!oui) return
-  const r = await api.deleteCategory(c.category).catch((e) => ({ success: false, error: e.message }))
-  if (!r?.success) { toast(`La catégorie n'a pas pu être supprimée : ${r?.error || 'la base l\'a refusé'}`, 'error'); return }
+  try {
+    await api.deleteCategory(c.category)
+  } catch (e) {
+    toast(`La catégorie n'a pas pu être supprimée : ${e.message}`, 'error')
+    return
+  }
   toast('Catégorie supprimée', 'success')
   await charger()
 }

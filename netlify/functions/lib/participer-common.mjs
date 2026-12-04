@@ -40,7 +40,7 @@ export const PUBLIC_EVENT_TYPES = new Set(['creation', 'statut', 'publication'])
 
 /* Colonnes d'un signalement qu'un navigateur a le droit de voir. Miroir exact
    des privilèges par colonne accordés à `authenticated` en base, et de
-   PARTICIPER_COLUMNS de modules/supabaseservice.js. Toute réponse d'API qui
+   COLONNES de admin-src/src/lib/donnees/signalements.js. Toute réponse d'API qui
    renvoie une ligne DOIT passer par cette projection : le serveur travaille
    avec la clé de service, qui voit aussi email, ip_hash et les jetons. */
 export const TEAM_COLUMNS = 'id,ville,reference,category_key,statut_key,description,'

@@ -4,7 +4,8 @@
  * comme netlify/functions/assistant-diagnostic.mjs, avec ses propres règles
  * (légende des données de l'espace, couches du territoire remplacées, flux
  * Waze), et lit dans la page ce que la base simulée tient : les couches de
- * l'espace (`window.__dgCouches`) et les questions posées (`window.__dgQuestions`).
+ * l'espace et les questions posées (tables `diagnostic_layers` et
+ * `diagnostic_questions` de `window.__base`).
  *
  * `simulerRelaisDiagnostic(page, options)` :
  * - `territoire`, `apercu`, `contour` : ce que le moteur décrit (`apercu` peut
@@ -95,7 +96,7 @@ export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, a
 
     if (nom === 'territoire') {
       if (!territoire) return route.fulfill(json({ territoire: null }));
-      const lignes = await dansLaPage(() => window.__dgCouches || []);
+      const lignes = await dansLaPage(() => window.__base.tables.diagnostic_layers);
       const modules = ['carte', 'travaux'];
       return route.fulfill(json({
         territoire: { ...territoire, layers: { ...couchesDuTerritoire(territoire.layers), ...legendeDeLespace(lignes, modules, 'ville-exemple') } },
@@ -120,7 +121,7 @@ export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, a
     if (nom === 'question') {
       evenements.set(corps.id, reponse(corps.question));
       lues.set(corps.id, 0);
-      await dansLaPage((q) => window.__dgQuestions.push(q), {
+      await dansLaPage((q) => window.__base.tables.diagnostic_questions.push(q), {
         id: corps.id, conversation_id: corps.conversation, tour: corps.tour, question: corps.question, status: 'running', zone: corps.zone_tracee?.label || null,
         created_at: new Date().toISOString(), finished_at: null, user_id: 'moi', ville: 'ville-exemple',
       });
@@ -128,14 +129,14 @@ export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, a
     }
     if (nom === 'evenements') {
       const id = url.searchParams.get('id');
-      const q = await dansLaPage((i) => (window.__dgQuestions || []).find((x) => x.id === i) || null, id);
+      const q = await dansLaPage((i) => window.__base.tables.diagnostic_questions.find((x) => x.id === i) || null, id);
       if (!q) return route.fulfill(json({ error: 'Question introuvable.' }, 404));
       // Une question posée avant l'essai, ou déjà terminée : rendue en entier
       if (!evenements.has(id) || q.status !== 'running') return route.fulfill(json({ events: evenements.get(id) || reponse(q.question), done: true, complete: true, status: q.status }));
       const tous = evenements.get(id), depuis = lues.get(id), events = tous.slice(depuis, depuis + parLecture), next = depuis + events.length;
       lues.set(id, next);
       const fini = next >= tous.length;
-      if (fini) await dansLaPage((i) => { const x = window.__dgQuestions.find((y) => y.id === i); x.status = 'complete'; x.finished_at = new Date().toISOString(); }, id);
+      if (fini) await dansLaPage((i) => { const x = window.__base.tables.diagnostic_questions.find((y) => y.id === i); x.status = 'complete'; x.finished_at = new Date().toISOString(); }, id);
       return route.fulfill(json({ events, done: fini, next, status: fini ? 'complete' : 'running' }));
     }
     if (nom === 'arret') return route.fulfill({ status: 204, body: '' });
@@ -143,8 +144,9 @@ export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, a
     if (nom === 'waze') {
       if (!isAllowedFeedUrl(corps?.feed || '')) return route.fulfill(json({ error: 'Ce lien n\'est pas un flux Waze for Cities : l\'adresse attendue est sur waze.com, dans la partie PartnerHub de votre compte partenaire.' }, 400));
       await dansLaPage((couches) => {
-        window.__dgCouches = window.__dgCouches.filter((l) => !String(l.source_ref).startsWith('waze:?'))
-        couches.forEach((c, i) => window.__dgCouches.push({ ...c, id: `0d1a2b3c-0000-4000-9000-00000000000${i}`, enabled: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }))
+        const { tables } = window.__base
+        tables.diagnostic_layers = tables.diagnostic_layers.filter((l) => !String(l.source_ref).startsWith('waze:?'))
+        couches.forEach((c, i) => tables.diagnostic_layers.push({ ville: 'ville-exemple', ...c, id: `0d1a2b3c-0000-4000-9000-00000000000${i}`, enabled: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }))
       }, couchesWaze(corps.feed));
       return route.fulfill(json({ alertes: 12, ralentissements: 4 }));
     }

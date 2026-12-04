@@ -58,13 +58,9 @@ const effet = (cle, oui) => (reserveAdministration(cle)
   : (oui ? 'la carte publique le propose' : 'la carte publique ne le propose plus'))
 
 /** Écrit un module, ses réglages compris ; rend la ligne enregistrée, ou lève l'erreur. */
-async function ecrire(m, champs) {
-  const { data, error } = await api.upsertCityModule(m.module_key, {
-    label: m.label, icon_class: m.icon_class, sort_order: m.sort_order, enabled: m.enabled, config: m.config || {}, ...champs,
-  })
-  if (error) throw error
-  return data
-}
+const ecrire = (m, champs) => api.upsertCityModule(m.module_key, {
+  label: m.label, icon_class: m.icon_class, sort_order: m.sort_order, enabled: m.enabled, config: m.config || {}, ...champs,
+})
 function remplacer(ligne) {
   modules.value = modules.value.map((x) => (x.module_key === ligne.module_key ? ligne : x)).sort(ordre)
 }
@@ -133,8 +129,8 @@ async function ajouter(t) {
     })
     modules.value = [...modules.value, ligne].sort(ordre)
     // Le signalement arrive avec ses statuts et catégories de départ, réglables ensuite
-    const depart = t.cle === 'participer' ? await api.seedParticiper() : null
-    if (depart?.error) toast(`Module ${t.label} ajouté, mais ses statuts et catégories de départ n'ont pas été créés : ${depart.error.message}`, 'warning')
+    const depart = t.cle === 'participer' ? await api.seedParticiper().then(() => null, (e) => e) : null
+    if (depart) toast(`Module ${t.label} ajouté, mais ses statuts et catégories de départ n'ont pas été créés : ${depart.message}`, 'warning')
     else toast(`Module ${t.label} ajouté : ${effet(t.cle, true)}.`, 'success')
   } catch (e) {
     toast(`Le module ${t.label} n'a pas été ajouté : ${e.message || 'erreur inconnue'}`, 'error')
@@ -152,8 +148,12 @@ async function supprimer(m) {
   })
   if (!oui) return
   await occuper([m.module_key], async () => {
-    const { error } = await api.deleteCityModule(m.module_key)
-    if (error) { toast(`Le module ${nomDe(m)} n'a pas été supprimé : ${error.message || 'erreur inconnue'}`, 'error'); return }
+    try {
+      await api.deleteCityModule(m.module_key)
+    } catch (e) {
+      toast(`Le module ${nomDe(m)} n'a pas été supprimé : ${e.message || 'erreur inconnue'}`, 'error')
+      return
+    }
     modules.value = modules.value.filter((x) => x.module_key !== m.module_key)
     toast(`Module ${nomDe(m)} supprimé.`, 'success')
   })

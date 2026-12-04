@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, journal, messages } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, ecrits, depose, messages } from './fixtures/administration-simulee.js';
 
 /**
  * 20.4 - Administration en Vue : Travaux
@@ -13,7 +13,6 @@ const TRACE = { name: 'trace.geojson', mimeType: 'application/geo+json', buffer:
 const lignes = (page) => page.locator('#travaux-list-body [role="listitem"]');
 const champErreur = (page, texte) => page.locator('[data-slot="field-error"]').filter({ hasText: texte });
 const barre = (page) => page.getByText('Modifications non enregistrées');
-const ecrits = async (page, type) => (await journal(page)).filter((l) => l[0] === type);
 // Un jour « 2027-03-10 » à n jours d'aujourd'hui
 const dansJours = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString('sv-SE');
 
@@ -61,10 +60,13 @@ test.describe('20.4 - Travaux', () => {
 
     await expect(messages(page).filter({ hasText: 'Chantier publié sur la carte.' })).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/travaux\/$/);
-    expect(await journal(page)).toContainEqual(['tw-geojson', 1]);
-    const [, cree] = (await ecrits(page, 'tw-create'))[0];
-    expect(cree).toMatchObject({ name: 'Reprise des trottoirs, rue Garibaldi', etat: 'a_venir', approved: true, date_debut: debut, date_fin: fin });
-    expect(cree.geojson_url).toMatch(/^https:\/\//);
+    // Le tracé est déposé dans le compartiment public des chantiers, puis le chantier le désigne
+    const [[, , chemin]] = await ecrits(page, 'depot', 'travaux-geojson');
+    expect(chemin).toMatch(/^ville-exemple\/[\w-]+\.geojson$/);
+    expect(JSON.parse(await depose(page, 'travaux-geojson', chemin)).features).toHaveLength(1);
+    const [[, , cree]] = await ecrits(page, 'insert', 'city_travaux');
+    expect(cree).toMatchObject({ name: 'Reprise des trottoirs, rue Garibaldi', etat: 'a_venir', approved: true, date_debut: debut, date_fin: fin, ville: 'ville-exemple' });
+    expect(cree.geojson_url).toBe(`https://faux.supabase.co/storage/v1/object/public/travaux-geojson/${chemin}`);
     await expect(page.getByText('Reprise des trottoirs, rue Garibaldi')).toBeVisible();
   });
 
@@ -83,12 +85,12 @@ test.describe('20.4 - Travaux', () => {
     await page.locator('#tw-publish').click();
     await page.getByRole('button', { name: 'Enregistrer et retirer de la carte' }).click();
     await expect(messages(page).filter({ hasText: 'Modifications enregistrées, chantier retiré de la carte.' })).toBeVisible();
-    const [, id, maj] = (await ecrits(page, 'tw-update'))[0];
-    expect(id).toBe('00000000-aaaa-4bbb-8ccc-000000000000');
+    const [[, , egalites, maj]] = await ecrits(page, 'update', 'city_travaux');
+    expect(egalites).toEqual({ id: '00000000-aaaa-4bbb-8ccc-000000000000' });
     expect(maj).toMatchObject({ approved: false, description: 'Circulation alternée de 9 h à 16 h.' });
     expect(maj.last_update).toBeTruthy();
     // Le tracé n'a pas changé : il n'est pas renvoyé
-    expect(await ecrits(page, 'tw-geojson')).toHaveLength(0);
+    expect(await ecrits(page, 'depot', 'travaux-geojson')).toHaveLength(0);
   });
 
   test('20.4.3 - Liste : valider, supprimer, chercher', async ({ page }) => {
@@ -128,9 +130,8 @@ test.describe('20.4 - Travaux', () => {
     await page.locator('[data-layer="arrêts de bus"]').click();
     await enregistrer.click();
     await expect(messages(page).filter({ hasText: 'Réglages enregistrés.' })).toBeVisible();
-    const [, cle, module] = (await ecrits(page, 'module'))[0];
-    expect(cle).toBe('travaux');
-    expect(module).toMatchObject({ label: 'Chantiers', sort_order: 1, config: { source_type: 'url', color: '#E8590C', layers_to_display: ['travaux', 'arrêts de bus'] } });
+    const [[, , module]] = await ecrits(page, 'upsert', 'city_modules');
+    expect(module).toMatchObject({ ville: 'ville-exemple', module_key: 'travaux', label: 'Chantiers', sort_order: 1, config: { source_type: 'url', color: '#E8590C', layers_to_display: ['travaux', 'arrêts de bus'] } });
     await expect(barre(page)).toHaveCount(0);
 
     // La liste montre désormais les chantiers du flux ; ceux saisis ici se lisent seulement
@@ -249,7 +250,7 @@ test.describe('20.4 - Travaux', () => {
     await expect(page.locator('[data-mesure="emplacement"]')).toContainText('5 sur 5');
     await expect(page.locator('[data-mesure="dates"]')).toContainText('4 sur 5');
     // Essayer n'enregistre rien
-    expect(await ecrits(page, 'module')).toHaveLength(0);
+    expect(await ecrits(page, 'upsert', 'city_modules')).toHaveLength(0);
   });
 
   test('20.4.12 - L\'avancement d\'un chantier se lit dans ses dates', async () => {

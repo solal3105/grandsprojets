@@ -13,16 +13,12 @@ import { collection } from '@/lib/geo.js'
 import { store } from '@/lib/store.js'
 import { oublierTrace } from './traces.js'
 
-const message = (e) => e?.message || (typeof e === 'string' ? e : 'erreur inconnue')
-
-// Le service rend { error } au lieu de lever : on lève ici, avec la phrase de l'étape
+// Une étape qui échoue lève avec sa phrase, suivie de la raison donnée par la base
 async function etape(phrase, action) {
   try {
-    const r = await action()
-    if (r?.error) throw r.error
-    return r
+    return await action()
   } catch (e) {
-    throw new Error(`${phrase} : ${message(e)}`)
+    throw new Error(`${phrase} : ${e?.message || 'erreur inconnue'}`)
   }
 }
 
@@ -44,7 +40,7 @@ export async function enregistrerProjet(fiche, base, fait) {
   // 1. La ligne du projet
   if (!id) {
     id = await etape('Le projet n\'a pas pu être créé', async () => {
-      const nouveau = await api.createContributionRow(nom, categorie, null, champs.description, champs.official_url, [])
+      const nouveau = await api.createContributionRow(nom, categorie, champs.description, champs.official_url)
       if (!nouveau) throw new Error('la base n\'a pas rendu le projet créé')
       return nouveau
     })
@@ -64,7 +60,7 @@ export async function enregistrerProjet(fiche, base, fait) {
     await etape('Le tracé n\'a pas pu être enregistré', async () => {
       const texte = JSON.stringify(collection(fiche.entites))
       const fichier = new File([texte], `${slug(nom)}.geojson`, { type: 'application/geo+json' })
-      const adresse = await api.uploadGeoJSON(fichier, categorie, nom, id)
+      const adresse = await api.uploadGeoJSON(fichier, categorie, nom)
       // Le fichier peut garder son adresse : la carte de la liste le relira
       oublierTrace(adresse)
       return api.updateContribution(id, { geojson_url: adresse })
@@ -76,9 +72,8 @@ export async function enregistrerProjet(fiche, base, fait) {
   const { couverture } = fiche
   if (couverture.fichier || couverture.retiree) {
     const adresse = await etape('L\'image n\'a pas pu être enregistrée', async () => {
-      const url = couverture.fichier ? await api.uploadCover(couverture.fichier, categorie, nom, id) : null
-      const r = await api.updateContribution(id, { cover_url: url })
-      if (r?.error) throw r.error
+      const url = couverture.fichier ? await api.uploadCover(couverture.fichier, categorie, nom) : null
+      await api.updateContribution(id, { cover_url: url })
       return url
     })
     fait('couverture', adresse)
@@ -88,9 +83,8 @@ export async function enregistrerProjet(fiche, base, fait) {
   if (fiche.articleChange) {
     const texte = fiche.article.trim()
     const adresse = await etape('L\'article n\'a pas pu être enregistré', async () => {
-      const url = texte ? await api.uploadMarkdown(new Blob([texte], { type: 'text/markdown' }), categorie, nom, id) : null
-      const r = await api.updateContribution(id, { markdown_url: url })
-      if (r?.error) throw r.error
+      const url = texte ? await api.uploadMarkdown(new Blob([texte], { type: 'text/markdown' }), categorie, nom) : null
+      await api.updateContribution(id, { markdown_url: url })
       return url
     })
     fait('article', adresse)
@@ -98,15 +92,13 @@ export async function enregistrerProjet(fiche, base, fait) {
 
   // 5. Les documents : ceux qu'on retire, puis ceux qu'on ajoute
   for (const d of fiche.documents.retires) {
-    await etape(`Le document « ${d.title || 'Document'} » n'a pas pu être retiré`, async () => {
-      if (!(await api.deleteConsultationDossier(d.id))) throw new Error('la base l\'a refusé')
-    })
+    await etape(`Le document « ${d.title || 'Document'} » n'a pas pu être retiré`, () => api.deleteConsultationDossier(d.id))
     fait('retire', d.id)
   }
   for (const d of fiche.documents.nouveaux) {
     const titre = d.titre.trim() || d.fichier.name.replace(/\.pdf$/i, '')
     await etape(`Le document « ${titre} » n'a pas pu être ajouté`, async () => {
-      const adresse = await api.uploadConsultationPdf(d.fichier, categorie, nom, id)
+      const adresse = await api.uploadConsultationPdf(d.fichier, categorie, nom)
       return api.insertConsultationDossiers(nom, categorie, [{ title: titre, pdf_url: adresse }], id)
     })
     fait('document', d.cle)

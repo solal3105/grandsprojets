@@ -25,16 +25,20 @@ test.describe('4.5 - Invitation de bout en bout', () => {
     // Adresse fixe : la première exécution crée le compte (invitation), les
     // suivantes le relancent (il n'est jamais ouvert). Les deux chemins
     // passent par Supabase Auth et par Resend, comme une vraie invitation.
-    // L'appel est celui de l'administration (admin/api.js), sans son écran.
+    // L'invitation part de la page Utilisateurs ; on lit la réponse de la fonction.
     const email = 'delivered+invitation-e2e@resend.dev';
-    await waitForBoot(page);
-    const reponse = await page.evaluate(async (adresse) => {
-      const api = await import('/admin/api.js');
-      try { return { corps: await api.inviteUser(adresse, 'invited') }; } catch (e) { return { erreur: e.message }; }
-    }, email);
-    expect(reponse.erreur ?? null).toBeNull();
-    expect(['invite', 'relance']).toContain(reponse.corps.statut);
-    expect(reponse.corps.envoi?.id, 'identifiant Resend du message').toBeTruthy();
+    await waitForBoot(page, '/admin/utilisateurs/');
+    await page.locator('#users-invite-btn').click();
+    await page.locator('#invite-email').fill(email);
+    await page.locator('[data-invite-role="invited"]').click();
+    const [reponse] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/functions/v1/invite-user') && r.request().method() === 'POST', { timeout: 30000 }),
+      page.locator('#invite-submit').click(),
+    ]);
+    const corps = await reponse.json();
+    expect(reponse.status(), corps?.error).toBe(200);
+    expect(['invite', 'relance']).toContain(corps.statut);
+    expect(corps.envoi?.id, 'identifiant Resend du message').toBeTruthy();
   });
 
 });
