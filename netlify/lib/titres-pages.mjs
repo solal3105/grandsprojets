@@ -4,6 +4,12 @@
  * page à l'autre sans recharger : les deux écrivent le même titre parce
  * qu'ils lisent ce seul fichier. Calculs purs, sans réseau. */
 
+/* Les modules qui ont une page sur la carte d'une ville (/ville/{ville}/{module}).
+   Un module de l'administration seule, comme le Diagnostic terrain, a sa ligne
+   dans city_modules sans rien montrer au public : la carte, ses adresses et le
+   plan du site ne prennent que ceux-ci. */
+export const MODULES_CARTE = ['carte', 'travaux', 'participer'];
+
 /**
  * Assemble un titre de page. Google n'affiche qu'une soixantaine de
  * caractères : au-delà, on sacrifie le suffixe (marque ou nom de la

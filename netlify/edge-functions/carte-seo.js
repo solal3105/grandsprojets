@@ -24,9 +24,9 @@ import {
   fetchRows,
 } from './_lib/seo.js';
 // Titre et description par module, repris par l'application quand on navigue
-import { metaCarte } from '../lib/titres-pages.mjs';
+import { metaCarte, MODULES_CARTE } from '../lib/titres-pages.mjs';
 
-const PUBLIC_MODULES = new Set(['carte', 'travaux', 'participer']);
+const PUBLIC_MODULES = new Set(MODULES_CARTE);
 const SLUG = /^[a-z0-9-]{1,60}$/;
 const ORG_ID = `${BASE_ORIGIN}/#organization`;
 

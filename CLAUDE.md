@@ -43,7 +43,7 @@ Build des pages publiques en Vue (carte, fiches, connexion, déconnexion) : `cd 
 
 **Ajouter un module :**
 1. Créer `carte-src/src/vues/<clé>/Vue<Clé>.vue` (sa liste, son détail dans la requête par `useChoix`, ses couches dans `couches.js`, ou dans `admin-src/src/lib/carte/` si l'administration les dessine aussi) et l'inscrire dans `VUES` de `EcranCarte.vue`
-2. Ajouter la clé au chemin du routeur (`src/router.js`), aux réécritures de `_redirects`, à la route `carte-seo` de `netlify.toml` et aux titres de `netlify/lib/titres-pages.mjs`
+2. Ajouter la clé à `MODULES_CARTE` et ses titres à `metaCarte`, dans `netlify/lib/titres-pages.mjs` (le routeur, l'espace lu par la carte, `carte-seo`, `carte-legacy` et le plan du site prennent cette liste), puis aux réécritures de `_redirects` et à la route `carte-seo` de `netlify.toml`. Un module de l'administration seule (Diagnostic terrain) a sa ligne dans `city_modules` sans entrer dans cette liste : la carte ne lui donne pas d'onglet (essai 0.3.3)
 3. Insérer une ligne dans `city_modules` pour chaque ville qui active ce module
 4. Ajouter le template dans `MODULE_TEMPLATES` de `admin-src/src/ecrans/modules/modeles.js` (lu par la page Modules), puis reconstruire l'administration
 
