@@ -6,7 +6,7 @@ import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@/composables/theme.js'
 import { cameraDArrivee } from '@/lib/carte/animer.js'
 import { choisirFond, styleDuFond } from '@/lib/carte/fond.js'
-import { garderNosCouches, relief } from '@/lib/carte/outils.js'
+import { garderNosCouches, relief, replierAttribution } from '@/lib/carte/outils.js'
 import { dessinerPicto, estPicto } from '@/lib/carte/pictos.js'
 
 /* La carte, en plein écran sous le panneau. Elle arrive sur la ville d'un
@@ -46,6 +46,7 @@ onMounted(async () => {
   // En développement, la carte se consulte depuis la console
   if (import.meta.env.DEV) window.__carte = m
   m.once('load', () => {
+    replierAttribution(m)
     map.value = m
     prete.value = true
     // La place du panneau est prise en compte dès l'arrivée : la ville se pose au centre de ce qu'on voit

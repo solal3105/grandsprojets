@@ -113,8 +113,9 @@
 # API Phaos SSO - doit être avant le catch-all /*
 /api/auth/token     /.netlify/functions/auth-token  200
 
-# Hub ville - pré-rendu edge (ville-hub) - DOIT être avant le catch-all /*
-/ville/*            /ville/index.html     200
+# Les pages des villes (/ville/ et /ville/{ville}), page de carte-src dont
+# l'edge ville-hub pose les balises - DOIT être avant le catch-all /*
+/ville/*            /carte-publique/ville.html  200
 
 # Mesure d'audience PostHog - proxy inverse - DOIT être avant le catch-all /*
 # Les règles de ce fichier sont évaluées AVANT celles de netlify.toml : déclarées

@@ -94,3 +94,9 @@ export const GESTES_DANS_LA_PAGE = {
     'CooperativeGesturesHandler.MobileHelpText': 'Deux doigts pour déplacer la carte',
   },
 }
+
+/** Replie l'attribution, que MapLibre ouvre au chargement : sur une carte posée
+ * dans une page, elle en cache le bas. Son bouton la rouvre. */
+export function replierAttribution(map) {
+  map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
+}

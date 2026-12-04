@@ -5,7 +5,7 @@ import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@/composables/theme.js'
 import { dessinerLigne } from '@/lib/carte/animer.js'
 import { choisirFond, styleDuFond } from '@/lib/carte/fond.js'
-import { garderNosCouches, poserCouche, poserSource } from '@/lib/carte/outils.js'
+import { GESTES_DANS_LA_PAGE, garderNosCouches, poserCouche, poserSource, replierAttribution } from '@/lib/carte/outils.js'
 import { emprise } from '@admin/geo.js'
 
 /* La carte d'une fiche : le tracé du projet seul, qui se dessine quand la
@@ -54,21 +54,15 @@ onMounted(async () => {
     zoom: boite ? undefined : props.espace.zoom,
     fitBoundsOptions: { padding: 40, maxZoom: 16 },
     attributionControl: { compact: true },
-    cooperativeGestures: true,
     dragRotate: false,
     pitchWithRotate: false,
-    locale: {
-      'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl + molette pour zoomer',
-      'CooperativeGesturesHandler.MacHelpText': '⌘ + molette pour zoomer',
-      'CooperativeGesturesHandler.MobileHelpText': 'Deux doigts pour déplacer la carte',
-    },
+    ...GESTES_DANS_LA_PAGE,
   })
   map.once('load', () => {
     // Le cadre a pu changer de taille pendant le chargement : le tracé se recadre
     map.resize()
     if (boite) map.fitBounds(boite, { padding: 40, maxZoom: 16, duration: 0 })
-    // Dans une si petite carte, l'attribution reste repliée derrière son bouton
-    conteneur.value.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
+    replierAttribution(map)
     poser()
     const observateur = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return
