@@ -8,7 +8,7 @@
    Glassmorphism recipe: exact dock values from 11-toggles.css
    3D buttons: same physics as gp-button-system.css
    City's --color-primary drives the accent via CityBrandingModule
-   Fonts: Space Grotesk (headings) + Inter (body) - same as /home/
+   Police : Geist (charte/polices.css), la même que le site
    ============================================================================ */
 
 /* ═══════════════ PAGE RESET ═══════════════ */
@@ -22,7 +22,7 @@ body { margin: 0; }
 /* ═══════════════ SSR CONTENT (pré-rendu pour le SEO) ═══════════════ */
 /* Visible tant que le JS n'a pas pris le relais - les crawlers sans JS voient ceci */
 .fv2-ssr {
-  font-family: var(--fv2-sans, 'Inter', sans-serif);
+  font-family: var(--fv2-sans, 'Geist Variable', sans-serif);
   max-width: 800px;
   margin: 0 auto;
   padding: 2rem 1.5rem;
@@ -30,14 +30,14 @@ body { margin: 0; }
   line-height: 1.6;
 }
 .fv2-ssr h1 {
-  font-family: var(--fv2-heading, 'Space Grotesk', sans-serif);
+  font-family: var(--fv2-heading, 'Geist Variable', sans-serif);
   font-size: 2rem;
   font-weight: 700;
   margin: 0.5rem 0 1rem;
   color: var(--text-primary, #1a1a2e);
 }
 .fv2-ssr h2 {
-  font-family: var(--fv2-heading, 'Space Grotesk', sans-serif);
+  font-family: var(--fv2-heading, 'Geist Variable', sans-serif);
   font-size: 1.25rem;
   font-weight: 600;
   margin: 2rem 0 0.75rem;
@@ -73,8 +73,8 @@ body { margin: 0; }
 
 /* ═══════════════ PAGE VARIABLES ═══════════════ */
 :root {
-  --fv2-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --fv2-heading: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  --fv2-sans: 'Geist Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+  --fv2-heading: 'Geist Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --fv2-topbar-h: 56px;
   --fv2-body-max: 1140px;
   --fv2-aside-w: 310px;

@@ -118,14 +118,14 @@
 
     // Punchline
     ctx.textBaseline = 'alphabetic';
-    ctx.font = '700 48px "Space Grotesk", sans-serif';
+    ctx.font = '700 48px "Geist Variable", sans-serif';
     ctx.fillStyle = ENCRE;
     const lignesPunch = lignes(ctx, punchline || '', colonne);
     ecrire(ctx, punchline || '', MARGE, y, colonne, 62);
     y += (lignesPunch.length - 1) * 62 + 90;
 
     // Le contact est détaché de l'accroche pour rester facile à repérer.
-    ctx.font = '600 38px "Space Grotesk", sans-serif';
+    ctx.font = '600 38px "Geist Variable", sans-serif';
     ctx.fillStyle = ENCRE;
     ctx.fillText(CONTACT.email, MARGE, y);
     ctx.fillText(CONTACT.phone, MARGE, y + 48);
@@ -137,7 +137,7 @@
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(qr, qrX, qrY, qrTaille, qrTaille);
     ctx.imageSmoothingEnabled = true;
-    ctx.font = '400 28px "Inter", sans-serif';
+    ctx.font = '400 28px "Geist Variable", sans-serif';
     ctx.fillStyle = GRIS;
     ctx.textAlign = 'center';
     ctx.fillText(new URL(CONTACT.url).hostname, qrX + qrTaille / 2, qrY + qrTaille + 34);
@@ -157,9 +157,9 @@
     async policesPretes() {
       if (!document.fonts) return;
       await Promise.all([
-        document.fonts.load('700 48px "Space Grotesk"'),
-        document.fonts.load('600 54px "Space Grotesk"'),
-        document.fonts.load('400 25px "Inter"'),
+        document.fonts.load('700 48px "Geist Variable"'),
+        document.fonts.load('600 54px "Geist Variable"'),
+        document.fonts.load('400 25px "Geist Variable"'),
       ]).catch(() => {});
       await document.fonts.ready;
     },
@@ -196,7 +196,7 @@
 
       /* ── Inscription, posée sur l'image ── */
       if (inscription) {
-        ctx.font = '600 54px "Space Grotesk", sans-serif';
+        ctx.font = '600 54px "Geist Variable", sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.textBaseline = 'alphabetic';
         ctx.shadowColor = 'rgba(0,0,0,0.65)';
@@ -215,7 +215,7 @@
 
       // La mention IGN garde 5 mm de sécurité sous les lettres descendantes.
       // Sur la photo, elle passe en blanc avec une ombre pour rester lisible.
-      ctx.font = '400 24px "Inter", sans-serif';
+      ctx.font = '400 24px "Geist Variable", sans-serif';
       ctx.fillStyle = bandeau ? GRIS : 'rgba(255,255,255,0.82)';
       if (!bandeau) {
         ctx.shadowColor = 'rgba(0,0,0,0.6)';
