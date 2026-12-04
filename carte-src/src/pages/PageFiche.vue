@@ -87,7 +87,17 @@ async function partager() {
     }
   } catch { /* partage annulé */ }
 }
-const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16, filter: 'blur(8px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { delay: 0.05 + i * 0.08, duration: 0.6, ease: [0.16, 1, 0.3, 1] } })
+const SORTIE = [0.16, 1, 0.3, 1]
+const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16, filter: 'blur(8px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { delay: 0.05 + i * 0.08, duration: 0.6, ease: SORTIE } })
+// Ce qui est plus bas paraît en arrivant à l'écran, une fois
+const aVoir = (i = 0) => (sansAnimation.value ? {} : {
+  initial: { opacity: 0, y: 28 },
+  whileInView: { opacity: 1, y: 0 },
+  inViewOptions: { once: true, margin: '0px 0px -60px 0px' },
+  transition: { delay: i * 0.08, duration: 0.7, ease: SORTIE },
+})
+// La grande image glisse un peu moins vite que la page : elle prend de la profondeur
+const profondeur = computed(() => (sansAnimation.value ? null : { transform: `translate3d(0, ${Math.min(y.value / 40, 6)}%, 0) scale(1.14)` }))
 </script>
 
 <template>
@@ -160,36 +170,38 @@ const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16
         :transition="{ delay: 0.25, duration: 0.8, ease: [0.16, 1, 0.3, 1] }"
       >
         <div class="overflow-hidden rounded-[28px] bg-muted sm:rounded-[36px]">
-          <Motion
-            as="img"
-            :src="projet.couverture"
-            alt=""
-            class="aspect-[4/3] w-full object-cover sm:aspect-[21/9]"
-            :initial="sansAnimation ? false : { scale: 1.06 }"
-            :animate="{ scale: 1 }"
-            :transition="{ delay: 0.25, duration: 1.6, ease: [0.16, 1, 0.3, 1] }"
-          />
+          <div class="will-change-transform" :style="profondeur">
+            <Motion
+              as="img"
+              :src="projet.couverture"
+              alt=""
+              class="aspect-[4/3] w-full object-cover sm:aspect-[21/9]"
+              :initial="sansAnimation ? false : { scale: 1.08, filter: 'blur(12px)' }"
+              :animate="{ scale: 1, filter: 'blur(0px)' }"
+              :transition="{ delay: 0.25, duration: 1.6, ease: SORTIE }"
+            />
+          </div>
         </div>
       </Motion>
 
       <div class="mx-auto mt-12 grid max-w-6xl grid-cols-1 gap-12 px-4 pb-20 sm:mt-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
-        <article class="min-w-0">
+        <Motion as="article" v-bind="aVoir(0)" class="min-w-0">
           <div v-if="article === null && projet.article" class="space-y-3"><Skeleton v-for="i in 6" :key="i" class="h-5" :class="i % 3 ? 'w-full' : 'w-2/3'" /></div>
           <div v-else-if="article" class="article-projet" v-html="article" />
           <p v-else-if="projet.description" class="article-projet whitespace-pre-line">{{ projet.description }}</p>
           <p v-else class="text-muted-foreground">La collectivité n'a pas encore publié de présentation détaillée pour ce projet.</p>
-        </article>
+        </Motion>
 
         <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <div v-if="entites.length" class="overflow-hidden rounded-3xl border">
+          <Motion v-if="entites.length" v-bind="aVoir(1)" class="overflow-hidden rounded-3xl border">
             <div class="aspect-[4/3]"><MiniCarte :espace="espace" :entites="entites" :couleur="couleur" /></div>
             <RouterLink :to="retourCarte" class="flex items-center justify-between gap-2 border-t px-4 py-3 text-sm font-medium transition-colors hover:bg-foreground/[0.03]">
               Voir sur la carte des projets
               <Icone :icone="ArrowRight01Icon" class="size-4" />
             </RouterLink>
-          </div>
+          </Motion>
 
-          <dl class="divide-y rounded-3xl border text-sm">
+          <Motion as="dl" v-bind="aVoir(2)" class="divide-y rounded-3xl border text-sm">
             <div class="flex items-center justify-between gap-3 px-4 py-3">
               <dt class="text-muted-foreground">Catégorie</dt>
               <dd class="flex items-center gap-2 font-medium"><span class="size-2 rounded-full" :style="{ backgroundColor: couleur }" aria-hidden="true" />{{ categorie?.nom || projet.categorie }}</dd>
@@ -202,7 +214,7 @@ const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16
               <dt class="flex items-center gap-1.5 text-muted-foreground"><Icone :icone="Route01Icon" class="size-3.5" />Sur la carte</dt>
               <dd class="font-medium">{{ resumeTrace(entites) }}</dd>
             </div>
-          </dl>
+          </Motion>
 
           <Button v-if="projet.siteOfficiel" as="a" :href="projet.siteOfficiel" target="_blank" rel="noopener noreferrer" variant="outline" size="lg" class="w-full">
             Site officiel du projet
@@ -229,15 +241,17 @@ const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16
 
       <section v-if="voisins.length" class="border-t bg-foreground/[0.02]">
         <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 class="font-heading text-2xl font-semibold tracking-tight">Dans la même catégorie</h2>
+          <Motion as="h2" v-bind="aVoir(0)" class="font-heading text-2xl font-semibold tracking-tight">Dans la même catégorie</Motion>
           <div class="mt-8 grid gap-6 sm:grid-cols-3">
-            <RouterLink v-for="v in voisins" :key="v.id" :to="adresseFiche(route.params.ville, v)" class="group block">
+            <Motion v-for="(v, i) in voisins" :key="v.id" v-bind="aVoir(i + 1)">
+              <RouterLink :to="adresseFiche(route.params.ville, v)" class="group block">
               <div class="aspect-[4/3] overflow-hidden rounded-3xl bg-muted">
                 <img v-if="v.couverture" :src="v.couverture" alt="" loading="lazy" class="size-full object-cover transition-transform duration-700 ease-sortie group-hover:scale-[1.04]" />
                 <IconeDonnee v-else :icone="categorie?.icone" :couleur="couleur" class="size-full rounded-none text-3xl" />
               </div>
               <p class="mt-3 text-[1.0625rem] leading-snug font-medium text-balance group-hover:underline group-hover:decoration-foreground/30 group-hover:underline-offset-4">{{ v.nom }}</p>
-            </RouterLink>
+              </RouterLink>
+            </Motion>
           </div>
         </div>
       </section>

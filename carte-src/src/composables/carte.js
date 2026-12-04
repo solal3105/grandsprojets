@@ -1,8 +1,10 @@
 /* La carte MapLibre, partagée entre le fond (CarteFond) et les vues des modules,
  * qui y posent leurs couches. Une couche posée par une vue lui appartient :
- * `useCouches` la pose quand la carte est prête et la retire quand la vue
- * disparaît (changement de module). */
+ * `useCouches` la pose quand la carte est prête, la fait entrer en douceur, et
+ * la retire quand la vue disparaît (changement de module). */
 import { inject, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue'
+import { useSansAnimation } from '@/composables/ecran.js'
+import { faireEntrer } from '@/lib/carte/animer.js'
 
 const CLE = Symbol('carte')
 
@@ -21,6 +23,7 @@ export const useCarte = () => inject(CLE)
  */
 export function useCouches(poser, donnees = () => true) {
   const { map, prete } = useCarte()
+  const sansAnimation = useSansAnimation()
   let poses = []
   const retirer = () => {
     const m = map.value
@@ -34,7 +37,9 @@ export function useCouches(poser, donnees = () => true) {
     poses = []
   }
   const arret = watch([prete, donnees], ([ok, pretes]) => {
-    if (ok && pretes && map.value && !poses.length) poses = poser(map.value) || []
+    if (!ok || !pretes || !map.value || poses.length) return
+    poses = poser(map.value) || []
+    if (!sansAnimation.value) faireEntrer(map.value, poses)
   }, { immediate: true })
   onBeforeUnmount(() => {
     arret()

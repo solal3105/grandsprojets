@@ -20,11 +20,14 @@ const idsCouche = (couche) => {
   return [`${id}-zone`, `${id}-ligne`, `${id}-point`, id]
 }
 
-/** Pose une couche de contexte ; `toujours()` dit si la vue qui la demande est encore là. */
+/**
+ * Pose une couche de contexte ; `toujours()` dit si la vue qui la demande est encore là.
+ * @returns {Promise<string[]|null>} les couches posées, rien si elle n'a pas pu l'être
+ */
 export async function poserCoucheDonnees(map, couche, toujours = () => true) {
-  if (!couche.url) return
+  if (!couche.url) return null
   const donnees = await lireCouche(couche.url).catch(() => null)
-  if (!donnees || !toujours() || !map.style) return
+  if (!donnees || !toujours() || !map.style) return null
   const id = identifiant(couche)
   const s = couche.style || {}
   const couleur = ['coalesce', ['get', '_color'], couleurDonnee(s.color, '#64748b')]
@@ -54,6 +57,7 @@ export async function poserCoucheDonnees(map, couche, toujours = () => true) {
     filter: ['==', ['geometry-type'], 'Point'],
     paint: { 'circle-color': couleur, 'circle-radius': 4, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-opacity': opacite },
   })
+  return idsCouche(couche).slice(0, 3)
 }
 
 /** Retire une couche de contexte. */

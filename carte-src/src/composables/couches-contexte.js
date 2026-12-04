@@ -3,6 +3,8 @@
  * et celles des catégories qu'il choisit dans le module Carte. L'écran les
  * pose une fois pour tous les modules : elles restent quand on en change. */
 import { computed, inject, onBeforeUnmount, provide, ref, watch } from 'vue'
+import { useSansAnimation } from '@/composables/ecran.js'
+import { faireEntrer } from '@/lib/carte/animer.js'
 import { poserCoucheDonnees, retirerCoucheDonnees } from '@/lib/carte/couches-donnees.js'
 
 const CLE = Symbol('couches-contexte')
@@ -17,6 +19,7 @@ export function fournirCouchesContexte(espace, map, prete) {
   const parCategories = ref(new Set())
   const voulues = computed(() => espace.couches.filter((c) => allumees.value.has(c.nom) || parCategories.value.has(c.nom)))
 
+  const sansAnimation = useSansAnimation()
   let vivant = true
   const posees = new Map()
   watch([voulues, map, prete], ([liste, m, ok]) => {
@@ -28,6 +31,7 @@ export function fournirCouchesContexte(espace, map, prete) {
       if (posees.has(c.nom)) continue
       posees.set(c.nom, c)
       poserCoucheDonnees(m, c, () => vivant && posees.has(c.nom))
+        .then((ids) => { if (ids && !sansAnimation.value) faireEntrer(m, ids) })
     }
   }, { immediate: true })
   onBeforeUnmount(() => { vivant = false })
