@@ -7,7 +7,7 @@
  * moteur les données de l'espace et garde chaque réponse terminée dans le
  * compartiment privé « diagnostic » (<ville>/questions/<id>.json.gz).
  *
- *   GET  /api/diagnostic/territoire?ville=     territoire de l'espace, ses données, ses modules
+ *   GET  /api/diagnostic/territoire?ville=     territoire de l'espace, ses données, ses modules ({ module: false } si Diagnostic terrain est éteint)
  *   GET  /api/diagnostic/apercu?ville=         aperçu de la carte d'accueil
  *   GET  /api/diagnostic/contour?ville=        contours des communes du territoire
  *   POST /api/diagnostic/question              pose une question (réserve, puis lance le moteur)
@@ -33,6 +33,8 @@ import {
 } from './lib/assistant-diagnostic.mjs';
 
 const BUCKET = 'diagnostic';
+const MODULE = 'diagnostic';
+const eteint = () => erreur(403, 'Diagnostic terrain n\'est pas allumé pour cet espace. Un super administrateur l\'allume dans la page Modules.');
 const cheminReponse = (ville, id) => `${ville}/questions/${id}.json.gz`;
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
 const erreur = (status, message) => errResp(status, message, { 'Cache-Control': 'no-store' });
@@ -86,6 +88,12 @@ async function communeDe(ville) {
   if (!res.ok) return null;
   const r = await res.json();
   return Array.isArray(r) ? r[0] || null : r;
+}
+
+/** Le module Diagnostic terrain est-il allumé pour l'espace ? Lu à chaque appel : un module s'allume ou s'éteint aussitôt. */
+async function moduleAllume(ville) {
+  const lignes = await svcSelect('city_modules', { select: 'module_key', ville: `eq.${ville}`, module_key: `eq.${MODULE}`, enabled: 'eq.true' });
+  return lignes.length > 0;
 }
 
 async function territoireDe(moteur, ville) {
@@ -226,6 +234,7 @@ const ROUTES = {
     const q = await questionVisible(req, body?.id);
     if (!q || q.status !== 'complete') return erreur(404, 'Réponse introuvable ou pas encore terminée.');
     if (q.carte) return json({ carte: q.carte });
+    if (!await moduleAllume(q.ville)) return eteint();
     const composer = {
       question: String(q.question).slice(0, 2000), reponse: String(body.reponse || '').slice(0, 4000),
       cites: (Array.isArray(body.cites) ? body.cites : []).map(String).slice(0, 40),
@@ -332,6 +341,11 @@ export default async function handler(req) {
     if (!user) return erreur(403, 'Réservé aux administrateurs de cet espace.');
   }
   try {
+    // Diagnostic terrain est un module de l'espace, allumé dans la page Modules comme les autres.
+    if (!parQuestion && !await moduleAllume(ville)) {
+      return route === 'territoire' ? json({ territoire: null, module: false })
+        : eteint();
+    }
     return await action({ moteur: creerMoteur(), req, url, body, ville, user, origine: url.origin });
   } catch (e) {
     console.error(`[assistant-diagnostic] ${route}`, e.message);

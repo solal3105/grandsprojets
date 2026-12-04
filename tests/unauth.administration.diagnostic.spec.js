@@ -260,11 +260,11 @@ test.describe('20.10 - Diagnostic terrain', () => {
     expect(relais.demandes).toHaveLength(0);
   });
 
-  test('20.10.11 - Relais injoignable ou question refusée : l\'écran dit ce qui se passe', async ({ page }) => {
-    await ouvrir(page, '/admin/diagnostic/', { relais: { pannes: { territoire: 503 } } });
-    await expect(page.getByText('L\'assistant n\'est pas encore branché sur ce site')).toBeVisible();
-    await page.getByRole('tab', { name: 'Données' }).click();
-    await expect(page.getByText('L\'assistant n\'est pas encore branché sur ce site')).toBeVisible();
+  test('20.10.11 - Relais injoignable : la page entière le dit, sans les vues ni les gestes de la conversation', async ({ page }) => {
+    await ouvrir(page, '/admin/diagnostic/donnees/', { relais: { pannes: { territoire: 503 } } });
+    await expect(page.locator('[data-etat="indisponible"]')).toContainText('L\'assistant n\'est pas encore branché sur ce site');
+    await expect(page.getByRole('tab', { name: 'Données' })).toHaveCount(0);
+    await expect(page.locator('[data-action="nouvelle"]')).toHaveCount(0);
     await expect(page.locator('[data-action="ajouter-donnees"]')).toHaveCount(0);
   });
 
@@ -384,5 +384,63 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(liste).toContainText('Accidents');
     // Une donnée éteinte n'est ni lue par l'assistant ni montrée sur la carte
     await expect(liste).not.toContainText('Remontées des agents');
+  });
+  test('20.10.17 - Module éteint : un administrateur voit ce que fait l\'assistant et comment demander son ouverture', async ({ page }) => {
+    const relais = await ouvrir(page, '/admin/diagnostic/', { relais: { module: false } });
+    const etat = page.locator('[data-etat="eteint"]');
+    await expect(etat).toContainText('Module non allumé pour');
+    await expect(etat.getByRole('heading', { level: 2 })).toContainText('l\'assistant répond chiffres à l\'appui');
+    // Ce qu'il apporte, et des questions posées sur l'espace lui-même
+    await expect(etat.getByRole('list', { name: 'Ce que fait l\'assistant' }).getByRole('listitem')).toHaveCount(4);
+    await expect(etat.getByText(/aménagements cyclables compte/)).toBeVisible();
+    // Un administrateur de l'espace ne l'allume pas : il le demande à Open Projets, dans un nouvel onglet
+    const demande = etat.locator('[data-action="demander"]');
+    await expect(demande).toHaveAttribute('href', '/diagnostic#contact');
+    await expect(demande).toHaveAttribute('target', '_blank');
+    await expect(etat.locator('[data-action="allumer"]')).toHaveCount(0);
+    // Ni onglets, ni nouvelle question, ni questions posées : rien d'autre ne part vers le relais
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    await expect(page.locator('[data-action="historique"]')).toHaveCount(0);
+    expect(relais.demandes.map((d) => d.route)).toEqual(['territoire']);
+  });
+
+  test('20.10.18 - Module éteint : un super administrateur est mené à la page Modules', async ({ page }) => {
+    await ouvrir(page, '/admin/diagnostic/', { role: 'global', relais: { module: false } });
+    const allumer = page.locator('[data-etat="eteint"] [data-action="allumer"]');
+    await expect(allumer).toHaveText(/Allumer dans la page Modules/);
+    await expect(page.locator('[data-action="demander"]')).toHaveCount(0);
+    await allumer.click();
+    await expect(page).toHaveURL(/\/admin\/modules\/$/);
+    await expect(page.locator('#mod-list-body')).toBeVisible();
+  });
+
+  test('20.10.19 - Module éteint : un ancien dossier ouvert par son adresse ne passe pas outre', async ({ page }) => {
+    await ouvrir(page, `/admin/diagnostic/dossiers/${DG_DOSSIER}/`, { relais: { module: false } });
+    await expect(page.locator('[data-etat="eteint"]')).toBeVisible();
+  });
+
+  test('20.10.20 - Un moteur endormi : la page patiente et réessaie d\'elle-même, sans erreur', async ({ page }) => {
+    const relais = await ouvrir(page, '/admin/diagnostic/', { relais: { pannes: { territoire: { status: 502, fois: 2 } } } });
+    await expect(page.locator('[data-etat="reveil"]')).toContainText('L\'assistant se prépare');
+    await expect(champQuestion(page)).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('[data-etat="erreur"]')).toHaveCount(0);
+    expect(relais.demandes.filter((d) => d.route === 'territoire')).toHaveLength(3);
+  });
+
+  test('20.10.21 - Un moteur qui ne répond toujours pas : la page le dit, et Réessayer relance la lecture', async ({ page }) => {
+    const relais = await ouvrir(page, '/admin/diagnostic/', { relais: { pannes: { territoire: { status: 502, fois: 3 } } } });
+    const etat = page.locator('[data-etat="erreur"]');
+    await expect(etat).toContainText('L\'assistant ne répond pas pour le moment', { timeout: 10000 });
+    await expect(etat).toContainText('Et ensuite');
+    await etat.locator('[data-action="reessayer"]').click();
+    await expect(champQuestion(page)).toBeVisible();
+    expect(relais.demandes.filter((d) => d.route === 'territoire')).toHaveLength(4);
+  });
+
+  test('20.10.22 - Territoire pas encore prêt : la page dit d\'écrire à Solal, message prérempli', async ({ page }) => {
+    await ouvrir(page, '/admin/diagnostic/', { relais: { territoire: null } });
+    const etat = page.locator('[data-etat="absent"]');
+    await expect(etat).toContainText('ne sont pas encore prêtes');
+    await expect(etat.locator('[data-action="ecrire"]')).toHaveAttribute('href', /^mailto:solal@vazy\.app\?subject=Diagnostic%20terrain%20pour%20/);
   });
 });

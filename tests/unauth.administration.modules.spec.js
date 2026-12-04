@@ -5,8 +5,9 @@ import { ouvrirAdministration, journal, messages } from './fixtures/administrati
 /**
  * 20.8 - Administration en Vue : Modules (super administrateur)
  *
- * Les modules de la carte publique d'un espace : allumer, ranger, renommer,
- * supprimer, ajouter, sur la base simulée (tests/fixtures/administration-simulee.js).
+ * Les modules d'un espace, ceux de sa carte publique et Diagnostic terrain,
+ * réservé à ses administrateurs : allumer, ranger, renommer, supprimer,
+ * ajouter, sur la base simulée (tests/fixtures/administration-simulee.js).
  */
 
 const PAGE = '/admin/modules/';
@@ -29,8 +30,10 @@ test.describe('20.8 - Modules', () => {
     await expect.poll(() => cles(page)).toEqual(['carte', 'travaux', 'participer']);
     await expect(ligne(page, 'participer').getByText('Éteint : la carte publique ne le propose pas.')).toBeVisible();
     await expect(ligne(page, 'carte').getByText('La carte des projets de l\'espace')).toBeVisible();
-    // Tous les modules sont là : rien à ajouter
-    await expect(page.locator('#mod-add-btn')).toHaveCount(0);
+    // Les modules de la carte sont tous là : seul Diagnostic terrain reste à ajouter
+    await page.locator('#mod-add-btn').click();
+    await expect(page.locator('#mod-add-dialog button[data-key]')).toHaveCount(1);
+    await expect(page.locator('#mod-add-dialog button[data-key="diagnostic"]')).toContainText('Diagnostic terrain');
   });
 
   test('20.8.2 - Allumer garde les réglages, un refus laisse l\'interrupteur tel quel', async ({ page }) => {
@@ -97,9 +100,9 @@ test.describe('20.8 - Modules', () => {
     await expect(ligne(page, 'participer')).toHaveCount(0);
     expect(await journal(page)).toContainEqual(['module-delete', 'participer']);
 
-    // Seul le module manquant est proposé ; il revient avec son modèle, à la fin
+    // Seuls les modules manquants sont proposés ; il revient avec son modèle, à la fin
     await page.locator('#mod-add-btn').click();
-    await expect(page.locator('#mod-add-dialog button[data-key]')).toHaveCount(1);
+    await expect(page.locator('#mod-add-dialog button[data-key]')).toHaveCount(2);
     await page.locator('#mod-add-dialog button[data-key="participer"]').click();
     const e = await ecrit(page, 'participer');
     expect(e).toMatchObject({ label: 'Signalement', icon_class: 'fa-solid fa-bullhorn', enabled: true, sort_order: 2 });
@@ -122,5 +125,25 @@ test.describe('20.8 - Modules', () => {
     await ouvrirAdministration(page, PAGE);
     await expect(page.getByText('Page réservée aux super administrateurs')).toBeVisible();
     expect(await journal(page)).toEqual([]);
+  });
+  test('20.8.8 - Diagnostic terrain s\'ajoute comme les autres modules, et ses textes parlent des administrateurs, pas de la carte publique', async ({ page }) => {
+    await ouvrirAdministration(page, PAGE, SUPER);
+    await page.locator('#mod-add-btn').click();
+    await page.locator('#mod-add-dialog button[data-key="diagnostic"]').click();
+    const e = await ecrit(page, 'diagnostic');
+    expect(e).toMatchObject({ label: 'Diagnostic terrain', icon_class: 'fa-solid fa-magnifying-glass-chart', enabled: true, sort_order: 3, config: {} });
+    await expect(messages(page).filter({ hasText: 'Module Diagnostic terrain ajouté : les administrateurs de l\'espace y ont accès.' })).toBeVisible();
+    await expect.poll(() => cles(page)).toEqual(['carte', 'travaux', 'participer', 'diagnostic']);
+    await expect(ligne(page, 'diagnostic')).toContainText('L\'assistant qui répond aux administrateurs');
+
+    const ouvrirAuxAdministrateurs = page.getByRole('switch', { name: 'Ouvrir Diagnostic terrain aux administrateurs de l\'espace' });
+    await ouvrirAuxAdministrateurs.click();
+    expect(await ecrit(page, 'diagnostic', 2)).toMatchObject({ enabled: false });
+    await expect(messages(page).filter({ hasText: 'Module Diagnostic terrain éteint : les administrateurs de l\'espace n\'y ont plus accès.' })).toBeVisible();
+    await expect(ligne(page, 'diagnostic')).toContainText('Éteint : les administrateurs de l\'espace n\'y ont pas accès.');
+
+    await actions(page, 'Diagnostic terrain');
+    await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText('questions posées, fichiers déposés');
   });
 });

@@ -7,6 +7,7 @@ import ChoixIcone from '@/components/ChoixIcone.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import TuileIcone from '@/components/TuileIcone.vue'
 import { TEINTES } from '@/cadre/sections.js'
+import { reserveAdministration } from './modeles.js'
 
 /* Le nom et l'icône d'un module, ceux du bouton qui l'ouvre sur la carte
  * publique. `enregistrer` reçoit les deux et rend une promesse : le panneau
@@ -40,7 +41,7 @@ async function valider() {
 </script>
 
 <template>
-  <PanneauLateral id="mod-form" v-model="ouvert" titre="Modifier le module" :sous-titre="module ? `Le bouton qui ouvre ${module.label || module.module_key} sur la carte publique.` : ''">
+  <PanneauLateral id="mod-form" v-model="ouvert" titre="Modifier le module" :sous-titre="!module ? '' : reserveAdministration(module.module_key) ? `Le nom et l'icône de ${module.label || module.module_key} dans cette page.` : `Le bouton qui ouvre ${module.label || module.module_key} sur la carte publique.`">
     <FieldGroup v-if="module">
       <div class="flex items-start gap-4">
         <TuileIcone :icone="f.icone" repli="fa-solid fa-layer-group" :class="['mt-7 size-12 text-lg', TEINTES[module.module_key]]" />
@@ -48,7 +49,7 @@ async function valider() {
           <FieldLabel for="mod-label">Nom affiché</FieldLabel>
           <Input id="mod-label" v-model="f.nom" maxlength="40" autocomplete="off" :aria-invalid="!!erreur" />
           <FieldError v-if="erreur">{{ erreur }}</FieldError>
-          <FieldDescription v-else>Le nom du bouton sur la carte publique.</FieldDescription>
+          <FieldDescription v-else>{{ reserveAdministration(module.module_key) ? 'Le nom du module dans cette page.' : 'Le nom du bouton sur la carte publique.' }}</FieldDescription>
         </Field>
       </div>
       <FieldSet class="gap-3">

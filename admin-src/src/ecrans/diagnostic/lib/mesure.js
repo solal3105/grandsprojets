@@ -100,7 +100,7 @@ export function carteReglee(r, couche = null, changement = {}) {
 
 /** Le territoire de l'espace lu à l'ouverture. `etat` : pret, absent, indisponible, erreur. */
 export const territoireLu = (etat, debut, territoire = null) => mesurer('territory_opened', {
-  state: { pret: 'ready', absent: 'not_covered', indisponible: 'unavailable', erreur: 'error' }[etat] || etat,
+  state: { pret: 'ready', eteint: 'module_off', absent: 'not_covered', indisponible: 'unavailable', erreur: 'error' }[etat] || etat,
   duration_ms: duree(debut), ...(territoire ? { territory: territoire.ville || null, layer_count: Object.keys(territoire.layers || {}).length } : {}),
 })
 

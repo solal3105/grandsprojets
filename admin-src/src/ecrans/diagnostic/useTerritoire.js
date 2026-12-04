@@ -11,10 +11,15 @@ import { nomsDuTerritoire } from './lib/territoire.js'
  * puis rappelé toutes les quatre minutes tant que la page est visible, pour
  * que la première question ne l'attende pas.
  *
- * `etat` : lecture, pret, absent (aucun territoire ne couvre l'espace),
- * indisponible (l'assistant n'est pas configuré sur ce site) ou erreur. */
+ * `etat` : lecture, reveil (le moteur endormi tarde : la lecture est
+ * reprise d'elle-même), pret, eteint (le module n'est pas allumé pour
+ * l'espace), absent (aucun territoire ne couvre l'espace), indisponible
+ * (l'assistant n'est pas configuré sur ce site) ou erreur. */
 
 const RAPPEL = 4 * 60 * 1000
+// Un moteur endormi peut faire échouer les premières lectures : elles sont reprises, deux secondes plus tard
+const REPRISES = 2, PAUSE = 2000
+const passager = (e) => e.statut === 502 || e.statut === 504 || e.statut === 0
 
 export function useTerritoire(api) {
   const etat = ref('lecture')
@@ -89,11 +94,25 @@ export function useTerritoire(api) {
     .catch(() => { apercu.value ??= markRaw({ couches: {}, voies: null }) })
   const apercuIncomplet = () => Boolean(apercu.value) && Object.entries(territoire.value?.layers || {}).some(([k, l]) => l.origine === 'espace' && !apercu.value.couches[k])
 
+  // Le territoire de l'espace, repris tant que l'échec est passager
+  async function territoireDeLespace() {
+    for (let essai = 0; ; essai++) {
+      try {
+        return await api.getDiagnosticTerritory()
+      } catch (e) {
+        if (essai >= REPRISES || !passager(e) || controle.signal.aborted) throw e
+        etat.value = 'reveil'
+        await new Promise((r) => { setTimeout(r, PAUSE) })
+      }
+    }
+  }
+
   async function lire() {
     etat.value = 'lecture'
     const debut = Date.now()
     try {
-      const d = await api.getDiagnosticTerritory()
+      const d = await territoireDeLespace()
+      if (d?.module === false) { etat.value = 'eteint'; mesure.territoireLu('eteint', debut); return }
       if (!d?.territoire) { etat.value = 'absent'; mesure.territoireLu('absent', debut); return }
       territoire.value = markRaw(d.territoire)
       espace.value = markRaw(d.espace || { couches: [], modules: [] })
