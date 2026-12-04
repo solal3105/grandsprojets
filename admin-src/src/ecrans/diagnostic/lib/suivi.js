@@ -1,5 +1,5 @@
 /**
- * Ce que la page attend du moteur, à travers le relais (admin/api.js) : une
+ * Ce que la page attend du moteur, à travers le relais (lib/donnees/diagnostic.js) : une
  * réponse se calcule en arrière-plan et se lit par paquets d'événements, comme
  * les chiffres d'une zone tracée et le chargement du territoire. La carte d'une
  * réponse terminée se compose ensuite à part. Chaque attente s'arrête avec son

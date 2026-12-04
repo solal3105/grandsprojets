@@ -1,4 +1,4 @@
-import { inject, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { pickBasemap } from './carte/fonds.js'
 import { changerFond, nouvelleCarte } from './carte/nouvelle.js'
 import { donneesEspace, vueEspace } from './espace.js'
@@ -18,8 +18,7 @@ import { useTheme } from './theme.js'
  * @param {() => boolean} [options.prete] - attendre que ce soit vrai pour ouvrir la carte
  */
 export function useCarteEspace(conteneur, { reglages = () => ({}), surTheme = () => {}, prete = () => true } = {}) {
-  const { api, store } = inject('contexte')
-  const theme = useTheme()
+  const { theme } = useTheme()
   const carte = shallowRef(null)
   const indisponible = ref(false)
   let fonds = []
@@ -36,7 +35,7 @@ export function useCarteEspace(conteneur, { reglages = () => ({}), surTheme = ()
     if (ouverte || !prete() || !conteneur.value) return
     ouverte = true
     try {
-      const { marque, fonds: liste } = await donneesEspace(api, store.city)
+      const { marque, fonds: liste } = await donneesEspace()
       if (demontee || !conteneur.value) return
       fonds = liste
       fondVille = marque?.default_basemap || null

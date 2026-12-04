@@ -1,26 +1,25 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
 
 /**
- * Une page d'essai qui charge supabaseService comme l'administration (ses
- * seuls utilisateurs) : la compression est pur client, ni session ni écran.
+ * Une page d'essai qui charge le module de compression de l'administration
+ * (admin-src/src/lib/donnees/images.js, sans dépendance) : la compression est
+ * pur client, ni session ni écran.
  */
 async function waitForService(page) {
   await page.route('**/essai-compression', (route) => route.fulfill({
     contentType: 'text/html',
     body: `<!doctype html><html><head>
-      <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
-      <script src="/modules/security-utils.js"></script>
-      <script src="/modules/auth.js"></script>
-      <script src="/modules/supabaseservice.js"></script>
+      <script type="module">import { compressImage } from '/essai-compression/images.js'; window.compressImage = compressImage;</script>
     </head><body></body></html>`,
   }));
+  await page.route('**/essai-compression/images.js', (route) => route.fulfill({
+    contentType: 'text/javascript',
+    body: fs.readFileSync('admin-src/src/lib/donnees/images.js', 'utf8'),
+  }));
   await page.goto('/essai-compression', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(
-    () => typeof window.supabaseService?.compressImage === 'function',
-    null,
-    { timeout: 20000 }
-  );
+  await page.waitForFunction(() => typeof window.compressImage === 'function', null, { timeout: 20000 });
 }
 
 /**
@@ -49,7 +48,7 @@ function runCompress(page, { width, height, srcType, srcQuality, opts }) {
     const ext = srcType.split('/')[1];
     const file = new File([srcBlob], `test.${ext}`, { type: srcType });
 
-    const out = await window.supabaseService.compressImage(file, opts);
+    const out = await window.compressImage(file, opts);
     if (!out) return { src: { size: file.size, type: file.type }, out: null };
 
     const bmp = await createImageBitmap(out);
@@ -64,7 +63,7 @@ function runCompress(page, { width, height, srcType, srcQuality, opts }) {
 function runCompressRaw(page, { bytes, name, type }) {
   return page.evaluate(async ({ bytes, name, type }) => {
     const file = new File([new Uint8Array(bytes)], name, { type });
-    const out = await window.supabaseService.compressImage(file);
+    const out = await window.compressImage(file);
     return out === null ? null : { size: out.size, type: out.type };
   }, { bytes, name, type });
 }
@@ -110,7 +109,7 @@ test.describe('0.29 - Compression des images à l\'upload', () => {
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="40"/></svg>';
     const out = await page.evaluate(async (svg) => {
       const file = new File([svg], 'logo.svg', { type: 'image/svg+xml' });
-      const res = await window.supabaseService.compressImage(file);
+      const res = await window.compressImage(file);
       return res === null ? null : { size: res.size, type: res.type };
     }, svg);
     expect(out).toBeNull();

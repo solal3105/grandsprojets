@@ -1,48 +1,45 @@
+import * as api from '@/lib/api.js'
 import { nomDuCompte } from '@/lib/espace.js'
+import { confirm, toast } from '@/lib/messages.js'
 
-/* Les gestes sur un projet, avec le vrai résultat de la base : le service
- * rend { error } ou { success: false } au lieu de lever une erreur, on la
- * lève ici pour que l'écran ne dise jamais « fait » quand rien n'a changé. */
+/* Les gestes sur un projet, avec le vrai résultat de la base : un refus
+ * lève, et l'écran ne dit jamais « fait » quand rien n'a changé. */
 
-const message = (e) => e?.message || (typeof e === 'string' ? e : 'erreur inconnue')
+const message = (e) => e?.message || 'erreur inconnue'
 
 /**
  * Publier, retirer de la carte, supprimer : les mêmes gestes depuis la liste
  * et depuis la fiche, avec la même confirmation et les mêmes messages. Chaque
  * geste rend true s'il a abouti.
  */
-export function gestesProjet({ api, toast, confirm }) {
-  return {
-    async publier(projet, publier) {
-      try {
-        const r = await api.approveContribution(projet.id, publier)
-        if (r?.error) throw new Error(message(r.error))
-        toast(publier ? 'Projet publié sur la carte' : 'Projet retiré de la carte', publier ? 'success' : 'warning')
-        return true
-      } catch (e) {
-        toast(publier ? `Le projet n'a pas pu être publié : ${message(e)}` : `Le projet n'a pas pu être retiré de la carte : ${message(e)}`, 'error')
-        return false
-      }
-    },
-    async supprimer(projet) {
-      const oui = await confirm({
-        title: 'Supprimer ce projet ?',
-        message: `« ${projet.project_name || 'Sans nom'} » sera supprimé définitivement, avec son image, son tracé, son article et ses documents.`,
-        confirmLabel: 'Supprimer',
-        danger: true,
-      })
-      if (!oui) return false
-      try {
-        const r = await api.deleteContribution(projet.id)
-        if (r?.success === false) throw new Error(message(r.error))
-        toast('Projet supprimé', 'success')
-        return true
-      } catch (e) {
-        toast(`Le projet n'a pas pu être supprimé : ${message(e)}`, 'error')
-        return false
-      }
-    },
-  }
+export const gestesProjet = {
+  async publier(projet, publier) {
+    try {
+      await api.approveContribution(projet.id, publier)
+      toast(publier ? 'Projet publié sur la carte' : 'Projet retiré de la carte', publier ? 'success' : 'warning')
+      return true
+    } catch (e) {
+      toast(publier ? `Le projet n'a pas pu être publié : ${message(e)}` : `Le projet n'a pas pu être retiré de la carte : ${message(e)}`, 'error')
+      return false
+    }
+  },
+  async supprimer(projet) {
+    const oui = await confirm({
+      title: 'Supprimer ce projet ?',
+      message: `« ${projet.project_name || 'Sans nom'} » sera supprimé définitivement, avec son image, son tracé, son article et ses documents.`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
+    if (!oui) return false
+    try {
+      await api.deleteContribution(projet.id)
+      toast('Projet supprimé', 'success')
+      return true
+    } catch (e) {
+      toast(`Le projet n'a pas pu être supprimé : ${message(e)}`, 'error')
+      return false
+    }
+  },
 }
 
 /** Qui a proposé le projet, pour la ligne qui le décrit : « vous », un nom, ou rien. */

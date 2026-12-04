@@ -17,6 +17,8 @@ import EmpreinteReponse from './EmpreinteReponse.vue'
 import EtapesRecherche from './EtapesRecherche.vue'
 import SourcesReponse from './SourcesReponse.vue'
 import TexteReponse from './TexteReponse.vue'
+import { store } from '@/lib/store.js'
+import { formatDateTime } from '@/lib/dates.js'
 
 /* Un échange de la conversation : la question et ce qui est parti avec elle,
  * la recherche, la carte (sur téléphone), la réponse, la note, ses sources,
@@ -28,7 +30,6 @@ const props = defineProps({
   derniere: { type: Boolean, default: false },
 })
 const emit = defineEmits(['suite', 'reposer'])
-const { store, formatDateTime } = inject('contexte')
 const { territoire, equipe } = inject('diagnostic')
 
 // La réponse, relue à chaque paquet d'événements : `r` n'est pas réactif, `v` l'est.

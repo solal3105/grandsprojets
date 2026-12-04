@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Add01Icon, Alert02Icon, Building03Icon, RefreshIcon, Search01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import CarteListe from '@/components/CarteListe.vue'
@@ -8,16 +8,18 @@ import EnTete from '@/components/EnTete.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import PaginationListe from '@/components/PaginationListe.vue'
-import { suivreLien } from '@/lib/navigation.js'
 import { comparable } from '@/lib/texte.js'
 import { adresses } from './adresses.js'
 import LigneVille from './LigneVille.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
+import { RouterLink, useRouter } from 'vue-router'
 
 /* Toutes les villes de la plateforme, rangées par nom, en pages. On en
  * administre une, on règle sa structure, on la supprime ; la création ouvre
  * son formulaire. Le menu de l'espace suit chaque création et suppression. */
-const { store, api, router, toast, confirm } = inject('contexte')
-const naviguer = inject('naviguer')
+const router = useRouter()
 
 const PAR_PAGE = 20
 const villes = ref([])
@@ -54,7 +56,7 @@ const page = computed(() => visibles.value.slice((numero.value - 1) * PAR_PAGE, 
 watch(recherche, () => { numero.value = 1 })
 
 /** Le menu de l'espace relit la liste des espaces. */
-const signalerEspaces = () => document.dispatchEvent(new CustomEvent('adm:espaces'))
+const signalerEspaces = () => store.espacesChanges()
 
 function administrer(v) {
   store.setCity(v.ville)
@@ -63,7 +65,7 @@ function administrer(v) {
 
 function regler(v) {
   store.setCity(v.ville)
-  router.navigate('/admin/structure/')
+  router.push({ name: 'structure' })
 }
 
 async function supprimer(v) {
@@ -95,9 +97,9 @@ async function supprimer(v) {
 <template>
   <div class="mx-auto max-w-6xl">
     <EnTete titre="Villes">
-      <Button id="ville-create-btn" as="a" :href="adresses.nouvelle" @click="suivreLien($event, adresses.nouvelle, { navigate: naviguer })">
+      <Button id="ville-create-btn" as-child><RouterLink :to="adresses.nouvelle">
         <Icone :icone="Add01Icon" /> Nouvelle ville
-      </Button>
+      </RouterLink></Button>
     </EnTete>
 
     <div class="mt-8 mb-4">
@@ -113,9 +115,9 @@ async function supprimer(v) {
           <Button variant="outline" @click="recherche = ''">Effacer la recherche</Button>
         </EtatVide>
         <EtatVide v-else :icone="Building03Icon" titre="Aucune ville pour l'instant" texte="Créez la première ville : elle aura sa carte publique et son espace dans l'administration.">
-          <Button as="a" :href="adresses.nouvelle" @click="suivreLien($event, adresses.nouvelle, { navigate: naviguer })">
+          <Button as-child><RouterLink :to="adresses.nouvelle">
             <Icone :icone="Add01Icon" /> Nouvelle ville
-          </Button>
+          </RouterLink></Button>
         </EtatVide>
       </template>
       <LigneVille

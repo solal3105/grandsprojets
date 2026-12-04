@@ -15,6 +15,8 @@ import TuileIcone from '@/components/TuileIcone.vue'
 import { fileDe } from './apercu.js'
 import { ICONE_CATEGORIE, couleurCategorieSignalement } from './referentiel.js'
 import FormulaireCategorieSignalement from './FormulaireCategorieSignalement.vue'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
 
 /* Ce que les habitants peuvent signaler (onglet des administrateurs) : une
  * carte par catégorie, telle que l'habitant la voit (icône, couleur, phrase
@@ -22,7 +24,6 @@ import FormulaireCategorieSignalement from './FormulaireCategorieSignalement.vue
  * attendent encore. On la propose ou la masque d'un geste, on la règle en
  * panneau. Les catégories viennent du référentiel de la section, relu après
  * chaque changement pour que la file et sa fiche suivent. */
-const { api, toast, confirm } = inject('contexte')
 const referentiel = inject('referentiel')
 const relireReferentiel = inject('relireReferentiel')
 
@@ -48,7 +49,7 @@ defineExpose({ nouvelle })
 
 async function basculer(c, active) {
   c.enabled = active
-  const { error } = await api.upsertParticiperCategory({ ...c, enabled: active })
+  const { error } = await api.resultat(api.upsertParticiperCategory({ ...c, enabled: active }))
   if (error) {
     c.enabled = !active
     toast(`La catégorie n'a pas changé : ${error.message}`, 'error')
@@ -66,7 +67,7 @@ async function supprimer(c) {
     danger: true,
   })
   if (!oui) return
-  const { error } = await api.deleteParticiperCategory(c.id)
+  const { error } = await api.resultat(api.deleteParticiperCategory(c.id))
   if (error) { toast(`La catégorie n'a pas été supprimée : ${error.message}`, 'error'); return }
   toast('Catégorie supprimée.', 'success')
   relireReferentiel()
@@ -74,7 +75,7 @@ async function supprimer(c) {
 
 async function restaurer() {
   restauration.value = true
-  const { error } = await api.seedParticiper()
+  const { error } = await api.resultat(api.seedParticiper())
   restauration.value = false
   if (error) { toast(`Les catégories par défaut n'ont pas été recréées : ${error.message}`, 'error'); return }
   toast('Catégories par défaut recréées.', 'success')

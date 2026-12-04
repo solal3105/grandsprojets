@@ -16,6 +16,9 @@ import FicheSignalement from './FicheSignalement.vue'
 import FiltreCategories from './FiltreCategories.vue'
 import LigneSignalement from './LigneSignalement.vue'
 import SyntheseFiles from './SyntheseFiles.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* La file des signalements confirmés par leurs auteurs. En haut, les quatre
  * files en grandes cartes (À traiter, En cours, Clos, Tous) avec leur nombre
@@ -24,7 +27,6 @@ import SyntheseFiles from './SyntheseFiles.vue'
  * l'autre sur téléphone). Un signalement s'ouvre en panneau, depuis sa ligne
  * ou son point. Les dépôts que l'habitant n'a pas confirmés par courriel n'y
  * paraissent jamais. */
-const { store, api, toast } = inject('contexte')
 const referentiel = inject('referentiel')
 const apercu = inject('apercu')
 const relireApercu = inject('relireApercu')

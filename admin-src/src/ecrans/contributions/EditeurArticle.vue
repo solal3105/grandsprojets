@@ -1,23 +1,29 @@
 <script setup>
-import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Textarea } from '@/components/ui/textarea'
 import { useTheme } from '@/lib/theme.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
+import { chargerScript } from '@/lib/scripts.js'
 
-/* L'article d'un projet, rédigé avec mise en forme dans l'éditeur Toast UI
- * (chargé par la page). Une image collée ou
- * déposée part tout de suite dans le stockage, l'article garde son adresse.
- * Sans l'éditeur, un simple champ de texte en Markdown prend sa place. */
+/* L'article d'un projet, rédigé avec mise en forme dans l'éditeur Toast UI,
+ * chargé à la première ouverture (sa feuille est dans la page, index.html).
+ * Une image collée ou déposée part tout de suite dans le stockage, l'article
+ * garde son adresse. Sans l'éditeur, un simple champ de texte en Markdown
+ * prend sa place. */
+const TOAST_UI = 'https://uicdn.toast.com/editor/3.2.2/toastui-editor-all.min.js'
+
 const texte = defineModel({ type: String, default: '' })
 const props = defineProps({
   categorie: { type: String, default: '' },
   nom: { type: String, default: '' },
 })
-const { api, toast } = inject('contexte')
-const theme = useTheme()
+const { theme } = useTheme()
 const hote = ref(null)
 const secours = ref(false)
 let editeur = null
 let dernier = texte.value
+let demonte = false
 
 const OUTILS = [
   ['heading', 'bold', 'italic', 'strike'],
@@ -32,12 +38,14 @@ async function envoyerImage(fichier, rappel) {
     const adresse = await api.uploadArticleImage(fichier, props.categorie || 'general', props.nom || 'article')
     rappel(adresse, fichier.name || 'image')
   } catch (e) {
-    console.warn('[admin/vue/contributions] image de l\'article', e)
+    console.warn('[administration] image de l\'article', e)
     toast(`L'image n'a pas pu être ajoutée à l'article : ${e?.message || 'erreur inconnue'}`, 'error')
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await chargerScript(TOAST_UI).catch(() => {})
+  if (demonte) return
   const Editeur = window.toastui?.Editor
   if (!Editeur) { secours.value = true; return }
   editeur = new Editeur({
@@ -59,7 +67,7 @@ onMounted(() => {
 watch(texte, (v) => { if (editeur && v !== dernier) { dernier = v; editeur.setMarkdown(v) } })
 // Le thème suit celui de l'administration sans recréer l'éditeur (le texte et l'historique restent)
 watch(theme, (t) => hote.value?.querySelector('.toastui-editor-defaultUI')?.classList.toggle('toastui-editor-dark', t === 'dark'))
-onBeforeUnmount(() => { editeur?.destroy(); editeur = null })
+onBeforeUnmount(() => { demonte = true; editeur?.destroy(); editeur = null })
 </script>
 
 <template>

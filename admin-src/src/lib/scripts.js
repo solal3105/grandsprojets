@@ -1,6 +1,6 @@
-/* Les bibliothèques chargées à la demande (lecture d'un shapefile, d'un
- * tableur ou d'un PDF, écriture d'un PDF) : une balise <script> par adresse,
- * posée une seule fois, même si plusieurs écrans la demandent ensemble. */
+/* Les bibliothèques chargées à la demande (éditeur d'article, lecture d'un
+ * shapefile, d'un tableur ou d'un PDF, écriture d'un PDF) : une balise <script>
+ * par adresse, posée une seule fois, même si plusieurs écrans la demandent ensemble. */
 
 const chargements = new Map()
 

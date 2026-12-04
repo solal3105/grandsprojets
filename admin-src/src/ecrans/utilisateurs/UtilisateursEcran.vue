@@ -13,14 +13,15 @@ import { comparable } from '@/lib/texte.js'
 import { ROLES, annoncerInvitation, jamaisConnecte } from './equipe.js'
 import InviterPersonne from './InviterPersonne.vue'
 import LigneUtilisateur from './LigneUtilisateur.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
 
 /* L'équipe d'un espace : qui y a accès, avec quel rôle, qui n'a jamais
  * ouvert son invitation. On y invite une personne, on lui renvoie son
  * invitation, on change son rôle. L'écran ne propose un changement
  * de rôle que là où la base l'accepte (garde profiles_rights_guard) : la
  * protection reste en base. */
-const props = defineProps({ contexte: { type: Object, required: true } })
-const { store, api, toast, confirm } = props.contexte
 
 // Le nom public de l'espace (« Ville exemple ») plutôt que son code, dès que la base l'a rendu
 const nomEspace = ref(store.city)

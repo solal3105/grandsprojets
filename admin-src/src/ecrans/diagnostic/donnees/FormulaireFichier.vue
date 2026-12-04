@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { Alert02Icon, CheckmarkCircle02Icon, Upload04Icon } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,9 @@ import * as mesure from '../lib/mesure.js'
 import { nombre } from '../lib/texte.js'
 import { lireDepot } from './lib/depot.js'
 import { AGREGATS, CHAMPS_MAX, coucheDuReglage, reglageInitial } from './lib/couche.js'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Un fichier de la collectivité ajouté aux données de l'espace : on le
  * dépose (avec son tableau s'il en a un), la page le lit sans rien envoyer,
@@ -25,7 +28,6 @@ import { AGREGATS, CHAMPS_MAX, coucheDuReglage, reglageInitial } from './lib/cou
  * dépôt : changer d'espace pendant la lecture n'envoie rien ailleurs. */
 const ouvert = defineModel({ type: Boolean, default: false })
 const emit = defineEmits(['ajoute'])
-const { api, store, toast } = inject('contexte')
 
 const NATURES = [
   { valeur: 'temoignages', libelle: 'Des témoignages', texte: 'Des remarques écrites, par des habitants ou des agents : l\'assistant les lit une à une.' },
@@ -101,8 +103,7 @@ async function ajouter() {
   try {
     const { geojson, couche } = coucheDuReglage(lecture.value, r)
     const ref = await api.uploadDiagnosticGeoJSON(geojson, ville.value)
-    const { error } = await api.addDiagnosticLayer(couche(ref), ville.value)
-    if (error) throw error
+    await api.addDiagnosticLayer(couche(ref), ville.value)
     mesure.fichierAjoute(lecture.value, r, formats.value)
     toast(`« ${r.nom.trim()} » est ajouté : l'assistant le lira dès la prochaine question.`, 'success')
     ouvert.value = false

@@ -19,14 +19,15 @@ import SectionFormulaire from '@/components/SectionFormulaire.vue'
 import { oublierEspace } from '@/lib/espace.js'
 import BoutonsCarte from './BoutonsCarte.vue'
 import { HEX6, contrasteAvecBlanc } from '@/lib/couleur.js'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* La structure de l'espace, telle que la carte publique la montre : son nom,
  * ses logos et son icône d'onglet, sa couleur, la vue et le fond sur lesquels
  * elle s'ouvre, ses boutons et les espaces de son sélecteur. Une lecture en
  * échec ne montre pas de formulaire : enregistré, il effacerait les logos et
  * les réglages de l'espace. */
-const props = defineProps({ contexte: { type: Object, required: true } })
-const { store, api, toast } = props.contexte
 
 const COULEUR_PAR_DEFAUT = '#14AE5C'
 const PLATEFORME = 'plateforme' // le fond de la plateforme, faute d'un choix (une liste n'accepte pas de valeur vide)
@@ -135,7 +136,7 @@ async function enregistrer() {
     poser(ligne)
     oublierEspace(store.city)
     // Le menu de l'administration montre le nom et le logo de l'espace : il les relit
-    document.dispatchEvent(new CustomEvent('adm:marque'))
+    store.marqueChangee()
     toast('Structure enregistrée.', 'success')
   } catch (e) {
     toast(`La structure n'a pas été enregistrée : ${e.message}`, 'error')

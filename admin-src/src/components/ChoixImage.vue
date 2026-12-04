@@ -1,10 +1,11 @@
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ArrowTurnBackwardIcon, Delete02Icon, ImageAdd01Icon, ImageUpload01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
 import ZoneDepot from '@/components/ZoneDepot.vue'
 import { poidsFichier, refusImage, useAdresseFichier } from '@/lib/fichiers.js'
+import { toast } from '@/lib/messages.js'
 
 /* Une image (couverture d'un projet, logo de l'espace) : on en dépose une,
  * on la remplace, on la retire. Le modèle dit ce qui changera à
@@ -25,7 +26,6 @@ const props = defineProps({
   conseil: { type: String, default: '' },
   petite: { type: Boolean, default: false },
 })
-const { toast } = inject('contexte')
 
 const entree = ref(null)
 const locale = useAdresseFichier(() => choix.value.fichier)

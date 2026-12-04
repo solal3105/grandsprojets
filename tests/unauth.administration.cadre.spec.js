@@ -74,12 +74,13 @@ test.describe('20.1 - Cadre de l\'administration', () => {
 
   test('20.1.5 - Le menu se replie et s\'en souvient', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/contributions/');
-    await expect(page.locator('html')).not.toHaveClass(/adm-menu-replie/);
+    const menuLateral = page.locator('[data-slot="sidebar"][data-state]');
+    await expect(menuLateral).toHaveAttribute('data-state', 'expanded');
     // Le bouton en tête du menu (le bord du menu, qui fait de même, n'est pas un arrêt du clavier)
     await page.locator('[data-sidebar="trigger"]:visible').click();
-    await expect(page.locator('html')).toHaveClass(/adm-menu-replie/);
+    await expect(menuLateral).toHaveAttribute('data-state', 'collapsed');
     await page.reload();
-    await expect(page.locator('html')).toHaveClass(/adm-menu-replie/);
+    await expect(menuLateral).toHaveAttribute('data-state', 'collapsed');
     // Replié, une page s'ouvre encore par son icône
     await menu(page).getByRole('link', { name: 'Structure' }).click();
     await expect(page).toHaveURL(/\/admin\/structure\/$/);
@@ -163,5 +164,20 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await expect(page).toHaveURL(/\/admin\/contributions\/$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Carte' })).toBeVisible();
     await expect(menu(page).getByRole('link', { name: 'Carte' })).toHaveAttribute('aria-current', 'page');
+  });
+  test('20.1.12 - Un onglet resté ouvert pendant une mise en ligne recharge la page demandée', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/');
+    // L'ancienne version demande un morceau que le site ne sert plus : comme en
+    // ligne, la réécriture de /admin/* rend la page HTML à sa place
+    let perdu = true;
+    await page.route('**/admin/assets/TravauxEcran-*.js', (route) => {
+      if (!perdu) return route.continue();
+      perdu = false;
+      return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Administration</title>' });
+    });
+    await menu(page).getByRole('link', { name: 'Travaux' }).click();
+    await expect(page).toHaveURL(/\/admin\/travaux\/$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Travaux' })).toBeVisible();
+    expect(perdu).toBe(false);
   });
 });

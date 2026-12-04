@@ -11,7 +11,7 @@ import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useCarte } from '@/composables/carte.js'
 import { useCouchesContexte } from '@/composables/couches-contexte.js'
-import { useTheme } from '@/composables/theme.js'
+import { useTheme } from '@admin/theme.js'
 import { iconeDonnee } from '@admin/presentation.js'
 
 /* Les commandes de la carte, en colonne de verre : zoom (sur ordinateur, le

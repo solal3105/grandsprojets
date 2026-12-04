@@ -12,13 +12,14 @@ import ChampNombre from '@/components/ChampNombre.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
 
 /* Les réglages du module Signalement (onglet des administrateurs) : ce que
  * lit l'habitant, où l'équipe est prévenue, la pause des dépôts, les
  * garde-fous et les valeurs par défaut. Une lecture en échec ne montre pas
  * de formulaire : enregistré, il écraserait les vrais réglages de l'espace
  * par ceux par défaut. */
-const { api, toast, confirm } = inject('contexte')
 const relireReferentiel = inject('relireReferentiel')
 
 // Les valeurs que prend l'espace tant qu'il n'a rien réglé (celles de la table)
@@ -50,7 +51,7 @@ onMounted(lire)
 async function enregistrer() {
   envoi.value = true
   const texte = (k) => String(f.value[k] || '').trim() || null
-  const { data, error } = await api.saveParticiperSettings({
+  const { data, error } = await api.resultat(api.saveParticiperSettings({
     intro_text: texte('intro_text'),
     success_text: texte('success_text'),
     notify_email: texte('notify_email'),
@@ -60,7 +61,7 @@ async function enregistrer() {
     quota_ip_jour: f.value.quota_ip_jour,
     alerte_jours: f.value.alerte_jours,
     retention_mois: f.value.retention_mois,
-  })
+  }))
   envoi.value = false
   if (error) { toast(`Les réglages n'ont pas été enregistrés : ${error.message}`, 'error'); return }
   enPlace.value = Object.fromEntries(CHAMPS.map((k) => [k, data?.[k] ?? DEFAUTS[k]]))
@@ -77,7 +78,7 @@ async function restaurer() {
   })
   if (!oui) return
   restauration.value = true
-  const { error } = await api.seedParticiper()
+  const { error } = await api.resultat(api.seedParticiper())
   restauration.value = false
   if (error) { toast(`Les valeurs par défaut n'ont pas été recréées : ${error.message}`, 'error'); return }
   toast('Valeurs par défaut recréées.', 'success')

@@ -1,5 +1,6 @@
 <script setup>
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { Alert02Icon, Calendar03Icon, Location01Icon, MagicWand01Icon, Note01Icon, PaintBoardIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -19,12 +20,16 @@ import LienRetour from '@/components/LienRetour.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
 import { donneesEspace, vueEspace } from '@/lib/espace.js'
 import { collection, entitesDe } from '@/lib/geo.js'
+import { useGardeDepart } from '@/lib/garde.js'
 import { couleurDonnee } from '@/lib/presentation.js'
 import { adresses } from './adresses.js'
 import { COULEUR_CHANTIER, ETATS, ICONE_CHANTIER, etatDe } from './etat.js'
 import { etatParDates } from './flux.js'
 import ApercuChantier from './ApercuChantier.vue'
 import ChoixPeriode from './ChoixPeriode.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Créer ou modifier un chantier, sur une seule page : ce que la carte en
  * dit, son avancement et sa période (au calendrier), son emplacement et son
@@ -38,8 +43,7 @@ const props = defineProps({
   id: { type: String, default: null },
   reglages: { type: Object, default: null },
 })
-const { store, api, toast, confirm } = inject('contexte')
-const naviguer = inject('naviguer')
+const router = useRouter()
 
 const chargement = ref(true)
 const espace = ref(null)
@@ -57,8 +61,7 @@ const traceChange = ref(false)
 const modifie = ref(false)
 const erreurs = reactive({ nom: '', trace: '' })
 const envoi = ref(false)
-const racine = ref(null)
-const element = (id) => racine.value?.getRootNode()?.getElementById(id)
+const element = (id) => document.getElementById(id)
 
 const edition = computed(() => base.id != null)
 const couleur = computed(() => couleurDonnee(props.reglages?.color, COULEUR_CHANTIER))
@@ -103,12 +106,12 @@ const apercu = computed(() => ({
 /* ── Chargement ── */
 onMounted(async () => {
   const [{ marque, fonds }, chantier] = await Promise.all([
-    donneesEspace(api, store.city),
+    donneesEspace(),
     props.id ? api.getTravauxItem(props.id).catch(() => null) : null,
   ])
   espace.value = { ...vueEspace(marque), fonds, fondVille: marque?.default_basemap || null }
   if (props.id) {
-    if (!chantier) { toast('Ce chantier est introuvable : il a peut-être été supprimé.', 'error'); naviguer(adresses.liste, { remplacer: true }); return }
+    if (!chantier) { toast('Ce chantier est introuvable : il a peut-être été supprimé.', 'error'); router.replace(adresses.liste); return }
     const geo = chantier.geojson_url ? await fetch(chantier.geojson_url).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null
     origine = { chantier, entites: entitesDe(geo) }
     traceIllisible.value = !!chantier.geojson_url && !origine.entites.length
@@ -144,19 +147,11 @@ watch(entites, () => { traceChange.value = true; modifie.value = true })
 watch(() => f.nom, (v) => { if (v.trim()) erreurs.nom = '' })
 watch(aUnTrace, (v) => { if (v) erreurs.trace = '' })
 
-function avantDeQuitter(e) { if (modifie.value && !envoi.value) { e.preventDefault(); e.returnValue = '' } }
-window.addEventListener('beforeunload', avantDeQuitter)
-onBeforeUnmount(() => window.removeEventListener('beforeunload', avantDeQuitter))
+useGardeDepart(() => modifie.value && !envoi.value, { title: 'Quitter sans enregistrer ?', message: 'Les changements faits sur ce chantier seront perdus.' })
 
 /* ── Gestes ── */
-async function quitter(e) {
-  // Un clic qui ouvre un nouvel onglet garde le comportement du navigateur
-  if (e && (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return
-  e?.preventDefault()
-  if (modifie.value && !(await confirm({ title: 'Quitter sans enregistrer ?', message: 'Les changements faits sur ce chantier seront perdus.', confirmLabel: 'Quitter', danger: true }))) return
-  modifie.value = false
-  naviguer(adresses.liste)
-}
+// Un nouveau chantier abandonné ramène à la liste (la garde demande confirmation)
+function quitter() { router.push(adresses.liste) }
 // Un chantier existant revient à ce qui est enregistré ; un nouveau ramène à la liste
 async function annuler() {
   if (!edition.value || !origine) return quitter()
@@ -207,7 +202,7 @@ async function enregistrer() {
       toast(publication ? (f.publier ? 'Modifications enregistrées, chantier publié sur la carte.' : 'Modifications enregistrées, chantier retiré de la carte.') : 'Modifications enregistrées.', 'success')
     }
     modifie.value = false
-    naviguer(adresses.liste)
+    router.push(adresses.liste)
   } catch (e) {
     console.warn('[administration] enregistrement du chantier', e)
     toast(`Le chantier n'a pas été enregistré : ${e.message || 'erreur inconnue'}`, 'error')
@@ -218,7 +213,7 @@ async function enregistrer() {
 </script>
 
 <template>
-  <div ref="racine" class="mx-auto max-w-6xl">
+  <div class="mx-auto max-w-6xl">
     <div v-if="chargement" aria-busy="true">
       <Skeleton class="h-4 w-24" />
       <Skeleton class="mt-6 h-9 w-1/2 rounded-2xl" />
@@ -230,7 +225,7 @@ async function enregistrer() {
     <template v-else>
       <EnTete :titre="edition ? (base.nom || 'Chantier sans nom') : 'Nouveau chantier'">
         <template #avant>
-          <LienRetour :adresse="adresses.liste" @click="quitter">Travaux</LienRetour>
+          <LienRetour :vers="adresses.liste">Travaux</LienRetour>
         </template>
       </EnTete>
 

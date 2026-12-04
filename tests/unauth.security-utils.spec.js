@@ -57,8 +57,8 @@ test.describe('0.7 - Code ville : un seul validateur', () => {
     // Les fichiers sont lus tels qu'ils sont SERVIS, pas depuis le disque.
     // La page Villes de l'administration (admin-src) ne lit pas de code : elle en
     // fait nommer un nouveau, avec une règle plus étroite que celle-ci.
-    // La carte en Vue est servie construite : on lit sa source
-    const consommateurs = ['/modules/supabaseservice.js', 'carte-src/src/lib/donnees/espace.js'];
+    // L'administration et la carte en Vue sont servies construites : on lit leurs sources
+    const consommateurs = ['admin-src/src/lib/donnees/client.js', 'carte-src/src/lib/donnees/espace.js'];
 
     // Reconnaît /^[a-z-]+$/, /^[a-z0-9-]+$/, /^[a-z0-9_-]+$/ et leurs variantes
     // bornées ({1,60}). Ne matche pas ESSAI_RE (/^essai-[…]/), qui a un autre rôle.
@@ -97,13 +97,13 @@ test.describe('0.8 - Échappement : pas de repli fail-open', () => {
   test('0.8.1 ni le service de données ni la carte ne prévoient de repli non échappant', async ({ page }) => {
     await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
 
-    // Le service de données tel qu'il est servi, et les sources de la carte en Vue
-    const sources = fs.readdirSync('carte-src/src', { recursive: true })
+    // Les sources de la carte et de l'administration en Vue (leur couche de données comprise)
+    const sources = ['carte-src/src', 'admin-src/src'].flatMap((d) => fs.readdirSync(d, { recursive: true })
       .filter((f) => /\.(js|vue)$/.test(String(f)) && !String(f).startsWith('components/ui'))
-      .map((f) => `carte-src/src/${f}`);
-    expect(sources.length).toBeGreaterThan(30);
+      .map((f) => `${d}/${f}`));
+    expect(sources.length).toBeGreaterThan(60);
 
-    for (const chemin of ['/modules/supabaseservice.js', ...sources]) {
+    for (const chemin of sources) {
       const src = chemin.startsWith('/') ? await (await page.request.get(chemin)).text() : fs.readFileSync(chemin, 'utf8');
 
       // Motif interdit : un ternaire ou un ?? qui contourne SecurityUtils
@@ -401,9 +401,9 @@ test.describe('0.8 - Échappement : pas de repli fail-open', () => {
     // main avec le texte saisi, ou une cellule de CSV faite sur place.
     // Les sources : l'administration et la carte construites se lisent dans
     // admin-src et carte-src, pas dans leur sortie minifiée (admin/vue)
-    const dossiers = ['modules', 'admin', 'admin-src/src', 'carte-src/src'];
+    const dossiers = ['modules', 'admin-src/src', 'carte-src/src'];
     const fichiers = dossiers.flatMap((d) => fs.readdirSync(d, { recursive: true })
-      .filter((f) => /\.(js|vue)$/.test(String(f)) && !String(f).startsWith('vue/'))
+      .filter((f) => /\.(js|vue)$/.test(String(f)))
       .map((f) => `${d}/${f}`))
       .filter((f) => f !== 'modules/security-utils.js');
     expect(fichiers.length).toBeGreaterThan(50);
@@ -418,8 +418,11 @@ test.describe('0.8 - Échappement : pas de repli fail-open', () => {
       expect(src, `${fichier} bâtit un filtre ilike avec une variable`).not.toMatch(/ilike\.["%*]*\$\{/);
       if (/text\/csv/.test(src)) expect(passeParCsvCell(fichier, src), `${fichier} écrit un CSV sans csvCell`).toBe(true);
     }
-    const service = fs.readFileSync('modules/supabaseservice.js', 'utf8');
-    expect(service.match(/SecurityUtils\.ilikeAny\(/g)).toHaveLength(2);
+    // Les deux recherches de l'administration (projets, signalements) passent par ilikeAny
+    for (const domaine of ['projets', 'signalements']) {
+      const src = fs.readFileSync(`admin-src/src/lib/donnees/${domaine}.js`, 'utf8');
+      expect(src.match(/SecurityUtils\.ilikeAny\(/g), `${domaine}.js`).toHaveLength(1);
+    }
   });
 });
 
@@ -511,11 +514,9 @@ test.describe('0.9 - Slugification alignée sur Postgres', () => {
       expect(src, `${chemin} réimplémente une slugification`).not.toMatch(/normalize\(\s*['"]NFD['"]\s*\)/);
       expect(src, `${chemin} n'utilise pas SecurityUtils.slugify`).toMatch(/SecurityUtils\??\.slugify/);
     };
-    for (const chemin of ['/modules/supabaseservice.js']) {
-      verifier(chemin, await (await page.request.get(chemin)).text());
+    // L'administration est servie construite : on lit ses sources (chemins du stockage, enregistrement d'un projet)
+    for (const chemin of ['admin-src/src/lib/donnees/client.js', 'admin-src/src/ecrans/contributions/enregistrement.js']) {
+      verifier(chemin, fs.readFileSync(chemin, 'utf8'));
     }
-    // L'administration est servie construite : on lit sa source (enregistrement d'un projet)
-    const enregistrement = 'admin-src/src/ecrans/contributions/enregistrement.js';
-    verifier(enregistrement, fs.readFileSync(enregistrement, 'utf8'));
   });
 });

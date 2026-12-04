@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject } from 'vue'
+import { computed } from 'vue'
 import { HelpCircleIcon, Logout03Icon, Moon02Icon, Sun03Icon, UnfoldMoreIcon } from '@hugeicons/core-free-icons'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -10,6 +10,7 @@ import Icone from '@/components/Icone.vue'
 import { initiales } from '@/lib/texte.js'
 import { useTheme } from '@/lib/theme.js'
 import { libelleRole } from './sections.js'
+import { fermerSession, store } from '@/lib/store.js'
 
 /* Le compte connecté, en pied du menu : son adresse, son rôle, et ce qu'on fait
  * de sa session (thème de l'écran, aide de la page ouverte, déconnexion). */
@@ -17,9 +18,8 @@ defineProps({
   // La rubrique du centre d'aide qui décrit la page ouverte
   aide: { type: String, required: true },
 })
-const { store, compte } = inject('contexte')
 const { isMobile } = useSidebar()
-const theme = useTheme()
+const { theme, basculer } = useTheme()
 
 const email = computed(() => store.user?.email || '')
 const role = computed(() => libelleRole(store))
@@ -52,7 +52,7 @@ const role = computed(() => libelleRole(store))
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem @select="compte.basculerTheme()">
+          <DropdownMenuItem @select="basculer()">
             <Icone :icone="theme === 'dark' ? Sun03Icon : Moon02Icon" />
             {{ theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre' }}
           </DropdownMenuItem>
@@ -61,7 +61,7 @@ const role = computed(() => libelleRole(store))
             Aide sur cette page
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem @select="compte.deconnecter()">
+          <DropdownMenuItem @select="fermerSession()">
             <Icone :icone="Logout03Icon" />
             Se déconnecter
           </DropdownMenuItem>

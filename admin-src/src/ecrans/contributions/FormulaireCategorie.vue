@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -11,6 +11,8 @@ import ChoixPastilles from '@/components/ChoixPastilles.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import { iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
 import ChoixIcone from '@/components/ChoixIcone.vue'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Créer ou régler une catégorie de projets : son nom, son icône, sa couleur,
  * le style de ses tracés (aperçu en direct) et les couches que la carte
@@ -23,7 +25,6 @@ const props = defineProps({
   couches: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['enregistre'])
-const { api, toast } = inject('contexte')
 
 const COULEUR = '#6366f1' // proposée pour une nouvelle catégorie
 // « plein » plutôt qu'une valeur vide : un choix vide ne se sélectionne pas
@@ -83,16 +84,14 @@ async function enregistrer() {
 
   envoi.value = true
   try {
-    let r
+    let suivis = 0
     if (edition.value) {
-      r = await api.updateCategory(props.categorie.category, donnees)
+      suivis = await api.updateCategory(props.categorie.category, donnees)
     } else {
-      // À la fin de la liste ; l'ordre part de 10, le service lit 0 comme « pas d'ordre »
+      // À la fin de la liste ; l'ordre part de 10
       const dernier = Math.max(0, ...props.categories.map((c) => c.display_order ?? 0))
-      r = await api.createCategory({ ...donnees, display_order: dernier + 10 })
+      await api.createCategory({ ...donnees, display_order: dernier + 10 })
     }
-    if (!r?.success) throw new Error(r?.error || 'la base a refusé l\'enregistrement')
-    const suivis = r.updatedContributions
     toast(edition.value
       ? (suivis ? `Catégorie renommée : ${suivis} projet${suivis > 1 ? 's la suivent' : ' la suit'}` : 'Catégorie enregistrée')
       : 'Catégorie créée', 'success')

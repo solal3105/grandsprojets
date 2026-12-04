@@ -2,6 +2,8 @@ node_modules
 dist
 # La carte publique et les fiches : construites au déploiement (carte-src)
 /carte-publique/
+# L'administration : construite au déploiement (admin-src)
+/admin/
 _home
 .DS_Store
 *.local

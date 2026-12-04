@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Add01Icon, Delete02Icon, DragDropVerticalIcon, MoreHorizontalIcon, PencilEdit02Icon, Tag01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,11 +11,12 @@ import Icone from '@/components/Icone.vue'
 import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
 import FormulaireCategorie from './FormulaireCategorie.vue'
 import PanneauPublic from './PanneauPublic.vue'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
 
 /* Les catégories des projets de l'espace (onglet de la section Carte, admins) :
  * leur ordre sur la carte, qu'on change en glissant la poignée ou avec les
  * flèches du clavier, leur nombre de projets, et leur réglage en panneau. */
-const { api, toast, confirm } = inject('contexte')
 
 const categories = ref([])
 const couches = ref([])
@@ -67,10 +68,9 @@ function deplacer(de, vers) {
 async function enregistrerOrdre() {
   const changes = categories.value.map((c, i) => ({ c, ordre: (i + 1) * 10 })).filter(({ c, ordre }) => c.display_order !== ordre)
   if (!changes.length) return
-  const r = await Promise.all(changes.map(({ c, ordre }) => api.updateCategory(c.category, { display_order: ordre }).catch((e) => ({ success: false, error: e.message }))))
-  const refus = r.find((x) => !x?.success)
+  const refus = (await Promise.allSettled(changes.map(({ c, ordre }) => api.updateCategory(c.category, { display_order: ordre })))).find((r) => r.status === 'rejected')
   if (refus) {
-    toast(`L'ordre n'a pas pu être enregistré : ${refus.error || 'la base l\'a refusé'}. La liste reprend l'ordre en place : réessayez.`, 'error')
+    toast(`L'ordre n'a pas pu être enregistré : ${refus.reason?.message || 'la base l\'a refusé'}. La liste reprend l'ordre en place : réessayez.`, 'error')
     await charger()
     return
   }
@@ -151,8 +151,12 @@ async function supprimer(c) {
     danger: true,
   })
   if (!oui) return
-  const r = await api.deleteCategory(c.category).catch((e) => ({ success: false, error: e.message }))
-  if (!r?.success) { toast(`La catégorie n'a pas pu être supprimée : ${r?.error || 'la base l\'a refusé'}`, 'error'); return }
+  try {
+    await api.deleteCategory(c.category)
+  } catch (e) {
+    toast(`La catégorie n'a pas pu être supprimée : ${e.message}`, 'error')
+    return
+  }
   toast('Catégorie supprimée', 'success')
   await charger()
 }

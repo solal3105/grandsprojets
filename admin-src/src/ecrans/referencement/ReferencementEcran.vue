@@ -12,6 +12,9 @@ import Onglets from '@/components/Onglets.vue'
 import PageReservee from '@/components/PageReservee.vue'
 import JournalReferencement from './JournalReferencement.vue'
 import LigneReferencement from './LigneReferencement.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
 
 /* Quels espaces sont proposés aux moteurs de recherche : chacun avec ses
  * fiches publiques et son dernier changement, filtrés par onglet et par
@@ -19,8 +22,6 @@ import LigneReferencement from './LigneReferencement.vue'
  * city_branding.indexable ; la base le garde (seul un super administrateur le
  * change) et tient le journal. Les calculs et les textes de confirmation
  * viennent de modele.js, testé en pur JS. */
-const props = defineProps({ contexte: { type: Object, required: true } })
-const { store, api, toast, confirm } = props.contexte
 
 const JOURNAL = 30
 const espaces = ref([])

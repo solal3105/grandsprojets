@@ -1,11 +1,12 @@
 <script setup>
-import { inject, ref } from 'vue'
+import { ref } from 'vue'
 import { Add01Icon, ArrowTurnBackwardIcon, Cancel01Icon, Pdf01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import Icone from '@/components/Icone.vue'
 import { lienSur } from '@/lib/securite.js'
 import { poidsFichier } from '@/lib/fichiers.js'
+import { toast } from '@/lib/messages.js'
 
 /* Les documents d'un projet (PDF de concertation, plans, délibérations) :
  * ceux qu'il a déjà, qu'on peut retirer, et ceux qu'on ajoute, dont on règle
@@ -14,7 +15,6 @@ import { poidsFichier } from '@/lib/fichiers.js'
  * liste. */
 const choix = defineModel({ type: Object, required: true }) // { retires: [{ id, title }], nouveaux: [{ cle, fichier, titre }] }
 defineProps({ existants: { type: Array, default: () => [] } })
-const { toast } = inject('contexte')
 
 const entree = ref(null)
 const survol = ref(false)

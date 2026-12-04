@@ -1,7 +1,7 @@
 <script setup>
 import { Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
-import { useTheme } from '@/composables/theme.js'
+import { useTheme } from '@admin/theme.js'
 
 /* Le bouton qui passe du thème clair au sombre, et retour. Son habillage
  * (verre, taille) vient de la page qui le pose. */

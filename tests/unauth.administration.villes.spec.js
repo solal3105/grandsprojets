@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, journal, messages, ESPACES } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, journal, ecrits, messages, ESPACES } from './fixtures/administration-simulee.js';
 
 /**
  * 20.7 - Administration en Vue : Villes (super administrateur)
@@ -32,7 +32,7 @@ test.describe('20.7 - Villes', () => {
     const noms = await lignes(page).locator('[data-slot="item-title"]').allTextContents();
     expect(noms).toEqual([...noms].sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' })));
     await expect(ligne(page, 'ville-exemple').getByText('Espace actif')).toBeVisible();
-    await expect(ligne(page, 'ville-exemple').getByText('2 administrateurs')).toBeVisible();
+    await expect(ligne(page, 'ville-exemple').getByText('3 administrateurs')).toBeVisible();
     await expect(ligne(page, 'noyal').getByText('aucun administrateur')).toBeVisible();
   });
 
@@ -68,7 +68,7 @@ test.describe('20.7 - Villes', () => {
     await expect(page).toHaveURL(/\/admin\/structure\/$/);
     await expect(page.getByLabel('Nom de l\'espace')).toHaveValue('Métropole de Lyon');
     await expect.poll(() => espaceActif(page)).toBe('metropole-lyon');
-    await expect(page.locator('#adm-content .op-vue-hote')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   });
 
   test('20.7.5 - Supprimer : annuler ne fait rien, confirmer retire la ville partout', async ({ page }) => {
@@ -79,12 +79,12 @@ test.describe('20.7 - Villes', () => {
     await expect(dialogue).toContainText('Supprimer Grenoble-Alpes Métropole ?');
     await expect(dialogue).toContainText('Ses projets, couches, modules et comptes restent en base.');
     await dialogue.getByRole('button', { name: 'Annuler' }).click();
-    expect((await journal(page)).some((l) => l[0] === 'ville-delete')).toBe(false);
+    expect(await ecrits(page, 'delete', 'city_branding')).toHaveLength(0);
 
     await supprimer(page, 'Grenoble-Alpes Métropole');
     await expect(ligne(page, 'grenoble-alpes')).toHaveCount(0);
     await expect(messages(page).filter({ hasText: 'La ville « Grenoble-Alpes Métropole » est supprimée.' })).toBeVisible();
-    expect(await journal(page)).toContainEqual(['ville-delete', 'grenoble-alpes']);
+    expect(await ecrits(page, 'delete', 'city_branding')).toEqual([['delete', 'city_branding', { ville: 'grenoble-alpes' }]]);
     // Le choix de l'espace est relu : il ne la propose plus
     await page.getByRole('button', { name: /^Espace .*Changer d'espace/ }).click();
     await expect(page.getByRole('option', { name: 'Besançon' })).toBeVisible();
@@ -159,7 +159,7 @@ test.describe('20.7 - Villes', () => {
     await page.locator('#ville-code').fill('besancon');
     await creer(page);
     await expect(champErreur(page, 'Une ville porte déjà ce code')).toBeVisible();
-    expect((await journal(page)).some((l) => l[0] === 'ville-create')).toBe(false);
+    expect(await ecrits(page, 'insert', 'city_branding')).toHaveLength(0);
     // Le doublon que seule la base voit (23505) est dit au même endroit
     await page.locator('#ville-code').fill('grand-besancon');
     await page.evaluate(() => { window.__vDoublon = true; });
@@ -169,7 +169,7 @@ test.describe('20.7 - Villes', () => {
 
     await creer(page);
     await expect(page).toHaveURL(/\/admin\/structure\/$/);
-    const cree = (await journal(page)).filter((l) => l[0] === 'ville-create').at(-1)[1];
+    const cree = (await ecrits(page, 'insert', 'city_branding')).at(-1)[2];
     expect(cree).toMatchObject({ ville: 'grand-besancon', brand_name: 'Grand Besançon', logo_url: '', primary_color: '#14AE5C' });
     expect(Math.abs(cree.center_lng - 3.5757)).toBeLessThan(0.05);
     expect(Math.abs(cree.center_lat - 47.7955)).toBeLessThan(0.05);
@@ -177,7 +177,7 @@ test.describe('20.7 - Villes', () => {
     await expect.poll(() => espaceActif(page)).toBe('grand-besancon');
     await expect(page.getByLabel('Nom de l\'espace')).toHaveValue('Grand Besançon');
     await expect(messages(page).filter({ hasText: 'Ville créée.' })).toBeVisible();
-    await expect(page.locator('#adm-content .op-vue-hote')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   });
 
   test('20.7.11 - Quitter le formulaire sans créer demande confirmation', async ({ page }) => {

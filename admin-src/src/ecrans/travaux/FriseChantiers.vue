@@ -1,9 +1,10 @@
 <script setup>
-import { computed, inject } from 'vue'
+import { computed } from 'vue'
 import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import Icone from '@/components/Icone.vue'
 import { aujourdhui, avancementDe, etatDe, jourDe, periode } from './etat.js'
+import { formatDate } from '@/lib/dates.js'
 
 /* La frise des chantiers : chacun est une barre entre ses dates, sur neuf
  * mois autour d'aujourd'hui (deux mois passés, six à venir), à la couleur de
@@ -16,7 +17,6 @@ const props = defineProps({
   choisi: { type: String, default: null },
 })
 const emit = defineEmits(['choisir', 'survoler'])
-const { formatDate } = inject('contexte')
 
 const ajd = aujourdhui()
 const debutFenetre = new Date(ajd.getFullYear(), ajd.getMonth() - 2, 1, 12)

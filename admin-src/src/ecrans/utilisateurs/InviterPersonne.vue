@@ -1,5 +1,5 @@
 <script setup>
-import { inject, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { SentIcon, UserAdd01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import Icone from '@/components/Icone.vue'
 import { ROLES, annoncerInvitation } from './equipe.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Inviter une personne dans l'espace : son adresse et son rôle. Elle reçoit
  * un lien de connexion par courriel ; le message dit ce qui est vraiment
@@ -17,7 +19,6 @@ import { ROLES, annoncerInvitation } from './equipe.js'
 const ouvert = defineModel({ type: Boolean, default: false })
 const props = defineProps({ nomEspace: { type: String, required: true } })
 const emit = defineEmits(['invitee'])
-const { api, toast } = inject('contexte')
 
 const email = ref('')
 const role = ref('invited')

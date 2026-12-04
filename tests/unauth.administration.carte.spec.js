@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, journal, messages } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, ecrits, depose, messages } from './fixtures/administration-simulee.js';
 
 /**
  * 20.2 - Administration en Vue : Carte (section contributions)
@@ -15,8 +15,6 @@ const TRACE = { name: 'trace.geojson', mimeType: 'application/geo+json', buffer:
 const lignes = (page) => page.locator('#contrib-list-body li[data-id]');
 const ligne = (page, id) => page.locator(`#contrib-list-body li[data-id="${id}"]`);
 const onglet = (page, statut) => page.locator(`#contrib-tabs [data-status="${statut}"]`);
-const ecrits = async (page, type) => (await journal(page)).filter((l) => l[0] === type);
-
 test.describe('20.2 - Carte', () => {
 
   test('20.2.1 - Liste : onglets, pages, recherche et filtre de catégorie', async ({ page }) => {
@@ -113,7 +111,7 @@ test.describe('20.2 - Carte', () => {
     await onglet(page, 'pending').click();
     await ligne(page, 101).locator('[data-action="approve"]').click();
     await expect(messages(page).filter({ hasText: 'Projet publié sur la carte' })).toBeVisible();
-    expect(await ecrits(page, 'approve')).toEqual([['approve', 101, true]]);
+    expect(await ecrits(page, 'update', 'contribution_uploads')).toEqual([['update', 'contribution_uploads', { id: '101' }, { approved: true }]]);
     await expect(lignes(page)).toHaveCount(1);
     await expect(onglet(page, 'pending')).toContainText('1');
 
@@ -123,7 +121,9 @@ test.describe('20.2 - Carte', () => {
     await expect(dialogue).toContainText('« Piste cyclable de la route de Lyon » sera supprimé définitivement');
     await dialogue.getByRole('button', { name: 'Supprimer' }).click();
     await expect(messages(page).filter({ hasText: 'Projet supprimé' })).toBeVisible();
-    expect(await ecrits(page, 'delete')).toEqual([['delete', 102]]);
+    expect(await ecrits(page, 'delete', 'contribution_uploads')).toEqual([['delete', 'contribution_uploads', { id: '102' }]]);
+    // Ses fichiers partent avec lui, avant sa ligne
+    expect(await ecrits(page, 'retrait', 'uploads')).toEqual([['retrait', 'uploads', ['geojson/projects/102.geojson']]]);
     await expect(lignes(page)).toHaveCount(0);
     await expect(page.getByText('Rien à valider')).toBeVisible();
   });
@@ -135,7 +135,7 @@ test.describe('20.2 - Carte', () => {
     await expect(page.getByRole('heading', { name: 'Sentier des coteaux', level: 1 })).toBeVisible();
     await page.locator('#sp-toggle-approve').click();
     await expect(messages(page).filter({ hasText: 'Projet retiré de la carte' })).toBeVisible();
-    expect(await ecrits(page, 'approve')).toEqual([['approve', 103, false]]);
+    expect(await ecrits(page, 'update', 'contribution_uploads')).toEqual([['update', 'contribution_uploads', { id: '103' }, { approved: false }]]);
   });
 
   test('20.2.4 - Créer un projet : ce qui manque est dit, puis il est publié avec son tracé', async ({ page }) => {
@@ -144,7 +144,7 @@ test.describe('20.2 - Carte', () => {
     await expect(page).toHaveURL(/\/admin\/contributions\/nouveau\/$/);
     await page.locator('#cw-submit').click();
     await expect(messages(page).filter({ hasText: 'Il manque le nom, la catégorie et l\'emplacement du projet.' })).toBeVisible();
-    expect(await ecrits(page, 'create')).toHaveLength(0);
+    expect(await ecrits(page, 'insert', 'contribution_uploads')).toHaveLength(0);
 
     await page.locator('#cw-name').fill('Halle gourmande du marché');
     await page.locator('#cw-cat-pills').getByText('Urbanisme', { exact: true }).click();
@@ -157,9 +157,15 @@ test.describe('20.2 - Carte', () => {
     await page.locator('#cw-submit').click();
 
     await expect(messages(page).filter({ hasText: /^Projet (publié sur la carte|enregistré, pas encore sur la carte)$/ })).toBeVisible();
-    const [[, id, nom, categorie]] = await ecrits(page, 'create');
-    expect([nom, categorie]).toEqual(['Halle gourmande du marché', 'urbanisme']);
-    expect(await ecrits(page, 'geojson')).toEqual([['geojson', id, 1]]);
+    const [[, , cree]] = await ecrits(page, 'insert', 'contribution_uploads');
+    expect(cree).toMatchObject({ project_name: 'Halle gourmande du marché', category: 'urbanisme', ville: 'ville-exemple', official_url: 'https://ville-exemple.fr/halle' });
+    // Le tracé est déposé dans le stockage, puis son adresse est écrite sur le projet
+    const [[, , chemin, type]] = await ecrits(page, 'depot', 'uploads');
+    expect(chemin).toMatch(/^geojson\/projects\/urbanisme\/.+\.geojson$/);
+    expect(type).toBe('application/geo+json');
+    expect(JSON.parse(await depose(page, 'uploads', chemin)).features).toHaveLength(1);
+    const adresses = (await ecrits(page, 'update', 'contribution_uploads')).map((l) => l[3].geojson_url).filter(Boolean);
+    expect(adresses).toEqual([`https://faux.supabase.co/storage/v1/object/public/uploads/${chemin}`]);
   });
 
   test('20.2.5 - Un contributeur propose un projet, et ne modifie pas celui d\'un autre', async ({ page }) => {
@@ -275,7 +281,7 @@ test.describe('20.2 - Carte', () => {
     await page.locator('#cat-name').fill('Culture');
     await page.locator('#cat-form-submit').click();
     await expect(messages(page).filter({ hasText: 'Catégorie créée' })).toBeVisible();
-    expect(await ecrits(page, 'cat-create')).toEqual([['cat-create', 'culture']]);
+    expect((await ecrits(page, 'insert', 'category_icons')).map((l) => l[2].category)).toEqual(['culture']);
     await expect(page.locator('#cat-list > li')).toHaveCount(5);
   });
 

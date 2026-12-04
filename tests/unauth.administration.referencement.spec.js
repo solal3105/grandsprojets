@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, journal, messages, ESPACES } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, journal, ecrits, messages, ESPACES } from './fixtures/administration-simulee.js';
 
 /**
  * 20.9 - Administration en Vue : Référencement (super administrateur)
@@ -49,13 +49,13 @@ test.describe('20.9 - Référencement', () => {
     await expect(dialogue).toContainText('Retirer Métropole de Lyon des moteurs de recherche ?');
     await expect(dialogue).toContainText('ses 12 fiches publiques');
     await dialogue.getByRole('button', { name: 'Annuler' }).click();
-    expect((await journal(page)).some((l) => l[0] === 'idx-set')).toBe(false);
+    expect(await ecrits(page, 'update', 'city_branding')).toHaveLength(0);
     await expect(interrupteur(page, 'Métropole de Lyon')).toHaveAttribute('aria-checked', 'true');
 
     await interrupteur(page, 'Métropole de Lyon').click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer des moteurs' }).click();
     await expect(ligne(page, 'metropole-lyon')).toHaveAttribute('data-indexable', 'false');
-    expect(await journal(page)).toContainEqual(['idx-set', 'metropole-lyon', false]);
+    expect(await ecrits(page, 'update', 'city_branding')).toEqual([['update', 'city_branding', { ville: 'metropole-lyon' }, { indexable: false }]]);
     await expect(messages(page).filter({ hasText: 'L\'espace « Métropole de Lyon » est retiré des moteurs.' })).toBeVisible();
     await expect(page.locator('#idx-log li')).toHaveCount(3);
     await expect(page.locator('#idx-log li').first()).toContainText('Métropole de Lyon retiré des moteurs');

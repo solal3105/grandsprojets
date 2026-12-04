@@ -1,8 +1,8 @@
 <script setup>
-import { inject } from 'vue'
 import { Clock01Icon } from '@hugeicons/core-free-icons'
 import EtatVide from '@/components/EtatVide.vue'
 import { authorLabel, changeLabel } from './modele.js'
+import { formatDateTime } from '@/lib/dates.js'
 
 /* Les derniers changements, tenus par la base (city_indexing_log) : quand,
  * quel espace, dans quel sens et par qui. `noms` donne le nom de chaque code. */
@@ -11,7 +11,6 @@ defineProps({
   noms: { type: Map, required: true },
   erreur: { type: Boolean, default: false },
 })
-const { formatDateTime } = inject('contexte')
 </script>
 
 <template>

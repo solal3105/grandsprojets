@@ -1,5 +1,6 @@
 <script setup>
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import {
   Alert02Icon, Attachment01Icon, Image02Icon, Location01Icon, News01Icon, Note01Icon, SparklesIcon,
 } from '@hugeicons/core-free-icons'
@@ -19,7 +20,7 @@ import LienRetour from '@/components/LienRetour.vue'
 import { couleurCategorie, iconeCategorie, nomCategorie } from '@/lib/categories.js'
 import { useAdresseFichier } from '@/lib/fichiers.js'
 import { entitesDe } from '@/lib/geo.js'
-import { remplacerAdresse, suivreLien } from '@/lib/navigation.js'
+import { useGardeDepart } from '@/lib/garde.js'
 import { estAdresseWeb } from '@/lib/securite.js'
 import { adresses } from './adresses.js'
 import { donneesEspace, vueEspace } from '@/lib/espace.js'
@@ -32,6 +33,9 @@ import CarteTrace from '@/components/CarteTrace.vue'
 import DocumentsProjet from './DocumentsProjet.vue'
 import EditeurArticle from './EditeurArticle.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast } from '@/lib/messages.js'
 
 /* Créer ou modifier un projet, sur une seule page : le projet (nom,
  * catégorie, description, lien officiel), son emplacement, son image, son
@@ -41,9 +45,7 @@ import SectionFormulaire from '@/components/SectionFormulaire.vue'
  * d'enregistrement reste au bas de l'écran. Seuls le nom, la catégorie et
  * l'emplacement sont obligatoires. */
 const props = defineProps({ id: { type: Number, default: null } })
-const contexte = inject('contexte')
-const naviguer = inject('naviguer')
-const { store, api, router, toast, confirm } = contexte
+const router = useRouter()
 
 const LIMITE_DESCRIPTION = 500
 const chargement = ref(true)
@@ -74,8 +76,7 @@ const envoi = ref(false)
 const echec = ref('')
 const modifie = ref(false)
 const assistant = reactive({ ouvert: false, cible: 'description' })
-const racine = ref(null)
-const element = (id) => racine.value?.getRootNode()?.getElementById(id)
+const element = (id) => document.getElementById(id)
 
 const edition = computed(() => base.id != null)
 const categorieChoisie = computed(() => categories.value.find((c) => c.category === categorie.value) || null)
@@ -122,14 +123,14 @@ const retour = computed(() => (edition.value ? adresses.projet(base.id) : adress
 onMounted(async () => {
   const [cats, { marque, fonds }, projet] = await Promise.all([
     api.getCategories().catch(() => []),
-    donneesEspace(api, store.city),
+    donneesEspace(),
     props.id != null ? api.getContribution(props.id).catch(() => null) : null,
   ])
   categories.value = cats || []
   espace.value = { ...vueEspace(marque), fonds, fondVille: marque?.default_basemap || null }
   if (props.id != null) {
-    if (!projet) { toast('Ce projet est introuvable : il a peut-être été supprimé.', 'error'); naviguer(adresses.liste, { remplacer: true }); return }
-    if (!peutModifier(store, projet)) { toast('Vous ne pouvez modifier que les projets que vous avez proposés.', 'error'); naviguer(adresses.projet(projet.id), { remplacer: true }); return }
+    if (!projet) { toast('Ce projet est introuvable : il a peut-être été supprimé.', 'error'); router.replace(adresses.liste); return }
+    if (!peutModifier(store, projet)) { toast('Vous ne pouvez modifier que les projets que vous avez proposés.', 'error'); router.replace(adresses.projet(projet.id)); return }
     await remplir(projet)
   } else if (categories.value.length === 1) {
     categorie.value = categories.value[0].category
@@ -174,9 +175,7 @@ watch(categorie, (v) => { if (v) erreurs.categorie = '' })
 watch(aUnTrace, (v) => { if (v) erreurs.trace = '' })
 watch(lien, () => { erreurs.lien = '' })
 
-function avantDeQuitter(e) { if (modifie.value && !envoi.value) { e.preventDefault(); e.returnValue = '' } }
-window.addEventListener('beforeunload', avantDeQuitter)
-onBeforeUnmount(() => window.removeEventListener('beforeunload', avantDeQuitter))
+useGardeDepart(() => modifie.value && !envoi.value, { title: 'Quitter sans enregistrer ?', message: 'Les changements faits sur ce projet seront perdus.' })
 
 /* ── Gestes ── */
 function aller(section) {
@@ -195,14 +194,8 @@ function inserer(cible, texte) {
     nextTick(() => aller('cw-sect-article'))
   }
 }
-async function annuler(e) {
-  // Un clic qui ouvre un nouvel onglet garde le comportement du navigateur
-  if (e && (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return
-  e?.preventDefault()
-  if (modifie.value && !(await confirm({ title: 'Quitter sans enregistrer ?', message: 'Les changements faits sur ce projet seront perdus.', confirmLabel: 'Quitter', danger: true }))) return
-  modifie.value = false
-  naviguer(retour.value)
-}
+// Quitter le formulaire passe par la garde : elle demande confirmation s'il reste des changements
+const annuler = () => router.push(retour.value)
 
 function valider() {
   erreurs.nom = nom.value.trim() ? '' : 'Donnez un nom au projet.'
@@ -224,7 +217,7 @@ function valider() {
 function fait(etape, valeur) {
   if (etape === 'ligne') {
     // L'adresse suit la ligne créée, sans changer de page : une nouvelle tentative modifie ce projet
-    if (base.id == null) remplacerAdresse(adresses.modifier(valeur), router)
+    if (base.id == null) router.replace(adresses.modifier(valeur))
     Object.assign(base, { id: valeur, nom: nom.value.trim() })
   }
   if (etape === 'trace') { traceChange.value = false; base.trace = true }
@@ -245,7 +238,7 @@ async function enregistrer() {
   const creation = base.id == null
   const publication = store.isAdmin && publier.value !== base.approuve
   try {
-    const id = await enregistrerProjet({ api, store }, {
+    const id = await enregistrerProjet({
       nom: nom.value.trim(), categorie: categorie.value, description: description.value, lien: lien.value,
       entites: entites.value, traceChange: traceChange.value,
       couverture: couverture.value, article: article.value, articleChange: articleChange.value,
@@ -254,7 +247,7 @@ async function enregistrer() {
     if (creation) toast(!store.isAdmin ? 'Projet proposé : un administrateur de l\'espace va le relire.' : publier.value ? 'Projet publié sur la carte' : 'Projet enregistré, pas encore sur la carte', 'success')
     else toast(publication ? (publier.value ? 'Modifications enregistrées, projet publié sur la carte' : 'Modifications enregistrées, projet retiré de la carte') : 'Modifications enregistrées', 'success')
     modifie.value = false
-    naviguer(adresses.projet(id))
+    router.push(adresses.projet(id))
   } catch (e) {
     console.warn('[administration] enregistrement du projet', e)
     echec.value = String(e.message || 'erreur inconnue').replace(/\.$/, '')
@@ -268,7 +261,7 @@ async function enregistrer() {
 </script>
 
 <template>
-  <div ref="racine" class="mx-auto max-w-6xl">
+  <div class="mx-auto max-w-6xl">
     <div v-if="chargement" aria-busy="true">
       <Skeleton class="h-4 w-28" />
       <Skeleton class="mt-8 h-12 w-2/3 rounded-2xl" />
@@ -284,7 +277,7 @@ async function enregistrer() {
     <template v-else>
       <EnTete :titre="edition ? (base.nom || 'Sans nom') : 'Nouveau projet'">
         <template #avant>
-          <LienRetour :adresse="retour" @click="annuler">{{ edition ? 'Retour au projet' : 'Carte' }}</LienRetour>
+          <LienRetour :vers="retour">{{ edition ? 'Retour au projet' : 'Carte' }}</LienRetour>
         </template>
       </EnTete>
 
@@ -309,7 +302,7 @@ async function enregistrer() {
                     <p>
                       L'espace n'a encore aucune catégorie de projets.
                       <template v-if="store.isAdmin">
-                        Créez-en une dans <a :href="adresses.categories" @click="suivreLien($event, adresses.categories, { navigate: naviguer })">l'onglet Catégories</a>, puis revenez à ce projet.
+                        Créez-en une dans <RouterLink :to="adresses.categories">l'onglet Catégories</RouterLink>, puis revenez à ce projet.
                       </template>
                       <template v-else>Demandez à un administrateur de l'espace d'en créer une.</template>
                     </p>

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { AnimatePresence, Motion } from 'motion-v'
 import { Add01Icon, Alert02Icon, ChartGanttIcon, HardHatIcon, LeftToRightListBulletIcon, RefreshIcon, Search01Icon } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -12,7 +12,6 @@ import ChampRecherche from '@/components/ChampRecherche.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import PaginationListe from '@/components/PaginationListe.vue'
-import { suivreLien } from '@/lib/navigation.js'
 import { couleurDonnee } from '@/lib/presentation.js'
 import { comparable } from '@/lib/texte.js'
 import { adresses } from './adresses.js'
@@ -25,6 +24,10 @@ import FriseChantiers from './FriseChantiers.vue'
 import LigneChantier from './LigneChantier.vue'
 import SourceFlux from './SourceFlux.vue'
 import TuilesAvancement from './TuilesAvancement.vue'
+import { store } from '@/lib/store.js'
+import * as api from '@/lib/api.js'
+import { toast, confirm } from '@/lib/messages.js'
+import { RouterLink, useRouter } from 'vue-router'
 
 /* Les chantiers de l'espace, d'un coup d'œil : des chiffres qui sont aussi
  * les filtres (en tout, à valider, en cours, à venir, terminés), puis la
@@ -35,8 +38,7 @@ import TuilesAvancement from './TuilesAvancement.vue'
  * publique ne les montre pas : module éteint ou absent (il se règle dans la
  * page Modules), flux sans adresse (dans les réglages). */
 const props = defineProps({ reglages: { type: Object, default: undefined } })
-const { store, api, router, toast, confirm } = inject('contexte')
-const naviguer = inject('naviguer')
+const router = useRouter()
 
 const PAR_PAGE = 20
 const etat = reactive({ filtre: 'tous', recherche: '', tri: 'avancement', page: 1, vue: 'liste' })
@@ -61,7 +63,7 @@ const duFlux = computed(() => enFlux.value && etat.filtre !== 'saisis')
 
 async function charger() {
   try {
-    chantiers.value = (await api.getTravaux({ adminMode: true })) || []
+    chantiers.value = await api.getTravaux()
     erreur.value = ''
   } catch (e) {
     // Une liste illisible n'est pas une liste vide : on le dit
@@ -189,7 +191,7 @@ const vide = computed(() => {
 
 /* ── Le bandeau : quand la carte publique ne montre pas ces chantiers ── */
 // Allumer, ajouter ou nommer un module se fait dans la page Modules, réservée aux super administrateurs
-const PAGE_MODULES = '/admin/modules/'
+const PAGE_MODULES = { name: 'modules' }
 const bandeau = computed(() => {
   if (props.reglages === undefined) return null
   const sa = store.isGlobalAdmin
@@ -254,8 +256,8 @@ async function supprimer(c) {
       <Icone :icone="Alert02Icon" />
       <AlertDescription class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <span class="text-pretty">{{ bandeau.texte }}</span>
-        <Button v-if="bandeau.modules" as="a" :href="PAGE_MODULES" variant="outline" size="sm" class="shrink-0" @click="suivreLien($event, PAGE_MODULES, router)">Ouvrir la page Modules</Button>
-        <Button v-else-if="bandeau.reglages" variant="outline" size="sm" class="shrink-0" @click="naviguer(adresses.reglages, { remplacer: true })">Régler le flux</Button>
+        <Button v-if="bandeau.modules" variant="outline" size="sm" class="shrink-0" as-child><RouterLink :to="PAGE_MODULES">Ouvrir la page Modules</RouterLink></Button>
+        <Button v-else-if="bandeau.reglages" variant="outline" size="sm" class="shrink-0" @click="router.replace(adresses.reglages)">Régler le flux</Button>
       </AlertDescription>
     </Alert>
 
@@ -309,8 +311,8 @@ async function supprimer(c) {
                 </EtatVide>
                 <EtatVide v-else :icone="vide.icone" :titre="vide.titre" :texte="vide.texte">
                   <Button v-if="vide.effacer" variant="outline" @click="etat.recherche = ''">Effacer la recherche</Button>
-                  <Button v-else-if="vide.creer" as="a" :href="adresses.nouveau" @click="suivreLien($event, adresses.nouveau, { navigate: naviguer })">
-                    <Icone :icone="Add01Icon" /> Nouveau chantier
+                  <Button v-else-if="vide.creer" as-child>
+                    <RouterLink :to="adresses.nouveau"><Icone :icone="Add01Icon" /> Nouveau chantier</RouterLink>
                   </Button>
                 </EtatVide>
               </template>

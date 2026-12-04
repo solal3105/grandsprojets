@@ -14,7 +14,7 @@
    ============================================================================ */
 
 export const SUPABASE_URL = 'https://wqqsuybmyqemhojsamgq.supabase.co';
-// Clé publique (RLS protège les données) : la même que dans supabaseservice.js
+// Clé publique (RLS protège les données) : la même que dans modules/auth.js
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxcXN1eWJteXFlbWhvanNhbWdxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzAxNDYzMDQsImV4cCI6MjA0NTcyMjMwNH0.OpsuMB9GfVip2BjlrERFA_CpCOLsjNGn-ifhqwiqLl0';
 
 // Les cartes construites par la démo portent toutes ce préfixe ; l'espace de

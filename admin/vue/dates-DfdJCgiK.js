@@ -1,1 +1,0 @@
-function u(i,o){const n=new Date(i);if(Number.isNaN(n.getTime()))return"";const r=Math.floor((Date.now()-n.getTime())/6e4);if(r<1)return"à l'instant";if(r<60)return`il y a ${r} minute${r>1?"s":""}`;const e=Math.floor(r/60);if(e<24)return`il y a ${e} heure${e>1?"s":""}`;const t=Math.floor(e/24);return t===1?"hier":t<7?`il y a ${t} jours`:`le ${o(i)}`}export{u as i};

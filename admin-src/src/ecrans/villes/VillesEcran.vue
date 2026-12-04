@@ -1,28 +1,18 @@
 <script setup>
-import { provide, ref } from 'vue'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { AnimatePresence, Motion } from 'motion-v'
 import PageReservee from '@/components/PageReservee.vue'
-import { adresses, lireAdresse } from './adresses.js'
 import FormulaireVille from './FormulaireVille.vue'
 import ListeVilles from './ListeVilles.vue'
+import { store } from '@/lib/store.js'
 
 /* La page Villes des super administrateurs : toutes les villes de la
  * plateforme, la création d'une ville et sa suppression. Le nom, les logos,
  * la couleur et la carte d'une ville se règlent dans sa page Structure, où
  * mène chaque ligne. La base garde la même règle que cette page. */
-const props = defineProps({ contexte: { type: Object, required: true } })
-const { store, router } = props.contexte
-
-const page = ref(lireAdresse(location.pathname))
-if (page.value === 'liste' && location.pathname !== adresses.liste) router.navigate(adresses.liste + location.search, { replace: true, skipRender: true })
-
-/** Ouvre une autre page de la section, l'adresse suit. */
-function naviguer(adresse, { remplacer = false } = {}) {
-  router.navigate(adresse, { replace: remplacer, skipRender: true })
-  page.value = lireAdresse(adresse)
-  window.scrollTo({ top: 0 })
-}
-provide('naviguer', naviguer)
+const route = useRoute()
+const page = computed(() => (route.name === 'villes-nouvelle' ? 'formulaire' : 'liste'))
 </script>
 
 <template>

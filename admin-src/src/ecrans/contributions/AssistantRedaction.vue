@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Alert02Icon, Copy01Icon, Globe02Icon, SparklesIcon, StopIcon } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,8 @@ import Onglets from '@/components/Onglets.vue'
 import Icone from '@/components/Icone.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import { estAdresseWeb, lienSur } from '@/lib/securite.js'
+import { store } from '@/lib/store.js'
+import { toast, confirm } from '@/lib/messages.js'
 
 /* L'assistant de rédaction : il propose la description ou l'article d'un
  * projet à partir de ce que la fiche contient déjà (nom, catégorie, lien
@@ -22,7 +24,6 @@ const props = defineProps({
   projet: { type: Object, required: true }, // { nom, categorie, description, lien, article }
 })
 const emit = defineEmits(['inserer'])
-const { store, toast, confirm } = inject('contexte')
 
 const web = ref(true)
 const etat = ref('repos') // repos | recherche | redaction | fini | erreur

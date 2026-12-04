@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { useTheme } from '@/composables/theme.js'
+import { useTheme } from '@admin/theme.js'
 import { initialesNom } from '@admin/texte.js'
 
 /* L'espace en un coup d'œil : son logo (celui du thème), sinon ses initiales

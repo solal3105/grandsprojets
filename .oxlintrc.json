@@ -2,7 +2,7 @@
   "ignorePatterns": [
     "home/assets/**",
     "_home/assets/**",
-    "admin/vue/**",
+    "admin/**",
     "apercu/**",
     "node_modules/**"
   ],

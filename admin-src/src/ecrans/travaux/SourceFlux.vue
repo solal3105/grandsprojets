@@ -1,11 +1,13 @@
 <script setup>
-import { computed, inject } from 'vue'
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { Alert02Icon, ArrowUpRight01Icon, Database02Icon, RefreshIcon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import Icone from '@/components/Icone.vue'
 import { adresses } from './adresses.js'
 import { heure, hoteDe } from './flux.js'
+import { store } from '@/lib/store.js'
 
 /* La source des chantiers quand la carte publique lit un flux open data, en
  * une bande : de quel service il vient, combien de chantiers il donne à
@@ -19,8 +21,7 @@ const props = defineProps({
   nombre: { type: Number, default: 0 },
 })
 defineEmits(['relire'])
-const { store } = inject('contexte')
-const naviguer = inject('naviguer')
+const router = useRouter()
 
 const hote = computed(() => hoteDe(props.url) || 'Adresse du flux')
 </script>
@@ -51,7 +52,7 @@ const hote = computed(() => hoteDe(props.url) || 'Adresse du flux')
     </div>
     <div class="flex shrink-0 flex-wrap gap-2">
       <Button v-if="erreur" variant="outline" size="sm" @click="$emit('relire')"><Icone :icone="RefreshIcon" /> Réessayer</Button>
-      <Button v-if="store.isAdmin" variant="ghost" size="sm" @click="naviguer(adresses.reglages, { remplacer: true })">Changer de source</Button>
+      <Button v-if="store.isAdmin" variant="ghost" size="sm" @click="router.replace(adresses.reglages)">Changer de source</Button>
     </div>
   </section>
 </template>

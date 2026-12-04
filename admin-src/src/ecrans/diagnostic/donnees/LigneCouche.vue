@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject } from 'vue'
+import { computed } from 'vue'
 import { BubbleChatIcon, ChartLineData01Icon, Delete02Icon, Edit02Icon, MoreHorizontalIcon, Navigation03Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -7,6 +7,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle }
 import { Switch } from '@/components/ui/switch'
 import Icone from '@/components/Icone.vue'
 import { descriptionCouche, natureDeCouche } from './lib/couche.js'
+import { formatDate } from '@/lib/dates.js'
 
 /* Une donnée que la collectivité a ajoutée à l'espace : sa nature, sa
  * provenance, l'interrupteur qui la fait lire ou non par l'assistant, et le
@@ -16,7 +17,6 @@ const props = defineProps({
   occupe: { type: Boolean, default: false },
 })
 const emit = defineEmits(['allumer', 'regler', 'retirer'])
-const { formatDate } = inject('contexte')
 
 const c = computed(() => props.couche)
 const icone = computed(() => (c.value.popup?.source === 'waze' ? Navigation03Icon : natureDeCouche(c.value) === 'reference' ? ChartLineData01Icon : BubbleChatIcon))
