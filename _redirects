@@ -114,8 +114,11 @@
 /api/auth/token     /.netlify/functions/auth-token  200
 
 # Les pages des villes (/ville/ et /ville/{ville}), page de carte-src dont
-# l'edge ville-hub pose les balises - DOIT être avant le catch-all /*
-/ville/*            /carte-publique/ville.html  200
+# l'edge ville-hub pose les balises - DOIT être avant le catch-all /*. Un
+# segment au plus : une règle /ville/* prenait aussi la carte en local
+# (netlify dev), malgré les règles de la carte placées plus haut.
+/ville/             /carte-publique/ville.html  200
+/ville/:ville       /carte-publique/ville.html  200
 
 # Mesure d'audience PostHog - proxy inverse - DOIT être avant le catch-all /*
 # Les règles de ce fichier sont évaluées AVANT celles de netlify.toml : déclarées

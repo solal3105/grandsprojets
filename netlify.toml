@@ -117,6 +117,10 @@
   function = "carte-seo"
 
 [[edge_functions]]
+  path = "/ville"
+  function = "ville-hub"
+
+[[edge_functions]]
   path = "/ville/*"
   function = "ville-hub"
 
