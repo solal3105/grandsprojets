@@ -93,7 +93,8 @@ onMounted(() => nextTick(() => champ.value?.$el?.focus?.()))
         <label for="demo-adresse" class="text-sm font-semibold">
           {{ carte ? 'Votre adresse e-mail pour ouvrir cette carte' : constat.adresse }}
         </label>
-        <div class="mt-2 flex gap-2">
+        <!-- Sur téléphone, le champ prend toute la largeur : l'adresse se relit entière -->
+        <div class="mt-2 flex flex-col gap-2 sm:flex-row">
           <Input
             id="demo-adresse"
             ref="champ"
@@ -102,7 +103,7 @@ onMounted(() => nextTick(() => champ.value?.$el?.focus?.()))
             autocomplete="email"
             inputmode="email"
             placeholder="prenom.nom@ville.fr"
-            class="h-12 flex-1 rounded-full px-5 text-base"
+            class="h-12 min-w-0 rounded-full px-5 text-base sm:flex-1"
             :disabled="adresse.etat.envoi"
             :aria-invalid="Boolean(adresse.etat.erreur) || undefined"
             :aria-describedby="adresse.etat.erreur ? 'demo-adresse-erreur' : undefined"

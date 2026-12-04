@@ -6,6 +6,9 @@ import maplibregl from 'maplibre-gl'
 export function creerReperes(map) {
   let sonar = null
   const poses = []
+  const photos = []
+  // Une fois la vue d'ensemble venue, toute photo est réduite : la carte reste lisible
+  let toutReduire = false
 
   // Deux images : la première laisse la carte placer le repère, la seconde le dévoile
   const devoiler = (el) => requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('est-pose')))
@@ -55,11 +58,17 @@ export function creerReperes(map) {
         el.append(img)
         try { poses.push(new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -16] }).setLngLat(lngLat).addTo(map)) } catch { return }
         devoiler(el)
+        photos.push(el)
         // Une carte dense reçoit ses photos déjà réduites, sinon elles se recouvrent
-        if (reduite) el.classList.add('est-reduite')
+        if (reduite || toutReduire) el.classList.add('est-reduite')
         else setTimeout(() => el.classList.add('est-reduite'), 6500)
       }
       img.src = String(url)
+    },
+
+    reduirePhotos() {
+      toutReduire = true
+      for (const el of photos) el.classList.add('est-reduite')
     },
 
     vider() {
@@ -67,6 +76,8 @@ export function creerReperes(map) {
       sonar = null
       for (const m of poses) m.remove()
       poses.length = 0
+      photos.length = 0
+      toutReduire = false
     },
   }
 }

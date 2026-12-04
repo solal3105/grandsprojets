@@ -456,6 +456,7 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
     /* La vue d'ensemble de fin, à plat : `fitBounds` cadre comme si la caméra
      * était à plat, puis incline, et la vue dérivait vers le haut */
     ensemble() {
+      reperes.reduirePhotos()
       if (!projets.length) return
       recadrageEnAttente = false
       recentrageEnAttente = false
