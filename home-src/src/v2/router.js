@@ -149,7 +149,7 @@ const routes = [
     component: () => import('@/views/HelpView.vue'),
     meta: {
       title: "Centre d'aide : les guides d'utilisation | Open Projets",
-      description: "Comment publier un projet, gérer les catégories, inviter un agent ou activer le module travaux : les guides d'Open Projets, administrateur et contributeur.",
+      description: "Publier un projet, répondre à un signalement, annoncer un chantier ou interroger Diagnostic terrain : l'administration d'Open Projets, pas à pas.",
       canonical: `${BASE}/aide`,
     },
   },
@@ -158,7 +158,7 @@ const routes = [
     path: '/aide/guide-:role',
     name: 'guide-print',
     component: () => import('@/views/HelpPrintView.vue'),
-    meta: { title: "Guide d'utilisation | Open Projets", robots: 'noindex, nofollow' },
+    meta: { title: "Guide d'utilisation | Open Projets", document: true, robots: 'noindex, nofollow' },
   },
   {
     path: '/confidentialite',

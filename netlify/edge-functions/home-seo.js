@@ -84,7 +84,7 @@ const PAGES = {
   '/aide': {
     breadcrumb: 'Aide',
     title: "Centre d'aide : les guides d'utilisation | Open Projets",
-    description: "Comment publier un projet, gérer les catégories, inviter un agent ou activer le module travaux : les guides d'Open Projets, administrateur et contributeur.",
+    description: "Publier un projet, répondre à un signalement, annoncer un chantier ou interroger Diagnostic terrain : l'administration d'Open Projets, pas à pas.",
     canonical: `${BASE_ORIGIN}/aide`,
   },
   '/confidentialite': {

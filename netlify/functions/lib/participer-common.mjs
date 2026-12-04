@@ -12,10 +12,10 @@
    ============================================================================ */
 
 import { SUPABASE_URL, isValidCityCode, getCorsHeaders, preflightResp } from './http.mjs';
-import { envoyerEmail, echapperHtml, EXPEDITEUR_DEFAUT } from './mail.mjs';
+import { envoyerEmail, EXPEDITEUR_DEFAUT } from './mail.mjs';
+import { courriel, texte, bouton, lien, citation, releve, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
 import { svcSelect, svcInsert, svcUpdate } from './supabase-service.mjs';
 
-export { echapperHtml };
 
 // Adresse publique du site : Netlify fournit URL (site de prod ou netlify dev)
 export const SITE = (process.env.URL || 'https://openprojets.com').replace(/\/$/, '');
@@ -311,45 +311,17 @@ export async function transmettreDepots(row, ctx) {
 
 const from = () => process.env.PARTICIPER_MAIL_FROM || EXPEDITEUR_DEFAUT;
 
-function htmlBase(corps) {
-  return `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f4f5f7;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:32px 16px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;padding:36px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
-        <tr><td>
-          <p style="margin:0 0 28px;">
-            <img src="${SITE}/home/img/logos/classic_color.png" alt="Open Projets" width="132" style="width:132px;height:auto;border:0;display:block;">
-          </p>
-          ${corps}
-          <hr style="border:0;border-top:1px solid #e6e6ea;margin:32px 0 16px;">
-          <p style="margin:0;color:#8a8a96;font-size:12px;line-height:1.6;">
-            Vous recevez ce message parce qu'un signalement a été déposé avec cette adresse
-            sur la carte participative de votre collectivité. Votre adresse n'est jamais
-            rendue publique.
-          </p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body></html>`;
-}
+/* Pourquoi la personne reçoit le message : l'habitant a déposé un signalement,
+   la mairie a réglé son adresse pour recevoir ceux de sa carte. */
+const PIED_HABITANT = "Vous recevez ce message parce qu'un signalement a été déposé avec cette adresse sur la "
+  + "carte participative de votre collectivité. Votre adresse n'est jamais rendue publique.";
+const PIED_MAIRIE = "Vous recevez ce message parce que cette adresse est réglée pour recevoir les signalements "
+  + "de votre carte participative, dans les réglages du module Signalement de l'administration.";
 
-const P = 'margin:0 0 16px;color:#4a4a55;font-size:15px;line-height:1.65;';
-const BTN = 'display:inline-block;background:#FF0037;color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;padding:14px 28px;border-radius:999px;';
-const LINK_NOTE = 'margin:0 0 24px;color:#8a8a96;font-size:13px;word-break:break-all;';
-
-function bouton(url, libelle) {
-  const u = echapperHtml(url);
-  return `<p style="margin:0 0 8px;"><a href="${u}" style="${BTN}">${echapperHtml(libelle)}</a></p>
-<p style="${LINK_NOTE}">${u}</p>`;
-}
-
-async function expedier({ to, subject, text, html, replyTo }) {
+async function expedier({ to, subject, text, titre, apercu, corps, replyTo, pied = PIED_HABITANT }) {
   return envoyerEmail({
     to, subject, text,
-    html: htmlBase(html),
+    html: courriel({ module: 'participer', titre, apercu, corps: corps.join('\n'), pied }),
     from: from(),
     replyTo: replyTo ? [replyTo] : [],
   });
@@ -379,11 +351,15 @@ export function mailConfirmation({ to, confirmUrl, replyTo, groupe = false }) {
       `Sans confirmation sous ${PURGE_AFTER_DAYS} jours, le signalement sera supprimé.`,
       "Si vous n'êtes pas à l'origine de ce dépôt, ignorez simplement ce message.",
     ].join('\n'),
-    html: `<p style="${P}">Bonjour,</p>
-<p style="${P}">Vous venez de déposer un signalement sur la carte participative de votre collectivité. Pour le transmettre, confirmez votre adresse :</p>
-${bouton(confirmUrl, 'Confirmer mon signalement')}
-${groupe ? `<p style="${P}">${echapperHtml(serie)}</p>` : ''}
-<p style="${P}">Sans confirmation sous ${PURGE_AFTER_DAYS} jours, le signalement sera supprimé. Si vous n'êtes pas à l'origine de ce dépôt, ignorez simplement ce message.</p>`,
+    titre: 'Confirmez votre signalement',
+    apercu: 'Un clic pour le transmettre à votre collectivité.',
+    corps: [
+      texte('Bonjour,'),
+      texte('Vous venez de déposer un signalement sur la carte participative de votre collectivité. Pour le transmettre, confirmez votre adresse :'),
+      bouton(confirmUrl, 'Confirmer mon signalement'),
+      ...(groupe ? [texte(echapper(serie))] : []),
+      texte(`Sans confirmation sous ${PURGE_AFTER_DAYS} jours, le signalement sera supprimé. Si vous n'êtes pas à l'origine de ce dépôt, ignorez simplement ce message.`),
+    ],
   });
 }
 
@@ -394,7 +370,7 @@ ${groupe ? `<p style="${P}">${echapperHtml(serie)}</p>` : ''}
  */
 export function mailAccuse({ to, items, replyTo }) {
   if (items.length === 1) {
-    const { reference, suiviUrl } = items[0];
+    const { reference, categorie, adresse, suiviUrl } = items[0];
     return expedier({
       to,
       replyTo,
@@ -408,10 +384,19 @@ export function mailAccuse({ to, items, replyTo }) {
         '',
         'Vous serez informé par email à chaque étape de son traitement.',
       ].join('\n'),
-      html: `<p style="${P}">Bonjour,</p>
-<p style="${P}">Votre signalement a bien été transmis. Sa référence est <strong>${echapperHtml(reference)}</strong>.</p>
-${bouton(suiviUrl, 'Suivre mon signalement')}
-<p style="${P}">Vous serez informé par email à chaque étape de son traitement.</p>`,
+      titre: 'Votre signalement est transmis',
+      apercu: `Sa référence est ${reference}. Vous serez informé à chaque étape.`,
+      corps: [
+        texte('Bonjour,'),
+        texte('Votre signalement a bien été transmis à votre collectivité.'),
+        releve([
+          ['Référence', `<strong>${echapper(reference)}</strong>`],
+          ...(categorie ? [['Catégorie', echapper(categorie)]] : []),
+          ...(adresse ? [['Lieu', echapper(adresse)]] : []),
+        ]),
+        bouton(suiviUrl, 'Suivre mon signalement'),
+        texte('Vous serez informé par e-mail à chaque étape de son traitement.'),
+      ],
     });
   }
   const precision = (it) => [it.categorie, it.adresse].filter(Boolean).join(', ');
@@ -427,10 +412,14 @@ ${bouton(suiviUrl, 'Suivre mon signalement')}
       ...items.flatMap((it) => [`${it.reference} (${precision(it)}) :`, it.suiviUrl, '']),
       'Vous serez informé par email à chaque étape de leur traitement.',
     ].join('\n'),
-    html: `<p style="${P}">Bonjour,</p>
-<p style="${P}">Vos ${items.length} signalements ont bien été transmis à votre collectivité. Chacun a sa référence et sa page de suivi :</p>
-${items.map((it) => `<p style="${P}"><a href="${echapperHtml(it.suiviUrl)}" style="color:#FF0037;font-weight:600;">Suivre le signalement ${echapperHtml(it.reference)}</a><br><span style="color:#8a8a96;font-size:13px;">${echapperHtml(precision(it))}</span></p>`).join('\n')}
-<p style="${P}">Vous serez informé par email à chaque étape de leur traitement.</p>`,
+    titre: `Vos ${items.length} signalements sont transmis`,
+    apercu: 'Chacun a sa référence et sa page de suivi.',
+    corps: [
+      texte('Bonjour,'),
+      texte(`Vos ${items.length} signalements ont bien été transmis à votre collectivité. Chacun a sa référence et sa page de suivi :`),
+      releve(items.map((it) => [precision(it) || it.reference, lien(it.suiviUrl, `Suivre ${it.reference}`)])),
+      texte('Vous serez informé par e-mail à chaque étape de leur traitement.'),
+    ],
   });
 }
 
@@ -450,10 +439,18 @@ export function mailStatut({ to, reference, statutLabel, message, suiviUrl, repl
       'Le détail et l\'historique complet :',
       suiviUrl,
     ].join('\n'),
-    html: `<p style="${P}">Bonjour,</p>
-<p style="${P}">Votre signalement <strong>${echapperHtml(reference)}</strong> est maintenant : <strong>${echapperHtml(statutLabel)}</strong>.</p>
-${msg ? `<p style="${P}">Message de votre collectivité :</p><blockquote style="margin:0 0 16px;padding:12px 16px;border-left:3px solid #FF0037;color:#4a4a55;font-size:15px;line-height:1.65;">${echapperHtml(msg)}</blockquote>` : ''}
-${bouton(suiviUrl, 'Voir le détail')}`,
+    titre: 'Du nouveau sur votre signalement',
+    apercu: `Il est maintenant : ${statutLabel}.${msg ? ' Votre collectivité vous a laissé un message.' : ''}`,
+    corps: [
+      texte('Bonjour,'),
+      texte('Votre collectivité a fait avancer votre signalement.'),
+      releve([
+        ['Référence', echapper(reference)],
+        ['Statut', `<strong>${echapper(statutLabel)}</strong>`],
+      ]),
+      ...(msg ? [texte('Message de votre collectivité :'), citation(echapper(msg).replace(/\n/g, '<br>'))] : []),
+      bouton(suiviUrl, 'Voir le détail'),
+    ],
   });
 }
 
@@ -463,8 +460,13 @@ export function mailMairie({ to, subject, lignes }) {
   return expedier({
     to,
     subject,
-    text: [...lignes, '', 'Traiter dans votre espace :', adminUrl].join('\n'),
-    html: `${lignes.map((l) => `<p style="${P}">${echapperHtml(l)}</p>`).join('\n')}
-${bouton(adminUrl, 'Ouvrir l\'espace de traitement')}`,
+    text: [...lignes, '', 'Traiter dans votre administration :', adminUrl].join('\n'),
+    titre: subject,
+    apercu: lignes[0],
+    corps: [
+      ...lignes.map((l) => texte(echapper(l))),
+      bouton(adminUrl, 'Ouvrir les signalements'),
+    ],
+    pied: PIED_MAIRIE,
   });
 }

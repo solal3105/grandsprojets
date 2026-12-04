@@ -113,7 +113,7 @@ rejoués. Il n'y a donc pas d'ordre d'initialisation à respecter.
 | `pricing_chantiers_configured` | home | Ce que les collectivités veulent faire dans Chantiers (usage, abonné, kilomètres, communes) et le prix annuel |
 | `pricing_estimate_document_opened` | home | Les estimations préparées pour être envoyées |
 | `tarif_demande_envoyee` | home | Les estimations demandées par e-mail sur la page de tarifs |
-| `help_section_opened` | home | Les rubriques de l'aide réellement ouvertes (`role`, `category`) |
+| `help_section_opened` | home | Les rubriques de l'aide réellement ouvertes (`category` : `carte`, `signalement`...) |
 | `login_link_sent` | login | Les connexions demandées |
 | `login_link_failed` | login | Les comptes bloqués à l'entrée |
 | `login_github_started` | login | L'usage réel de la connexion GitHub |

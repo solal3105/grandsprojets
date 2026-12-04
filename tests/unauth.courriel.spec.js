@@ -1,0 +1,161 @@
+// @ts-check
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import { COULEURS, MODULES, courriel, texte, bouton } from '../supabase/functions/_shared/courriel.mjs';
+import { composerMessageConnexion } from '../netlify/functions/lib/lien-connexion.mjs';
+import { composerMessage } from '../supabase/functions/invite-user/inviter.mjs';
+import { envoyerMessageDemo } from '../netlify/functions/lib/demo-mail.mjs';
+import { envoyerMessageTarif } from '../netlify/functions/lib/tarif-mail.mjs';
+import { mailConfirmation, mailAccuse, mailStatut, mailMairie } from '../netlify/functions/lib/participer-common.mjs';
+
+/**
+ * Le gabarit commun des e-mails (supabase/functions/_shared/courriel.mjs) et
+ * les neuf messages qui le prennent.
+ *
+ * Ni navigateur ni serveur : les modules sont importés et `fetch` est
+ * remplacé, AUCUN message ne part.
+ *
+ * Section : 0.105 - E-mails sur la charte de la gamme
+ */
+
+const CHARTE = fs.readFileSync('charte/charte.css', 'utf8');
+const [CLAIR, SOMBRE] = CHARTE.split(/^\.dark\s*\{/m);
+
+const valeur = (bloc, nom) => new RegExp(`--${nom}:\\s*([^;]+);`).exec(bloc)?.[1].trim();
+
+/** oklch(L C h) -> #rrggbb, comme le navigateur le calcule. */
+function oklchEnHex(v) {
+  const [L, Cc, h = 0] = /oklch\(([^)]+)\)/.exec(v)[1].split(/\s+/).map(Number);
+  const a = Cc * Math.cos((h * Math.PI) / 180);
+  const b = Cc * Math.sin((h * Math.PI) / 180);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const lin = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  const srgb = (x) => Math.round(255 * Math.min(1, Math.max(0, x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055)));
+  return `#${lin.map((x) => srgb(x).toString(16).padStart(2, '0')).join('')}`;
+}
+
+const enHex = (v) => (v.startsWith('#') ? v.toLowerCase() : oklchEnHex(v));
+
+let envois = [];
+const fetchReel = globalThis.fetch;
+test.beforeEach(() => {
+  envois = [];
+  process.env.RESEND_API_KEY = 'cle-factice';
+  globalThis.fetch = /** @type {any} */ (async (_url, opts) => {
+    envois.push(JSON.parse(opts.body));
+    return { ok: true, json: async () => ({}), text: async () => '' };
+  });
+});
+test.afterEach(() => {
+  globalThis.fetch = fetchReel;
+  delete process.env.RESEND_API_KEY;
+});
+
+const LOGIN = 'https://openprojets.com/login/';
+const SUIVI = 'https://openprojets.com/ville/lyon/participer?participer_suivi=abc';
+const ITEM = { reference: 'LYO-1', categorie: 'Voirie', adresse: '1 rue <b>', suiviUrl: SUIVI };
+
+/** Les neuf messages, rendus sans envoi : [nom, html, module attendu]. */
+async function tousLesMessages() {
+  const dernier = () => envois[envois.length - 1].html;
+  const liste = [
+    ['connexion', composerMessageConnexion({ lien: `${LOGIN}?token_hash=x&type=magiclink`, connexion: LOGIN }).html, null],
+    ['invitation', composerMessage({ type: 'invitation', espace: 'Lyon', role: 'admin', lien: `${LOGIN}?token_hash=x&type=invite`, connexion: LOGIN }).html, null],
+  ];
+  await envoyerMessageDemo({ email: 'a@b.fr', communeNom: 'Annecy', spaceUrl: 'https://openprojets.com/ville/annecy/carte', projectsCount: 3 });
+  liste.push(['démo', dernier(), 'carte']);
+  await envoyerMessageTarif({ email: 'a@b.fr', population: 12000, modules: ['carte'], annees: 1 });
+  liste.push(['estimation', dernier(), null]);
+  await mailConfirmation({ to: 'a@b.fr', confirmUrl: SUIVI });
+  liste.push(['confirmation', dernier(), 'participer']);
+  await mailAccuse({ to: 'a@b.fr', items: [ITEM] });
+  liste.push(['accusé', dernier(), 'participer']);
+  await mailAccuse({ to: 'a@b.fr', items: [ITEM, { ...ITEM, reference: 'LYO-2' }] });
+  liste.push(['accusé groupé', dernier(), 'participer']);
+  await mailStatut({ to: 'a@b.fr', reference: 'LYO-1', statutLabel: 'Résolu', message: 'Fait <script>', suiviUrl: SUIVI });
+  liste.push(['statut', dernier(), 'participer']);
+  await mailMairie({ to: 'm@b.fr', subject: 'Nouveau signalement LYO-1', lignes: ['Une ligne'] });
+  liste.push(['mairie', dernier(), 'participer']);
+  return liste;
+}
+
+test.describe('0.105 - E-mails sur la charte de la gamme', () => {
+  test('0.105.1 - les couleurs du gabarit sont celles de la charte, en clair et en sombre', () => {
+    expect(COULEURS.clair.encre).toBe(valeur(CLAIR, 'ink'));
+    expect(COULEURS.clair.encreDouce).toBe(valeur(CLAIR, 'ink-soft'));
+    expect(COULEURS.clair.encreMuette).toBe(valeur(CLAIR, 'ink-muted'));
+    expect(COULEURS.clair.fond).toBe(valeur(CLAIR, 'paper'));
+    expect(COULEURS.clair.filet).toBe(enHex(valeur(CLAIR, 'border')));
+    expect(COULEURS.sombre.fond).toBe(enHex(valeur(SOMBRE, 'background')));
+    expect(COULEURS.sombre.carte).toBe(enHex(valeur(SOMBRE, 'card')));
+    expect(COULEURS.sombre.encre).toBe(enHex(valeur(SOMBRE, 'foreground')));
+    expect(COULEURS.sombre.encreMuette).toBe(enHex(valeur(SOMBRE, 'muted-foreground')));
+    expect(COULEURS.sombre.bouton).toBe(enHex(valeur(SOMBRE, 'primary')));
+    expect(COULEURS.sombre.boutonTexte).toBe(enHex(valeur(SOMBRE, 'primary-foreground')));
+    for (const [cle, m] of Object.entries(MODULES)) {
+      expect(m.clair, cle).toBe(valeur(CLAIR, `mod-${cle}`));
+      expect(m.sombre, cle).toBe(enHex(valeur(SOMBRE, `mod-${cle}`)));
+    }
+  });
+
+  test('0.105.2 - chaque message prend le gabarit : encre pour agir, plus de rouge ni d\'Inter', async () => {
+    for (const [nom, html] of await tousLesMessages()) {
+      expect(html, nom).toContain('class="op-carte"');
+      expect(html, nom).toContain('prefers-color-scheme:dark');
+      expect(html, nom).toContain("'Geist'");
+      // Les seuls fonds pleins : le papier, la carte et le bouton à l'encre
+      const fonds = new Set([...html.matchAll(/bgcolor="([^"]+)"/g)].map((m) => m[1]));
+      fonds.forEach((f) => expect([COULEURS.clair.fond, COULEURS.clair.carte, COULEURS.clair.bouton], nom).toContain(f));
+      expect(html.toLowerCase(), nom).not.toContain('#ff0037');
+      expect(html, nom).not.toContain('Inter,');
+      expect(html, nom).not.toMatch(/[–—―]/);
+    }
+  });
+
+  test('0.105.3 - la couleur d\'un module ne marque que l\'étiquette au-dessus du titre', async () => {
+    for (const [nom, html, module] of await tousLesMessages()) {
+      for (const [cle, m] of Object.entries(MODULES)) {
+        const attendu = cle === module;
+        expect(html.includes(`class="op-mod-${cle}"`), `${nom} / ${cle}`).toBe(attendu);
+        // Jamais sur un bouton : la couleur claire n'apparaît que dans l'étiquette
+        expect(html.split(m.clair).length - 1, `${nom} / ${cle}`).toBe(attendu ? 1 : 0);
+      }
+    }
+  });
+
+  test('0.105.4 - un texte saisi par quelqu\'un est échappé', async () => {
+    const messages = Object.fromEntries((await tousLesMessages()).map(([nom, html]) => [nom, html]));
+    expect(messages['accusé']).toContain('1 rue &lt;b&gt;');
+    expect(messages.statut).toContain('Fait &lt;script&gt;');
+    expect(messages.statut).not.toContain('<script>');
+    const html = courriel({ titre: 'A & B', corps: texte('x') + bouton('https://x/?a=1&b="2"', 'Aller <là>') });
+    expect(html).toContain('<title>A &amp; B</title>');
+    expect(html).toContain('href="https://x/?a=1&amp;b=&quot;2&quot;"');
+    expect(html).toContain('Aller &lt;là&gt;');
+  });
+
+  test('0.105.5 - non-régression : la mairie ne reçoit plus le pied écrit pour l\'habitant', async () => {
+    await mailMairie({ to: 'm@b.fr', subject: 'Alerte', lignes: ['Une ligne'] });
+    const mairie = envois[0].html;
+    expect(mairie).not.toContain('déposé avec cette adresse');
+    expect(mairie).toContain('réglée pour recevoir les signalements');
+    expect(mairie).toContain('/admin/participer/');
+    await mailAccuse({ to: 'a@b.fr', items: [ITEM] });
+    expect(envois[1].html).toContain('déposé avec cette adresse');
+  });
+
+  test('0.105.6 - le logo et la police sont servis par le site, aux adresses écrites dans le gabarit', () => {
+    const html = courriel({ titre: 'x', corps: '' });
+    const logo = /src="https:\/\/openprojets\.com\/img\/logos\/([^"]+)"/.exec(html)?.[1];
+    expect(fs.existsSync(`home-src/public/img/logos/${logo}`)).toBe(true);
+    expect(fs.existsSync(`home/img/logos/${logo}`)).toBe(true);
+    const police = /url\(https:\/\/openprojets\.com\/charte\/([^)]+)\)/.exec(html)?.[1];
+    expect(fs.existsSync(`charte/${police}`)).toBe(true);
+  });
+});

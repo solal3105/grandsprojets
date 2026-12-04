@@ -147,6 +147,18 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     }
   });
 
+  test('20.1.11 - Le compte ouvre l\'aide sur la rubrique de la page ouverte, dans un nouvel onglet', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/');
+    await page.getByRole('button', { name: 'Mon compte' }).click();
+    const aide = page.getByRole('menuitem', { name: 'Aide sur cette page' });
+    await expect(aide).toHaveAttribute('href', '/aide#signalement');
+    await expect(aide).toHaveAttribute('target', '_blank');
+    await page.keyboard.press('Escape');
+    await menu(page).getByRole('link', { name: 'Structure' }).click();
+    await page.getByRole('button', { name: 'Mon compte' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Aide sur cette page' })).toHaveAttribute('href', '/aide#espace');
+  });
+
   test('20.1.8 - Une adresse inconnue mène à la Carte, marquée dans le menu', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/page-inconnue/');
     await expect(page).toHaveURL(/\/admin\/contributions\/$/);
