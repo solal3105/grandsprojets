@@ -2,8 +2,9 @@
    TRANSPORT EMAIL COMMUN
 
    Pas de route : ce fichier est importé par les fonctions qui expédient des
-   messages (demo-mail.mjs, participer-common.mjs). Il ne porte AUCUN contenu
-   de message : uniquement l'expédition.
+   messages (demo-mail.mjs, tarif-mail.mjs, participer-common.mjs). Il ne
+   porte AUCUN contenu de message : uniquement l'expédition. La mise en page
+   commune de tous les messages est supabase/functions/_shared/courriel.mjs.
 
    Deux fournisseurs reconnus, choisis par la variable d'environnement
    présente. Aucune dépendance : les deux exposent une API HTTP simple.
@@ -26,10 +27,6 @@ function decouperExpediteur(valeur) {
   if (m) return { nom: m[1] || 'Open Projets', adresse: m[2] };
   return { nom: 'Open Projets', adresse: valeur.trim() };
 }
-
-export const echapperHtml = (s) => String(s || '').replace(/[&<>"']/g, (c) => (
-  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-));
 
 async function envoyerResend({ to, subject, text, html, from, replyTo, bcc }) {
   const body = {

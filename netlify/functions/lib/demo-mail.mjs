@@ -6,9 +6,8 @@
    le transport commun `lib/mail.mjs`.
    ============================================================================ */
 
-import { envoyerEmail, echapperHtml as echapper, EXPEDITEUR_DEFAUT } from './mail.mjs';
-
-const SITE = 'https://openprojets.com';
+import { envoyerEmail, EXPEDITEUR_DEFAUT } from './mail.mjs';
+import { courriel, texte, bouton, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
 
 const from = () => process.env.DEMO_MAIL_FROM || EXPEDITEUR_DEFAUT;
 
@@ -101,43 +100,21 @@ function corpsTexte({ communeNom, spaceUrl, projectsCount }) {
 }
 
 function corpsHtml({ communeNom, spaceUrl, projectsCount }) {
-  const nom = echapper(communeNom || 'votre commune');
-  const url = echapper(spaceUrl);
-  // Styles en ligne : les clients de messagerie ignorent les feuilles externes
-  const p = 'margin:0 0 16px;color:#4a4a55;font-size:15px;line-height:1.65;';
-  return `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f4f5f7;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:32px 16px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;padding:36px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
-        <tr><td>
-          <!-- La marque en tete : un message sans expediteur visible se lit
-               comme un message suspect. Le texte de remplacement porte le nom,
-               les clients qui bloquent les images affichent donc quand meme
-               « Open Projets ». -->
-          <p style="margin:0 0 28px;">
-            <img src="${SITE}/img/logos/classic_color.png" alt="Open Projets" width="132" style="width:132px;height:auto;border:0;display:block;">
-          </p>
-          <p style="${p}">Bonjour,</p>
-          <p style="${p}">Voici la carte des projets de <strong>${nom}</strong>, générée tout à l'heure sur notre site.${phraseCompte(projectsCount)}</p>
-
-          <p style="margin:0 0 8px;">
-            <a href="${url}" style="display:inline-block;background:#FF0037;color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;padding:14px 28px;border-radius:999px;">Ouvrir la carte</a>
-          </p>
-          <p style="margin:0 0 24px;color:#8a8a96;font-size:13px;word-break:break-all;">${url}</p>
-
-          <p style="${p}">${echapper(SOURCES)}</p>
-          <p style="${p}">${echapper(OFFRE)}</p>
-          <p style="${p}">L'équipe Open Projets</p>
-
-          <hr style="border:0;border-top:1px solid #e6e6ea;margin:32px 0 16px;">
-          <p style="margin:0;color:#8a8a96;font-size:12px;line-height:1.6;">${echapper(PIED)}</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body></html>`;
+  const nom = communeNom || 'votre commune';
+  return courriel({
+    module: 'carte',
+    titre: `La carte des projets de ${nom}`,
+    apercu: `Générée tout à l'heure sur notre site.${phraseCompte(projectsCount)}`,
+    corps: [
+      texte('Bonjour,'),
+      texte(`Voici la carte des projets de <strong>${echapper(nom)}</strong>, générée tout à l'heure sur notre site.${phraseCompte(projectsCount)}`),
+      bouton(spaceUrl, 'Ouvrir la carte'),
+      texte(echapper(SOURCES)),
+      texte(echapper(OFFRE)),
+      texte('L\'équipe Open Projets'),
+    ].join('\n'),
+    pied: PIED,
+  });
 }
 
 /* ─── Expédition ─── */
