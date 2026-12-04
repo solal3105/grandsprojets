@@ -277,40 +277,41 @@ test.describe('0.42 - Carte postale : atelier et sortie', () => {
     await expect(page.getByText("L'IGN n'a pas d'image de cette époque à cet endroit.")).toBeVisible({ timeout: 20000 });
     await expect(page.locator('[data-epoque="photo-1950"]')).toHaveAttribute('aria-label', /sans image ici/);
   });
+
+  test('0.42.7 - La carte part à plat, et deux points de vue sont proposés : à plat et rasant', async ({ page }) => {
+    await ouvrir(page);
+    await choisir(page);
+    const vues = page.getByRole('group', { name: 'Point de vue' });
+    await expect(vues.getByRole('button')).toHaveText(['À plat', 'Rasant']);
+    await expect(vues.getByRole('button', { name: 'À plat' })).toHaveAttribute('aria-pressed', 'true');
+  });
 });
 
 test.describe('0.43 - Carte postale : mouvement', () => {
-  const inclinaison = (page) => page.locator('[data-carte-postale]').evaluate((el) => getComputedStyle(/** @type {HTMLElement} */ (el.parentElement)).transform);
-  const aPlat = (t) => t === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t) || /^matrix3d\(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1\)$/.test(t);
-
-  test("0.43.1 - Au survol, la carte s'incline ; un appui sur la photo la remet à plat", async ({ page }) => {
+  /* Le 04/12/2026, Solal ne pouvait pas zoomer pendant plusieurs secondes :
+   * la carte s'inclinait au survol dans un plan 3D, et Chromium donnait la
+   * molette au cadre au lieu de la carte. Rien ne doit plus s'interposer. */
+  test('0.43.1 - Dès le choix du lieu, pendant la plongée, la molette va à la carte', async ({ page }) => {
     await ouvrir(page, undefined, { mouvement: true });
     await choisir(page);
+    const toile = page.locator('[data-carte-postale] canvas.maplibregl-canvas');
+    await toile.evaluate((el) => {
+      window.__molettes = 0;
+      el.addEventListener('wheel', () => { window.__molettes++; });
+    });
     const boite = await page.locator('[data-carte-postale]').boundingBox();
     if (!boite) throw new Error('carte postale absente');
-    await page.mouse.move(boite.x + boite.width * 0.9, boite.y + boite.height * 0.1, { steps: 6 });
-    await expect.poll(async () => aPlat(await inclinaison(page))).toBe(false);
-    await page.mouse.move(boite.x + boite.width * 0.5, boite.y + boite.height * 0.3);
-    await page.mouse.down();
-    await expect.poll(async () => aPlat(await inclinaison(page))).toBe(true);
-    await page.mouse.up();
-  });
-
-  test.describe('Moins de mouvement', () => {
-    test('0.43.2 - La carte ne bouge pas au survol', async ({ page }) => {
-      await ouvrir(page);
-      await choisir(page);
-      const boite = await page.locator('[data-carte-postale]').boundingBox();
-      if (!boite) throw new Error('carte postale absente');
-      await page.mouse.move(boite.x + boite.width * 0.9, boite.y + boite.height * 0.1, { steps: 6 });
-      await page.waitForTimeout(400);
-      expect(aPlat(await inclinaison(page))).toBe(true);
-    });
+    const x = boite.x + boite.width * 0.7;
+    const y = boite.y + boite.height * 0.25;
+    await page.mouse.move(x, y, { steps: 4 });
+    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.classList.contains('maplibregl-canvas'), [x, y])).toBe(true);
+    await page.mouse.wheel(0, -300);
+    await expect.poll(() => page.evaluate(() => window.__molettes)).toBeGreaterThan(0);
   });
 
   test.describe('Téléphone', () => {
     test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    test("0.43.3 - L'en-tête vient d'abord, puis la recherche, et rien ne déborde", async ({ page }) => {
+    test("0.43.2 - L'en-tête vient d'abord, puis la recherche, et rien ne déborde", async ({ page }) => {
       await ouvrir(page);
       const enTete = await page.locator('header').boundingBox();
       const recherche = await champ(page).boundingBox();

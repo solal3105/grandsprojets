@@ -1,5 +1,5 @@
 /* La scène de la carte postale : deux cartes MapLibre. La première vit dans la
- * carte postale et porte le fond IGN d'une époque, vu en oblique. La seconde,
+ * carte postale et porte le fond IGN d'une époque. La seconde,
  * derrière, montre le même paysage un cran plus large, floutée par la page :
  * la carte postale devient une fenêtre de netteté découpée dans le territoire.
  * Elle suit la première par saut instantané (pas d'écart, pas de boucle),
@@ -14,7 +14,7 @@
  * Pas de relief, et c'est une décision : les tuiles de terrain gratuites ne
  * renvoient aucun en-tête CORS, le canvas serait « teinté » et la capture
  * d'impression reviendrait vide sans erreur. L'aperçu doit être exactement ce
- * qui sort de l'imprimante. L'inclinaison suffit à donner la profondeur. */
+ * qui sort de l'imprimante. La vue rasante suffit à donner la profondeur. */
 import maplibregl from 'maplibre-gl'
 import { GESTES_DANS_LA_PAGE } from '@admin/carte/outils.js'
 import { PAPIER } from './composer.js'
@@ -31,6 +31,11 @@ const FONDU = 900
  * là où son trait reste net (`nette`, epoques.js). */
 const zoomLisible = (e, zoom) => Math.min(zoom, e.nette ?? e.zoomMax + 0.5)
 const TOUR = 360 / 600 // degrés par seconde avant le choix d'un lieu : un tour en dix minutes
+/* Les mouvements que la scène fait elle-même portent cette marque sur leurs
+ * événements : tout autre changement de zoom vient de la personne (molette,
+ * pincement, double clic, clavier). MapLibre 5 ne pose pas `originalEvent`
+ * sur la fin d'un zoom à la molette : on ne peut pas s'y fier. */
+const SCENE = Object.freeze({ scene: true })
 
 /* Le ciel des vues rasantes : un blanc voilé, comme sur les cartes postales
  * aériennes d'autrefois, où l'horizon se perd dans la brume. */
@@ -47,10 +52,10 @@ const STYLE = {
   layers: [{ id: 'fond', type: 'background', paint: { 'background-color': PAPIER.nuit } }],
 }
 
-/** Les points de vue proposés : à plat, incliné, rasant. */
+/** Les points de vue proposés : à plat (celui de départ, la carte telle
+ * qu'on la lit) et rasant, la vue d'avion des cartes postales anciennes. */
 export const VUES = Object.freeze({
   plat: { pitch: 0, bearing: 0 },
-  incline: { pitch: 52, bearing: -18 },
   rasant: { pitch: 77, bearing: 24 },
 })
 
@@ -66,6 +71,7 @@ export class Scene {
     this.pose = 0
     this.image = 0
     // Le zoom du lieu, puis celui que la personne choisit ; une époque trop grossière le plafonne
+    // le temps qu'on la regarde, et la suivante plus fine y revient
     this.zoomVoulu = null
 
     this.map = new maplibregl.Map({
@@ -76,8 +82,6 @@ export class Scene {
       bearing: calme ? 0 : -12,
       maxPitch: 80,
       attributionControl: false,
-      // Sans lui, le canvas ne se relit pas pour fabriquer l'image d'impression
-      preserveDrawingBuffer: true,
       dragRotate: false,
       touchPitch: false,
       // Les mots du geste à deux doigts, quand la page défile (gestesDansLaPage)
@@ -85,7 +89,7 @@ export class Scene {
     })
     this.map.touchZoomRotate.disableRotation()
     this.map.on('zoomend', (ev) => {
-      if (ev.originalEvent) this.zoomVoulu = this.map.getZoom()
+      if (!ev.scene) this.zoomVoulu = this.map.getZoom()
     })
     this.prete = new Promise((ok) => this.map.once('load', ok))
 
@@ -119,10 +123,19 @@ export class Scene {
     if (conteneurFond) this.observateur.observe(conteneurFond)
   }
 
-  /** La vue d'attente, qui tourne lentement tant qu'aucun lieu n'est choisi. */
+  /** La vue d'attente, qui tourne lentement tant qu'aucun lieu n'est choisi et
+   * que personne ne touche la carte : une animation ne dispute jamais la main
+   * à la personne (chaque pas de rotation arrêterait son geste). */
   async accueillir(depart) {
     await this.poser(epoque(depart))
     if (this.calme) return
+    const gestes = ['wheel', 'mousedown', 'touchstart']
+    const lacher = () => {
+      cancelAnimationFrame(this.image)
+      this.image = 0
+      for (const g of gestes) this.map.off(g, lacher)
+    }
+    for (const g of gestes) this.map.on(g, lacher)
     let avant = performance.now()
     const pas = (maintenant) => {
       this.map.setBearing(this.map.getBearing() + ((maintenant - avant) / 1000) * TOUR)
@@ -153,7 +166,7 @@ export class Scene {
     await this.prete
     if (this.zoomVoulu !== null && !this.map.isMoving()) {
       const zoom = zoomLisible(e, this.zoomVoulu)
-      if (Math.abs(zoom - this.map.getZoom()) > 0.05) this.map.easeTo({ zoom, duration: this.calme ? 0 : 1400, essential: true })
+      if (Math.abs(zoom - this.map.getZoom()) > 0.05) this.map.easeTo({ zoom, duration: this.calme ? 0 : 1400, essential: true }, SCENE)
     }
     const id = `ign-${this.compteur++}`
     const ancienne = this.active
@@ -184,7 +197,8 @@ export class Scene {
     })
   }
 
-  /* Le canvas se lit PENDANT un rendu, pas après : une fois la trame composée,
+  /* Le canvas se lit PENDANT un rendu, pas après (sans `preserveDrawingBuffer`,
+   * qui coûterait à chaque image) : une fois la trame composée,
    * le tampon peut être vidé, et la lecture rend une image noire sans erreur
    * (mesuré : 48 Ko de pixels noirs). On demande un dessin et on lit dans la
    * foulée, depuis l'événement `render`. */
@@ -243,9 +257,9 @@ export class Scene {
     else this.map.cooperativeGestures.disable()
   }
 
-  /** Le point de vue : à plat, incliné ou rasant. */
+  /** Le point de vue : à plat ou rasant. */
   angle(vue) {
-    this.map.easeTo({ ...VUES[vue], duration: this.calme ? 0 : FONDU, essential: true })
+    this.map.easeTo({ ...VUES[vue], duration: this.calme ? 0 : FONDU, essential: true }, SCENE)
   }
 
   /** Plonge sur le lieu, au zoom que permet l'époque ; la première fois,
@@ -258,7 +272,7 @@ export class Scene {
     this.map.flyTo({
       center: [lng, lat], zoom: zoomLisible(e, zoom), ...(vue ? VUES[vue] : {}),
       duration: this.calme ? 0 : vue ? 4600 : 1600, curve: 1.5, essential: true,
-    })
+    }, SCENE)
   }
 
   /* Seule la densité de pixels monte pour l'impression : agrandir le conteneur

@@ -45,7 +45,7 @@ const epoqueId = ref('cassini')
 const vides = ref([])
 const modele = ref('periode')
 const texteLibre = ref('')
-const vue = ref('incline')
+const vue = ref('plat')
 const bandeau = ref(true)
 const occupe = ref('')
 const erreur = ref('')
@@ -160,7 +160,7 @@ function changerVue(v) {
 // La sortie
 
 const sortie = ref()
-/** L'image au format du papier ; pendant le rendu, la carte reste immobile et à plat. */
+/** L'image au format du papier ; pendant le rendu, la carte reste immobile. */
 async function fabriquer(geste) {
   if (occupe.value || !scene) return null
   occupe.value = geste
@@ -180,7 +180,6 @@ async function fabriquer(geste) {
     return null
   } finally {
     occupe.value = ''
-    carte.value?.relacher()
   }
 }
 
@@ -359,7 +358,7 @@ const TITRE_SECTION = 'text-sm font-medium'
                   @update:model-value="changerVue"
                 >
                   <ToggleGroupItem
-                    v-for="(libelle, cle) in { plat: 'À plat', incline: 'Incliné', rasant: 'Rasant' }"
+                    v-for="(libelle, cle) in { plat: 'À plat', rasant: 'Rasant' }"
                     :key="cle"
                     :value="cle"
                     class="relative h-9 flex-1 rounded-full bg-transparent! text-[0.8125rem] text-muted-foreground hover:bg-transparent! hover:text-foreground aria-pressed:text-background data-[state=on]:text-background"
