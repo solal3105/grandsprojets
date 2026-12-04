@@ -97,6 +97,9 @@
 /login/*            /carte-publique/connexion.html    200
 /logout             /carte-publique/deconnexion.html  200
 /logout/*           /carte-publique/deconnexion.html  200
+# La démonstration (et l'écran du stand, ?kiosk=1), page de la même application
+/demo               /carte-publique/demo.html         200
+/demo/*             /carte-publique/demo.html         200
 /assistant-ia/*     /assistant-ia/:splat  200
 
 # Admin SPA - fallback pour routing côté client

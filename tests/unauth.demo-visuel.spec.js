@@ -19,7 +19,7 @@ const SORTIE = path.join(process.cwd(), 'test-results', 'demo-done');
 
 test.skip(!process.env.DEMO_VISUEL, 'Banc visuel : lancer avec DEMO_VISUEL=1');
 
-// Double d'EventSource : demo.js croit parler au serveur, on lui écrit le script
+// Double d'EventSource : l'écran croit parler au serveur, on lui écrit le script
 const DOUBLE_SSE = () => {
   class FauxEventSource {
     constructor(url) {
@@ -55,18 +55,18 @@ async function allerJusquAuDone(page, doneMsg, { kiosk = false } = {}) {
   }));
 
   await page.goto(`/demo/${kiosk ? '?kiosk=1' : ''}`, { waitUntil: 'domcontentloaded' });
-  await page.locator('#commune-input').fill('Oyonnax');
-  await page.locator('#suggestions li').first().click();
+  await page.getByRole('combobox', { name: 'Nom de votre commune' }).fill('Oyonnax');
+  await page.getByRole('option').first().click();
   await page.waitForFunction(() => window.__sse);
   await page.evaluate((msg) => window.__envoyer(msg), doneMsg);
-  // Le survol final est sauté (pas de WebGL en headless), l'écran arrive direct
-  await expect(page.locator('#screen-done')).toHaveClass(/is-active/, { timeout: 15000 });
+  // Sans projet localisé, pas de survol : l'écran de fin arrive tout de suite
+  await expect(page.locator('#demo-fin-titre')).toBeVisible({ timeout: 15000 });
   await page.waitForTimeout(900);
 }
 
 const DONE_NEUF = {
   type: 'done',
-  url: '/?city=essai-oyonnax',
+  url: '/ville/essai-oyonnax/carte',
   ville: 'essai-oyonnax',
   communeNom: 'Oyonnax',
   communeInsee: '01283',
@@ -76,7 +76,7 @@ const DONE_NEUF = {
 
 const DONE_EXISTANT = {
   type: 'done',
-  url: '/?city=essai-oyonnax',
+  url: '/ville/essai-oyonnax/carte',
   ville: 'essai-oyonnax',
   communeNom: 'Oyonnax',
   communeInsee: '01283',
@@ -97,17 +97,17 @@ for (const ecran of ECRANS) {
 
     test(`génération neuve - ${ecran.nom}`, async ({ page }) => {
       await allerJusquAuDone(page, DONE_NEUF);
-      await page.locator('.done').screenshot({ path: `${SORTIE}/${ecran.nom}-neuf.png` });
+      await page.screenshot({ path: `${SORTIE}/${ecran.nom}-neuf.png` });
     });
 
     test(`espace déjà généré - ${ecran.nom}`, async ({ page }) => {
       await allerJusquAuDone(page, DONE_EXISTANT);
-      await page.locator('.done').screenshot({ path: `${SORTIE}/${ecran.nom}-existant.png` });
+      await page.screenshot({ path: `${SORTIE}/${ecran.nom}-existant.png` });
       // L'adresse est exigée d'abord : les actions viennent ensuite. Le bouton
       // de relance DOIT alors être là, c'est tout l'intérêt de cet état.
-      await page.locator('#lead-email').fill('vazy');
-      await page.locator('#lead-submit').click();
-      await expect(page.locator('#btn-regen')).toBeVisible();
+      await page.getByLabel(/Votre adresse e-mail/).fill('vazy');
+      await page.getByRole('button', { name: 'Ouvrir la carte' }).click();
+      await expect(page.getByRole('button', { name: 'Refaire le recensement' })).toBeVisible();
     });
 
     test(`adresse envoyée - ${ecran.nom}`, async ({ page }) => {
@@ -115,28 +115,28 @@ for (const ecran of ECRANS) {
         status: 200, contentType: 'application/json', body: '{"ok":true}',
       }));
       await allerJusquAuDone(page, DONE_NEUF);
-      await page.locator('#lead-email').fill('maire@oyonnax.fr');
-      await page.locator('#lead-submit').click();
-      await expect(page.locator('#lead-thanks')).toBeVisible();
+      await page.getByLabel(/Votre adresse e-mail/).fill('maire@oyonnax.fr');
+      await page.getByRole('button', { name: 'Ouvrir la carte' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Merci' })).toBeVisible();
       await page.waitForTimeout(600);
-      await page.locator('.done').screenshot({ path: `${SORTIE}/${ecran.nom}-merci.png` });
+      await page.screenshot({ path: `${SORTIE}/${ecran.nom}-merci.png` });
     });
 
     test(`adresse refusée - ${ecran.nom}`, async ({ page }) => {
       await allerJusquAuDone(page, DONE_NEUF);
-      await page.locator('#lead-email').fill('pas-une-adresse');
-      await page.locator('#lead-submit').click();
-      await expect(page.locator('#lead-error')).toBeVisible();
-      await page.locator('.done').screenshot({ path: `${SORTIE}/${ecran.nom}-erreur.png` });
+      await page.getByLabel(/Votre adresse e-mail/).fill('pas-une-adresse');
+      await page.getByRole('button', { name: 'Ouvrir la carte' }).click();
+      await expect(page.getByRole('alert')).toBeVisible();
+      await page.screenshot({ path: `${SORTIE}/${ecran.nom}-erreur.png` });
     });
 
     test(`espace ouvert par le code de service - ${ecran.nom}`, async ({ page }) => {
       await allerJusquAuDone(page, DONE_NEUF);
-      await page.locator('#lead-email').fill('vazy');
-      await page.locator('#lead-submit').click();
-      await expect(page.locator('#lead-form')).toBeHidden();
+      await page.getByLabel(/Votre adresse e-mail/).fill('vazy');
+      await page.getByRole('button', { name: 'Ouvrir la carte' }).click();
+      await expect(page.getByRole('link', { name: 'Découvrir la carte' })).toBeVisible();
       await page.waitForTimeout(400);
-      await page.locator('.done').screenshot({ path: `${SORTIE}/${ecran.nom}-passe.png` });
+      await page.screenshot({ path: `${SORTIE}/${ecran.nom}-passe.png` });
     });
   });
 }

@@ -86,7 +86,7 @@ même origine, `{ type: 'cartes:retour', ouvrir, nom }`), et c'est elle qui
 referme la couche et ouvre la carte construite. Une bascule de thème faite
 sur l'un des deux écrans se voit sur l'autre (événement `storage`). Chaque proposition annonce la durée à prévoir selon la population
 (`dureeEstimee` : environ 3 minutes sous 3 000 habitants, 3 à 4 jusqu'à
-20 000, 4 à 6 jusqu'à 100 000, 6 à 8 au-delà ; mesures de `demo/README.md`,
+20 000, 4 à 6 jusqu'à 100 000, 6 à 8 au-delà ; mesures de `docs/demo.md`,
 même barème repris par l'écran de génération dans sa première étape). Les
 homonymes (Saint-Denis en Seine-Saint-Denis, Saint-Denis de La Réunion) sont
 départagés par la position de la commune.
@@ -186,7 +186,7 @@ la page ignore `salon=1` et garde ses retours.
 - `/kiosk` : adresse courte, redirigée vers `/cartes/?kiosk=1`
 - `/cartes/?kiosk=1` : le stand
 - `/cartes/?kiosk=1&k=<clé>` : idem, la clé de stand est transmise à l'écran
-  de génération (levée du quota par adresse IP, voir `demo/README.md`)
+  de génération (levée du quota par adresse IP, voir `docs/demo.md`)
 - `/cartes/?kiosk=1&salon=1` : le stand dans le cadre de l'écran du salon
   (voir plus haut) ; `/video?k=<clé>` y transmet la clé de stand
 - `/cartes/?kiosk=1&ouvrir=<slug>&nom=<Nom>` : ouvre tout de suite cette carte

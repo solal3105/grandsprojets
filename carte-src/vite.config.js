@@ -9,7 +9,7 @@ import { fileURLToPath, URL } from 'node:url'
  * par _redirects : /ville/{ville}/{module} lit index.html,
  * /fiche/{ville}/{catégorie}/{projet} lit fiche.html (chacun porte les
  * balises que son edge function remplace : carte-seo, fiche-ssr), /login/
- * lit connexion.html et /logout/ deconnexion.html.
+ * lit connexion.html, /logout/ deconnexion.html et /demo/ demo.html.
  * Les scripts partagés (/modules/*), les fonctions (/api/*,
  * /.netlify/functions/*) et les images (/img/*) sont ceux du site ; en
  * développement, ils sont demandés à la production. `@` désigne src/. */
@@ -29,6 +29,8 @@ export default defineConfig(({ command }) => ({
       '@titres': fileURLToPath(new URL('../netlify/lib/titres-pages.mjs', import.meta.url)),
       // Ce qui distingue une carte d'essai (recensée sans la commune), même règle que les edge functions
       '@projet-seo': fileURLToPath(new URL('../netlify/lib/project-seo.mjs', import.meta.url)),
+      // Le catalogue des communes qui ont leur carte, partagé avec l'edge function cartes
+      '@catalogue': fileURLToPath(new URL('../cartes/catalogue.js', import.meta.url)),
     },
   },
   esbuild: { legalComments: 'none' },
@@ -41,6 +43,7 @@ export default defineConfig(({ command }) => ({
         fiche: fileURLToPath(new URL('./fiche.html', import.meta.url)),
         connexion: fileURLToPath(new URL('./connexion.html', import.meta.url)),
         deconnexion: fileURLToPath(new URL('./deconnexion.html', import.meta.url)),
+        demo: fileURLToPath(new URL('./demo.html', import.meta.url)),
       },
       // MapLibre à part : le plus gros morceau, qui change rarement, reste en cache
       output: { manualChunks: (id) => (id.includes('node_modules/maplibre-gl') ? 'maplibre' : undefined) },

@@ -6,30 +6,50 @@ mairie (logo, couleur, pages projets, dossiers officiels), site de
 l'intercommunalité (pages qui nomment la commune), presse locale (articles lus
 un par un), marchés publics de travaux (BOAMP, avis complet).
 
-## L'écran de génération : trois zones, une seule voix
+## L'écran : une scène de carte, trois moments
 
-L'écran a été refondu après un constat simple : quatre éléments parlaient en
-même temps de quatre projets différents, et l'ensemble était illisible. La
-règle est désormais une hiérarchie fixe, apprise en dix secondes :
+La page est une page de l'application de la carte (`carte-src/demo.html`,
+servie sous `/demo/` par `_redirects`), en Vue avec shadcn-vue, Inspira UI et
+motion-v. Son fond est une **scène de carte** (`src/lib/demo/scene.js`,
+MapLibre sur le fond de la carte publique, `basemaps_v2`) : le globe tourne
+lentement à l'accueil avec les communes qui ont déjà leur carte allumées
+dessus ; au lancement la caméra plonge sur la commune et son contour se
+dessine ; un sonar part de la mairie pendant la lecture des sources et des
+arcs de collecte y convergent, d'une couleur par nature de source ; la caméra
+tourne pendant l'analyse ; chaque projet localisé sort de terre (emprise en
+volume ou faisceau au-dessus d'une adresse) sous sa punaise, et la caméra
+recadre ; les photos se posent comme des tirages ; à la fin, un survol des
+projets les plus parlants puis la vue d'ensemble. Sans WebGL, un fond calme
+remplace la carte et le récit continue.
 
-1. **L'en-tête** (une seule barre) : les cinq phases, l'action de phase en
-   cours, l'identité de la commune. Il ne change qu'aux changements d'étape.
-2. **La carte** : la scène. Sonar, épingles, emprises, photos - rien d'autre
-   ne s'y superpose.
-3. **L'établi** (un seul panneau, en bas) : trois rangées. Le PLATEAU, seule
-   voix de l'écran, montre une information à la fois, cadencée pour être lue -
-   soit l'activité de l'instant (page lue, projet placé, article rédigé), soit
-   la PREUVE, la phrase exacte relevée dans la source, dévoilée par balayage,
-   prioritaire et affichée plus longtemps. La MAIN de cartes : chaque projet
-   repéré tombe en carte et prend sa place dans une main qui se resserre à
-   mesure qu'elle grossit ; les doublons sont jetés à la vérification, chaque
-   carte s'envole vers son point à la localisation, les sans-adresse partent
-   au rebut. Le PIED : le compte des projets repérés, quatre compteurs
-   (sources, vérifiés, localisés, illustrés) et ce que l'on refuse.
+Trois moments sur cette scène :
+
+1. **L'accueil** (`EcranAccueil.vue`) : la promesse (le nom des communes qui
+   ont déjà leur carte défile dans le titre), le champ de la commune
+   (`ChampCommune.vue`, annuaire geo.api.gouv.fr, durée à prévoir, le nom part
+   en poussière au lancement) et le compte des communes déjà faites.
+2. **La génération** : une hiérarchie fixe, apprise en dix secondes.
+   - **Le bandeau** (`BandeauEtapes.vue`) : la commune (son logo dès qu'il
+     est trouvé), les cinq étapes, l'action en cours, l'avancement en filet.
+     Il ne change qu'aux changements d'étape.
+   - **La carte** : la scène, rien d'autre ne s'y superpose.
+   - **L'établi** (`Etabli.vue`), en bas : le PLATEAU, seule voix de l'écran,
+     montre une information à la fois, cadencée pour être lue (l'activité de
+     l'instant, ou la PREUVE, la phrase exacte relevée dans la source,
+     prioritaire et affichée plus longtemps) ; la MAIN de cartes
+     (`MainDeCartes.vue`) : chaque projet repéré tombe en carte, les doublons
+     sont jetés à la vérification, chaque carte s'envole vers son point à la
+     localisation, les sans-adresse partent au rebut ; les quatre compteurs.
+3. **La fin** (`EcranFin.vue`), sur le côté (la carte reste visible) ou en bas
+   sur téléphone : les chiffres, puis l'adresse demandée, puis l'accès à la
+   carte et son QR code.
 
 Les activités ne s'empilent jamais : la plus récente remplace celle qui
 attendait, donc une rafale de cinq pages ne fait clignoter qu'un titre. Un
-changement de phase vide le plateau : il parle toujours de la phase en cours.
+changement de phase vide le plateau. Le récit du serveur est traduit en gestes
+par `src/composables/demo/demo.js`, un geste par événement ; le flux et ses
+reprises sont dans `src/lib/demo/flux.js`, les textes du récit dans
+`src/lib/demo/recit.js`, le contrat du stand dans `src/lib/demo/stand.js`.
 
 ## Une commune déjà générée se reconstruit sous les yeux du visiteur
 
@@ -44,7 +64,7 @@ rejoué : les sources et citations ne sont plus conservées une fois l'espace
 publié, et on ne les invente pas.
 
 La durée suit le nombre de projets : 15 s jusqu'à 2 projets, 18 s pour 10,
-30 s à partir de 40 (`dureeRejeu`). Le bouton « Passer l'animation »
+30 s à partir de 40 (`src/lib/demo/rejeu.js`). Le bouton « Passer l'animation »
 passe directement à l'écran de fin. Sans événement `replay` (lecture en échec,
 espace vide), l'écran de fin s'ouvre comme avant.
 
@@ -190,30 +210,28 @@ lourd : pas de couche du tout.
 
 ## Thème d'affichage
 
-L'écran s'affiche **en clair par défaut** : verre blanc, fond **Voyager**
-(vectoriel, données OpenStreetMap) repeint « papier lumineux ». Le sombre
-d'origine (verre sombre, dark-matter repeint « navy tech ») reste disponible
-derrière l'interrupteur soleil/lune en haut à droite : c'est la commande de
-celui qui tient le stand, retenue par écran (`localStorage`, clé
-`demo-theme`), jamais par visiteur. La bascule marche à tout moment, y
-compris en pleine génération : la scène (relief, bâtiments, contour,
-emprises, faisceaux) est rejouée sur le nouveau fond. Le raster OSM standard
-a été essayé pour le jour et abandonné : flou dès que la caméra tourne ou
-s'incline, et impossible à repeindre. Techniquement : `theme.js` pose
-`data-theme` sur `<html>` avant le premier rendu, `demo.css` n'a que des
-jetons de thème, `map-fx.js` porte les deux fonds et leurs repeintures dans
-sa table `THEMES`.
+L'écran s'affiche **en clair par défaut**, le sombre derrière l'interrupteur
+soleil/lune en haut à droite de l'accueil : c'est la commande de celui qui
+tient le stand, retenue par écran (`localStorage`, clé `demo-theme`, posée
+avant le premier rendu par `modules/theme-init.js` avec `data-cle` et
+`data-defaut`), jamais par visiteur, et partagée avec la page des cartes. La
+bascule marche à tout moment, y compris en pleine génération : le fond de la
+scène change et tout ce qu'elle a posé (préfixe `op-`) reste en place.
 
 ## URLs
 
 - `/demo/` : écran de saisie (autocomplétion officielle geo.api.gouv.fr)
-- `/demo/?commune=<INSEE>&nom=<Nom>&auto=1` : lancement direct (liens de prospection)
+- `/demo/?commune=<INSEE>&auto=1` : lancement direct (liens de prospection) ;
+  sans `auto=1`, le nom est seulement écrit dans le champ
+- `/demo/?q=<nom>` : un nom tapé ailleurs (index des villes), repris dans le champ
 - `/demo/?commune=<INSEE>&regen=1` : **refait** le recensement d'une commune déjà
   générée au lieu d'ouvrir son espace. L'adresse de l'espace ne change pas, ses
   fiches sont remplacées : un lien de prospection déjà envoyé reste valide.
   Le même geste est proposé à l'écran (bouton « Refaire le recensement »)
   lorsqu'on retombe sur une commune déjà générée.
-- Espaces créés : `/?city=essai-<commune>` (préfixe `essai-` systématique)
+- `/demo/?kiosk=1` : l'écran tenu par le stand (retour seul à l'accueil, contrat
+  dans `cartes/README.md`)
+- Espaces créés : `/ville/essai-<commune>/carte` (préfixe `essai-` systématique)
 - Codes INSEE acceptés : métropole (`69244`), **Corse (`2A004`, `2B033`)**,
   outre-mer (`97411`). La lettre corse est en deuxième position, pas en
   troisième : c'est le piège qui rendait la Corse indémontrable.
@@ -221,11 +239,11 @@ sa table `THEMES`.
 ## Ce qu'on récolte
 
 - **Adresse en fin de parcours, obligatoire** : l'accès à l'espace (bouton
-  « Découvrir l'espace » et QR code) reste masqué tant qu'une adresse valide
+  « Découvrir la carte » et QR code) reste masqué tant qu'une adresse valide
   n'a pas été envoyée. Il n'y a plus d'échappatoire à l'écran. Celui qui tient
   le stand dispose d'une porte de service : taper `vazy` dans le champ ouvre
   l'espace sans adresse, sans enregistrement et sans remerciement
-  (`LEAD_BYPASS` dans `demo.js`). Le compte à rebours de redirection ne démarre
+  (`PORTE_DE_SERVICE` dans `carte-src/src/composables/demo/adresse.js`). Le compte à rebours de redirection ne démarre
   qu'une fois l'espace déverrouillé ; en mode kiosque, 120 s sans frappe
   ramènent l'écran à l'accueil (le visiteur est parti, l'espace n'est pas
   déverrouillé pour autant). Route `POST /api/demo-lead`, table `demo_leads`.
@@ -379,11 +397,11 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
 - **Plus aucun bandeau d'erreur** : le visiteur vient d'attendre trois minutes
   devant sa commune, lui rendre une vignette rouge et un bouton
   « Recommencer » (qui ne recommençait rien, il ramenait à la saisie) était la
-  pire fin possible. Les quatre issues qui n'ouvrent aucun espace convergent
-  vers l'écran de fin en `done--sans-espace` : ni bouton d'accès, ni QR code,
+  pire fin possible. Les trois issues qui n'ouvrent aucun espace convergent
+  vers le même écran de fin : ni bouton d'accès, ni QR code,
   ni bandeau de chiffres, un emblème propre à chacune, l'adresse demandée sans
   être exigée et la sortie offerte d'emblée. Elles se décrivent dans la table
-  `CONSTATS` de `demo.js`, jamais dans le code qui les affiche :
+  `CONSTATS` de `carte-src/src/lib/demo/recit.js`, jamais dans le code qui les affiche :
   | motif | emblème | ce qu'on propose |
   |---|---|---|
   | `sans-projet` | loupe | préparer la carte avec vos documents |
@@ -623,12 +641,14 @@ SUPABASE_SERVICE_ROLE_KEY=<la clé service>
 
 ## Désinstallation complète
 
-1. Supprimer le dossier `demo/`
+1. Supprimer la page de la démo dans `carte-src` (`demo.html`,
+   `src/entrees/demo.js`, `src/pages/PageDemo.vue`, les dossiers `demo` de
+   `src/components`, `src/composables` et `src/lib`), son entrée de
+   `vite.config.js` et ses règles `/demo` de `_redirects`
 2. Supprimer `netlify/functions/demo-generate.mjs`,
    `netlify/functions/demo-lead.mjs` et `netlify/functions/lib/demo-mail.mjs`
    (les routes `/api/demo-generate` et `/api/demo-lead` sont déclarées dans ces
-   fichiers, rien dans netlify.toml), ainsi que la règle d'en-têtes `/demo/*`
-   de netlify.toml
+   fichiers, rien dans netlify.toml)
 3. Retirer les 5 garde-fous marqués « essai- » : deux dans
    `netlify/functions/sitemap.mjs`, un dans `netlify/functions/llms-txt.mjs`,
    un dans `netlify/edge-functions/ville-hub.js`, un dans
@@ -651,4 +671,5 @@ SUPABASE_SERVICE_ROLE_KEY=<la clé service>
 
 Le QR code de l'écran final est rendu par `api.qrserver.com` (gratuit, sans
 clé). En cas d'indisponibilité, seul le QR manque : le bouton et la
-redirection automatique fonctionnent.
+redirection automatique fonctionnent. Le relief de la scène vient des tuiles
+Terrarium publiques d'AWS : sans elles, la carte reste plate.

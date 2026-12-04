@@ -114,9 +114,9 @@ export function urlAerienne(lat, lng, orientation = 'paysage') {
 }
 
 /* ─── Durée d'une génération selon la taille de la commune ───
-   Mesures relevées sur les générations réelles (demo/README.md) : une petite
+   Mesures relevées sur les générations réelles (docs/demo.md) : une petite
    commune en trois à quatre minutes, une métropole en six à huit. Même barème
-   dans demo/demo.js, qui ne peut pas importer ce module. */
+   dans la démo (carte-src), qui l'importe aussi. */
 export function dureeEstimee(population) {
   const p = Number(population) || 0;
   if (p < 3000) return { min: 3, max: 3, texte: 'environ 3 minutes' };
