@@ -1,6 +1,6 @@
 <script setup>
 import { computed, inject } from 'vue'
-import { Logout03Icon, Moon02Icon, Sun03Icon, UnfoldMoreIcon } from '@hugeicons/core-free-icons'
+import { HelpCircleIcon, Logout03Icon, Moon02Icon, Sun03Icon, UnfoldMoreIcon } from '@hugeicons/core-free-icons'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -12,7 +12,11 @@ import { useTheme } from '@/lib/theme.js'
 import { libelleRole } from './sections.js'
 
 /* Le compte connecté, en pied du menu : son adresse, son rôle, et ce qu'on fait
- * de sa session (thème de l'écran, déconnexion). */
+ * de sa session (thème de l'écran, aide de la page ouverte, déconnexion). */
+defineProps({
+  // La rubrique du centre d'aide qui décrit la page ouverte
+  aide: { type: String, required: true },
+})
 const { store, compte } = inject('contexte')
 const { isMobile } = useSidebar()
 const theme = useTheme()
@@ -51,6 +55,10 @@ const role = computed(() => libelleRole(store))
           <DropdownMenuItem @select="compte.basculerTheme()">
             <Icone :icone="theme === 'dark' ? Sun03Icon : Moon02Icon" />
             {{ theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre' }}
+          </DropdownMenuItem>
+          <DropdownMenuItem as="a" :href="aide" target="_blank" rel="noopener">
+            <Icone :icone="HelpCircleIcon" />
+            Aide sur cette page
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem @select="compte.deconnecter()">

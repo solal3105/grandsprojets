@@ -1,258 +1,59 @@
 <template>
-  <div class="print-guide">
-    <!-- Print header -->
-    <div class="print-header">
-      <img src="/img/logo-min-new.svg" alt="Open Projets" class="print-logo" />
+  <div class="guide mx-auto max-w-[780px] px-6 py-10 sm:px-8">
+    <header class="flex items-center gap-4">
+      <img :src="`${base}img/logo-min-new.svg`" alt="Open Projets" class="size-12">
       <div>
-        <h1>{{ title }}</h1>
-        <p class="print-date">Généré le {{ today }}</p>
+        <h1 class="font-heading text-2xl font-semibold text-ink">{{ ROLES[role].titre }}</h1>
+        <p class="text-[13px] text-ink-soft">Open Projets, édition du {{ aujourdhui }}</p>
       </div>
-    </div>
+    </header>
 
-    <hr class="print-divider" />
-
-    <!-- Table of contents -->
-    <nav class="print-toc">
-      <h2>Sommaire</h2>
-      <ol>
-        <li v-for="cat in categories" :key="cat.id">
-          <a :href="'#section-' + cat.id">{{ cat.title }}</a>
-        </li>
+    <nav aria-label="Sommaire" class="mt-8 border-y border-line py-6">
+      <h2 class="text-[15px] font-semibold text-ink">Sommaire</h2>
+      <ol class="mt-3 list-decimal space-y-1 pl-5 text-[14px] text-ink-soft">
+        <li v-for="r in rubriques" :key="r.id"><a :href="'#' + r.id" class="hover:text-ink">{{ r.titre }}</a></li>
       </ol>
     </nav>
 
-    <hr class="print-divider" />
+    <section v-for="r in rubriques" :id="r.id" :key="r.id" class="rubrique mt-12">
+      <h2 class="titre-bloc">{{ r.titre }}</h2>
+      <p class="texte mt-2">{{ r.qui }}</p>
+      <div class="mt-8 flex flex-col gap-10">
+        <SujetAide v-for="s in r.sujets" :key="s.titre" :sujet="s" />
+      </div>
+    </section>
 
-    <!-- All articles rendered sequentially -->
-    <div v-for="cat in categories" :key="cat.id" class="print-section">
-      <div :id="'section-' + cat.id" class="print-anchor" />
-      <component :is="cat.component" />
-    </div>
-
-    <!-- Print actions (hidden in print) -->
-    <div class="print-actions no-print">
-      <button class="print-btn" @click="doPrint">
-        <Download class="w-4 h-4" />
-        Enregistrer en PDF
-      </button>
-      <button class="print-btn print-btn--secondary" @click="goBack">
-        Retour au centre d'aide
-      </button>
+    <div class="no-print mt-14 flex flex-wrap justify-center gap-3 border-t border-line pt-8">
+      <Bouton taille="sm" @click="imprimer"><Printer class="size-4" /> Imprimer ou enregistrer en PDF</Bouton>
+      <Bouton to="/aide" variante="contour" taille="sm">Retour au centre d'aide</Bouton>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, nextTick } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { Download } from 'lucide-vue-next'
-import { adminCategories, contribCategories } from '@/data/helpCategories.js'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { Printer } from 'lucide-vue-next'
+import Bouton from '@/components/Bouton.vue'
+import SujetAide from '@/components/help/SujetAide.vue'
+import { ROLES, guide } from '@/v2/data/aide.js'
 
+/* Le guide imprimable d'un rôle (/aide/guide-admin, /aide/guide-contributeur) :
+ * les sujets de l'aide qui le concernent, à la suite, avec leur sommaire. */
+const base = import.meta.env.BASE_URL
 const route = useRoute()
-const router = useRouter()
-const role = computed(() => route.params.role)
+const role = computed(() => (route.params.role === 'admin' ? 'administrateur' : 'contributeur'))
+const rubriques = computed(() => guide(role.value))
+const aujourdhui = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
-const today = new Date().toLocaleDateString('fr-FR', {
-  day: 'numeric', month: 'long', year: 'numeric'
-})
-
-const title = computed(() =>
-  role.value === 'admin'
-    ? 'Guide Administrateur - Open Projets'
-    : 'Guide Contributeur - Open Projets'
-)
-
-const categories = computed(() => {
-  const source = role.value === 'admin' ? adminCategories : contribCategories
-  return source.filter(cat => cat.printable)
-})
-
-function doPrint() {
-  window.print()
-}
-
-function goBack() {
-  router.push({ path: '/aide', hash: '#' + role.value })
-}
-
-onMounted(async () => {
-  document.title = title.value
-  await nextTick()
-  document.querySelectorAll('.print-guide details').forEach(d => {
-    d.setAttribute('open', '')
-  })
-})
+const imprimer = () => window.print()
 </script>
 
-<style>
-/* Print-optimized styles - intentionally NOT scoped so they apply to child components */
-.print-guide {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 40px 32px;
-  font-family: var(--font-sans);
-  color: var(--color-ink);
-  line-height: 1.6;
-  font-size: 14px;
-}
-
-.print-header {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 24px;
-}
-
-.print-logo {
-  width: 48px;
-  height: 48px;
-}
-
-.print-header h1 {
-  font-family: var(--font-heading);
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--color-ink);
-  margin: 0;
-}
-
-.print-date {
-  font-size: 13px;
-  color: var(--color-ink-soft);
-  margin: 2px 0 0 0;
-}
-
-.print-divider {
-  border: none;
-  border-top: 1px solid var(--color-line);
-  margin: 24px 0;
-}
-
-.print-toc h2 {
-  font-size: 16px;
-  font-weight: 600;
-  margin: 0 0 12px 0;
-}
-
-.print-toc ol {
-  margin: 0;
-  padding-left: 20px;
-}
-
-.print-toc li {
-  margin-bottom: 4px;
-}
-
-.print-toc a {
-  color: var(--color-mod-carte);
-  text-decoration: none;
-}
-
-.print-toc a:hover {
-  text-decoration: underline;
-}
-
-.print-anchor {
-  scroll-margin-top: 20px;
-}
-
-.print-section {
-  margin-bottom: 16px;
-  page-break-inside: avoid;
-}
-
-/* Force all details open in print view */
-.print-guide details {
-  open: true;
-}
-.print-guide details[open] > summary {
-  margin-bottom: 0;
-}
-/* Override collapse: show all content in print */
-.print-guide .collapse-section {
-  border: none !important;
-  margin-bottom: 0 !important;
-}
-.print-guide .collapse-section[open] {
-  border: none !important;
-}
-.print-guide .collapse-body {
-  padding: 0 !important;
-}
-.print-guide .collapse-header {
-  padding: 0 !important;
-  cursor: default !important;
-}
-.print-guide .collapse-header::after {
-  display: none !important;
-}
-
-.print-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  margin-top: 48px;
-  padding-top: 24px;
-  border-top: 1px solid var(--color-line);
-}
-
-.print-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 10px;
-  border: none;
-  cursor: pointer;
-  background: var(--color-mod-carte);
-  color: white;
-  transition: opacity 0.15s;
-}
-
-.print-btn:hover {
-  opacity: 0.9;
-}
-
-.print-btn--secondary {
-  background: white;
-  color: var(--color-ink-soft);
-  border: 1px solid var(--color-line);
-}
-
-.print-btn--secondary:hover {
-  color: var(--color-ink);
-  border-color: rgba(0,0,0,0.15);
-}
-
+<style scoped>
 @media print {
-  .no-print {
-    display: none !important;
-  }
-
-  .print-guide {
-    padding: 0;
-    max-width: 100%;
-  }
-
-  /* Force all collapsible sections open */
-  .print-guide details {
-    display: block !important;
-  }
-  .print-guide details > summary {
-    list-style: none;
-  }
-  .print-guide details > summary::-webkit-details-marker {
-    display: none;
-  }
-  .print-guide .collapse-section {
-    border: none !important;
-    open: true;
-  }
-
-  .print-section {
-    page-break-inside: avoid;
-  }
+  .guide { max-width: none; padding: 0; }
+  .rubrique { break-before: page; }
+  .no-print { display: none; }
+  :deep(.sujet) { break-inside: avoid; }
 }
 </style>

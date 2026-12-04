@@ -4,7 +4,8 @@ import {
 
 /* Les pages de l'administration, rangées comme dans le menu : celles d'un
  * espace, puis celles de toute la plateforme. `module` donne la
- * couleur du module du site que la page sert ; `role` réserve la page aux
+ * couleur du module du site que la page sert ; `aide`, la rubrique du centre
+ * d'aide qui la décrit (home-src/src/v2/data/aide.js) ; `role` réserve la page aux
  * administrateurs (`admin`) ou aux super administrateurs (`global`). Une
  * entrée qui porte `lien` n'est pas une page : elle ouvre une autre
  * application dans un nouvel onglet (Chantiers, montré à tous). La page
@@ -18,26 +19,26 @@ const GROUPES = [
   {
     titre: 'Modules',
     pages: [
-      { section: 'contributions', libelle: 'Carte', icone: MapsLocation01Icon, module: 'carte' },
-      { section: 'participer', libelle: 'Signalement', icone: Megaphone02Icon, module: 'participer' },
-      { section: 'travaux', libelle: 'Travaux', icone: HardHatIcon, module: 'travaux', role: 'admin' },
-      { section: 'diagnostic', libelle: 'Diagnostic terrain', icone: ScanIcon, module: 'diagnostic', role: 'admin' },
+      { section: 'contributions', aide: 'carte', libelle: 'Carte', icone: MapsLocation01Icon, module: 'carte' },
+      { section: 'participer', aide: 'signalement', libelle: 'Signalement', icone: Megaphone02Icon, module: 'participer' },
+      { section: 'travaux', aide: 'travaux', libelle: 'Travaux', icone: HardHatIcon, module: 'travaux', role: 'admin' },
+      { section: 'diagnostic', aide: 'diagnostic', libelle: 'Diagnostic terrain', icone: ScanIcon, module: 'diagnostic', role: 'admin' },
       { lien: CHANTIERS_APP_URL, libelle: 'Chantiers', icone: CraneIcon, module: 'chantiers' },
     ],
   },
   {
     titre: 'Espace',
     pages: [
-      { section: 'utilisateurs', libelle: 'Utilisateurs', icone: UserGroupIcon, role: 'admin' },
-      { section: 'structure', libelle: 'Structure', icone: PaintBoardIcon, role: 'admin' },
-      { section: 'modules', libelle: 'Modules', icone: PuzzleIcon, role: 'global' },
+      { section: 'utilisateurs', aide: 'espace', libelle: 'Utilisateurs', icone: UserGroupIcon, role: 'admin' },
+      { section: 'structure', aide: 'espace', libelle: 'Structure', icone: PaintBoardIcon, role: 'admin' },
+      { section: 'modules', aide: 'plateforme', libelle: 'Modules', icone: PuzzleIcon, role: 'global' },
     ],
   },
   {
     titre: 'Toutes les villes',
     pages: [
-      { section: 'villes', libelle: 'Villes', icone: City03Icon, role: 'global' },
-      { section: 'referencement', libelle: 'Référencement', icone: SearchVisualIcon, role: 'global' },
+      { section: 'villes', aide: 'plateforme', libelle: 'Villes', icone: City03Icon, role: 'global' },
+      { section: 'referencement', aide: 'plateforme', libelle: 'Référencement', icone: SearchVisualIcon, role: 'global' },
     ],
   },
 ]
@@ -68,6 +69,12 @@ export function pageDuModule(cle) {
 export function pageDe(section) {
   const cherchee = section === 'categories' ? 'contributions' : section
   return GROUPES.flatMap((g) => g.pages).find((p) => p.section && p.section === cherchee) || null
+}
+
+/** La rubrique du centre d'aide qui décrit une section, l'accueil de l'aide sinon. */
+export const adresseAide = (section) => {
+  const rubrique = pageDe(section)?.aide
+  return rubrique ? `/aide#${rubrique}` : '/aide'
 }
 
 /** Le rôle du compte, en toutes lettres. */

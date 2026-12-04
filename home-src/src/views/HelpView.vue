@@ -2,246 +2,115 @@
   <section class="relative min-h-screen overflow-hidden pt-28 pb-24 sm:pt-36">
     <FondTrame class="inset-x-0 top-0 h-[560px]" />
 
-    <div class="relative mx-auto max-w-[720px] px-5 sm:px-8">
+    <div class="relative mx-auto max-w-[760px] px-5 sm:px-8">
 
-      <!-- Header -->
-      <div class="text-center mb-12">
-        <h1 class="titre-page">Centre d'aide</h1>
-        <p class="texte-intro mt-6">
-          Les gestes de la console, pas à pas, selon ce que vous y faites.
-        </p>
+      <!-- L'accueil : les rubriques, rangées comme le menu de l'administration -->
+      <div v-if="!ouverte">
+        <div class="mb-12 text-center">
+          <h1 class="titre-page">Centre d'aide</h1>
+          <p class="texte-intro mt-6">
+            Ce que l'on fait dans l'administration d'Open Projets, page par page.
+          </p>
+        </div>
+
+        <nav aria-label="Rubriques de l'aide" class="flex flex-col gap-3">
+          <RouterLink
+            v-for="r in RUBRIQUES"
+            :key="r.id"
+            :to="{ hash: '#' + r.id }"
+            class="group flex items-center gap-4 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-ink/15 hover:bg-paper sm:p-5"
+          >
+            <span :class="['flex size-11 shrink-0 items-center justify-center rounded-xl', TEINTES[r.teinte]]">
+              <component :is="r.icone" class="size-5" />
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-[15px] font-semibold text-ink">{{ r.titre }}</span>
+              <span class="mt-0.5 block text-[14px] leading-snug text-ink-soft">{{ r.resume }}</span>
+            </span>
+            <ChevronRight class="size-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink" />
+          </RouterLink>
+        </nav>
+
+        <div class="mt-12 rounded-2xl border border-line bg-white p-6 text-center sm:p-8">
+          <h2 class="font-heading text-lg font-semibold text-ink">Le guide à imprimer</h2>
+          <p class="texte mx-auto mt-2 max-w-md">Les mêmes pages en un seul document, à enregistrer en PDF ou à imprimer pour un collègue.</p>
+          <div class="mt-5 flex flex-wrap justify-center gap-3">
+            <Bouton v-for="(g, role) in ROLES" :key="role" :to="'/aide/guide-' + (role === 'administrateur' ? 'admin' : role)" variante="contour" taille="sm">
+              <Printer class="size-4" /> {{ g.titre }}
+            </Bouton>
+          </div>
+        </div>
       </div>
 
-      <!-- Breadcrumb -->
-      <nav v-if="currentRole" class="flex items-center gap-2 text-[13px] mb-8" aria-label="Fil d'ariane">
-        <button
-          class="inline-flex items-center gap-1.5 text-ink-soft hover:text-ink transition-colors"
-          @click="goHome"
-        ><Home class="w-3.5 h-3.5" /><span>Accueil</span></button>
+      <!-- Une rubrique ouverte -->
+      <article v-else :id="ouverte.id" :key="ouverte.id" class="scroll-mt-28">
+        <nav aria-label="Fil d'Ariane" class="mb-8 flex items-center gap-2 text-[13px]">
+          <RouterLink :to="{ hash: '' }" class="text-ink-soft transition-colors hover:text-ink">Centre d'aide</RouterLink>
+          <ChevronRight class="size-3 shrink-0 text-ink-muted" />
+          <span class="truncate font-medium text-ink">{{ ouverte.titre }}</span>
+        </nav>
 
-        <ChevronRight class="w-3 h-3 text-gray-300 shrink-0" />
-
-        <button
-          v-if="currentCategory"
-          class="text-ink-soft hover:text-ink transition-colors"
-          @click="goRole"
-        >{{ roleLabels[currentRole] }}</button>
-        <span v-else class="text-ink font-semibold">{{ roleLabels[currentRole] }}</span>
-
-        <template v-if="currentCategory">
-          <ChevronRight class="w-3 h-3 text-gray-300 shrink-0" />
-          <span class="text-ink font-semibold truncate">{{ categoryLabel }}</span>
-        </template>
-      </nav>
-
-      <!-- ===== VIEW: Role selection ===== -->
-      <Transition name="fade" mode="out-in">
-
-        <div v-if="!currentRole" key="home" class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <button
-            class="rounded-[20px] border border-line bg-white p-8 text-center transition-colors hover:border-black/20"
-            @click="showRole('admin')"
-          >
-            <div class="w-12 h-12 rounded-full bg-paper flex items-center justify-center mx-auto mb-5">
-              <ShieldCheck class="w-5 h-5 text-ink" />
-            </div>
-            <h3 class="font-heading font-semibold text-lg text-ink mb-2">Je suis Administrateur</h3>
-            <p class="text-sm text-ink-soft leading-relaxed">Je gère ma structure, j'approuve les projets et j'invite des utilisateurs</p>
-          </button>
-
-          <button
-            class="rounded-[20px] border border-line bg-white p-8 text-center transition-colors hover:border-black/20"
-            @click="showRole('contrib')"
-          >
-            <div class="w-12 h-12 rounded-full bg-paper flex items-center justify-center mx-auto mb-5">
-              <PenLine class="w-5 h-5 text-ink" />
-            </div>
-            <h3 class="font-heading font-semibold text-lg text-ink mb-2">Je suis Contributeur</h3>
-            <p class="text-sm text-ink-soft leading-relaxed">Je propose des projets et je gère mes propres contributions</p>
-          </button>
-        </div>
-
-        <!-- ===== VIEW: Admin sub-menu ===== -->
-        <div v-else-if="currentRole === 'admin' && !currentCategory" key="admin" class="flex flex-col gap-3">
-          <div class="flex items-center justify-between mb-1">
-            <p class="text-xs font-semibold uppercase tracking-wider text-ink-soft/60">Choisissez un sujet</p>
-            <button
-              class="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft hover:text-ink transition-colors px-3 py-1.5 rounded-lg border border-line hover:border-black/15 bg-white"
-              @click="openPrintGuide('admin')"
-            ><Download class="w-3.5 h-3.5" /> Télécharger le guide PDF</button>
+        <header class="flex items-start gap-4">
+          <span :class="['flex size-12 shrink-0 items-center justify-center rounded-xl', TEINTES[ouverte.teinte]]">
+            <component :is="ouverte.icone" class="size-6" />
+          </span>
+          <div>
+            <h1 class="titre-bloc">{{ ouverte.titre }}</h1>
+            <p class="texte mt-2">{{ ouverte.qui }}</p>
           </div>
-          <CategoryCard
-            v-for="cat in adminCategories" :key="cat.id"
-            :icon="cat.icon" :teinte="cat.teinte"
-            :title="cat.title" :desc="cat.desc" :badge="cat.badge"
-            @click="showCategory(cat.id)"
-          />
+        </header>
+
+        <div class="mt-10 flex flex-col gap-12">
+          <SujetAide v-for="s in ouverte.sujets" :key="s.titre" :sujet="s" />
         </div>
 
-        <!-- ===== VIEW: Contrib sub-menu ===== -->
-        <div v-else-if="currentRole === 'contrib' && !currentCategory" key="contrib" class="flex flex-col gap-3">
-          <div class="flex items-center justify-between mb-1">
-            <p class="text-xs font-semibold uppercase tracking-wider text-ink-soft/60">Choisissez un sujet</p>
-            <button
-              class="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft hover:text-ink transition-colors px-3 py-1.5 rounded-lg border border-line hover:border-black/15 bg-white"
-              @click="openPrintGuide('contrib')"
-            ><Download class="w-3.5 h-3.5" /> Télécharger le guide PDF</button>
-          </div>
-          <CategoryCard
-            v-for="cat in contribCategories" :key="cat.id"
-            :icon="cat.icon" :teinte="cat.teinte"
-            :title="cat.title" :desc="cat.desc"
-            @click="showCategory(cat.id)"
-          />
-        </div>
-
-        <!-- ===== VIEW: Detail article ===== -->
-        <div v-else key="detail">
-          <component :is="detailComponent" v-if="detailComponent" />
-        </div>
-
-      </Transition>
+        <RouterLink
+          v-if="suivante"
+          :to="{ hash: '#' + suivante.id }"
+          class="group mt-16 flex items-center justify-between gap-4 rounded-2xl border border-line bg-white p-5 transition-colors hover:border-ink/15 hover:bg-paper"
+        >
+          <span>
+            <span class="chapeau block">Rubrique suivante</span>
+            <span class="mt-1 block text-[15px] font-semibold text-ink">{{ suivante.titre }}</span>
+          </span>
+          <ArrowRight class="size-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink" />
+        </RouterLink>
+      </article>
 
     </div>
   </section>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { h } from 'vue'
-import { ShieldCheck, PenLine, ChevronRight, Home, Download } from 'lucide-vue-next'
+import { computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { ArrowRight, ChevronRight, Printer } from 'lucide-vue-next'
+import Bouton from '@/components/Bouton.vue'
 import FondTrame from '@/components/FondTrame.vue'
-import { adminCategories, contribCategories } from '@/data/helpCategories.js'
+import SujetAide from '@/components/help/SujetAide.vue'
+import { ROLES, RUBRIQUES, rubrique } from '@/v2/data/aide.js'
 
-/* ── CategoryCard (render function) ── */
+/* Le centre d'aide : la liste des rubriques, ou la rubrique que nomme
+ * l'adresse (/aide#signalement). L'administration ouvre l'aide sur la
+ * rubrique de la page où l'on se trouve. */
 
-// La teinte d'un sujet : celle de son module, l'encre pour le reste
+// La teinte d'une rubrique : celle de son module, l'encre pour le reste
 const TEINTES = {
   encre: 'bg-ink/5 text-ink',
   carte: 'bg-mod-carte-soft text-mod-carte',
+  participer: 'bg-mod-participer-soft text-mod-participer',
   travaux: 'bg-mod-travaux-soft text-mod-travaux',
   diagnostic: 'bg-mod-diagnostic-soft text-mod-diagnostic',
 }
 
-const CategoryCard = {
-  props: ['icon', 'teinte', 'title', 'desc', 'badge'],
-  emits: ['click'],
-  setup(props, { emit }) {
-    return () => h('button', {
-      class: 'bg-white rounded-xl border border-line p-4 flex items-center gap-4 text-left hover:border-black/15 hover:bg-paper transition-colors group',
-      onClick: () => emit('click')
-    }, [
-      h('div', {
-        class: `w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${TEINTES[props.teinte]}`
-      }, [
-        h(props.icon, { class: 'w-5 h-5' })
-      ]),
-      h('div', { class: 'flex-1 min-w-0' }, [
-        h('div', { class: 'flex items-center gap-2' }, [
-          h('h4', { class: 'text-[15px] font-semibold text-ink' }, props.title),
-          props.badge
-            ? h('span', { class: 'inline-block text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-paper text-ink-soft border border-line' }, props.badge)
-            : null
-        ]),
-        h('p', { class: 'text-[13px] text-ink-soft' }, props.desc)
-      ]),
-      h(ChevronRight, { class: 'w-4 h-4 text-gray-300 shrink-0 group-hover:text-ink transition-colors' })
-    ])
-  }
-}
-
-/* ── Data ── */
-
-const roleLabels = { admin: 'Administrateur', contrib: 'Contributeur' }
-
-const detailMap = Object.fromEntries([
-  ...adminCategories.map(cat => [`admin-${cat.id}`, cat.component]),
-  ...contribCategories.map(cat => [`contrib-${cat.id}`, cat.component]),
-])
-
-/* ── State ── */
-
-const currentRole = ref(null)
-const currentCategory = ref(null)
-
-const categoryLabel = computed(() => {
-  if (!currentCategory.value || !currentRole.value) return ''
-  const cats = currentRole.value === 'admin' ? adminCategories : contribCategories
-  return cats.find(c => c.id === currentCategory.value)?.title ?? currentCategory.value
-})
-
-const detailComponent = computed(() => {
-  if (!currentRole.value || !currentCategory.value) return null
-  return detailMap[`${currentRole.value}-${currentCategory.value}`] || null
-})
-
-/* ── Navigation ── */
-
-const router = useRouter()
 const route = useRoute()
+const ouverte = computed(() => rubrique(route.hash.slice(1)))
+const suivante = computed(() => RUBRIQUES[RUBRIQUES.indexOf(ouverte.value) + 1] || null)
 
-function goHome() {
-  currentRole.value = null
-  currentCategory.value = null
-  router.replace({ hash: '' })
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-function goRole() {
-  currentCategory.value = null
-  router.replace({ hash: '#' + currentRole.value })
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-function showRole(role) {
-  currentRole.value = role
-  currentCategory.value = null
-  router.replace({ hash: '#' + role })
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-  window.OPAnalytics?.capture?.('help_section_opened', { role, category: null })
-}
-
-function showCategory(catId) {
-  currentCategory.value = catId
-  router.replace({ hash: '#' + currentRole.value + '-' + catId })
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-  window.OPAnalytics?.capture?.('help_section_opened', { role: currentRole.value, category: catId })
-}
-
-function openPrintGuide(role) {
-  const url = router.resolve({ path: '/aide/guide-' + role }).href
-  window.open(url, '_blank')
-}
-
-function restoreFromHash() {
-  const hash = (route.hash || '').replace('#', '')
-  if (!hash) {
-    currentRole.value = null
-    currentCategory.value = null
-    return
-  }
-  if (hash === 'admin' || hash === 'contrib') {
-    currentRole.value = hash
-    currentCategory.value = null
-    return
-  }
-  const match = hash.match(/^(admin|contrib)-(.+)$/)
-  if (match && detailMap[hash]) {
-    currentRole.value = match[1]
-    currentCategory.value = match[2]
-  }
-}
-
-restoreFromHash()
-
-watch(() => route.hash, restoreFromHash)
+// Une rubrique ouverte : le routeur vise son ancre. Le retour à la liste
+// garde la même adresse sans ancre : on remonte en haut de page.
+watch(ouverte, (r) => {
+  if (r) window.OPAnalytics?.capture?.('help_section_opened', { category: r.id })
+  else window.scrollTo({ top: 0 })
+}, { immediate: true })
 </script>
-
-<style scoped>
-.fade-enter-active, .fade-leave-active {
-  transition: all 0.2s ease;
-}
-.fade-enter-from { opacity: 0; transform: translateY(8px); }
-.fade-leave-to { opacity: 0; transform: translateY(-4px); }
-</style>
