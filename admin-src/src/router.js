@@ -111,3 +111,19 @@ router.afterEach((to, from, echec) => {
   if (echec || remplacement) return
   window.OPAnalytics?.pageview({ section: to.meta.section })
 })
+
+// Après une mise en ligne, un onglet resté ouvert demande des morceaux de
+// l'ancienne version, que le site ne sert plus : la page qu'on ouvrait ne
+// viendrait jamais. On recharge alors l'adresse demandée, une seule fois par
+// minute pour ne jamais boucler si le morceau manque vraiment.
+// Seuls les écrans sont chargés à la demande, tous par le routeur.
+const MORCEAU_PERDU = /dynamically imported module|Importing a module script failed|Unable to preload/i
+function recharger(adresse) {
+  const derniere = Number(sessionStorage.getItem('adm-rechargement') || 0)
+  if (Date.now() - derniere < 60_000) return
+  sessionStorage.setItem('adm-rechargement', String(Date.now()))
+  window.location.assign(adresse)
+}
+router.onError((erreur, vers) => {
+  if (MORCEAU_PERDU.test(erreur?.message || '')) recharger(router.resolve(vers).href)
+})

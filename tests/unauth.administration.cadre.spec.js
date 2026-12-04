@@ -165,4 +165,19 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Carte' })).toBeVisible();
     await expect(menu(page).getByRole('link', { name: 'Carte' })).toHaveAttribute('aria-current', 'page');
   });
+  test('20.1.12 - Un onglet resté ouvert pendant une mise en ligne recharge la page demandée', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/');
+    // L'ancienne version demande un morceau que le site ne sert plus : comme en
+    // ligne, la réécriture de /admin/* rend la page HTML à sa place
+    let perdu = true;
+    await page.route('**/admin/assets/TravauxEcran-*.js', (route) => {
+      if (!perdu) return route.continue();
+      perdu = false;
+      return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Administration</title>' });
+    });
+    await menu(page).getByRole('link', { name: 'Travaux' }).click();
+    await expect(page).toHaveURL(/\/admin\/travaux\/$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Travaux' })).toBeVisible();
+    expect(perdu).toBe(false);
+  });
 });
