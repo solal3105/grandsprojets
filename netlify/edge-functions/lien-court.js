@@ -9,50 +9,37 @@
    Redirection temporaire, jamais permanente : un 301 se grave dans le cache
    des navigateurs et interdirait de corriger une cible mal saisie.
 
-   Adresse inconnue : une page brève qui dit quoi faire, hors des moteurs.
+   Adresse inconnue : la page de carte-src qui dit quoi faire, en 404 et hors
+   des moteurs.
    ============================================================================ */
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../cartes/catalogue.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './_lib/seo.js';
 
 const CODE_VALIDE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 
-function pageInconnue(code) {
-  const propre = String(code || '').replace(/[^a-z0-9-]/gi, '').slice(0, 40);
-  const html = `<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>Ce lien n'existe pas | Open Projets</title>
-<style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
-         font-family: Inter, system-ui, sans-serif; color: #111; background: #FAFAFA; }
-  main { max-width: 32rem; text-align: center; }
-  h1 { font-size: 1.5rem; margin: 0 0 12px; }
-  p { color: #555; line-height: 1.6; margin: 0 0 24px; }
-  a { display: inline-block; background: #C4002A; color: #fff; text-decoration: none;
-      padding: 12px 24px; border-radius: 999px; font-weight: 500; }
-</style>
-</head>
-<body>
-<main>
-  <h1>Ce lien n'existe pas</h1>
-  <p>L'adresse openprojets.com/l/${propre} ne mène nulle part. Elle a peut-être été recopiée avec une lettre en moins, ou n'a jamais été créée.</p>
-  <a href="https://openprojets.com/">Voir la page d'accueil</a>
-</main>
-</body>
-</html>`;
-  return new Response(html, {
-    status: 404,
-    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' },
-  });
+/* La page d'une adresse inconnue est celle de carte-src (lien-inconnu.html,
+   réécrite par _redirects) : elle relit le code dans l'adresse. Le serveur
+   n'en change que le statut et la met hors des moteurs. */
+async function pageInconnue(context) {
+  const entetes = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' };
+  try {
+    const page = await context.next();
+    if (page.ok) return new Response(page.body, { status: 404, headers: entetes });
+  } catch {
+    // La page manque (build absent) : le message seul
+  }
+  return new Response("<!doctype html><meta charset=\"utf-8\"><title>Ce lien n'existe pas | Open Projets</title><h1>Ce lien n'existe pas</h1><p><a href=\"/\">Voir la page d'accueil</a></p>", { status: 404, headers: entetes });
 }
 
-export default async (request) => {
+export default async (request, context) => {
   const url = new URL(request.url);
-  const code = decodeURIComponent(url.pathname.replace(/^\/l\//, '').replace(/\/$/, '')).toLowerCase();
-  if (!CODE_VALIDE.test(code)) return pageInconnue(code);
+  let code = '';
+  try {
+    code = decodeURIComponent(url.pathname.replace(/^\/l\//, '').replace(/\/$/, '')).toLowerCase();
+  } catch {
+    // Un % mal formé ne fait pas tomber la fonction : l'adresse est inconnue
+  }
+  if (!CODE_VALIDE.test(code)) return pageInconnue(context);
 
   let cible = '';
   try {
@@ -71,7 +58,7 @@ export default async (request) => {
     cible = '';
   }
 
-  if (!cible.startsWith('https://')) return pageInconnue(code);
+  if (!cible.startsWith('https://')) return pageInconnue(context);
 
   return new Response(null, {
     status: 302,

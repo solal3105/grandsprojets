@@ -9,7 +9,7 @@
  * variaient la table, les colonnes, la taille de lot et l'enrichissement.
  */
 
-import { enrichGeoJSON } from '../../../modules/feature-enrich.js';
+import { enrichGeoJSON } from './feature-enrich.mjs';
 import { isValidCityCode, SUPABASE_URL, SUPABASE_ANON_KEY } from './http.mjs';
 import { isStoredFile } from './supabase-service.mjs';
 

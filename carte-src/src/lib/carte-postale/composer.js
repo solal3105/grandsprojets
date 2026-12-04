@@ -1,0 +1,264 @@
+/* L'image de la carte postale : 100 x 148 mm à 300 points par pouce, soit
+ * 1181 x 1748 pixels, peinte dans un canvas plutôt que confiée à l'impression
+ * du navigateur. Une page imprimée dépend des marges, du navigateur et du
+ * pilote ; une image, non. Ce qui est téléchargé et ce qui sort de
+ * l'imprimante sont le même objet.
+ *
+ * L'aperçu à l'écran (CartePostale.vue) lit les mêmes proportions (FORMAT) et
+ * les mêmes couleurs (PAPIER) : il cadre et s'écrit comme le papier. */
+import qr from '@/assets/carte-postale/qr.svg'
+
+const DPI = 300
+const MM = DPI / 25.4
+const L = Math.round(100 * MM) // 1181
+const H = Math.round(148 * MM) // 1748
+
+/** Les proportions communes à l'aperçu et au papier, en fractions de la largeur
+ * (100 mm), sauf `image`, part de la hauteur que prend la photo avec le bandeau. */
+export const FORMAT = Object.freeze({
+  rapport: 1.48,
+  image: 0.7,
+  marge: 0.066,
+  // La mention IGN et la signature restent à 5 mm du bord, lettres descendantes comprises
+  securite: 0.05,
+  // Sans bandeau, l'inscription remonte à 12 mm et laisse libre la colonne de la signature (16 mm, 3 mm d'écart)
+  inscriptionPleine: 0.12,
+  signatureColonne: 0.16,
+  signatureLogo: 0.14,
+  signatureEcart: 0.03,
+  qr: 0.24,
+})
+
+/** Les couleurs du papier, communes à l'aperçu et à l'image. */
+export const PAPIER = Object.freeze({ fond: '#f7f5f1', encre: '#12121a', gris: '#5d5d6b', nuit: '#0d1420' })
+
+const IMAGE_H = Math.round(H * FORMAT.image)
+const MARGE = Math.round(L * FORMAT.marge)
+const SECURITE = Math.ceil(5 * MM)
+const INSCRIPTION_BAS_PLEINE = Math.round(12 * MM)
+const SIGNATURE_COLONNE = Math.round(16 * MM)
+const SIGNATURE_LOGO = Math.round(14 * MM)
+const SIGNATURE_ECART = Math.round(3 * MM)
+const POLICE = '"Geist Variable", sans-serif'
+
+/** Les logos, servis par le site (/img/), hors du build. */
+export const LOGOS = Object.freeze({ couleur: '/img/logos/classic_color.png', blanc: '/img/logos/square_white.png' })
+
+/** Le même contact et le même QR sur l'aperçu et sur le papier. Le QR, embarqué,
+ * encode `adresse` avec une zone blanche de quatre modules de chaque côté (24 mm,
+ * correction M). Si l'adresse change, le régénérer avec qrcode-generator (installé
+ * dans home-src) : qrcode(0, 'M'), addData(adresse), make(), puis
+ * createSvgTag({ cellSize: 6, margin: 24, title: 'Ouvrir le site Open Projets' }). */
+export const CONTACT = Object.freeze({
+  email: 'contact@vazy.app',
+  telephone: '07 60 77 16 13',
+  adresse: 'https://openprojets.com/l/carte-postale',
+  site: 'openprojets.com',
+  qr,
+})
+
+export const MENTION_IGN = 'Fond de carte © IGN, Géoplateforme'
+
+function charger(src) {
+  return new Promise((ok) => {
+    const img = new Image()
+    // Sans cela, le canvas serait « teinté » et refuserait de rendre l'image
+    img.crossOrigin = 'anonymous'
+    img.onload = () => ok(img)
+    img.onerror = () => ok(null)
+    img.src = src
+  })
+}
+
+/** Les lignes d'un texte dans une largeur, retours forcés compris. */
+function lignes(ctx, texte, largeurMax) {
+  const sortie = []
+  for (const paragraphe of String(texte || '').split('\n')) {
+    let courante = ''
+    for (const mot of paragraphe.split(' ')) {
+      const essai = courante ? `${courante} ${mot}` : mot
+      if (ctx.measureText(essai).width > largeurMax && courante) {
+        sortie.push(courante)
+        courante = mot
+      } else {
+        courante = essai
+      }
+    }
+    sortie.push(courante)
+  }
+  return sortie
+}
+
+function ecrire(ctx, texte, x, y, largeurMax, interligne) {
+  for (const [i, ligne] of lignes(ctx, texte, largeurMax).entries()) ctx.fillText(ligne, x, y + i * interligne)
+}
+
+// Remplit la zone en gardant les proportions de la source, comme `cover`
+function couvrir(ctx, img, x, y, l, h) {
+  const r = Math.max(l / img.width, h / img.height)
+  ctx.drawImage(img, x + (l - img.width * r) / 2, y + (h - img.height * r) / 2, img.width * r, img.height * r)
+}
+
+/* Les polices doivent être réellement chargées avant de peindre : un canvas
+ * n'attend pas, il dessinerait avec la police de repli sans prévenir. */
+async function policesPretes() {
+  if (!document.fonts) return
+  await Promise.all(['700 48px', '600 54px', '400 24px'].map((f) => document.fonts.load(`${f} "Geist Variable"`))).catch(() => {})
+  await document.fonts.ready
+}
+
+const sansOmbre = (ctx) => {
+  ctx.shadowColor = 'transparent'
+  ctx.shadowBlur = 0
+  ctx.shadowOffsetY = 0
+}
+
+// Le bandeau : le logo en couleur, l'accroche, le contact et le QR
+async function peindreBandeau(ctx, accroche) {
+  const hB = H - IMAGE_H
+  ctx.fillStyle = PAPIER.fond
+  ctx.fillRect(0, IMAGE_H, L, hB)
+
+  const qrTaille = Math.round(L * FORMAT.qr)
+  const qrX = L - MARGE - qrTaille
+  const colonne = qrX - MARGE - 40
+
+  /* Le logo en couleur ouvre le bandeau : c'est la seule note vive de l'objet,
+   * et elle signe qui l'a fabriqué. */
+  let y = IMAGE_H + Math.round(L * 0.03)
+  const logo = await charger(LOGOS.couleur)
+  if (logo) {
+    const lLogo = Math.round(L * 0.22)
+    const hLogo = Math.round((logo.height / logo.width) * lLogo)
+    ctx.drawImage(logo, MARGE, y, lLogo, hLogo)
+    y += hLogo + 52
+  } else {
+    y += 40
+  }
+
+  ctx.textBaseline = 'alphabetic'
+  ctx.font = `700 48px ${POLICE}`
+  ctx.fillStyle = PAPIER.encre
+  const n = lignes(ctx, accroche, colonne).length
+  ecrire(ctx, accroche, MARGE, y, colonne, 62)
+  y += (n - 1) * 62 + 90
+
+  // Le contact est détaché de l'accroche pour rester facile à repérer
+  ctx.font = `600 38px ${POLICE}`
+  ctx.fillText(CONTACT.email, MARGE, y)
+  ctx.fillText(CONTACT.telephone, MARGE, y + 48)
+
+  const code = await charger(CONTACT.qr)
+  if (!code) throw new Error('Le QR code de la carte postale est indisponible.')
+  const qrY = IMAGE_H + Math.round((hB - (qrTaille + 42)) / 2)
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(code, qrX, qrY, qrTaille, qrTaille)
+  ctx.imageSmoothingEnabled = true
+  ctx.font = `400 28px ${POLICE}`
+  ctx.fillStyle = PAPIER.gris
+  ctx.textAlign = 'center'
+  ctx.fillText(CONTACT.site, qrX + qrTaille / 2, qrY + qrTaille + 34)
+  ctx.textAlign = 'left'
+}
+
+/** La taille de la photo sur le papier, pour que la capture de la carte ait le bon cadrage. */
+export const tailleImage = (bandeau) => ({ largeur: L, hauteur: bandeau ? IMAGE_H : H })
+
+/** La carte postale peinte. Sans bandeau, la photo couvre les 148 mm, avec la
+ * mention IGN (obligatoire) en bas à gauche et la signature en bas à droite. */
+export async function composer({ image, inscription, accroche, bandeau = true }) {
+  await policesPretes()
+  const c = document.createElement('canvas')
+  c.width = L
+  c.height = H
+  const ctx = c.getContext('2d')
+  const hImage = bandeau ? IMAGE_H : H
+
+  ctx.fillStyle = PAPIER.fond
+  ctx.fillRect(0, 0, L, H)
+  const fond = image ? await charger(image) : null
+  if (fond) couvrir(ctx, fond, 0, 0, L, hImage)
+  else {
+    ctx.fillStyle = PAPIER.nuit
+    ctx.fillRect(0, 0, L, hImage)
+  }
+
+  // Le voile du bas détache l'inscription, quelle que soit la photo
+  const voile = ctx.createLinearGradient(0, hImage * 0.54, 0, hImage)
+  voile.addColorStop(0, 'rgba(6,10,18,0)')
+  voile.addColorStop(1, 'rgba(6,10,18,0.86)')
+  ctx.fillStyle = voile
+  ctx.fillRect(0, hImage * 0.54, L, hImage * 0.46)
+
+  if (inscription) {
+    ctx.font = `600 54px ${POLICE}`
+    ctx.fillStyle = '#ffffff'
+    ctx.textBaseline = 'alphabetic'
+    ctx.shadowColor = 'rgba(0,0,0,0.65)'
+    ctx.shadowBlur = 22
+    ctx.shadowOffsetY = 3
+    const largeur = L - MARGE * 2 - (bandeau ? 0 : SIGNATURE_COLONNE + SIGNATURE_ECART)
+    const n = lignes(ctx, inscription, largeur).length
+    const base = (bandeau ? IMAGE_H - 74 : H - INSCRIPTION_BAS_PLEINE) - (n - 1) * 64
+    ecrire(ctx, inscription, MARGE, base, largeur, 64)
+    sansOmbre(ctx)
+  }
+
+  if (bandeau) await peindreBandeau(ctx, accroche)
+
+  // La mention IGN garde 5 mm sous ses lettres descendantes ; sur la photo, en blanc
+  ctx.font = `400 24px ${POLICE}`
+  ctx.fillStyle = bandeau ? PAPIER.gris : 'rgba(255,255,255,0.82)'
+  if (!bandeau) {
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'
+    ctx.shadowBlur = 8
+  }
+  const mention = ctx.measureText(MENTION_IGN)
+  const site = ctx.measureText(CONTACT.site)
+  const base = H - SECURITE - Math.max(mention.actualBoundingBoxDescent, bandeau ? 0 : site.actualBoundingBoxDescent)
+  ctx.fillText(MENTION_IGN, MARGE, base)
+
+  if (!bandeau) {
+    const centre = L - MARGE - SIGNATURE_COLONNE / 2
+    ctx.textAlign = 'center'
+    ctx.fillText(CONTACT.site, centre, base)
+    ctx.textAlign = 'left'
+    sansOmbre(ctx)
+    const logo = await charger(LOGOS.blanc)
+    if (logo) {
+      const hLogo = Math.round((logo.height / logo.width) * SIGNATURE_LOGO)
+      const yLogo = base - site.actualBoundingBoxAscent - Math.round(1.4 * MM) - hLogo
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(logo, centre - SIGNATURE_LOGO / 2, yLogo, SIGNATURE_LOGO, hLogo)
+    }
+  }
+  sansOmbre(ctx)
+  return c
+}
+
+export function telecharger(canvas, nom) {
+  const a = document.createElement('a')
+  a.download = `${nom}.png`
+  a.href = canvas.toDataURL('image/png')
+  a.click()
+}
+
+/* L'impression ne montre que cette image, au format exact (règle @page de la
+ * page) : la boîte n'apparaît qu'à l'impression. L'image est décodée avant
+ * l'ouverture du dialogue et reste en place jusqu'à sa fermeture : certains
+ * navigateurs rendent la main avant, aucun minuteur ne doit la retirer pendant
+ * qu'on choisit le papier. Le pilote de l'imprimante peut encore imposer son
+ * papier : choisir alors 100 x 148 mm, une échelle de 100 % et le mode sans
+ * bordure. */
+export async function imprimer(canvas, boite) {
+  const img = new Image()
+  img.alt = 'Carte postale prête à imprimer'
+  img.src = canvas.toDataURL('image/png')
+  await img.decode()
+  boite.replaceChildren(img)
+  window.addEventListener('afterprint', () => boite.replaceChildren(), { once: true })
+  window.print()
+}
+
+/** Le nom du fichier téléchargé : la commune et l'année, sans accent ni espace. */
+export const nomDuFichier = (commune, annee) => `carte-postale-${String(commune || 'commune').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${annee || 'aujourdhui'}`

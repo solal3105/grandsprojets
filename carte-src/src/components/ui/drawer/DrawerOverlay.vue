@@ -1,0 +1,32 @@
+<script setup>
+import { reactiveOmit } from "@vueuse/core";
+import { cn } from "cn";
+import { DrawerOverlay } from "reka-ui";
+
+const props = defineProps({
+  forceMount: { type: Boolean, required: false },
+  forceRender: { type: Boolean, required: false },
+  asChild: { type: Boolean, required: false },
+  as: { type: [String, Object, Function], required: false },
+  class: {
+    type: [Boolean, null, String, Object, Array],
+    required: false,
+    skipCheck: true,
+  },
+});
+
+const delegatedProps = reactiveOmit(props, "class");
+</script>
+
+<template>
+  <DrawerOverlay
+    data-slot="drawer-overlay"
+    v-bind="delegatedProps"
+    :class="
+      cn(
+        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 bg-black/30 supports-backdrop-filter:backdrop-blur-sm fixed inset-0 z-50',
+        props.class,
+      )
+    "
+  />
+</template>

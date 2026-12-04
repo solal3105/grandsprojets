@@ -9,9 +9,10 @@ import { refleterStore } from './store.js'
 const FEUILLE = new URL('./style.css', import.meta.url.replace(/[^/]*$/, '')).href
 
 // Les feuilles des bibliothèques que la page de l'administration charge déjà
-// (cartes MapLibre, éditeur d'article Toast UI, icônes Font Awesome des
-// catégories) : une ombre ne les reçoit pas, on y recopie les mêmes liens.
-const BIBLIOTHEQUES = /maplibre-gl|toastui-editor|font-awesome/
+// (éditeur d'article Toast UI, icônes Font Awesome des catégories) : une
+// ombre ne les reçoit pas, on y recopie les mêmes liens. Celle de MapLibre
+// est dans la feuille construite (style.css).
+const BIBLIOTHEQUES = /toastui-editor|font-awesome/
 
 /**
  * Monte un écran Vue dans un conteneur de l'administration actuelle.

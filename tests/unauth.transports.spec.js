@@ -100,37 +100,26 @@ test.describe('0.64 - Réseau de transport : construction du fichier', () => {
 
 test.describe('0.65 - Réseau de transport : la carte expose le filtre', () => {
 
-  // Même amorçage que unauth.map.spec.js : la racine, dont la ville par
-  // défaut est metropole-lyon (un `?city=` explicite ne boote pas en local)
-  async function waitForMapBoot(page) {
+  /** La carte de metropole-lyon, sa liste de projets et ses catégories. */
+  async function ouvrirCategories(page) {
     await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#gp-sidebar', { state: 'visible', timeout: 15000 });
-    await page.waitForFunction(
-      () => document.querySelector('#filters-toggle')?.getAttribute('data-ready') === 'true',
-      { timeout: 20000 }
-    );
+    const groupe = page.getByRole('group', { name: 'Catégories de projets' });
+    await expect(groupe).toBeVisible({ timeout: 20000 });
+    return groupe;
   }
 
-  test('0.65.1 - La catégorie du réseau apparaît et sa couche est raccordée', async ({ page }) => {
-    await waitForMapBoot(page);
-    await page.locator('[data-module="carte"]').click();
-    await expect(page.locator('#nav-panel')).toHaveClass(/open/, { timeout: 3000 });
-    const cat = page.locator('.nav-panel__item[data-category="transports en commun"]');
-    await expect(cat).toBeVisible({ timeout: 10000 });
-    // La catégorie est bien raccordée à la couche de données du réseau
-    const layers = await page.evaluate(() => window.categoryLayersMap?.['transports en commun'] || []);
-    expect(layers).toContain('transports');
+  test('0.65.1 - La catégorie du réseau apparaît, raccordée à sa couche', async ({ page }) => {
+    // Sans fiche, une catégorie ne paraît que si elle porte des couches
+    const groupe = await ouvrirCategories(page);
+    await expect(groupe.getByRole('button', { name: /transports en commun/i })).toBeVisible({ timeout: 10000 });
   });
 
   test('0.65.2 - Une catégorie sans fiches mais avec des couches le dit, au lieu d\'annoncer un vide', async ({ page }) => {
-    await waitForMapBoot(page);
-    await page.locator('[data-module="carte"]').click();
-    await expect(page.locator('#nav-panel')).toHaveClass(/open/, { timeout: 3000 });
-    const cat = page.locator('.nav-panel__item[data-category="transports en commun"]');
-    await expect(cat).toBeVisible({ timeout: 10000 });
-    await cat.click();
-    await expect(page.locator('#nav-panel')).toHaveAttribute('data-level', '3', { timeout: 5000 });
-    await expect(page.locator('.nav-panel__empty')).toContainText('directement sur la carte', { timeout: 10000 });
+    const groupe = await ouvrirCategories(page);
+    const puce = groupe.getByRole('button', { name: /transports en commun/i });
+    await puce.click();
+    await expect(puce).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Ces informations s\'affichent directement sur la carte.')).toBeVisible({ timeout: 10000 });
   });
 
 });

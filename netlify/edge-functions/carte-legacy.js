@@ -13,7 +13,9 @@
    paramètres, la requête est l'accueil du site : on passe la main.
    ============================================================================ */
 
-const PUBLIC_MODULES = new Set(['carte', 'travaux', 'participer']);
+import { MODULES_CARTE } from '../lib/titres-pages.mjs';
+
+const PUBLIC_MODULES = new Set(MODULES_CARTE);
 const SLUG = /^[a-z0-9-]{1,60}$/;
 
 export default async (request) => {

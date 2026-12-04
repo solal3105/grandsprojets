@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button'
 import Onglets from '@/components/Onglets.vue'
 import Icone from '@/components/Icone.vue'
 import ZoneDepot from '@/components/ZoneDepot.vue'
-import { pickBasemap, styleForBasemap } from '@/lib/carte.js'
+import { pickBasemap } from '@/lib/carte/fonds.js'
+import { changerFond, nouvelleCarte } from '@/lib/carte/nouvelle.js'
 import { collection, emprise, entitesDe, resumeTrace } from '@/lib/geo.js'
 import { useTheme } from '@/lib/theme.js'
 
@@ -56,14 +57,6 @@ const consigne = computed(() => {
 })
 
 /* ── Carte ── */
-const FR = {
-  'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl et la molette pour zoomer',
-  'CooperativeGesturesHandler.MacHelpText': '⌘ et la molette pour zoomer',
-  'CooperativeGesturesHandler.MobileHelpText': 'Deux doigts pour déplacer la carte',
-  'NavigationControl.ZoomIn': 'Zoomer',
-  'NavigationControl.ZoomOut': 'Dézoomer',
-  'AttributionControl.ToggleAttribution': 'Sources de la carte',
-}
 const vide = { type: 'FeatureCollection', features: [] }
 
 function dessiner() {
@@ -91,10 +84,7 @@ function colorier() {
 
 // Le fond de la carte publique de l'espace : celui qu'il a choisi, sinon celui du thème
 let fondActuel = null
-function fond(t) {
-  fondActuel = pickBasemap(props.espace.fonds, { preferred: props.espace.fondVille, theme: t })
-  return styleForBasemap(fondActuel)
-}
+const fond = (t) => pickBasemap(props.espace.fonds, { preferred: props.espace.fondVille, theme: t })
 // Les couches du tracé, posées sur chaque nouveau fond (un changement de fond les retire)
 let premierFond = true
 function poserCouches() {
@@ -110,20 +100,23 @@ function poserCouches() {
   if (premierFond) { premierFond = false; cadrer(entites.value, false) }
 }
 
-onMounted(() => {
-  if (!window.maplibregl) { toast('La carte n\'a pas pu se charger : rechargez la page, ou importez un fichier.', 'error'); mode.value = 'file'; return }
-  carte = new window.maplibregl.Map({
-    container: conteneur.value,
-    style: fond(theme.value),
-    center: props.espace.centre,
-    zoom: props.espace.zoom,
-    attributionControl: false,
-    cooperativeGestures: true,
-    doubleClickZoom: false,
-    locale: FR,
-  })
-  carte.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
-  carte.addControl(new window.maplibregl.AttributionControl({ compact: true }), 'bottom-left')
+onMounted(async () => {
+  fondActuel = fond(theme.value)
+  try {
+    const m = await nouvelleCarte(conteneur.value, fondActuel, {
+      center: props.espace.centre,
+      zoom: props.espace.zoom,
+      cooperativeGestures: true,
+      doubleClickZoom: false,
+    })
+    if (!conteneur.value) { m.remove(); return }
+    carte = m
+  } catch (e) {
+    console.warn('[administration] carte du tracé', e)
+    toast('La carte n\'a pas pu se charger : rechargez la page, ou importez un fichier.', 'error')
+    mode.value = 'file'
+    return
+  }
   carte.on('style.load', poserCouches)
   carte.on('click', (e) => {
     if (!outil.value) return
@@ -150,9 +143,8 @@ watch(() => props.couleur, colorier)
 watch(outil, (o) => { if (carte) carte.getCanvas().style.cursor = o ? 'crosshair' : '' })
 // Le fond suit le thème de l'administration, sauf si l'espace en a choisi un
 watch(theme, (t) => {
-  const avant = fondActuel
-  const style = fond(t)
-  if (carte && fondActuel !== avant) carte.setStyle(style)
+  const nouveau = fond(t)
+  if (carte && nouveau !== fondActuel) { fondActuel = nouveau; changerFond(carte, nouveau) }
 })
 
 /* ── Dessin ── */

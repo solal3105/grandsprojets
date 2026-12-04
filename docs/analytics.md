@@ -25,15 +25,15 @@ capte rien : aucune page n'est cassée pendant l'attente.
 
 | Espace | Fichier de la balise | `data-op-space` | Pages vues |
 |---|---|---|---|
-| Carte publique (`/ville/{ville}/{module}`) | `index.html` | `carte` | automatiques |
+| Carte publique (`/ville/{ville}/{module}`) | `carte-src/index.html` | `carte` | manuelles (`carte-src/src/router.js`) : changer de ville, de module ou de fiche ; ouvrir un projet dans la carte n'est pas une page vue, son événement le dit |
 | Administration | `admin/index.html` | `admin` | manuelles (`admin/router.js`) : chaque section, et chaque page qu'un écran ouvre lui-même dans une nouvelle entrée de l'historique (onglet, fiche, conversation), retour arrière compris. Un simple remplacement d'adresse n'en compte pas |
-| Fiche projet | `fiche/index.html` | `fiche` | automatiques |
-| Hub ville | `ville/index.html` | `ville` | automatiques |
-| Démo salon | `demo/index.html` | `demo` | automatiques |
-| Les cartes des communes (stand) | `cartes/index.html` | `cartes` | automatiques |
-| Carte postale | `carte-postale/index.html` | `carte-postale` | automatiques |
-| Connexion | `login/index.html` | `login` | automatiques |
-| Déconnexion | `logout/index.html` | `logout` | automatiques |
+| Fiche projet | `carte-src/fiche.html` | `fiche` | manuelles (même routeur : la carte et les fiches sont une seule application, l'espace de mesure suit l'adresse) |
+| Pages des villes | `carte-src/ville.html` | `ville` | automatiques |
+| Démo salon | `carte-src/demo.html` | `demo` | automatiques |
+| Les cartes des communes (page et stand) | `carte-src/cartes.html` | `cartes` | automatiques |
+| Carte postale (`/carte-postale/`) | `carte-src/carte-postale.html` | `carte-postale` | automatiques |
+| Connexion | `carte-src/connexion.html` (`/login/`) | `login` | automatiques |
+| Déconnexion | `carte-src/deconnexion.html` (`/logout/`) | `logout` | automatiques |
 | Site vitrine (Vue, à la racine) | `home-src/vite.config.js` | `home` | manuelles (`src/v2/router.js`) |
 
 Le site n'écrit pas la balise dans son `index.html` : le plugin `sharedAnalytics`
@@ -82,20 +82,27 @@ rejoués. Il n'y a donc pas d'ordre d'initialisation à respecter.
 | Événement | Espace | Ce qu'il sert à décider |
 |---|---|---|
 | `project_opened` | carte | Quels projets une ville doit mettre en avant |
-| `module_opened` | carte | Quels modules (carte, travaux) vivent réellement |
-| `category_opened` | carte | Quelles catégories méritent d'exister |
+| `module_opened` | carte | Quels modules (Carte, Travaux, Signalement) vivent réellement |
+| `category_opened` | carte, ville | Quelles catégories méritent d'exister (`module` : le module de la carte, ou `ville` sur la page d'une ville) |
+| `participer_detail_opened` | carte | Les signalements publiés sont-ils lus par les habitants |
+| `participer_submitted` | carte | Combien de signalements sont déposés depuis la carte, et dans quelles catégories |
 | `project_page_viewed` | fiche | Le référencement des fiches rapporte-t-il du trafic |
-| `city_project_clicked` | ville | Le hub ville convertit-il vers les fiches |
+| `city_index_clicked` | ville | La liste des villes mène-t-elle aux pages des villes (`depuis` : `liste` ou `carte`) |
+| `city_project_clicked` | ville | La page d'une ville convertit-elle vers les fiches (`depuis` : `liste` ou `carte`) |
 | `demo_generation_started` | demo | Combien de communes sont testées en salon |
 | `demo_generation_completed` | demo | Taux de réussite et durée réelle de génération |
 | `demo_generation_failed` | demo | Où le tunnel casse, et à quelle phase |
 | `demo_lead_submitted` | demo | La conversion de la démo salon |
 | `demo_space_opened` | demo | Le visiteur ouvre-t-il l'espace généré |
 | `demo_theme_toggled` | demo | Le stand préfère-t-il montrer la démo en clair ou en sombre |
-| `cartes_ville_ouverte` | cartes | Quelles cartes déjà construites les passants ouvrent (scène, ruban, recherche ou retour de génération) |
+| `cartes_ville_ouverte` | cartes | Quelles cartes déjà construites les visiteurs ouvrent (`origine` : scène, liste, recherche, vitrine, Lyon ou retour de génération) |
 | `cartes_generation_lancee` | cartes | Combien de passants demandent la carte d'une commune qui n'en a pas encore |
 | `cartes_adresse_laissee` | cartes | La conversion d'une carte déjà construite (lien envoyé ou non) |
 | `cartes_retour_veille` | cartes | Combien de cartes sont refermées par la veille, sans geste du visiteur |
+| `postcard_place_chosen` | carte-postale | Combien de visiteurs du stand cherchent leur commune, et quoi (`commune`, `insee`, `type` : adresse, rue, lieu ou commune) |
+| `postcard_era_chosen` | carte-postale | Quelles époques font réagir (`epoque`) |
+| `postcard_printed` | carte-postale | Combien de cartes partent de l'imprimante du stand (`commune`, `insee`, `epoque`, `bandeau`) |
+| `postcard_downloaded` | carte-postale | Combien de cartes sont gardées en image plutôt qu'imprimées (mêmes propriétés) |
 | `contact_request_submitted` | home | La conversion du site vitrine, par `referrer` |
 | `contact_request_failed` | home | Les demandes perdues sur erreur technique |
 | `pricing_territory_selected` | home | Quelles collectivités cherchent un prix (nom, type, population), sur la page ou dans le parcours Chantiers |

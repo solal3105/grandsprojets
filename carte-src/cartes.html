@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr" class="op-racine">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- interactive-widget : sur une tablette, le clavier réduit la fenêtre au
+         lieu de recouvrir la saisie -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <!-- Les cartes des communes, servies sous /cartes/ (_redirects) : la page du
+         site, et l'écran du stand sous ?kiosk=1. L'edge function cartes y pose
+         le titre et la description avec les vrais comptes, le partage, le
+         JSON-LD, le contenu pour les robots en tête de body (#cartes-ssr), que
+         l'application remplace en démarrant, et le catalogue des communes
+         (#cartes-catalogue). Les balises ci-dessous sont celles qu'elle
+         cherche : leur forme compte. -->
+    <title>Les cartes des projets des communes | Open Projets</title>
+    <meta name="description" content="Des dizaines de communes ont déjà leur carte des projets, construite depuis leur site, la presse locale et les marchés publics. Tapez le nom de la vôtre.">
+    <link rel="canonical" href="https://openprojets.com/cartes/">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <meta name="theme-color" content="#ffffff">
+    <meta property="og:site_name" content="Open Projets">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Les cartes des projets des communes">
+    <meta property="og:description" content="Tapez le nom de votre commune : si sa carte existe déjà, elle s'ouvre. Sinon, nous la construisons devant vous en quelques minutes.">
+    <meta property="og:url" content="https://openprojets.com/cartes/">
+    <meta property="og:image" content="https://openprojets.com/img/cover/meta.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preconnect" href="https://data.geopf.fr" crossorigin>
+    <link rel="preconnect" href="https://wqqsuybmyqemhojsamgq.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://geo.api.gouv.fr" crossorigin>
+    <!-- Le thème : celui du site sur la page, celui de l'écran de génération sur
+         le stand (même clé, même interrupteur), le sombre d'abord : c'est lui
+         qui laisse les vues aériennes porter l'écran -->
+    <script src="/modules/theme-init.js" data-stand-cle="demo-theme" data-stand-defaut="dark"></script>
+    <!-- Le contenu pré-rendu sert les robots et les navigateurs sans
+         JavaScript ; ailleurs, l'application le remplace sans qu'il clignote -->
+    <script>document.documentElement.classList.add('js')</script>
+    <style>
+      .js #cartes-ssr { display: none }
+      #cartes-ssr { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; font: 17px/1.7 system-ui, sans-serif }
+    </style>
+    <script defer src="/modules/analytics.js" data-op-space="cartes"></script>
+    <!-- cartes:jsonld -->
+  </head>
+  <body>
+    <div id="cartes-ssr"><!-- cartes:ssr --></div>
+    <div id="app"></div>
+    <!-- Le catalogue que la page montre, posé par l'edge function. S'il manque,
+         la page le relit dans la base. -->
+    <script type="application/json" id="cartes-catalogue"><!-- cartes:catalogue --></script>
+    <script type="module" src="/src/entrees/cartes.js"></script>
+  </body>
+</html>

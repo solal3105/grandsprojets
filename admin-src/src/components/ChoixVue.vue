@@ -3,7 +3,8 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Location01Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import Icone from '@/components/Icone.vue'
-import { pickBasemap, styleForBasemap } from '@/lib/carte.js'
+import { pickBasemap } from '@/lib/carte/fonds.js'
+import { changerFond, nouvelleCarte } from '@/lib/carte/nouvelle.js'
 import { useTheme } from '@/lib/theme.js'
 
 /* La vue sur laquelle s'ouvre la carte publique d'un espace : on déplace la
@@ -23,19 +24,11 @@ const props = defineProps({
 })
 const theme = useTheme()
 
-const FR = {
-  'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl et la molette pour zoomer',
-  'CooperativeGesturesHandler.MacHelpText': '⌘ et la molette pour zoomer',
-  'CooperativeGesturesHandler.MobileHelpText': 'Deux doigts pour déplacer la carte',
-  'NavigationControl.ZoomIn': 'Zoomer',
-  'NavigationControl.ZoomOut': 'Dézoomer',
-  'AttributionControl.ToggleAttribution': 'Sources de la carte',
-}
 const conteneur = ref(null)
 const indisponible = ref(false)
 let carte = null
 
-const style = () => styleForBasemap(pickBasemap(props.fonds, { preferred: props.fond, theme: theme.value }))
+const fond = () => pickBasemap(props.fonds, { preferred: props.fond, theme: theme.value })
 const arrondi = (x) => Math.round(x * 1e6) / 1e6
 const memeVue = (a, b) => !!a && !!b && a.zoom === b.zoom && Math.abs(a.centre[0] - b.centre[0]) < 1e-5 && Math.abs(a.centre[1] - b.centre[1]) < 1e-5
 
@@ -56,29 +49,30 @@ function montrer(v, animer) {
   carte[animer ? 'easeTo' : 'jumpTo']({ center: v.centre, zoom: v.zoom })
 }
 
-onMounted(() => {
-  if (!window.maplibregl) { indisponible.value = true; return }
+onMounted(async () => {
   const depart = vue.value || props.repli
-  carte = new window.maplibregl.Map({
-    container: conteneur.value,
-    style: style(),
-    center: depart.centre,
-    zoom: depart.zoom,
-    attributionControl: false,
-    cooperativeGestures: true,
-    pitchWithRotate: false,
-    dragRotate: false,
-    locale: FR,
-  })
-  carte.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
-  carte.addControl(new window.maplibregl.AttributionControl({ compact: true }), 'bottom-left')
+  try {
+    const m = await nouvelleCarte(conteneur.value, fond(), {
+      center: depart.centre,
+      zoom: depart.zoom,
+      cooperativeGestures: true,
+      pitchWithRotate: false,
+      dragRotate: false,
+    })
+    if (!conteneur.value) { m.remove(); return }
+    carte = m
+  } catch (e) {
+    console.warn('[administration] carte de la vue', e)
+    indisponible.value = true
+    return
+  }
   carte.on('movestart', (e) => { if (e.originalEvent) geste = true })
   carte.on('moveend', suivre)
 })
 onBeforeUnmount(() => { carte?.remove(); carte = null })
 // Annuler ramène la vue enregistrée : la carte y retourne
 watch(vue, (v) => montrer(v || props.repli, true))
-watch(() => [props.fond, theme.value, props.fonds], () => carte?.setStyle(style()))
+watch(() => [props.fond, theme.value, props.fonds], () => { if (carte) changerFond(carte, fond()) })
 
 /* ── Chercher une commune ou une adresse (Nominatim, OpenStreetMap) ── */
 const recherche = ref('')

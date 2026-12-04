@@ -1,16 +1,16 @@
 /* ============================================================================
    EDGE FUNCTION - La carte d'une collectivité : /ville/{ville}/{module}
 
-   Un seul HTML (index.html à la racine) sert les trois modules publics de
-   toutes les villes. Ce qu'un robot doit lire dépend pourtant de la ville et
+   Un seul HTML (carte-publique/index.html, construit depuis carte-src) sert
+   les trois modules publics de toutes les villes. Ce qu'un robot doit lire dépend pourtant de la ville et
    du module : le titre, la description, l'adresse canonique, l'indexation
    (city_branding.indexable) et les données structurées. Cette fonction les
    pose à la volée, comme ville-hub le fait pour la page de la ville.
 
-   • Ville inconnue → une page courte, hors index, qui renvoie vers l'index
-     des villes. Servie en 200 : un 404 rendu par une edge function n'arrive
-     pas au navigateur, Netlify reprend alors les règles de _redirects et
-     servirait la coquille du hub sous cette adresse.
+   • Ville inconnue → l'application, hors index, qui le dit et renvoie vers
+     l'index des villes. Servie en 200 : un 404 rendu par une edge function
+     n'arrive pas au navigateur, Netlify reprend alors les règles de
+     _redirects et servirait la coquille du hub sous cette adresse.
    • Module non activé sur la ville → 301 vers la carte de la ville : l'adresse
      n'existe pas, l'application ignorerait de toute façon le module.
    • Le HTML de départ porte des valeurs neutres : si cette fonction ne
@@ -21,70 +21,29 @@ import {
   BASE_ORIGIN,
   escAttr,
   escHtml,
-  fitTitle,
   fetchRows,
 } from './_lib/seo.js';
+// Titre et description par module, repris par l'application quand on navigue
+import { metaCarte, MODULES_CARTE } from '../lib/titres-pages.mjs';
 
-const PUBLIC_MODULES = new Set(['carte', 'travaux', 'participer']);
+const PUBLIC_MODULES = new Set(MODULES_CARTE);
 const SLUG = /^[a-z0-9-]{1,60}$/;
 const ORG_ID = `${BASE_ORIGIN}/#organization`;
 
-/* Titre (60 caractères au plus) et description (160 au plus) par module. Le
-   nom de la ville ouvre la phrase : « Métropole de Lyon : la carte… », pour ne
-   jamais avoir à accorder un article devant un nom venu de la base. */
-function metaFor(module, brand) {
-  const nom = brand.trim();
-  switch (module) {
-    case 'travaux':
-      return {
-        title: fitTitle(`${nom} : les travaux en cours sur une carte`, 'Open Projets'),
-        description: `${nom} : les chantiers en cours et à venir, avec leurs dates et leur emprise, sur une carte. Les riverains savent ce qui se passe dans leur rue.`,
-        name: `Travaux en cours, ${nom}`,
-      };
-    case 'participer':
-      return {
-        title: fitTitle(`${nom} : signaler un problème sur la voie publique`, 'Open Projets'),
-        description: `${nom} : signalez un problème sur l'espace public et suivez le traitement de votre signalement sur une carte, sans compte ni application.`,
-        name: `Signalement, ${nom}`,
-      };
-    default:
-      return {
-        title: fitTitle(`${nom} : la carte des projets et des travaux`, 'Open Projets'),
-        description: `${nom} : consultez les projets d'aménagement et les chantiers sur une carte. Chaque projet a sa fiche, son avancement et ses liens officiels.`,
-        name: `Carte des projets et travaux, ${nom}`,
-      };
-  }
-}
-
-function notFound(villeSlug) {
-  const html = `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex">
-  <title>Cette carte n'existe pas | Open Projets</title>
-  <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
-  <style>
-    body { margin: 0; font-family: Inter, system-ui, sans-serif; color: #111; background: #FAFAFA; }
-    main { max-width: 560px; margin: 0 auto; padding: 96px 24px; }
-    h1 { font-size: 28px; line-height: 1.2; margin: 0 0 16px; }
-    p { font-size: 16px; line-height: 1.6; color: #555; margin: 0 0 24px; }
-    a { color: #C4002A; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Cette carte n'existe pas</h1>
-    <p>Aucune collectivité ne répond à l'adresse « ${escHtml(villeSlug)} ». Elle a peut-être changé de nom, ou le lien a été mal recopié.</p>
-    <p><a href="/ville/">Voir toutes les collectivités qui ont une carte</a> · <a href="/">Découvrir Open Projets</a></p>
-  </main>
-</body>
-</html>`;
-  return new Response(html, {
-    status: 200,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'public, max-age=0, must-revalidate' },
-  });
+/* Une ville inconnue : l'application le dit elle-même (son écran « Cette carte
+   n'existe pas » mène à l'index des villes), sur une page hors index et sans
+   adresse canonique. */
+async function notFound(response) {
+  if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
+  const html = (await response.text())
+    .replace(/<title>[^<]*<\/title>/, () => '<title>Cette carte n\'existe pas | Open Projets</title>')
+    .replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, () => '<meta name="robots" content="noindex">')
+    .replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>\s*/, '');
+  const headers = new Headers(response.headers);
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  headers.set('X-Robots-Tag', 'noindex');
+  return new Response(html, { status: 200, headers });
 }
 
 function injectMeta(html, { title, description, canonical, robots, jsonLd }) {
@@ -127,7 +86,7 @@ export default async (request, context) => {
   ]);
 
   const branding = brandingRows?.[0];
-  if (!branding) return notFound(villeSlug);
+  if (!branding) return notFound(response);
 
   const enabled = new Set((moduleRows || []).filter((m) => m.enabled).map((m) => String(m.module_key)));
   // La carte reste l'adresse de repli d'une ville : un module non activé y renvoie
@@ -139,7 +98,7 @@ export default async (request, context) => {
   if (!contentType.includes('text/html')) return response;
 
   const brand = String(branding.brand_name || villeSlug);
-  const meta = metaFor(module, brand);
+  const meta = metaCarte(module, brand);
   const canonical = `${BASE_ORIGIN}/ville/${encodeURIComponent(villeSlug)}/${module}`;
   const indexable = branding.indexable !== false;
   const robots = indexable ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' : 'noindex, follow';

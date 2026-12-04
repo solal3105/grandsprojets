@@ -6,7 +6,7 @@
 # Les règles de ce fichier passent AVANT celles de netlify.toml.
 
 # ── Le site vitrine : construit dans /home/ (home-src), servi à la racine ──
-# La racine porte un index.html physique (la carte) : la règle est forcée.
+# La racine sert le site, devant tout fichier qui y serait : la règle est forcée.
 /                             /home/index.html                        200!
 /assets/*                     /home/assets/:splat                     200
 # Images et sons de home-src/public/ : en repli, quand la racine du dépôt
@@ -47,14 +47,15 @@
 /landing-page/*               /                                       301
 
 # ── La carte d'une collectivité : /ville/{ville}/{module} ──
-# Un seul HTML pour les trois modules publics ; l'edge function carte-seo pose
+# L'application de la carte (carte-src, construite dans /carte-publique/) :
+# un seul HTML pour les trois modules publics ; l'edge function carte-seo pose
 # le titre par ville et par module, et l'application ouvre le module du chemin.
 # Doivent précéder /ville/* (le hub, plus bas). Netlify ignore la barre
 # finale dans ces règles : une règle de normalisation bouclerait sur elle-même,
 # la balise canonical suffit.
-/ville/:ville/carte           /index.html                             200
-/ville/:ville/travaux         /index.html                             200
-/ville/:ville/participer      /index.html                             200
+/ville/:ville/carte           /carte-publique/index.html              200
+/ville/:ville/travaux         /carte-publique/index.html              200
+/ville/:ville/participer      /carte-publique/index.html              200
 
 # Les anciennes adresses de la carte en un seul segment, telles qu'elles ont
 # été partagées (route-config.js les résolvait côté client). Le paramètre
@@ -85,11 +86,29 @@
 
 # ── Les autres applications du domaine ──
 /kiosk             /cartes/?kiosk=1      301
-# Nouvelle URL SEO : /fiche/{ville}/{categorie}/{slug} - DOIT être avant /fiche/*
-/fiche/*/*/*        /fiche/index.html     200
-/fiche/*            /fiche/:splat         200
-/login/*            /login/:splat         200
-/logout/*           /logout/:splat        200
+# La fiche d'un projet, servie par la même application que la carte avec son
+# propre HTML (celui que lit fiche-ssr). /fiche/ seule est la coquille des
+# anciennes adresses (?cat=&project=), que fiche-ssr redirige.
+/fiche/*/*/*        /carte-publique/fiche.html  200
+/fiche              /carte-publique/fiche.html  200
+/fiche/             /carte-publique/fiche.html  200
+# La connexion et la déconnexion, pages de la même application
+/login              /carte-publique/connexion.html    200
+/login/*            /carte-publique/connexion.html    200
+/logout             /carte-publique/deconnexion.html  200
+/logout/*           /carte-publique/deconnexion.html  200
+# La démonstration (et l'écran du stand, ?kiosk=1), page de la même application
+/demo               /carte-publique/demo.html         200
+/demo/*             /carte-publique/demo.html         200
+# Les cartes des communes (et l'écran du stand, ?kiosk=1), même application ;
+# l'edge function cartes y pose le catalogue et le contenu pour les robots
+/cartes/            /carte-publique/cartes.html       200
+# Une adresse courte inconnue : l'edge lien-court redirige celles qui existent,
+# et sert cette page en 404 pour les autres
+/l/*                /carte-publique/lien-inconnu.html 200
+# La carte postale, outil de salon, page de la même application
+/carte-postale      /carte-publique/carte-postale.html  200
+/carte-postale/*    /carte-publique/carte-postale.html  200
 /assistant-ia/*     /assistant-ia/:splat  200
 
 # Admin SPA - fallback pour routing côté client
@@ -106,8 +125,12 @@
 # API Phaos SSO - doit être avant le catch-all /*
 /api/auth/token     /.netlify/functions/auth-token  200
 
-# Hub ville - pré-rendu edge (ville-hub) - DOIT être avant le catch-all /*
-/ville/*            /ville/index.html     200
+# Les pages des villes (/ville/ et /ville/{ville}), page de carte-src dont
+# l'edge ville-hub pose les balises - DOIT être avant le catch-all /*. Un
+# segment au plus : une règle /ville/* prenait aussi la carte en local
+# (netlify dev), malgré les règles de la carte placées plus haut.
+/ville/             /carte-publique/ville.html  200
+/ville/:ville       /carte-publique/ville.html  200
 
 # Mesure d'audience PostHog - proxy inverse - DOIT être avant le catch-all /*
 # Les règles de ce fichier sont évaluées AVANT celles de netlify.toml : déclarées

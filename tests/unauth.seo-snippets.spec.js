@@ -32,9 +32,11 @@ test.beforeAll(async ({ request }) => {
 /** Titre et description tels que servis au robot, avant tout JavaScript. */
 async function metas(request, url) {
   const html = await (await request.get(url)).text();
+  // Les entités numériques comptent pour un caractère, en décimal comme en hexadécimal (&#39; ou &#x27;)
   const decode = (s) => String(s || '')
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   return {
     titre: decode(html.match(/<title>([^<]*)<\/title>/)?.[1] || ''),
     desc: decode(html.match(/<meta\s+name="description"\s+content="([^"]*)"/)?.[1] || ''),
