@@ -3,15 +3,15 @@ import { AnimatePresence, Motion } from 'motion-v'
 import { useElementSize, useWindowSize } from '@vueuse/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  AlertCircleIcon, ArrowLeft01Icon, GithubIcon, Loading03Icon, Moon02Icon, Sun03Icon,
+  AlertCircleIcon, ArrowLeft01Icon, GithubIcon, Loading03Icon,
 } from '@hugeicons/core-free-icons'
+import BoutonTheme from '@/components/BoutonTheme.vue'
 import CarteSurvol from '@/components/compte/CarteSurvol.vue'
 import Icone from '@/components/Icone.vue'
 import Marque from '@/components/Marque.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
-import { useTheme } from '@/composables/theme.js'
 import {
   adresseValide, confirmerLien, connecterAvecGithub, demanderLien, destinationApresConnexion, erreurDuRetour, lienRecu, suivreSession,
 } from '@/lib/compte.js'
@@ -25,7 +25,6 @@ import { mesurer } from '@/lib/mesure.js'
  * session ne s'ouvre qu'au clic), l'arrivée. */
 const telephone = useTelephone()
 const sansAnimation = useSansAnimation()
-const { theme, basculer } = useTheme()
 
 const lien = lienRecu()
 const etat = ref(lien ? 'lien' : 'formulaire')
@@ -329,15 +328,7 @@ suivreSession(arriver)
         : 'top-3 right-3'"
     >
       <Marque v-if="telephone" />
-      <button
-        type="button"
-        class="flex items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
-        :class="telephone ? 'size-10 hover:bg-muted' : 'verre size-11'"
-        :aria-label="theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'"
-        @click="basculer"
-      >
-        <Icone :icone="theme === 'dark' ? Sun03Icon : Moon02Icon" class="size-5" />
-      </button>
+      <BoutonTheme :class="telephone ? 'size-10 hover:bg-muted' : 'verre size-11'" />
     </Motion>
   </div>
 </template>

@@ -17,6 +17,8 @@ const props = defineProps({
   fond: { type: String, default: null },
   marges: { type: Object, default: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) },
   relief: { type: Boolean, default: false },
+  // Ce qu'une page règle de plus (les gestes à deux doigts d'une carte posée dans la page)
+  options: { type: Object, default: () => ({}) },
 })
 
 const conteneur = ref()
@@ -35,6 +37,7 @@ onMounted(async () => {
     attributionControl: { compact: true },
     maxPitch: 70,
     fadeDuration: 200,
+    ...props.options,
   })
   // Les repères des points sont dessinés à la demande du style
   m.on('styleimagemissing', (e) => {

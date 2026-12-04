@@ -46,10 +46,10 @@ export function pointilles(dash) {
 }
 
 /** Cadre la carte sur des entités, avec la place prise par le panneau. */
-export function cadrer(map, entites, { maxZoom = 16, duree = 1200 } = {}) {
+export function cadrer(map, entites, { maxZoom = 16, duree = 1200, marge = 60 } = {}) {
   const boite = emprise(entites)
   if (!boite) return
-  map.fitBounds(boite, { padding: 60, maxZoom, duration: duree, essential: true })
+  map.fitBounds(boite, { padding: marge, maxZoom, duration: duree, essential: true })
 }
 
 /* Les bâtiments en relief, comme le mode 3D de la carte actuelle et de
@@ -81,4 +81,16 @@ export function relief(map, actif, theme) {
       'fill-extrusion-opacity': 0.9,
     },
   })
+}
+
+/* Une carte posée dans une page qui défile : un doigt fait défiler la page,
+ * deux doigts (ou Ctrl et la molette) déplacent la carte, et MapLibre le dit
+ * en français. */
+export const GESTES_DANS_LA_PAGE = {
+  cooperativeGestures: true,
+  locale: {
+    'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl et la molette pour zoomer sur la carte',
+    'CooperativeGesturesHandler.MacHelpText': '⌘ et la molette pour zoomer sur la carte',
+    'CooperativeGesturesHandler.MobileHelpText': 'Deux doigts pour déplacer la carte',
+  },
 }

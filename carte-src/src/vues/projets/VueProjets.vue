@@ -1,7 +1,7 @@
 <script setup>
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import IconeDonnee from '@/components/IconeDonnee.vue'
+import LigneProjet from '@/components/LigneProjet.vue'
 import EnTeteVue from '@/components/vue/EnTeteVue.vue'
 import Puces from '@/components/vue/Puces.vue'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -139,31 +139,14 @@ const delai = (i) => (sansAnimation.value || i > 14 ? 0 : 0.05 + i * 0.03)
           :animate="{ opacity: 1, y: 0 }"
           :transition="{ delay: delai(i), duration: 0.35, ease: [0.16, 1, 0.3, 1] }"
         >
-          <button
-            type="button"
-            class="group flex w-full items-center gap-3.5 rounded-2xl p-2 text-left transition-colors outline-none hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:ring-3 focus-visible:ring-ring/30"
+          <LigneProjet
+            :projet="p"
+            :categorie="categorie(p.categorie)"
+            :repli="repli"
             @click="choix.ouvrir(p.id)"
             @mouseenter="montrer(p.id)"
             @mouseleave="montrer(null)"
-          >
-            <span class="relative size-16 shrink-0 overflow-hidden rounded-[14px] bg-muted">
-              <img
-                v-if="p.couverture"
-                :src="p.couverture"
-                alt=""
-                loading="lazy"
-                class="size-full object-cover transition-transform duration-500 ease-sortie group-hover:scale-[1.06]"
-              />
-              <IconeDonnee v-else :icone="categorie(p.categorie)?.icone" :couleur="categorie(p.categorie)?.couleur" class="size-full rounded-none text-lg" />
-            </span>
-            <span class="min-w-0 flex-1">
-              <span class="line-clamp-2 text-[0.9375rem] leading-snug font-medium">{{ p.nom }}</span>
-              <span class="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span class="size-1.5 shrink-0 rounded-full" :style="{ backgroundColor: categorie(p.categorie)?.couleur || repli }" aria-hidden="true" />
-                <span class="truncate">{{ categorie(p.categorie)?.nom || p.categorie }}</span>
-              </span>
-            </span>
-          </button>
+          />
         </Motion>
       </ul>
     </div>

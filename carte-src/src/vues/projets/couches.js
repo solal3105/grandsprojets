@@ -20,6 +20,13 @@ const couleurs = (categories, repli) => (categories.length
   ? ['match', ['get', 'category'], ...categories.flatMap((c) => [c.cle, c.couleur]), repli]
   : repli)
 
+/** Les lignes d'une catégorie par couche, et celles des projets sans catégorie réglée. */
+const famillesDeLignes = (categories, repli) => [
+  ...categories.map((c, i) => ({ id: ligne(i), filtre: ['==', ['get', 'category'], c.cle], style: c.style, couleur: c.couleur })),
+  { id: ligne('autres'), filtre: ['!', ['in', ['get', 'category'], ['literal', categories.map((c) => c.cle)]]], style: {}, couleur: repli },
+]
+const GEOMETRIES = { zones: ['==', ['geometry-type'], 'Polygon'], lignes: ['!=', ['geometry-type'], 'Point'], points: ['==', ['geometry-type'], 'Point'] }
+
 /** Les couches que l'on rend interactives (survol, clic). */
 export const coucheInteractives = (categories) => [ZONES, POINTS, ...categories.map((_, i) => ligne(i)), ligne('autres')]
 
@@ -34,7 +41,7 @@ export function poserProjets(map, traces, categories, repli) {
   poserCouche(map, {
     id: ZONES, type: 'fill', source: SOURCE,
     metadata: { ...SOUS_LES_NOMS, 'op:opacite': opaciteZones },
-    filter: ['==', ['geometry-type'], 'Polygon'],
+    filter: GEOMETRIES.zones,
     paint: {
       'fill-color': categories.length
         ? ['match', ['get', 'category'], ...categories.flatMap((c) => [c.cle, c.style.fillColor && /^#|^rgb/.test(c.style.fillColor) ? c.style.fillColor : c.couleur]), repli]
@@ -45,21 +52,20 @@ export function poserProjets(map, traces, categories, repli) {
   })
   poserCouche(map, {
     id: HALO, type: 'line', source: SOURCE,
-    filter: ['!=', ['geometry-type'], 'Point'],
+    filter: GEOMETRIES.lignes,
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': couleur, 'line-width': 16, 'line-blur': 8, 'line-opacity': ['case', survole, 0.45, 0] },
   })
 
   // Une couche par catégorie : l'épaisseur et les pointillés ne se lisent pas dans la donnée
-  const familles = [...categories.map((c, i) => ({ id: ligne(i), filtre: ['==', ['get', 'category'], c.cle], style: c.style, couleur: c.couleur })),
-    { id: ligne('autres'), filtre: ['!', ['in', ['get', 'category'], ['literal', categories.map((c) => c.cle)]]], style: {}, couleur: repli }]
+  const familles = famillesDeLignes(categories, repli)
   for (const f of familles) {
     const epaisseur = Number(f.style.weight) || 3
     const dash = pointilles(f.style.dashArray)
     const facteur = ['case', survole, 1.7, 1]
     poserCouche(map, {
       id: f.id, type: 'line', source: SOURCE,
-      filter: ['all', ['!=', ['geometry-type'], 'Point'], f.filtre],
+      filter: ['all', GEOMETRIES.lignes, f.filtre],
       metadata: { 'op:opacite': Number(f.style.opacity) || 0.9 },
       layout: { 'line-cap': dash ? 'butt' : 'round', 'line-join': 'round' },
       paint: {
@@ -74,7 +80,7 @@ export function poserProjets(map, traces, categories, repli) {
 
   poserCouche(map, {
     id: POINTS, type: 'circle', source: SOURCE,
-    filter: ['==', ['geometry-type'], 'Point'],
+    filter: GEOMETRIES.points,
     paint: {
       'circle-color': couleur,
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 16, ['case', survole, 10, 7]],
@@ -94,16 +100,17 @@ export function poserProjets(map, traces, categories, repli) {
   return [TRACE, POINTS, ...familles.map((f) => f.id), HALO, ZONES, CHOISI, SOURCE]
 }
 
-/** Ne garde que les catégories choisies (toutes si aucune). */
-export function filtrerProjets(map, categories, actives) {
-  const garde = actives.length ? ['in', ['get', 'category'], ['literal', actives]] : true
-  const familles = categories.map((c, i) => ({ id: ligne(i), cle: c.cle }))
-  for (const f of familles) {
-    if (map.getLayer(f.id)) map.setLayoutProperty(f.id, 'visibility', !actives.length || actives.includes(f.cle) ? 'visible' : 'none')
+/** Ne garde que les catégories choisies (toutes si aucune) et, si la liste en
+ * est donnée, que ces projets-là (une recherche). */
+export function filtrerProjets(map, categories, actives, ids = null) {
+  const garde = ['all',
+    actives.length ? ['in', ['get', 'category'], ['literal', actives]] : true,
+    ids ? ['in', ['get', 'id'], ['literal', ids]] : true]
+  for (const f of famillesDeLignes(categories)) {
+    if (map.getLayer(f.id)) map.setFilter(f.id, ['all', GEOMETRIES.lignes, f.filtre, garde])
   }
-  if (map.getLayer(ligne('autres'))) map.setLayoutProperty(ligne('autres'), 'visibility', actives.length ? 'none' : 'visible')
-  for (const id of [ZONES, HALO, POINTS]) {
-    if (map.getLayer(id)) map.setFilter(id, ['all', id === POINTS ? ['==', ['geometry-type'], 'Point'] : id === ZONES ? ['==', ['geometry-type'], 'Polygon'] : ['!=', ['geometry-type'], 'Point'], garde])
+  for (const [id, geometrie] of [[ZONES, GEOMETRIES.zones], [HALO, GEOMETRIES.lignes], [POINTS, GEOMETRIES.points]]) {
+    if (map.getLayer(id)) map.setFilter(id, ['all', geometrie, garde])
   }
 }
 
