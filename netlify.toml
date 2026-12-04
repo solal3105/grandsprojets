@@ -125,6 +125,10 @@
   function = "ville-hub"
 
 [[edge_functions]]
+  path = "/cartes"
+  function = "cartes"
+
+[[edge_functions]]
   path = "/cartes/"
   function = "cartes"
 

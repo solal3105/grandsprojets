@@ -87,6 +87,8 @@ watch(() => props.etat.logo, () => { logoPret.value = false })
           </Motion>
         </AnimatePresence>
       </div>
+      <!-- Ce que la page ajoute au bout du bandeau (le retour du stand) -->
+      <slot name="fin" />
     </div>
 
     <!-- L'avancement, en filet sous le bandeau -->

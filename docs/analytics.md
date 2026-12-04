@@ -29,8 +29,8 @@ capte rien : aucune page n'est cassée pendant l'attente.
 | Administration | `admin/index.html` | `admin` | manuelles (`admin/router.js`) : chaque section, et chaque page qu'un écran ouvre lui-même dans une nouvelle entrée de l'historique (onglet, fiche, conversation), retour arrière compris. Un simple remplacement d'adresse n'en compte pas |
 | Fiche projet | `carte-src/fiche.html` | `fiche` | manuelles (même routeur : la carte et les fiches sont une seule application, l'espace de mesure suit l'adresse) |
 | Pages des villes | `carte-src/ville.html` | `ville` | automatiques |
-| Démo salon | `demo/index.html` | `demo` | automatiques |
-| Les cartes des communes (stand) | `cartes/index.html` | `cartes` | automatiques |
+| Démo salon | `carte-src/demo.html` | `demo` | automatiques |
+| Les cartes des communes (page et stand) | `carte-src/cartes.html` | `cartes` | automatiques |
 | Carte postale | `carte-postale/index.html` | `carte-postale` | automatiques |
 | Connexion | `carte-src/connexion.html` (`/login/`) | `login` | automatiques |
 | Déconnexion | `carte-src/deconnexion.html` (`/logout/`) | `logout` | automatiques |
@@ -95,7 +95,7 @@ rejoués. Il n'y a donc pas d'ordre d'initialisation à respecter.
 | `demo_lead_submitted` | demo | La conversion de la démo salon |
 | `demo_space_opened` | demo | Le visiteur ouvre-t-il l'espace généré |
 | `demo_theme_toggled` | demo | Le stand préfère-t-il montrer la démo en clair ou en sombre |
-| `cartes_ville_ouverte` | cartes | Quelles cartes déjà construites les passants ouvrent (scène, ruban, recherche ou retour de génération) |
+| `cartes_ville_ouverte` | cartes | Quelles cartes déjà construites les visiteurs ouvrent (`origine` : scène, liste, recherche, vitrine, Lyon ou retour de génération) |
 | `cartes_generation_lancee` | cartes | Combien de passants demandent la carte d'une commune qui n'en a pas encore |
 | `cartes_adresse_laissee` | cartes | La conversion d'une carte déjà construite (lien envoyé ou non) |
 | `cartes_retour_veille` | cartes | Combien de cartes sont refermées par la veille, sans geste du visiteur |

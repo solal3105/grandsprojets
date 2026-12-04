@@ -28,7 +28,8 @@ const SANS_PROJET = {
 };
 
 // Les animations courtes et sans poussière : le parcours se lit plus vite
-test.use({ reducedMotion: 'reduce' });
+// (`reducedMotion` n'est une option de test.use que dans contextOptions)
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 /** Les doubles : flux du serveur, annuaire, QR code ; la carte sans WebGL. */
 async function preparer(page, { webgl = false } = {}) {
@@ -153,7 +154,7 @@ test.describe('Démo salon - /demo/', () => {
  * Section : 0.38 - Le récit de la génération
  */
 test.describe('Démo salon - le récit de la génération', () => {
-  test('0.38.1 - chaque événement du serveur a son geste à l\'écran', async ({ page }) => {
+  test('0.32.15 - chaque événement du serveur a son geste à l\'écran', async ({ page }) => {
     await preparer(page);
     await lancer(page, page);
     await envoyer(page,

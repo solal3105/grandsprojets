@@ -42,6 +42,7 @@ const OUTILS = {
   Travaux: 'https://openprojets.com/ville/metropole-lyon/travaux',
   Signalement: 'https://openprojets.com/ville/villedelyon/participer',
   Chantiers: 'https://openprojets-chantiers.com/app/?demo',
+  Diagnostic: 'https://assistant-diagnostic-terrain.netlify.app/',
 };
 
 const coquille = (titre) => ({
@@ -54,14 +55,20 @@ const coquille = (titre) => ({
 async function coquilles(page) {
   await page.route('https://openprojets.com/**', (route) => route.fulfill(coquille('Espace de démonstration')));
   await page.route('https://openprojets-chantiers.com/**', (route) => route.fulfill(coquille('Open Projets Chantiers')));
+  await page.route('https://assistant-diagnostic-terrain.netlify.app/**', (route) => route.fulfill(coquille('Assistant de diagnostic terrain')));
   await page.route((url) => /^\/ville\/essai-[a-z0-9-]+\/carte$/.test(url.pathname), (route) => route.fulfill(coquille('Carte')));
   await page.route('**/data.geopf.fr/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' }));
   await page.route('**/api.qrserver.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: '' }));
 }
 
-/** Le vrai écran de génération, avec un flux simulé (dans toutes les frames) */
+/** Le vrai écran de génération, avec un flux simulé et sans sa scène WebGL
+ *  (dans toutes les frames) */
 async function generationSimulee(page) {
   await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return /webgl/i.test(String(type)) ? null : original.call(this, type, ...args);
+    };
     class FauxEventSource {
       constructor(u) { this.url = u; window.__sse = this; }
       close() { /* le double ne tient aucune connexion */ }
@@ -77,14 +84,26 @@ const retour = (page) => barre(page).locator('.barre button').first();
 
 /** Ouvre « Ma commune » et attend l'écran des communes, en mode salon */
 async function ouvrirCommunes(page) {
-  await page.getByRole('link', { name: 'Ma commune' }).click();
+  await page.getByRole('link', { name: 'Ma commune', exact: true }).click();
   await expect(barre(page).locator('iframe')).toHaveAttribute('src', '/cartes/?kiosk=1&salon=1');
   // Le cadre reste caché jusqu'à son chargement : on n'y touche qu'ensuite, comme un visiteur
   await expect(barre(page).locator('iframe')).toBeVisible();
   const cadre = page.frameLocator('.vue iframe');
-  await expect(cadre.locator('body')).toHaveClass(/is-salon/);
-  await expect(cadre.locator('#communes-liste .commune__lien').first()).toBeAttached();
+  await expect(cadre.locator('[data-scene]')).toBeAttached();
+  await expect(cadre.getByRole('button', { name: /^Les \d+ cartes$/ })).toBeVisible();
   return cadre;
+}
+
+/** Dans l'écran des communes, ouvre la liste puis une carte d'essai ; rend son nom */
+async function ouvrirUneCarte(cadre) {
+  await cadre.getByRole('button', { name: /^Les \d+ cartes$/ }).click();
+  const liste = cadre.getByRole('dialog', { name: 'Les communes qui ont déjà leur carte' });
+  const choisie = liste.getByRole('listitem').getByRole('button').filter({ hasNotText: 'Métropole de Lyon' }).first();
+  const nom = (await choisie.locator('span.font-medium').textContent())?.trim() || '';
+  expect(nom.length).toBeGreaterThan(1);
+  await choisie.click();
+  await expect(cadre.locator(`iframe[title="La carte de ${nom}"]`)).toBeVisible();
+  return nom;
 }
 
 test.describe("0.76 Écran de salon - la page /video", () => {
@@ -124,9 +143,7 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     for (const [nom, adresse] of Object.entries(OUTILS)) {
       await expect(page.getByRole('link', { name: nom, exact: true })).toHaveAttribute('href', adresse);
     }
-    // Le Diagnostic n'a pas de démonstration publique : son lien reste sa page
-    await expect(page.getByRole('link', { name: 'Diagnostic', exact: true })).toHaveAttribute('href', '/diagnostic');
-    await expect(page.getByRole('link', { name: 'Ma commune' })).toHaveAttribute('href', 'https://openprojets.com/kiosk');
+    await expect(page.getByRole('link', { name: 'Ma commune', exact: true })).toHaveAttribute('href', 'https://openprojets.com/kiosk');
     await expect(page.getByRole('link', { name: 'Arrêtés' })).toHaveAttribute('href', 'https://openprojets-chantiers.com/arrete/');
     await expect(page.getByRole('link', { name: 'Roue des lots' })).toHaveAttribute('href', '/roue');
     await expect(page.getByRole('link', { name: 'Tarification' })).toHaveAttribute('href', '/tarification');
@@ -163,7 +180,7 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     // L'outil lui-même, jamais la page de présentation du module
     await expect(ecran.locator('iframe')).toHaveAttribute('src', OUTILS.Travaux);
     await expect(page.frameLocator('.vue iframe').locator('h1')).toHaveText('Espace de démonstration');
-    await expect(ecran).toContainText('Déplacez le curseur de la chronologie');
+    await expect(ecran).toContainText('Faites glisser le curseur du calendrier');
     // Sur tout l'écran, sans marge, une fois son entrée finie
     const fenetre = page.viewportSize();
     await expect.poll(async () => {
@@ -180,12 +197,12 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect.poll(() => video.evaluate((v) => v.paused)).toBe(false);
   });
 
-  test("0.76.8 le Diagnostic montre sa reproduction, et Échap rend la main au lien qui l'a ouvert", async ({ page }) => {
+  test("0.76.8 le Diagnostic ouvre l'assistant lui-même, et Échap rend la main au lien qui l'a ouvert", async ({ page }) => {
     const lien = page.getByRole('link', { name: 'Diagnostic', exact: true });
     await lien.click();
     const ecran = page.getByRole('dialog', { name: 'Diagnostic terrain' });
-    await expect(ecran.getByText('cette vue reproduit son écran')).toBeVisible();
-    await expect(ecran.locator('iframe')).toHaveCount(0);
+    await expect(ecran.locator('iframe')).toHaveAttribute('src', OUTILS.Diagnostic);
+    await expect(page.frameLocator('.vue iframe').locator('h1')).toHaveText('Assistant de diagnostic terrain');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(lien).toBeFocused();
@@ -237,32 +254,42 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect(barre(page).locator('iframe')).toHaveAttribute('src', '/cartes/?kiosk=1&salon=1');
   });
 
-  test("0.76.11 dans l'écran des communes, le seul retour remonte d'un cran : l'emport, la carte, les communes, la vidéo", async ({ page }) => {
+  test("0.76.11 dans l'écran des communes, le seul retour remonte d'un cran : l'emport, la carte, la liste, la vidéo", async ({ page }) => {
     const cadre = await ouvrirCommunes(page);
     // L'écran des communes n'affiche ni son en-tête ni ses propres retours
-    await expect(cadre.locator('.entete')).toBeHidden();
+    await expect(cadre.locator('header')).toHaveCount(0);
     await expect(retour(page)).toHaveText('Revenir à la vidéo');
 
-    const lien = cadre.locator('#communes-liste .commune__lien[href^="/ville/essai-"]').first();
-    await lien.evaluate((a) => a.click());
-    await expect(cadre.locator('#couche')).toBeVisible();
-    await expect(cadre.locator('.couche__barre')).toBeHidden();
-    const nom = (await cadre.locator('#couche-nom').textContent())?.trim() || '';
-    expect(nom.length).toBeGreaterThan(1);
+    // La liste des communes
+    await cadre.getByRole('button', { name: /^Les \d+ cartes$/ }).click();
+    const liste = cadre.getByRole('dialog', { name: 'Les communes qui ont déjà leur carte' });
+    await expect(liste).toBeVisible();
+    await expect(liste.getByRole('button', { name: 'Revenir à l’accueil' })).toHaveCount(0);
+    await expect(retour(page)).toHaveText('Revenir aux communes');
+    await retour(page).click();
+    await expect(liste).toBeHidden();
+    await expect(retour(page)).toHaveText('Revenir à la vidéo');
+
+    // Une carte ouverte : sa barre cède la place à celle du salon
+    const nom = await ouvrirUneCarte(cadre);
+    await expect(cadre.frameLocator('iframe[title^="La carte de"]').locator('h1')).toHaveText('Carte');
+    await expect(cadre.getByRole('button', { name: 'Revenir à l’accueil' })).toHaveCount(0);
+    await expect(cadre.getByRole('button', { name: 'Emporter cette carte' })).toHaveCount(0);
     await expect(page.locator('#titre-vue')).toHaveText(nom);
     await expect(retour(page)).toHaveText('Revenir aux communes');
 
     await barre(page).getByRole('button', { name: 'Emporter cette carte' }).click();
-    await expect(cadre.locator('#emporter')).toBeVisible();
-    await expect(cadre.locator('#emporter-fermer')).toBeHidden();
+    const emport = cadre.getByRole('dialog', { name: `Emportez la carte de ${nom}` });
+    await expect(emport).toBeVisible();
+    await expect(emport.getByRole('button', { name: 'Fermer' })).toHaveCount(0);
     await expect(retour(page)).toHaveText('Revenir à la carte');
     await expect(barre(page).getByRole('button', { name: 'Emporter cette carte' })).toHaveCount(0);
 
     await retour(page).click();
-    await expect(cadre.locator('#emporter')).toBeHidden();
+    await expect(emport).toBeHidden();
     await expect(retour(page)).toHaveText('Revenir aux communes');
     await retour(page).click();
-    await expect(cadre.locator('#couche')).toBeHidden();
+    await expect(cadre.locator('iframe[title^="La carte de"]')).toHaveCount(0);
     await expect(page.locator('#titre-vue')).toHaveText('Voir la carte de votre commune');
     await expect(retour(page)).toHaveText('Revenir à la vidéo');
     await retour(page).click();
@@ -274,40 +301,44 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await page.route('**/geo.api.gouv.fr/**', (route) => route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify(route.request().url().includes('communes?nom=') ? [INCONNUE] : INCONNUE),
+      body: JSON.stringify(route.request().url().includes('communes?') ? [INCONNUE] : INCONNUE),
     }));
     await page.reload({ waitUntil: 'domcontentloaded' });
     const cadre = await ouvrirCommunes(page);
-    await cadre.locator('#recherche-champ').click();
-    await expect(cadre.locator('#saisie')).toBeVisible();
-    await expect(cadre.locator('#saisie-fermer')).toBeHidden();
+    await cadre.getByRole('button', { name: /Tapez le nom de votre commune/ }).click();
+    const saisie = cadre.getByRole('dialog', { name: 'Tapez le nom de votre commune' });
+    await expect(saisie).toBeVisible();
+    await expect(saisie.getByRole('button', { name: 'Revenir à l’accueil' })).toHaveCount(0);
     await expect(retour(page)).toHaveText('Revenir aux communes');
-    await cadre.locator('#saisie-champ').fill('Trif');
-    await cadre.locator('#saisie-suggestions li').first().click();
-    await expect(cadre.locator('#generation')).toBeVisible();
-    const u = new URL(await cadre.locator('#generation-cadre').getAttribute('src') || '', 'http://stand.test');
+    await saisie.getByRole('combobox', { name: 'Nom de votre commune' }).fill('Trif');
+    await cadre.getByRole('option', { name: /Trifouillis-les-Oies/ }).click();
+    const construction = cadre.locator('iframe[title="La construction de la carte de la commune"]');
+    await expect(construction).toBeVisible();
+    const u = new URL(await construction.getAttribute('src') || '', 'http://stand.test');
     expect(u.searchParams.get('salon')).toBe('1');
     await expect(page.locator('#titre-vue')).toHaveText('Trifouillis-les-Oies');
     await expect(retour(page)).toHaveText('Revenir aux communes');
-    const generation = cadre.frameLocator('#generation-cadre');
-    await expect.poll(() => generation.locator('body').evaluate(() => !!window.__sse)).toBe(true);
-    await expect(generation.locator('#btn-retour')).toBeHidden();
+    const ecranGeneration = cadre.frameLocator('iframe[title="La construction de la carte de la commune"]');
+    await expect.poll(() => ecranGeneration.locator('body').evaluate(() => !!window.__sse)).toBe(true);
+    await expect(ecranGeneration.getByRole('button', { name: 'Revenir aux cartes' })).toHaveCount(0);
     await retour(page).click();
-    await expect(cadre.locator('#generation')).toBeHidden();
+    await expect(construction).toHaveCount(0);
     await expect(retour(page)).toHaveText('Revenir à la vidéo');
   });
 
   test("0.76.13 la clé du stand suit jusqu'à l'écran des communes", async ({ page }) => {
     await page.goto('/video?k=stand', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('link', { name: 'Ma commune' }).click();
+    await expect(page.locator('video')).toBeVisible();
+    await page.getByRole('link', { name: 'Ma commune', exact: true }).click();
     await expect(barre(page).locator('iframe')).toHaveAttribute('src', '/cartes/?kiosk=1&salon=1&k=stand');
   });
 
   test("0.76.14 ouvert seul, l'écran des communes garde son en-tête et ses retours", async ({ page }) => {
     await page.goto('/cartes/?kiosk=1&salon=1', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('body')).toHaveClass(/is-kiosk/);
-    await expect(page.locator('body')).not.toHaveClass(/is-salon/);
-    await expect(page.locator('.entete')).toBeVisible();
+    await expect(page.locator('header')).toBeVisible();
+    await page.getByRole('button', { name: /Tapez le nom de votre commune/ }).click();
+    const saisie = page.getByRole('dialog', { name: 'Tapez le nom de votre commune' });
+    await expect(saisie.getByRole('button', { name: 'Revenir à l’accueil' })).toBeVisible();
   });
 
   test("0.76.15 le générateur d'arrêtés s'ouvre en mode stand, sans le brouillon du visiteur précédent", async ({ page }) => {
@@ -392,7 +423,7 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     // Une carte ouverte dans l'écran des communes : le retour referme l'écran,
     // et l'accueil le retient encore
     const cadre = await ouvrirCommunes(page);
-    await cadre.locator('#communes-liste .commune__lien[href^="/ville/essai-"]').first().evaluate((a) => a.click());
+    await ouvrirUneCarte(cadre);
     await expect(retour(page)).toHaveText('Revenir aux communes');
     await page.goBack();
     await expect(page.getByRole('dialog')).toHaveCount(0);

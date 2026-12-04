@@ -6,7 +6,7 @@
  * tablette du plein écran. Revenir, c'est alors le lui dire (postMessage, même
  * origine), et c'est elle qui referme la couche et ouvre la carte demandée.
  * Ouvert seul, l'écran navigue vers son adresse de retour. Le contrat est
- * décrit dans cartes/README.md. */
+ * décrit dans docs/cartes.md. */
 
 const params = new URLSearchParams(window.location.search)
 

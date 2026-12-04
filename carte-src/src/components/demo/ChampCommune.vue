@@ -1,24 +1,29 @@
 <script setup>
-import { ArrowRight01Icon, Clock01Icon } from '@hugeicons/core-free-icons'
+import { ArrowRight01Icon, Clock01Icon, MapsLocation01Icon } from '@hugeicons/core-free-icons'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { dureeEstimee } from '@catalogue'
 import Icone from '@/components/Icone.vue'
 import { Spinner } from '@/components/ui/spinner'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { evanouir } from '@/composables/demo/evanescence.js'
-import { chercherCommunes, habitants } from '@/lib/demo/communes.js'
+import { chercherCommunes, dureeEstimee, habitants } from '@/lib/demo/communes.js'
 
 /* Le champ de la commune : il propose les communes de l'annuaire pendant la
  * frappe (les plus peuplées d'abord, les homonymes départagés par leur
  * département), annonce la durée à prévoir, et lance la génération. Le nom
  * tapé part en poussière au lancement. Quand il est vide, il fait défiler
- * des communes qui ont déjà leur carte. */
+ * des communes qui ont déjà leur carte. La page des cartes lui dit aussi
+ * lesquelles ont déjà la leur (`reconnaitre`) : elles l'annoncent au lieu de
+ * la durée, et s'ouvrent au lieu de se construire. */
 const props = defineProps({
   exemples: { type: Array, default: () => [] },
   initial: { type: String, default: '' },
   focusAuDepart: { type: Boolean, default: true },
+  reconnaitre: { type: Function, default: null },
+  ident: { type: String, default: 'demo-commune' },
+  action: { type: String, default: 'Construire la carte de cette commune' },
 })
+const existe = (c) => Boolean(props.reconnaitre?.(c))
 const emit = defineEmits(['choisir'])
 
 const champ = ref()
@@ -110,10 +115,10 @@ defineExpose({ focus: () => champ.value?.focus() })
       role="search"
       @submit.prevent="valider"
     >
-      <label for="demo-commune" class="sr-only">Nom de votre commune</label>
+      <label :for="ident" class="sr-only">Nom de votre commune</label>
       <div class="relative h-full min-w-0 flex-1">
         <input
-          id="demo-commune"
+          :id="ident"
           ref="champ"
           v-model="texte"
           type="text"
@@ -121,9 +126,9 @@ defineExpose({ focus: () => champ.value?.focus() })
           autocomplete="off"
           spellcheck="false"
           aria-autocomplete="list"
-          aria-controls="demo-propositions"
+          :aria-controls="`${ident}-propositions`"
           :aria-expanded="ouvert"
-          :aria-activedescendant="actif >= 0 && propositions.length ? `demo-proposition-${actif}` : undefined"
+          :aria-activedescendant="actif >= 0 && propositions.length ? `${ident}-proposition-${actif}` : undefined"
           :disabled="part"
           class="relative z-10 size-full bg-transparent text-lg font-medium tracking-tight outline-none sm:text-xl"
           :class="part && 'text-transparent'"
@@ -157,7 +162,7 @@ defineExpose({ focus: () => champ.value?.focus() })
         type="submit"
         :disabled="texte.trim().length < 2 || part"
         class="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-all duration-300 outline-none hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/40 disabled:scale-90 disabled:opacity-30 sm:size-14"
-        aria-label="Construire la carte de cette commune"
+        :aria-label="action"
       >
         <Icone :icone="ArrowRight01Icon" class="size-6" />
       </button>
@@ -173,10 +178,10 @@ defineExpose({ focus: () => champ.value?.focus() })
         :exit="sansAnimation ? undefined : { opacity: 0, y: -8, scale: 0.98 }"
         :transition="{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }"
       >
-        <ul id="demo-propositions" role="listbox" aria-label="Communes proposées">
+        <ul :id="`${ident}-propositions`" role="listbox" aria-label="Communes proposées">
           <Motion
             v-for="(c, i) in propositions"
-            :id="`demo-proposition-${i}`"
+            :id="`${ident}-proposition-${i}`"
             :key="c.code"
             as="li"
             role="option"
@@ -193,7 +198,11 @@ defineExpose({ focus: () => champ.value?.focus() })
               <span class="block truncate text-base font-semibold tracking-tight">{{ c.nom }}</span>
               <span class="block truncate text-sm text-muted-foreground">{{ c.departement?.nom }} · {{ habitants(c.population) }}</span>
             </span>
-            <span class="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
+            <span v-if="existe(c)" class="flex shrink-0 items-center gap-1.5 rounded-full bg-foreground px-3 py-1 text-sm font-medium text-background">
+              <Icone :icone="MapsLocation01Icon" class="size-4" />
+              Sa carte existe
+            </span>
+            <span v-else class="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
               <Icone :icone="Clock01Icon" class="size-4" />
               {{ dureeEstimee(c.population).texte }}
             </span>

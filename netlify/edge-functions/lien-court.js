@@ -12,7 +12,7 @@
    Adresse inconnue : une page brève qui dit quoi faire, hors des moteurs.
    ============================================================================ */
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../cartes/catalogue.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './_lib/seo.js';
 
 const CODE_VALIDE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 

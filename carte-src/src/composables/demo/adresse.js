@@ -5,13 +5,20 @@
  *
  * Celui qui tient le stand a une porte de service : le code `vazy` tapé dans
  * le champ ouvre la carte sans rien enregistrer ni mesurer. Il n'est comparé
- * qu'en entier, pour qu'une vraie adresse contenant le mot parte bien. */
+ * qu'en entier, pour qu'une vraie adresse contenant le mot parte bien.
+ *
+ * La page des cartes s'en sert aussi pour emporter une carte déjà construite :
+ * elle donne son propre événement et ce qu'on dit d'un champ vide. */
 import { reactive } from 'vue'
 
 const PORTE_DE_SERVICE = 'vazy'
 const ADRESSE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i
 
-export function useAdresse({ mesure }) {
+export function useAdresse({
+  mesure,
+  evenement = 'demo_lead_submitted',
+  vide = 'Votre adresse e-mail est nécessaire pour ouvrir la carte.',
+}) {
   const etat = reactive({ valeur: '', erreur: '', envoi: false, merci: '', ouverte: false })
 
   function remettre() {
@@ -29,7 +36,7 @@ export function useAdresse({ mesure }) {
       return true
     }
     if (!ADRESSE.test(adresse)) {
-      etat.erreur = adresse ? 'Cette adresse ne semble pas valide. Vérifiez-la, puis réessayez.' : 'Votre adresse e-mail est nécessaire pour ouvrir la carte.'
+      etat.erreur = adresse ? 'Cette adresse ne semble pas valide. Vérifiez-la, puis réessayez.' : vide
       return false
     }
     etat.erreur = ''
@@ -52,7 +59,7 @@ export function useAdresse({ mesure }) {
       if (!donnees?.ok) throw new Error(String(r.status))
       // Le remerciement dit ce qui s'est réellement passé : jamais un lien promis qui ne part pas
       const envoye = donnees.mailed === true
-      mesure('demo_lead_submitted', { municipality: fin?.communeNom || commune?.nom || null, mailed: envoye })
+      mesure(evenement, { municipality: fin?.communeNom || commune?.nom || null, mailed: envoye })
       Object.assign(etat, {
         envoi: false,
         ouverte: true,

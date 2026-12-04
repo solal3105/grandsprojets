@@ -18,6 +18,10 @@
  * - la couleur d'une catégorie, d'un statut ou d'un tracé est une donnée de
  *   l'espace : elle colore ce qu'elle désigne, jamais l'interface autour. */
 
+/* Un écran bas couché (petite tablette, téléphone) : l'écran du stand y
+ * resserre ses scènes pour qu'elles tiennent entre l'en-tête et la recherche */
+@custom-variant bas (@media (orientation: landscape) and (max-height: 600px));
+
 /* Ce qui flotte sur la carte : le verre (fond, flou, filet, ombre portée) */
 @theme inline {
   --color-verre: var(--verre);

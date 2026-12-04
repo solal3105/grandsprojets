@@ -1,5 +1,5 @@
 <script setup>
-import { ArrowLeft01Icon, Alert02Icon, NextIcon } from '@hugeicons/core-free-icons'
+import { ArrowLeft01Icon, Alert02Icon, Cancel01Icon, NextIcon } from '@hugeicons/core-free-icons'
 import { useElementSize } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
@@ -28,7 +28,7 @@ import { DEMANDE, EN_COUCHE, KIOSQUE, RETOUR, SALON, revenir, urlDeRetour } from
  *
  * Tenue par le stand (?kiosk=1), elle revient seule à l'accueil quand plus
  * personne ne la regarde, et rend la main à la page des cartes quand elle en
- * vient (?retour=). Le contrat du stand est décrit dans cartes/README.md. */
+ * vient (?retour=). Le contrat du stand est décrit dans docs/cartes.md. */
 
 // Chaque événement porte le mode de l'écran, pour séparer le stand du web
 function mesure(evenement, proprietes = {}) {
@@ -293,7 +293,15 @@ const glisse = (y) => (sansAnimation.value ? {} : {
         class="fixed inset-x-0 top-0 z-20 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5"
       >
         <div ref="bandeau">
-          <BandeauEtapes :etat="etat" />
+          <BandeauEtapes :etat="etat">
+            <!-- Sur le stand, celui qui tient l'écran peut rendre la main pendant
+                 la construction, sans attendre qu'elle finisse -->
+            <template v-if="RETOUR && !SALON" #fin>
+              <Button variant="outline" size="icon" class="size-11 shrink-0 rounded-full" aria-label="Revenir aux cartes" title="Revenir aux cartes" @click="revenir()">
+                <Icone :icone="Cancel01Icon" class="size-5" />
+              </Button>
+            </template>
+          </BandeauEtapes>
           <AnimatePresence>
             <Motion
               v-if="etat.avertissement"

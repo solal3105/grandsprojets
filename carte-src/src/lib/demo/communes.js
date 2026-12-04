@@ -31,3 +31,15 @@ export function centreDe(commune) {
 }
 
 export const habitants = (n) => `${(Number(n) || 0).toLocaleString('fr-FR')} hab.`
+
+/* La durée d'une génération selon la taille de la commune : mesures relevées
+ * sur les générations réelles (docs/demo.md), une petite commune en trois à
+ * quatre minutes, une métropole en six à huit. Annoncée dans les propositions
+ * du champ et dans la première étape de la génération. */
+export function dureeEstimee(population) {
+  const p = Number(population) || 0
+  if (p < 3000) return { min: 3, max: 3, texte: 'environ 3 minutes' }
+  if (p < 20000) return { min: 3, max: 4, texte: '3 à 4 minutes' }
+  if (p < 100000) return { min: 4, max: 6, texte: '4 à 6 minutes' }
+  return { min: 6, max: 8, texte: '6 à 8 minutes' }
+}

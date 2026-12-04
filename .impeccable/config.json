@@ -61,15 +61,6 @@
         "rule": "dark-glow",
         "value": "*",
         "files": [
-          "cartes/index.html"
-        ],
-        "createdAt": "2026-09-17T12:53:35.795Z",
-        "reason": "L’éclairage coloré du stand et les couleurs des communes font partie de la page existante décrite dans cartes/README.md. Ils sont conservés pendant la correction responsive demandée."
-      },
-      {
-        "rule": "dark-glow",
-        "value": "*",
-        "files": [
           "demo/index.html"
         ],
         "createdAt": "2026-09-17T13:15:05.402Z",
@@ -89,6 +80,15 @@
         "value": "geist",
         "createdAt": "2026-12-03T02:14:12.345Z",
         "reason": "Geist est la police du preset shadcn Luma (b2pjI13qd) choisi par Solal pour l'administration en Vue et Chantiers."
+      },
+      {
+        "rule": "oversized-h1",
+        "value": "*",
+        "files": [
+          "carte-src/src/components/cartes/SceneAccueil.vue"
+        ],
+        "createdAt": "2026-12-04T12:29:12.464Z",
+        "reason": "Écran du stand, lu à deux ou trois mètres : ce titre est la seule phrase de l’accueil et porte l’écran entre deux scènes."
       }
     ]
   }

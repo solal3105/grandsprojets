@@ -4,13 +4,15 @@ import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
 /* Les pages publiques en Vue : la carte, les fiches des projets, les pages
- * des villes, la connexion, la déconnexion et la démonstration. Construites dans /carte-publique/ (leurs
+ * des villes, la connexion, la déconnexion, la démonstration et les cartes
+ * des communes. Construites dans /carte-publique/ (leurs
  * fichiers sous /carte-publique/assets/), elles sont servies à leurs adresses
  * par _redirects : /ville/{ville}/{module} lit index.html,
  * /fiche/{ville}/{catégorie}/{projet} lit fiche.html (chacun porte les
  * balises que son edge function remplace : carte-seo, fiche-ssr), /ville/ et
  * /ville/{ville} lisent ville.html (ville-hub), /login/
- * lit connexion.html, /logout/ deconnexion.html et /demo/ demo.html.
+ * lit connexion.html, /logout/ deconnexion.html, /demo/ demo.html et
+ * /cartes/ cartes.html (son edge function cartes y pose le catalogue).
  * Les scripts partagés (/modules/*), les fonctions (/api/*,
  * /.netlify/functions/*) et les images (/img/*) sont ceux du site ; en
  * développement, ils sont demandés à la production. `@` désigne src/. */
@@ -31,7 +33,7 @@ export default defineConfig(({ command }) => ({
       // Ce qui distingue une carte d'essai (recensée sans la commune), même règle que les edge functions
       '@projet-seo': fileURLToPath(new URL('../netlify/lib/project-seo.mjs', import.meta.url)),
       // Le catalogue des communes qui ont leur carte, partagé avec l'edge function cartes
-      '@catalogue': fileURLToPath(new URL('../cartes/catalogue.js', import.meta.url)),
+      '@catalogue': fileURLToPath(new URL('../netlify/lib/catalogue-cartes.mjs', import.meta.url)),
     },
   },
   esbuild: { legalComments: 'none' },
@@ -46,6 +48,7 @@ export default defineConfig(({ command }) => ({
         deconnexion: fileURLToPath(new URL('./deconnexion.html', import.meta.url)),
         ville: fileURLToPath(new URL('./ville.html', import.meta.url)),
         demo: fileURLToPath(new URL('./demo.html', import.meta.url)),
+        cartes: fileURLToPath(new URL('./cartes.html', import.meta.url)),
       },
       // MapLibre à part : le plus gros morceau, qui change rarement, reste en cache
       output: { manualChunks: (id) => (id.includes('node_modules/maplibre-gl') ? 'maplibre' : undefined) },

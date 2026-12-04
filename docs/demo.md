@@ -230,7 +230,7 @@ scène change et tout ce qu'elle a posé (préfixe `op-`) reste en place.
   Le même geste est proposé à l'écran (bouton « Refaire le recensement »)
   lorsqu'on retombe sur une commune déjà générée.
 - `/demo/?kiosk=1` : l'écran tenu par le stand (retour seul à l'accueil, contrat
-  dans `cartes/README.md`)
+  dans `docs/cartes.md`)
 - Espaces créés : `/ville/essai-<commune>/carte` (préfixe `essai-` systématique)
 - Codes INSEE acceptés : métropole (`69244`), **Corse (`2A004`, `2B033`)**,
   outre-mer (`97411`). La lettre corse est en deuxième position, pas en
@@ -332,7 +332,7 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
   `netlify/functions/demo-generate.mjs`). Pour le salon : définir la variable
   d'env `DEMO_KIOSK_KEY` et ouvrir `/demo/?kiosk=1&k=<clé>` : le quota par IP
   est levé pour cet écran (le plafond global reste)
-- Tenu par le stand (`/cartes/?kiosk=1`, voir `cartes/README.md`) : l'écran
+- Tenu par le stand (`/cartes/?kiosk=1`, voir `docs/cartes.md`) : l'écran
   reçoit `retour=<chemin>` et est ouvert en couche (iframe) par-dessus la page
   des cartes, pour que la tablette reste en plein écran. Il ne navigue alors
   pas : « Revenir à l'accueil », l'abandon de la saisie et « Découvrir
