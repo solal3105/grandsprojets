@@ -9,7 +9,7 @@ import Icone from '@/components/Icone.vue'
 import { suivreLien } from '@/lib/navigation.js'
 import ChoixEspace from './ChoixEspace.vue'
 import MenuCompte from './MenuCompte.vue'
-import { TEINTES, groupesVisibles, pageDe } from './sections.js'
+import { TEINTES, adresseAide, groupesVisibles, pageDe } from './sections.js'
 
 /* Le menu latéral : la marque, l'espace, les pages, le lien vers Chantiers,
  * la carte publique et le compte. Sur ordinateur, il se replie en une
@@ -30,6 +30,7 @@ const { setOpenMobile, state } = useSidebar()
 
 const groupes = computed(() => groupesVisibles(store))
 const active = computed(() => pageDe(props.section)?.section)
+const aide = computed(() => adresseAide(props.section))
 const carte = computed(() => (store.city ? `/ville/${encodeURIComponent(store.city)}/carte` : '/'))
 
 watch(state, (s) => document.documentElement.classList.toggle('adm-menu-replie', s === 'collapsed'), { immediate: true })
@@ -118,7 +119,7 @@ function changerEspace(code) {
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
-      <MenuCompte />
+      <MenuCompte :aide="aide" />
     </SidebarFooter>
     <SidebarRail />
   </Sidebar>
