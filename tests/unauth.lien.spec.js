@@ -134,9 +134,18 @@ test.describe('0.74 Fabrique de liens - les adresses courtes', () => {
   test('0.74.8 une adresse courte inconnue explique ce qui se passe', async ({ page }) => {
     const reponse = await page.goto('/l/cette-adresse-nexiste-pas', { waitUntil: 'domcontentloaded' });
     expect(reponse?.status()).toBe(404);
-    await expect(page.locator('h1')).toContainText("Ce lien n'existe pas");
-    await expect(page.locator('a[href="https://openprojets.com/"]')).toBeVisible();
     expect(reponse?.headers()['x-robots-tag']).toContain('noindex');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("Ce lien n'existe pas");
+    // L'adresse tapée est redite, telle quelle
+    await expect(page.getByText('openprojets.com/l/cette-adresse-nexiste-pas')).toBeVisible();
+    await expect(page.getByRole('link', { name: "Voir la page d'accueil" })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('link', { name: "Trouver la carte d'une ville" })).toHaveAttribute('href', '/ville/');
+  });
+
+  test('0.74.14 RÉGRESSION : un % mal formé dans l\'adresse courte reste une page inconnue, pas une erreur', async ({ page }) => {
+    const reponse = await page.goto('/l/%E0%A4%A', { waitUntil: 'domcontentloaded' });
+    expect(reponse?.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("Ce lien n'existe pas");
   });
 
   test('0.74.9 ni la fabrique ni les adresses courtes ne sont dans le plan du site', async ({ request }) => {

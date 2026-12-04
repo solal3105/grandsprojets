@@ -43,6 +43,7 @@ export default defineConfig(({ command }) => ({
         connexion: fileURLToPath(new URL('./connexion.html', import.meta.url)),
         deconnexion: fileURLToPath(new URL('./deconnexion.html', import.meta.url)),
         ville: fileURLToPath(new URL('./ville.html', import.meta.url)),
+        lienInconnu: fileURLToPath(new URL('./lien-inconnu.html', import.meta.url)),
       },
       // MapLibre à part : le plus gros morceau, qui change rarement, reste en cache
       output: { manualChunks: (id) => (id.includes('node_modules/maplibre-gl') ? 'maplibre' : undefined) },

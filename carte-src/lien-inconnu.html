@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr" class="op-racine">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Une adresse courte /l/{code} inconnue : l'edge lien-court sert cette
+         page en 404, hors des moteurs -->
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <title>Ce lien n'existe pas | Open Projets</title>
+    <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preconnect" href="https://wqqsuybmyqemhojsamgq.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <script src="/modules/theme-init.js"></script>
+    <!-- Le client de la base, pour le fond de carte de la page -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+    <script defer src="/modules/auth.js"></script>
+  </head>
+  <body>
+    <noscript>
+      <h1 style="padding:3rem 3rem 0;text-align:center;font-family:system-ui,sans-serif">Ce lien n'existe pas</h1>
+      <p style="padding:0 3rem;text-align:center;font-family:system-ui,sans-serif"><a href="/">Voir la page d'accueil</a></p>
+    </noscript>
+    <div id="app"></div>
+    <script type="module" src="/src/entrees/lien-inconnu.js"></script>
+  </body>
+</html>
