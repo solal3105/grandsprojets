@@ -1,0 +1,239 @@
+<script setup>
+import { useScroll } from '@vueuse/core'
+import { Motion } from 'motion-v'
+import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
+import { toast } from 'vue-sonner'
+import {
+  ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Calendar03Icon, File02Icon, Link01Icon, MapsLocation01Icon, Moon02Icon, Route01Icon, Sun03Icon,
+} from '@hugeicons/core-free-icons'
+import Icone from '@/components/Icone.vue'
+import IconeDonnee from '@/components/IconeDonnee.vue'
+import MiniCarte from '@/components/fiche/MiniCarte.vue'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useSansAnimation } from '@/composables/ecran.js'
+import { useTheme } from '@/composables/theme.js'
+import { couleurDuTheme } from '@/lib/couleur.js'
+import { lireEspace } from '@/lib/donnees/espace.js'
+import { adresseFiche, lireArticle, lireDossiers, lireProjet, lireProjets, lireTraces } from '@/lib/donnees/projets.js'
+import { resumeTrace } from '@admin/geo.js'
+
+/* La fiche d'un projet, à son adresse publique : une page qui se lit comme un
+ * article. Son titre et son résumé, sa grande image, le texte rédigé par la
+ * collectivité, et à côté, le tracé sur la carte, les repères (catégorie,
+ * date, site officiel) et les documents de concertation. Puis les autres
+ * projets de la même catégorie. */
+const route = useRoute()
+const { theme, basculer } = useTheme()
+const sansAnimation = useSansAnimation()
+
+const espace = shallowRef(null)
+const projet = shallowRef(undefined) // undefined : en lecture ; null : introuvable
+const article = ref(null)
+const dossiers = ref([])
+const entites = ref([])
+const voisins = ref([])
+
+watch(() => route.params, async ({ ville, categorie, projet: slug }) => {
+  projet.value = undefined
+  article.value = null
+  const [e, p] = await Promise.all([lireEspace(ville).catch(() => null), lireProjet(ville, categorie, slug).catch(() => null)])
+  espace.value = e
+  projet.value = e ? p : null
+  if (!p) return
+  lireArticle(p.article).then((html) => { article.value = html }).catch(() => { article.value = '' })
+  lireDossiers(p.nom).then((d) => { dossiers.value = d }).catch(() => {})
+  lireTraces(ville).then((t) => { entites.value = t.features.filter((f) => f.properties.id === p.id) }).catch(() => {})
+  lireProjets(ville).then((liste) => {
+    voisins.value = liste.filter((x) => x.categorie === p.categorie && x.id !== p.id).slice(0, 3)
+  }).catch(() => {})
+}, { immediate: true })
+
+const categorie = computed(() => espace.value?.categories.find((c) => c.cle === projet.value?.categorie))
+const couleur = computed(() => categorie.value?.couleur || couleurDuTheme('--module-carte'))
+const logo = computed(() => (theme.value === 'dark' ? espace.value?.logoSombre : espace.value?.logo))
+const misEnLigne = computed(() => (projet.value?.creeLe ? new Date(projet.value.creeLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''))
+const retourCarte = computed(() => ({ name: 'carte', params: { ville: route.params.ville, module: 'carte' }, query: projet.value ? { projet: projet.value.id } : {} }))
+
+watchEffect(() => {
+  if (projet.value && espace.value) document.title = `${projet.value.nom} | ${espace.value.nom}`
+})
+
+// La lecture avance : un trait fin en haut de la page
+const { y } = useScroll(window)
+const lecture = computed(() => {
+  const h = document.documentElement.scrollHeight - window.innerHeight
+  return h > 0 ? Math.min(1, y.value / h) : 0
+})
+
+async function partager() {
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ url: location.href, title: document.title })
+    else {
+      await navigator.clipboard.writeText(location.href)
+      toast.success('Adresse de la fiche copiée')
+    }
+  } catch { /* partage annulé */ }
+}
+const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16, filter: 'blur(8px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { delay: 0.05 + i * 0.08, duration: 0.6, ease: [0.16, 1, 0.3, 1] } })
+</script>
+
+<template>
+  <div class="min-h-dvh bg-background">
+    <div class="fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-foreground" :style="{ transform: `scaleX(${lecture})` }" aria-hidden="true" />
+
+    <header class="sticky top-0 z-30 border-b border-foreground/[0.06] bg-background/75 backdrop-blur-xl backdrop-saturate-150">
+      <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+        <Button as-child variant="ghost" size="sm" class="-ml-2">
+          <RouterLink :to="retourCarte">
+            <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
+            <span class="hidden sm:inline">Retour à la carte</span>
+            <span class="sm:hidden">Carte</span>
+          </RouterLink>
+        </Button>
+        <div class="flex flex-1 justify-center">
+          <img v-if="logo" :src="logo" :alt="espace?.nom" class="h-7 w-auto max-w-32 object-contain" />
+          <span v-else-if="espace" class="text-sm font-semibold">{{ espace.nom }}</span>
+        </div>
+        <Button variant="ghost" size="icon-sm" :aria-label="theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'" @click="basculer">
+          <Icone :icone="theme === 'dark' ? Sun03Icon : Moon02Icon" />
+        </Button>
+        <Button variant="ghost" size="icon-sm" aria-label="Partager la fiche" @click="partager">
+          <Icone :icone="Link01Icon" />
+        </Button>
+      </div>
+    </header>
+
+    <main v-if="projet === undefined" class="mx-auto max-w-6xl px-4 pt-14 sm:px-6" aria-busy="true">
+      <Skeleton class="h-4 w-32" />
+      <Skeleton class="mt-5 h-14 w-3/4" />
+      <Skeleton class="mt-4 h-6 w-1/2" />
+      <Skeleton class="mt-10 aspect-[21/9] w-full rounded-[32px]" />
+    </main>
+
+    <main v-else-if="projet === null" class="flex min-h-[70dvh] items-center justify-center p-6">
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon"><Icone :icone="MapsLocation01Icon" /></EmptyMedia>
+          <EmptyTitle>Ce projet n'est pas en ligne</EmptyTitle>
+          <EmptyDescription>Il a peut-être été retiré, ou son adresse a changé. Les autres projets vous attendent sur la carte.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent><Button as-child><RouterLink :to="retourCarte">Voir la carte des projets</RouterLink></Button></EmptyContent>
+      </Empty>
+    </main>
+
+    <main v-else>
+      <section class="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
+        <Motion v-bind="entree(0)" class="flex items-center gap-2 text-sm font-medium">
+          <i v-if="categorie" :class="[categorie.icone, 'text-[0.8rem]']" :style="{ color: couleur }" aria-hidden="true" />
+          {{ categorie?.nom || projet.categorie }}
+        </Motion>
+        <Motion v-bind="entree(1)" as="h1" class="mt-4 max-w-4xl font-heading text-[2.5rem] leading-[1.04] font-semibold tracking-[-0.035em] text-balance sm:text-6xl">
+          {{ projet.nom }}
+        </Motion>
+        <Motion v-if="projet.resume" v-bind="entree(2)" as="p" class="mt-6 max-w-3xl text-lg leading-relaxed text-foreground/70 sm:text-xl">
+          {{ projet.resume }}
+        </Motion>
+      </section>
+
+      <Motion
+        v-if="projet.couverture"
+        class="mx-auto mt-10 max-w-6xl px-4 sm:mt-14 sm:px-6"
+        :initial="sansAnimation ? false : { opacity: 0, y: 24 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :transition="{ delay: 0.25, duration: 0.8, ease: [0.16, 1, 0.3, 1] }"
+      >
+        <div class="overflow-hidden rounded-[28px] bg-muted sm:rounded-[36px]">
+          <Motion
+            as="img"
+            :src="projet.couverture"
+            alt=""
+            class="aspect-[4/3] w-full object-cover sm:aspect-[21/9]"
+            :initial="sansAnimation ? false : { scale: 1.06 }"
+            :animate="{ scale: 1 }"
+            :transition="{ delay: 0.25, duration: 1.6, ease: [0.16, 1, 0.3, 1] }"
+          />
+        </div>
+      </Motion>
+
+      <div class="mx-auto mt-12 grid max-w-6xl gap-12 px-4 pb-20 sm:mt-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
+        <article class="min-w-0">
+          <div v-if="article === null && projet.article" class="space-y-3"><Skeleton v-for="i in 6" :key="i" class="h-5" :class="i % 3 ? 'w-full' : 'w-2/3'" /></div>
+          <div v-else-if="article" class="article-projet" v-html="article" />
+          <p v-else-if="projet.description" class="article-projet whitespace-pre-line">{{ projet.description }}</p>
+          <p v-else class="text-muted-foreground">La collectivité n'a pas encore publié de présentation détaillée pour ce projet.</p>
+        </article>
+
+        <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <div v-if="entites.length" class="overflow-hidden rounded-3xl border">
+            <div class="aspect-[4/3]"><MiniCarte :espace="espace" :entites="entites" :couleur="couleur" /></div>
+            <RouterLink :to="retourCarte" class="flex items-center justify-between gap-2 border-t px-4 py-3 text-sm font-medium transition-colors hover:bg-foreground/[0.03]">
+              Voir sur la carte des projets
+              <Icone :icone="ArrowRight01Icon" class="size-4" />
+            </RouterLink>
+          </div>
+
+          <dl class="divide-y rounded-3xl border text-sm">
+            <div class="flex items-center justify-between gap-3 px-4 py-3">
+              <dt class="text-muted-foreground">Catégorie</dt>
+              <dd class="flex items-center gap-2 font-medium"><span class="size-2 rounded-full" :style="{ backgroundColor: couleur }" aria-hidden="true" />{{ categorie?.nom || projet.categorie }}</dd>
+            </div>
+            <div v-if="misEnLigne" class="flex items-center justify-between gap-3 px-4 py-3">
+              <dt class="flex items-center gap-1.5 text-muted-foreground"><Icone :icone="Calendar03Icon" class="size-3.5" />En ligne depuis</dt>
+              <dd class="font-medium">{{ misEnLigne }}</dd>
+            </div>
+            <div v-if="resumeTrace(entites)" class="flex items-center justify-between gap-3 px-4 py-3">
+              <dt class="flex items-center gap-1.5 text-muted-foreground"><Icone :icone="Route01Icon" class="size-3.5" />Sur la carte</dt>
+              <dd class="font-medium">{{ resumeTrace(entites) }}</dd>
+            </div>
+          </dl>
+
+          <Button v-if="projet.siteOfficiel" as="a" :href="projet.siteOfficiel" target="_blank" rel="noopener noreferrer" variant="outline" size="lg" class="w-full">
+            Site officiel du projet
+            <Icone :icone="ArrowUpRight01Icon" data-icon="inline-end" />
+          </Button>
+
+          <section v-if="dossiers.length" class="rounded-3xl border p-2" aria-labelledby="titre-dossiers">
+            <h2 id="titre-dossiers" class="px-2 pt-2 pb-1 text-sm font-medium">Documents de concertation</h2>
+            <a
+              v-for="d in dossiers"
+              :key="d.id"
+              :href="d.adresse"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center gap-3 rounded-2xl p-2 text-sm transition-colors hover:bg-foreground/[0.04]"
+            >
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-foreground/[0.06]"><Icone :icone="File02Icon" class="size-4" /></span>
+              <span class="min-w-0 flex-1 truncate">{{ d.titre }}</span>
+              <Icone :icone="ArrowUpRight01Icon" class="size-4 shrink-0 text-muted-foreground" />
+            </a>
+          </section>
+        </aside>
+      </div>
+
+      <section v-if="voisins.length" class="border-t bg-foreground/[0.02]">
+        <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <h2 class="font-heading text-2xl font-semibold tracking-tight">Dans la même catégorie</h2>
+          <div class="mt-8 grid gap-6 sm:grid-cols-3">
+            <RouterLink v-for="v in voisins" :key="v.id" :to="adresseFiche(route.params.ville, v)" class="group block">
+              <div class="aspect-[4/3] overflow-hidden rounded-3xl bg-muted">
+                <img v-if="v.couverture" :src="v.couverture" alt="" loading="lazy" class="size-full object-cover transition-transform duration-700 ease-sortie group-hover:scale-[1.04]" />
+                <IconeDonnee v-else :icone="categorie?.icone" :couleur="couleur" class="size-full rounded-none text-3xl" />
+              </div>
+              <p class="mt-3 text-[1.0625rem] leading-snug font-medium text-balance group-hover:underline group-hover:decoration-foreground/30 group-hover:underline-offset-4">{{ v.nom }}</p>
+            </RouterLink>
+          </div>
+        </div>
+      </section>
+
+      <footer class="border-t">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:px-6">
+          <RouterLink :to="retourCarte" class="font-medium text-foreground hover:underline hover:underline-offset-4">La carte des projets de {{ espace.nom }}</RouterLink>
+          <a href="https://openprojets.com/?ref=fiche" target="_blank" rel="noopener" class="hover:text-foreground">Propulsé par Open Projets</a>
+        </div>
+      </footer>
+    </main>
+  </div>
+</template>

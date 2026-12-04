@@ -120,6 +120,10 @@
 /ph/array/*         https://eu-assets.i.posthog.com/array/:splat    200!
 /ph/*               https://eu.i.posthog.com/:splat                 200!
 
+# Prototype de la carte publique en Vue (carte-src), aux mêmes adresses que la
+# carte sous /apercu/ : son routeur reçoit toutes ses pages - avant le catch-all
+/apercu/*           /apercu/index.html    200
+
 # Fallback : toute autre adresse est une page du site vitrine (routeur Vue),
 # qui renvoie lui-même à l'accueil ce qu'il ne connaît pas
 /*                  /home/index.html      200

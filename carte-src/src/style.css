@@ -1,0 +1,131 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn-vue/tailwind.css";
+@import "vue-sonner/style.css";
+@import "maplibre-gl/dist/maplibre-gl.css";
+/* Le preset de l'administration, tel quel : variante sombre, jetons, modules.
+ * La page porte `.op-racine` (index.html) comme la racine d'un écran de
+ * l'administration. */
+@import "../../admin-src/src/preset.css";
+
+/* La carte publique suit la règle des couleurs de l'administration (en tête
+ * de admin-src/src/style.css) :
+ * - agir est à l'encre (`primary`) ;
+ * - la couleur d'un module dit où l'on est (onglet, titre), jamais un bouton ;
+ * - la couleur de l'espace ne marque que sa vignette ;
+ * - rouge, orange et vert ne disent qu'un état ;
+ * - la couleur d'une catégorie, d'un statut ou d'un tracé est une donnée de
+ *   l'espace : elle colore ce qu'elle désigne, jamais l'interface autour. */
+
+@font-face {
+  font-family: 'Geist Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../node_modules/@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Geist Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* Ce qui flotte sur la carte : le verre (fond, flou, filet, ombre portée) */
+@theme inline {
+  --color-verre: var(--verre);
+  --shadow-flottant: 0 24px 64px -16px rgb(0 0 0 / 0.22), 0 2px 6px rgb(0 0 0 / 0.05);
+  --ease-sortie: cubic-bezier(0.16, 1, 0.3, 1);
+}
+.op-racine { --verre: oklch(1 0 0 / 0.8); }
+.op-racine[data-theme="dark"] { --verre: oklch(0.205 0 0 / 0.78); }
+
+@utility verre {
+  background: var(--verre);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  box-shadow: var(--shadow-flottant), inset 0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html, body { @apply h-full overscroll-none; }
+  body { @apply bg-background font-sans text-foreground antialiased; }
+}
+
+/* L'article d'un projet (Markdown de la collectivité), lu dans la fiche */
+@layer components {
+  .article-projet { @apply text-[1.0625rem] leading-[1.75] text-foreground/85; }
+  .article-projet > :first-child { @apply mt-0; }
+  .article-projet :is(h1, h2, h3, h4) { @apply mt-12 mb-3 scroll-mt-28 font-heading font-semibold tracking-tight text-foreground; }
+  .article-projet h1 { @apply text-3xl; }
+  .article-projet h2 { @apply text-2xl; }
+  .article-projet :is(h3, h4) { @apply text-xl; }
+  .article-projet p { @apply my-5; }
+  .article-projet a { @apply font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground; }
+  .article-projet :is(ul, ol) { @apply my-5 pl-6; }
+  .article-projet ul { @apply list-disc; }
+  .article-projet ol { @apply list-decimal; }
+  .article-projet li { @apply my-2 pl-1; }
+  .article-projet img { @apply my-8 w-full rounded-3xl; }
+  .article-projet blockquote { @apply my-8 border-l-2 border-foreground/20 pl-6 text-xl leading-relaxed text-foreground; }
+  .article-projet hr { @apply my-12; }
+  .article-projet strong { @apply font-semibold text-foreground; }
+  .article-projet table { @apply my-6 w-full border-collapse text-sm; }
+  .article-projet :is(th, td) { @apply border px-3 py-2 text-left; }
+}
+
+/* MapLibre : l'attribution discrète, en verre comme le reste */
+.maplibregl-ctrl-attrib.maplibregl-compact { @apply verre m-3! rounded-full! text-[11px]; }
+.maplibregl-ctrl-attrib a { color: inherit !important; }
+
+/* Les listes des panneaux : une barre de défilement fine, qui ne paraît qu'au survol */
+@utility defilement {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  &:hover { scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent; }
+}
+@utility defilement-x {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* Les repères posés sur la carte par le navigateur (position, adresse, élément ouvert) */
+.repere-position {
+  width: 18px; height: 18px; border-radius: 9999px;
+  background: oklch(0.6 0.2 255); box-shadow: 0 0 0 3px #fff, 0 2px 8px rgb(0 0 0 / 0.3);
+}
+.repere-position::after {
+  content: ''; position: absolute; inset: -12px; border-radius: inherit;
+  background: oklch(0.6 0.2 255 / 0.25); animation: repere-onde 2s var(--ease-sortie) infinite;
+}
+.repere-adresse {
+  width: 30px; height: 38px;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 38'%3E%3Cpath d='M15 37c-1-4.6-4.4-8.4-8-12A11.7 11.7 0 1 1 26.7 17c0 3-1.2 5.8-3.2 8C19.9 28.6 16 32.4 15 37Z' fill='%23171717' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='15' cy='15' r='4' fill='%23fff'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.3));
+  animation: repere-chute 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.repere-choisi { width: 14px; height: 14px; pointer-events: none; }
+.repere-choisi::before, .repere-choisi::after {
+  content: ''; position: absolute; inset: 0; border-radius: 9999px;
+  border: 2px solid var(--teinte, currentColor); animation: repere-onde 2.2s var(--ease-sortie) infinite;
+}
+.repere-choisi::after { animation-delay: 1.1s; }
+@keyframes repere-onde { from { transform: scale(1); opacity: 0.9; } to { transform: scale(4.2); opacity: 0; } }
+@keyframes repere-chute { from { transform: translateY(-24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .repere-position::after, .repere-choisi::before, .repere-choisi::after, .repere-adresse { animation: none; }
+}
+
+/* La bulle de survol de la carte, en verre */
+.maplibregl-popup.op-bulle { pointer-events: none; }
+.op-bulle .maplibregl-popup-tip { display: none; }
+.op-bulle .maplibregl-popup-content {
+  @apply verre rounded-2xl px-3.5 py-2.5 font-sans text-foreground;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.op-bulle strong { @apply text-[0.8125rem] leading-snug font-semibold; }
+.op-bulle span { @apply text-xs text-muted-foreground; }

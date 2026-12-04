@@ -1,5 +1,7 @@
 node_modules
 dist
+# Prototype de la carte en Vue : construit au déploiement (carte-src)
+/apercu/
 _home
 .DS_Store
 *.local

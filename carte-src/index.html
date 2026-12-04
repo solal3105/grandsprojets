@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr" class="op-racine">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Open Projets</title>
+    <link rel="icon" href="/favicon.ico" />
+    <!-- Les icônes saisies par les collectivités (catégories, signalements,
+         chantiers) sont des classes Font Awesome : la police reste chargée
+         pour elles seules. L'interface est en Hugeicons. -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/fontawesome.min.css" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/solid.min.css" crossorigin="anonymous" />
+    <!-- Les garde-fous de la carte actuelle (classes d'icône, couleurs, liens) :
+         le même fichier, pour une seule règle -->
+    <script src="/modules/security-utils.js"></script>
+    <script>
+      // Le thème avant le premier rendu : celui choisi, sinon celui du système
+      try {
+        var t = localStorage.getItem('op-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

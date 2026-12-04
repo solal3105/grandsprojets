@@ -13,11 +13,11 @@
  *   opacité, pointillés, remplissage).
  */
 
-const BUILDINGS_SOURCE_URL = 'https://tiles.openfreemap.org/planet'
+export const BUILDINGS_SOURCE_URL = 'https://tiles.openfreemap.org/planet'
 const BUILDINGS_LAYER_ID = 'mm-buildings-3d'
 
 // Rampes de couleur par hauteur - claire (identique au Diagnostic) et ardoise pour le dark
-const BUILDINGS_COLOR_LIGHT = [
+export const BUILDINGS_COLOR_LIGHT = [
   'interpolate',
   ['linear'],
   ['coalesce', ['get', 'render_height'], 10],
@@ -32,7 +32,7 @@ const BUILDINGS_COLOR_LIGHT = [
   300,
   '#8fa8bd',
 ]
-const BUILDINGS_COLOR_DARK = [
+export const BUILDINGS_COLOR_DARK = [
   'interpolate',
   ['linear'],
   ['coalesce', ['get', 'render_height'], 10],
