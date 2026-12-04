@@ -30,7 +30,8 @@ export function creerMoteur(fetcher = fetch) {
   return {
     territoires: () => json('/api/administration/territoires'),
     territoire: (t) => json(`/api/administration/territoire?ville=${encodeURIComponent(t)}`),
-    apercu: (t) => json(`/api/administration/apercu?ville=${encodeURIComponent(t)}`),
+    /** Aperçu de la carte d'accueil, avec celui des couches de l'espace (`espace` : son code, `cles` : ses couches) calculé au préchauffage. */
+    apercu: (t, { espace, cles = [] } = {}) => json(`/api/administration/apercu?ville=${encodeURIComponent(t)}`, { method: 'POST', body: { espace, cles } }),
     contour: (t) => json(`/api/contour?territoire=${encodeURIComponent(t)}`, { cle: false }),
     /** Lance un calcul en arrière-plan (question, carte, chiffres d'une zone, préchauffage) : le moteur répond 202. */
     lancer: (body) => appel('/.netlify/functions/ask-background', { method: 'POST', body }),

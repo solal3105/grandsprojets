@@ -72,6 +72,7 @@ export function useTerritoire(api) {
     }
     if (et.phase !== 'pret') et.phase = 'echec'
     tic.value++
+    if (et.phase === 'pret' && apercuIncomplet()) lireApercu()
     if (!discret || froid) mesure.territoireCharge(et.phase === 'pret', debut, { fond: discret, froid })
   }
 
@@ -80,6 +81,13 @@ export function useTerritoire(api) {
     if (document.visibilityState !== 'visible' || etat.value !== 'pret') return
     rappel = setInterval(() => charger({ discret: true }), RAPPEL)
   }
+
+  // L'aperçu des couches de l'espace est calculé par le moteur au préchauffage : celles qui manquent à l'ouverture
+  // arrivent quand il est prêt, et l'aperçu est alors relu.
+  const lireApercu = () => api.getDiagnosticOverview()
+    .then((a) => { apercu.value = markRaw(decoderApercu(a) || { couches: {}, voies: null }) })
+    .catch(() => { apercu.value ??= markRaw({ couches: {}, voies: null }) })
+  const apercuIncomplet = () => Boolean(apercu.value) && Object.entries(territoire.value?.layers || {}).some(([k, l]) => l.origine === 'espace' && !apercu.value.couches[k])
 
   async function lire() {
     etat.value = 'lecture'
@@ -91,7 +99,7 @@ export function useTerritoire(api) {
       espace.value = markRaw(d.espace || { couches: [], modules: [] })
       etat.value = 'pret'
       mesure.territoireLu('pret', debut, d.territoire)
-      api.getDiagnosticOverview().then((a) => { apercu.value = markRaw(decoderApercu(a) || { couches: {}, voies: null }) }).catch(() => { apercu.value = markRaw({ couches: {}, voies: null }) })
+      lireApercu()
       api.getDiagnosticOutline().then((c) => { contour.value = markRaw(c) }).catch(() => {})
       charger()
       visible()

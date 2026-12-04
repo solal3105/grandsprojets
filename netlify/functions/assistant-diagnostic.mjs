@@ -29,7 +29,7 @@ import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-fee
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
 import {
   RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, ENVELOPPE_MICRO, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
-  couchesDesModules, couchesDuTerritoire, legendeDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
+  couchesDesModules, couchesDuTerritoire, legendeDeLespace, clesDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
 } from './lib/assistant-diagnostic.mjs';
 
 const BUCKET = 'diagnostic';
@@ -156,7 +156,11 @@ const ROUTES = {
   async 'GET apercu'({ moteur, ville, req }) {
     const t = await territoireDe(moteur, ville);
     if (!t) return erreur(404, 'Aucun territoire de l\'assistant ne couvre cet espace.');
-    const corps = JSON.stringify(await moteur.apercu(t.ville));
+    const [lignes, modules] = await Promise.all([
+      svcSelect('diagnostic_layers', { select: 'id,label,source_ref,popup,enabled', ville: `eq.${ville}` }),
+      svcSelect('city_modules', { select: 'module_key', ville: `eq.${ville}`, enabled: 'eq.true' }),
+    ]);
+    const corps = JSON.stringify(await moteur.apercu(t.ville, { espace: ville, cles: clesDeLespace(lignes, modules.map((m) => m.module_key), ville) }));
     if (!/\bgzip\b/.test(req.headers.get('accept-encoding') || '')) return new Response(corps, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=600' } });
     return new Response(gzipSync(corps), { headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', 'Cache-Control': 'private, max-age=600' } });
   },
@@ -262,11 +266,12 @@ const ROUTES = {
     return json({ job }, 202);
   },
 
-  async 'POST prechauffer'({ moteur, ville }) {
+  async 'POST prechauffer'({ moteur, ville, origine }) {
     const t = await territoireDe(moteur, ville);
     if (!t) return json({ job: null });
     const job = jobSigne(cleAdministration(), ville, randomBytes(12).toString('hex'));
-    await moteur.lancer({ job, territoire: t.ville, prechauffer: true });
+    // Le moteur calcule aussi l'aperçu des couches de l'espace pour la carte d'accueil, que la page relit une fois prête.
+    await moteur.lancer({ job, territoire: t.ville, prechauffer: true, espace: { id: ville, couches: await couchesPourMoteur(origine, ville) } });
     return json({ job }, 202);
   },
 
