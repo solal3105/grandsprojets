@@ -1,6 +1,7 @@
 <script setup>
 import maplibregl from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import ApercuSurvol from '@/components/carte/ApercuSurvol.vue'
 import { useCarte } from '@/composables/carte.js'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@/composables/theme.js'
@@ -10,8 +11,9 @@ import { garderNosCouches, relief, replierAttribution } from '@admin/carte/outil
 import { brancherPictos } from '@admin/carte/pictos.js'
 
 /* La carte, en plein écran sous le panneau. Elle arrive sur la ville d'un
- * léger survol, suit le thème (le fond change, nos couches restent), et garde
- * le centre de ce qu'on regarde hors de la place prise par le panneau. */
+ * léger survol, suit le thème (le fond change, nos couches restent), garde
+ * le centre de ce qu'on regarde hors de la place prise par le panneau, et
+ * montre l'aperçu de ce que survole le pointeur (useInteraction). */
 const props = defineProps({
   espace: { type: Object, required: true },
   fond: { type: String, default: null },
@@ -22,7 +24,7 @@ const props = defineProps({
 })
 
 const conteneur = ref()
-const { map, prete } = useCarte()
+const { map, prete, survol } = useCarte()
 const { theme } = useTheme()
 const sansAnimation = useSansAnimation()
 
@@ -80,5 +82,6 @@ watch(() => props.marges, (marges) => map.value?.easeTo({ padding: marges, durat
   <!-- MapLibre pose `position: relative` sur son conteneur : il vit dans un cadre plein écran -->
   <div class="absolute inset-0">
     <div ref="conteneur" class="size-full" role="region" aria-label="Carte" />
+    <ApercuSurvol :etat="survol" :marges="marges" />
   </div>
 </template>

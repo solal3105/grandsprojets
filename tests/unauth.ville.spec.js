@@ -316,4 +316,45 @@ test.describe('0.27 - Pages des villes : parcours', () => {
     await expect(page.getByText('Cette carte n\'existe pas')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Voir les villes' })).toHaveAttribute('href', '/ville/');
   });
+
+  // Le pointeur parcourt la carte jusqu'à passer sur un tracé : aucun repère
+  // n'est lisible depuis la page, c'est le geste d'une personne qui cherche
+  async function survolerUnTrace(page) {
+    const carte = await page.locator('canvas.maplibregl-canvas').first().boundingBox();
+    for (let ligne = 0.5, n = 0; n < 15; n++, ligne = 0.5 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.04) {
+      const y = carte.y + carte.height * ligne;
+      for (let x = carte.x + 40; x < carte.x + carte.width - 40; x += 6) {
+        await page.mouse.move(x, y);
+        if (await page.locator('[data-apercu]').count()) return { x, y };
+      }
+    }
+    return null;
+  }
+
+  test('0.27.9 - Page d\'une ville : survoler un tracé montre l\'aperçu du projet, le cliquer ouvre sa fiche', async ({ page }) => {
+    test.skip(!CITY, 'Aucune ville trouvée en base');
+    await page.goto(hubUrl(), { waitUntil: 'domcontentloaded' });
+    await expect(lignesProjets(page).first()).toBeVisible();
+    await expect(page.locator('canvas.maplibregl-canvas')).toBeAttached({ timeout: 30000 });
+    // La carte s'est posée sur les projets
+    await page.waitForTimeout(3500);
+    const point = await survolerUnTrace(page);
+    expect(point, 'aucun tracé trouvé sous le pointeur').not.toBeNull();
+
+    const apercu = page.locator('[data-apercu]');
+    await expect(apercu).toContainText('Ouvrir la fiche');
+    // Le titre de l'aperçu est celui d'un projet de la liste, qui mène à sa fiche
+    const titre = (await apercu.locator('p.font-semibold').textContent()).trim();
+    await expect(lignesProjets(page).filter({ hasText: titre }).first()).toBeAttached();
+    // L'aperçu est décoratif : les lecteurs d'écran lisent la liste
+    await expect(apercu.locator('xpath=ancestor::*[@aria-hidden="true"]')).toHaveCount(1);
+
+    // Quitter la carte l'efface, y revenir puis cliquer ouvre la fiche
+    await page.mouse.move(5, 5);
+    await expect(apercu).toHaveCount(0);
+    await page.mouse.move(point.x, point.y);
+    await expect(apercu).toBeVisible();
+    await page.mouse.click(point.x, point.y);
+    await expect(page).toHaveURL(new RegExp(`/fiche/${CITY.ville}/`), { timeout: 15000 });
+  });
 });

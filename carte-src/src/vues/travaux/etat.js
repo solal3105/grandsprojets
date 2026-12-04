@@ -31,6 +31,9 @@ export function periodeCourte(c) {
   return `${dateCourte(c.debut)} → ${dateCourte(c.fin)}`
 }
 
+/** Où est le chantier, en une ligne : « 12 rue X · Lyon », sans répéter la commune. */
+export const lieuChantier = (c) => [c.adresse, c.commune].filter((v, j, t) => v && t.indexOf(v) === j).join(' · ')
+
 export const periodeLongue = (c) => {
   if (c.debut != null && c.fin != null) return `Du ${date(c.debut)} au ${date(c.fin)}`
   if (c.debut != null) return `Depuis le ${date(c.debut)}`

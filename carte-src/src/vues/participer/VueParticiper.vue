@@ -115,10 +115,24 @@ useCouches((m) => poserSignalements(m, donnees.value.geojson, reglage.value.cate
 const { montrer, relier } = useInteraction({
   couches: () => INTERACTIVES,
   source: SOURCE,
-  bulle: (f) => {
-    if (f.properties.point_count) return { titre: `${f.properties.point_count} signalements`, detail: 'Zoomez pour les voir' }
+  apercu: (f) => {
+    if (f.properties.point_count) {
+      return { cle: `groupe:${f.id}`, titre: `${f.properties.point_count} signalements`, texte: 'Regroupés à cette échelle.', action: 'Zoomer pour les voir' }
+    }
     const s = donnees.value.liste[f.id]
-    return s ? { titre: categorie(s.categorie)?.nom || 'Signalement', detail: statut(s.statut)?.nom } : null
+    if (!s) return null
+    const c = categorie(s.categorie)
+    const e = statut(s.statut)
+    return {
+      cle: `signalement:${s.id}`,
+      titre: c?.nom || 'Signalement',
+      image: s.photo,
+      etiquette: { icone: c?.icone, couleur: c?.couleur },
+      texte: s.description || s.adresse,
+      precision: ilYA(s.creeLe, dateLongue),
+      etat: e && { nom: e.nom, couleur: e.couleur },
+      action: 'Voir le signalement',
+    }
   },
   cliquer: (f) => (f.properties.point_count ? ouvrirGroupe(map.value, f) : choix.ouvrir(donnees.value.liste[f.id].id)),
 })

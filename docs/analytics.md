@@ -31,7 +31,7 @@ capte rien : aucune page n'est cassée pendant l'attente.
 | Pages des villes | `carte-src/ville.html` | `ville` | automatiques |
 | Démo salon | `carte-src/demo.html` | `demo` | automatiques |
 | Les cartes des communes (page et stand) | `carte-src/cartes.html` | `cartes` | automatiques |
-| Carte postale | `carte-postale/index.html` | `carte-postale` | automatiques |
+| Carte postale (`/carte-postale/`) | `carte-src/carte-postale.html` | `carte-postale` | automatiques |
 | Connexion | `carte-src/connexion.html` (`/login/`) | `login` | automatiques |
 | Déconnexion | `carte-src/deconnexion.html` (`/logout/`) | `logout` | automatiques |
 | Site vitrine (Vue, à la racine) | `home-src/vite.config.js` | `home` | manuelles (`src/v2/router.js`) |
@@ -99,6 +99,10 @@ rejoués. Il n'y a donc pas d'ordre d'initialisation à respecter.
 | `cartes_generation_lancee` | cartes | Combien de passants demandent la carte d'une commune qui n'en a pas encore |
 | `cartes_adresse_laissee` | cartes | La conversion d'une carte déjà construite (lien envoyé ou non) |
 | `cartes_retour_veille` | cartes | Combien de cartes sont refermées par la veille, sans geste du visiteur |
+| `postcard_place_chosen` | carte-postale | Combien de visiteurs du stand cherchent leur commune, et quoi (`commune`, `insee`, `type` : adresse, rue, lieu ou commune) |
+| `postcard_era_chosen` | carte-postale | Quelles époques font réagir (`epoque`) |
+| `postcard_printed` | carte-postale | Combien de cartes partent de l'imprimante du stand (`commune`, `insee`, `epoque`, `bandeau`) |
+| `postcard_downloaded` | carte-postale | Combien de cartes sont gardées en image plutôt qu'imprimées (mêmes propriétés) |
 | `contact_request_submitted` | home | La conversion du site vitrine, par `referrer` |
 | `contact_request_failed` | home | Les demandes perdues sur erreur technique |
 | `pricing_territory_selected` | home | Quelles collectivités cherchent un prix (nom, type, population), sur la page ou dans le parcours Chantiers |

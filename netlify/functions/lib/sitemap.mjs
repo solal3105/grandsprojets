@@ -22,6 +22,7 @@ import {
   toDay,
 } from './projects-index.mjs';
 import { projectModifiedAt } from '../../lib/project-seo.mjs';
+import { MODULES_CARTE } from '../../lib/titres-pages.mjs';
 
 // Pages du site vitrine et pages d'entrée, dans l'ordre de lecture souhaité
 const STATIC_PAGES = [
@@ -44,7 +45,7 @@ const STATIC_PAGES = [
 ];
 
 // Les modules qui ont une adresse publique dans l'application d'une ville
-const PUBLIC_MODULES = ['carte', 'travaux', 'participer'];
+const PUBLIC_MODULES = MODULES_CARTE;
 
 const escapeXml = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

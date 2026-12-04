@@ -182,6 +182,7 @@ const entreeLigne = (i) => (i < 12 ? entree(i + 4) : {})
           <TracesProjets
             v-if="traces && projets"
             :traces="traces"
+            :projets="projets"
             :categories="categories"
             :repli="repli"
             :actives="actives"

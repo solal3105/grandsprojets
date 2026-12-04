@@ -8,6 +8,8 @@ import { lienSur } from '@admin/securite.js'
 import { unefois } from './memoire.js'
 
 const JOUR = 86400000
+// Un chantier sans icône réglée prend celle des travaux, partout (liste, détail, repère)
+const ICONE_CHANTIER = 'fa-solid fa-person-digging'
 const date = (v) => {
   const t = v ? new Date(v).getTime() : NaN
   return Number.isNaN(t) ? null : t
@@ -27,7 +29,7 @@ function chantier(f, index) {
     id: index,
     // L'identifiant de la source quand elle en a un : l'adresse d'un chantier se partage
     cle: String(p.chantier_id ?? p.gid ?? p.id ?? index),
-    icone: iconeDonnee(p.icon, ''),
+    icone: iconeDonnee(p.icon, ICONE_CHANTIER),
     nom: texte(p.project_name, p.name, nature, 'Chantier'),
     nature,
     famille: texte(p.nature_chantier, p.nature_travaux, p.nature),

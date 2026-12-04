@@ -169,6 +169,29 @@ test.describe('0.3 - Carte : modules', () => {
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`${CARTE}$`));
   });
+
+  test('0.3.3 - Un module de l\'administration seule, activé, ne prend pas d\'onglet sur la carte', async ({ page }) => {
+    // Le Diagnostic terrain s'active dans Modules comme les autres : sa ligne de
+    // city_modules est ajoutée à la réponse de la vraie base, en tête de liste
+    await page.route('**/rest/v1/city_modules?**', async (route) => {
+      const reponse = await route.fetch();
+      const lignes = await reponse.json();
+      await route.fulfill({
+        response: reponse,
+        json: [{ module_key: 'diagnostic', label: 'Diagnostic terrain', icon_class: 'fa-solid fa-chart-line', sort_order: -1, enabled: true, config: {} }, ...lignes],
+      });
+    });
+    const erreurs = erreursDe(page);
+    await ouvrirCarte(page);
+    const onglets = page.getByRole('navigation', { name: 'Modules de la carte' }).getByRole('link');
+    await expect(onglets.first()).toBeVisible();
+    for (const href of await onglets.evaluateAll((liens) => liens.map((a) => a.getAttribute('href')))) {
+      expect(href).toMatch(new RegExp(`^/ville/${VILLE}/(carte|travaux|participer)$`));
+    }
+    await expect(page.getByRole('navigation', { name: 'Modules de la carte' })).not.toContainText('Diagnostic');
+    await expect(page).toHaveURL(new RegExp(`${CARTE}$`));
+    expect(erreurs).toEqual([]);
+  });
 });
 
 // ─────────────────────────────────────────────────────────

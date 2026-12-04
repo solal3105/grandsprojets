@@ -19,7 +19,7 @@ import { JOUR, lireChantiers, ouvertLe } from '@/lib/donnees/travaux.js'
 import DetailChantier from './DetailChantier.vue'
 import Frise from './Frise.vue'
 import { CHOISI, INTERACTIVES, SOURCE, filtrerParJour, mettreEnAvant, poserChantiers } from './couches.js'
-import { avancement, periodeCourte } from './etat.js'
+import { avancement, etatChantier, lieuChantier, periodeCourte } from './etat.js'
 
 /* Le module Travaux : les chantiers ouverts le jour que montre la frise, sur
  * la carte et dans la liste. La liste suit la zone affichée : déplacer la
@@ -82,9 +82,20 @@ useCouches((m) => poserChantiers(m, donnees.value.geojson, couleur, jour.value),
 const { montrer, relier } = useInteraction({
   couches: () => INTERACTIVES,
   source: SOURCE,
-  bulle: (f) => {
+  apercu: (f) => {
     const c = donnees.value.chantiers[f.id]
-    return c ? { titre: c.nom, detail: periodeCourte(c) } : null
+    if (!c) return null
+    const etat = etatChantier(c)
+    return {
+      cle: `chantier:${c.cle}`,
+      titre: c.nom,
+      etiquette: { nom: c.nature !== c.nom ? c.nature : '', icone: c.icone, couleur },
+      texte: lieuChantier(c),
+      avancement: avancement(c),
+      precision: periodeCourte(c),
+      etat: { nom: etat.nom, couleur: etat.teinte },
+      action: 'Voir le chantier',
+    }
   },
   cliquer: (f) => choix.ouvrir(donnees.value.chantiers[f.id].cle),
 })
@@ -179,10 +190,10 @@ const toutVoir = () => { if (map.value && ouverts.value.length) cadrer(map.value
               @mouseenter="montrer(c.id)"
               @mouseleave="montrer(null)"
             >
-              <IconeDonnee :icone="c.icone || 'fa-solid fa-person-digging'" :couleur="couleur" class="size-10 rounded-xl text-sm" />
+              <IconeDonnee :icone="c.icone" :couleur="couleur" class="size-10 rounded-xl text-sm" />
               <span class="min-w-0 flex-1">
                 <span class="line-clamp-2 text-[0.9375rem] leading-snug font-medium">{{ c.nom }}</span>
-                <span class="mt-0.5 block truncate text-xs text-muted-foreground">{{ [c.adresse, c.commune].filter((v, j, t) => v && t.indexOf(v) === j).join(' · ') || c.nature }}</span>
+                <span class="mt-0.5 block truncate text-xs text-muted-foreground">{{ lieuChantier(c) || c.nature }}</span>
                 <span v-if="avancement(c) != null" class="mt-2 flex items-center gap-2">
                   <span class="h-1 flex-1 overflow-hidden rounded-full bg-foreground/10">
                     <span class="block h-full rounded-full bg-foreground/70" :style="{ width: `${avancement(c) * 100}%` }" />

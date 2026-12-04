@@ -1,21 +1,22 @@
-import { defineConfig } from 'vite'
+import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
 /* Les pages publiques en Vue : la carte, les fiches des projets, les pages
- * des villes, la connexion, la déconnexion, la démonstration et les cartes
- * des communes. Construites dans /carte-publique/ (leurs
+ * des villes, la connexion, la déconnexion, la démonstration, les cartes des
+ * communes et la carte postale. Construites dans /carte-publique/ (leurs
  * fichiers sous /carte-publique/assets/), elles sont servies à leurs adresses
  * par _redirects : /ville/{ville}/{module} lit index.html,
  * /fiche/{ville}/{catégorie}/{projet} lit fiche.html (chacun porte les
  * balises que son edge function remplace : carte-seo, fiche-ssr), /ville/ et
  * /ville/{ville} lisent ville.html (ville-hub), /login/
- * lit connexion.html, /logout/ deconnexion.html, /demo/ demo.html et
- * /cartes/ cartes.html (son edge function cartes y pose le catalogue).
- * Les scripts partagés (/modules/*), les fonctions (/api/*,
- * /.netlify/functions/*) et les images (/img/*) sont ceux du site ; en
- * développement, ils sont demandés à la production. `@` désigne src/. */
+ * lit connexion.html, /logout/ deconnexion.html, /demo/ demo.html,
+ * /cartes/ cartes.html (son edge function cartes y pose le catalogue) et
+ * /carte-postale/ carte-postale.html. Les scripts partagés (/modules/*), les
+ * fonctions (/api/*, /.netlify/functions/*) et les images (/img/*) sont ceux
+ * du site ; en développement, ils sont demandés à la production. `@` désigne
+ * src/. */
 const PRODUCTION = 'https://openprojets.com'
 const versLaProduction = { target: PRODUCTION, changeOrigin: true }
 
@@ -49,6 +50,8 @@ export default defineConfig(({ command }) => ({
         ville: fileURLToPath(new URL('./ville.html', import.meta.url)),
         demo: fileURLToPath(new URL('./demo.html', import.meta.url)),
         cartes: fileURLToPath(new URL('./cartes.html', import.meta.url)),
+        lienInconnu: fileURLToPath(new URL('./lien-inconnu.html', import.meta.url)),
+        'carte-postale': fileURLToPath(new URL('./carte-postale.html', import.meta.url)),
       },
       // MapLibre à part : le plus gros morceau, qui change rarement, reste en cache
       output: { manualChunks: (id) => (id.includes('node_modules/maplibre-gl') ? 'maplibre' : undefined) },
@@ -56,6 +59,9 @@ export default defineConfig(({ command }) => ({
     chunkSizeWarningLimit: 1100,
   },
   server: {
+    // Les polices de la charte sont hors de carte-src : sans cette permission,
+    // le serveur de développement les refuse et les pages prennent la police de repli
+    fs: { allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../charte', import.meta.url))] },
     proxy: {
       '/api': versLaProduction,
       '/.netlify/functions': versLaProduction,

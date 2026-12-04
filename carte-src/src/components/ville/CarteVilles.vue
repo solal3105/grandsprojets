@@ -1,6 +1,7 @@
 <script setup>
 import maplibregl from 'maplibre-gl'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import ApercuSurvol from '@/components/carte/ApercuSurvol.vue'
 import { pickBasemap, styleDuFond } from '@admin/carte/fonds.js'
 import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import { useTheme } from '@/composables/theme.js'
@@ -11,8 +12,8 @@ import { lireFonds } from '@/lib/donnees/espace.js'
 
 /* Les villes sur la carte de France : un point par ville, d'autant plus
  * grand qu'elle a de projets. La carte suit la liste : elle ne garde que les
- * villes montrées et se cadre sur elles. Survoler un point dit le nom de la
- * ville et allume sa ligne dans la liste, le cliquer ouvre sa page. */
+ * villes montrées et se cadre sur elles. Survoler un point montre l'aperçu de
+ * la ville et allume sa ligne dans la liste, le cliquer ouvre sa page. */
 const props = defineProps({
   villes: { type: Array, required: true }, // toutes : { slug, label, count, lat, lng }
   montrees: { type: Array, default: null }, // les slugs de la liste, ou toutes
@@ -96,16 +97,16 @@ function allumer(slug) {
   if (slug) carte.setFeatureState({ source: SOURCE, id: slug }, { survol: true })
 }
 
-const bulle = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'op-bulle', maxWidth: '260px' })
-function montrerBulle(f) {
+// L'aperçu de la ville survolée, le même que celui des projets sur une carte
+const apercu = shallowRef(null)
+function montrerApercu(f, point) {
   if (!matchMedia('(hover: hover)').matches) return
-  const el = document.createElement('div')
-  const nom = document.createElement('strong')
-  nom.textContent = f.properties.label
-  const detail = document.createElement('span')
-  detail.textContent = `${f.properties.count} ${f.properties.count > 1 ? 'projets' : 'projet'}`
-  el.append(nom, detail)
-  bulle.setLngLat(f.geometry.coordinates).setDOMContent(el).addTo(carte)
+  const n = f.properties.count
+  apercu.value = {
+    x: point.x,
+    y: point.y,
+    contenu: { cle: f.properties.slug, titre: f.properties.label, precision: `${n} ${n > 1 ? 'projets' : 'projet'}`, action: 'Voir ses projets' },
+  }
 }
 
 onMounted(async () => {
@@ -137,13 +138,13 @@ onMounted(async () => {
       if (!f) return
       carte.getCanvas().style.cursor = 'pointer'
       allumer(f.properties.slug)
-      montrerBulle(f)
+      montrerApercu(f, e.point)
       emit('survol', f.properties.slug)
     })
     carte.on('mouseleave', POINTS, () => {
       carte.getCanvas().style.cursor = ''
       allumer(null)
-      bulle.remove()
+      apercu.value = null
       emit('survol', null)
     })
     carte.on('click', POINTS, (e) => {
@@ -156,7 +157,6 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  bulle.remove()
   carte?.remove()
 })
 
@@ -179,11 +179,8 @@ watch(() => props.survolee, (slug) => allumer(slug))
 </script>
 
 <template>
-  <div
-    ref="conteneur"
-    class="size-full transition-opacity duration-1000 ease-sortie"
-    :class="prete ? 'opacity-100' : 'opacity-0'"
-    role="region"
-    aria-label="Carte des villes"
-  />
+  <div class="relative size-full transition-opacity duration-1000 ease-sortie" :class="prete ? 'opacity-100' : 'opacity-0'">
+    <div ref="conteneur" class="size-full" role="region" aria-label="Carte des villes" />
+    <ApercuSurvol :etat="apercu" />
+  </div>
 </template>

@@ -1,787 +1,324 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import { EPOQUES, EPOQUE_DE_DEPART, accroche, epoque, inscription, suggestions } from '../carte-src/src/lib/carte-postale/epoques.js';
+import { lireResultats, zoomDuLieu } from '../carte-src/src/lib/carte-postale/adresse.js';
+import { adresseWms, chargerTuile } from '../carte-src/src/lib/carte-postale/tuiles.js';
 
 /**
- * Logique de l'outil carte postale.
+ * La carte postale (/carte-postale/, page carte-postale.html de carte-src).
  *
- * Le seul spec existant, unauth.carte-postale-visuel.spec.js, est un banc de
- * captures d'écran derrière `test.skip(!process.env.CP_VISUEL)` : sur un
- * `npm test` normal, les 735 lignes de carte-postale/ ne s'exécutaient jamais.
- *
- * Ce fichier couvre tout ce qui ne demande pas de juger une image : les époques,
- * la recherche de commune, la frise, l'inscription et la composition 300 dpi.
- * Les captures restent dans le banc visuel, elles y sont à leur place.
+ * Aucun appel réel : le géocodage de la Géoplateforme et geo.api.gouv.fr
+ * répondent par des données figées, les tuiles de l'IGN sont refusées (la
+ * carte reste sur son fond), la mesure d'audience est remplacée par un
+ * journal. Les calculs (époques, adresses, tuiles) se vérifient sans
+ * navigateur, en important les modules eux-mêmes.
  */
 
-test.use({ viewport: { width: 1400, height: 950 } });
-
-const COMMUNES = [
-  {
-    nom: 'Bourgoin-Jallieu',
-    code: '38053',
-    population: 28000,
-    departement: { nom: 'Isère' },
-    centre: { type: 'Point', coordinates: [5.2745, 45.5866] },
-  },
-  {
-    nom: 'Bourg-en-Bresse',
-    code: '01053',
-    population: 41000,
-    departement: { nom: 'Ain' },
-    centre: { type: 'Point', coordinates: [5.2257, 46.2051] },
-  },
+const CITY = { nom: 'Bourgoin-Jallieu', code: '38053', population: 28000 };
+const lieu = (coordonnees, proprietes) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: coordonnees }, properties: proprietes });
+const FEATURES = [
+  lieu([5.277663, 45.586162], { label: '12 Rue de la Liberté 38300 Bourgoin-Jallieu', name: '12 Rue de la Liberté',
+    type: 'housenumber', postcode: '38300', city: CITY.nom, citycode: CITY.code }),
+  lieu([5.276, 45.585], { label: 'Rue de la Liberté 38300 Bourgoin-Jallieu', name: 'Rue de la Liberté',
+    type: 'street', postcode: '38300', city: CITY.nom, citycode: CITY.code }),
+  // Les lieux nommés de l'IGN rendent des tableaux là où les adresses rendent des chaînes
+  lieu([5.288217, 45.589966], { name: ['Stade Pierre Rajon'], toponym: 'Stade Pierre Rajon', _type: 'poi',
+    postcode: ['38300'], city: [CITY.nom], citycode: [CITY.code] }),
 ];
+const ANNEE = new Date().getFullYear();
 
-/**
- * Ouvre l'outil avec les appels externes neutralisés : l'annuaire des communes
- * est simulé, les tuiles et le QR sont coupés pour que le test ne dépende ni
- * du réseau ni des serveurs de l'IGN.
- */
-async function ouvrir(page, communes = COMMUNES) {
-  await page.route('**/geo.api.gouv.fr/**', (route) => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify(communes),
+/** La page, ses services extérieurs remplacés ; `geocodage` répond à la recherche.
+ * Sans `mouvement`, la page se voit demander moins d'animations : la plongée et
+ * les fondus sont instantanés. La préférence est posée sur la page elle-même :
+ * `test.use({ reducedMotion })` arrive dans la fixture sans que la page la voie
+ * (constaté avec Playwright 1.58). */
+async function ouvrir(page, geocodage = (route) => route.fulfill({ json: { type: 'FeatureCollection', features: FEATURES } }), { mouvement = false } = {}) {
+  await page.emulateMedia({ reducedMotion: mouvement ? 'no-preference' : 'reduce' });
+  await page.route('**/modules/analytics.js', (route) => route.fulfill({
+    contentType: 'text/javascript',
+    body: 'window.__mesures = []; window.OPAnalytics = { capture: (e, p) => window.__mesures.push([e, p]), space: () => "carte-postale" };',
   }));
-  for (const externe of ['**/data.geopf.fr/**', '**/api.qrserver.com/**']) {
-    await page.route(externe, (route) => route.abort());
-  }
-  await page.route('**/data.geopf.fr/geocodage/search?*', (route) => route.fulfill({
-    contentType: 'application/json', body: JSON.stringify({ features: communes.map((city) => ({
-      type: 'Feature', geometry: city.centre,
-      properties: { name: city.nom, label: city.nom, city: city.nom, citycode: city.code,
-        population: city.population, context: city.departement?.nom, type: 'municipality' },
-    })) }),
-  }));
+  await page.route('**/geo.api.gouv.fr/**', (route) => route.fulfill({ json: [CITY] }));
+  await page.route('**/data.geopf.fr/wmts?*', (route) => route.abort());
+  await page.route('**/data.geopf.fr/wms-r/**', (route) => route.abort());
+  await page.route('**/data.geopf.fr/geocodage/search?*', geocodage);
   await page.goto('/carte-postale/', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.Epoques && window.Postcard, null, { timeout: 15000 });
+  await expect(page.getByRole('heading', { name: 'Une carte postale de votre commune' })).toBeVisible();
 }
 
-/** Saisit une commune et entre dans l'atelier (sans attendre les tuiles). */
-async function entrer(page, saisie = 'Bourgoin') {
-  await page.locator('#address').fill(saisie);
-  await page.locator('#address-results [role="option"]').first().waitFor({ timeout: 5000 });
-  await page.locator('#address-results [role="option"]').first().click();
-  await expect(page.locator('#etape-atelier')).toHaveClass(/is-actif/);
+const champ = (page) => page.getByRole('combobox', { name: 'Adresse, rue ou commune' });
+const options = (page) => page.locator('#lieux [role="option"]');
+
+async function choisir(page, saisie = '12 rue de la Liberté', rang = 0) {
+  await champ(page).fill(saisie);
+  await expect(options(page).first()).toBeVisible();
+  await options(page).nth(rang).click();
+  await expect(page.locator('header')).toContainText(CITY.nom);
 }
 
-test.describe('0.40 - Carte postale : amorçage et époques', () => {
-
-  test('0.40.1 - La page démarre et expose ses trois modules', async ({ page }) => {
-    await ouvrir(page);
-    await expect(page.locator('#carte-postale')).toBeVisible();
-    const modules = await page.evaluate(() => ({
-      epoques: Array.isArray(window.Epoques?.liste),
-      postcard: typeof window.Postcard?.composer === 'function',
-      scene: typeof window.Scene?.init === 'function',
-    }));
-    expect(modules).toEqual({ epoques: true, postcard: true, scene: true });
-  });
-
-  test('0.40.2 - Chaque époque porte un identifiant et une période', async ({ page }) => {
-    await ouvrir(page);
-    const liste = await page.evaluate(() => window.Epoques.liste.map((e) => ({
-      id: e.id, periode: e.periode, annee: e.annee,
-    })));
-    expect(liste.length).toBeGreaterThan(3);
-    for (const e of liste) {
-      expect(e.id, JSON.stringify(e)).toMatch(/^[a-z0-9-]+$/);
-      expect(e.periode?.length ?? 0).toBeGreaterThan(3);
+test.describe('0.40 - Carte postale : calculs', () => {
+  test('0.40.1 - Chaque époque a son identifiant, sa période et ses tuiles par le protocole ign://', () => {
+    expect(new Set(EPOQUES.map((e) => e.id)).size).toBe(EPOQUES.length);
+    for (const e of EPOQUES) {
+      expect(e.titre && e.court && e.periode).toBeTruthy();
+      expect(e.tiles[0]).toMatch(/^ign:\/\/data\.geopf\.fr\/wmts\?.*TILEMATRIX=\{z\}&TILEROW=\{y\}&TILECOL=\{x\}$/);
     }
-    // Une seule époque sans année : le présent
-    expect(liste.filter((e) => !e.annee)).toHaveLength(1);
+    expect(epoque(EPOQUE_DE_DEPART).annee).toBe(1957);
   });
 
-  test('0.40.3 - La phrase du bandeau compte les années écoulées', async ({ page }) => {
-    await ouvrir(page);
-    const res = await page.evaluate(() => {
-      const p = window.Epoques.punchline;
-      return {
-        datee: p({ annee: 1950 }, 2026),
-        present: p({ annee: null }, 2026),
-        vide: p(null, 2026),
-        // Une époque de l'année en cours ne doit jamais afficher « 0 an »
-        memeAnnee: p({ annee: 2026 }, 2026),
-      };
-    });
-    expect(res.datee).toContain('76 ans');
-    expect(res.present).toContain("aujourd'hui");
-    expect(res.vide).toContain("aujourd'hui");
-    expect(res.memeAnnee).toContain('1 ans');
-    expect(res.memeAnnee).not.toContain('0 ans');
+  test("0.40.2 - L'accroche compte les années, et le présent a la sienne", () => {
+    expect(accroche(epoque('photo-1950'), 2026)).toBe("Cette carte a 69 ans.\nÀ vous d'écrire la suite.");
+    expect(accroche(epoque('aujourdhui'), 2026)).toMatch(/^Votre commune aujourd'hui\./);
+    expect(accroche(null, 2026)).toMatch(/^Votre commune a une histoire\./);
   });
 
-  test('0.40.4 - Les légendes proposées reprennent le nom de la commune', async ({ page }) => {
-    await ouvrir(page);
-    const res = await page.evaluate(() => ({
-      datee: window.Epoques.legendes('Vaulx-en-Velin', { annee: 1950, periode: '1950 - 1965' }),
-      presente: window.Epoques.legendes('Vaulx-en-Velin', { annee: null, periode: "Aujourd'hui" }),
-      sansNom: window.Epoques.legendes('', { annee: 1950, periode: '1950 - 1965' }),
-      sansEpoque: window.Epoques.legendes('Vaulx-en-Velin', null),
-    }));
-    expect(res.datee.length).toBe(5);
-    expect(res.presente.length).toBe(3);
-    for (const l of res.datee) expect(l.text).toContain('Vaulx-en-Velin');
-    expect(res.sansNom[0].text).toContain('Votre commune');
-    expect(res.sansEpoque).toEqual([{ id: 'name', text: 'Vaulx-en-Velin' }]);
+  test("0.40.3 - Les inscriptions proposées reprennent la commune et l'époque", () => {
+    const e = epoque('cassini');
+    expect(inscription('Annecy', e, 'periode', 2026)).toBe('Annecy, XVIIIe siècle');
+    for (const modele of suggestions('Annecy', e, 2026)) expect(inscription('Annecy', e, modele, 2026)).toContain('Annecy');
+    expect(suggestions('Annecy', epoque('aujourdhui'), 2026)).not.toContain('age');
   });
 
+  test('0.40.4 - Le zoom dépend du lieu : un numéro de près, une grande ville de loin', () => {
+    expect(zoomDuLieu({ type: 'housenumber', commune: CITY })).toBe(17);
+    expect(zoomDuLieu({ type: 'street', commune: CITY })).toBe(16);
+    expect(zoomDuLieu({ type: 'municipality', commune: { population: 500000 } })).toBeLessThan(zoomDuLieu({ type: 'municipality', commune: { population: 800 } }));
+  });
+
+  test('0.40.5 - Les résultats du géocodage sont lus sans doublon ni coordonnée fausse', () => {
+    const commune = lieu([5.27, 45.58], { label: 'Bourgoin-Jallieu', name: 'Bourgoin-Jallieu', type: 'municipality', city: CITY.nom, citycode: CITY.code });
+    const faux = lieu(['x', 91], { label: 'Nulle part', name: 'Nulle part', type: 'street', city: CITY.nom, citycode: CITY.code });
+    const lus = lireResultats([...FEATURES, commune, { ...commune }, faux]);
+    expect(lus.map((l) => l.nom)).toEqual(['12 Rue de la Liberté', 'Rue de la Liberté', 'Stade Pierre Rajon', 'Bourgoin-Jallieu']);
+    expect(lus[2].commune.nom).toBe(CITY.nom);
+  });
+
+  test("0.40.6 - Une tuile refusée par le WMTS est reprise au WMS, une tuile absente ne l'est pas", async () => {
+    const wmts = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS.1965-1980'
+      + '&STYLE=BDORTHOHISTORIQUE&TILEMATRIXSET=PM_3_18&FORMAT=image%2Fpng&TILEMATRIX=17&TILEROW=46844&TILECOL=67460';
+    const image = new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } });
+    const signal = new AbortController().signal;
+    const appels = [];
+    const reseau = (reponses) => async (adresse, options) => {
+      appels.push([adresse.includes('wms-r') ? 'wms' : 'wmts', options.cache || 'normal']);
+      const r = reponses.shift();
+      if (r instanceof Error) throw r;
+      return r.clone();
+    };
+
+    expect((await chargerTuile(wmts, signal, reseau([image]))).byteLength).toBe(3);
+
+    appels.length = 0;
+    const refus = new Response('Layer unknown', { status: 400 });
+    const xml = new Response('<ServiceExceptionReport/>', { headers: { 'content-type': 'text/xml' } });
+    expect((await chargerTuile(wmts, signal, reseau([refus, xml, image]))).byteLength).toBe(3);
+    expect(appels).toEqual([['wmts', 'normal'], ['wms', 'normal'], ['wms', 'reload']]);
+
+    appels.length = 0;
+    await expect(chargerTuile(wmts, signal, reseau([new Response('', { status: 404 })]))).rejects.toMatchObject({ status: 404 });
+    expect(appels).toHaveLength(1);
+
+    await expect(chargerTuile(wmts, signal, reseau([new Error('réseau'), refus, refus, refus]))).rejects.toThrow(/refusée/);
+
+    const p = new URL(adresseWms(wmts)).searchParams;
+    expect(p.get('LAYERS')).toBe('ORTHOIMAGERY.ORTHOPHOTOS.1965-1980');
+    expect(p.get('FORMAT')).toBe('image/png');
+    expect(p.get('BBOX').split(',').map(Number)).toEqual([
+      expect.closeTo(588259.4, 0), expect.closeTo(5714738.0, 0), expect.closeTo(588565.1, 0), expect.closeTo(5715043.7, 0),
+    ]);
+  });
 });
 
-test.describe('0.41 - Carte postale : recherche de commune', () => {
-
-  test('0.41.1 - Trois caractères suffisent à faire apparaître les suggestions', async ({ page }) => {
-    await ouvrir(page);
-    await page.locator('#address').fill('Bou');
-    const items = page.locator('#address-results [role="option"]');
-    await expect(items.first()).toBeVisible({ timeout: 5000 });
-    await expect(items).toHaveCount(2);
-    await expect(items.first()).toContainText('Bourgoin-Jallieu');
-    await expect(items.first()).toContainText('Isère');
-  });
-
-  test('0.41.2 - Un seul caractère ne déclenche aucune suggestion', async ({ page }) => {
-    await ouvrir(page);
-    await page.locator('#address').fill('B');
+test.describe('0.41 - Carte postale : recherche', () => {
+  test('0.41.1 - Trois caractères ouvrent les propositions, le clavier les parcourt, Échap les ferme', async ({ page }) => {
+    let demandes = 0;
+    await ouvrir(page, (route) => { demandes++; return route.fulfill({ json: { type: 'FeatureCollection', features: FEATURES } }); });
+    await champ(page).fill('12');
     await page.waitForTimeout(500);
-    await expect(page.locator('#address-results')).toBeHidden();
+    expect(demandes).toBe(0);
+    await champ(page).fill('12 rue');
+    await expect(options(page)).toHaveCount(3);
+    await champ(page).press('ArrowDown');
+    await champ(page).press('ArrowDown');
+    await expect(champ(page)).toHaveAttribute('aria-activedescendant', 'lieu-1');
+    await champ(page).press('Escape');
+    await expect(options(page)).toHaveCount(0);
+    await champ(page).press('Enter');
+    await expect(options(page)).toHaveCount(3);
+    await champ(page).press('ArrowDown');
+    await champ(page).press('ArrowDown');
+    await champ(page).press('Enter');
+    await expect(champ(page)).toHaveValue('Rue de la Liberté 38300 Bourgoin-Jallieu');
+    await expect(page.locator('header')).toContainText(CITY.nom);
   });
 
-  test('0.41.3 - Échap referme la liste', async ({ page }) => {
-    await ouvrir(page);
-    await page.locator('#address').fill('Bourgoin');
-    await page.locator('#address-results [role="option"]').first().waitFor({ timeout: 5000 });
-    await page.locator('#address').press('Escape');
-    await expect(page.locator('#address-results')).toBeHidden();
+  test("0.41.2 - Un nom piégé reste du texte et une réponse tardive ne rouvre pas la liste", async ({ page }) => {
+    let liberer;
+    const attente = new Promise((ok) => { liberer = ok; });
+    const piege = lieu([5.27, 45.58], { label: '<img src=x onerror="window.__pirate=1">', name: '<img src=x onerror="window.__pirate=1">', type: 'street', city: CITY.nom, citycode: CITY.code });
+    await ouvrir(page, async (route) => {
+      if (new URL(route.request().url()).searchParams.get('q') === 'lente') await attente;
+      await route.fulfill({ json: { type: 'FeatureCollection', features: [piege] } }).catch(() => {});
+    });
+    await champ(page).fill('piège');
+    await expect(options(page).first()).toContainText('<img src=x');
+    expect(await page.evaluate(() => window.__pirate)).toBeUndefined();
+
+    await champ(page).fill('lente');
+    await page.waitForTimeout(400);
+    await champ(page).press('Escape');
+    liberer();
+    await page.waitForTimeout(400);
+    await expect(options(page)).toHaveCount(0);
   });
 
-  test('0.41.4 - Flèche bas puis Entrée sélectionne la deuxième commune', async ({ page }) => {
-    await ouvrir(page);
-    await page.locator('#address').fill('Bourg');
-    await page.locator('#address-results [role="option"]').first().waitFor({ timeout: 5000 });
-    await page.locator('#address').press('ArrowDown');
-    await page.locator('#address').press('ArrowDown');
-    await page.locator('#address').press('Enter');
-    await expect(page.locator('#etape-atelier')).toHaveClass(/is-actif/);
-    await expect(page.locator('#entete-commune')).toHaveText('Bourg-en-Bresse');
+  test('0.41.3 - Aucun résultat et une panne disent quoi faire ensuite', async ({ page }) => {
+    let panne = false;
+    await ouvrir(page, (route) => (panne ? route.abort() : route.fulfill({ json: { type: 'FeatureCollection', features: [] } })));
+    await champ(page).fill('Zzzyx');
+    await expect(page.getByRole('status').filter({ hasText: 'Aucun lieu trouvé' })).toContainText('ajoutez la ville ou le code postal');
+    panne = true;
+    await champ(page).fill('Zzzyxw');
+    await expect(page.getByRole('status').filter({ hasText: 'ne répond pas' })).toContainText('Appuyez sur Entrée pour réessayer');
   });
 
-  test("0.41.5 - Un nom de commune piégé n'injecte pas de balise", async ({ page }) => {
-    await ouvrir(page, [{
-      nom: '<img src=x onerror=window.__xss=1>Piegee',
-      code: '00000',
-      population: 1,
-      departement: { nom: '<b>Dept</b>' },
-      centre: { type: 'Point', coordinates: [4.85, 45.75] },
-    }]);
-    await page.locator('#address').fill('Piegee');
-    await page.locator('#address-results [role="option"]').first().waitFor({ timeout: 5000 });
-    expect(await page.locator('#address-results [role="option"] img').count()).toBe(0);
-    expect(await page.locator('#address-results [role="option"] b').count()).toBe(0);
-    await page.locator('#address-results [role="option"]').first().click();
-    await page.waitForTimeout(300);
-    expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+  test('0.41.4 - Un lieu sans commune la retrouve par ses coordonnées', async ({ page }) => {
+    const sansCommune = lieu([5.28, 45.59], { name: ['Étang de Saint-Bonnet'], toponym: 'Étang de Saint-Bonnet', _type: 'poi' });
+    await ouvrir(page, (route) => route.fulfill({ json: { type: 'FeatureCollection', features: [sansCommune] } }));
+    await choisir(page, 'Étang');
+    await expect(page.locator('#inscription')).toHaveValue(`${CITY.nom}, 1950 - 1965`);
   });
-
-  test('0.41.6 - Une panne de l\'annuaire ne casse pas la page', async ({ page }) => {
-    await page.route('**/geo.api.gouv.fr/**', (route) => route.abort());
-    await page.route('**/data.geopf.fr/**', (route) => route.abort());
-    await page.goto('/carte-postale/', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.Epoques, null, { timeout: 15000 });
-    await page.locator('#address').fill('Bourgoin');
-    await page.waitForTimeout(600);
-    await expect(page.locator('#address-results')).toBeHidden();
-    await expect(page.locator('#carte-postale')).toBeVisible();
-  });
-
 });
 
-test.describe('0.42 - Carte postale : atelier et composition', () => {
-
-  test('0.42.1 - La frise porte un bouton par époque', async ({ page }) => {
+test.describe('0.42 - Carte postale : atelier et sortie', () => {
+  test("0.42.1 - L'atelier s'ouvre sur 1957 et les flèches changent d'époque", async ({ page }) => {
     await ouvrir(page);
-    await entrer(page);
-    const attendu = await page.evaluate(() => window.Epoques.liste.length);
-    await expect(page.locator('#frise .epoque')).toHaveCount(attendu);
+    await expect(page.locator('[data-epoque]')).toHaveCount(0);
+    await choisir(page);
+    await expect(page.locator('[data-epoque]')).toHaveCount(EPOQUES.length);
+    await expect(page.locator('[data-epoque="photo-1950"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-inscription]')).toHaveText(`${CITY.nom}, 1950 - 1965`);
+    await expect(page.locator('[data-carte-postale]')).toContainText(`Cette carte a ${ANNEE - 1957} ans.`);
+
+    await page.locator('[data-epoque="photo-1950"]').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('[data-epoque="photo-1965"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-inscription]')).toHaveText(`${CITY.nom}, 1965 - 1980`);
+    // Dans un champ, les flèches gardent leur rôle
+    await page.locator('#inscription').focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('[data-epoque="photo-1965"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test("0.42.2 - L'atelier s'ouvre sur la vue aérienne des années 1950", async ({ page }) => {
+  test("0.42.2 - Une inscription écrite reste ; une suggestion relance le suivi de l'époque", async ({ page }) => {
     await ouvrir(page);
-    await entrer(page);
-    await expect(page.locator('.epoque[data-id="photo-1950"]')).toHaveClass(/is-actif/);
+    await choisir(page);
+    await page.locator('#inscription').fill('Bons baisers de Bourgoin');
+    await page.locator('[data-epoque="cassini"]').click();
+    await expect(page.locator('[data-inscription]')).toHaveText('Bons baisers de Bourgoin');
+    await page.getByRole('group', { name: 'Inscriptions proposées' }).getByRole('button').first().click();
+    await expect(page.locator('[data-inscription]')).toHaveText(`${CITY.nom}, XVIIIe siècle`);
+    await page.locator('[data-epoque="aujourdhui"]').click();
+    await expect(page.locator('[data-inscription]')).toHaveText(`${CITY.nom}, aujourd'hui`);
   });
 
-  test("0.42.3 - Changer d'époque déplace l'état actif", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+  test("0.42.3 - L'image téléchargée fait 1181 x 1748 pixels (100 x 148 mm à 300 dpi), avec ou sans bandeau", async ({ page }) => {
     await ouvrir(page);
-    await entrer(page);
-    await page.evaluate(() => document.fonts.ready);
-    const cassini = page.locator('.epoque[data-id="cassini"]');
-    await cassini.scrollIntoViewIfNeeded();
-    const before = await cassini.boundingBox();
-    await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
-    await page.mouse.down();
-    // Quitter le champ de recherche ne doit pas déplacer le bouton sous le curseur.
-    expect(await cassini.boundingBox()).toEqual(before);
-    await page.mouse.up();
-    await expect(page.locator('.epoque[data-id="cassini"]')).toHaveClass(/is-actif/);
-    await expect(page.locator('.epoque[data-id="photo-1950"]')).not.toHaveClass(/is-actif/);
+    await choisir(page);
+    const telecharger = async () => {
+      const [fichier] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: "Télécharger l'image" }).click()]);
+      const png = fs.readFileSync(/** @type {string} */ (await fichier.path()));
+      return { nom: fichier.suggestedFilename(), largeur: png.readUInt32BE(16), hauteur: png.readUInt32BE(20) };
+    };
+    expect(await telecharger()).toEqual({ nom: 'carte-postale-bourgoin-jallieu-1957.png', largeur: 1181, hauteur: 1748 });
+
+    await page.getByRole('switch').click();
+    await expect(page.locator('[data-carte-postale]')).toHaveAttribute('data-bandeau', 'non');
+    await expect(page.locator('[data-carte-postale]')).toContainText('openprojets.com');
+    expect(await telecharger()).toMatchObject({ largeur: 1181, hauteur: 1748 });
+
+    const mesures = await page.evaluate(() => window.__mesures.map(([e]) => e));
+    expect(mesures).toEqual(['postcard_place_chosen', 'postcard_downloaded', 'postcard_downloaded']);
+    const [, sortie] = await page.evaluate(() => window.__mesures.at(-1));
+    expect(sortie).toEqual({ commune: CITY.nom, insee: CITY.code, epoque: 'photo-1950', bandeau: false });
   });
 
-  test("0.42.4 - L'inscription saisie se reporte sur la carte postale", async ({ page }) => {
+  test("0.42.4 - L'impression tient sur une seule page de 100 x 148 mm, sans rien d'autre que la carte", async ({ page }) => {
+    await page.addInitScript(() => { window.print = () => { window.__imprime = true; }; });
     await ouvrir(page);
-    await entrer(page);
-    // Pré-remplie avec la commune et la période du fond choisi.
-    await expect(page.locator('#cp-inscription')).toHaveText('Bourgoin-Jallieu, 1950 - 1965');
-    await page.locator('#inscription').fill('Souvenir de Bourgoin-Jallieu, 1957');
-    await expect(page.locator('#cp-inscription')).toHaveText('Souvenir de Bourgoin-Jallieu, 1957');
+    await choisir(page);
+    await page.getByRole('button', { name: 'Imprimer la carte' }).click();
+    await expect.poll(() => page.evaluate(() => window.__imprime), { timeout: 20000 }).toBe(true);
+    await expect(page.locator('body > div img[alt="Carte postale prête à imprimer"]')).toHaveCount(1);
+    const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+    expect(pdf.match(/\/Type\s*\/Page[^s]/g)).toHaveLength(1);
+    const [, l, h] = /\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/.exec(pdf) || [];
+    // 100 x 148 mm en points PDF (1 mm = 72 / 25,4 points), à un demi-millimètre près : Chromium arrondit au pixel
+    expect(Math.abs(Number(l) - 283.46)).toBeLessThan(1.5);
+    expect(Math.abs(Number(h) - 419.53)).toBeLessThan(1.5);
+    expect(await page.evaluate(() => window.__mesures.map(([e]) => e))).toContain('postcard_printed');
   });
 
-  test("0.42.5 - L'inscription est posée en texte, jamais en HTML", async ({ page }) => {
+  test("0.42.5 - Sans QR code, la carte n'est pas imprimée incomplète", async ({ page }) => {
+    await page.route('**/assets/qr-*.svg', (route) => route.abort());
+    await page.addInitScript(() => { window.print = () => { window.__imprime = true; }; });
     await ouvrir(page);
-    await entrer(page);
-    await page.locator('#inscription').fill('<b>gras</b>');
-    await expect(page.locator('#cp-inscription')).toHaveText('<b>gras</b>');
-    expect(await page.locator('#cp-inscription b').count()).toBe(0);
+    await choisir(page);
+    await page.getByRole('button', { name: 'Imprimer la carte' }).click();
+    await expect(page.getByRole('alert')).toContainText("La carte postale n'a pas pu être préparée", { timeout: 20000 });
+    expect(await page.evaluate(() => window.__imprime)).toBeUndefined();
   });
 
-  test("0.42.6 - L'image d'impression sort en 1181 x 1748 (300 dpi)", async ({ page }) => {
+  test("0.42.6 - Une époque sans image à cet endroit est signalée sur la frise", async ({ page }) => {
     await ouvrir(page);
-    const dims = await page.evaluate(async () => {
-      const c = await window.Postcard.composer({
-        imageCarte: null,
-        inscription: 'Bourgoin-Jallieu, 1950 - 1965',
-        punchline: window.Epoques.punchline({ annee: 1957 }, 2026),
-      });
-      return { l: c.width, h: c.height, type: c.toDataURL('image/png').slice(0, 22) };
-    });
-    expect(dims.l).toBe(1181);
-    expect(dims.h).toBe(1748);
-    expect(dims.type).toBe('data:image/png;base64,');
+    await choisir(page);
+    // Toutes les tuiles sont refusées : la photo reste sur son fond uni
+    await expect(page.getByText("L'IGN n'a pas d'image de cette époque à cet endroit.")).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('[data-epoque="photo-1950"]')).toHaveAttribute('aria-label', /sans image ici/);
   });
 
-  test('0.42.7 - La composition tient sans image ni inscription', async ({ page }) => {
+  test('0.42.7 - La carte part à plat, et deux points de vue sont proposés : à plat et rasant', async ({ page }) => {
     await ouvrir(page);
-    const ok = await page.evaluate(async () => {
-      try {
-        const c = await window.Postcard.composer({
-          imageCarte: null, inscription: '', punchline: '',
-        });
-        return c.width > 0 && c.height > 0;
-      } catch { return false; }
-    });
-    expect(ok).toBe(true);
+    await choisir(page);
+    const vues = page.getByRole('group', { name: 'Point de vue' });
+    await expect(vues.getByRole('button')).toHaveText(['À plat', 'Rasant']);
+    await expect(vues.getByRole('button', { name: 'À plat' })).toHaveAttribute('aria-pressed', 'true');
   });
-
-  test("0.42.8 - Les proportions annoncées de la zone image sont cohérentes", async ({ page }) => {
-    await ouvrir(page);
-    const p = await page.evaluate(() => ({
-      largeur: window.Postcard.largeur,
-      hauteur: window.Postcard.hauteur,
-      imageLargeur: window.Postcard.imageLargeur,
-      imageHauteur: window.Postcard.imageHauteur,
-    }));
-    expect(p.imageLargeur).toBe(p.largeur);
-    expect(p.imageHauteur).toBeGreaterThan(0);
-    expect(p.imageHauteur).toBeLessThan(p.hauteur);
-  });
-
-  test('0.42.9 - Le bandeau affiche le contact et un QR local vers le site', async ({ page }) => {
-    await ouvrir(page);
-    await entrer(page);
-    await expect(page.locator('#cp-email')).toHaveText('contact@vazy.app');
-    await expect(page.locator('#cp-email')).toHaveAttribute('href', 'mailto:contact@vazy.app');
-    await expect(page.locator('#cp-phone')).toHaveText('07 60 77 16 13');
-    await expect(page.locator('#cp-phone')).toHaveAttribute('href', 'tel:0760771613');
-    await expect(page.locator('#cp-qr-link')).toHaveAttribute('href', 'https://openprojets.com/l/carte-postale');
-    await expect(page.locator('#cp-qr-img')).toHaveAttribute('src', '/carte-postale/qr-carte-postale.svg');
-    await expect(page.locator('#cp-punchline')).toHaveText(
-      `Cette carte a ${new Date().getFullYear() - 1957} ans.À vous d'écrire la suite.`,
-    );
-    await expect(page.locator('.cp__bandeau')).not.toContainText("Publiez vos projets");
-    await expect(page.locator('.cp__bandeau')).not.toContainText('/demo');
-    await expect(page.locator('.cp__qr .cp__site')).toHaveText('openprojets.com');
-    await expect(page.locator('.cp__mots')).not.toContainText('openprojets.com');
-    await expect(page.locator('.cp__qr')).not.toContainText('Découvrez');
-    // Le service QR externe est bloqué par ouvrir(), le SVG local doit rester lisible.
-    await expect.poll(() => page.locator('#cp-qr-img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
-  });
-
-  test('0.42.10 - Le contact est aussi peint dans la carte imprimée', async ({ page }) => {
-    await ouvrir(page);
-    const painted = await page.evaluate(async () => {
-      const texts = [];
-      const bounds = [];
-      const original = CanvasRenderingContext2D.prototype.fillText;
-      CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
-        texts.push(text);
-        const metrics = this.measureText(text);
-        bounds.push({ text, bottom: args[1] + metrics.actualBoundingBoxDescent });
-        return original.call(this, text, ...args);
-      };
-      try {
-        await window.Postcard.composer({
-          imageCarte: null, inscription: 'Bourgoin-Jallieu',
-          punchline: window.Epoques.punchline({ annee: 1957 }, 2026),
-        });
-        return { texts, bounds, height: window.Postcard.hauteur };
-      } finally {
-        CanvasRenderingContext2D.prototype.fillText = original;
-      }
-    });
-    expect(painted.texts).toEqual(expect.arrayContaining([
-      'Cette carte a 69 ans.', "À vous d'écrire la suite.", 'contact@vazy.app', '07 60 77 16 13', 'openprojets.com',
-    ]));
-    expect(painted.texts.join(' ')).not.toMatch(/Publiez vos projets|\/demo|Découvrez|le site\./);
-    // Au moins 5 mm sous toute information, descendantes des lettres comprises.
-    for (const { text, bottom } of painted.bounds) {
-      expect(painted.height - bottom, `Marge basse sous « ${text} »`).toBeGreaterThanOrEqual(5 * 300 / 25.4);
-    }
-  });
-
-  for (const width of [1400, 430]) {
-    test(`0.42.11 - Une seule page de 100 x 148 mm, écran de ${width} px`, async ({ page }, testInfo) => {
-      await page.setViewportSize({ width, height: 950 });
-      await ouvrir(page);
-      await page.evaluate(async () => {
-        window.print = () => {};
-        const canvas = await window.Postcard.composer({
-          imageCarte: null, inscription: 'Bourgoin-Jallieu',
-          punchline: window.Epoques.punchline({ annee: 1957 }, 2026),
-        });
-        await window.Postcard.imprimer(canvas);
-      });
-      await page.clock.install();
-      await page.clock.fastForward(2000);
-      // L'image ne disparaît pas pendant le choix du papier dans le dialogue.
-      await expect(page.locator('#sortie')).toHaveJSProperty('hidden', false);
-      await expect(page.locator('#sortie-img')).toHaveJSProperty('naturalHeight', 1748);
-      const pdf = await page.pdf({
-        path: testInfo.outputPath('carte-postale.pdf'),
-        preferCSSPageSize: true,
-        printBackground: true,
-      });
-      const content = pdf.toString('latin1');
-      expect(content.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
-      const mediaBox = content.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);
-      expect(mediaBox).not.toBeNull();
-      // Chromium arrondit les dimensions au pixel CSS avant l'écriture du PDF.
-      expect(Math.abs(Number(mediaBox[1]) * 25.4 / 72 - 100)).toBeLessThan(0.3);
-      expect(Math.abs(Number(mediaBox[2]) * 25.4 / 72 - 148)).toBeLessThan(0.3);
-      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
-      await expect(page.locator('#sortie')).toHaveJSProperty('hidden', true);
-    });
-  }
-
-  test('0.42.12 - Un QR absent empêche une impression incomplète', async ({ page }) => {
-    await ouvrir(page);
-    await page.route('**/qr-carte-postale.svg', (route) => route.abort());
-    const message = await page.evaluate(async () => {
-      try {
-        await window.Postcard.composer({ imageCarte: null, inscription: '', punchline: '' });
-        return null;
-      } catch (error) { return error.message; }
-    });
-    expect(message).toContain('QR code');
-  });
-
-  for (const [width, pitch, bearing] of [[1400, 0, 0], [1400, 52, -18], [430, 70, 24]]) {
-    test(`0.42.13 - Le cadrage reste identique pendant l'export (${width} px, ${pitch} degrés)`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 950 });
-      // Accès à la vraie carte dans ce test seulement, sans changer son moteur.
-      await page.route('**/carte-postale/app.js?*', async (route) => {
-        const response = await route.fetch();
-        await route.fulfill({ response, body: `
-          maplibregl.Map = class extends maplibregl.Map {
-            constructor(options) {
-              super(options);
-              if (options.container === 'map') window.postcardTestMap = this;
-            }
-          };
-          ${await response.text()}
-        ` });
-      });
-      await ouvrir(page);
-      await page.waitForFunction(() => window.postcardTestMap?.loaded());
-      const capture = await page.evaluate(async ({ pitch, bearing }) => {
-        const map = window.postcardTestMap;
-        map.jumpTo({ center: [4.908, 45.762], zoom: 15.2, pitch, bearing });
-        const sample = () => {
-          const { clientWidth: w, clientHeight: h } = map.getContainer();
-          return {
-            width: w, height: h, center: map.getCenter().toArray(),
-            zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(),
-            // Ces points géographiques doivent occuper exactement les mêmes
-            // places dans l'image, y compris avec une perspective rasante.
-            landmarks: [[0, 0], [1, 0], [0.5, 0.5], [0, 1], [1, 1]]
-              .map(([x, y]) => map.unproject([x * w, y * h]).toArray()),
-          };
-        };
-        const before = sample();
-        const ratio = map.getPixelRatio();
-        const canvas = map.getCanvas();
-        const original = canvas.toDataURL;
-        let during;
-        canvas.toDataURL = function (...args) {
-          during = sample();
-          return original.apply(this, args);
-        };
-        try {
-          const dataUrl = await window.Scene.capturer(window.Postcard.imageLargeur, window.Postcard.imageHauteur);
-          const image = new Image();
-          image.src = dataUrl;
-          await image.decode();
-          const after = sample();
-          const restoredRatio = map.getPixelRatio();
-          // Une relecture refusée ne doit pas laisser le rendu en haute densité.
-          canvas.toDataURL = () => { throw new Error('Échec simulé de la capture'); };
-          const failed = await window.Scene.capturer(window.Postcard.imageLargeur, window.Postcard.imageHauteur);
-          return {
-            before, during, after, ratio, restoredRatio, failed,
-            failedRatio: map.getPixelRatio(), afterFailure: sample(),
-            imageWidth: image.naturalWidth, imageHeight: image.naturalHeight,
-          };
-        } finally {
-          canvas.toDataURL = original;
-        }
-      }, { pitch, bearing });
-      expect(capture.during).toEqual(capture.before);
-      expect(capture.after).toEqual(capture.before);
-      expect(capture.afterFailure).toEqual(capture.before);
-      expect(capture.restoredRatio).toBe(capture.ratio);
-      expect(capture.failedRatio).toBe(capture.ratio);
-      expect(capture.failed).toBeNull();
-      // Le cadrage reste fixe mais l'image gagne bien en définition.
-      expect(capture.imageWidth).toBeGreaterThanOrEqual(1180);
-      expect(capture.imageHeight).toBeGreaterThanOrEqual(1223);
-    });
-  }
-
-  test('0.42.14 - Le téléphone et la source gardent leur marge de sécurité', async ({ page }, testInfo) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await ouvrir(page);
-    await entrer(page);
-    await page.evaluate(() => document.fonts.ready);
-    for (const width of [320, 430, 1180, 1400]) {
-      await page.setViewportSize({ width, height: 950 });
-      await expect.poll(() => page.evaluate(() => (
-        document.querySelector('.cp__credit').getBoundingClientRect().top
-        - document.getElementById('cp-phone').getBoundingClientRect().bottom
-      )), { message: `Téléphone et mention IGN à ${width} px` }).toBeGreaterThan(0);
-      const margin = await page.evaluate(() => {
-        const card = document.querySelector('.cp__objet').getBoundingClientRect();
-        const credit = document.querySelector('.cp__credit').getBoundingClientRect();
-        return (card.bottom - credit.bottom) / card.width * 100;
-      });
-      expect(margin, `Marge basse de la source à ${width} px`).toBeGreaterThanOrEqual(4.99);
-      if (width === 430 || width === 1400) {
-        await page.locator('#carte-postale').screenshot({ path: testInfo.outputPath(`marge-source-${width}.png`) });
-      }
-    }
-  });
-
-  test('0.42.15 - Le libellé automatique suit la période et la commune', async ({ page }) => {
-    await ouvrir(page);
-    await entrer(page);
-    await expect(page.locator('#inscription')).toHaveValue('Bourgoin-Jallieu, 1950 - 1965');
-    await page.locator('.epoque[data-id="photo-1965"]').click();
-    await expect(page.locator('#inscription')).toHaveValue('Bourgoin-Jallieu, 1965 - 1980');
-    await expect(page.locator('#cp-inscription')).toHaveText('Bourgoin-Jallieu, 1965 - 1980');
-    await page.locator('.epoque[data-id="aujourdhui"]').click();
-    await expect(page.locator('#inscription')).toHaveValue("Bourgoin-Jallieu, aujourd'hui");
-    await page.locator('#address').fill('Bourg');
-    await page.locator('#address-results [role="option"]').nth(1).click();
-    await expect(page.locator('#inscription')).toHaveValue("Bourg-en-Bresse, aujourd'hui");
-    await page.locator('.epoque[data-id="cassini"]').click();
-    await expect(page.locator('#cp-inscription')).toHaveText('Bourg-en-Bresse, XVIIIe siècle');
-  });
-
-  test('0.42.16 - Le modèle choisi suit les époques, même après un passage au présent', async ({ page }) => {
-    await ouvrir(page);
-    await entrer(page);
-    await page.getByRole('button', { name: 'Souvenir de Bourgoin-Jallieu, 1950 - 1965', exact: true }).click();
-    await page.locator('.epoque[data-id="aujourdhui"]').click();
-    await expect(page.locator('#inscription')).toHaveValue("Souvenir de Bourgoin-Jallieu, aujourd'hui");
-    await page.locator('.epoque[data-id="photo-1965"]').click();
-    await expect(page.locator('#cp-inscription')).toHaveText('Souvenir de Bourgoin-Jallieu, 1965 - 1980');
-    await page.getByRole('button', { name: 'Bourgoin-Jallieu vue du ciel, 1965 - 1980', exact: true }).click();
-    await page.locator('.epoque[data-id="scan50"]').click();
-    await expect(page.locator('#inscription')).toHaveValue('Bourgoin-Jallieu vue du ciel, 1950');
-  });
-
-  test('0.42.17 - Une saisie personnelle reste intacte et une suggestion réactive le suivi', async ({ page }) => {
-    await ouvrir(page);
-    await entrer(page);
-    await page.locator('#inscription').fill('Notre quartier en 1957');
-    await page.locator('.epoque[data-id="aujourdhui"]').click();
-    await expect(page.locator('#cp-inscription')).toHaveText('Notre quartier en 1957');
-    // Effacer volontairement le libellé est aussi une personnalisation.
-    await page.locator('#inscription').fill('');
-    await page.locator('.epoque[data-id="scan50"]').click();
-    await expect(page.locator('#inscription')).toHaveValue('');
-    await expect(page.locator('#cp-inscription')).toHaveText('');
-    await page.getByRole('button', { name: 'Bourgoin-Jallieu, 1950', exact: true }).click();
-    await page.locator('.epoque[data-id="photo-1965"]').click();
-    await expect(page.locator('#cp-inscription')).toHaveText('Bourgoin-Jallieu, 1965 - 1980');
-  });
-
-  test('0.42.18 - Toutes les accroches tiennent sur deux lignes sans déplacer les contacts', async ({ page }, testInfo) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await ouvrir(page);
-    await entrer(page);
-    await page.evaluate(() => document.fonts.ready);
-    const epochs = await page.evaluate(() => window.Epoques.liste.map((epoch) => epoch.id));
-    for (const width of [320, 430, 1180, 1400]) {
-      await page.setViewportSize({ width, height: 950 });
-      for (const epoch of epochs) {
-        await page.locator(`.epoque[data-id="${epoch}"]`).click();
-        const layout = await page.evaluate(() => {
-          const headline = document.getElementById('cp-punchline');
-          const rect = headline.getBoundingClientRect();
-          return {
-            lines: rect.height / parseFloat(getComputedStyle(headline).lineHeight),
-            contactGap: document.getElementById('cp-email').getBoundingClientRect().top - rect.bottom,
-            creditGap: document.querySelector('.cp__credit').getBoundingClientRect().top
-              - document.getElementById('cp-phone').getBoundingClientRect().bottom,
-          };
-        });
-        expect(layout.lines, `${epoch}, ${width} px`).toBeCloseTo(2, 1);
-        expect(layout.contactGap).toBeGreaterThan(0);
-        expect(layout.creditGap).toBeGreaterThan(0);
-      }
-      if (width === 430 || width === 1400) {
-        await page.locator('#carte-postale').screenshot({ path: testInfo.outputPath(`accroche-actuelle-${width}.png`) });
-      }
-    }
-  });
-
-  test('0.42.19 - Les accroches imprimées gardent deux lignes et les marges de sécurité', async ({ page }) => {
-    await ouvrir(page);
-    const compositions = await page.evaluate(async () => {
-      const original = CanvasRenderingContext2D.prototype.fillText;
-      const compositions = [];
-      let texts;
-      CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...args) {
-        const metrics = this.measureText(text);
-        texts.push({ text, top: y - metrics.actualBoundingBoxAscent, bottom: y + metrics.actualBoundingBoxDescent });
-        return original.call(this, text, x, y, ...args);
-      };
-      try {
-        for (const epoch of window.Epoques.liste) {
-          texts = [];
-          const punchline = window.Epoques.punchline(epoch, new Date().getFullYear());
-          await window.Postcard.composer({ imageCarte: null, inscription: '', punchline });
-          compositions.push({ id: epoch.id, texts, expected: punchline.split('\n'), height: window.Postcard.hauteur });
-        }
-        return compositions;
-      } finally {
-        CanvasRenderingContext2D.prototype.fillText = original;
-      }
-    });
-    for (const composition of compositions) {
-      const { texts, expected, height } = composition;
-      expect(texts.slice(0, 2).map((item) => item.text), composition.id).toEqual(expected);
-      // Deux lignes d'accroche, deux contacts, le site et la source.
-      expect(texts).toHaveLength(6);
-      const email = texts.find((item) => item.text === 'contact@vazy.app');
-      const phone = texts.find((item) => item.text === '07 60 77 16 13');
-      const credit = texts.find((item) => item.text.startsWith('Fond de carte'));
-      expect(email.top).toBeGreaterThan(texts[1].bottom);
-      expect(credit.top).toBeGreaterThan(phone.bottom);
-      for (const item of texts) expect(height - item.bottom).toBeGreaterThanOrEqual(5 * 300 / 25.4);
-    }
-  });
-
-  test('0.42.20 - Sans bandeau, la photo couvre la carte et la mention IGN reste à 5 mm', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await ouvrir(page);
-    await entrer(page);
-    await page.evaluate(() => document.fonts.ready);
-    const option = page.getByLabel('Afficher le bandeau Open Projets');
-    await expect(option).toBeChecked();
-    await expect(page.locator('.cp__signature')).toBeHidden();
-    await option.uncheck();
-    await expect(page.locator('#carte-postale')).toHaveClass(/is-sans-bandeau/);
-    await expect(page.locator('.cp__bandeau')).toBeHidden();
-    // La carte reste signée : logo blanc et adresse du site en bas à droite.
-    await expect(page.locator('.cp__signature')).toBeVisible();
-    await expect(page.locator('.cp__signature span')).toHaveText('openprojets.com');
-    await expect.poll(() => page.locator('.cp__signature img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
-    for (const width of [430, 1400]) {
-      await page.setViewportSize({ width, height: 950 });
-      const layout = await page.evaluate(() => {
-        const card = document.querySelector('.cp__objet').getBoundingClientRect();
-        const image = document.querySelector('.cp__image').getBoundingClientRect();
-        const credit = document.querySelector('.cp__credit').getBoundingClientRect();
-        const caption = document.getElementById('cp-inscription').getBoundingClientRect();
-        const site = document.querySelector('.cp__signature span').getBoundingClientRect();
-        const logo = document.querySelector('.cp__signature img').getBoundingClientRect();
-        return {
-          imageShare: image.height / card.height,
-          creditMargin: (card.bottom - credit.bottom) / card.width * 100,
-          siteMargin: (card.bottom - site.bottom) / card.width * 100,
-          sameLine: Math.abs(site.bottom - credit.bottom),
-          captionGap: credit.top - caption.bottom,
-          logoAboveSite: site.top - logo.bottom,
-          logoRight: card.right - logo.right,
-        };
-      });
-      expect(layout.imageShare, `Part de la photo à ${width} px`).toBeCloseTo(1, 2);
-      expect(layout.creditMargin, `Marge de la mention IGN à ${width} px`).toBeGreaterThanOrEqual(4.99);
-      expect(layout.siteMargin, `Marge de l'adresse du site à ${width} px`).toBeGreaterThanOrEqual(4.99);
-      expect(layout.sameLine, `Adresse et mention IGN sur la même ligne à ${width} px`).toBeLessThan(1);
-      expect(layout.captionGap, `Inscription et mention IGN à ${width} px`).toBeGreaterThan(0);
-      expect(layout.logoAboveSite).toBeGreaterThanOrEqual(0);
-      expect(layout.logoRight).toBeGreaterThan(0);
-    }
-    await option.check();
-    await expect(page.locator('#carte-postale')).not.toHaveClass(/is-sans-bandeau/);
-    await expect(page.locator('.cp__bandeau')).toBeVisible();
-    await expect(page.locator('.cp__signature')).toBeHidden();
-  });
-
-  test("0.42.21 - L'image imprimée sans bandeau garde l'inscription, la mention IGN et la signature", async ({ page }) => {
-    await ouvrir(page);
-    // Sans bandeau, le QR n'est pas dessiné : son absence ne doit rien bloquer.
-    await page.route('**/qr-carte-postale.svg', (route) => route.abort());
-    const painted = await page.evaluate(async () => {
-      const texts = [];
-      const images = [];
-      const originalText = CanvasRenderingContext2D.prototype.fillText;
-      const originalImage = CanvasRenderingContext2D.prototype.drawImage;
-      CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...args) {
-        const metrics = this.measureText(text);
-        const left = this.textAlign === 'center' ? x - metrics.width / 2 : x;
-        texts.push({
-          text, left, right: left + metrics.width,
-          top: y - metrics.actualBoundingBoxAscent, bottom: y + metrics.actualBoundingBoxDescent, baseline: y,
-        });
-        return originalText.call(this, text, x, y, ...args);
-      };
-      CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
-        if (image.src) images.push({ src: new URL(image.src).pathname, x: args[0], y: args[1], w: args[2], h: args[3] });
-        return originalImage.call(this, image, ...args);
-      };
-      try {
-        // L'inscription la plus longue permise par le champ (52 caractères).
-        const canvas = await window.Postcard.composer({
-          imageCarte: null, inscription: 'Souvenir de Saint-Rémy-de-Provence, vue du ciel 1957', bandeau: false,
-          punchline: window.Epoques.punchline({ annee: 1957 }, 2026),
-        });
-        return { texts, images, width: canvas.width, height: canvas.height };
-      } finally {
-        CanvasRenderingContext2D.prototype.fillText = originalText;
-        CanvasRenderingContext2D.prototype.drawImage = originalImage;
-      }
-    });
-    const mm = 300 / 25.4;
-    expect(painted.width).toBe(1181);
-    expect(painted.height).toBe(1748);
-    const credit = painted.texts.find((item) => item.text.startsWith('Fond de carte'));
-    const site = painted.texts.find((item) => item.text === 'openprojets.com');
-    const caption = painted.texts.filter((item) => item !== credit && item !== site);
-    expect(caption.map((item) => item.text).join(' ')).toBe('Souvenir de Saint-Rémy-de-Provence, vue du ciel 1957');
-    expect(painted.texts.map((item) => item.text).join(' ')).not.toMatch(/contact@vazy\.app|07 60 77 16 13|À vous d'écrire/);
-    // Pas de QR ni de logo en couleur, seulement le logo blanc en bas à droite.
-    expect(painted.images.map((image) => image.src)).toEqual(['/img/logos/square_white.png']);
-    const [logo] = painted.images;
-    expect(painted.width - (logo.x + logo.w)).toBeGreaterThan(5 * mm);
-    expect(logo.y + logo.h).toBeLessThanOrEqual(site.top);
-    expect(site.baseline).toBe(credit.baseline);
-    // L'inscription s'arrête avant la colonne de la signature.
-    const signatureLeft = Math.min(logo.x, site.left);
-    for (const line of caption) {
-      expect(line.right, `« ${line.text} »`).toBeLessThan(signatureLeft);
-      expect(credit.top).toBeGreaterThan(line.bottom);
-    }
-    for (const item of painted.texts) expect(painted.height - item.bottom).toBeGreaterThanOrEqual(5 * mm);
-  });
-
 });
 
-test.describe('0.43 - Carte postale : mouvement au survol', () => {
-  const readTilt = (page) => page.locator('.cp__objet').evaluate((element) => ({
-    x: parseFloat(element.style.getPropertyValue('--rx')) || 0,
-    y: parseFloat(element.style.getPropertyValue('--ry')) || 0,
-  }));
-  const expectFlat = (page) => expect.poll(() => readTilt(page)).toEqual({ x: 0, y: 0 });
-
-  test('0.43.1 - La rotation suit le centre de la carte et revient à plat à la sortie', async ({ page }, testInfo) => {
-    await ouvrir(page);
-    const box = await page.locator('#carte-postale').boundingBox();
-    await page.mouse.move(1380, 20);
-    await expectFlat(page);
-    await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.15);
-    await expect.poll(async () => (await readTilt(page)).y).toBeGreaterThan(3);
-    const upperRight = await readTilt(page);
-    expect(upperRight.x).toBeGreaterThan(2);
-    expect(upperRight.x).toBeLessThanOrEqual(4);
-    expect(upperRight.y).toBeLessThanOrEqual(5);
-    await page.screenshot({ path: testInfo.outputPath('rotation-haut-droite.png') });
-
-    await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.85);
-    await expect.poll(async () => (await readTilt(page)).y).toBeLessThan(-3);
-    expect((await readTilt(page)).x).toBeLessThan(-2);
-    await page.screenshot({ path: testInfo.outputPath('rotation-bas-gauche.png') });
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await expect.poll(async () => Math.abs((await readTilt(page)).y)).toBeLessThan(0.05);
-    await expect.poll(async () => Math.abs((await readTilt(page)).x)).toBeLessThan(0.05);
-
-    await page.mouse.move(1380, 20);
-    await expectFlat(page);
-    await expect(page.locator('#carte-postale')).not.toHaveClass(/is-tilting/);
+test.describe('0.43 - Carte postale : mouvement', () => {
+  /* Le 04/12/2026, Solal ne pouvait pas zoomer pendant plusieurs secondes :
+   * la carte s'inclinait au survol dans un plan 3D, et Chromium donnait la
+   * molette au cadre au lieu de la carte. Rien ne doit plus s'interposer. */
+  test('0.43.1 - Dès le choix du lieu, pendant la plongée, la molette va à la carte', async ({ page }) => {
+    await ouvrir(page, undefined, { mouvement: true });
+    await choisir(page);
+    const toile = page.locator('[data-carte-postale] canvas.maplibregl-canvas');
+    await toile.evaluate((el) => {
+      window.__molettes = 0;
+      el.addEventListener('wheel', () => { window.__molettes++; });
+    });
+    const boite = await page.locator('[data-carte-postale]').boundingBox();
+    if (!boite) throw new Error('carte postale absente');
+    const x = boite.x + boite.width * 0.7;
+    const y = boite.y + boite.height * 0.25;
+    await page.mouse.move(x, y, { steps: 4 });
+    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.classList.contains('maplibregl-canvas'), [x, y])).toBe(true);
+    await page.mouse.wheel(0, -300);
+    await expect.poll(() => page.evaluate(() => window.__molettes)).toBeGreaterThan(0);
   });
 
-  test('0.43.2 - Le zoom et le glisser gardent la carte à plat pendant le cadrage', async ({ page }) => {
-    await ouvrir(page);
-    await entrer(page);
-    const box = await page.locator('#carte-postale').boundingBox();
-    const x = box.x + box.width * 0.8;
-    const y = box.y + box.height * 0.2;
-    await page.mouse.move(x, y);
-    await expect.poll(async () => (await readTilt(page)).y).toBeGreaterThan(2);
-    await page.mouse.wheel(0, 40);
-    await expectFlat(page);
-    await page.mouse.move(x - 30, y + 30);
-    await expectFlat(page);
-
-    await page.mouse.move(1380, 20);
-    await page.mouse.move(x, y);
-    await expect.poll(async () => (await readTilt(page)).y).toBeGreaterThan(2);
-    await page.mouse.down();
-    // Dès l'appui, sans attendre une transition qui fausserait les coordonnées.
-    expect(await readTilt(page)).toEqual({ x: 0, y: 0 });
-    await page.mouse.move(x - 60, y + 40, { steps: 5 });
-    await expectFlat(page);
-    await page.mouse.up();
-    await page.mouse.move(x - 40, y + 20);
-    await expectFlat(page);
-  });
-
-  test('0.43.3 - La préférence de mouvement réduit arrête immédiatement la rotation', async ({ page }) => {
-    await ouvrir(page);
-    const box = await page.locator('#carte-postale').boundingBox();
-    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.2);
-    await expect.poll(async () => (await readTilt(page)).y).toBeGreaterThan(2);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expectFlat(page);
-    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.8);
-    await expectFlat(page);
-    await expect(page.locator('.cp__objet')).toHaveCSS('transform', 'none');
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: no-preference)').matches);
-    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.2);
-    await expect.poll(async () => (await readTilt(page)).y).toBeGreaterThan(2);
-  });
-
-  test.describe('Écran tactile', () => {
-    test.use({ hasTouch: true, isMobile: true, viewport: { width: 430, height: 900 } });
-
-    test('0.43.4 - La carte reste à plat sans survol précis', async ({ page }) => {
+  test.describe('Téléphone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    test("0.43.2 - L'en-tête vient d'abord, puis la recherche, et rien ne déborde", async ({ page }) => {
       await ouvrir(page);
-      const box = await page.locator('#carte-postale').boundingBox();
-      await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.2);
-      await expectFlat(page);
-      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-      await expectFlat(page);
+      const enTete = await page.locator('header').boundingBox();
+      const recherche = await champ(page).boundingBox();
+      expect(enTete && recherche && enTete.y < recherche.y).toBe(true);
+      await choisir(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      await expect(page.locator('header').getByText('Carte postale')).toBeHidden();
     });
   });
 });
