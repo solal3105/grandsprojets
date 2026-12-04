@@ -14,8 +14,8 @@ const lireCouche = (adresse) => unefois(`couche:${adresse}`, async () => {
 
 const identifiant = (couche) => `op-couche-${String(couche.nom).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
-/** Les identifiants (source et couches) qu'une couche de contexte occupe sur la carte. */
-export const idsCouche = (couche) => {
+// Les identifiants (source et couches) qu'une couche de contexte occupe sur la carte
+const idsCouche = (couche) => {
   const id = identifiant(couche)
   return [`${id}-zone`, `${id}-ligne`, `${id}-point`, id]
 }

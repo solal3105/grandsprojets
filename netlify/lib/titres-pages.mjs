@@ -1,0 +1,50 @@
+/* Les titres et descriptions des pages de la carte et des fiches. Les edge
+ * functions les posent pour les robots (carte-seo, fiche-ssr, ville-hub),
+ * l'application de la carte (carte-src) les reprend quand on navigue d'une
+ * page à l'autre sans recharger : les deux écrivent le même titre parce
+ * qu'ils lisent ce seul fichier. Calculs purs, sans réseau. */
+
+/**
+ * Assemble un titre de page. Google n'affiche qu'une soixantaine de
+ * caractères : au-delà, on sacrifie le suffixe (marque ou nom de la
+ * collectivité) plutôt que le nom du projet ou de la ville, qui est ce que
+ * l'internaute a cherché.
+ */
+export function fitTitle(head, suffix, maxLen = 60) {
+  const name = String(head || '').trim();
+  const brand = String(suffix || '').trim();
+  if (!brand) return name;
+  const full = `${name} | ${brand}`;
+  return full.length <= maxLen ? full : name;
+}
+
+/* Titre (60 caractères au plus) et description (160 au plus) de la carte
+   d'une ville, par module. Le nom de la ville ouvre la phrase : « Métropole de
+   Lyon : la carte… », pour ne jamais avoir à accorder un article devant un nom
+   venu de la base. */
+export function metaCarte(module, brand) {
+  const nom = String(brand || '').trim();
+  switch (module) {
+    case 'travaux':
+      return {
+        title: fitTitle(`${nom} : les travaux en cours sur une carte`, 'Open Projets'),
+        description: `${nom} : les chantiers en cours et à venir, avec leurs dates et leur emprise, sur une carte. Les riverains savent ce qui se passe dans leur rue.`,
+        name: `Travaux en cours, ${nom}`,
+      };
+    case 'participer':
+      return {
+        title: fitTitle(`${nom} : signaler un problème sur la voie publique`, 'Open Projets'),
+        description: `${nom} : signalez un problème sur l'espace public et suivez le traitement de votre signalement sur une carte, sans compte ni application.`,
+        name: `Signalement, ${nom}`,
+      };
+    default:
+      return {
+        title: fitTitle(`${nom} : la carte des projets et des travaux`, 'Open Projets'),
+        description: `${nom} : consultez les projets d'aménagement et les chantiers sur une carte. Chaque projet a sa fiche, son avancement et ses liens officiels.`,
+        name: `Carte des projets et travaux, ${nom}`,
+      };
+  }
+}
+
+/** Le titre de la fiche d'un projet : son nom, puis celui de la collectivité s'il tient. */
+export const titreFiche = (nomProjet, nomStructure) => fitTitle(nomProjet, nomStructure);

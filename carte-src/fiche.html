@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr" class="op-racine">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Ce HTML sert la fiche de tous les projets, sous
+         /fiche/{ville}/{catégorie}/{projet}. L'edge function fiche-ssr y pose
+         titre, description, partage, canonical, robots, données structurées et
+         couleur de l'espace, puis le contenu de la fiche en tête de la balise body
+         (#fv2-ssr-content), que l'application remplace en démarrant. Les
+         balises ci-dessous sont celles qu'elle cherche : leur forme compte. -->
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <meta name="description" content="Fiche détaillée du projet urbain : description, carte interactive, documents et projets similaires.">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <title>Fiche projet</title>
+    <meta property="og:site_name" content="Open Projets">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Fiche projet">
+    <meta property="og:description" content="Fiche détaillée du projet urbain : description, carte interactive, documents et projets similaires.">
+    <meta property="og:image" content="https://openprojets.com/img/cover/meta.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Fiche projet">
+    <meta name="twitter:description" content="Fiche détaillée du projet urbain : description, carte interactive, documents et projets similaires.">
+    <meta name="twitter:image" content="https://openprojets.com/img/cover/meta.png">
+    <meta property="og:url" content="https://openprojets.com/fiche/">
+    <link rel="canonical" href="https://openprojets.com/fiche/">
+    <link rel="alternate" hreflang="fr" href="https://openprojets.com/fiche/">
+
+    <link rel="preconnect" href="https://wqqsuybmyqemhojsamgq.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
+    <script type="application/ld+json" id="fiche-jsonld">{"@context":"https://schema.org","@type":"Article","headline":"Fiche projet","url":"https://openprojets.com/fiche/","inLanguage":"fr","publisher":{"@type":"Organization","name":"Open Projets","url":"https://openprojets.com"}}</script>
+
+    <script src="/modules/theme-init.js"></script>
+    <!-- Le contenu pré-rendu sert les robots et les navigateurs sans
+         JavaScript ; ailleurs, l'application le remplace sans qu'il clignote -->
+    <script>document.documentElement.classList.add('js')</script>
+    <style>
+      .js #fv2-ssr-content { display: none }
+      .fv2-ssr { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; font: 17px/1.7 system-ui, sans-serif }
+      .fv2-ssr img { max-width: 100%; height: auto; border-radius: 12px }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/fontawesome.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/solid.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script defer src="/modules/security-utils.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+    <script defer src="/modules/auth.js"></script>
+    <script defer src="/modules/analytics.js" data-op-space="fiche" data-op-pageview="manual"></script>
+    <script defer src="/modules/ga-init.js"></script>
+  </head>
+<body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

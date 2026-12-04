@@ -3,7 +3,7 @@
  * publiés sont lus, comme pour un visiteur de la carte actuelle. */
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
-import { supabase } from '@site/supabase.js'
+import { client } from './client.js'
 import { lienSur } from '@admin/securite.js'
 import { lire, unefois } from './memoire.js'
 
@@ -28,7 +28,7 @@ function projet(ligne) {
 /** Tous les projets publiés de la ville, du plus récent au plus ancien. */
 export function lireProjets(ville) {
   return unefois(`projets:${ville}`, async () => (await lire(
-    supabase.from('contribution_uploads').select(COLONNES).eq('ville', ville).eq('approved', true).order('created_at', { ascending: false }),
+    client().from('contribution_uploads').select(COLONNES).eq('ville', ville).eq('approved', true).order('created_at', { ascending: false }),
   )).map(projet))
 }
 
@@ -48,7 +48,7 @@ export function lireTraces(ville) {
 /** Une fiche par son adresse publique (/fiche/{ville}/{catégorie}/{projet}). */
 export async function lireProjet(ville, slugCategorie, slug) {
   const lignes = await lire(
-    supabase.from('contribution_uploads').select(COLONNES).eq('ville', ville).eq('approved', true)
+    client().from('contribution_uploads').select(COLONNES).eq('ville', ville).eq('approved', true)
       .eq('category_slug', slugCategorie).eq('slug', slug).order('created_at').limit(1),
   )
   return lignes[0] ? projet(lignes[0]) : null
@@ -71,7 +71,7 @@ export function lireArticle(adresse) {
 /** Les documents de concertation rattachés au projet. */
 export async function lireDossiers(nomProjet) {
   const lignes = await lire(
-    supabase.from('consultation_dossiers').select('id,title,pdf_url').eq('project_name', nomProjet).order('title'),
+    client().from('consultation_dossiers').select('id,title,pdf_url').eq('project_name', nomProjet).order('title'),
   )
   return lignes.map((d) => ({ id: d.id, titre: d.title, adresse: lienSur(d.pdf_url) })).filter((d) => d.adresse)
 }

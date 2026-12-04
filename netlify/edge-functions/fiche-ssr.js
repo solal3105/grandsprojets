@@ -19,7 +19,6 @@ import {
   escAttr,
   escHtml,
   summarize,
-  fitTitle,
   humanize as humanizeCategory,
   stripMarkdown,
   safeUrl,
@@ -28,6 +27,8 @@ import {
   fetchRows,
 } from './_lib/seo.js';
 import { isGeneratedSpace, projectModifiedAt } from '../lib/project-seo.mjs';
+// Le titre de la fiche, repris par l'application quand on navigue
+import { titreFiche } from '../lib/titres-pages.mjs';
 
 /* ─── Markdown → HTML (rendu serveur, sans dépendance) ───
    Sous-ensemble de ce que rend le client (marked + DOMPurify) : titres,
@@ -579,7 +580,7 @@ function injectIntoHtml(html, project, category, catLabel, canonical, related, c
   const metaDesc = summarize(stripMarkdown(project.description || '') || articlePlain || defaultDesc, 160);
   // Image de partage = cover du projet si elle existe, sinon fallback générique
   const cover = project.cover_url || `${BASE_ORIGIN}/img/cover/meta.png`;
-  const pageTitle = fitTitle(name, structureName);
+  const pageTitle = titreFiche(name, structureName);
 
   // ⚠️  Toujours passer une FONCTION à html.replace() quand le remplacement
   // contient du contenu projet/article : une chaîne y ferait interpréter

@@ -3,27 +3,72 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>Open Projets</title>
-    <link rel="icon" href="/favicon.ico" />
+    <!-- Ce HTML sert la carte de toutes les collectivités, sous
+         /ville/{ville}/{carte|travaux|participer}. Titre, description,
+         canonical, robots et données structurées sont posés par ville et par
+         module par l'edge function carte-seo : les valeurs ci-dessous sont
+         neutres et, par prudence, hors des moteurs tant qu'elle n'a pas parlé.
+         Les fiches ont leur propre HTML (fiche.html), lu par fiche-ssr. -->
+    <meta name="robots" content="noindex">
+    <meta name="description" content="Les projets d'aménagement et les chantiers d'une collectivité sur une carte. Chaque projet a sa fiche, son avancement et ses liens officiels.">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-title" content="Open Projets">
+    <meta name="application-name" content="Open Projets">
+    <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <title>La carte d'une collectivité | Open Projets</title>
+    <link rel="canonical" href="https://openprojets.com/">
+    <meta property="og:site_name" content="Open Projets">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="La carte d'une collectivité | Open Projets">
+    <meta property="og:description" content="Les projets d'aménagement et les chantiers d'une collectivité sur une carte. Chaque projet a sa fiche, son avancement et ses liens officiels.">
+    <meta property="og:url" content="https://openprojets.com/">
+    <meta property="og:image" content="https://openprojets.com/img/cover/meta.png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="773">
+    <meta property="og:image:alt" content="Carte interactive des projets urbains d'une collectivité">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="La carte d'une collectivité | Open Projets">
+    <meta name="twitter:description" content="Les projets d'aménagement et les chantiers d'une collectivité sur une carte. Chaque projet a sa fiche, son avancement et ses liens officiels.">
+    <meta name="twitter:image" content="https://openprojets.com/img/cover/meta.png">
+    <meta name="twitter:image:alt" content="Carte interactive des projets urbains d'une collectivité">
+    <link rel="alternate" hreflang="fr" href="https://openprojets.com/">
+    <link rel="alternate" hreflang="fr-FR" href="https://openprojets.com/">
+    <link rel="alternate" hreflang="x-default" href="https://openprojets.com/">
+
+    <link rel="preconnect" href="https://wqqsuybmyqemhojsamgq.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
+    <!-- Données structurées : remplacées par ville et par module par carte-seo -->
+    <script type="application/ld+json" id="site-jsonld">{"@context":"https://schema.org","@type":"WebApplication","name":"Open Projets","url":"https://openprojets.com/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":"fr","browserRequirements":"Requires JavaScript. Requires WebGL."}</script>
+
+    <!-- Le thème avant le premier rendu : la même clé que tout le site -->
+    <script src="/modules/theme-init.js"></script>
     <!-- Les icônes saisies par les collectivités (catégories, signalements,
          chantiers) sont des classes Font Awesome : la police reste chargée
          pour elles seules. L'interface est en Hugeicons. -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/fontawesome.min.css" crossorigin="anonymous" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/solid.min.css" crossorigin="anonymous" />
-    <!-- Les garde-fous de la carte actuelle (classes d'icône, couleurs, liens) :
-         le même fichier, pour une seule règle -->
-    <script src="/modules/security-utils.js"></script>
-    <script>
-      // Le thème avant le premier rendu : celui choisi, sinon celui du système
-      try {
-        var t = localStorage.getItem('op-theme');
-        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.dataset.theme = t;
-      } catch (e) {}
-    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/fontawesome.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/solid.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <!-- Les scripts partagés avec l'administration et la connexion, dans
+         l'ordre : garde-fous, client Supabase et session (même clé de session
+         que tout le site), SSO Phaos dans son cadre, mesure d'audience.
+         Différés, ils passent avant l'application (module, différée aussi). -->
+    <script defer src="/modules/security-utils.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
+    <script defer src="/modules/auth.js"></script>
+    <script defer src="/modules/phaos-auth.js"></script>
+    <script defer src="/modules/analytics.js" data-op-space="carte" data-op-pageview="manual"></script>
+    <script defer src="/modules/ga-init.js"></script>
   </head>
   <body>
+    <h1 class="visually-hidden">La carte d'une collectivité</h1>
+    <noscript>
+      <p style="padding:3rem;text-align:center;font-family:system-ui,sans-serif">
+        Cette carte a besoin de JavaScript. <a href="/ville/">Voir les collectivités qui ont une carte</a>
+      </p>
+    </noscript>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

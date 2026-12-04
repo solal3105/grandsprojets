@@ -128,3 +128,7 @@
 }
 .op-bulle strong { @apply text-[0.8125rem] leading-snug font-semibold; }
 .op-bulle span { @apply text-xs text-muted-foreground; }
+
+/* Le titre de la page, lu par les lecteurs d'écran : carte-seo y pose le nom
+ * de la ville et du module (index.html) */
+.visually-hidden { @apply sr-only; }

@@ -47,14 +47,15 @@
 /landing-page/*               /                                       301
 
 # ── La carte d'une collectivité : /ville/{ville}/{module} ──
-# Un seul HTML pour les trois modules publics ; l'edge function carte-seo pose
+# L'application de la carte (carte-src, construite dans /carte-publique/) :
+# un seul HTML pour les trois modules publics ; l'edge function carte-seo pose
 # le titre par ville et par module, et l'application ouvre le module du chemin.
 # Doivent précéder /ville/* (le hub, plus bas). Netlify ignore la barre
 # finale dans ces règles : une règle de normalisation bouclerait sur elle-même,
 # la balise canonical suffit.
-/ville/:ville/carte           /index.html                             200
-/ville/:ville/travaux         /index.html                             200
-/ville/:ville/participer      /index.html                             200
+/ville/:ville/carte           /carte-publique/index.html              200
+/ville/:ville/travaux         /carte-publique/index.html              200
+/ville/:ville/participer      /carte-publique/index.html              200
 
 # Les anciennes adresses de la carte en un seul segment, telles qu'elles ont
 # été partagées (route-config.js les résolvait côté client). Le paramètre
@@ -85,9 +86,12 @@
 
 # ── Les autres applications du domaine ──
 /kiosk             /cartes/?kiosk=1      301
-# Nouvelle URL SEO : /fiche/{ville}/{categorie}/{slug} - DOIT être avant /fiche/*
-/fiche/*/*/*        /fiche/index.html     200
-/fiche/*            /fiche/:splat         200
+# La fiche d'un projet, servie par la même application que la carte avec son
+# propre HTML (celui que lit fiche-ssr). /fiche/ seule est la coquille des
+# anciennes adresses (?cat=&project=), que fiche-ssr redirige.
+/fiche/*/*/*        /carte-publique/fiche.html  200
+/fiche              /carte-publique/fiche.html  200
+/fiche/             /carte-publique/fiche.html  200
 /login/*            /login/:splat         200
 /logout/*           /logout/:splat        200
 /assistant-ia/*     /assistant-ia/:splat  200
@@ -119,10 +123,6 @@
 /ph/static/*        https://eu-assets.i.posthog.com/static/:splat   200!
 /ph/array/*         https://eu-assets.i.posthog.com/array/:splat    200!
 /ph/*               https://eu.i.posthog.com/:splat                 200!
-
-# Prototype de la carte publique en Vue (carte-src), aux mêmes adresses que la
-# carte sous /apercu/ : son routeur reçoit toutes ses pages - avant le catch-all
-/apercu/*           /apercu/index.html    200
 
 # Fallback : toute autre adresse est une page du site vitrine (routeur Vue),
 # qui renvoie lui-même à l'accueil ce qu'il ne connaît pas

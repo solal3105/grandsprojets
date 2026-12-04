@@ -1,8 +1,8 @@
 /* ============================================================================
    EDGE FUNCTION - La carte d'une collectivité : /ville/{ville}/{module}
 
-   Un seul HTML (index.html à la racine) sert les trois modules publics de
-   toutes les villes. Ce qu'un robot doit lire dépend pourtant de la ville et
+   Un seul HTML (carte-publique/index.html, construit depuis carte-src) sert
+   les trois modules publics de toutes les villes. Ce qu'un robot doit lire dépend pourtant de la ville et
    du module : le titre, la description, l'adresse canonique, l'indexation
    (city_branding.indexable) et les données structurées. Cette fonction les
    pose à la volée, comme ville-hub le fait pour la page de la ville.
@@ -21,40 +21,14 @@ import {
   BASE_ORIGIN,
   escAttr,
   escHtml,
-  fitTitle,
   fetchRows,
 } from './_lib/seo.js';
+// Titre et description par module, repris par l'application quand on navigue
+import { metaCarte } from '../lib/titres-pages.mjs';
 
 const PUBLIC_MODULES = new Set(['carte', 'travaux', 'participer']);
 const SLUG = /^[a-z0-9-]{1,60}$/;
 const ORG_ID = `${BASE_ORIGIN}/#organization`;
-
-/* Titre (60 caractères au plus) et description (160 au plus) par module. Le
-   nom de la ville ouvre la phrase : « Métropole de Lyon : la carte… », pour ne
-   jamais avoir à accorder un article devant un nom venu de la base. */
-function metaFor(module, brand) {
-  const nom = brand.trim();
-  switch (module) {
-    case 'travaux':
-      return {
-        title: fitTitle(`${nom} : les travaux en cours sur une carte`, 'Open Projets'),
-        description: `${nom} : les chantiers en cours et à venir, avec leurs dates et leur emprise, sur une carte. Les riverains savent ce qui se passe dans leur rue.`,
-        name: `Travaux en cours, ${nom}`,
-      };
-    case 'participer':
-      return {
-        title: fitTitle(`${nom} : signaler un problème sur la voie publique`, 'Open Projets'),
-        description: `${nom} : signalez un problème sur l'espace public et suivez le traitement de votre signalement sur une carte, sans compte ni application.`,
-        name: `Signalement, ${nom}`,
-      };
-    default:
-      return {
-        title: fitTitle(`${nom} : la carte des projets et des travaux`, 'Open Projets'),
-        description: `${nom} : consultez les projets d'aménagement et les chantiers sur une carte. Chaque projet a sa fiche, son avancement et ses liens officiels.`,
-        name: `Carte des projets et travaux, ${nom}`,
-      };
-  }
-}
 
 function notFound(villeSlug) {
   const html = `<!DOCTYPE html>
@@ -139,7 +113,7 @@ export default async (request, context) => {
   if (!contentType.includes('text/html')) return response;
 
   const brand = String(branding.brand_name || villeSlug);
-  const meta = metaFor(module, brand);
+  const meta = metaCarte(module, brand);
   const canonical = `${BASE_ORIGIN}/ville/${encodeURIComponent(villeSlug)}/${module}`;
   const indexable = branding.indexable !== false;
   const robots = indexable ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' : 'noindex, follow';

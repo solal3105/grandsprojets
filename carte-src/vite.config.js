@@ -3,15 +3,19 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
-/* Le prototype de la carte publique en Vue, servi sous /apercu/ par l'aperçu
- * Netlify : les mêmes adresses que la carte (/apercu/ville/{ville}/{module},
- * /apercu/fiche/{ville}/{catégorie}/{projet}), hors index (_headers). Les
- * fonctions (/api/*, /.netlify/functions/*) sont celles du déploiement ; en
- * développement, elles sont demandées à la production. `@` désigne src/. */
+/* La carte publique et les fiches des projets. Construites dans
+ * /carte-publique/ (ses fichiers sous /carte-publique/assets/), elles sont
+ * servies à leurs adresses par _redirects : /ville/{ville}/{module} lit
+ * index.html, /fiche/{ville}/{catégorie}/{projet} lit fiche.html (chacun
+ * porte les balises que son edge function remplace : carte-seo, fiche-ssr).
+ * Les scripts partagés (/modules/*), les fonctions (/api/*,
+ * /.netlify/functions/*) et les images (/img/*) sont ceux du site ; en
+ * développement, ils sont demandés à la production. `@` désigne src/. */
 const PRODUCTION = 'https://openprojets.com'
+const versLaProduction = { target: PRODUCTION, changeOrigin: true }
 
-export default defineConfig({
-  base: '/apercu/',
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/carte-publique/' : '/',
   plugins: [vue(), tailwindcss()],
   resolve: {
     alias: {
@@ -19,27 +23,31 @@ export default defineConfig({
       // Les calculs purs que l'administration a déjà écrits (couleurs et icônes
       // des données, fond de carte, emprise d'un tracé) : partagés, pas recopiés
       '@admin': fileURLToPath(new URL('../admin-src/src/lib', import.meta.url)),
-      // Le client Supabase du site (une seule instance, une seule clé publique)
-      '@site': fileURLToPath(new URL('../home-src/src/lib', import.meta.url)),
+      // Les titres des pages, ceux que posent les edge functions (carte-seo, fiche-ssr)
+      '@titres': fileURLToPath(new URL('../netlify/lib/titres-pages.mjs', import.meta.url)),
     },
-    // Les bibliothèques importées par ces fichiers viennent d'ici
-    dedupe: ['@supabase/supabase-js'],
   },
   esbuild: { legalComments: 'none' },
   build: {
-    outDir: '../apercu',
+    outDir: '../carte-publique',
     emptyOutDir: true,
-    // MapLibre à part : le plus gros morceau, qui change rarement, reste en cache
-    rollupOptions: { output: { manualChunks: (id) => (id.includes('node_modules/maplibre-gl') ? 'maplibre' : undefined) } },
+    rollupOptions: {
+      input: {
+        carte: fileURLToPath(new URL('./index.html', import.meta.url)),
+        fiche: fileURLToPath(new URL('./fiche.html', import.meta.url)),
+      },
+      // MapLibre à part : le plus gros morceau, qui change rarement, reste en cache
+      output: { manualChunks: (id) => (id.includes('node_modules/maplibre-gl') ? 'maplibre' : undefined) },
+    },
     chunkSizeWarningLimit: 1100,
   },
   server: {
     proxy: {
-      '/api': { target: PRODUCTION, changeOrigin: true },
-      '/.netlify/functions': { target: PRODUCTION, changeOrigin: true },
-      // Vite préfixe de la base les scripts de la page : on les sert depuis la production
-      '/apercu/modules': { target: PRODUCTION, changeOrigin: true, rewrite: (chemin) => chemin.replace(/^\/apercu/, '') },
-      '/favicon.ico': { target: PRODUCTION, changeOrigin: true },
+      '/api': versLaProduction,
+      '/.netlify/functions': versLaProduction,
+      '/modules': versLaProduction,
+      '/img': versLaProduction,
+      '/apple-touch-icon.png': versLaProduction,
     },
   },
-})
+}))

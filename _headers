@@ -21,13 +21,6 @@
 /login/*
   Content-Security-Policy: frame-ancestors 'self' https://phaos.groupe-helios.com https://phaos-qa.groupe-helios.com
 
-# Le prototype de la carte publique en Vue reste hors des moteurs de recherche ;
-# ses fichiers construits portent leur empreinte dans leur nom
-/apercu/*
-  X-Robots-Tag: noindex, nofollow
-/apercu/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-
 # Images : les logos et la couverture ne changent jamais (règles ci-dessous),
 # les captures d'écran du site si, sous le même nom : une semaine, pas un an
 /img/*
@@ -87,6 +80,10 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /home/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Les fichiers construits de la carte publique et des fiches (carte-src)
+/carte-publique/assets/*
   Cache-Control: public, max-age=31536000, immutable
 
 # Pages HTML : pas de cache (toujours servir la dernière version)

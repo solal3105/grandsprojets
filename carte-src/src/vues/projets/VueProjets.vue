@@ -6,11 +6,11 @@ import EnTeteVue from '@/components/vue/EnTeteVue.vue'
 import Puces from '@/components/vue/Puces.vue'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCarte, useCouches } from '@/composables/carte.js'
+import { useCouchesContexte } from '@/composables/couches-contexte.js'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useInteraction } from '@/composables/interaction.js'
 import { useChoix, usePage } from '@/composables/page.js'
 import { dessinerLigne } from '@/lib/carte/animer.js'
-import { idsCouche, poserCoucheDonnees, retirerCoucheDonnees } from '@/lib/carte/couches-donnees.js'
 import { cadrer } from '@/lib/carte/outils.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireProjets, lireTraces } from '@/lib/donnees/projets.js'
@@ -68,29 +68,12 @@ watch([actives, () => traces.value], () => {
   if (map.value?.getSource(SOURCE)) filtrerProjets(map.value, categories.value, actives.value)
 }, { flush: 'post' })
 
-// Les couches de contexte : celles de l'espace par défaut, et celles des catégories choisies
-const couchesVoulues = computed(() => {
-  const noms = new Set(espace.value.couches.filter((c) => c.parDefaut).map((c) => c.nom))
-  for (const cle of actives.value) for (const n of categorie(cle)?.couches || []) noms.add(n)
-  return espace.value.couches.filter((c) => noms.has(c.nom))
-})
-let vivant = true
-const posees = new Map()
-watch([couchesVoulues, () => map.value, () => traces.value], ([voulues, m, t]) => {
-  if (!m || !t) return
-  for (const [nom, c] of posees) {
-    if (!voulues.some((v) => v.nom === nom)) { retirerCoucheDonnees(m, c); posees.delete(nom) }
-  }
-  for (const c of voulues) {
-    if (posees.has(c.nom)) continue
-    posees.set(c.nom, c)
-    poserCoucheDonnees(m, c, () => vivant && posees.has(c.nom))
-  }
+// Les couches de contexte des catégories choisies rejoignent celles de l'écran
+const contexte = useCouchesContexte()
+watch(actives, (cles) => {
+  contexte.parCategories.value = new Set(cles.flatMap((cle) => categorie(cle)?.couches || []))
 }, { immediate: true })
-onBeforeUnmount(() => {
-  vivant = false
-  for (const c of posees.values()) retirerCoucheDonnees(map.value, c)
-})
+onBeforeUnmount(() => { contexte.parCategories.value = new Set() })
 
 // Choisir : les autres s'effacent, le tracé se dessine, la carte s'y pose
 let arreterDessin = () => {}

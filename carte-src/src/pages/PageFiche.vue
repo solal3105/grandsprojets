@@ -18,7 +18,9 @@ import { useTheme } from '@/composables/theme.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireEspace } from '@/lib/donnees/espace.js'
 import { adresseFiche, lireArticle, lireDossiers, lireProjet, lireProjets, lireTraces } from '@/lib/donnees/projets.js'
+import { mesurer } from '@/lib/mesure.js'
 import { resumeTrace } from '@admin/geo.js'
+import { titreFiche } from '@titres'
 
 /* La fiche d'un projet, à son adresse publique : une page qui se lit comme un
  * article. Son titre et son résumé, sa grande image, le texte rédigé par la
@@ -39,10 +41,15 @@ const voisins = ref([])
 watch(() => route.params, async ({ ville, categorie, projet: slug }) => {
   projet.value = undefined
   article.value = null
+  if (!ville || !slug) {
+    projet.value = null
+    return
+  }
   const [e, p] = await Promise.all([lireEspace(ville).catch(() => null), lireProjet(ville, categorie, slug).catch(() => null)])
   espace.value = e
   projet.value = e ? p : null
   if (!p) return
+  mesurer('project_page_viewed', { project_name: p.nom, category: p.categorie })
   lireArticle(p.article).then((html) => { article.value = html }).catch(() => { article.value = '' })
   lireDossiers(p.nom).then((d) => { dossiers.value = d }).catch(() => {})
   lireTraces(ville).then((t) => { entites.value = t.features.filter((f) => f.properties.id === p.id) }).catch(() => {})
@@ -56,9 +63,12 @@ const couleur = computed(() => categorie.value?.couleur || couleurDuTheme('--mod
 const logo = computed(() => (theme.value === 'dark' ? espace.value?.logoSombre : espace.value?.logo))
 const misEnLigne = computed(() => (projet.value?.creeLe ? new Date(projet.value.creeLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''))
 const retourCarte = computed(() => ({ name: 'carte', params: { ville: route.params.ville, module: 'carte' }, query: projet.value ? { projet: projet.value.id } : {} }))
+// Sans espace, la carte des collectivités (une page du site, hors de l'application)
+const retourSansEspace = computed(() => (espace.value ? `/ville/${espace.value.ville}/carte` : '/ville/'))
 
+// Le titre que fiche-ssr a posé pour les robots, et le même en naviguant
 watchEffect(() => {
-  if (projet.value && espace.value) document.title = `${projet.value.nom} | ${espace.value.nom}`
+  if (projet.value && espace.value) document.title = titreFiche(projet.value.nom, espace.value.nom)
 })
 
 // La lecture avance : un trait fin en haut de la page
@@ -86,7 +96,11 @@ const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16
 
     <header class="sticky top-0 z-30 border-b border-foreground/[0.06] bg-background/75 backdrop-blur-xl backdrop-saturate-150">
       <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <Button as-child variant="ghost" size="sm" class="-ml-2">
+        <Button v-if="!route.params.ville" as="a" href="/ville/" variant="ghost" size="sm" class="-ml-2">
+          <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
+          Les cartes
+        </Button>
+        <Button v-else as-child variant="ghost" size="sm" class="-ml-2">
           <RouterLink :to="retourCarte">
             <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
             <span class="hidden sm:inline">Retour à la carte</span>
@@ -120,7 +134,7 @@ const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16
           <EmptyTitle>Ce projet n'est pas en ligne</EmptyTitle>
           <EmptyDescription>Il a peut-être été retiré, ou son adresse a changé. Les autres projets vous attendent sur la carte.</EmptyDescription>
         </EmptyHeader>
-        <EmptyContent><Button as-child><RouterLink :to="retourCarte">Voir la carte des projets</RouterLink></Button></EmptyContent>
+        <EmptyContent><Button as="a" :href="retourSansEspace">Voir la carte des projets</Button></EmptyContent>
       </Empty>
     </main>
 

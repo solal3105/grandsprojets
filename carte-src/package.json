@@ -12,7 +12,6 @@
     "@fontsource-variable/geist": "^5.3.0",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/vue": "^1.0.8",
-    "@supabase/supabase-js": "^2.120.0",
     "@vueuse/core": "^15.1.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
