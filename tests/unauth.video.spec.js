@@ -150,6 +150,17 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect(page.getByRole('link', { name: 'Films' })).toHaveAttribute('href', '/video');
   });
 
+  test("0.76.24 chaque module dit en une phrase ce qu'on y trouve, et ils s'offrent l'un après l'autre tant que rien n'est ouvert", async ({ page }) => {
+    const modules = page.getByRole('navigation', { name: 'Les cinq modules' });
+    await expect(modules.getByRole('link')).toHaveCount(5);
+    await expect(modules.getByRole('link', { name: 'Carte', exact: true })).toHaveAccessibleDescription('Les projets urbains de la Métropole de Lyon.');
+    await expect(modules.getByRole('link', { name: 'Diagnostic', exact: true })).toHaveAccessibleDescription("Posez une question sur votre commune à l'assistant.");
+    const offert = modules.locator('.tuile--offerte');
+    await expect(offert).toHaveCount(1);
+    const premier = await offert.getAttribute('href');
+    await expect.poll(() => offert.getAttribute('href'), { timeout: 5000 }).not.toBe(premier);
+  });
+
   test("0.76.5 un clic sur l'image met en pause sans passer en plein écran", async ({ page }) => {
     const video = page.locator('video');
     await expect.poll(() => video.evaluate((v) => v.paused)).toBe(false);
