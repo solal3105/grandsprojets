@@ -46,7 +46,6 @@
 @utility verre {
   background: var(--verre);
   backdrop-filter: blur(28px) saturate(170%);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
   box-shadow: var(--shadow-flottant), inset 0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent);
 }
 
