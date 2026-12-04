@@ -54,9 +54,6 @@
   X-Robots-Tag: noindex, nofollow
 
 # Cache moyen pour CSS/JS (fichiers modifiés à chaque déploiement)
-/styles/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
 /modules/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
