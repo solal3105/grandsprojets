@@ -158,7 +158,7 @@ const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16
         </div>
       </Motion>
 
-      <div class="mx-auto mt-12 grid max-w-6xl gap-12 px-4 pb-20 sm:mt-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
+      <div class="mx-auto mt-12 grid max-w-6xl grid-cols-1 gap-12 px-4 pb-20 sm:mt-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
         <article class="min-w-0">
           <div v-if="article === null && projet.article" class="space-y-3"><Skeleton v-for="i in 6" :key="i" class="h-5" :class="i % 3 ? 'w-full' : 'w-2/3'" /></div>
           <div v-else-if="article" class="article-projet" v-html="article" />
@@ -166,7 +166,7 @@ const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16
           <p v-else class="text-muted-foreground">La collectivité n'a pas encore publié de présentation détaillée pour ce projet.</p>
         </article>
 
-        <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+        <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
           <div v-if="entites.length" class="overflow-hidden rounded-3xl border">
             <div class="aspect-[4/3]"><MiniCarte :espace="espace" :entites="entites" :couleur="couleur" /></div>
             <RouterLink :to="retourCarte" class="flex items-center justify-between gap-2 border-t px-4 py-3 text-sm font-medium transition-colors hover:bg-foreground/[0.03]">
