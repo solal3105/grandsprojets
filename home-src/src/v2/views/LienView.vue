@@ -1,22 +1,22 @@
 <template>
-  <div class="bg-gray-bg min-h-screen pb-24">
-    <section class="max-w-container mx-auto px-6 pt-12 sm:pt-16">
+  <div class="bg-paper min-h-screen pb-24">
+    <section class="max-w-7xl mx-auto px-6 pt-12 sm:pt-16">
       <p class="etiquette-interne">Page interne, hors du menu et des moteurs de recherche</p>
-      <h1 class="mt-4 font-heading font-bold text-3xl sm:text-4xl leading-[1.1] tracking-tight text-dark">
+      <h1 class="mt-4 font-heading font-bold text-3xl sm:text-4xl leading-[1.1] sm:leading-10 tracking-tight text-ink">
         Fabriquez un lien à partager
       </h1>
-      <p class="mt-4 text-gray-text text-base leading-relaxed max-w-[62ch]">
+      <p class="mt-4 text-ink-soft text-base leading-relaxed max-w-[62ch]">
         Collez l'adresse que vous voulez envoyer, dites où vous allez la partager, et repartez avec un
         lien qui nous dira d'où viennent les visites. Les statistiques se lisent ensuite dans PostHog,
         sans rien avoir à installer.
       </p>
     </section>
 
-    <section class="max-w-container mx-auto px-6 mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
+    <section class="max-w-7xl mx-auto px-6 mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
       <!-- ── Les quatre questions ─────────────────────────────────────── -->
       <div class="flex flex-col gap-5">
         <!-- 1. La page à partager -->
-        <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+        <div class="rounded-3xl border border-line bg-white p-6 sm:p-7 shadow-pill">
           <div class="flex items-center gap-3">
             <span class="etape">1</span>
             <h2 id="lien-cible-titre" class="font-heading font-bold text-lg tracking-tight">Quelle page voulez-vous partager ?</h2>
@@ -32,21 +32,21 @@
             aria-labelledby="lien-cible-titre"
             aria-describedby="lien-cible-aide"
           />
-          <p v-if="erreurCible" id="lien-cible-erreur" class="mt-2 text-sm text-primary-ink">{{ erreurCible }}</p>
-          <p id="lien-cible-aide" class="mt-3 text-sm text-gray-text">Ou prenez une page que vous partagez souvent :</p>
+          <p v-if="erreurCible" id="lien-cible-erreur" class="mt-2 text-sm text-destructive">{{ erreurCible }}</p>
+          <p id="lien-cible-aide" class="mt-3 text-sm text-ink-soft">Ou prenez une page que vous partagez souvent :</p>
           <div class="mt-2 flex flex-wrap gap-2">
             <button
               v-for="p in pagesCourantes"
               :key="p.url"
               type="button"
-              class="rounded-full border border-gray-border bg-gray-bg px-3.5 py-2 text-sm text-dark hover:border-gray-300 transition-colors"
+              class="rounded-full border border-line bg-paper px-3.5 py-2 text-sm text-ink hover:border-gray-300 transition-colors"
               @click="cible = p.url"
             >{{ p.label }}</button>
           </div>
         </div>
 
         <!-- 2. Le support -->
-        <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+        <div class="rounded-3xl border border-line bg-white p-6 sm:p-7 shadow-pill">
           <div class="flex items-center gap-3">
             <span class="etape">2</span>
             <h2 class="font-heading font-bold text-lg tracking-tight">Où allez-vous le partager ?</h2>
@@ -59,15 +59,15 @@
               :data-support="s.key"
               :aria-pressed="support === s.key"
               class="flex items-start gap-3 text-left rounded-2xl border-2 p-4 transition duration-200"
-              :class="support === s.key ? 'border-dark bg-white shadow-card' : 'border-gray-border bg-gray-bg hover:border-gray-300'"
+              :class="support === s.key ? 'border-ink bg-white shadow-card' : 'border-line bg-paper hover:border-gray-300'"
               @click="support = s.key"
             >
-              <span class="w-9 h-9 rounded-xl bg-white border border-gray-border flex items-center justify-center shrink-0">
-                <component :is="ICONES[s.icon]" class="w-4 h-4 text-dark" />
+              <span class="w-9 h-9 rounded-xl bg-white border border-line flex items-center justify-center shrink-0">
+                <component :is="ICONES[s.icon]" class="w-4 h-4 text-ink" />
               </span>
               <span class="min-w-0">
                 <span class="block font-heading font-semibold text-sm leading-snug">{{ s.label }}</span>
-                <span class="block mt-1 text-xs text-gray-text leading-snug">{{ s.aide }}</span>
+                <span class="block mt-1 text-xs text-ink-soft leading-snug">{{ s.aide }}</span>
               </span>
             </button>
 
@@ -76,15 +76,15 @@
               data-support="autre"
               :aria-pressed="support === 'autre'"
               class="flex items-start gap-3 text-left rounded-2xl border-2 p-4 transition duration-200"
-              :class="support === 'autre' ? 'border-dark bg-white shadow-card' : 'border-gray-border bg-gray-bg hover:border-gray-300'"
+              :class="support === 'autre' ? 'border-ink bg-white shadow-card' : 'border-line bg-paper hover:border-gray-300'"
               @click="support = 'autre'"
             >
-              <span class="w-9 h-9 rounded-xl bg-white border border-gray-border flex items-center justify-center shrink-0">
-                <MoreHorizontal class="w-4 h-4 text-dark" />
+              <span class="w-9 h-9 rounded-xl bg-white border border-line flex items-center justify-center shrink-0">
+                <MoreHorizontal class="w-4 h-4 text-ink" />
               </span>
               <span class="min-w-0">
                 <span class="block font-heading font-semibold text-sm leading-snug">Autre chose</span>
-                <span class="block mt-1 text-xs text-gray-text leading-snug">Un support qui ne figure pas dans cette liste, que vous nommez vous-même.</span>
+                <span class="block mt-1 text-xs text-ink-soft leading-snug">Un support qui ne figure pas dans cette liste, que vous nommez vous-même.</span>
               </span>
             </button>
           </div>
@@ -92,12 +92,12 @@
           <!-- Le support saisi à la main -->
           <div v-if="support === 'autre'" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="lien-autre-nom" class="block text-sm text-gray-text mb-1.5">Comment s'appelle ce support ?</label>
+              <label for="lien-autre-nom" class="block text-sm text-ink-soft mb-1.5">Comment s'appelle ce support ?</label>
               <input id="lien-autre-nom" v-model="autreNom" type="text" class="form-input" placeholder="Annuaire des solutions" />
-              <p v-if="autreNom" class="mt-1.5 text-xs text-gray-muted">Enregistré sous le nom {{ normaliser(autreNom) }}.</p>
+              <p v-if="autreNom" class="mt-1.5 text-xs text-ink-muted">Enregistré sous le nom {{ normaliser(autreNom) }}.</p>
             </div>
             <div>
-              <label for="lien-autre-nature" class="block text-sm text-gray-text mb-1.5">De quelle nature est-il ?</label>
+              <label for="lien-autre-nature" class="block text-sm text-ink-soft mb-1.5">De quelle nature est-il ?</label>
               <select id="lien-autre-nature" v-model="autreNature" class="form-input">
                 <option v-for="n in NATURES" :key="n.value" :value="n.value">{{ n.label }}</option>
               </select>
@@ -106,7 +106,7 @@
         </div>
 
         <!-- 3. L'opération -->
-        <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+        <div class="rounded-3xl border border-line bg-white p-6 sm:p-7 shadow-pill">
           <div class="flex items-center gap-3">
             <span class="etape">3</span>
             <h2 id="lien-campagne-titre" class="font-heading font-bold text-lg tracking-tight">De quelle opération s'agit-il ?</h2>
@@ -120,7 +120,7 @@
             aria-labelledby="lien-campagne-titre"
             aria-describedby="lien-campagne-aide"
           />
-          <p id="lien-campagne-aide" class="mt-2 text-sm text-gray-text">
+          <p id="lien-campagne-aide" class="mt-2 text-sm text-ink-soft">
             Donnez-lui un nom que vous reconnaîtrez dans six mois, et reprenez exactement le même nom
             quand vous partagez la même opération ailleurs : c'est ce qui permet de comparer les supports
             entre eux.
@@ -130,14 +130,14 @@
               v-for="o in operationsConnues"
               :key="o"
               type="button"
-              class="rounded-full border border-gray-border bg-gray-bg px-3 py-1.5 text-xs text-dark hover:border-gray-300 transition-colors"
+              class="rounded-full border border-line bg-paper px-3 py-1.5 text-xs text-ink hover:border-gray-300 transition-colors"
               @click="campagne = o"
             >{{ o }}</button>
           </div>
         </div>
 
         <!-- 4. Qui partage -->
-        <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+        <div class="rounded-3xl border border-line bg-white p-6 sm:p-7 shadow-pill">
           <div class="flex items-center gap-3">
             <span class="etape">4</span>
             <h2 id="lien-auteur-titre" class="font-heading font-bold text-lg tracking-tight">Qui partage ce lien ?</h2>
@@ -151,7 +151,7 @@
             aria-labelledby="lien-auteur-titre"
             aria-describedby="lien-auteur-aide"
           />
-          <p id="lien-auteur-aide" class="mt-2 text-sm text-gray-text">
+          <p id="lien-auteur-aide" class="mt-2 text-sm text-ink-soft">
             Votre prénom suffit, et ce navigateur s'en souvient pour les prochains liens. Il sert à voir
             quelles visites viennent de vous.
           </p>
@@ -160,7 +160,7 @@
 
       <!-- ── Le résultat ──────────────────────────────────────────────── -->
       <aside class="lg:sticky lg:top-24 flex flex-col gap-5">
-        <div class="rounded-3xl bg-dark text-white p-6 shadow-card">
+        <div class="rounded-3xl bg-ink text-white p-6 shadow-card">
           <h2 class="font-heading font-bold text-lg tracking-tight">Votre lien</h2>
 
           <p v-if="!lien" id="lien-attente" class="mt-3 text-sm text-white/70 leading-relaxed">
@@ -172,7 +172,7 @@
             <button
               id="lien-copier"
               type="button"
-              class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-white text-dark text-sm font-medium px-5 py-3.5 rounded-full hover:bg-white/90 transition-colors"
+              class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-white text-ink text-sm font-medium px-5 py-3.5 rounded-full hover:bg-white/90 transition-colors"
               @click="copier(lien, 'long')"
             >
               <component :is="copie === 'long' ? Check : Copy" class="w-4 h-4" />
@@ -189,29 +189,29 @@
         </div>
 
         <!-- L'adresse courte -->
-        <div v-if="lien" class="rounded-3xl border border-gray-border bg-white p-6 shadow-pill">
+        <div v-if="lien" class="rounded-3xl border border-line bg-white p-6 shadow-pill">
           <h2 class="font-heading font-bold text-base tracking-tight">Une adresse courte</h2>
-          <p class="mt-2 text-sm text-gray-text leading-relaxed">
+          <p class="mt-2 text-sm text-ink-soft leading-relaxed">
             Plus lisible sur un imprimé ou sous un QR code, et elle mesure exactement la même chose.
           </p>
 
           <template v-if="!lienCourt">
-            <div class="mt-4 flex items-center gap-1 rounded-xl border border-gray-200 bg-gray-bg px-3 py-2.5 text-sm">
-              <span class="text-gray-muted shrink-0">openprojets.com/l/</span>
+            <div class="mt-4 flex items-center gap-1 rounded-xl border border-gray-200 bg-paper px-3 py-2.5 text-sm">
+              <span class="text-ink-muted shrink-0">openprojets.com/l/</span>
               <input
                 id="lien-court-code"
                 v-model="code"
                 type="text"
-                class="min-w-0 flex-1 bg-transparent text-dark focus:outline-none"
+                class="min-w-0 flex-1 bg-transparent text-ink focus:outline-hidden"
                 aria-label="La fin de l'adresse courte"
                 :placeholder="codeSuggere || 'salon-2026'"
               />
             </div>
-            <p v-if="erreurCourt" class="mt-2 text-sm text-primary-ink">{{ erreurCourt }}</p>
+            <p v-if="erreurCourt" class="mt-2 text-sm text-destructive">{{ erreurCourt }}</p>
             <button
               id="lien-court-creer"
               type="button"
-              class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-primary-ink text-white text-sm font-medium px-5 py-3.5 rounded-full hover:bg-red-700 transition-colors disabled:opacity-50"
+              class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-ink text-white text-sm font-medium px-5 py-3.5 rounded-full hover:bg-ink-hover transition-colors disabled:opacity-50"
               :disabled="creation"
               @click="creerCourt"
             >
@@ -221,11 +221,11 @@
           </template>
 
           <template v-else>
-            <p id="lien-court-url" class="mt-4 rounded-xl bg-gray-bg p-3 text-sm break-all font-mono">{{ lienCourt }}</p>
+            <p id="lien-court-url" class="mt-4 rounded-xl bg-paper p-3 text-sm break-all font-mono">{{ lienCourt }}</p>
             <button
               id="lien-court-copier"
               type="button"
-              class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-dark text-white text-sm font-medium px-5 py-3.5 rounded-full hover:bg-black transition-colors"
+              class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-ink text-white text-sm font-medium px-5 py-3.5 rounded-full hover:bg-black transition-colors"
               @click="copier(lienCourt, 'court')"
             >
               <component :is="copie === 'court' ? Check : Copy" class="w-4 h-4" />
@@ -235,18 +235,18 @@
         </div>
 
         <!-- Le QR code -->
-        <div v-if="lien" class="rounded-3xl border border-gray-border bg-white p-6 shadow-pill">
+        <div v-if="lien" class="rounded-3xl border border-line bg-white p-6 shadow-pill">
           <h2 class="font-heading font-bold text-base tracking-tight">Le QR code</h2>
-          <p class="mt-2 text-sm text-gray-text leading-relaxed">
+          <p class="mt-2 text-sm text-ink-soft leading-relaxed">
             À poser sur une plaquette, un kakémono ou une diapositive. Il mène au même lien et se
             compte de la même façon.
           </p>
           <div class="mt-4 flex items-center gap-4">
-            <div class="w-28 h-28 rounded-xl border border-gray-border p-2 bg-white shrink-0" v-html="qrSvg" />
+            <div class="w-28 h-28 rounded-xl border border-line p-2 bg-white shrink-0" v-html="qrSvg" />
             <button
               id="lien-qr"
               type="button"
-              class="flex-1 inline-flex items-center justify-center gap-2 border border-gray-border text-dark text-sm font-medium px-4 py-3 rounded-full hover:border-gray-300 transition-colors"
+              class="flex-1 inline-flex items-center justify-center gap-2 border border-line text-ink text-sm font-medium px-4 py-3 rounded-full hover:border-gray-300 transition-colors"
               @click="telechargerQr"
             >
               <Download class="w-4 h-4" />
@@ -258,37 +258,37 @@
     </section>
 
     <!-- ── Les liens déjà fabriqués ───────────────────────────────────── -->
-    <section v-if="historique.length" class="max-w-container mx-auto px-6 mt-12">
-      <div class="rounded-3xl border border-gray-border bg-white p-6 sm:p-7 shadow-pill">
+    <section v-if="historique.length" class="max-w-7xl mx-auto px-6 mt-12">
+      <div class="rounded-3xl border border-line bg-white p-6 sm:p-7 shadow-pill">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="font-heading font-bold text-lg tracking-tight">Vos derniers liens</h2>
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 text-sm text-gray-text hover:text-dark transition-colors"
+            class="inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink transition-colors"
             @click="viderHistorique"
           >
             <Trash2 class="w-4 h-4" />
             Vider cette liste
           </button>
         </div>
-        <p class="mt-2 text-sm text-gray-text">
+        <p class="mt-2 text-sm text-ink-soft">
           Cette liste reste dans ce navigateur : elle n'est envoyée nulle part et vos collègues ne la voient pas.
         </p>
-        <ul id="lien-historique" class="mt-5 flex flex-col divide-y divide-gray-border">
+        <ul id="lien-historique" class="mt-5 flex flex-col divide-y divide-line">
           <li v-for="(h, i) in historique" :key="h.url + i" class="flex flex-wrap items-center gap-3 py-3">
             <span class="min-w-0 flex-1">
-              <span class="block text-sm font-medium text-dark">{{ h.campagne || 'Sans nom d\'opération' }}</span>
-              <span class="block text-xs text-gray-muted break-all">{{ h.court || h.url }}</span>
+              <span class="block text-sm font-medium text-ink">{{ h.campagne || 'Sans nom d\'opération' }}</span>
+              <span class="block text-xs text-ink-muted break-all">{{ h.court || h.url }}</span>
             </span>
             <button
               type="button"
-              class="rounded-full border border-gray-border px-3 py-1.5 text-xs text-dark hover:border-gray-300 transition-colors"
+              class="rounded-full border border-line px-3 py-1.5 text-xs text-ink hover:border-gray-300 transition-colors"
               :aria-label="`Copier le lien ${h.campagne || 'sans nom'}`"
               @click="copier(h.court || h.url, `h${i}`)"
             >{{ copie === `h${i}` ? 'Copié' : 'Copier' }}</button>
             <button
               type="button"
-              class="rounded-full border border-gray-border px-3 py-1.5 text-xs text-dark hover:border-gray-300 transition-colors"
+              class="rounded-full border border-line px-3 py-1.5 text-xs text-ink hover:border-gray-300 transition-colors"
               :aria-label="`Reprendre les réglages du lien ${h.campagne || 'sans nom'}`"
               @click="reprendre(h)"
             >Reprendre ces réglages</button>
@@ -569,15 +569,16 @@ onMounted(() => {
 </script>
 
 <style scoped>
+@reference "@/style.css";
 .form-input {
-  @apply w-full px-4 py-3.5 bg-gray-bg border border-gray-200 rounded-xl text-sm text-dark placeholder:text-gray-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors;
+  @apply w-full px-4 py-3.5 bg-paper border border-gray-200 rounded-xl text-sm text-ink placeholder:text-ink-muted focus:outline-hidden focus:ring-2 focus:ring-ink/20 focus:border-ink transition-colors;
 }
 
 .etape {
-  @apply w-8 h-8 rounded-full bg-dark text-white font-heading font-bold text-sm flex items-center justify-center shrink-0;
+  @apply w-8 h-8 rounded-full bg-ink text-white font-heading font-bold text-sm flex items-center justify-center shrink-0;
 }
 
 .etiquette-interne {
-  @apply inline-flex items-center rounded-full border border-gray-border bg-white px-3 py-1.5 text-xs text-gray-text;
+  @apply inline-flex items-center rounded-full border border-line bg-white px-3 py-1.5 text-xs text-ink-soft;
 }
 </style>

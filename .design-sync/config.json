@@ -5,7 +5,7 @@
   "localDir": "./ds-bundle",
   "readmeHeader": ".design-sync/conventions.md",
   "tokenSources": [
-    "home-src/tailwind.config.js",
+    "charte/charte.css",
     "home-src/src/style.css"
   ]
 }

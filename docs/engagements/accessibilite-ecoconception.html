@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <title>Open Projets - Accessibilité et écoconception</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link rel="preload" href="/charte/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/charte/polices.css">
 <style>
   /* Palette de marque Open Projets, reprise telle quelle de home-src/tailwind.config.js.
      Les crans "ink" sont les seuls lisibles en texte sur blanc : on ne compose pas
@@ -39,7 +38,7 @@
     padding: 0;
     background: #fff;
     color: var(--dark);
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: 'Geist Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 10pt;
     line-height: 1.58;
     -webkit-font-smoothing: antialiased;
@@ -60,7 +59,7 @@
   .page > * { flex-shrink: 0; }
 
   h1, h2, h3 {
-    font-family: "Space Grotesk", Inter, sans-serif;
+    font-family: 'Geist Variable', sans-serif;
     font-weight: 600;
     color: var(--dark);
     margin: 0;
@@ -82,7 +81,7 @@
   .cover__top { display: flex; align-items: center; gap: 12px; }
   .cover__logo { width: 42px; height: auto; display: block; }
   .cover__wordmark {
-    font-family: "Space Grotesk", sans-serif;
+    font-family: 'Geist Variable', sans-serif;
     font-size: 15pt;
     font-weight: 600;
     letter-spacing: -0.03em;
@@ -198,7 +197,7 @@
     background: #fff;
   }
   .fact__title {
-    font-family: "Space Grotesk", sans-serif;
+    font-family: 'Geist Variable', sans-serif;
     font-size: 9.5pt;
     font-weight: 600;
     color: var(--dark);
@@ -221,7 +220,7 @@
     background: var(--gray-bg);
   }
   .stat__value {
-    font-family: "Space Grotesk", sans-serif;
+    font-family: 'Geist Variable', sans-serif;
     font-size: 20pt;
     font-weight: 600;
     letter-spacing: -0.03em;
@@ -262,7 +261,7 @@
   }
   table.plan th {
     text-align: left;
-    font-family: "Space Grotesk", sans-serif;
+    font-family: 'Geist Variable', sans-serif;
     font-size: 8pt;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -279,7 +278,7 @@
     line-height: 1.5;
   }
   table.plan td:first-child {
-    font-family: "Space Grotesk", sans-serif;
+    font-family: 'Geist Variable', sans-serif;
     font-weight: 600;
     color: var(--primary-ink);
     width: 3.9cm;
@@ -300,7 +299,7 @@
     letter-spacing: 0.02em;
   }
   .foot__num {
-    font-family: "Space Grotesk", sans-serif;
+    font-family: 'Geist Variable', sans-serif;
     font-weight: 600;
     color: var(--dark);
   }

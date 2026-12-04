@@ -6,7 +6,7 @@
       <BlurReveal ouverture class="mx-auto flex max-w-[1040px] flex-col items-center text-center" :delay="0.1">
         <a
           href="#achat-public"
-          class="group inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-4 py-2 text-[13px] text-ink-soft shadow-sm backdrop-blur transition-colors hover:border-black/15 hover:text-ink"
+          class="group inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-4 py-2 text-[13px] text-ink-soft shadow-xs backdrop-blur-sm transition-colors hover:border-black/15 hover:text-ink"
         >
           <span class="font-medium text-ink">Au catalogue de l'UGAP</span>
           <span class="hidden h-3 w-px bg-black/15 sm:block" aria-hidden="true" />
@@ -70,8 +70,8 @@ import ContainerScroll from '@/components/inspira/ContainerScroll.vue'
 import SafariMockup from '@/components/inspira/SafariMockup.vue'
 import IphoneMockup from '@/components/inspira/IphoneMockup.vue'
 import BorderBeam from '@/components/inspira/BorderBeam.vue'
-import Bouton from '@/components/ui/Bouton.vue'
-import FondTrame from '@/components/ui/FondTrame.vue'
+import Bouton from '@/components/Bouton.vue'
+import FondTrame from '@/components/FondTrame.vue'
 import { modules, moduleByKey } from '../data/modules.js'
 import { mobiles } from '../data/vitrine.js'
 import { CONTACT_ANCRE } from '../data/nav.js'

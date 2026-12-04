@@ -6,7 +6,7 @@ export const adminCategories = [
   {
     id: 'general',
     icon: markRaw(Compass),
-    color: 'primary',
+    teinte: 'encre',
     title: 'Général',
     desc: 'Connexion, navigation et rôles',
     component: markRaw(Details.AdminGeneral),
@@ -15,7 +15,7 @@ export const adminCategories = [
   {
     id: 'contributions',
     icon: markRaw(PenSquare),
-    color: 'green',
+    teinte: 'carte',
     title: 'Gérer les contributions',
     desc: 'Créer, modifier, approuver, supprimer, filtrer',
     component: markRaw(Details.AdminContributions),
@@ -24,7 +24,7 @@ export const adminCategories = [
   {
     id: 'travaux',
     icon: markRaw(HardHat),
-    color: 'amber',
+    teinte: 'travaux',
     title: 'Travaux',
     desc: 'Chantiers, configuration et source de données',
     component: markRaw(Details.AdminTravaux),
@@ -33,7 +33,7 @@ export const adminCategories = [
   {
     id: 'diagnostic',
     icon: markRaw(Radar),
-    color: 'purple',
+    teinte: 'diagnostic',
     title: 'Diagnostic terrain',
     desc: 'Ajouter vos données, analyser une zone, exporter le dossier',
     badge: 'Nouveau',
@@ -43,7 +43,7 @@ export const adminCategories = [
   {
     id: 'categories',
     icon: markRaw(Tags),
-    color: 'amber',
+    teinte: 'carte',
     title: 'Gérer les catégories',
     desc: 'Couleurs, styles de tracés et couches associées',
     component: markRaw(Details.AdminCategories),
@@ -52,7 +52,7 @@ export const adminCategories = [
   {
     id: 'users',
     icon: markRaw(Users),
-    color: 'purple',
+    teinte: 'encre',
     title: 'Gérer les utilisateurs',
     desc: 'Inviter, promouvoir, rétrograder',
     component: markRaw(Details.AdminUsers),
@@ -61,7 +61,7 @@ export const adminCategories = [
   {
     id: 'structure',
     icon: markRaw(Building2),
-    color: 'dark',
+    teinte: 'encre',
     title: 'Gérer ma structure',
     desc: 'Branding, logos, couleur et contrôles de la carte',
     component: markRaw(Details.AdminStructure),
@@ -70,7 +70,7 @@ export const adminCategories = [
   {
     id: 'villes',
     icon: markRaw(MapPin),
-    color: 'primary',
+    teinte: 'encre',
     title: 'Gestion des villes',
     desc: 'Créer et gérer les structures (admin global)',
     component: markRaw(Details.AdminVilles),
@@ -82,7 +82,7 @@ export const contribCategories = [
   {
     id: 'general',
     icon: markRaw(Compass),
-    color: 'primary',
+    teinte: 'encre',
     title: 'Général',
     desc: 'Connexion, accès, droits et permissions',
     component: markRaw(Details.ContribGeneral),
@@ -91,7 +91,7 @@ export const contribCategories = [
   {
     id: 'contributions',
     icon: markRaw(PenSquare),
-    color: 'green',
+    teinte: 'carte',
     title: 'Gérer mes contributions',
     desc: 'Créer, modifier, supprimer, filtrer',
     component: markRaw(Details.ContribContributions),

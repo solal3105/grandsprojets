@@ -9,7 +9,7 @@ const D = (fn) => defineComponent({
 })
 
 const badge = (text, color) => h('span', {
-  class: `inline-block text-xs font-semibold px-2 py-0.5 rounded`,
+  class: `inline-block text-xs font-semibold px-2 py-0.5 rounded-sm`,
   style: `background: ${color}15; color: ${color};`
 }, text)
 
@@ -19,7 +19,7 @@ const collapse = (title, children, defaultOpen = false) =>
     open: defaultOpen || undefined
   }, [
     h('summary', {
-      class: 'collapse-header flex items-center gap-2 px-5 py-4 cursor-pointer select-none text-[15px] font-semibold text-dark hover:bg-gray-50/60 transition-colors list-none [&::-webkit-details-marker]:hidden'
+      class: 'collapse-header flex items-center gap-2 px-5 py-4 cursor-pointer select-none text-[15px] font-semibold text-ink hover:bg-gray-50/60 transition-colors list-none [&::-webkit-details-marker]:hidden'
     }, [
       h('span', { class: 'flex-1' }, title),
       h('span', { class: 'text-gray-300 text-xs transition-transform group-open:rotate-90' }, '▶')
@@ -34,10 +34,10 @@ const collapse = (title, children, defaultOpen = false) =>
 export const AdminGeneral = D(() => [
 
   h('h2', {}, [h('span', { class: 'text-2xl' }, '🧭'), ' Général']),
-  h('p', { class: 'text-sm text-gray-text mb-6' }, 'Connexion, navigation dans l\'interface d\'administration et rôles'),
+  h('p', { class: 'text-sm text-ink-soft mb-6' }, 'Connexion, navigation dans l\'interface d\'administration et rôles'),
 
   collapse('🔑 Se connecter', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'La plateforme utilise un système de connexion par lien magique - aucun mot de passe à retenir.'),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'La plateforme utilise un système de connexion par lien magique - aucun mot de passe à retenir.'),
     h('ol', { class: 'steps' }, [
       h('li', {}, [h('strong', {}, 'Ouvrez l\'email'), ' d\'invitation que vous avez reçu de la plateforme']),
       h('li', {}, ['Cliquez sur le bouton ', h('strong', {}, '"Se connecter"'), ' dans l\'email']),
@@ -51,8 +51,8 @@ export const AdminGeneral = D(() => [
       ]),
     ]),
     h('details', { class: 'mt-4' }, [
-      h('summary', { class: 'text-sm font-semibold text-dark cursor-pointer select-none' }, '▸ Problèmes de connexion'),
-      h('ul', { class: 'mt-2 text-sm text-gray-text list-disc pl-5 space-y-1' }, [
+      h('summary', { class: 'text-sm font-semibold text-ink cursor-pointer select-none' }, '▸ Problèmes de connexion'),
+      h('ul', { class: 'mt-2 text-sm text-ink-soft list-disc pl-5 space-y-1' }, [
         h('li', {}, [h('strong', {}, 'Page blanche'), ' → Rechargez la page (F5) puis recliquez sur le lien dans l\'email']),
         h('li', {}, [h('strong', {}, 'Lien expiré'), ' → Demandez un nouveau lien depuis la page de connexion']),
         h('li', {}, [h('strong', {}, 'Session perdue'), ' → Vous serez redirigé automatiquement vers la page de connexion']),
@@ -61,8 +61,8 @@ export const AdminGeneral = D(() => [
   ], true),
 
   collapse('🧭 Naviguer dans l\'administration', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'L\'interface d\'administration est accessible à l\'adresse /admin/. Elle se compose d\'une barre latérale à gauche et d\'un contenu principal à droite.'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-2' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'L\'interface d\'administration est accessible à l\'adresse /admin/. Elle se compose d\'une barre latérale à gauche et d\'un contenu principal à droite.'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-2' }, [
       h('li', {}, [h('strong', {}, 'Logo'), ' - En haut de la barre latérale, cliquez dessus pour revenir à la carte publique']),
       h('li', {}, [h('strong', {}, 'Sélecteur de structure'), ' - Menu déroulant sous le logo. Permet de changer la ville/structure active. Le choix est mémorisé d\'une session à l\'autre.']),
       h('li', {}, [h('strong', {}, 'Menu de navigation'), ' - Liens vers les différentes sections : Contributions, Travaux, Catégories, Utilisateurs, Structure, Villes']),
@@ -78,7 +78,7 @@ export const AdminGeneral = D(() => [
   ]),
 
   collapse('👥 Comprendre les rôles', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Trois rôles existent, chacun avec des accès différents dans la barre latérale :'),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Trois rôles existent, chacun avec des accès différents dans la barre latérale :'),
     h('table', { class: 'w-full text-sm border-collapse mb-4' }, [
       h('thead', {}, [
         h('tr', { class: 'bg-gray-50' }, [
@@ -108,7 +108,7 @@ export const AdminGeneral = D(() => [
   ]),
 
   collapse('🏙️ Changer de structure', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Si vous avez accès à plusieurs structures (villes), vous pouvez changer de contexte à tout moment.'),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Si vous avez accès à plusieurs structures (villes), vous pouvez changer de contexte à tout moment.'),
     h('ol', { class: 'steps' }, [
       h('li', {}, ['Ouvrez le ', h('strong', {}, 'sélecteur de structure'), ' en haut de la barre latérale']),
       h('li', {}, ['Choisissez la ville souhaitée dans la liste déroulante']),
@@ -127,17 +127,17 @@ export const AdminGeneral = D(() => [
 export const AdminContributions = D(() => [
 
   h('h2', {}, [h('span', { class: 'text-2xl' }, '📝'), ' Gérer les contributions']),
-  h('p', { class: 'text-sm text-gray-text mb-6' }, 'Créer, modifier, approuver, supprimer et rechercher des projets'),
+  h('p', { class: 'text-sm text-ink-soft mb-6' }, 'Créer, modifier, approuver, supprimer et rechercher des projets'),
 
   collapse('📋 La liste des contributions', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'La section Contributions affiche la liste paginée de tous les projets de votre structure (20 par page).'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'La section Contributions affiche la liste paginée de tous les projets de votre structure (20 par page).'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, ['Chaque projet apparaît avec son ', h('strong', {}, 'image de couverture'), ' (ou une icône par défaut), son titre, sa catégorie, sa date relative et son statut']),
       h('li', {}, ['Badges de statut : ', badge('Approuvée', '#5AAB7D'), ' (coche verte) ou ', badge('En attente', '#F2B327'), ' (horloge orange)']),
       h('li', {}, ['Pagination en bas de liste : format ', h('strong', {}, '"1-20 sur 150"'), ' avec boutons Précédent / Suivant']),
     ]),
-    h('p', { class: 'text-sm text-gray-text font-semibold mt-4 mb-2' }, 'Onglets de statut'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1' }, [
+    h('p', { class: 'text-sm text-ink-soft font-semibold mt-4 mb-2' }, 'Onglets de statut'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1' }, [
       h('li', {}, [h('strong', {}, '"Toutes"'), ' - Affiche toutes les contributions (par défaut)']),
       h('li', {}, [h('strong', {}, '"En attente"'), ' - Uniquement les contributions non approuvées']),
       h('li', {}, [h('strong', {}, '"Approuvées"'), ' - Uniquement les contributions approuvées']),
@@ -145,7 +145,7 @@ export const AdminContributions = D(() => [
   ], true),
 
   collapse('🔍 Rechercher et filtrer', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'La barre d\'outils sous les onglets propose plusieurs filtres combinables :'),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'La barre d\'outils sous les onglets propose plusieurs filtres combinables :'),
     h('table', { class: 'w-full text-sm border-collapse mb-4' }, [
       h('thead', {}, [
         h('tr', { class: 'bg-gray-50' }, [
@@ -174,9 +174,9 @@ export const AdminContributions = D(() => [
   ]),
 
   collapse('👁️ Consulter le détail d\'une contribution', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Cliquez sur une ligne de la liste ou sur l\'icône œil pour ouvrir le panneau de détail latéral.'),
-    h('p', { class: 'text-sm text-gray-text font-semibold mt-3 mb-2' }, 'Le panneau affiche :'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Cliquez sur une ligne de la liste ou sur l\'icône œil pour ouvrir le panneau de détail latéral.'),
+    h('p', { class: 'text-sm text-ink-soft font-semibold mt-3 mb-2' }, 'Le panneau affiche :'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1' }, [
       h('li', {}, [h('strong', {}, 'Image de couverture'), ' en pleine largeur']),
       h('li', {}, [h('strong', {}, 'Badges'), ' - Statut (approuvée/en attente), catégorie, tags']),
       h('li', {}, [h('strong', {}, 'Métadonnées'), ' - Date de création, ville, lien officiel']),
@@ -185,8 +185,8 @@ export const AdminContributions = D(() => [
       h('li', {}, [h('strong', {}, 'Article'), ' - Contenu markdown mis en forme']),
       h('li', {}, [h('strong', {}, 'Documents'), ' - Liste des PDFs avec icône et lien de téléchargement']),
     ]),
-    h('p', { class: 'text-sm text-gray-text font-semibold mt-3 mb-2' }, 'Actions en bas du panneau :'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1' }, [
+    h('p', { class: 'text-sm text-ink-soft font-semibold mt-3 mb-2' }, 'Actions en bas du panneau :'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1' }, [
       h('li', {}, ['🗑️ ', h('strong', {}, 'Supprimer'), ' - Bouton rouge à gauche']),
       h('li', {}, ['✏️ ', h('strong', {}, 'Modifier'), ' - Ouvre le formulaire d\'édition']),
       h('li', {}, ['✅ ', h('strong', {}, 'Approuver / Révoquer'), ' - Bouton vert (admin uniquement)']),
@@ -205,7 +205,7 @@ export const AdminContributions = D(() => [
   ]),
 
   collapse('➕ Créer une contribution', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, [
       'Cliquez sur le bouton ', h('strong', {}, '"+ Nouvelle contribution"'), ' en haut de la liste. Le formulaire de création s\'affiche avec les sections suivantes :'
     ]),
     h('ol', { class: 'steps' }, [
@@ -238,15 +238,15 @@ export const AdminContributions = D(() => [
         'Bouton flottant ', h('strong', {}, '"Assistant"'), ' en bas à droite. Ouvre un panneau avec la complétion du projet et des suggestions de génération automatique (description, article). Voir section dédiée ci-dessous.',
       ]),
     ]),
-    h('p', { class: 'text-sm text-gray-text mt-4' }, [
+    h('p', { class: 'text-sm text-ink-soft mt-4' }, [
       'Cliquez sur ', h('strong', {}, '"Créer"'), ' en bas du formulaire pour enregistrer la contribution.'
     ]),
   ]),
 
   collapse('🤖 Assistant de rédaction (IA)', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Disponible dans le formulaire de création/modification. Le bouton "Assistant" en bas à droite affiche un badge indiquant le nombre de suggestions disponibles.'),
-    h('p', { class: 'text-sm text-gray-text font-semibold mt-3 mb-2' }, 'Fonctionnement :'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Disponible dans le formulaire de création/modification. Le bouton "Assistant" en bas à droite affiche un badge indiquant le nombre de suggestions disponibles.'),
+    h('p', { class: 'text-sm text-ink-soft font-semibold mt-3 mb-2' }, 'Fonctionnement :'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, [h('strong', {}, 'Jauge de complétion'), ' - Barre de progression + pourcentage + checklist des champs remplis (nom, catégorie, URL, description, PDF, couverture, article)']),
       h('li', {}, [h('strong', {}, 'Recherche web'), ' - Activez l\'option pour enrichir la génération avec des résultats de recherche en ligne']),
       h('li', {}, [h('strong', {}, 'Suggestions'), ' - Boutons "Générer la description" et "Générer l\'article" (disponibles si suffisamment de champs sont remplis)']),
@@ -289,19 +289,19 @@ export const AdminContributions = D(() => [
 export const AdminTravaux = D(() => [
 
   h('h2', {}, [h('span', { class: 'text-2xl' }, '🚧'), ' Travaux']),
-  h('p', { class: 'text-sm text-gray-text mb-6' }, 'Gérer les chantiers, configurer la source de données et l\'affichage sur la carte'),
+  h('p', { class: 'text-sm text-ink-soft mb-6' }, 'Gérer les chantiers, configurer la source de données et l\'affichage sur la carte'),
 
   collapse('⚙️ Configurer le module', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, [
       'Cliquez sur l\'icône ', h('strong', {}, 'engrenage'), ' en haut de la section Travaux pour accéder à la page de configuration.'
     ]),
-    h('p', { class: 'text-sm text-gray-text font-semibold mt-3 mb-2' }, 'Activation'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft font-semibold mt-3 mb-2' }, 'Activation'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, [h('strong', {}, 'Interrupteur d\'activation'), ' - Active ou masque le module Travaux sur la carte publique']),
       h('li', {}, ['Quand désactivé, le filtre "Travaux" n\'apparaît pas dans les filtres de la carte']),
     ]),
-    h('p', { class: 'text-sm text-gray-text font-semibold mt-3 mb-2' }, 'Source des données'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft font-semibold mt-3 mb-2' }, 'Source des données'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, [h('strong', {}, '"Base interne"'), ' - Créez et gérez vos chantiers directement dans l\'interface (mode par défaut)']),
       h('li', {}, [h('strong', {}, '"Flux externe (open data)"'), ' - Importez automatiquement les chantiers via une URL GeoJSON externe']),
     ]),
@@ -311,8 +311,8 @@ export const AdminTravaux = D(() => [
   ], true),
 
   collapse('📋 Liste des chantiers', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'La liste affiche tous les chantiers de la structure active avec leur icône de statut colorée.'),
-    h('p', { class: 'text-sm text-gray-text font-semibold mt-3 mb-2' }, 'Statuts des chantiers'),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'La liste affiche tous les chantiers de la structure active avec leur icône de statut colorée.'),
+    h('p', { class: 'text-sm text-ink-soft font-semibold mt-3 mb-2' }, 'Statuts des chantiers'),
     h('table', { class: 'w-full text-sm border-collapse mb-4' }, [
       h('thead', {}, [
         h('tr', { class: 'bg-gray-50' }, [
@@ -328,14 +328,14 @@ export const AdminTravaux = D(() => [
         h('tr', {}, [h('td', { class: 'p-2', style: 'font-weight:500' }, 'À venir'), h('td', { class: 'p-2' }, badge('Orange', '#F2B327')), h('td', { class: 'p-2' }, 'Horloge')]),
       ]),
     ]),
-    h('p', { class: 'text-sm text-gray-text font-semibold mt-3 mb-2' }, 'Onglets de filtre'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft font-semibold mt-3 mb-2' }, 'Onglets de filtre'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, [h('strong', {}, '"Tous"'), ' - Tous les chantiers']),
       h('li', {}, [h('strong', {}, '"En attente"'), ' - Chantiers non approuvés']),
       h('li', {}, [h('strong', {}, '"Approuvés"'), ' - Chantiers visibles sur la carte publique']),
     ]),
-    h('p', { class: 'text-sm text-gray-text mb-2' }, ['Barre d\'outils : recherche par nom/nature/localisation et tri (récent, ancien, A→Z).']),
-    h('p', { class: 'text-sm text-gray-text mb-2' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-2' }, ['Barre d\'outils : recherche par nom/nature/localisation et tri (récent, ancien, A→Z).']),
+    h('p', { class: 'text-sm text-ink-soft mb-2' }, [
       'Actions par chantier : ', h('strong', {}, 'Approuver'), ' (coche verte, si en attente), ',
       h('strong', {}, 'Modifier'), ' (crayon), ',
       h('strong', {}, 'Supprimer'), ' (corbeille rouge).',
@@ -343,7 +343,7 @@ export const AdminTravaux = D(() => [
   ]),
 
   collapse('➕ Créer un chantier', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, [
       'Cliquez sur ', h('strong', {}, '"+ Nouveau chantier"'), ' en haut de la liste. Le formulaire se compose de 4 sections :'
     ]),
     h('ol', { class: 'steps' }, [
@@ -364,7 +364,7 @@ export const AdminTravaux = D(() => [
         'Choix de l\'icône du chantier via le sélecteur d\'icônes (par défaut : casque de chantier).',
       ]),
     ]),
-    h('p', { class: 'text-sm text-gray-text mt-4' }, [
+    h('p', { class: 'text-sm text-ink-soft mt-4' }, [
       'Cliquez sur ', h('strong', {}, '"Créer le chantier"'), ' pour enregistrer.'
     ]),
   ]),
@@ -379,8 +379,8 @@ export const AdminTravaux = D(() => [
   ]),
 
   collapse('📡 Mode flux externe (open data)', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Quand la source est configurée sur "Flux externe" :'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Quand la source est configurée sur "Flux externe" :'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, ['Une bannière bleue indique ', h('strong', {}, '"Source open data active"'), ' avec l\'URL du flux']),
       h('li', {}, ['La liste est en ', h('strong', {}, 'lecture seule'), ' - pas de boutons créer/modifier/supprimer']),
       h('li', {}, ['Les chantiers importés portent un badge ', badge('Legacy', '#555')]),
@@ -398,15 +398,15 @@ export const AdminTravaux = D(() => [
 export const AdminDiagnostic = D(() => [
 
   h('h2', {}, [h('span', { class: 'text-2xl' }, '🗺️'), ' Diagnostic terrain']),
-  h('p', { class: 'text-sm text-gray-text mb-6' }, 'Vous ajoutez les données de votre territoire, vous entourez une zone, et nous en préparons un dossier sourcé que vous pouvez retoucher puis exporter en PDF.'),
+  h('p', { class: 'text-sm text-ink-soft mb-6' }, 'Vous ajoutez les données de votre territoire, vous entourez une zone, et nous en préparons un dossier sourcé que vous pouvez retoucher puis exporter en PDF.'),
 
   h('div', { class: 'info mb-5' }, [
     h('p', {}, ['Le Diagnostic terrain est ', h('strong', {}, 'réservé aux administrateurs'), ' de la structure. La carte demande un navigateur compatible WebGL ; sans lui, vous gérez quand même vos couches de données.']),
   ]),
 
   collapse('🧭 Vue d\'ensemble', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'La section ouvre une carte plein écran de votre territoire. Un panneau flottant porte trois onglets, et deux boutons en haut à droite de la carte servent au plein écran et au tracé d\'une zone.'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-2' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'La section ouvre une carte plein écran de votre territoire. Un panneau flottant porte trois onglets, et deux boutons en haut à droite de la carte servent au plein écran et au tracé d\'une zone.'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-2' }, [
       h('li', {}, ['L\'onglet ', h('strong', {}, 'Couches'), ' liste vos données et permet d\'en ajouter.']),
       h('li', {}, ['L\'onglet ', h('strong', {}, 'Carte'), ' règle le fond de carte, le fond sombre, le relief des bâtiments et la carte de chaleur des témoignages.']),
       h('li', {}, ['L\'onglet ', h('strong', {}, 'Analyse'), ' présente la zone que vous avez entourée et lance son dossier.']),
@@ -415,27 +415,27 @@ export const AdminDiagnostic = D(() => [
   ], true),
 
   collapse('🗂️ Ajouter des données', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, ['Dans l\'onglet Couches, cliquez sur ', h('strong', {}, '"Ajouter des données"'), '. Le catalogue range les sources en trois familles, et chaque source indique ce qu\'elle vous demande.']),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-2 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, ['Dans l\'onglet Couches, cliquez sur ', h('strong', {}, '"Ajouter des données"'), '. Le catalogue range les sources en trois familles, et chaque source indique ce qu\'elle vous demande.']),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-2 mb-3' }, [
       h('li', {}, 'Les données de vos modules Open Projets se chargent d\'un clic : les signalements publiés des habitants, les projets publiés sur votre carte et les chantiers déclarés dans le module Travaux. Ces couches se mettent à jour d\'elles-mêmes.'),
       h('li', {}, 'Les données publiques sur votre territoire se chargent aussi d\'un clic : le Baromètre vélo de la FUB, les aménagements cyclables d\'OpenStreetMap, les accidents corporels du fichier national et les compteurs vélo publics. Vous choisissez la commune ou l\'intercommunalité et, selon la source, l\'édition ou la période.'),
       h('li', {}, 'Les données qui demandent un compte s\'ajoutent en suivant les étapes affichées : vous déposez un export Strava Metro tel que vous l\'avez téléchargé, ou vous collez le lien du flux Waze for Cities de votre collectivité.'),
     ]),
-    h('p', { class: 'text-sm text-gray-text mb-3' }, ['Vos propres fichiers se déposent en bas du catalogue : un GeoJSON, un tableau CSV avec des coordonnées, un shapefile, une archive zip ou un dossier entier. Un export que nous connaissons est reconnu et réglé tout seul ; un autre fichier ouvre un assistant. Pour une adresse en ligne, le lien ', h('strong', {}, '"ajoutez une couche à la main"'), ' ouvre ce même assistant : vous y donnez le nom de la couche, sa nature, sa couleur, les champs affichés au clic et une phrase qui dit à l\'IA ce que représentent ces données.']),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, ['Vos propres fichiers se déposent en bas du catalogue : un GeoJSON, un tableau CSV avec des coordonnées, un shapefile, une archive zip ou un dossier entier. Un export que nous connaissons est reconnu et réglé tout seul ; un autre fichier ouvre un assistant. Pour une adresse en ligne, le lien ', h('strong', {}, '"ajoutez une couche à la main"'), ' ouvre ce même assistant : vous y donnez le nom de la couche, sa nature, sa couleur, les champs affichés au clic et une phrase qui dit à l\'IA ce que représentent ces données.']),
     h('div', { class: 'tip mt-3' }, [
       h('p', {}, 'La nature d\'une couche décide de ce que devient chaque point dans l\'analyse. Des témoignages, comme des signalements ou des avis, sont lus un par un par l\'IA. Des données de référence, comme des comptages ou des mesures, s\'affichent sur la carte et donnent les chiffres de la zone, que nous calculons.'),
     ]),
   ]),
 
   collapse('👁️ Gérer les couches', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, ['Les couches se rangent en deux sections : ', h('strong', {}, 'Sources connectées'), ' pour celles qui viennent du catalogue, ', h('strong', {}, 'Mes fichiers'), ' pour celles que vous avez décrites vous-même. Chaque ligne donne le nombre d\'éléments de la couche et sa provenance.']),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-2' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, ['Les couches se rangent en deux sections : ', h('strong', {}, 'Sources connectées'), ' pour celles qui viennent du catalogue, ', h('strong', {}, 'Mes fichiers'), ' pour celles que vous avez décrites vous-même. Chaque ligne donne le nombre d\'éléments de la couche et sa provenance.']),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-2' }, [
       h('li', {}, 'L\'interrupteur affiche ou masque la couche. Une couche masquée ne compte plus dans la zone sélectionnée.'),
       h('li', {}, 'Le bouton de réglages rouvre l\'assistant pour changer le nom, la nature, la couleur ou les champs de la couche.'),
       h('li', {}, 'La corbeille retire la couche du diagnostic, sans toucher aux données d\'origine.'),
       h('li', {}, 'Pour changer l\'ordre d\'affichage, faites glisser une ligne par sa poignée : la première couche de la liste est dessinée au-dessus des autres.'),
     ]),
-    h('p', { class: 'text-sm text-gray-text mt-3' }, 'L\'onglet Carte règle l\'affichage. Le fond de carte passe du plan OpenStreetMap aux photographies aériennes de l\'IGN, le fond sombre fait ressortir les cartes de flux et s\'active tout seul quand l\'une d\'elles est affichée, les bâtiments sortent en relief à partir du zoom 15, et la carte de chaleur montre la densité des points des couches visibles.'),
+    h('p', { class: 'text-sm text-ink-soft mt-3' }, 'L\'onglet Carte règle l\'affichage. Le fond de carte passe du plan OpenStreetMap aux photographies aériennes de l\'IGN, le fond sombre fait ressortir les cartes de flux et s\'active tout seul quand l\'une d\'elles est affichée, les bâtiments sortent en relief à partir du zoom 15, et la carte de chaleur montre la densité des points des couches visibles.'),
   ]),
 
   collapse('✏️ Sélectionner une zone', [
@@ -450,17 +450,17 @@ export const AdminDiagnostic = D(() => [
   ]),
 
   collapse('🪄 Lancer l\'analyse', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, ['Dans l\'onglet Analyse, vous pouvez préciser l\'objet de votre étude, par exemple la préparation d\'une visite du quartier. Ce champ est facultatif : la synthèse s\'organise autour de cet objet, sans écarter les autres sujets. Cliquez ensuite sur ', h('strong', {}, '"Analyser la zone"'), '.']),
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Le dossier s\'ouvre dans sa propre page. L\'IA y lit tous les textes de la zone, regroupe en constats ceux qui décrivent une même situation et relit chaque constat au regard des textes d\'origine, avant de rédiger la synthèse. Une barre montre l\'avancement, et vous pouvez mettre l\'analyse en pause pour la reprendre plus tard : les étapes terminées ne sont pas refaites.'),
-    h('p', { class: 'text-sm text-gray-text mb-3' }, ['Si la zone ne contient aucun texte, le bouton devient ', h('strong', {}, '"Ouvrir le dossier de zone"'), ', et le dossier présente seulement les chiffres et les données disponibles.']),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, ['Dans l\'onglet Analyse, vous pouvez préciser l\'objet de votre étude, par exemple la préparation d\'une visite du quartier. Ce champ est facultatif : la synthèse s\'organise autour de cet objet, sans écarter les autres sujets. Cliquez ensuite sur ', h('strong', {}, '"Analyser la zone"'), '.']),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Le dossier s\'ouvre dans sa propre page. L\'IA y lit tous les textes de la zone, regroupe en constats ceux qui décrivent une même situation et relit chaque constat au regard des textes d\'origine, avant de rédiger la synthèse. Une barre montre l\'avancement, et vous pouvez mettre l\'analyse en pause pour la reprendre plus tard : les étapes terminées ne sont pas refaites.'),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, ['Si la zone ne contient aucun texte, le bouton devient ', h('strong', {}, '"Ouvrir le dossier de zone"'), ', et le dossier présente seulement les chiffres et les données disponibles.']),
     h('div', { class: 'info mt-3' }, [
       h('p', {}, 'L\'IA lit et regroupe, elle ne juge pas : le dossier ne note rien, ne classe rien et ne recommande aucun aménagement. Les chiffres de la zone, comme le nombre d\'accidents ou la longueur des aménagements cyclables, sont calculés par nous sur vos données.'),
     ]),
   ]),
 
   collapse('📄 Lire le dossier', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Le dossier se lit en trois onglets.'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-2' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Le dossier se lit en trois onglets.'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-2' }, [
       h('li', {}, ['L\'onglet ', h('strong', {}, 'Synthèse'), ' dit ce qu\'il faut retenir du secteur et montre le périmètre étudié sur une carte, avec vos propres observations si vous en avez écrit.']),
       h('li', {}, ['L\'onglet ', h('strong', {}, 'Analyses'), ' consacre une fiche à chaque jeu de données. Chaque constat s\'y déplie : il situe ses observations sur une carte, en cite des extraits mot pour mot et signale, le cas échéant, une limite de lecture ou une question à vérifier sur le terrain. Un bouton ouvre toutes les observations du constat, avec une recherche. Pour des données de référence, la fiche donne les chiffres de la zone et leur carte.']),
       h('li', {}, ['L\'onglet ', h('strong', {}, 'Sources'), ' donne pour chaque source sa provenance, la période de ses données et le nombre d\'éléments retenus dans la zone, puis la méthode et les limites de la lecture.']),
@@ -468,18 +468,18 @@ export const AdminDiagnostic = D(() => [
   ]),
 
   collapse('✍️ Retoucher, enregistrer et exporter', [
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-2 mb-3' }, [
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-2 mb-3' }, [
       h('li', {}, 'Sous chaque constat, un menu permet de le retirer du PDF, de changer son ordre de lecture ou de le reformuler. Une reformulation est attribuée à la collectivité ; les références, les citations et les chiffres gardent leurs données d\'origine.'),
       h('li', {}, ['Le bouton ', h('strong', {}, '"Personnaliser"'), ' permet de nommer le secteur, de préciser l\'objet de l\'étude, d\'écrire votre propre synthèse, qui remplace celle proposée, et d\'ajouter vos observations et les suites à examiner. Après un changement d\'objet, un bouton actualise la synthèse sans relire les textes.']),
       h('li', {}, ['Vos modifications sont d\'abord gardées sur cet appareil. Le bouton ', h('strong', {}, '"Enregistrer"'), ' en fait une nouvelle version, que vous retrouvez depuis n\'importe quel poste.']),
       h('li', {}, ['Le bouton ', h('strong', {}, '"Exporter en PDF"'), ' ouvre l\'impression du navigateur : choisissez "Enregistrer au format PDF", sans en-têtes ni pieds de page. Le document est au format A4 et se termine par les textes d\'origine des observations citées. Dans "Personnaliser", une case permet d\'y joindre toutes les observations.']),
     ]),
-    h('p', { class: 'text-sm text-gray-text' }, 'Le PDF s\'exporte une fois l\'analyse terminée. Si la synthèse n\'a pas pu être rédigée, écrivez la vôtre dans "Personnaliser" : l\'export devient possible.'),
+    h('p', { class: 'text-sm text-ink-soft' }, 'Le PDF s\'exporte une fois l\'analyse terminée. Si la synthèse n\'a pas pu être rédigée, écrivez la vôtre dans "Personnaliser" : l\'export devient possible.'),
   ]),
 
   collapse('🕘 Retrouver un dossier', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, ['Le bouton ', h('strong', {}, '"Dossiers enregistrés"'), ', en haut de la page du diagnostic, liste les dossiers de la structure, avec leur date, leur numéro de version et leur nombre de sources.']),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-2' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, ['Le bouton ', h('strong', {}, '"Dossiers enregistrés"'), ', en haut de la page du diagnostic, liste les dossiers de la structure, avec leur date, leur numéro de version et leur nombre de sources.']),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-2' }, [
       h('li', {}, 'Le bouton "Ouvrir" rouvre une version telle qu\'elle a été enregistrée.'),
       h('li', {}, 'La corbeille supprime définitivement une version ; les autres versions du dossier restent disponibles.'),
       h('li', {}, 'Un rapport produit avec l\'ancienne version du diagnostic se rouvre dans sa présentation d\'origine, en lecture seule.'),
@@ -494,11 +494,11 @@ export const AdminDiagnostic = D(() => [
 export const AdminCategories = D(() => [
 
   h('h2', {}, [h('span', { class: 'text-2xl' }, '🏷️'), ' Gérer les catégories']),
-  h('p', { class: 'text-sm text-gray-text mb-6' }, 'Catégories de projets, couleurs, styles de tracés et couches associées'),
+  h('p', { class: 'text-sm text-ink-soft mb-6' }, 'Catégories de projets, couleurs, styles de tracés et couches associées'),
 
   collapse('📂 Liste des catégories', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'La section affiche les catégories de la structure active sous forme de grille de cartes.'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'La section affiche les catégories de la structure active sous forme de grille de cartes.'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, ['Chaque carte affiche un ', h('strong', {}, 'point coloré'), ', l\'icône de la catégorie et son nom']),
       h('li', {}, ['Actions sur chaque carte : ', h('strong', {}, 'Modifier'), ' (crayon) et ', h('strong', {}, 'Supprimer'), ' (corbeille rouge)']),
       h('li', {}, ['Les catégories sont ', h('strong', {}, 'réordonnables par glisser-déposer'), ' - l\'ordre détermine l\'affichage dans les filtres de la carte publique']),
@@ -506,7 +506,7 @@ export const AdminCategories = D(() => [
   ], true),
 
   collapse('➕ Créer / modifier une catégorie', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, [
       'Cliquez sur ', h('strong', {}, '"+ Nouvelle catégorie"'), ' ou sur le crayon d\'une catégorie existante. Le formulaire se compose de 4 sections :'
     ]),
     h('ol', { class: 'steps' }, [
@@ -531,7 +531,7 @@ export const AdminCategories = D(() => [
         'Sélectionnez les couches de la ville à associer à cette catégorie en cliquant sur les éléments de la grille. Si aucune couche n\'est configurée pour la ville, un message l\'indique.',
       ]),
     ]),
-    h('p', { class: 'text-sm text-gray-text mt-4' }, [
+    h('p', { class: 'text-sm text-ink-soft mt-4' }, [
       'Cliquez sur ', h('strong', {}, '"Créer"'), ' ou ', h('strong', {}, '"Enregistrer"'), ' en bas du formulaire.'
     ]),
   ]),
@@ -548,7 +548,7 @@ export const AdminCategories = D(() => [
   ]),
 
   collapse('↕️ Réordonner les catégories', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'L\'ordre des catégories détermine leur position dans les filtres de la carte publique.'),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'L\'ordre des catégories détermine leur position dans les filtres de la carte publique.'),
     h('ol', { class: 'steps' }, [
       h('li', {}, ['Maintenez le clic sur une carte de catégorie']),
       h('li', {}, ['Glissez-la vers la position souhaitée']),
@@ -564,23 +564,23 @@ export const AdminCategories = D(() => [
 export const AdminUsers = D(() => [
 
   h('h2', {}, [h('span', { class: 'text-2xl' }, '👥'), ' Gérer les utilisateurs']),
-  h('p', { class: 'text-sm text-gray-text mb-6' }, 'Inviter des membres, gérer les rôles et permissions'),
+  h('p', { class: 'text-sm text-ink-soft mb-6' }, 'Inviter des membres, gérer les rôles et permissions'),
 
   collapse('📋 Liste des utilisateurs', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'La section Utilisateurs liste les membres de la structure active.'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'La section Utilisateurs liste les membres de la structure active.'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, ['Chaque ligne affiche l\'', h('strong', {}, 'email'), ', le badge de rôle (', badge('Admin', '#4E2BFF'), ' avec icône bouclier ou ', badge('Contributeur', '#555'), ' avec icône utilisateur), les villes accessibles et la date d\'inscription']),
       h('li', {}, ['Bouton d\'action : ', h('strong', {}, '"Promouvoir"'), ' (flèche haut) ou ', h('strong', {}, '"Rétrograder"'), ' (flèche bas)']),
     ]),
-    h('p', { class: 'text-sm text-gray-text font-semibold mt-3 mb-2' }, 'Filtres'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1' }, [
+    h('p', { class: 'text-sm text-ink-soft font-semibold mt-3 mb-2' }, 'Filtres'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1' }, [
       h('li', {}, [h('strong', {}, 'Onglets de rôle'), ' - "Tous", "Admins" (bouclier), "Contributeurs" (utilisateur)']),
       h('li', {}, [h('strong', {}, 'Recherche'), ' - Par email, en temps réel']),
     ]),
   ], true),
 
   collapse('📧 Inviter un nouvel utilisateur', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, [
       'Cliquez sur le bouton ', h('strong', {}, '"Inviter"'), ' (icône enveloppe) en haut de la section.'
     ]),
     h('ol', { class: 'steps' }, [
@@ -616,17 +616,17 @@ export const AdminUsers = D(() => [
 export const AdminStructure = D(() => [
 
   h('h2', {}, [h('span', { class: 'text-2xl' }, '🏢'), ' Gérer ma structure']),
-  h('p', { class: 'text-sm text-gray-text mb-6' }, 'Personnaliser le branding, les logos, la couleur et les contrôles de la carte publique'),
+  h('p', { class: 'text-sm text-ink-soft mb-6' }, 'Personnaliser le branding, les logos, la couleur et les contrôles de la carte publique'),
 
   collapse('🏷️ Identité', [
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1' }, [
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1' }, [
       h('li', {}, [h('strong', {}, 'Nom affiché'), ' - Le nom public de votre structure, affiché dans l\'en-tête de la carte (80 car. max)']),
       h('li', {}, [h('strong', {}, 'Code ville'), ' - Identifiant technique (lecture seule, non modifiable)']),
     ]),
   ], true),
 
   collapse('🖼️ Logos & Favicon', [
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, [h('strong', {}, 'Logo - thème clair'), ' - Le logo principal de votre structure']),
       h('li', {}, [h('strong', {}, 'Logo - thème sombre'), ' - Version alternative pour le mode sombre (optionnel)']),
       h('li', {}, [h('strong', {}, 'Favicon'), ' - Petite icône affichée dans l\'onglet du navigateur (optionnel)']),
@@ -637,7 +637,7 @@ export const AdminStructure = D(() => [
   ]),
 
   collapse('🎨 Couleur primaire', [
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, [h('strong', {}, 'Sélecteur de couleur'), ' - Cliquez pour ouvrir le color picker natif du navigateur']),
       h('li', {}, [h('strong', {}, 'Champ hexadécimal'), ' - Saisissez directement un code #RRGGBB']),
       h('li', {}, ['Un ', h('strong', {}, 'aperçu'), ' montre le rendu de la couleur sur un badge et un bouton']),
@@ -648,15 +648,15 @@ export const AdminStructure = D(() => [
   ]),
 
   collapse('🗺️ Fond de carte', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Choisissez le fond de carte affiché par défaut sur la carte publique.'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Choisissez le fond de carte affiché par défaut sur la carte publique.'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1' }, [
       h('li', {}, [h('strong', {}, '"Défaut global"'), ' - Utilise le fond de carte par défaut de la plateforme']),
       h('li', {}, ['Sinon, sélectionnez un fond de carte parmi ceux disponibles dans la liste déroulante']),
     ]),
   ]),
 
   collapse('🎛️ Contrôles de la carte', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Activez ou désactivez individuellement chaque contrôle visible sur la carte publique :'),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Activez ou désactivez individuellement chaque contrôle visible sur la carte publique :'),
     h('table', { class: 'w-full text-sm border-collapse mb-4' }, [
       h('thead', {}, [
         h('tr', { class: 'bg-gray-50' }, [
@@ -682,8 +682,8 @@ export const AdminStructure = D(() => [
   ]),
 
   collapse('🌐 Espaces activés', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Gérez les espaces (villes) accessibles depuis le sélecteur d\'espace sur la carte publique.'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Gérez les espaces (villes) accessibles depuis le sélecteur d\'espace sur la carte publique.'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, ['Les espaces actifs sont affichés sous forme de ', h('strong', {}, 'badges'), ' avec un bouton de suppression (×)']),
       h('li', {}, ['Pour ajouter un espace : saisissez le code (identifiant en minuscules) et cliquez sur ', h('strong', {}, '"Ajouter"')]),
       h('li', {}, ['Format attendu : lettres minuscules, chiffres et tirets uniquement']),
@@ -694,7 +694,7 @@ export const AdminStructure = D(() => [
   ]),
 
   collapse('💾 Enregistrer', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, [
       'Cliquez sur le bouton ', h('strong', {}, '"Enregistrer les modifications"'), ' en bas de page (fixé en bas de l\'écran). Les logos en attente sont uploadés et toutes les modifications sont sauvegardées.'
     ]),
     h('div', { class: 'info mt-3' }, [
@@ -710,11 +710,11 @@ export const AdminStructure = D(() => [
 export const AdminVilles = D(() => [
 
   h('h2', {}, [h('span', { class: 'text-2xl' }, '🏙️'), ' Gestion des villes']),
-  h('p', { class: 'text-sm text-gray-text mb-6' }, 'Créer, modifier et supprimer les structures (réservé aux administrateurs globaux)'),
+  h('p', { class: 'text-sm text-ink-soft mb-6' }, 'Créer, modifier et supprimer les structures (réservé aux administrateurs globaux)'),
 
   collapse('📋 Liste des villes', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'La section affiche toutes les structures enregistrées sur la plateforme.'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'La section affiche toutes les structures enregistrées sur la plateforme.'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, ['Chaque ville affiche son ', h('strong', {}, 'logo'), ', son nom, un point de couleur primaire et des badges d\'information (code, nombre d\'admins, nombre de toggles, fond de carte)']),
       h('li', {}, ['Recherche par code ou nom (en temps réel)']),
       h('li', {}, ['Actions : ', h('strong', {}, '"Sélectionner"'), ' (flèche → change la ville active dans l\'admin) et ', h('strong', {}, '"Supprimer"'), ' (corbeille rouge)']),
@@ -725,7 +725,7 @@ export const AdminVilles = D(() => [
   ], true),
 
   collapse('➕ Créer une ville', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, [
       'Cliquez sur ', h('strong', {}, '"+ Nouvelle ville"'), ' en haut de la liste. Le formulaire se compose de 3 sections :'
     ]),
     h('ol', { class: 'steps' }, [
@@ -745,7 +745,7 @@ export const AdminVilles = D(() => [
         '• ', h('strong', {}, 'Coordonnées'), ' - Latitude, longitude et zoom affichés en temps réel (lecture seule).',
       ]),
     ]),
-    h('p', { class: 'text-sm text-gray-text mt-4' }, [
+    h('p', { class: 'text-sm text-ink-soft mt-4' }, [
       'Cliquez sur ', h('strong', {}, '"Créer la ville"'), ' pour enregistrer.'
     ]),
   ]),
@@ -777,10 +777,10 @@ export const AdminVilles = D(() => [
 export const ContribGeneral = D(() => [
 
   h('h2', {}, [h('span', { class: 'text-2xl' }, '🧭'), ' Général']),
-  h('p', { class: 'text-sm text-gray-text mb-6' }, 'Connexion, navigation et droits en tant que contributeur'),
+  h('p', { class: 'text-sm text-ink-soft mb-6' }, 'Connexion, navigation et droits en tant que contributeur'),
 
   collapse('🔑 Se connecter', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Même système que pour les administrateurs : connexion par lien magique.'),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Même système que pour les administrateurs : connexion par lien magique.'),
     h('ol', { class: 'steps' }, [
       h('li', {}, [h('strong', {}, 'Ouvrez l\'email'), ' d\'invitation que vous avez reçu']),
       h('li', {}, ['Cliquez sur ', h('strong', {}, '"Se connecter"')]),
@@ -792,8 +792,8 @@ export const ContribGeneral = D(() => [
   ], true),
 
   collapse('🧭 Naviguer dans l\'interface', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'En tant que contributeur, vous accédez à l\'interface d\'administration via /admin/.'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-2' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'En tant que contributeur, vous accédez à l\'interface d\'administration via /admin/.'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-2' }, [
       h('li', {}, [h('strong', {}, 'Barre latérale'), ' - Seule la section ', h('strong', {}, '"Contributions"'), ' est visible']),
       h('li', {}, [h('strong', {}, 'Sélecteur de structure'), ' - Vous ne voyez que les structures auxquelles vous êtes rattaché']),
       h('li', {}, [h('strong', {}, 'Lien "Voir la carte"'), ' - Accès rapide à la carte publique']),
@@ -803,7 +803,7 @@ export const ContribGeneral = D(() => [
   ]),
 
   collapse('⚖️ Connaître mes droits', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'En tant que contributeur, voici ce que vous pouvez faire :'),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'En tant que contributeur, voici ce que vous pouvez faire :'),
     h('table', { class: 'w-full text-sm border-collapse' }, [
       h('thead', {}, [
         h('tr', { class: 'bg-gray-50' }, [
@@ -834,11 +834,11 @@ export const ContribGeneral = D(() => [
 export const ContribContributions = D(() => [
 
   h('h2', {}, [h('span', { class: 'text-2xl' }, '📝'), ' Gérer mes contributions']),
-  h('p', { class: 'text-sm text-gray-text mb-6' }, 'Créer, modifier, supprimer et rechercher vos projets'),
+  h('p', { class: 'text-sm text-ink-soft mb-6' }, 'Créer, modifier, supprimer et rechercher vos projets'),
 
   collapse('📋 Mes contributions', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'La section Contributions affiche vos projets et ceux de votre équipe qui sont approuvés.'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1 mb-3' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'La section Contributions affiche vos projets et ceux de votre équipe qui sont approuvés.'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1 mb-3' }, [
       h('li', {}, ['Même interface de liste que pour les administrateurs : image, titre, catégorie, date et statut']),
       h('li', {}, ['Filtrez avec le ', h('strong', {}, 'checkbox "Mes contributions"'), ' pour ne voir que les vôtres']),
       h('li', {}, ['Les boutons modifier (crayon) et supprimer (corbeille) n\'apparaissent que sur ', h('strong', {}, 'vos projets')]),
@@ -847,8 +847,8 @@ export const ContribContributions = D(() => [
   ], true),
 
   collapse('🔍 Rechercher et filtrer', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Les mêmes outils de filtrage sont disponibles :'),
-    h('ul', { class: 'text-sm text-gray-text list-disc pl-5 space-y-1' }, [
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Les mêmes outils de filtrage sont disponibles :'),
+    h('ul', { class: 'text-sm text-ink-soft list-disc pl-5 space-y-1' }, [
       h('li', {}, [h('strong', {}, 'Recherche'), ' par nom de projet']),
       h('li', {}, [h('strong', {}, 'Filtre'), ' par catégorie']),
       h('li', {}, [h('strong', {}, 'Tri'), ' : plus récent, plus ancien, nom A→Z']),
@@ -857,7 +857,7 @@ export const ContribContributions = D(() => [
   ]),
 
   collapse('➕ Proposer un nouveau projet', [
-    h('p', { class: 'text-sm text-gray-text mb-3' }, 'Le formulaire de création est le même que pour l\'administrateur (6 sections).'),
+    h('p', { class: 'text-sm text-ink-soft mb-3' }, 'Le formulaire de création est le même que pour l\'administrateur (6 sections).'),
     h('ol', { class: 'steps' }, [
       h('li', {}, [h('strong', {}, 'Informations'), ' - Titre (obligatoire), catégorie (obligatoire), description, tags, URL, etc.']),
       h('li', {}, [h('strong', {}, 'Localisation'), ' - Dessin sur la carte ou import GeoJSON']),

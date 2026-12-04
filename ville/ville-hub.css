@@ -13,8 +13,8 @@
 
 /* ═══════════════ VARIABLES ═══════════════ */
 :root {
-  --vh-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --vh-heading: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  --vh-sans: 'Geist Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+  --vh-heading: 'Geist Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --vh-topbar-h: 56px;
   --vh-max: 1180px;
   --vh-radius: 22px;

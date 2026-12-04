@@ -215,8 +215,9 @@ async function handleSubmit() {
 </script>
 
 <style scoped>
+@reference "@/style.css";
 .form-input {
-  @apply w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-[15px] leading-6 text-ink placeholder:text-ink-muted/70 transition-[border-color,box-shadow] focus:border-ink/60 focus:outline-none focus:ring-4 focus:ring-black/[0.05];
+  @apply w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-[15px] leading-6 text-ink placeholder:text-ink-muted/70 transition-[border-color,box-shadow] focus:border-ink/60 focus:outline-hidden focus:ring-4 focus:ring-black/[0.05];
 }
 
 /* Le champ message revenait a la ligne mais gardait une barre de defilement
@@ -234,7 +235,7 @@ textarea.form-input {
 .form-invite {
   position: absolute; inset: 0; margin: 0; pointer-events: none;
   border: 1px solid transparent; padding: 12px 16px;
-  font-size: 15px; line-height: 1.5rem; color: #6B6B70;
+  font-size: 15px; line-height: 1.5rem; color: var(--color-ink-muted);
   white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden;
 }
 </style>

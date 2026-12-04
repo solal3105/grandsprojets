@@ -31,7 +31,7 @@
 html, body { height: 100%; }
 
 body {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Geist Variable', system-ui, sans-serif;
   background: #070910;
   color: #fff;
   overflow: hidden;
@@ -118,14 +118,14 @@ body:not(.a-commune) .scene::before { background:
 .entete { grid-area: entete; display: flex; align-items: center; gap: 12px; }
 .entete__logo { height: 30px; opacity: 0.9; }
 .entete__fil {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Geist Variable', sans-serif;
   font-size: 0.78rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.42);
 }
 .entete__commune {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Geist Variable', sans-serif;
   font-weight: 600;
   font-size: 0.9rem;
   color: rgba(255, 255, 255, 0.8);
@@ -201,7 +201,7 @@ body:not(.a-commune) .scene::before { background:
 }
 .cp[data-etat='carte'] .cp__attente { opacity: 0; pointer-events: none; }
 .cp__attente-titre {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Geist Variable', sans-serif;
   font-weight: 600;
   font-size: clamp(0.95rem, 1.5vw, 1.24rem);
   line-height: 1.35;
@@ -212,7 +212,7 @@ body:not(.a-commune) .scene::before { background:
   position: absolute;
   left: 7%; right: 7%;
   bottom: 5.5%;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Geist Variable', sans-serif;
   font-weight: 600;
   font-size: calc(var(--cp-l) * 0.0457);
   line-height: 1.24;
@@ -241,7 +241,7 @@ body:not(.a-commune) .scene::before { background:
   margin-bottom: calc(var(--cp-l) * 0.015);
 }
 .cp__punchline {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Geist Variable', sans-serif;
   font-weight: 700;
   font-size: calc(var(--cp-l) * 0.0406);
   line-height: 1.3;
@@ -251,7 +251,7 @@ body:not(.a-commune) .scene::before { background:
 .cp__phone {
   display: block;
   width: fit-content;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Geist Variable', sans-serif;
   font-weight: 600;
   font-size: max(11px, calc(var(--cp-l) * 0.032));
   line-height: 1.26;
@@ -365,7 +365,7 @@ body:not(.a-commune) .scene::before { background:
 @keyframes monte { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 .bloc__titre {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Geist Variable', sans-serif;
   font-weight: 700;
   font-size: clamp(1.3rem, 2vw, 1.7rem);
   line-height: 1.2;
@@ -510,7 +510,7 @@ body:not(.a-commune) .scene::before { background:
   width: 10px; height: 10px; margin-top: -5px; left: -20px;
 }
 .epoque.is-vide { opacity: 0.35; }
-.epoque__an { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.94rem; min-width: 62px; }
+.epoque__an { font-family: 'Geist Variable', sans-serif; font-weight: 700; font-size: 0.94rem; min-width: 62px; }
 .epoque__quoi { font-size: 0.74rem; opacity: 0.7; }
 
 .champ {
@@ -574,7 +574,7 @@ body:not(.a-commune) .scene::before { background:
 }
 
 .btn {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Geist Variable', sans-serif;
   font-weight: 600;
   font-size: 0.95rem;
   padding: 13px 22px;

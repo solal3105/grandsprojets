@@ -122,6 +122,7 @@ const dernierMot = (texte) => texte.slice(texte.lastIndexOf(' ') + 1)
 </script>
 
 <style scoped>
+@reference "@/style.css";
 .titre-colonne { @apply mb-4 text-[13px] font-medium text-ink; }
 .lien-pied { @apply text-[14px] text-ink-muted transition-colors duration-200 hover:text-ink; }
 </style>

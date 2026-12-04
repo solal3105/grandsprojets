@@ -74,7 +74,7 @@ html[data-theme='dark'] {
 html, body { height: 100%; }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background: var(--lg-mesh);
   background-attachment: fixed;
   color: var(--text-primary);

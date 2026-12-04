@@ -6,7 +6,11 @@ les deux produits d'Open Projets (`b2pjI13qd`) : style **Luma**, gris neutres,
 police **Geist**, icônes **Hugeicons**, menus sombres translucides. Les
 passages d'une page ou d'un onglet à l'autre sont animés par `motion-v`.
 
-Les couleurs suivent la règle du site (en tête de `src/style.css`) : agir est
+Les jetons (police, encre et gris, couleurs des modules `mod-*`, thème de
+shadcn, états, arrondis) viennent de la charte de la gamme, `charte/` à la
+racine du dépôt, que lisent aussi le site et Chantiers ; `src/style.css` n'y
+ajoute que la barre latérale et les graphiques. Les couleurs suivent la règle
+écrite en tête de `src/style.css` : agir est
 à l'encre (boutons pleins, interrupteurs, cases, sélection : `primary`, noir en
 clair, blanc cassé en sombre ; l'émeraude du preset est la couleur de
 Chantiers) ; la couleur d'un module dit où l'on est (son icône dans le menu et
@@ -18,7 +22,7 @@ désigne `src/`.
 
 - `npm ci && npm run build` construit dans `admin/vue/` le cadre (`cadre.js`),
   chaque écran (`<écran>.js`), leurs morceaux communs, une seule feuille
-  (`style.css`) et les deux jeux de Geist (latin et latin étendu). Le code est
+  (`style.css`) et les deux jeux de Geist (latin et latin étendu, tirés de `charte/`). Le code est
   minifié. La commande de déploiement de `netlify.toml` le fait après le site.
 - La page servie, `admin/index.html`, charge les bibliothèques (Supabase,
   MapLibre, Toast UI, Font Awesome) et `admin/app.js`, qui ouvre la session

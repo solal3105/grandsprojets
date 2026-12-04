@@ -90,8 +90,8 @@ onMounted(async () => {
   max-width: 800px;
   margin: 0 auto;
   padding: 40px 32px;
-  font-family: Inter, system-ui, sans-serif;
-  color: #111;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
   line-height: 1.6;
   font-size: 14px;
 }
@@ -109,22 +109,22 @@ onMounted(async () => {
 }
 
 .print-header h1 {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-heading);
   font-size: 24px;
   font-weight: 700;
-  color: #111;
+  color: var(--color-ink);
   margin: 0;
 }
 
 .print-date {
   font-size: 13px;
-  color: #555;
+  color: var(--color-ink-soft);
   margin: 2px 0 0 0;
 }
 
 .print-divider {
   border: none;
-  border-top: 1px solid rgba(0,0,0,0.08);
+  border-top: 1px solid var(--color-line);
   margin: 24px 0;
 }
 
@@ -144,7 +144,7 @@ onMounted(async () => {
 }
 
 .print-toc a {
-  color: #FF0037;
+  color: var(--color-mod-carte);
   text-decoration: none;
 }
 
@@ -193,7 +193,7 @@ onMounted(async () => {
   justify-content: center;
   margin-top: 48px;
   padding-top: 24px;
-  border-top: 1px solid rgba(0,0,0,0.08);
+  border-top: 1px solid var(--color-line);
 }
 
 .print-btn {
@@ -206,7 +206,7 @@ onMounted(async () => {
   border-radius: 10px;
   border: none;
   cursor: pointer;
-  background: #FF0037;
+  background: var(--color-mod-carte);
   color: white;
   transition: opacity 0.15s;
 }
@@ -217,12 +217,12 @@ onMounted(async () => {
 
 .print-btn--secondary {
   background: white;
-  color: #555;
-  border: 1px solid rgba(0,0,0,0.08);
+  color: var(--color-ink-soft);
+  border: 1px solid var(--color-line);
 }
 
 .print-btn--secondary:hover {
-  color: #111;
+  color: var(--color-ink);
   border-color: rgba(0,0,0,0.15);
 }
 

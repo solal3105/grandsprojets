@@ -50,8 +50,8 @@
 <script setup>
 import { Code2, Database, Landmark, ShieldCheck } from 'lucide-vue-next'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
-import Accordeon from '@/components/ui/Accordeon.vue'
-import Bouton from '@/components/ui/Bouton.vue'
+import Accordeon from '@/components/Accordeon.vue'
+import Bouton from '@/components/Bouton.vue'
 import { garanties, questions } from '../data/vitrine.js'
 import { CONTACT_ANCRE } from '../data/nav.js'
 import { UGAP_FICHE_URL } from '@/data/siteUrls.js'

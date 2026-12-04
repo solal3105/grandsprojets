@@ -68,8 +68,8 @@ La carte publique utilise un **système de modules enregistrables** piloté par 
 5. Ajouter le template dans `MODULE_TEMPLATES` de `admin-src/src/ecrans/modules/modeles.js` (lu par la page Modules), puis reconstruire l'administration
 
 ### Site vitrine (`home-src/`)
-- Vue 3 Composition API (`<script setup>`), Tailwind 3.4, icônes `lucide-vue-next`. Chrome à l'encre (`ink`, `paper`, `line`) et une couleur par module (`mod-carte`, `mod-travaux`, `mod-chantiers`, `mod-participer`, `mod-diagnostic`, chacune avec son `-soft`)
-- Composants animés repris d'Inspira UI dans `src/components/inspira/` (réécrits en JavaScript pour Tailwind 3, tableau des adaptations dans son `README.md`), accordéon et onglets par `reka-ui`
+- Vue 3 Composition API (`<script setup>`), Tailwind 4 sur la charte de la gamme (`charte/`), shadcn-vue installé par sa CLI (preset Luma, `components.json`, composants dans `src/components/ui/`, `npm run ui:corriger` après chaque ajout), icônes `lucide-vue-next`. Chrome à l'encre (`ink`, `paper`, `line`) et une couleur par module (`mod-carte`, `mod-travaux`, `mod-chantiers`, `mod-participer`, `mod-diagnostic`, chacune avec son `-soft`)
+- Composants animés repris d'Inspira UI dans `src/components/inspira/` (réécrits en JavaScript, tableau des adaptations dans son `README.md`), bouton et accordéon de shadcn-vue (habillés par `Bouton` et `Accordeon`), onglets des modules par `reka-ui`
 - Entrée `index.html` → `src/v2/main.js` ; routeur `src/v2/router.js` (base `/`, titres et descriptions de chaque page) ; vues propres dans `src/v2/views/`, vues partagées héritées (aide, alternatives, confidentialité, ressources) dans `src/views/`
 - **Ne pas éditer `/home/`** - artefacts de build (prérendu)
 
@@ -81,15 +81,15 @@ La carte publique utilise un **système de modules enregistrables** piloté par 
 - Serveur de dev local : `cd home-src && npm run dev` → `:5173` (Vite HMR, pas Netlify Dev)
 
 **Composants et réutilisabilité**
-- Avant d'écrire du markup, chercher ce qui existe : les classes de `src/style.css` (`.conteneur`, `.titre-hero`, `.titre-page`, `.titre-section`, `.titre-bloc`, `.titre-suite`, `.chapeau`, `.texte-intro`, `.texte`), `SiteHeader`, `SiteFooter`, `ContactBlock`, `DemoChoice`, `CaptureFonction`, `components/ui/` (`Bouton`, `Accordeon`, `LecteurVideo`, `FondTrame`), `components/inspira/`, `LogoSvg`
+- Avant d'écrire du markup, chercher ce qui existe : les classes de `src/style.css` (`.conteneur`, `.titre-hero`, `.titre-page`, `.titre-section`, `.titre-bloc`, `.titre-suite`, `.chapeau`, `.texte-intro`, `.texte`), `SiteHeader`, `SiteFooter`, `ContactBlock`, `DemoChoice`, `CaptureFonction`, `components/` (`Bouton`, `Accordeon`, `LecteurVideo`, `FondTrame`), `components/ui/` (shadcn-vue seul, écrit par sa CLI), `components/inspira/`, `LogoSvg`
 - Toute logique UI répétée → extraire en composable dans `src/composables/` (existants : `useApparition` pour les apparitions sans masquer le prérendu, `useReducedMotion`, `useAudioPlayer`)
 - Toute structure de données partagée entre vues → extraire dans `src/v2/data/` (ou `src/data/` pour les vues héritées)
 - Les modules (noms, textes, captures, fonctions, démonstrations) n'existent qu'une fois, dans `src/v2/data/modules.js` : accueil, pages de modules, menu, tarification et flux produits le lisent. La navigation est dans `src/v2/data/nav.js` (`flatLinks`, `CONTACT_ANCRE`), jamais recopiée
 
 **Couleurs et tokens**
-- Utiliser exclusivement les classes Tailwind définies dans `tailwind.config.js` : `text-ink`, `text-ink-soft`, `text-ink-muted`, `bg-paper`, `border-line`, `text-mod-*`, etc. (`gray-text`, `dark`, `primary` ne restent que dans les vues héritées et les écrans internes)
-- **Jamais** de couleur hexadécimale ou `rgba()` inline dans `style=` - si une couleur manque dans le config, l'y ajouter
-- Les ombres sont dans le config (`shadow-card`, `shadow-pill`, `shadow-cadre`, `shadow-flottant`, `shadow-sombre`, `drop-shadow-telephone`) - ne pas les copier en inline
+- Utiliser exclusivement les jetons de la charte (`charte/charte.css`) et du site (`@theme` de `src/style.css`) : `text-ink`, `text-ink-soft`, `text-ink-muted`, `bg-paper`, `border-line`, `text-mod-*`, `bg-mod-*-soft`, `text-destructive`, `text-success`, etc.
+- **Jamais** de couleur hexadécimale ou `rgba()` inline dans `style=` - si une couleur manque, l'ajouter à la charte (commune à la gamme) ou au `@theme` du site (propre au site)
+- Les ombres sont dans le `@theme` du site (`shadow-card`, `shadow-pill`, `shadow-cadre`, `shadow-flottant`, `shadow-sombre`, `drop-shadow-telephone`) - ne pas les copier en inline
 
 **Textes**
 - Court et concret : on part du principe que le visiteur lit un tiers de la page. L'accueil reste bref et renvoie aux pages de modules pour le détail. Chaque phrase dit ce que voit l'habitant ou ce que fait l'agent, jamais une formule abstraite
@@ -107,8 +107,11 @@ La carte publique utilise un **système de modules enregistrables** piloté par 
 - Toute nouvelle page indexable → quatre endroits : sa route dans `src/v2/router.js` (titre 60, description 160, canonical), `STATIC_ROUTES` de `scripts/prerender.mjs`, sa règle de réécriture dans `_redirects`, sa route `home-seo` dans `netlify.toml [[edge_functions]]` (+ `PAGES` de `home-seo.js`)
 - Titre et description d'une page : définis **deux fois**, dans `src/v2/router.js` (rendu client + pré-rendu) et dans `netlify/edge-functions/home-seo.js` (données structurées) - les garder identiques
 
+### Charte de la gamme - `charte/`
+Source unique des réglages de style partagés par le site (`home-src`), l'administration (`admin-src`) et Chantiers (dépôt ozon) : police Geist (`polices.css` et ses deux fichiers woff2, servis sous `/charte/`), encre et gris (`ink`, `ink-soft`, `ink-muted`, `paper`, `line`), couleur de chaque module (`mod-carte`, `mod-travaux`, `mod-chantiers`, `mod-participer`, `mod-diagnostic`, ton doux `-soft` calculé), thème de shadcn (Luma, gris neutres, `primary` = encre), états (`destructive`, `warning`, `success`, `info`), échelle des arrondis, clair et sombre (classe `dark`). Une feuille Tailwind l'importe (`@import '../../charte/polices.css'` puis `charte.css`) ; une page sans build ne prend que la police (`<link rel="stylesheet" href="/charte/polices.css">` : connexion, fiches, villes, démo, cartes des communes). Chantiers en garde une copie exacte (`src/charte.css`) que son test `npm run test:charte` compare à la source : une charte se change ici, puis `npm run charte:recopier` dans ozon. Ce qui n'appartient qu'à un produit (ombres du site, barre latérale de l'administration, vert de Chantiers en `module`) reste dans sa feuille. La carte publique (`styles/`) n'est pas encore branchée.
+
 ### Design system - `ds-bundle/` (généré)
-`.design-sync/config.json` pilote un export **tokens-only** du design system vers `ds-bundle/` (sources de vérité : `home-src/tailwind.config.js` + `home-src/src/style.css`). Ne jamais éditer `ds-bundle/` à la main - modifier les sources de tokens puis re-synchroniser.
+`.design-sync/config.json` pilote un export **tokens-only** du design system vers `ds-bundle/` (sources de vérité : `charte/charte.css` + `home-src/src/style.css`). Ne jamais éditer `ds-bundle/` à la main - modifier les sources de tokens puis re-synchroniser.
 
 ### Fonctions Netlify (`netlify/functions/*.mjs`)
 - CORS géré manuellement dans chaque fonction

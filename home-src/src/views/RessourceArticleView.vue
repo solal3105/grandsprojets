@@ -30,7 +30,7 @@
         </template>
   
         <template #apres>
-          <p class="mt-6 max-w-[680px] text-white/80 text-base sm:text-lg leading-relaxed">
+          <p class="mt-6 max-w-[680px] text-white/80 text-base sm:text-lg leading-relaxed sm:leading-7">
             {{ article.description }}
           </p>
           <p class="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-white/65">
@@ -248,6 +248,7 @@ watch(
 </script>
 
 <style scoped>
+@reference "@/style.css";
 /* Safari dessine encore son triangle sur le repli du sommaire. */
 summary::-webkit-details-marker { display: none; }
 

@@ -49,8 +49,9 @@ export function monterEcran(Ecran, conteneur, contexteRecu) {
   racine.append(scene, portail)
   ombre.appendChild(racine)
 
+  // Le thème sombre de la charte suit la classe `dark` (charte/charte.css)
   const recopierTheme = () => {
-    racine.dataset.theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
+    racine.classList.toggle('dark', document.documentElement.getAttribute('data-theme') === 'dark')
   }
   recopierTheme()
   const observateur = new MutationObserver(recopierTheme)

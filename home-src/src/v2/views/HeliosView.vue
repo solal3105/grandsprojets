@@ -133,8 +133,8 @@
 
 <script setup>
 import { ArrowRight, Check, HardHat, Building, Users } from 'lucide-vue-next'
-import FondTrame from '@/components/ui/FondTrame.vue'
-import Bouton from '@/components/ui/Bouton.vue'
+import FondTrame from '@/components/FondTrame.vue'
+import Bouton from '@/components/Bouton.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 import DemoLive from '../components/showcases/DemoLive.vue'
 

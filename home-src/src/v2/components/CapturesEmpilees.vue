@@ -2,7 +2,7 @@
   <!-- Les captures de plusieurs fonctions, posées l'une sur l'autre : seule
        celle de la fonction lue est visible et répond à la souris, au doigt et
        au clavier. -->
-  <div class="relative aspect-[16/10] bg-white">
+  <div class="relative aspect-16/10 bg-white">
     <div
       v-for="(f, i) in fonctions" :key="f.titre"
       class="absolute inset-0 transition-opacity duration-500"
