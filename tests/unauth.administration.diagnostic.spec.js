@@ -437,11 +437,11 @@ test.describe('20.10 - Diagnostic terrain', () => {
     expect(relais.demandes.filter((d) => d.route === 'territoire')).toHaveLength(4);
   });
 
-  test('20.10.22 - Territoire pas encore couvert : ce qui se passe ensuite, et la demande à Open Projets', async ({ page }) => {
+  test('20.10.22 - Territoire encore en préparation : la page le dit, sans démarche à faire', async ({ page }) => {
     await ouvrir(page, '/admin/diagnostic/', { relais: { territoire: null } });
     const etat = page.locator('[data-etat="absent"]');
-    await expect(etat).toContainText('L\'assistant ne couvre pas encore');
-    await expect(etat).toContainText('cette page s\'ouvre sur l\'assistant');
-    await expect(etat.locator('[data-action="demander"]')).toHaveAttribute('href', '/diagnostic#contact');
+    await expect(etat).toContainText('se préparent');
+    await expect(etat).toContainText('Cette page s\'ouvre sur l\'assistant');
+    await expect(etat.locator('a, button')).toHaveCount(0);
   });
 });

@@ -11,7 +11,7 @@ import { ideesDeQuestions } from './lib/territoire.js'
 
 /* Diagnostic terrain quand l'assistant ne peut pas répondre à l'espace, en
  * pleine page : le module n'est pas allumé (ce qu'il apporte, qui peut
- * l'allumer), le territoire n'est pas encore couvert, le service n'est pas
+ * l'allumer), les données du territoire se préparent, le service n'est pas
  * branché sur ce site, ou il ne répond pas. Chaque cas dit ce qui se passe
  * ensuite et ce que l'on peut faire. */
 const props = defineProps({ contexte: { type: Object, required: true } })
@@ -43,9 +43,9 @@ const exemples = computed(() => {
 const cas = computed(() => ({
   absent: {
     icone: MapPinpoint01Icon,
-    titre: `L'assistant ne couvre pas encore ${nom.value}`,
-    texte: 'Ses réponses s\'appuient sur les données publiques du territoire, que l\'équipe Open Projets prépare territoire par territoire. Celles de cet espace ne sont pas encore prêtes.',
-    ensuite: 'Demandez-les à l\'équipe Open Projets. Dès qu\'elles sont prêtes, cette page s\'ouvre sur l\'assistant, sans rien à régler de votre côté.',
+    titre: `Les données de ${nom.value} se préparent`,
+    texte: 'L\'assistant lit les données publiques du territoire. Celles de cet espace sont en cours de fabrication.',
+    ensuite: 'Cette page s\'ouvre sur l\'assistant dès qu\'elles sont prêtes, sans rien à régler de votre côté.',
   },
   indisponible: {
     icone: PlugSocketIcon,
@@ -118,7 +118,7 @@ const cas = computed(() => ({
       </section>
     </div>
 
-    <!-- Le territoire n'est pas couvert, le service n'est pas branché ou ne répond pas -->
+    <!-- Les données du territoire se préparent, le service n'est pas branché ou ne répond pas -->
     <section v-else-if="cas" :data-etat="etat" class="etat-bloc mx-auto flex max-w-xl flex-col items-start gap-6 px-5 py-12 sm:px-8 lg:py-20" :aria-labelledby="`etat-${etat}`">
       <span class="flex size-12 items-center justify-center rounded-2xl bg-background text-foreground/80 shadow-sm ring-1 ring-foreground/8 [&_svg]:size-6" aria-hidden="true">
         <Icone :icone="cas.icone" />
@@ -131,10 +131,7 @@ const cas = computed(() => ({
         <p class="text-sm font-medium">Et ensuite</p>
         <p class="mt-1 text-sm leading-6 text-pretty text-muted-foreground">{{ cas.ensuite }}</p>
       </div>
-      <Button v-if="etat === 'absent'" as="a" :href="DEMANDE" target="_blank" rel="noopener" data-action="demander">
-        Demander ce territoire à Open Projets<Icone :icone="ArrowUpRight01Icon" data-icon="inline-end" />
-      </Button>
-      <Button v-else-if="etat === 'erreur'" data-action="reessayer" @click="relire"><Icone :icone="RefreshIcon" data-icon="inline-start" />Réessayer</Button>
+      <Button v-if="etat === 'erreur'" data-action="reessayer" @click="relire"><Icone :icone="RefreshIcon" data-icon="inline-start" />Réessayer</Button>
     </section>
   </div>
 </template>
