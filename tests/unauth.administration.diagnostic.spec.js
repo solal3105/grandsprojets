@@ -437,11 +437,10 @@ test.describe('20.10 - Diagnostic terrain', () => {
     expect(relais.demandes.filter((d) => d.route === 'territoire')).toHaveLength(4);
   });
 
-  test('20.10.22 - Territoire encore en préparation : la page le dit, sans démarche à faire', async ({ page }) => {
+  test('20.10.22 - Territoire pas encore prêt : la page dit d\'écrire à Solal, message prérempli', async ({ page }) => {
     await ouvrir(page, '/admin/diagnostic/', { relais: { territoire: null } });
     const etat = page.locator('[data-etat="absent"]');
-    await expect(etat).toContainText('se préparent');
-    await expect(etat).toContainText('Cette page s\'ouvre sur l\'assistant');
-    await expect(etat.locator('a, button')).toHaveCount(0);
+    await expect(etat).toContainText('ne sont pas encore prêtes');
+    await expect(etat.locator('[data-action="ecrire"]')).toHaveAttribute('href', /^mailto:solal@vazy\.app\?subject=Diagnostic%20terrain%20pour%20/);
   });
 });

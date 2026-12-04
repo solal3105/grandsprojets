@@ -1,7 +1,7 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import {
-  AlertCircleIcon, ArrowRight01Icon, ArrowUpRight01Icon, ChartLineData01Icon, DatabaseIcon, DrawingModeIcon, MapPinpoint01Icon, Pdf01Icon,
+  AlertCircleIcon, ArrowRight01Icon, ArrowUpRight01Icon, ChartLineData01Icon, DatabaseIcon, DrawingModeIcon, Mail01Icon, MapPinpoint01Icon, Pdf01Icon,
   PlugSocketIcon, PuzzleIcon, RefreshIcon,
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,8 @@ api.getBranding?.().then((b) => { if (b?.brand_name) nom.value = b.brand_name })
 // La page Modules, où un super administrateur allume le module ; la page du module sur le site, où l'équipe reçoit la demande
 const PAGE_MODULES = '/admin/modules/'
 const DEMANDE = '/diagnostic#contact'
+// Un territoire pas encore prêt : un message à Solal, qui le prépare
+const ecrire = computed(() => `mailto:solal@vazy.app?subject=${encodeURIComponent(`Diagnostic terrain pour ${nom.value}`)}`)
 
 const APPORTS = [
   { icone: ChartLineData01Icon, titre: 'Des réponses chiffrées et sourcées', texte: 'En texte, en tableau ou en graphique, chaque chiffre avec sa source : accidents, transports en commun, population, logement, commerces.' },
@@ -43,9 +45,9 @@ const exemples = computed(() => {
 const cas = computed(() => ({
   absent: {
     icone: MapPinpoint01Icon,
-    titre: `Les données de ${nom.value} se préparent`,
-    texte: 'L\'assistant lit les données publiques du territoire. Celles de cet espace sont en cours de fabrication.',
-    ensuite: 'Cette page s\'ouvre sur l\'assistant dès qu\'elles sont prêtes, sans rien à régler de votre côté.',
+    titre: `Les données de ${nom.value} ne sont pas encore prêtes`,
+    texte: 'L\'assistant lit les données publiques du territoire. Celles de cet espace restent à préparer.',
+    ensuite: 'Écrivez à Solal, il les prépare pour l\'espace. Cette page s\'ouvre ensuite sur l\'assistant, sans rien à régler de votre côté.',
   },
   indisponible: {
     icone: PlugSocketIcon,
@@ -131,7 +133,10 @@ const cas = computed(() => ({
         <p class="text-sm font-medium">Et ensuite</p>
         <p class="mt-1 text-sm leading-6 text-pretty text-muted-foreground">{{ cas.ensuite }}</p>
       </div>
-      <Button v-if="etat === 'erreur'" data-action="reessayer" @click="relire"><Icone :icone="RefreshIcon" data-icon="inline-start" />Réessayer</Button>
+      <Button v-if="etat === 'absent'" as="a" :href="ecrire" data-action="ecrire">
+        <Icone :icone="Mail01Icon" data-icon="inline-start" />Écrire à solal@vazy.app
+      </Button>
+      <Button v-else-if="etat === 'erreur'" data-action="reessayer" @click="relire"><Icone :icone="RefreshIcon" data-icon="inline-start" />Réessayer</Button>
     </section>
   </div>
 </template>
