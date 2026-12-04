@@ -32,7 +32,7 @@ const hote = computed(() => hoteDe(props.url) || 'Adresse du flux')
     :class="['flex flex-col gap-4 rounded-4xl p-4 ring-1 sm:flex-row sm:items-center sm:gap-5 sm:px-5', erreur ? 'bg-destructive/5 ring-destructive/15' : 'bg-card shadow-sm ring-foreground/5 dark:ring-foreground/10']"
   >
     <div class="flex min-w-0 flex-1 items-center gap-3.5">
-      <span :class="['flex size-11 shrink-0 items-center justify-center rounded-2xl', erreur ? 'bg-destructive/10 text-destructive' : 'bg-module-travaux/10 text-module-travaux']" aria-hidden="true">
+      <span :class="['flex size-11 shrink-0 items-center justify-center rounded-2xl', erreur ? 'bg-destructive/10 text-destructive' : 'bg-mod-travaux/10 text-mod-travaux']" aria-hidden="true">
         <Icone :icone="erreur ? Alert02Icon : Database02Icon" />
       </span>
       <div class="min-w-0" aria-live="polite">

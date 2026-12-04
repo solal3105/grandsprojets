@@ -34,7 +34,7 @@
           <div v-if="c.vue === 'ordinateur'" class="relative mt-auto h-[240px] overflow-hidden sm:h-[300px]">
             <img
               :src="`${base}${c.m.capture.src}`" :alt="c.m.capture.alt" loading="lazy" :class="c.largeur"
-              class="absolute left-7 top-0 max-w-none rounded-tl-xl border-l border-t border-line object-cover object-left-top shadow-flottant transition-transform duration-500 ease-out group-hover:-translate-y-1.5 sm:left-8"
+              class="absolute left-7 top-0 max-w-none rounded-tl-xl border-l border-t border-line object-cover object-top-left shadow-flottant transition-transform duration-500 ease-out group-hover:-translate-y-1.5 sm:left-8"
             />
           </div>
           <!-- Capture de téléphone : le haut de l'écran, coupé par le bord. -->

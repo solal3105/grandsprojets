@@ -12,9 +12,11 @@ const choixEnregistre = () => {
   try { return localStorage.getItem(CLE) } catch { return null }
 }
 
-// La barre du navigateur sur téléphone prend le fond de la page
+// `data-theme` pour les pages servies telles quelles, la classe `dark` pour la
+// charte ; la barre du navigateur sur téléphone prend le fond de la page
 function poser(t) {
   racine.dataset.theme = t
+  racine.classList.toggle('dark', t === 'dark')
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0a0a0a' : '#ffffff')
 }
 poser(theme.value)

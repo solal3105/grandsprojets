@@ -5,7 +5,7 @@
     <FondTrame sombre class="inset-0" foyer="50% 50%" etendue="60% 70%" />
     <div class="conteneur relative">
       <div class="mx-auto max-w-[760px] text-center">
-        <h2 class="titre-section !text-white">
+        <h2 class="titre-section text-white!">
           Voyez la carte de votre commune.
           <span class="text-white/45">Construite sous vos yeux.</span>
         </h2>
@@ -27,7 +27,7 @@
                 type="text"
                 autocomplete="off"
                 placeholder="Nom de votre commune"
-                class="w-full bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-muted"
+                class="w-full bg-transparent text-[16px] text-ink outline-hidden placeholder:text-ink-muted"
                 role="combobox"
                 aria-controls="commune-suggestions"
                 :aria-expanded="ouvert"
@@ -85,7 +85,7 @@
 import { ref, onUnmounted } from 'vue'
 import { ArrowRight, Search } from 'lucide-vue-next'
 import { DEMO_KIOSK_URL, MAP_LYON_URL } from '@/data/siteUrls.js'
-import FondTrame from '@/components/ui/FondTrame.vue'
+import FondTrame from '@/components/FondTrame.vue'
 
 const saisie = ref('')
 const communes = ref([])

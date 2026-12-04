@@ -44,11 +44,11 @@ const GROUPES = [
 
 /* Les teintes de chaque module, écrites en entier pour que Tailwind les trouve */
 export const TEINTES = {
-  carte: 'bg-module-carte/10 text-module-carte',
-  participer: 'bg-module-participer/10 text-module-participer',
-  travaux: 'bg-module-travaux/10 text-module-travaux',
-  diagnostic: 'bg-module-diagnostic/10 text-module-diagnostic',
-  chantiers: 'bg-module-chantiers/10 text-module-chantiers',
+  carte: 'bg-mod-carte/10 text-mod-carte',
+  participer: 'bg-mod-participer/10 text-mod-participer',
+  travaux: 'bg-mod-travaux/10 text-mod-travaux',
+  diagnostic: 'bg-mod-diagnostic/10 text-mod-diagnostic',
+  chantiers: 'bg-mod-chantiers/10 text-mod-chantiers',
 }
 
 /** Les groupes et les pages que ce compte peut ouvrir. */

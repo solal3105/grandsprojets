@@ -10,14 +10,14 @@
        plein écran tient du début à la fin, et le geste retour de l'appareil
        referme l'écran ouvert au lieu de quitter la page. Page hors du menu, du
        plan du site et des moteurs. -->
-  <div class="page-video relative isolate min-h-[100dvh] bg-dark text-white">
+  <div class="page-video relative isolate min-h-dvh bg-ink text-white">
     <h1 class="sr-only">{{ videoAvantApres.nom }}</h1>
 
     <!-- Le fond reprend l'image de la vidéo, en tout petit, agrandie et floutée :
          il en suit les couleurs, en fondu. Un voile l'assombrit vers le bas pour
          que les icônes restent lisibles. -->
     <canvas ref="ambiance" class="ambiance" width="32" height="18" aria-hidden="true" />
-    <div class="fixed inset-0 -z-10 bg-gradient-to-b from-dark/10 via-dark/40 to-dark/85 pointer-events-none" aria-hidden="true" />
+    <div class="fixed inset-0 -z-10 bg-linear-to-b from-ink/10 via-ink/40 to-ink/85 pointer-events-none" aria-hidden="true" />
 
     <!-- Sur un écran en largeur, la vidéo à gauche et les icônes dans une
          colonne à droite, centrées sur le lecteur ; sur un écran en hauteur,
@@ -64,7 +64,7 @@
             <Play v-else class="w-4 h-4" />
           </button>
           <input
-            class="curseur order-first basis-full min-w-0 sm:order-none sm:basis-0 sm:flex-1"
+            class="curseur order-first basis-full min-w-0 sm:order-0 sm:basis-0 sm:flex-1"
             type="range"
             min="0"
             :max="duree"
@@ -139,7 +139,7 @@
          commune). -->
     <div
       v-if="ouverte"
-      class="vue fixed inset-0 z-50 flex flex-col bg-dark"
+      class="vue fixed inset-0 z-50 flex flex-col bg-ink"
       role="dialog"
       aria-modal="true"
       aria-labelledby="titre-vue"
@@ -158,7 +158,7 @@
         </button>
       </div>
 
-      <div class="vue__corps" :class="ouverte.fond === 'sombre' ? 'bg-dark' : 'bg-white'">
+      <div class="vue__corps" :class="ouverte.fond === 'sombre' ? 'bg-ink' : 'bg-white'">
         <!-- Le cadre reste caché jusqu'à son chargement : une page du site y
              montrerait un instant son en-tête, retiré dès qu'elle démarre.
              Rien de ce qu'il montre ne peut faire sortir du salon : il n'a pas
@@ -185,7 +185,7 @@
         <p
           v-if="ouverte.url && !chargee"
           class="absolute inset-0 grid place-items-center text-sm pointer-events-none"
-          :class="ouverte.fond === 'sombre' ? 'text-white/70' : 'text-gray-text'"
+          :class="ouverte.fond === 'sombre' ? 'text-white/70' : 'text-ink-soft'"
         >
           <span class="inline-flex items-center gap-2">
             <Loader class="w-4 h-4 animate-spin" />
@@ -195,7 +195,7 @@
 
         <p
           v-if="lienBloque"
-          class="lien-bloque absolute left-1/2 bottom-6 -translate-x-1/2 w-max max-w-[90%] rounded-2xl bg-dark/90 px-5 py-3 text-center text-sm leading-relaxed text-white"
+          class="lien-bloque absolute left-1/2 bottom-6 -translate-x-1/2 w-max max-w-[90%] rounded-2xl bg-ink/90 px-5 py-3 text-center text-sm leading-relaxed text-white"
           role="status"
         >
           {{ lienBloque }}
@@ -209,11 +209,11 @@
           class="absolute inset-0 z-10 grid place-items-center bg-black/45 p-4"
           @pointerdown="toucher"
         >
-          <div class="max-w-sm rounded-2xl bg-white px-6 py-5 text-center text-dark" role="alert">
+          <div class="max-w-sm rounded-2xl bg-white px-6 py-5 text-center text-ink" role="alert">
             <p class="font-heading font-semibold text-lg leading-snug">
               Nous revenons à la vidéo dans {{ rappel }} {{ rappel > 1 ? 'secondes' : 'seconde' }}.
             </p>
-            <button type="button" class="mt-4 rounded-full bg-dark px-5 py-2.5 text-sm font-medium text-white" @click="toucher">
+            <button type="button" class="mt-4 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white" @click="toucher">
               Rester sur cet écran
             </button>
           </div>
@@ -274,7 +274,7 @@ const commune = {
   lien: KIOSK_URL, liens: 'communes', fond: 'sombre',
 }
 const films = {
-  key: 'films', court: 'Films', titre: "Regarder le film d'un module", icone: Clapperboard, teinte: 'text-primary',
+  key: 'films', court: 'Films', titre: "Regarder le film d'un module", icone: Clapperboard, teinte: 'text-mod-carte',
   lien: '/video', liens: 'films', fond: 'sombre',
   consigne: 'Touchez un module pour lancer son film, avec le son.',
 }
@@ -288,7 +288,7 @@ const vuesStand = [
   },
   { key: 'roue', court: 'Roue des lots', titre: 'Tourner la roue des lots', url: '/roue', lien: '/roue', liens: 'page', fond: 'sombre' },
   {
-    key: 'tarification', court: 'Tarification', titre: "Estimer le prix d'Open Projets", icone: Calculator, teinte: 'text-dark',
+    key: 'tarification', court: 'Tarification', titre: "Estimer le prix d'Open Projets", icone: Calculator, teinte: 'text-ink',
     url: '/tarification?salon=1', lien: '/tarification', liens: 'page', fond: 'clair',
   },
 ]
@@ -749,7 +749,7 @@ onMounted(() => {
   minuteurVeille = setInterval(tic, 1000)
   garderAllume()
   // Le fond de la fenêtre suit aussi, pour les rebonds de défilement.
-  document.documentElement.classList.add('bg-dark')
+  document.documentElement.classList.add('bg-ink')
   const v = video.value
   v.muted = true
   v.play().catch(() => {})
@@ -764,12 +764,12 @@ onBeforeUnmount(() => {
   GESTES.forEach((ev) => window.removeEventListener(ev, toucher, { capture: true }))
   window.removeEventListener('click', retablirPleinEcran, true)
   window.removeEventListener('keydown', retablirPleinEcran, true)
-  window.removeEventListener('blur', focusCadre)
+  window.removeEventListener('blur-sm', focusCadre)
   window.removeEventListener('message', recevoir)
   clearInterval(minuteurVeille)
   clearTimeout(minuteurLien)
   verrou?.release?.().catch(() => {})
-  document.documentElement.classList.remove('bg-dark', 'overflow-hidden')
+  document.documentElement.classList.remove('bg-ink', 'overflow-hidden')
   cancelAnimationFrame(boucle)
 })
 </script>

@@ -20,7 +20,7 @@
               <span class="font-medium text-ink">Territoire peu dense : -{{ reduction(espace.routes) }} %</span>
               <span class="block mt-0.5 text-xs text-ink-muted leading-snug">{{ texteDensite(espace.routes) }}.</span>
             </dt>
-            <dd class="tabular-nums whitespace-nowrap text-green-ink">-{{ parMois(espace.routes.bareme - espace.routes.montant) }}</dd>
+            <dd class="tabular-nums whitespace-nowrap text-success">-{{ parMois(espace.routes.bareme - espace.routes.montant) }}</dd>
           </div>
         </template>
         <div v-if="espace.arretes.length" class="py-2.5">
@@ -53,7 +53,7 @@
           <tr v-for="e in chiffrage.espaces" :key="e.nom">
             <td class="py-1.5 pr-3 text-ink">{{ e.nom }}</td>
             <td v-if="avecRoutes" class="py-1.5 pr-3 text-right tabular-nums">{{ nombre(e.routes?.km || 0) }} km</td>
-            <td v-if="avecRoutes" class="py-1.5 pr-3 text-right tabular-nums text-green-ink">{{ reduction(e.routes) ? `-${reduction(e.routes)} %` : '' }}</td>
+            <td v-if="avecRoutes" class="py-1.5 pr-3 text-right tabular-nums text-success">{{ reduction(e.routes) ? `-${reduction(e.routes)} %` : '' }}</td>
             <td class="py-1.5 text-right tabular-nums whitespace-nowrap">{{ parMois(e.total) }}</td>
           </tr>
         </tbody>

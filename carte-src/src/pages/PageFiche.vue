@@ -60,7 +60,7 @@ watch(() => route.params, async ({ ville, categorie, projet: slug }) => {
 }, { immediate: true })
 
 const categorie = computed(() => espace.value?.categories.find((c) => c.cle === projet.value?.categorie))
-const couleur = computed(() => categorie.value?.couleur || couleurDuTheme('--module-carte'))
+const couleur = computed(() => categorie.value?.couleur || couleurDuTheme('--mod-carte'))
 const logo = computed(() => (theme.value === 'dark' ? espace.value?.logoSombre : espace.value?.logo))
 // Une carte d'essai est recensée par Open Projets sans la commune : la fiche le dit, comme celle que lit Google
 const genere = computed(() => isGeneratedSpace(route.params.ville))

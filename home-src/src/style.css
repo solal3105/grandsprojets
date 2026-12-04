@@ -1,6 +1,92 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn-vue/tailwind.css';
+@import '../../charte/polices.css';
+@import '../../charte/charte.css';
+
+/* Le site vitrine : la charte de la gamme (charte/, couleurs des modules,
+ * encre, gris, Geist, arrondis), plus ce qui n'appartient qu'au site. */
+@theme {
+  /* La barre du navigateur dessiné autour des captures */
+  --color-chrome: #f6f6f5;
+
+  --container-page: 1200px;
+
+  /* Les titres : serrés en proportion de leur taille, pas d'une valeur fixe */
+  --tracking-display: -0.035em;
+  --tracking-titre: -0.025em;
+
+  --shadow-card: 0 24px 64px -12px rgba(0, 0, 0, 0.1);
+  /* Sur le gris de fond, une pastille blanche sans ombre ne se détache plus :
+     ce cran la repose sans la faire flotter. */
+  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.05);
+  /* Le cadre d'une capture ou d'une vidéo posée sur la page, avec son filet */
+  --shadow-cadre: 0 40px 100px -30px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  /* Ce qui flotte au-dessus du contenu : menu déroulant, formulaire, bouton de lecture */
+  --shadow-flottant: 0 24px 64px -16px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.04);
+  /* La même élévation sur un fond d'encre, où l'ombre doit être plus dense */
+  --shadow-sombre: 0 30px 80px -20px rgba(0, 0, 0, 0.6);
+
+  /* Le téléphone dessiné, posé devant une capture ou sur le fond */
+  --drop-shadow-telephone: 0 30px 40px rgba(0, 0, 0, 0.28);
+}
+
+/* La grammaire de la refonte : un conteneur, trois tailles de titre, un
+ * chapeau. Les pages composent avec ces classes plutôt qu'avec des tailles
+ * recopiées d'une section à l'autre. */
+
+@utility conteneur {
+  @apply mx-auto w-full max-w-page px-5 sm:px-8;
+}
+
+@utility titre-hero {
+  @apply font-heading font-semibold text-ink tracking-display;
+  font-size: clamp(2.375rem, 5.4vw, 4.25rem);
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+@utility titre-page {
+  /* L'ouverture des pages intérieures : un cran sous celle de l'accueil */
+  @apply font-heading font-semibold text-ink tracking-display;
+  font-size: clamp(2.25rem, 4.8vw, 3.75rem);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+@utility titre-section {
+  @apply font-heading font-semibold text-ink tracking-titre;
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+@utility titre-bloc {
+  @apply font-heading font-semibold text-ink tracking-titre;
+  font-size: clamp(1.5rem, 2.6vw, 2.125rem);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+@utility titre-suite {
+  /* La seconde moitié d'un titre, en gris : le titre dit la chose, puis
+   * ce qu'elle change. */
+  @apply text-ink-muted;
+}
+
+@utility chapeau {
+  @apply text-[13px] font-medium text-ink-muted;
+}
+
+@utility texte-intro {
+  @apply text-[17px] leading-[1.6] text-ink-soft sm:text-lg sm:leading-7;
+  text-wrap: pretty;
+}
+
+@utility texte {
+  @apply text-[15px] leading-relaxed text-ink-soft;
+  text-wrap: pretty;
+}
 
 @layer base {
   html {
@@ -8,51 +94,12 @@
     scroll-padding-top: 88px;
   }
   body {
-    @apply bg-white text-ink;
-    font-feature-settings: 'cv11', 'ss01';
+    @apply bg-white font-sans text-ink antialiased;
     text-rendering: optimizeLegibility;
   }
-  ::selection { background: rgba(255, 0, 55, 0.14); }
+  ::selection { background: color-mix(in srgb, var(--mod-carte) 14%, transparent); }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
   }
-}
-
-/* La grammaire de la refonte : un conteneur, trois tailles de titre, un
- * chapeau. Les pages composent avec ces classes plutôt qu'avec des tailles
- * recopiées d'une section à l'autre. */
-@layer components {
-  .conteneur { @apply mx-auto w-full max-w-page px-5 sm:px-8; }
-  .titre-hero {
-    @apply font-heading font-semibold text-ink tracking-display;
-    font-size: clamp(2.375rem, 5.4vw, 4.25rem);
-    line-height: 1.02;
-    text-wrap: balance;
-  }
-  /* L'ouverture des pages intérieures : un cran sous celle de l'accueil */
-  .titre-page {
-    @apply font-heading font-semibold text-ink tracking-display;
-    font-size: clamp(2.25rem, 4.8vw, 3.75rem);
-    line-height: 1.04;
-    text-wrap: balance;
-  }
-  .titre-section {
-    @apply font-heading font-semibold text-ink tracking-titre;
-    font-size: clamp(2rem, 4.2vw, 3.25rem);
-    line-height: 1.05;
-    text-wrap: balance;
-  }
-  .titre-bloc {
-    @apply font-heading font-semibold text-ink tracking-titre;
-    font-size: clamp(1.5rem, 2.6vw, 2.125rem);
-    line-height: 1.12;
-    text-wrap: balance;
-  }
-  /* La seconde moitié d'un titre, en gris : le titre dit la chose, puis
-   * ce qu'elle change. */
-  .titre-suite { @apply text-ink-muted; }
-  .chapeau { @apply text-[13px] font-medium text-ink-muted; }
-  .texte-intro { @apply text-[17px] leading-[1.6] text-ink-soft sm:text-lg; text-wrap: pretty; }
-  .texte { @apply text-[15px] leading-relaxed text-ink-soft; text-wrap: pretty; }
 }
 

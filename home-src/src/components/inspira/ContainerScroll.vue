@@ -34,7 +34,7 @@ const style = computed(() => {
 </script>
 
 <template>
-  <div ref="conteneur" class="relative [perspective:1200px]">
+  <div ref="conteneur" class="relative perspective-distant">
     <div class="origin-top will-change-transform" :style="style">
       <slot />
     </div>

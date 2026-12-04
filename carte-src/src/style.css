@@ -3,36 +3,20 @@
 @import "shadcn-vue/tailwind.css";
 @import "vue-sonner/style.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
-/* Le preset de l'administration, tel quel : variante sombre, jetons, modules.
- * La page porte `.op-racine` (index.html) comme la racine d'un écran de
- * l'administration. */
-@import "../../admin-src/src/preset.css";
+/* La charte de la gamme (charte/ à la racine du dépôt) : Geist, l'encre et
+ * ses gris, la couleur de chaque module (`mod-*`), le thème de shadcn-vue
+ * (style Luma), les états, les arrondis. Le thème sombre suit la classe `dark`
+ * de la page (modules/theme-init.js, puis composables/theme.js). */
+@import "../../charte/polices.css";
+@import "../../charte/charte.css";
 
-/* La carte publique suit la règle des couleurs de l'administration (en tête
- * de admin-src/src/style.css) :
+/* La carte publique suit la règle des couleurs de la charte :
  * - agir est à l'encre (`primary`) ;
  * - la couleur d'un module dit où l'on est (onglet, titre), jamais un bouton ;
  * - la couleur de l'espace ne marque que sa vignette ;
  * - rouge, orange et vert ne disent qu'un état ;
  * - la couleur d'une catégorie, d'un statut ou d'un tracé est une donnée de
  *   l'espace : elle colore ce qu'elle désigne, jamais l'interface autour. */
-
-@font-face {
-  font-family: 'Geist Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url(../node_modules/@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2) format('woff2-variations');
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Geist Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url(../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2) format('woff2-variations');
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
 
 /* Ce qui flotte sur la carte : le verre (fond, flou, filet, ombre portée) */
 @theme inline {
@@ -41,11 +25,7 @@
   --ease-sortie: cubic-bezier(0.16, 1, 0.3, 1);
 }
 .op-racine { --verre: oklch(1 0 0 / 0.8); }
-.op-racine[data-theme="dark"] { --verre: oklch(0.205 0 0 / 0.78); }
-/* Le texte secondaire d'un panneau se lit à travers le verre, sur une carte
- * plus ou moins sombre : le gris du preset (oklch 0.556, 4,2:1 sur ce fond)
- * passe sous 4,5:1. Un cran plus sombre, en clair seulement. */
-.op-racine:not([data-theme="dark"]) { --muted-foreground: oklch(0.5 0 0); }
+.op-racine.dark { --verre: oklch(0.205 0 0 / 0.78); }
 
 @utility verre {
   background: var(--verre);
@@ -54,7 +34,6 @@
 }
 
 @layer base {
-  * { @apply border-border outline-ring/50; }
   html, body { @apply h-full overscroll-none; }
   body { @apply bg-background font-sans text-foreground antialiased; }
 }
@@ -85,7 +64,7 @@
  * les deux thèmes (MapLibre l'écrit en noir, son bouton aussi) */
 .maplibregl-ctrl-attrib.maplibregl-compact { @apply verre m-3! rounded-full! text-[11px] text-muted-foreground; }
 .maplibregl-ctrl-attrib a { color: inherit !important; }
-.op-racine[data-theme="dark"] .maplibregl-ctrl-attrib-button { filter: invert(1); }
+.op-racine.dark .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
 /* Les listes des panneaux : une barre de défilement fine, qui ne paraît qu'au survol */
 @utility defilement {

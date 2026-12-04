@@ -12,7 +12,7 @@
         type="text"
         autocomplete="off"
         :placeholder="placeholder"
-        class="w-full bg-transparent text-[15px] text-ink placeholder:text-ink-muted outline-none"
+        class="w-full bg-transparent text-[15px] text-ink placeholder:text-ink-muted outline-hidden"
         role="combobox"
         :aria-controls="`${id}-suggestions`"
         :aria-expanded="ouvert"

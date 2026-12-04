@@ -57,7 +57,7 @@
 <script setup>
 import { ArrowRight } from 'lucide-vue-next'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
-import FondTrame from '@/components/ui/FondTrame.vue'
+import FondTrame from '@/components/FondTrame.vue'
 import RessourceCouverture from '@/components/RessourceCouverture.vue'
 import { articles, formatDateFr, teintePourArticle } from '@/data/ressources.js'
 import DemoChoice from '../components/DemoChoice.vue'

@@ -44,7 +44,7 @@
                   type="text"
                   inputmode="numeric"
                   :style="{ width: largeurMontant }"
-                  class="bg-transparent font-heading font-semibold text-4xl sm:text-5xl tracking-tight text-ink tabular-nums outline-none border-b-2 border-transparent focus:border-ink transition-colors"
+                  class="bg-transparent font-heading font-semibold text-4xl sm:text-5xl tracking-tight text-ink tabular-nums outline-hidden border-b-2 border-transparent focus:border-ink transition-colors"
                   @blur="saisirMontant()"
                   @keydown.enter.prevent="saisirMontant(); $event.target.blur()"
                 />
@@ -222,11 +222,11 @@
                 </div>
                 <div v-if="estimation.remiseModules.montant > 0" class="flex items-baseline justify-between gap-4 py-2.5 border-b border-white/10">
                   <dt class="text-white/80">Plusieurs modules, -{{ pourcent(estimation.remiseModules.taux) }} sur {{ moduleByKey[estimation.remiseModules.module]?.short }}</dt>
-                  <dd class="tabular-nums whitespace-nowrap text-green">-{{ euros(estimation.remiseModules.montant) }} / mois</dd>
+                  <dd class="tabular-nums whitespace-nowrap text-success">-{{ euros(estimation.remiseModules.montant) }} / mois</dd>
                 </div>
                 <div v-if="estimation.remiseEngagement.montant > 0" class="flex items-baseline justify-between gap-4 py-2.5 border-b border-white/10">
                   <dt class="text-white/80">Marché de {{ annees }} ans, -{{ pourcent(estimation.remiseEngagement.taux) }}</dt>
-                  <dd class="tabular-nums whitespace-nowrap text-green">-{{ euros(estimation.remiseEngagement.montant) }} / mois</dd>
+                  <dd class="tabular-nums whitespace-nowrap text-success">-{{ euros(estimation.remiseEngagement.montant) }} / mois</dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-4 py-2.5 border-b border-white/10 font-semibold">
                   <dt>Abonnement mensuel</dt>
@@ -238,7 +238,7 @@
                 </div>
                 <div class="flex items-baseline justify-between gap-4 py-2.5 border-b border-white/10">
                   <dt class="text-white/80">Une journée de formation</dt>
-                  <dd class="whitespace-nowrap text-green">Comprise</dd>
+                  <dd class="whitespace-nowrap text-success">Comprise</dd>
                 </div>
                 <div v-if="estimation.formation.jours > 0" class="flex items-baseline justify-between gap-4 py-2.5 border-b border-white/10">
                   <dt class="text-white/80">{{ estimation.formation.jours }} {{ estimation.formation.jours > 1 ? 'journées' : 'journée' }} de formation en plus, à {{ euros(FORMATION.prixJour) }}</dt>
@@ -296,7 +296,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Check, ShieldCheck, FileText, HardHat, KeyRound, Minus, Plus } from 'lucide-vue-next'
-import FondTrame from '@/components/ui/FondTrame.vue'
+import FondTrame from '@/components/FondTrame.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 import { modules, moduleByKey } from '../data/modules.js'
 import {

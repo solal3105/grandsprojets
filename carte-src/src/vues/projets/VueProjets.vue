@@ -38,7 +38,7 @@ Promise.all([lireProjets(espace.value.ville), lireTraces(espace.value.ville)])
 
 const categories = computed(() => espace.value.categories)
 const categorie = (cle) => categories.value.find((c) => c.cle === cle)
-const repli = couleurDuTheme('--module-carte')
+const repli = couleurDuTheme('--mod-carte')
 
 // Les catégories qui ont des projets, avec leur nombre ; celles qui n'ont que des couches suivent
 const actives = ref([])

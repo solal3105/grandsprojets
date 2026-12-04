@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { DG_CONVERSATION, DG_DOSSIER, ouvrirAdministration, journal, messages } from './fixtures/administration-simulee.js';
 import { simulerRelaisDiagnostic } from './fixtures/diagnostic-simule.js';
+import { cleDeCouche } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 
 /**
  * 20.10 - Administration en Vue : Diagnostic terrain
@@ -371,5 +372,17 @@ test.describe('20.10 - Diagnostic terrain', () => {
     const tout = JSON.stringify(await page.evaluate(() => window.__mesures));
     expect(tout).not.toContain('1234567890');
     expect(tout).not.toContain('comptages-secrets');
+  });
+  test('20.10.16 - Carte d\'accueil : les données ajoutées par l\'espace y arrivent une fois le moteur préparé, et sa liste les nomme', async ({ page }) => {
+    // Le moteur calcule l'aperçu des couches de l'espace au préchauffage : la première lecture ne les a pas encore
+    const points = (n) => ({ n, g: 'points', f: Array.from({ length: n }, (_, i) => [i * 40, i * 25]).flat() });
+    const apercu = (lecture) => ({ v: 2, centre: [4.835, 45.764], q: 1e5, couches: { accidents: points(12), ...(lecture > 1 ? { [cleDeCouche('0d1a2b3c-0000-4000-8000-000000000001')]: points(5) } : {}) } });
+    const relais = await ouvrir(page, '/admin/diagnostic/', { relais: { apercu } });
+    await expect.poll(() => relais.demandes.filter((d) => d.route === 'apercu').length).toBe(2);
+    const liste = page.locator('[data-legende-accueil]');
+    await expect(liste).toContainText('Comptages vélo 2025');
+    await expect(liste).toContainText('Accidents');
+    // Une donnée éteinte n'est ni lue par l'assistant ni montrée sur la carte
+    await expect(liste).not.toContainText('Remontées des agents');
   });
 });

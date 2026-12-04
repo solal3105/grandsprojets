@@ -66,7 +66,7 @@
           <Play v-else class="w-4 h-4" />
         </button>
         <input
-          class="curseur order-first basis-full min-w-0 sm:order-none sm:basis-0 sm:flex-1"
+          class="curseur order-first basis-full min-w-0 sm:order-0 sm:basis-0 sm:flex-1"
           type="range"
           min="0"
           :max="duree"
@@ -268,7 +268,7 @@ defineExpose({ revenir })
   padding: 14px 18px 16px;
 }
 .carte-film__nom {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-heading);
   font-weight: 600;
   font-size: 20px;
   line-height: 1.2;
@@ -300,7 +300,7 @@ defineExpose({ revenir })
   cursor: pointer;
 }
 .lecteur-film__ecran video::cue {
-  font-family: Inter, sans-serif;
+  font-family: var(--font-sans);
   font-size: clamp(16px, 2.4vh, 30px);
   line-height: 1.35;
   background: rgba(0, 0, 0, 0.7);

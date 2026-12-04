@@ -1,1 +1,0 @@
-import{p as r,n as o}from"./sections-DBGoscrA.js";function a(){const e=()=>document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light",t=r(e()),n=new MutationObserver(()=>{t.value=e()});return n.observe(document.documentElement,{attributes:!0,attributeFilter:["data-theme"]}),o(()=>n.disconnect()),t}export{a as u};

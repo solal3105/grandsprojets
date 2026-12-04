@@ -106,7 +106,7 @@
               </div>
               <div class="mt-8 lg:hidden">
                 <SafariMockup>
-                  <div class="relative aspect-[16/10] bg-white"><CaptureFonction :fonction="f" /></div>
+                  <div class="relative aspect-16/10 bg-white"><CaptureFonction :fonction="f" /></div>
                 </SafariMockup>
               </div>
             </li>
@@ -190,8 +190,8 @@ import CardSpotlight from '@/components/inspira/CardSpotlight.vue'
 import ContainerScroll from '@/components/inspira/ContainerScroll.vue'
 import IphoneMockup from '@/components/inspira/IphoneMockup.vue'
 import SafariMockup from '@/components/inspira/SafariMockup.vue'
-import Bouton from '@/components/ui/Bouton.vue'
-import LecteurVideo from '@/components/ui/LecteurVideo.vue'
+import Bouton from '@/components/Bouton.vue'
+import LecteurVideo from '@/components/LecteurVideo.vue'
 import DemoChoice from '../components/DemoChoice.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 import CaptureFonction from '../components/CaptureFonction.vue'

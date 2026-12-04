@@ -38,7 +38,7 @@ Promise.all([lireChantiers(espace.value.ville, props.module.config), attendrePol
   .then(([d]) => { donnees.value = d })
   .catch(() => { erreur.value = true })
 
-const couleur = props.module.couleur || couleurDuTheme('--module-travaux')
+const couleur = props.module.couleur || couleurDuTheme('--mod-travaux')
 const jour = ref(Math.floor(Date.now() / JOUR))
 
 // Les familles de travaux les plus fréquentes deviennent des filtres

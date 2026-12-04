@@ -13,7 +13,7 @@ defineProps({
   unite: { type: String, default: '' },
 })
 
-const TRAITS = { carte: 'bg-module-carte', travaux: 'bg-module-travaux', participer: 'bg-module-participer' }
+const TRAITS = { carte: 'bg-mod-carte', travaux: 'bg-mod-travaux', participer: 'bg-mod-participer' }
 const sansAnimation = useSansAnimation()
 const SORTIE = [0.16, 1, 0.3, 1]
 </script>

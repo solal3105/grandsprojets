@@ -11,7 +11,7 @@ defineProps({
 })
 
 // Les teintes écrites en entier, pour que Tailwind les trouve
-const TEINTES = { carte: 'text-module-carte', travaux: 'text-module-travaux', participer: 'text-module-participer' }
+const TEINTES = { carte: 'text-mod-carte', travaux: 'text-mod-travaux', participer: 'text-mod-participer' }
 </script>
 
 <template>

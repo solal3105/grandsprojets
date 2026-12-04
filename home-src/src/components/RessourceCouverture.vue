@@ -16,8 +16,8 @@
     <span
       class="absolute inset-0"
       :class="photo
-        ? 'bg-gradient-to-t from-dark/90 via-dark/55 to-dark/15'
-        : 'bg-gradient-to-br from-white/15 to-transparent'"
+        ? 'bg-linear-to-t from-ink/90 via-ink/55 to-ink/15'
+        : 'bg-linear-to-br from-white/15 to-transparent'"
     />
 
     <div class="relative w-full" :class="interieur">

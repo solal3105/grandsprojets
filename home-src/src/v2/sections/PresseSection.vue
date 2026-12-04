@@ -18,7 +18,7 @@
             <img :src="`${base}${bfm.logo}`" :alt="bfm.logoAlt" class="h-10 w-auto" loading="lazy" />
             <span class="text-[13px] text-ink-muted">{{ bfm.type }}, {{ bfm.date }}</span>
           </div>
-          <blockquote class="font-heading text-[24px] font-medium leading-[1.25] tracking-[-0.02em] text-ink sm:text-[30px]">
+          <blockquote class="font-heading text-[24px] font-medium leading-tight tracking-[-0.02em] text-ink sm:text-[30px]">
             « {{ bfm.citation }} »
           </blockquote>
           <span class="lien-carte">{{ bfm.cta }} <ArrowUpRight class="h-4 w-4" /></span>
@@ -97,5 +97,6 @@ const { isPlaying, currentTime, duration, progress, progressBar, togglePlay, see
 </script>
 
 <style scoped>
+@reference "@/style.css";
 .lien-carte { @apply inline-flex items-center gap-1.5 text-[14px] font-medium text-ink; }
 </style>

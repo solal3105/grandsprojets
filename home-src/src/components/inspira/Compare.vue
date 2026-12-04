@@ -115,7 +115,7 @@ onBeforeUnmount(() => {
       :aria-label="`Comparer ${avant.libelle} et ${apres.libelle}`"
       aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(position)"
       :aria-valuetext="`${Math.round(position)} % de l'image ${avant.libelle}`"
-      class="absolute top-1/2 flex h-9 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium tabular-nums text-ink shadow-flottant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
+      class="absolute top-1/2 flex h-9 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium tabular-nums text-ink shadow-flottant focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink/40"
       :style="{ left: `clamp(3.75rem, ${position}%, calc(100% - 3.75rem))` }"
       @keydown="clavier"
     >
