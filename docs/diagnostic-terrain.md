@@ -82,6 +82,14 @@ l'assistant lit) ou des mesures (comptages qu'il additionne ou moyenne). Le
 moteur ne sait faire que la somme et la moyenne, et lit au plus douze champs par
 couche ; l'écran ne propose rien d'autre.
 
+La carte d'accueil montre les trois familles et les nomme dans « Données sur
+la carte ». L'aperçu publié avec le territoire n'a que la troisième : celui
+des deux autres est calculé par le moteur au préchauffage (`POST
+/api/diagnostic/prechauffer` lui passe les couches de l'espace), pour chaque
+couche nouvelle ou modifiée, et la page relit l'aperçu quand le préchauffage
+est prêt (`useTerritoire.js`). À la première ouverture après un dépôt, une
+couche arrive donc sur la carte quelques secondes après les autres.
+
 ## Les anciens dossiers de zone
 
 Les dossiers de l'ancien Diagnostic terrain (`diagnostic_reports`) restent
