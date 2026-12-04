@@ -1,7 +1,7 @@
 <script setup>
 import { Motion } from 'motion-v'
 
-/* Les modules de l'espace (Carte, Travaux, Participer), dans l'ordre et sous
+/* Les modules de l'espace (Carte, Travaux, Signalement), dans l'ordre et sous
  * les noms que la collectivité a réglés. L'onglet ouvert porte la couleur de
  * son module : elle dit où l'on est, jamais ce qu'on peut faire. */
 defineProps({

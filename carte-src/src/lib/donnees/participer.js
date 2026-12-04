@@ -1,4 +1,4 @@
-/* Le module Participer : rien ne s'écrit en base depuis le navigateur, tout
+/* Le module Signalement : rien ne s'écrit en base depuis le navigateur, tout
  * passe par les routes /api/participer/* de la carte actuelle (mêmes
  * contrôles, mêmes plafonds, même confirmation par e-mail). */
 import { couleurDonnee, iconeDonnee } from '@admin/presentation.js'

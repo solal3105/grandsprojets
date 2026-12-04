@@ -8394,7 +8394,7 @@ async function runCreate(send, step, ville, runState) {
     ? `Espace créé aux couleurs de ${commune.nom} (${mairie.themeColor})`
     : `Espace ${commune.nom} créé`);
   await insertRows('city_modules', [{
-    ville, module_key: 'carte', label: 'Menu', icon_class: 'fas fa-map', sort_order: 0, enabled: true, config: {},
+    ville, module_key: 'carte', label: 'Carte', icon_class: 'fas fa-map', sort_order: 0, enabled: true, config: {},
   }], { onConflict: 'ville,module_key' });
 
   // Catégories complètes : icône Font Awesome + couleur, comme une vraie ville

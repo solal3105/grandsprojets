@@ -24,7 +24,7 @@ import DetailSignalement from './DetailSignalement.vue'
 import Signaler from './Signaler.vue'
 import { INTERACTIVES, SOURCE, mettreEnAvant, ouvrirGroupe, poserSignalements, teinterGroupes } from './couches.js'
 
-/* Le module Participer : ce que les habitants ont signalé et où en est son
+/* Le module Signalement : ce que les habitants ont signalé et où en est son
  * traitement, et le bouton pour signaler à son tour. La liste suit la zone
  * affichée ; les catégories et le statut filtrent la carte et la liste. */
 defineProps({ module: { type: Object, required: true } })
