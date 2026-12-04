@@ -4,7 +4,7 @@
  * la retire quand la vue disparaît (changement de module). */
 import { inject, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue'
 import { useSansAnimation } from '@/composables/ecran.js'
-import { faireEntrer } from '@/lib/carte/animer.js'
+import { faireEntrer } from '@admin/carte/animer.js'
 
 const CLE = Symbol('carte')
 

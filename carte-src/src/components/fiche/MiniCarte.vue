@@ -3,9 +3,9 @@ import maplibregl from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@/composables/theme.js'
-import { dessinerLigne } from '@/lib/carte/animer.js'
-import { choisirFond, styleDuFond } from '@/lib/carte/fond.js'
-import { garderNosCouches, poserCouche, poserSource } from '@/lib/carte/outils.js'
+import { dessinerLigne } from '@admin/carte/animer.js'
+import { choisirFond, styleDuFond } from '@admin/carte/fonds.js'
+import { garderNosCouches, poserCouche, poserSource } from '@admin/carte/outils.js'
 import { emprise } from '@admin/geo.js'
 
 /* La carte d'une fiche : le tracé du projet seul, qui se dessine quand la

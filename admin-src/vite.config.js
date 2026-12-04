@@ -44,7 +44,10 @@ export default defineConfig({
         entryFileNames: '[name].js',
         chunkFileNames: '[name]-[hash].js',
         assetFileNames: (fichier) => (fichier.names?.[0]?.endsWith('.css') ? 'style.css' : '[name]-[hash][extname]'),
+        // MapLibre à part : le plus gros morceau, partagé par les écrans à carte, qui change rarement
+        manualChunks: (id) => (id.includes('node_modules/maplibre-gl') ? 'maplibre' : undefined),
       },
     },
+    chunkSizeWarningLimit: 1100,
   },
 })
