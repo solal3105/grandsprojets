@@ -5,8 +5,12 @@ import Icone from '@/components/Icone.vue'
 import { Button } from '@/components/ui/button'
 
 /* La barre d'un élément ouvert : revenir à la liste, et copier son adresse
- * pour la partager (elle rouvre la carte sur lui). */
-defineProps({ retour: { type: String, required: true } })
+ * pour la partager (elle rouvre la carte sur lui). Une page personnelle n'a
+ * pas d'adresse à partager. */
+defineProps({
+  retour: { type: String, required: true },
+  partage: { type: Boolean, default: true },
+})
 defineEmits(['fermer'])
 
 async function partager() {
@@ -27,7 +31,7 @@ async function partager() {
       <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
       {{ retour }}
     </Button>
-    <Button variant="ghost" size="icon-sm" aria-label="Partager" class="text-muted-foreground hover:text-foreground" @click="partager">
+    <Button v-if="partage" variant="ghost" size="icon-sm" aria-label="Partager" class="text-muted-foreground hover:text-foreground" @click="partager">
       <Icone :icone="Link01Icon" />
     </Button>
   </div>

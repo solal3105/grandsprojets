@@ -16,6 +16,7 @@ import { useCarte } from '@/composables/carte.js'
 import { usePage } from '@/composables/page.js'
 import { adresseDuPoint } from '@/lib/donnees/adresses.js'
 import { encoderPhoto, envoyerSignalement, identifiantAppareil } from '@/lib/donnees/participer.js'
+import { mesurer } from '@/lib/mesure.js'
 import Viseur from './Viseur.vue'
 
 /* Signaler, en quatre temps : où (la carte bouge sous un repère fixe, et
@@ -140,6 +141,9 @@ async function envoyer() {
       photo: photo.value,
       website: piege.value,
       ...(appareil ? { appareil } : {}),
+    })
+    mesurer('participer_submitted', {
+      ville: props.ville, category: categorie.value, photo: Boolean(photo.value), etat: reponse.value?.etat || null,
     })
     aller(4)
   } catch (err) {

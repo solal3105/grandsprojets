@@ -14,6 +14,7 @@ import { dessinerLigne } from '@/lib/carte/animer.js'
 import { cadrer } from '@/lib/carte/outils.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireProjets, lireTraces } from '@/lib/donnees/projets.js'
+import { mesurer } from '@/lib/mesure.js'
 import DetailProjet from './DetailProjet.vue'
 import { CHOISI, SOURCE, coucheInteractives, filtrerProjets, mettreEnAvant, poserProjets } from './couches.js'
 
@@ -51,6 +52,14 @@ const options = computed(() => {
 const visibles = computed(() => (projets.value || []).filter((p) => !actives.value.length || actives.value.includes(p.categorie)))
 
 const choisi = computed(() => projets.value?.find((p) => p.id === choix.valeur.value) || null)
+
+// La consultation d'un projet et le choix d'une catégorie, mêmes événements que la carte d'avant
+watch(() => choisi.value?.id, (id) => {
+  if (id != null) mesurer('project_opened', { project_name: choisi.value.nom, category: choisi.value.categorie || null })
+})
+watch(actives, (cles, avant) => {
+  for (const cle of cles) if (!avant?.includes(cle)) mesurer('category_opened', { module: 'carte', category: cle })
+})
 const entitesDe = (id) => (traces.value?.features || []).filter((f) => f.properties.id === id)
 
 useCouches((m) => poserProjets(m, traces.value, categories.value, repli), () => traces.value)

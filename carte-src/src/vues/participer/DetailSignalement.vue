@@ -2,7 +2,7 @@
 import { Motion } from 'motion-v'
 import { computed, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
-import { Location01Icon } from '@hugeicons/core-free-icons'
+import { Clock01Icon, LockKeyIcon, Location01Icon, Mail01Icon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
 import PastilleStatut from '@/components/PastilleStatut.vue'
@@ -19,11 +19,14 @@ import { ilYA } from '@admin/dates.js'
 /* Un signalement ouvert : sa photo (qu'on agrandit), sa catégorie, son
  * statut, son adresse, ce qu'en dit son auteur, puis son suivi, chaque étape
  * à la couleur du statut qu'elle instaure. Tout visiteur peut demander le
- * retrait d'un contenu publié. */
+ * retrait d'un contenu publié. Ouvert par le lien de suivi reçu par e-mail
+ * (`perso`), il dit à son auteur où en est son dépôt. */
 const props = defineProps({
   signalement: { type: Object, required: true },
   reglage: { type: Object, required: true },
   ville: { type: String, required: true },
+  // Le suivi personnel : { etapes, emailConfirme, publie }
+  perso: { type: Object, default: null },
 })
 defineEmits(['fermer'])
 
@@ -31,8 +34,9 @@ const categorie = computed(() => props.reglage.categories.find((c) => c.cle === 
 const statut = computed(() => props.reglage.statuts.find((s) => s.cle === props.signalement.statut))
 const dateLongue = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
-const etapes = ref(null)
+const etapes = ref(props.perso?.etapes ?? null)
 watch(() => props.signalement.id, async (id) => {
+  if (props.perso) return
   etapes.value = null
   try { etapes.value = (await lireSuivi(props.ville, id)).etapes } catch { etapes.value = [] }
 }, { immediate: true })
@@ -71,7 +75,18 @@ const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, an
 
 <template>
   <article class="pt-1">
-    <BarreDetail retour="Tous les signalements" @fermer="$emit('fermer')" />
+    <BarreDetail retour="Tous les signalements" :partage="!perso" @fermer="$emit('fermer')" />
+
+    <Motion
+      v-if="perso && (!perso.emailConfirme || !perso.publie)"
+      v-bind="entree(0)"
+      class="mt-3 flex items-start gap-3 rounded-2xl bg-foreground/[0.05] p-3.5 text-[0.8125rem] leading-relaxed"
+      role="status"
+    >
+      <Icone :icone="perso.emailConfirme ? Clock01Icon : Mail01Icon" class="mt-0.5 size-4 shrink-0" />
+      <p v-if="!perso.emailConfirme">Confirmez votre adresse e-mail avec le lien reçu : votre signalement partira alors à la collectivité.</p>
+      <p v-else>Transmis à votre collectivité. Il paraîtra sur la carte une fois relu par ses équipes.</p>
+    </Motion>
 
     <Motion
       :initial="{ opacity: 0, scale: 0.97 }"
@@ -120,7 +135,11 @@ const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, an
       </ol>
     </Motion>
 
-    <Motion v-bind="entree(4)" class="mt-8 border-t pt-4">
+    <Motion v-if="perso" v-bind="entree(4)" as="p" class="mt-8 flex items-start gap-2 border-t pt-4 text-[0.8125rem] text-muted-foreground">
+      <Icone :icone="LockKeyIcon" class="mt-0.5 size-3.5 shrink-0" />
+      Cette page de suivi est personnelle : gardez l'e-mail qui y mène pour y revenir.
+    </Motion>
+    <Motion v-else v-bind="entree(4)" class="mt-8 border-t pt-4">
       <p v-if="retraitEnvoye" class="text-[0.8125rem] text-muted-foreground">Demande de retrait transmise. La collectivité vous répond sous un mois.</p>
       <Collapsible v-else>
         <CollapsibleTrigger as-child>

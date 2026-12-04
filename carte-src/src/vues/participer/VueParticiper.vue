@@ -3,6 +3,8 @@ import maplibregl from 'maplibre-gl'
 import { useIntersectionObserver } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { toast } from 'vue-sonner'
 import { PlusSignIcon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
@@ -18,7 +20,8 @@ import { useInteraction } from '@/composables/interaction.js'
 import { useChoix, usePage } from '@/composables/page.js'
 import { useTheme } from '@/composables/theme.js'
 import { attendrePoliceIcones } from '@/lib/carte/pictos.js'
-import { lireReglage, lireSignalements } from '@/lib/donnees/participer.js'
+import { lireReglage, lireSignalements, lireSuiviPersonnel } from '@/lib/donnees/participer.js'
+import { mesurer } from '@/lib/mesure.js'
 import { ilYA } from '@admin/dates.js'
 import DetailSignalement from './DetailSignalement.vue'
 import Signaler from './Signaler.vue'
@@ -26,7 +29,9 @@ import { INTERACTIVES, SOURCE, mettreEnAvant, ouvrirGroupe, poserSignalements, t
 
 /* Le module Signalement : ce que les habitants ont signalé et où en est son
  * traitement, et le bouton pour signaler à son tour. La liste suit la zone
- * affichée ; les catégories et le statut filtrent la carte et la liste. */
+ * affichée ; les catégories et le statut filtrent la carte et la liste. Le
+ * lien de suivi reçu par e-mail (?participer_suivi=) ouvre le signalement de
+ * son auteur, même avant sa publication. */
 defineProps({ module: { type: Object, required: true } })
 
 const { espace, deplier } = usePage()
@@ -35,6 +40,29 @@ const { theme } = useTheme()
 const sansAnimation = useSansAnimation()
 const choix = useChoix('signalement')
 const flux = useChoix('signaler')
+
+const route = useRoute()
+const router = useRouter()
+
+/* Le jeton de suivi et l'avis de confirmation sont lus puis retirés de
+ * l'adresse au plus tôt : ni l'historique ni la mesure d'audience ne les
+ * gardent (analytics.js masque aussi le jeton). */
+const { participer_suivi: jeton, participer: avis } = route.query
+if (jeton || avis) {
+  const requete = { ...route.query }
+  delete requete.participer_suivi
+  delete requete.participer
+  router.replace({ query: requete })
+}
+if (avis === 'lien-invalide') toast.warning('Ce lien de confirmation n\'est plus valide', { description: 'Il a déjà servi ou a expiré. Votre signalement confirmé reste suivi par la collectivité.' })
+if (avis === 'erreur') toast.error('La confirmation n\'a pas abouti', { description: 'Réessayez avec le lien reçu par e-mail dans un instant.' })
+
+const perso = shallowRef(null)
+if (jeton) {
+  lireSuiviPersonnel(String(jeton))
+    .then((suivi) => { perso.value = suivi })
+    .catch((e) => toast.error('Ce lien de suivi ne mène à aucun signalement', { description: e.message }))
+}
 
 const reglage = shallowRef(null)
 const donnees = shallowRef(null)
@@ -75,7 +103,12 @@ watch(visibles, () => { montres.value = PAGE })
 const suite = ref()
 useIntersectionObserver(suite, ([e]) => { if (e?.isIntersecting) montres.value += PAGE })
 
-const choisi = computed(() => donnees.value?.liste.find((s) => s.id === choix.valeur.value) || null)
+const choisi = computed(() => perso.value?.signalement || donnees.value?.liste.find((s) => s.id === choix.valeur.value) || null)
+watch(() => choisi.value?.id, (id) => { if (id) mesurer('participer_detail_opened', { ville: espace.value.ville }) })
+const fermerDetail = () => {
+  if (perso.value) perso.value = null
+  else choix.fermer()
+}
 const signaler = computed(() => flux.valeur.value === '1' && reglage.value && !enPause.value)
 
 useCouches((m) => poserSignalements(m, donnees.value.geojson, reglage.value.categories, theme.value), () => donnees.value && reglage.value)
@@ -109,8 +142,8 @@ let repere = null
 watch([choisi, () => map.value, donnees], ([s, m]) => {
   if (!m?.getSource(SOURCE)) return
   repere?.remove()
-  mettreEnAvant(m, s ? s.n : null)
-  if (!s) return
+  mettreEnAvant(m, s?.n ?? null)
+  if (!s?.position) return
   const el = document.createElement('span')
   el.className = 'repere-choisi'
   el.style.setProperty('--teinte', categorie(s.categorie)?.couleur || '#64748b')
@@ -230,7 +263,7 @@ const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
         <Signaler :reglage="reglage" :ville="espace.ville" @fermer="flux.fermer()" />
       </Motion>
       <Motion
-        v-else-if="choisi"
+        v-else-if="choisi && reglage"
         :key="choisi.id"
         class="defilement absolute inset-0 overflow-y-auto px-5 pb-6"
         :initial="{ opacity: 0, x: 28 }"
@@ -238,7 +271,7 @@ const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
         :exit="{ opacity: 0, x: 28 }"
         :transition="{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }"
       >
-        <DetailSignalement :signalement="choisi" :reglage="reglage" :ville="espace.ville" @fermer="choix.fermer()" />
+        <DetailSignalement :signalement="choisi" :reglage="reglage" :ville="espace.ville" :perso="perso" @fermer="fermerDetail" />
       </Motion>
     </AnimatePresence>
   </div>

@@ -80,6 +80,33 @@ export function lireSignalements(ville) {
   })
 }
 
+/** Un signalement de la liste, tel que le détail le montre, depuis la réponse de /detail. */
+function signalementDuDetail(d) {
+  return {
+    id: d.id,
+    reference: d.reference,
+    categorie: d.category_key,
+    statut: d.statut_key,
+    description: d.description || '',
+    photo: lienSur(d.photo_url),
+    adresse: d.adresse || '',
+    creeLe: d.created_at,
+    position: d.lng != null && d.lat != null ? [Number(d.lng), Number(d.lat)] : null,
+  }
+}
+
+/* Le suivi personnel ouvert par le lien reçu par e-mail : le signalement de
+ * son auteur, publié ou non, et où il en est (adresse confirmée, modération). */
+export async function lireSuiviPersonnel(jeton) {
+  const r = await appel(`/detail?token=${encodeURIComponent(jeton)}`)
+  return {
+    signalement: signalementDuDetail(r.signalement),
+    etapes: r.events || [],
+    emailConfirme: r.signalement.email_confirmed !== false,
+    publie: r.signalement.published !== false,
+  }
+}
+
 /** Un signalement et son suivi (dépôt, publication, changements de statut). */
 export async function lireSuivi(ville, id) {
   const r = await appel(`/detail?ville=${encodeURIComponent(ville)}&id=${encodeURIComponent(id)}`)

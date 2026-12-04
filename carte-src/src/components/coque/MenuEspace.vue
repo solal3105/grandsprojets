@@ -68,7 +68,7 @@ const adresseVoisin = (ville) => ({ name: 'carte', params: { ville, module: rout
                 :style="v.logo ? {} : { backgroundColor: v.couleur, color: '#fff' }"
                 aria-hidden="true"
               >
-                <img v-if="v.logo" :src="v.logo" alt="" loading="lazy" class="size-full object-contain p-0.5" />
+                <img v-if="v.logo" :src="v.logo" alt="" class="size-full object-contain p-0.5" />
                 <template v-else>{{ v.nom.slice(0, 2).toUpperCase() }}</template>
               </span>
               <span class="min-w-0 flex-1 truncate">{{ v.nom }}</span>
