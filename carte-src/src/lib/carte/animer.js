@@ -77,3 +77,8 @@ export function faireEntrer(map, ids, { duree = 700, delai = 120 } = {}) {
   }))
   map.triggerRepaint()
 }
+
+/* L'arrivée sur une ville : la carte part d'un peu plus haut, inclinée, puis
+ * se pose. La connexion mène son vol jusqu'à ce point de départ : on passe
+ * d'une page à l'autre sans saut. */
+export const cameraDArrivee = (espace) => ({ center: espace.centre, zoom: espace.zoom - 1.4, pitch: 28, bearing: -14 })

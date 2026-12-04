@@ -74,7 +74,7 @@ const SUIVI = [
  * Simule les routes du module Signalement. Rend la liste des corps reçus
  * par /submit et /retrait, pour vérifier ce qui serait parti.
  */
-async function simulerSignalement(page) {
+async function simulerSignalement(page, { depots = [] } = {}) {
   const envois = [];
   await page.route('**/api/participer/**', async (route) => {
     const url = new URL(route.request().url());
@@ -91,7 +91,8 @@ async function simulerSignalement(page) {
     if (chemin === '/detail') return route.fulfill({ json: { signalement: {}, events: SUIVI } });
     if (chemin === '/submit' || chemin === '/retrait') {
       envois.push({ chemin, corps: route.request().postDataJSON() });
-      return route.fulfill({ json: chemin === '/submit' ? { ok: true, etat: 'attente' } : { ok: true } });
+      const depot = depots[envois.filter((e) => e.chemin === '/submit').length - 1] || { ok: true, etat: 'attente' };
+      return route.fulfill({ json: chemin === '/submit' ? depot : { ok: true } });
     }
     return route.fulfill({ status: 404, json: { error: 'inconnu' } });
   });
@@ -361,6 +362,62 @@ test.describe('0.7 - Carte : Signalement', () => {
     await expect(page.getByText('Demande de retrait transmise')).toBeVisible();
     expect(envois).toHaveLength(1);
     expect(envois[0]).toMatchObject({ chemin: '/retrait', corps: { ville: VILLE, id: 'sig-2', motif: 'Mon adresse personnelle apparaît.', email: null, website: '' } });
+  });
+
+  /** Mène le formulaire jusqu'à l'envoi : repère au centre, catégorie, e-mail. */
+  async function deposer(page, categorie, email) {
+    const poser = page.getByRole('button', { name: 'Poser le repère ici' });
+    await expect(poser).toBeEnabled({ timeout: 15000 });
+    await poser.click();
+    await page.getByRole('radio', { name: categorie }).click();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    if (email) await page.getByLabel('Votre adresse e-mail').fill(email);
+    await page.getByRole('button', { name: 'Envoyer mon signalement' }).click();
+  }
+
+  test('0.7.7 - Le formulaire porte ses garde-fous : 112, confidentialité, champ piège hors de portée', async ({ page }) => {
+    await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    const poser = page.getByRole('button', { name: 'Poser le repère ici' });
+    await expect(poser).toBeEnabled({ timeout: 20000 });
+    await poser.click();
+    await page.getByRole('radio', { name: /Voirie abîmée/ }).click();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    await expect(page.getByText('appelez le 112')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'En savoir plus' })).toHaveAttribute('href', '/confidentialite');
+    const piege = page.locator('input[name="website"]');
+    await expect(piege).toHaveAttribute('tabindex', '-1');
+    await expect(piege).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.getByLabel('Votre adresse e-mail')).toHaveAttribute('type', 'email');
+  });
+
+  test('0.7.8 - Une série de points ne demande qu\'une confirmation : même navigateur, même adresse', async ({ page }) => {
+    const envois = await simulerSignalement(page, { depots: [
+      { ok: true, etat: 'a_confirmer' },
+      { ok: true, etat: 'ajoute', en_attente: 2 },
+      { ok: true, etat: 'transmis', reference: 'MET-2026-0042' },
+    ] });
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+
+    await deposer(page, /Voirie abîmée/, 'habitant@exemple.org');
+    await expect(page.getByText('Presque terminé')).toBeVisible();
+    await expect(page.getByText('le même lien les transmettra tous')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Signaler un autre point' }).click();
+    await deposer(page, /Voirie abîmée/);
+    await expect(page.getByText('Point enregistré')).toBeVisible();
+    await expect(page.getByText('que le précédent')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Signaler un autre point' }).click();
+    await deposer(page, /Voirie abîmée/);
+    await expect(page.getByText('Signalement transmis')).toBeVisible();
+    await expect(page.getByText(/MET-2026-0042/)).toBeVisible();
+
+    const depots = envois.filter((e) => e.chemin === '/submit').map((e) => e.corps);
+    expect(depots).toHaveLength(3);
+    expect(depots[0].appareil).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    expect(new Set(depots.map((d) => d.appareil)).size).toBe(1);
+    expect(depots.every((d) => d.email === 'habitant@exemple.org')).toBe(true);
   });
 
   test('0.7.6 - RÉGRESSION : le formulaire rouvert par son adresse attend la carte', async ({ page }) => {

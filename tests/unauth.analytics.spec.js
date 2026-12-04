@@ -140,7 +140,7 @@ test.describe('15.2 Mesure d\'audience - garde-fous', () => {
       return page.evaluate(() => window.__config.disable_session_recording);
     };
     expect(await enregistrementCoupe('admin/index.html')).toBe(true);
-    expect(await enregistrementCoupe('login/index.html')).toBe(true);
+    expect(await enregistrementCoupe('carte-src/connexion.html')).toBe(true);
     expect(await enregistrementCoupe('carte-src/index.html')).toBe(false);
     await context.close();
   });

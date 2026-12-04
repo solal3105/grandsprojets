@@ -4,6 +4,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useCarte } from '@/composables/carte.js'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@/composables/theme.js'
+import { cameraDArrivee } from '@/lib/carte/animer.js'
 import { choisirFond, styleDuFond } from '@/lib/carte/fond.js'
 import { garderNosCouches, relief } from '@/lib/carte/outils.js'
 import { dessinerPicto, estPicto } from '@/lib/carte/pictos.js'
@@ -30,10 +31,7 @@ onMounted(async () => {
   const m = new maplibregl.Map({
     container: conteneur.value,
     style,
-    center: props.espace.centre,
-    zoom: props.espace.zoom - (sansAnimation.value ? 0 : 1.4),
-    pitch: sansAnimation.value ? 0 : 28,
-    bearing: sansAnimation.value ? 0 : -14,
+    ...(sansAnimation.value ? { center: props.espace.centre, zoom: props.espace.zoom } : cameraDArrivee(props.espace)),
     attributionControl: { compact: true },
     maxPitch: 70,
     fadeDuration: 200,

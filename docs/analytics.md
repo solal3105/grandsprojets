@@ -32,8 +32,8 @@ capte rien : aucune page n'est cassée pendant l'attente.
 | Démo salon | `demo/index.html` | `demo` | automatiques |
 | Les cartes des communes (stand) | `cartes/index.html` | `cartes` | automatiques |
 | Carte postale | `carte-postale/index.html` | `carte-postale` | automatiques |
-| Connexion | `login/index.html` | `login` | automatiques |
-| Déconnexion | `logout/index.html` | `logout` | automatiques |
+| Connexion | `carte-src/connexion.html` (`/login/`) | `login` | automatiques |
+| Déconnexion | `carte-src/deconnexion.html` (`/logout/`) | `logout` | automatiques |
 | Site vitrine (Vue, à la racine) | `home-src/vite.config.js` | `home` | manuelles (`src/v2/router.js`) |
 
 Le site n'écrit pas la balise dans son `index.html` : le plugin `sharedAnalytics`

@@ -92,8 +92,11 @@
 /fiche/*/*/*        /carte-publique/fiche.html  200
 /fiche              /carte-publique/fiche.html  200
 /fiche/             /carte-publique/fiche.html  200
-/login/*            /login/:splat         200
-/logout/*           /logout/:splat        200
+# La connexion et la déconnexion, pages de la même application
+/login              /carte-publique/connexion.html    200
+/login/*            /carte-publique/connexion.html    200
+/logout             /carte-publique/deconnexion.html  200
+/logout/*           /carte-publique/deconnexion.html  200
 /assistant-ia/*     /assistant-ia/:splat  200
 
 # Admin SPA - fallback pour routing côté client

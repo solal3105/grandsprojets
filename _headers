@@ -8,7 +8,7 @@
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   Cross-Origin-Opener-Policy: same-origin-allow-popups
 
-# La console et la connexion ne s'affichent que sur notre site et dans le
+# L'administration et la connexion ne s'affichent que sur notre site et dans le
 # portail Phaos : ce sont les origines https de PHAOS_ORIGINS
 # (modules/phaos-auth.js), tenues identiques par le test 0.58.1. La carte, les
 # fiches et les cartes des communes restent intégrables partout.

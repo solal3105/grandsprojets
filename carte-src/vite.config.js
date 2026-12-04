@@ -3,11 +3,13 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
-/* La carte publique et les fiches des projets. Construites dans
- * /carte-publique/ (ses fichiers sous /carte-publique/assets/), elles sont
- * servies à leurs adresses par _redirects : /ville/{ville}/{module} lit
- * index.html, /fiche/{ville}/{catégorie}/{projet} lit fiche.html (chacun
- * porte les balises que son edge function remplace : carte-seo, fiche-ssr).
+/* Les pages publiques en Vue : la carte, les fiches des projets, la
+ * connexion et la déconnexion. Construites dans /carte-publique/ (leurs
+ * fichiers sous /carte-publique/assets/), elles sont servies à leurs adresses
+ * par _redirects : /ville/{ville}/{module} lit index.html,
+ * /fiche/{ville}/{catégorie}/{projet} lit fiche.html (chacun porte les
+ * balises que son edge function remplace : carte-seo, fiche-ssr), /login/
+ * lit connexion.html et /logout/ deconnexion.html.
  * Les scripts partagés (/modules/*), les fonctions (/api/*,
  * /.netlify/functions/*) et les images (/img/*) sont ceux du site ; en
  * développement, ils sont demandés à la production. `@` désigne src/. */
@@ -37,6 +39,8 @@ export default defineConfig(({ command }) => ({
       input: {
         carte: fileURLToPath(new URL('./index.html', import.meta.url)),
         fiche: fileURLToPath(new URL('./fiche.html', import.meta.url)),
+        connexion: fileURLToPath(new URL('./connexion.html', import.meta.url)),
+        deconnexion: fileURLToPath(new URL('./deconnexion.html', import.meta.url)),
       },
       // MapLibre à part : le plus gros morceau, qui change rarement, reste en cache
       output: { manualChunks: (id) => (id.includes('node_modules/maplibre-gl') ? 'maplibre' : undefined) },

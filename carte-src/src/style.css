@@ -81,9 +81,11 @@
   .article-projet :is(th, td) { @apply border px-3 py-2 text-left; }
 }
 
-/* MapLibre : l'attribution discrète, en verre comme le reste */
-.maplibregl-ctrl-attrib.maplibregl-compact { @apply verre m-3! rounded-full! text-[11px]; }
+/* MapLibre : l'attribution discrète, en verre comme le reste, lisible sur
+ * les deux thèmes (MapLibre l'écrit en noir, son bouton aussi) */
+.maplibregl-ctrl-attrib.maplibregl-compact { @apply verre m-3! rounded-full! text-[11px] text-muted-foreground; }
 .maplibregl-ctrl-attrib a { color: inherit !important; }
+.op-racine[data-theme="dark"] .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
 /* Les listes des panneaux : une barre de défilement fine, qui ne paraît qu'au survol */
 @utility defilement {

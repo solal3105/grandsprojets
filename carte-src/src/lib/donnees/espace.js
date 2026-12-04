@@ -60,6 +60,9 @@ function module(ligne) {
   }
 }
 
+/** Les fonds de carte proposés (basemaps_v2), communs à tous les espaces. */
+export const lireFonds = () => unefois('fonds', () => lire(client().from('basemaps_v2').select('*').eq('active', true).order('sort_order')))
+
 /** L'espace d'une ville, lu une fois par visite. `null` si la ville n'existe pas,
  * une erreur levée si la base ne répond pas. */
 export function lireEspace(ville) {
@@ -70,7 +73,7 @@ export function lireEspace(ville) {
       lire(client().from('city_modules').select('module_key,label,icon_class,sort_order,enabled,config').eq('ville', ville).eq('enabled', true).order('sort_order')),
       lire(client().from('category_icons').select('category,icon_class,display_order,layers_to_display,category_styles').eq('ville', ville).order('display_order')),
       lire(client().from('layers').select('name,url,style,is_default,icon').eq('ville', ville)),
-      lire(client().from('basemaps_v2').select('*').eq('active', true).order('sort_order')),
+      lireFonds(),
     ])
     const marque = marques[0]
     if (!marque) return null
