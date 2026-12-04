@@ -1,7 +1,13 @@
-/* Les repères HTML de la scène de démonstration (lib/demo/scene-reperes.js) */
+/* Les repères HTML de la scène de démonstration (lib/demo/scene-reperes.js).
+ * L'élément d'un repère appartient à MapLibre : il le place en absolu et
+ * l'oriente par sa propre transformation. On ne lui donne qu'une taille ;
+ * une position, une transformation ou une transition posées sur lui le
+ * déplaceraient (une punaise en `position: relative` partait d'une demi
+ * largeur d'écran sur la gauche, une photo traînait derrière la caméra).
+ * Tout ce qui bouge vit dans ses enfants. */
 
 /* Le sonar de la mairie : des ondes qui partent pendant la lecture des sources */
-.scene-sonar { position: relative; width: 22px; height: 22px; pointer-events: none; }
+.scene-sonar { width: 22px; height: 22px; pointer-events: none; }
 .scene-sonar i {
   position: absolute; inset: 5px; border-radius: 9999px;
   background: var(--foreground); box-shadow: 0 0 0 3px var(--background), 0 4px 14px rgb(0 0 0 / 0.35);
@@ -16,7 +22,7 @@
 @keyframes scene-onde { from { transform: scale(1); opacity: 0.7; } to { transform: scale(14); opacity: 0; } }
 
 /* La punaise d'un projet : elle tombe, rebondit, puis son étiquette se replie */
-.scene-punaise { position: relative; display: flex; align-items: center; pointer-events: none; }
+.scene-punaise { width: 16px; height: 16px; pointer-events: none; }
 .scene-punaise__point {
   position: relative; width: 16px; height: 16px; border-radius: 9999px;
   background: var(--teinte); box-shadow: 0 0 0 3px #fff, 0 6px 16px rgb(0 0 0 / 0.35);
@@ -44,19 +50,19 @@
 .scene-punaise.est-replie .scene-punaise__etiquette { opacity: 0; transform: translate(-8px, -50%); transition-delay: 0s; }
 
 /* Une photo de projet, posée comme un tirage */
-.scene-photo {
+.scene-photo { pointer-events: none; }
+.scene-photo__tirage {
   padding: 5px 5px 14px; border-radius: 6px; background: #fff;
   box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.45);
   transform-origin: 50% 100%;
   transform: translateY(-30px) rotate(calc(var(--angle) * 3)) scale(0.6); opacity: 0;
   transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
-  pointer-events: none;
 }
 .scene-photo img { display: block; width: 150px; height: 100px; object-fit: cover; border-radius: 3px; }
-.scene-photo.est-pose { transform: rotate(var(--angle)); opacity: 1; }
-.scene-photo.est-pose.est-reduite { transform: rotate(var(--angle)) scale(0.5); }
+.scene-photo.est-pose .scene-photo__tirage { transform: rotate(var(--angle)); opacity: 1; }
+.scene-photo.est-pose.est-reduite .scene-photo__tirage { transform: rotate(var(--angle)) scale(0.5); }
 
 @media (prefers-reduced-motion: reduce) {
   .scene-sonar span, .scene-punaise.est-pose .scene-punaise__point::after { animation: none; }
-  .scene-punaise__point, .scene-punaise__etiquette, .scene-photo { transition: none; }
+  .scene-punaise__point, .scene-punaise__etiquette, .scene-photo__tirage { transition: none; }
 }

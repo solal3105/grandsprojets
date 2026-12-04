@@ -34,26 +34,38 @@ watch(() => props.etat.logo, () => { logoPret.value = false })
         <span v-if="!etat.logo || !logoPret" class="truncate text-lg font-semibold tracking-tight">{{ etat.commune?.nom }}</span>
       </div>
 
-      <!-- Les cinq étapes -->
-      <ol class="hidden flex-1 items-center gap-1.5 md:flex" aria-label="Étapes de la construction">
-        <li v-for="(nom, i) in ETAPES" :key="nom" class="flex min-w-0 flex-1 items-center gap-2" :aria-current="i === etat.etape ? 'step' : undefined">
+      <!-- Les cinq étapes : seule l'étape en cours porte son nom, les autres
+           tiennent dans leur pastille ; aucun nom n'est jamais coupé -->
+      <ol class="hidden shrink-0 items-center gap-2 md:flex" aria-label="Étapes de la construction">
+        <li v-for="(nom, i) in ETAPES" :key="nom" class="flex items-center gap-2" :aria-current="i === etat.etape ? 'step' : undefined">
           <span
             class="relative flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-all duration-500"
             :class="i < etat.etape ? 'bg-primary text-primary-foreground' : i === etat.etape ? 'bg-primary text-primary-foreground ring-4 ring-primary/15' : 'bg-foreground/8 text-muted-foreground'"
+            :title="i === etat.etape ? undefined : nom"
           >
             <Icone v-if="i < etat.etape" :icone="Tick02Icon" class="size-4" />
             <template v-else>{{ i + 1 }}</template>
             <span v-if="i === etat.etape && !sansAnimation" class="absolute inset-0 animate-ping rounded-full bg-primary/25" aria-hidden="true" />
           </span>
-          <span class="truncate text-sm font-medium transition-colors duration-500" :class="i <= etat.etape ? 'text-foreground' : 'text-muted-foreground'">{{ nom }}</span>
-          <span v-if="i < ETAPES.length - 1" class="h-px min-w-3 flex-1 bg-foreground/10" aria-hidden="true">
+          <Motion
+            v-if="i === etat.etape"
+            as="span"
+            class="text-sm font-semibold whitespace-nowrap"
+            :initial="sansAnimation ? false : { opacity: 0, x: -6 }"
+            :animate="{ opacity: 1, x: 0 }"
+            :transition="{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }"
+          >
+            {{ nom }}
+          </Motion>
+          <span v-else class="sr-only">{{ nom }}</span>
+          <span v-if="i < ETAPES.length - 1" class="h-px w-6 bg-foreground/10" aria-hidden="true">
             <span class="block h-full origin-left bg-primary transition-transform duration-700" :class="i < etat.etape ? 'scale-x-100' : 'scale-x-0'" />
           </span>
         </li>
       </ol>
 
       <!-- L'action en cours -->
-      <div class="flex min-w-0 flex-1 items-center justify-end gap-3 md:max-w-72 md:flex-none" aria-live="polite">
+      <div class="flex min-w-0 flex-1 items-center justify-end gap-3 md:border-l md:pl-5" aria-live="polite">
         <span class="flex size-8 shrink-0 items-center justify-center">
           <Icone v-if="etat.etapeFaite" :icone="Tick02Icon" class="size-5" />
           <Spinner v-else class="size-5" />
@@ -62,7 +74,7 @@ watch(() => props.etat.logo, () => { logoPret.value = false })
           <Motion
             :key="etat.libelle"
             as="span"
-            class="min-w-0 text-right md:text-left"
+            class="min-w-0 flex-1 text-right md:text-left"
             :initial="sansAnimation ? false : { opacity: 0, y: 8 }"
             :animate="{ opacity: 1, y: 0 }"
             :exit="sansAnimation ? undefined : { opacity: 0, y: -8 }"

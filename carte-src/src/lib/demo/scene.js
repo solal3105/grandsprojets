@@ -18,7 +18,7 @@ import { dessinerLigne } from '@admin/carte/animer.js'
 import { pickBasemap, styleDuFond } from '@admin/carte/fonds.js'
 import { garderNosCouches, poserCouche, poserSource, relief } from '@admin/carte/outils.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
-import { arc, boiteDe, coeurDesPoints, disqueAutour, vueMercator } from './cadrage.js'
+import { arc, boiteDe, coeurDesPoints, disqueAutour, horsDe, vueMercator } from './cadrage.js'
 import { creerReperes } from './scene-reperes.js'
 
 /* Ce qui distingue le jour de la nuit, hors du fond lui-même : le ciel et
@@ -42,8 +42,13 @@ const FRANCE_A = { center: [2.4, 46.2], zoom: 4.3, pitch: 8, bearing: 0 }
 const FRANCE_B = { center: [3.2, 45.6], zoom: 5, pitch: 38, bearing: -8 }
 
 // Hauteur des volumes de projet, en mètres : assez haut pour dépasser les bâtiments
-const VOLUME_M = 90
-const FAISCEAU_RAYON_M = 26
+const VOLUME_M = 70
+const FAISCEAU_RAYON_M = 16
+// L'opacité du voile posé hors de la commune
+const VOILE = 0.62
+/* Ce que le fond montre et que la scène tait : commerces et arrêts (poi),
+ * numéros des maisons, cartouches des routes (D 400, N 142) */
+const BRUIT_DU_FOND = /^poi$|housenumber|shield/i
 /* Une couleur par nature de source : deux ou trois arcs de couleurs
  * différentes qui convergent sur la même punaise, c'est le recoupement
  * rendu visible */
@@ -118,6 +123,7 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
       else for (const [p, v] of Object.entries(a.ombrage)) map.setPaintProperty('op-ombrage', p, v)
     } catch { /* relief indisponible : carte plate */ }
     try { relief(map, true, theme) } catch { /* sans bâtiments */ }
+    try { if (map.getLayer('op-voile')) map.setPaintProperty('op-voile', 'fill-color', couleurDeLaCharte('--background')) } catch { /* sans voile */ }
     effacerEtiquettesDeLoin()
     poserCommunes()
   }
@@ -129,8 +135,8 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
     const fondu = ['interpolate', ['linear'], ['zoom'], 6.5, 0, 8.5, 1]
     for (const couche of map.getStyle()?.layers || []) {
       if (couche.type !== 'symbol' || couche.id.startsWith('op-')) continue
-      // Les commerces et arrêts du fond disputeraient la vedette aux projets
-      if (couche['source-layer'] === 'poi') { map.setLayoutProperty(couche.id, 'visibility', 'none'); continue }
+      // Commerces, arrêts, cartouches des routes et numéros disputeraient la vedette aux projets
+      if (BRUIT_DU_FOND.test(couche['source-layer'] || '') || BRUIT_DU_FOND.test(couche.id)) { map.setLayoutProperty(couche.id, 'visibility', 'none'); continue }
       try {
         map.setPaintProperty(couche.id, 'text-opacity', fondu)
         map.setPaintProperty(couche.id, 'icon-opacity', fondu)
@@ -243,10 +249,10 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
     const ids = []
     if (/Polygon/.test(geometrie.type)) {
       poserCouche(map, { id: `${id}-sol`, type: 'fill', source: id, metadata: { 'op:place': 'sous' }, paint: { 'fill-color': accent, 'fill-opacity': 0, 'fill-opacity-transition': { duration: 900 } } })
-      poserCouche(map, { id: `${id}-volume`, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': accent, 'fill-extrusion-opacity': 0.55, 'fill-extrusion-height': 0, 'fill-extrusion-height-transition': { duration: 1400, delay: 150 } } })
+      poserCouche(map, { id: `${id}-volume`, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': accent, 'fill-extrusion-opacity': 0.82, 'fill-extrusion-height': 0, 'fill-extrusion-height-transition': { duration: 1400, delay: 150 } } })
       ids.push(`${id}-sol`, `${id}-volume`)
     }
-    poserCouche(map, { id: `${id}-trait`, type: 'line', source: id, paint: { 'line-color': accent, 'line-width': /Line/.test(geometrie.type) ? 5 : 2.5, 'line-blur': 1, 'line-opacity': 0, 'line-opacity-transition': { duration: 900 } } })
+    poserCouche(map, { id: `${id}-trait`, type: 'line', source: id, paint: { 'line-color': accent, 'line-width': /Line/.test(geometrie.type) ? 4 : 2, 'line-opacity': 0, 'line-opacity-transition': { duration: 900 } } })
     ids.push(`${id}-trait`)
     calques.push({ ids, source: id })
     requestAnimationFrame(() => {
@@ -262,7 +268,7 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
   function leverFaisceau(lng, lat) {
     const id = `op-faisceau-${compteur++}`
     poserSource(map, id, { type: 'Feature', geometry: disqueAutour(lng, lat, FAISCEAU_RAYON_M), properties: {} })
-    poserCouche(map, { id, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': accent, 'fill-extrusion-opacity': 0.6, 'fill-extrusion-height': 0, 'fill-extrusion-height-transition': { duration: 1300, delay: 100 } } })
+    poserCouche(map, { id, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': accent, 'fill-extrusion-opacity': 0.75, 'fill-extrusion-height': 0, 'fill-extrusion-height-transition': { duration: 1300, delay: 100 } } })
     calques.push({ ids: [id], source: id })
     requestAnimationFrame(() => { try { map.setPaintProperty(id, 'fill-extrusion-height', VOLUME_M * 1.6) } catch { /* retiré */ } })
   }
@@ -338,6 +344,11 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
 
     dessinerContour(geometrie) {
       const poser = () => {
+        /* Hors de la commune, la carte passe sous un voile : la commune reste
+         * en pleine lumière, ses projets ne disputent plus rien au fond */
+        poserSource(map, 'op-voile', horsDe(geometrie))
+        poserCouche(map, { id: 'op-voile', type: 'fill', source: 'op-voile', paint: { 'fill-color': couleurDeLaCharte('--background'), 'fill-opacity': 0, 'fill-opacity-transition': { duration: doux() ? 2200 : 0, delay: doux() ? 1200 : 0 } } })
+        requestAnimationFrame(() => { try { map.setPaintProperty('op-voile', 'fill-opacity', VOILE) } catch { /* retiré */ } })
         poserSource(map, 'op-contour', { type: 'Feature', geometry: geometrie, properties: {} }, { lineMetrics: true })
         poserCouche(map, { id: 'op-contour-halo', type: 'line', source: 'op-contour', paint: { 'line-color': accent, 'line-width': 14, 'line-blur': 12, 'line-opacity': 0.3 } })
         poserCouche(map, { id: 'op-contour', type: 'line', source: 'op-contour', paint: { 'line-color': accent, 'line-width': 2, 'line-opacity': 0.95 } })
@@ -476,6 +487,7 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
       for (const c of calques) retirer(c.ids, c.source)
       calques.length = 0
       retirer(['op-contour', 'op-contour-halo'], 'op-contour')
+      retirer(['op-voile'], 'op-voile')
       projets = []
       centreCommune = null
       origine = null

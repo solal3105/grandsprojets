@@ -54,8 +54,11 @@ export function creerReperes(map) {
       img.onload = () => {
         const el = document.createElement('div')
         el.className = 'scene-photo'
-        el.style.setProperty('--angle', `${(Math.random() * 10 - 5).toFixed(1)}deg`)
-        el.append(img)
+        const tirage = document.createElement('div')
+        tirage.className = 'scene-photo__tirage'
+        tirage.style.setProperty('--angle', `${(Math.random() * 10 - 5).toFixed(1)}deg`)
+        tirage.append(img)
+        el.append(tirage)
         try { poses.push(new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -16] }).setLngLat(lngLat).addTo(map)) } catch { return }
         devoiler(el)
         photos.push(el)
