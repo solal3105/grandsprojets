@@ -21,7 +21,7 @@
    ============================================================================ */
 
 import { adresseDeRetour, lienDeConnexion } from '../../../supabase/functions/invite-user/inviter.mjs';
-import { echapperHtml } from './mail.mjs';
+import { courriel, texte, bouton, lien as lienTexte } from '../../../supabase/functions/_shared/courriel.mjs';
 
 export const DOMAINES = ['openprojets.com', 'www.openprojets.com', 'grandsprojets.com', 'www.grandsprojets.com'];
 
@@ -36,7 +36,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i;
 /** Le message : un bouton vers la page de connexion, et ce qu'il faut y faire. */
 export function composerMessageConnexion({ lien, connexion }) {
   const objet = 'Votre lien de connexion à Open Projets';
-  const texte = [
+  const corpsTexte = [
     'Bonjour,',
     '',
     `Ouvrez ce lien, puis cliquez sur « Me connecter » : ${lien}`,
@@ -48,20 +48,19 @@ export function composerMessageConnexion({ lien, connexion }) {
     '',
     "L'équipe Open Projets",
   ].join('\n');
-  const p = (t) => `<p style="margin:0 0 16px;font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1f2937;">${t}</p>`;
-  const html = [
-    '<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body style="margin:0;padding:24px;background:#f9fafb;">',
-    '<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:28px 32px;">',
-    p('Bonjour,'),
-    p(echapperHtml('Voici votre lien pour vous connecter à Open Projets.')),
-    `<p style="margin:0 0 20px;"><a href="${echapperHtml(lien)}" style="display:inline-block;padding:12px 22px;background:#FF0037;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:15px;font-weight:600;text-decoration:none;border-radius:8px;">Ouvrir la page de connexion</a></p>`,
-    p(echapperHtml("Sur la page qui s'ouvre, cliquez sur « Me connecter ». Ce lien est personnel et vaut pour une connexion. S'il a déjà servi ou a expiré, demandez-en un autre sur ")
-      + `<a href="${echapperHtml(connexion)}" style="color:#FF0037;">${echapperHtml(connexion.replace(/^https?:\/\//, ''))}</a>.`),
-    p(echapperHtml("Si vous n'avez pas demandé à vous connecter, vous pouvez ignorer ce message.")),
-    p(echapperHtml("L'équipe Open Projets")),
-    '</div></body></html>',
-  ].join('');
-  return { objet, texte, html };
+  const html = courriel({
+    titre: 'Votre lien de connexion',
+    apercu: 'Ouvrez la page de connexion, puis cliquez sur « Me connecter ».',
+    corps: [
+      texte('Bonjour,'),
+      texte('Voici votre lien pour vous connecter à Open Projets. Sur la page qui s\'ouvre, cliquez sur « Me connecter ».'),
+      bouton(lien, 'Ouvrir la page de connexion'),
+      texte(`Ce lien est personnel et vaut pour une connexion. S'il a déjà servi ou a expiré, demandez-en un autre sur ${lienTexte(connexion, connexion.replace(/^https?:\/\//, ''))}.`),
+      texte('L\'équipe Open Projets'),
+    ].join('\n'),
+    pied: "Vous recevez ce message parce qu'une connexion à Open Projets a été demandée avec cette adresse. Si ce n'est pas vous, ignorez-le : personne ne peut se connecter sans ce lien.",
+  });
+  return { objet, texte: corpsTexte, html };
 }
 
 /**
