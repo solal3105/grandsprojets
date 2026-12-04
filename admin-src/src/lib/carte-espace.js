@@ -45,6 +45,8 @@ export function useCarteEspace(conteneur, { reglages = () => ({}), surTheme = ()
       const m = await nouvelleCarte(conteneur.value, fondPose, { center: vue.centre, zoom: vue.zoom, ...reglages(vue) })
       if (demontee) { m.remove(); return }
       instance = m
+      // Pour les essais pilotés : la carte se retrouve depuis son conteneur
+      conteneur.value.__carte = m
       // Montrée après coup (bascule liste et carte sur téléphone) ou redimensionnée : elle reprend sa taille
       taille = new ResizeObserver(() => m.resize())
       taille.observe(conteneur.value)

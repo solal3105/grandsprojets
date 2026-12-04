@@ -278,4 +278,23 @@ test.describe('20.2 - Carte', () => {
     expect(await ecrits(page, 'cat-create')).toEqual([['cat-create', 'culture']]);
     await expect(page.locator('#cat-list > li')).toHaveCount(5);
   });
+
+  test('20.2.14 - La carte de la liste dessine les projets comme la carte publique, MapLibre livré avec l\'administration', async ({ page }) => {
+    const externes = [];
+    page.on('request', (r) => { if (/unpkg\.com\/maplibre|maplibre-compat/.test(r.url())) externes.push(r.url()); });
+    await ouvrirAdministration(page, '/admin/contributions/');
+    const carte = page.getByRole('region', { name: 'Carte des projets de la liste' });
+    // Les couches communes (lib/carte/projets.js) sont posées, avec les vingt-quatre projets de l'onglet
+    await expect.poll(() => carte.evaluate((el) => el.__carte?.getStyle()?.sources['op-projets']?.data?.features?.length ?? 0), { timeout: 15000 }).toBeGreaterThanOrEqual(24);
+    const etat = await carte.evaluate((el) => {
+      const m = el.__carte;
+      const entites = m.getStyle().sources['op-projets'].data.features;
+      return { aValider: new Set(entites.filter((f) => f.properties.aValider).map((f) => f.properties.id)).size, points: !!m.getLayer('op-projets-points'), trace: !!m.getLayer('op-projet-trace') };
+    });
+    expect(etat).toEqual({ aValider: 2, points: true, trace: true });
+    // Survoler une ligne de la liste dessine le tracé de son projet par-dessus les autres
+    await lignes(page).first().hover();
+    await expect.poll(() => carte.evaluate((el) => el.__carte.getStyle().sources['op-projet-choisi'].data.features.length)).toBeGreaterThan(0);
+    expect(externes).toEqual([]);
+  });
 });

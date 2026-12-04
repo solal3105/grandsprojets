@@ -25,7 +25,8 @@ désigne `src/`.
   (`style.css`) et les deux jeux de Geist (latin et latin étendu, tirés de `charte/`). Le code est
   minifié. La commande de déploiement de `netlify.toml` le fait après le site.
 - La page servie, `admin/index.html`, charge les bibliothèques (Supabase,
-  MapLibre, Toast UI, Font Awesome) et `admin/app.js`, qui ouvre la session
+  Toast UI, Font Awesome ; MapLibre est livré avec les écrans, dans son
+  propre morceau `maplibre-*.js`) et `admin/app.js`, qui ouvre la session
   (`admin/store.js`), monte le cadre puis l'écran de la section demandée
   (`admin/vue-ecrans.js`, routeur `admin/router.js`). Les appels à la base
   passent tous par `admin/api.js`. Sa feuille, `admin/admin.css`, ne tient que
@@ -79,8 +80,8 @@ ordinateur et devient un panneau sur téléphone.
 
 - Chaque écran vit dans une ombre (shadow DOM, `src/lib/monter.js`) : la
   feuille de l'administration ne l'atteint pas et la sienne ne déborde pas. Les
-  feuilles des bibliothèques que la page charge (MapLibre, Toast UI, Font
-  Awesome) y sont recopiées. Une ombre ignore les `@property` de Tailwind et
+  feuilles des bibliothèques que la page charge (Toast UI, Font Awesome) y
+  sont recopiées ; celle de MapLibre est importée par `src/style.css`. Une ombre ignore les `@property` de Tailwind et
   les `@font-face` : `src/lib/regles-globales.js` les déclare une fois dans la
   page.
 - Les menus, listes et fenêtres s'ouvrent dans le portail de l'écran
@@ -129,9 +130,17 @@ ordinateur et devient un panneau sur téléphone.
 
   `src/lib/` tient le reste : catégories, dates, géométrie, fichiers,
   adresses sûres, thème, navigation, textes, ce que les cartes lisent de
-  l'espace (`espace.js`), les fonds et la petite carte des écrans
-  (`carte.js`), le catalogue d'icônes des catégories (`icones.js`) et le
+  l'espace (`espace.js`), la carte posée sur le fond de l'espace
+  (`carte-espace.js`, `useCarteEspace`), le catalogue d'icônes des catégories (`icones.js`) et le
   montage dans l'ombre (`monter.js`).
+- `src/lib/carte/` est le code des cartes commun à l'administration et à la
+  carte publique (`carte-src` le lit sous `@admin/carte/`) : fonds
+  (`fonds.js`), création d'une carte en français (`nouvelle.js`), gestes et
+  couches (`outils.js`), repères dessinés (`pictos.js`), animations
+  (`animer.js`), couches des projets (`projets.js`) et des signalements
+  (`signalements.js`). Une carte de l'administration se dessine donc comme
+  celle des habitants ; seul un projet à valider y est marqué (tracé pâli,
+  point évidé).
 - L'éditeur d'article (Toast UI, chargé par la page) est habillé du thème par
   un bloc de `src/style.css` posé hors couche : sa feuille n'est dans aucune
   couche, elle l'emporterait sur toute règle `@layer`.
