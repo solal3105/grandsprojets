@@ -15,7 +15,11 @@
  * - `parLecture` : événements rendus à chaque lecture, pour voir la réponse
  *   s'écrire ;
  * - `pannes` : routes qui répondent en erreur, par leur statut ({ territoire: 503 })
- *   ou par leur statut et leur message ({ question: { status: 429, error } }).
+ *   ou par leur statut et leur message ({ question: { status: 429, error } }) ;
+ *   `fois` borne la panne à ses premières demandes ({ territoire: { status: 502, fois: 1 } }) ;
+ * - `module` : false si Diagnostic terrain n'est pas allumé pour l'espace (le
+ *   relais le dit à la lecture du territoire, et refuse le reste) ;
+ * - `territoire` : null si aucun territoire du moteur ne couvre l'espace.
  * Les demandes reçues sont notées dans `relais.demandes`.
  */
 import { cleDeCouche, couchesDuTerritoire, couchesWaze, estLue, legendeDeLespace } from '../../netlify/functions/lib/assistant-diagnostic.mjs';
@@ -70,7 +74,7 @@ export function reponseParDefaut() {
 
 const json = (corps, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(corps) });
 
-export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, apercu = null, contour = CONTOUR, reponse = reponseParDefaut, parLecture = 3, pannes = {} } = {}) {
+export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, apercu = null, contour = CONTOUR, reponse = reponseParDefaut, parLecture = 3, pannes = {}, module = true } = {}) {
   const relais = { demandes: [] };
   const lues = new Map(); // question → événements déjà rendus
   const evenements = new Map(); // question → tous ses événements
@@ -80,12 +84,17 @@ export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, a
     const corps = req.postDataJSON?.() ?? null;
     relais.demandes.push({ methode: req.method(), route: nom, params: Object.fromEntries(url.searchParams), corps });
     if (pannes[nom]) {
-      const { status, error = 'Le service est indisponible pour le moment.' } = typeof pannes[nom] === 'number' ? { status: pannes[nom] } : pannes[nom];
-      return route.fulfill(json({ error }, status));
+      const { status, error = 'Le service est indisponible pour le moment.', fois = Infinity } = typeof pannes[nom] === 'number' ? { status: pannes[nom] } : pannes[nom];
+      if (relais.demandes.filter((d) => d.route === nom).length <= fois) return route.fulfill(json({ error }, status));
+    }
+    if (!module) {
+      return route.fulfill(nom === 'territoire' ? json({ territoire: null, module: false })
+        : json({ error: 'Diagnostic terrain n\'est pas allumé pour cet espace. Un super administrateur l\'allume dans la page Modules.' }, 403));
     }
     const dansLaPage = (fn, arg) => page.evaluate(fn, arg);
 
     if (nom === 'territoire') {
+      if (!territoire) return route.fulfill(json({ territoire: null }));
       const lignes = await dansLaPage(() => window.__dgCouches || []);
       const modules = ['carte', 'travaux'];
       return route.fulfill(json({

@@ -10,6 +10,8 @@
 
 const base = () => (process.env.ASSISTANT_URL || '').replace(/\/$/, '');
 export const cleAdministration = () => process.env.CLE_ADMINISTRATION || '';
+/** L'attente d'une lecture qui peut réveiller le moteur, sous la limite d'une fonction Netlify (26 s). */
+const REVEIL = 20000
 export const moteurConfigure = () => Boolean(base() && cleAdministration().length >= 32);
 
 /**
@@ -28,8 +30,9 @@ export function creerMoteur(fetcher = fetch) {
   };
   const json = async (chemin, options) => (await appel(chemin, options)).json();
   return {
-    territoires: () => json('/api/administration/territoires'),
-    territoire: (t) => json(`/api/administration/territoire?ville=${encodeURIComponent(t)}`),
+    // Un moteur endormi met plus de neuf secondes à rendre son premier territoire : ces deux lectures l'attendent.
+    territoires: () => json('/api/administration/territoires', { timeout: REVEIL }),
+    territoire: (t) => json(`/api/administration/territoire?ville=${encodeURIComponent(t)}`, { timeout: REVEIL }),
     /** Aperçu de la carte d'accueil, avec celui des couches de l'espace (`espace` : son code, `cles` : ses couches) calculé au préchauffage. */
     apercu: (t, { espace, cles = [] } = {}) => json(`/api/administration/apercu?ville=${encodeURIComponent(t)}`, { method: 'POST', body: { espace, cles } }),
     contour: (t) => json(`/api/contour?territoire=${encodeURIComponent(t)}`, { cle: false }),

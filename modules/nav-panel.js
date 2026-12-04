@@ -152,6 +152,11 @@
       this._moduleRenderers[key] = renderer;
     },
 
+    /** Le module a-t-il un panneau sur la carte ? Un module réservé à l'administration n'en a pas. */
+    hasModule(key) {
+      return Boolean(this._moduleRenderers[key]);
+    },
+
     /**
      * Open panel at Level 2 for a module
      * @param {string} mod - module_key

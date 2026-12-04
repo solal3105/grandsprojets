@@ -203,7 +203,7 @@
     // Même grammaire que les codes ville : un seul validateur partagé
     if (!asked || !win.SecurityUtils?.isValidCityCode?.(asked)) return;
     const known = (win._cityModules || []).find((m) => m.module_key === asked.toLowerCase() && m.enabled);
-    if (!known) return;
+    if (!known || win.NavPanel?.hasModule?.(known.module_key) === false) return;
     // Passer par la barre latérale : elle allume le bouton du module puis
     // délègue au panneau. Appeler NavPanel directement ouvrirait le panneau
     // en laissant le bouton éteint.
@@ -675,9 +675,8 @@
       win.isCategoryLayer = (layerName) => win.getAllCategories().includes(layerName);
       
       
-      if (win.SidebarModule) {
-        safePhase('SidebarModule.init', () => win.SidebarModule.init());
-      }
+      // Les modules de la carte s'inscrivent avant la barre latérale : elle ne montre que ceux qui ont un panneau
+      // (un module réservé à l'administration, comme Diagnostic terrain, n'a pas de bouton sur la carte).
       if (win.NavPanel) {
         safePhase('NavPanel.init', () => {
           win.NavPanel.init();
@@ -685,6 +684,9 @@
           win.TravauxNav?.register();
           win.ParticiperNav?.register();
         });
+      }
+      if (win.SidebarModule) {
+        safePhase('SidebarModule.init', () => win.SidebarModule.init());
       }
 
       if (win.SidebarModule || win.NavPanel) safePhase('openModuleFromUrl', openModuleFromUrl);

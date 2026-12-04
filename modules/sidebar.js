@@ -33,7 +33,8 @@
       const container = this._sidebar?.querySelector('.gp-sidebar__modules');
       if (!container) return;
 
-      const modules = (win._cityModules || []).filter(m => m.enabled);
+      // Seuls les modules qui ont un panneau sur la carte y ont un bouton (pas Diagnostic terrain, réservé à l'administration)
+      const modules = (win._cityModules || []).filter(m => m.enabled && win.NavPanel?.hasModule?.(m.module_key) !== false);
       if (!modules.length) return;
 
       container.innerHTML = '';

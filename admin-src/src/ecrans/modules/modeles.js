@@ -2,7 +2,8 @@
  * Les modules qu'un super administrateur peut ajouter à une ville : leur
  * libellé et leur icône de départ, et ce qu'ils apportent. Lu par la page
  * Modules. Un nouveau module de la carte s'ajoute ici (voir CLAUDE.md,
- * « Ajouter un module »).
+ * « Ajouter un module »). `administration` : le module sert les
+ * administrateurs de l'espace et n'a pas de bouton sur la carte publique.
  */
 export const MODULE_TEMPLATES = {
   carte: {
@@ -20,4 +21,13 @@ export const MODULE_TEMPLATES = {
     icon_class: 'fa-solid fa-bullhorn',
     description: 'Les habitants signalent un problème sans compte, et suivent son traitement par courriel.',
   },
+  diagnostic: {
+    label: 'Diagnostic terrain',
+    icon_class: 'fa-solid fa-magnifying-glass-chart',
+    description: 'L\'assistant qui répond aux administrateurs sur leur territoire, chiffres et carte à l\'appui.',
+    administration: true,
+  },
 }
+
+/** Le module sert-il les seuls administrateurs (pas de bouton sur la carte publique) ? */
+export const reserveAdministration = (cle) => Boolean(MODULE_TEMPLATES[cle]?.administration)

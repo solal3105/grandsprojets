@@ -16,6 +16,7 @@ import { useConversation } from './useConversation.js'
 import { useTerritoire } from './useTerritoire.js'
 import { useZone } from './useZone.js'
 import DossierAncien from './dossiers/DossierAncien.vue'
+import EtatDiagnostic from './EtatDiagnostic.vue'
 import HistoriqueQuestions from './HistoriqueQuestions.vue'
 import VueDonnees from './donnees/VueDonnees.vue'
 import VueQuestions from './VueQuestions.vue'
@@ -45,6 +46,12 @@ const equipe = ref(new Map())
 if (store.isAdmin) auteursEspace(api, store).then((e) => { equipe.value = e })
 
 provide('diagnostic', { territoire, conversation, zone, equipe, sombre: computed(() => theme.value === 'dark') })
+
+// L'assistant ne peut pas répondre à l'espace (module éteint, territoire non couvert, service absent ou muet) :
+// la page le dit en entier, sans les vues ni les gestes de la conversation. Un ancien dossier reste lisible,
+// sauf quand le module est éteint.
+const bloque = computed(() => ['eteint', 'absent', 'indisponible', 'erreur'].includes(territoire?.etat.value))
+const ouvert = computed(() => store.isAdmin && !bloque.value)
 
 function aller(v, { id = null, remplacer = false } = {}) {
   router.navigate(adresse({ vue: v, id }) + location.search, { replace: remplacer, skipRender: true })
@@ -112,14 +119,15 @@ const posee = () => {
         <span data-module="diagnostic" :class="['flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-[1.125rem]', TEINTES.diagnostic]" aria-hidden="true">
           <Icone :icone="page.icone" />
         </span>
-        <h1 class="hidden font-heading text-lg font-semibold tracking-tight sm:block">{{ page.libelle }}</h1>
-        <Tabs v-if="store.isAdmin" v-model="onglet" class="sm:ml-3">
+        <!-- Sur téléphone, les onglets prennent la place du titre ; sans eux, il reste -->
+        <h1 :class="['font-heading text-lg font-semibold tracking-tight', ouvert && 'hidden sm:block']">{{ page.libelle }}</h1>
+        <Tabs v-if="ouvert" v-model="onglet" class="sm:ml-3">
           <TabsList aria-label="Vues de Diagnostic terrain" class="h-9">
             <TabsTrigger value="questions" data-tab="questions" class="px-3"><Icone :icone="MessageSearch01Icon" class="max-sm:hidden" />Questions</TabsTrigger>
             <TabsTrigger value="donnees" data-tab="donnees" class="px-3"><Icone :icone="DatabaseIcon" class="max-sm:hidden" />Données</TabsTrigger>
           </TabsList>
         </Tabs>
-        <div v-if="store.isAdmin" class="ml-auto flex items-center gap-1">
+        <div v-if="ouvert" class="ml-auto flex items-center gap-1">
           <Tooltip :disabled="!petit">
             <TooltipTrigger as-child>
               <Button variant="ghost" :size="petit ? 'icon-sm' : 'sm'" aria-label="Questions posées" data-action="historique" @click="historique = true">
@@ -142,6 +150,7 @@ const posee = () => {
       <div v-if="!store.isAdmin" class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8">
         <EtatVide seul :icone="LockIcon" titre="Section réservée aux administrateurs" texte="L'assistant du diagnostic répond aux administrateurs de l'espace. Demandez à l'un d'eux de vous donner ce rôle dans la page Utilisateurs." />
       </div>
+      <EtatDiagnostic v-else-if="bloque && (vue !== 'dossier' || territoire.etat.value === 'eteint')" class="min-h-0 flex-1" :contexte="contexte" />
       <VueQuestions v-else-if="vue === 'questions'" class="min-h-0 flex-1" @posee="posee" @donnees="aller('donnees')" @rouvrir="(id) => rouvrir(id, 'recent')" />
       <VueDonnees v-else-if="vue === 'donnees'" class="min-h-0 flex-1" />
       <DossierAncien
@@ -149,7 +158,7 @@ const posee = () => {
         @retour="aller('questions', { id: conversation.echanges.length ? conversation.conversation.value : null })" @questionner="questionnerZone"
       />
 
-      <HistoriqueQuestions v-if="store.isAdmin" v-model:open="historique" :actuelle="conversation.conversation.value" @ouvrir="(id) => rouvrir(id, 'history')" @dossier="ouvrirDossier" />
+      <HistoriqueQuestions v-if="ouvert" v-model:open="historique" :actuelle="conversation.conversation.value" @ouvrir="(id) => rouvrir(id, 'history')" @dossier="ouvrirDossier" />
     </div>
   </TooltipProvider>
 </template>

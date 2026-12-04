@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { Add01Icon, Alert02Icon, PuzzleIcon, RefreshIcon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
-import { MODULE_TEMPLATES } from './modeles.js'
+import { MODULE_TEMPLATES, reserveAdministration } from './modeles.js'
 import CarteListe from '@/components/CarteListe.vue'
 import EnTete from '@/components/EnTete.vue'
 import EtatVide from '@/components/EtatVide.vue'
@@ -12,8 +12,9 @@ import AjoutModule from './AjoutModule.vue'
 import LigneModule from './LigneModule.vue'
 import ReglageModule from './ReglageModule.vue'
 
-/* Les modules de l'espace (carte, signalement, travaux) : ceux que sa carte
- * publique propose, dans l'ordre de ses boutons. On en allume ou éteint un,
+/* Les modules de l'espace : ceux que sa carte publique propose (carte,
+ * signalement, travaux), dans l'ordre de ses boutons, et ceux qui servent ses
+ * administrateurs (Diagnostic terrain). On en allume ou éteint un,
  * on change son nom, son icône ou sa place, on en ajoute ou on en supprime.
  * Réservé aux super administrateurs.
  * Chaque écriture garde les réglages propres du module (config). */
@@ -50,6 +51,10 @@ const modeles = computed(() => Object.entries(MODULE_TEMPLATES)
   .map(([cle, t]) => ({ cle, ...t })))
 const descriptionDe = (m) => MODULE_TEMPLATES[m.module_key]?.description || ''
 const nomDe = (m) => m.label || m.module_key
+// Ce que change le module allumé : la carte publique, ou l'administration de l'espace
+const effet = (cle, oui) => (reserveAdministration(cle)
+  ? (oui ? 'les administrateurs de l\'espace y ont accès' : 'les administrateurs de l\'espace n\'y ont plus accès')
+  : (oui ? 'la carte publique le propose' : 'la carte publique ne le propose plus'))
 
 /** Écrit un module, ses réglages compris ; rend la ligne enregistrée, ou lève l'erreur. */
 async function ecrire(m, champs) {
@@ -77,7 +82,7 @@ function allumer(m, oui) {
   return occuper([m.module_key], async () => {
     try {
       remplacer(await ecrire(m, { enabled: oui }))
-      toast(oui ? `Module ${nomDe(m)} allumé : la carte publique le propose.` : `Module ${nomDe(m)} éteint : la carte publique ne le propose plus.`, 'success')
+      toast(`Module ${nomDe(m)} ${oui ? 'allumé' : 'éteint'} : ${effet(m.module_key, oui)}.`, 'success')
     } catch (e) {
       toast(`Le module ${nomDe(m)} n'a pas été ${oui ? 'allumé' : 'éteint'} : ${e.message || 'erreur inconnue'}`, 'error')
     }
@@ -129,7 +134,7 @@ async function ajouter(t) {
     // Le signalement arrive avec ses statuts et catégories de départ, réglables ensuite
     const depart = t.cle === 'participer' ? await api.seedParticiper() : null
     if (depart?.error) toast(`Module ${t.label} ajouté, mais ses statuts et catégories de départ n'ont pas été créés : ${depart.error.message}`, 'warning')
-    else toast(`Module ${t.label} ajouté et proposé sur la carte publique.`, 'success')
+    else toast(`Module ${t.label} ajouté : ${effet(t.cle, true)}.`, 'success')
   } catch (e) {
     toast(`Le module ${t.label} n'a pas été ajouté : ${e.message || 'erreur inconnue'}`, 'error')
   }
@@ -138,7 +143,9 @@ async function ajouter(t) {
 async function supprimer(m) {
   const oui = await confirm({
     title: `Supprimer le module ${nomDe(m)} ?`,
-    message: 'Son bouton quitte la carte publique et ses réglages sont effacés. Ses données (projets, chantiers, signalements) restent en base. Pour le masquer seulement, éteignez-le.',
+    message: reserveAdministration(m.module_key)
+      ? 'Les administrateurs de l\'espace n\'y ont plus accès et ses réglages sont effacés. Ses données (questions posées, fichiers déposés) restent en base. Pour le fermer seulement, éteignez-le.'
+      : 'Son bouton quitte la carte publique et ses réglages sont effacés. Ses données (projets, chantiers, signalements) restent en base. Pour le masquer seulement, éteignez-le.',
     confirmLabel: 'Supprimer le module',
     danger: true,
   })

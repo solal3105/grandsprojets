@@ -68,6 +68,19 @@ test.describe('0.3 - Sidebar', () => {
     await expect(carteBtn).toHaveAttribute('data-tooltip', 'Menu');
   });
 
+  test('0.3.2b - Un module réservé à l\'administration (Diagnostic terrain) n\'a pas de bouton sur la carte', async ({ page }) => {
+    // La ville a Diagnostic terrain allumé : la carte ne le propose pas, faute de panneau pour l'ouvrir
+    await page.route(/\/rest\/v1\/city_modules\?/, async (route) => {
+      const res = await route.fetch();
+      const lignes = await res.json();
+      lignes.push({ ville: 'metropole-lyon', module_key: 'diagnostic', label: 'Diagnostic terrain', icon_class: 'fa-solid fa-magnifying-glass-chart', sort_order: 0, enabled: true, config: {} });
+      await route.fulfill({ response: res, json: lignes });
+    });
+    await waitForMapBoot(page);
+    await expect(page.locator('#gp-sidebar [data-module="carte"]')).toBeVisible();
+    await expect(page.locator('#gp-sidebar [data-module="diagnostic"]')).toHaveCount(0);
+  });
+
   test('0.3.3 - Bouton thème visible', async ({ page }) => {
     await waitForMapBoot(page);
     const themeBtn = page.locator('#gp-sidebar [data-action="theme"]');

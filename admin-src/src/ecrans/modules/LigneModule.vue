@@ -10,9 +10,10 @@ import { Switch } from '@/components/ui/switch'
 import Icone from '@/components/Icone.vue'
 import TuileIcone from '@/components/TuileIcone.vue'
 import { TEINTES } from '@/cadre/sections.js'
+import { reserveAdministration } from './modeles.js'
 
-/* Un module de l'espace, tel que la carte publique le propose : son icône,
- * son nom, ce qu'il apporte. L'interrupteur l'allume ou l'éteint ; le menu le
+/* Un module de l'espace, tel que la carte publique ou l'administration le
+ * propose : son icône, son nom, ce qu'il apporte. L'interrupteur l'allume ou l'éteint ; le menu le
  * règle, change sa place parmi les modules ou le supprime. */
 const props = defineProps({
   module: { type: Object, required: true },
@@ -25,6 +26,7 @@ const emit = defineEmits(['allumer', 'regler', 'monter', 'descendre', 'supprimer
 
 const m = computed(() => props.module)
 const nom = computed(() => m.value.label || m.value.module_key)
+const administration = computed(() => reserveAdministration(m.value.module_key))
 </script>
 
 <template>
@@ -34,14 +36,14 @@ const nom = computed(() => m.value.label || m.value.module_key)
     </ItemMedia>
     <ItemContent class="min-w-0">
       <ItemTitle :class="['font-sans', !m.enabled && 'text-muted-foreground']">{{ nom }}</ItemTitle>
-      <ItemDescription class="line-clamp-3 text-[0.8rem] text-pretty">{{ m.enabled ? description : 'Éteint : la carte publique ne le propose pas.' }}</ItemDescription>
+      <ItemDescription class="line-clamp-3 text-[0.8rem] text-pretty">{{ m.enabled ? description : administration ? 'Éteint : les administrateurs de l\'espace n\'y ont pas accès.' : 'Éteint : la carte publique ne le propose pas.' }}</ItemDescription>
     </ItemContent>
     <ItemActions class="shrink-0 gap-3">
       <Switch
         :id="`mod-toggle-${m.module_key}`"
         :model-value="m.enabled"
         :disabled="occupe"
-        :aria-label="`Proposer ${nom} sur la carte publique`"
+        :aria-label="administration ? `Ouvrir ${nom} aux administrateurs de l'espace` : `Proposer ${nom} sur la carte publique`"
         @update:model-value="emit('allumer', $event)"
       />
       <DropdownMenu>

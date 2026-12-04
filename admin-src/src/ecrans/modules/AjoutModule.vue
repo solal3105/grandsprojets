@@ -18,7 +18,7 @@ const emit = defineEmits(['choisir'])
       <DialogHeader class="gap-3">
         <span class="flex size-11 items-center justify-center rounded-2xl bg-muted [&_svg]:size-5" aria-hidden="true"><Icone :icone="PuzzleIcon" /></span>
         <DialogTitle class="font-heading text-xl font-semibold tracking-tight">Ajouter un module</DialogTitle>
-        <DialogDescription class="text-pretty">Il paraît aussitôt sur la carte publique de l'espace. Son nom et son icône se changent ensuite.</DialogDescription>
+        <DialogDescription class="text-pretty">Il est allumé aussitôt. Son nom et son icône se changent ensuite.</DialogDescription>
       </DialogHeader>
       <div class="grid gap-2">
         <button
