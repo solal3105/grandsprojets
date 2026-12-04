@@ -1,0 +1,159 @@
+/* La charte de la gamme Open Projets : la seule source des réglages de style
+ * partagés par le site (home-src), l'administration (admin-src) et Chantiers
+ * (dépôt ozon, qui en garde une copie exacte vérifiée par un test).
+ *
+ * Ce fichier se lit par Tailwind 4 (`@import` dans la feuille du produit) :
+ * - la police, Geist, partout (ses fichiers : polices.css, à côté) ;
+ * - l'encre et ses gris, le papier et le filet du site ;
+ * - la couleur de chaque module, et son ton doux (la même à 10 % sur le fond) ;
+ * - le thème de shadcn (style Luma, gris neutres) : agir à l'encre, rouge,
+ *   orange, vert et bleu pour les seuls états réels ;
+ * - les arrondis, une seule échelle.
+ *
+ * La règle des couleurs : l'encre pour agir, la couleur du module pour dire où
+ * l'on est, jamais sur un bouton. Le thème sombre suit la classe `dark`, posée
+ * sur la racine d'un écran sombre ou sur un menu « inversé » du preset.
+ * Ce qui n'appartient qu'à un produit (ombres du site, barre latérale,
+ * graphiques, mesures propres) reste dans sa feuille. */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+  --radius-3xl: 1.375rem;
+  --radius-4xl: 1.625rem;
+}
+
+:root,
+:host {
+  --radius: 0.625rem;
+
+  /* L'encre : le texte et les boutons pleins. Deux gris de texte qui tiennent
+     7:1 et 5:1 sur blanc, un blanc cassé pour les sections qui alternent. */
+  --ink: #0b0b0c;
+  --ink-soft: #4b4b50;
+  --ink-muted: #6b6b70;
+  --ink-hover: #2a2a2d;
+  --paper: #fafaf8;
+  --line: rgb(0 0 0 / 7%);
+
+  /* Les cinq modules : même profondeur, cinq teintes espacées sur la roue,
+     chacune à 5:1 au moins sur blanc (texte d'accent comme fond de capture). */
+  --mod-carte: #c4002a;
+  --mod-travaux: #b45309;
+  --mod-chantiers: #0b7a4a;
+  --mod-participer: #1b5fa8;
+  --mod-diagnostic: #7546cc;
+
+  /* Le thème de shadcn, preset Luma, gris neutres */
+  --background: oklch(1 0 0);
+  --foreground: var(--ink);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--ink);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: var(--ink-muted);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+
+  /* Les états réels, lisibles en texte sur blanc */
+  --destructive: oklch(0.577 0.245 27.325);
+  --warning: oklch(0.555 0.146 48.998);
+  --success: oklch(0.527 0.137 150.069);
+  --info: oklch(0.546 0.215 262.881);
+}
+
+.dark {
+  color-scheme: dark;
+  --mod-carte: oklch(0.71 0.17 15);
+  --mod-travaux: oklch(0.769 0.165 70.08);
+  --mod-chantiers: oklch(0.72 0.13 157);
+  --mod-participer: oklch(0.72 0.12 250);
+  --mod-diagnostic: oklch(0.72 0.15 292);
+
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+
+  --destructive: oklch(0.704 0.191 22.216);
+  --warning: oklch(0.82 0.15 75);
+  --success: oklch(0.78 0.15 150);
+  --info: oklch(0.72 0.14 255);
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-hover: var(--ink-hover);
+  --color-paper: var(--paper);
+  --color-line: var(--line);
+
+  --color-mod-carte: var(--mod-carte);
+  --color-mod-carte-soft: color-mix(in srgb, var(--mod-carte) 10%, var(--background));
+  --color-mod-travaux: var(--mod-travaux);
+  --color-mod-travaux-soft: color-mix(in srgb, var(--mod-travaux) 10%, var(--background));
+  --color-mod-chantiers: var(--mod-chantiers);
+  --color-mod-chantiers-soft: color-mix(in srgb, var(--mod-chantiers) 10%, var(--background));
+  --color-mod-participer: var(--mod-participer);
+  --color-mod-participer-soft: color-mix(in srgb, var(--mod-participer) 10%, var(--background));
+  --color-mod-diagnostic: var(--mod-diagnostic);
+  --color-mod-diagnostic-soft: color-mix(in srgb, var(--mod-diagnostic) 10%, var(--background));
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-info: var(--info);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+}

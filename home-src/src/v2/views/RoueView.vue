@@ -3,7 +3,7 @@
        bouton du centre ; elle tourne, claque sur ses picots, ralentit, et le
        lot gagné est celui de la case où elle s'arrête. Page hors du menu, du
        plan du site et des moteurs, ouverte depuis l'écran de la vidéo. -->
-  <div class="page-roue bg-dark text-white" :class="`is-${etat}`">
+  <div class="page-roue bg-ink text-white" :class="`is-${etat}`">
     <!-- Le texte : la consigne et les lots, puis le lot gagné à la place -->
     <section class="texte" aria-live="polite">
       <div v-if="etat === 'resultat' && gagnant" class="resultat">
@@ -124,12 +124,12 @@
 
     <!-- Les réglages des lots -->
     <div v-if="reglagesOuverts" class="voile-reglages" @click.self="fermerReglages">
-      <div class="reglages bg-white text-dark" role="dialog" aria-modal="true" aria-labelledby="titre-reglages">
+      <div class="reglages bg-white text-ink" role="dialog" aria-modal="true" aria-labelledby="titre-reglages">
         <h2 id="titre-reglages" class="font-heading font-bold text-2xl tracking-tight">Réglez les lots de la roue.</h2>
-        <p class="mt-2 text-sm leading-relaxed text-gray-text">
+        <p class="mt-2 text-sm leading-relaxed text-ink-soft">
           Ces réglages et ces compteurs restent sur cette tablette. Un lot dont le stock tombe à zéro quitte la roue, et une case de plus augmente sa chance d'être gagné.
         </p>
-        <ul class="mt-5 divide-y divide-gray-border border-y border-gray-border">
+        <ul class="mt-5 divide-y divide-line border-y border-line">
           <li v-for="lot in lotsRoue" :key="lot.key" class="py-4">
             <div class="flex items-center gap-3">
               <span class="pastille pastille--petite" :style="{ backgroundColor: lot.teinte }" aria-hidden="true">
@@ -139,7 +139,7 @@
             </div>
             <div class="mt-3 grid grid-cols-2 gap-4">
               <div>
-                <span :id="`cases-${lot.key}`" class="block text-sm text-gray-text">Cases sur la roue</span>
+                <span :id="`cases-${lot.key}`" class="block text-sm text-ink-soft">Cases sur la roue</span>
                 <div class="mt-1 flex items-center gap-2" role="group" :aria-labelledby="`cases-${lot.key}`">
                   <button type="button" class="pas" :disabled="reglages[lot.key].parts <= 0" :aria-label="`Retirer une case à ${lot.nom.toLowerCase()}`" @click="changerParts(lot.key, -1)">
                     <Minus class="w-4 h-4" />
@@ -151,7 +151,7 @@
                 </div>
               </div>
               <label class="block">
-                <span class="block text-sm text-gray-text">Stock restant</span>
+                <span class="block text-sm text-ink-soft">Stock restant</span>
                 <input
                   class="champ mt-1"
                   type="number"
@@ -163,12 +163,12 @@
                 >
               </label>
             </div>
-            <p class="mt-2 text-sm text-gray-text">
+            <p class="mt-2 text-sm text-ink-soft">
               {{ !gagnes[lot.key] ? "Ce lot n'a pas encore été gagné sur cette tablette." : gagnes[lot.key] === 1 ? 'Ce lot a été gagné une fois sur cette tablette.' : `Ce lot a été gagné ${gagnes[lot.key]} fois sur cette tablette.` }}
             </p>
           </li>
         </ul>
-        <p class="mt-4 text-sm text-gray-text">
+        <p class="mt-4 text-sm text-ink-soft">
           {{ parties > 1 ? `${parties} parties ont été jouées sur cette tablette.` : parties === 1 ? 'Une partie a été jouée sur cette tablette.' : "Aucune partie n'a encore été jouée sur cette tablette." }}
         </p>
         <div class="mt-6 flex flex-wrap justify-between gap-3">
@@ -244,7 +244,7 @@ let policePrete = null
 function attendrePolice() {
   if (!policePrete) {
     policePrete = Promise.race([
-      document.fonts?.load('700 40px "Space Grotesk"') ?? Promise.resolve(),
+      document.fonts?.load('700 40px "Geist Variable"') ?? Promise.resolve(),
       new Promise((fin) => setTimeout(fin, 1500)),
     ]).catch(() => {})
   }
@@ -537,7 +537,7 @@ function toucheClavier(e) {
 }
 
 onMounted(() => {
-  document.documentElement.classList.add('bg-dark')
+  document.documentElement.classList.add('bg-ink')
   confettis = creerConfettis(confettisEl.value)
   try { sonActif.value = localStorage.getItem('op-roue-son') !== '0' } catch { /* rien */ }
   son.actif = sonActif.value
@@ -553,7 +553,7 @@ onMounted(() => {
   boucle = requestAnimationFrame(image)
 })
 onBeforeUnmount(() => {
-  document.documentElement.classList.remove('bg-dark')
+  document.documentElement.classList.remove('bg-ink')
   document.removeEventListener('fullscreenchange', suivrePleinEcran)
   document.removeEventListener('visibilitychange', auRetour)
   document.removeEventListener('keydown', toucheClavier)

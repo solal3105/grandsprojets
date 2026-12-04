@@ -51,10 +51,10 @@
                   <img
                     v-for="m in modules" :key="m.key"
                     :src="`${base}${m.capture.src}`" alt="" loading="lazy"
-                    class="absolute inset-0 h-full w-full object-cover object-left-top transition-opacity duration-300"
+                    class="absolute inset-0 h-full w-full object-cover object-top-left transition-opacity duration-300"
                     :class="apercu === m.key ? 'opacity-100' : 'opacity-0'"
                   />
-                  <span class="absolute inset-0 bg-gradient-to-t from-white via-white/70 to-transparent" />
+                  <span class="absolute inset-0 bg-linear-to-t from-white via-white/70 to-transparent" />
                   <p class="relative text-[13px] leading-snug text-ink-soft">
                     Chaque module s'active séparément et rejoint la même carte que les autres.
                   </p>
@@ -122,7 +122,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ChevronDown, Menu, X } from 'lucide-vue-next'
 import LogoSvg from '@/components/LogoSvg.vue'
-import Bouton from '@/components/ui/Bouton.vue'
+import Bouton from '@/components/Bouton.vue'
 import { modules } from '../data/modules.js'
 import { flatLinks, CONTACT_URL } from '../data/nav.js'
 import { DEMO_KIOSK_URL } from '@/data/siteUrls.js'
@@ -159,10 +159,11 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+@reference "@/style.css";
 .lien-nav {
   @apply rounded-full px-3.5 py-2 text-[14px] text-ink-soft transition-colors duration-200;
 }
-.lien-nav:hover { @apply bg-black/[0.04] text-ink; }
+.lien-nav:hover { @apply bg-black/4 text-ink; }
 .lien-nav--actif { @apply text-ink; }
 
 .menu-enter-active, .menu-leave-active { transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }

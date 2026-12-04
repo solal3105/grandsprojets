@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'path'
 import { createReadStream, statSync } from 'fs'
 
@@ -96,7 +97,7 @@ function rootVideos() {
 
 export default defineConfig({
   base: '/',
-  plugins: [vue(), sharedAnalytics(), rootVideos()],
+  plugins: [vue(), tailwindcss(), sharedAnalytics(), rootVideos()],
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),

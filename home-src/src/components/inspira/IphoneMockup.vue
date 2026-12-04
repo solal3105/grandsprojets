@@ -23,7 +23,7 @@ const id = `ecran-${Math.random().toString(36).slice(2, 9)}`
       <path d="M6 74C6 35.34 37.34 4 76 4H356C394.66 4 426 35.34 426 74V808C426 846.66 394.66 878 356 878H76C37.34 878 6 846.66 6 808V74Z" fill="#0B0B0C" />
       <g :clip-path="`url(#${id})`">
         <rect x="21.25" y="19.25" width="389.5" height="843.5" fill="#fff" />
-        <text x="62" y="54" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600" fill="#0B0B0C">9:41</text>
+        <text x="62" y="54" font-family="Geist Variable, system-ui, sans-serif" font-size="15" font-weight="600" fill="#0B0B0C">9:41</text>
         <rect x="352" y="42" width="24" height="12" rx="3.5" stroke="#0B0B0C" stroke-opacity=".4" fill="none" />
         <rect x="354" y="44" width="18" height="8" rx="2" fill="#0B0B0C" />
         <path d="M318 52.5h3v-3h-3zM323 52.5h3v-6h-3zM328 52.5h3v-9h-3zM333 52.5h3v-12h-3z" fill="#0B0B0C" />

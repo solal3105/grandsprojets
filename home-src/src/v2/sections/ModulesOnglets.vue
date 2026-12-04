@@ -18,7 +18,7 @@
         >
           <TabsTrigger
             v-for="m in modules" :key="m.key" :value="m.key"
-            class="onglet group flex h-11 shrink-0 items-center gap-2.5 rounded-full border px-4 text-[14px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+            class="onglet group flex h-11 shrink-0 items-center gap-2.5 rounded-full border px-4 text-[14px] font-medium transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink/30"
             :class="m.key === ouvert ? 'border-line bg-white text-ink shadow-pill' : 'border-transparent text-ink-soft hover:text-ink'"
           >
             <component :is="m.icon" class="h-4 w-4" :class="m.tone.text" />
@@ -28,7 +28,7 @@
 
         <TabsContent
           v-for="m in modules" :key="m.key" :value="m.key"
-          class="panneau mt-8 grid gap-10 focus-visible:outline-none data-[state=inactive]:hidden sm:mt-10 lg:grid-cols-[minmax(0,420px)_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-8"
+          class="panneau mt-8 grid gap-10 focus-visible:outline-hidden data-[state=inactive]:hidden sm:mt-10 lg:grid-cols-[minmax(0,420px)_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-8"
           @mouseenter="survol = true" @mouseleave="survol = false"
         >
           <!-- Le constat, une phrase par ligne : une phrase ne commence jamais
@@ -48,7 +48,7 @@
             <ol class="border-t border-line">
               <li v-for="(f, i) in etapes[m.key]" :key="f.titre" class="relative border-b border-line">
                 <button
-                  type="button" class="group w-full py-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+                  type="button" class="group w-full py-5 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink/30"
                   :aria-pressed="i === etape"
                   @click="choisir(i)"
                 >
@@ -78,7 +78,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import SafariMockup from '@/components/inspira/SafariMockup.vue'
-import Bouton from '@/components/ui/Bouton.vue'
+import Bouton from '@/components/Bouton.vue'
 import CapturesEmpilees from '../components/CapturesEmpilees.vue'
 import { useApparition } from '@/composables/useApparition.js'
 import { adresseAffichee, modules } from '../data/modules.js'

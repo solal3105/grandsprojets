@@ -72,7 +72,7 @@
           </div>
           <CategoryCard
             v-for="cat in adminCategories" :key="cat.id"
-            :icon="cat.icon" :color="cat.color"
+            :icon="cat.icon" :teinte="cat.teinte"
             :title="cat.title" :desc="cat.desc" :badge="cat.badge"
             @click="showCategory(cat.id)"
           />
@@ -89,7 +89,7 @@
           </div>
           <CategoryCard
             v-for="cat in contribCategories" :key="cat.id"
-            :icon="cat.icon" :color="cat.color"
+            :icon="cat.icon" :teinte="cat.teinte"
             :title="cat.title" :desc="cat.desc"
             @click="showCategory(cat.id)"
           />
@@ -111,13 +111,21 @@ import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { h } from 'vue'
 import { ShieldCheck, PenLine, ChevronRight, Home, Download } from 'lucide-vue-next'
-import FondTrame from '@/components/ui/FondTrame.vue'
+import FondTrame from '@/components/FondTrame.vue'
 import { adminCategories, contribCategories } from '@/data/helpCategories.js'
 
 /* ── CategoryCard (render function) ── */
 
+// La teinte d'un sujet : celle de son module, l'encre pour le reste
+const TEINTES = {
+  encre: 'bg-ink/5 text-ink',
+  carte: 'bg-mod-carte-soft text-mod-carte',
+  travaux: 'bg-mod-travaux-soft text-mod-travaux',
+  diagnostic: 'bg-mod-diagnostic-soft text-mod-diagnostic',
+}
+
 const CategoryCard = {
-  props: ['icon', 'color', 'title', 'desc', 'badge'],
+  props: ['icon', 'teinte', 'title', 'desc', 'badge'],
   emits: ['click'],
   setup(props, { emit }) {
     return () => h('button', {
@@ -125,15 +133,15 @@ const CategoryCard = {
       onClick: () => emit('click')
     }, [
       h('div', {
-        class: `w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-${props.color}/10`
+        class: `w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${TEINTES[props.teinte]}`
       }, [
-        h(props.icon, { class: `w-5 h-5 text-${props.color}` })
+        h(props.icon, { class: 'w-5 h-5' })
       ]),
       h('div', { class: 'flex-1 min-w-0' }, [
         h('div', { class: 'flex items-center gap-2' }, [
           h('h4', { class: 'text-[15px] font-semibold text-ink' }, props.title),
           props.badge
-            ? h('span', { class: 'inline-block text-[11px] font-medium px-1.5 py-0.5 rounded bg-paper text-ink-soft border border-line' }, props.badge)
+            ? h('span', { class: 'inline-block text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-paper text-ink-soft border border-line' }, props.badge)
             : null
         ]),
         h('p', { class: 'text-[13px] text-ink-soft' }, props.desc)

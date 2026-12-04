@@ -20,7 +20,7 @@
           <router-link
             id="tarif-ugap-lien"
             :to="{ query: route.query, hash: '#ugap' }"
-            class="group mt-8 inline-flex items-center gap-2 rounded-2xl border border-line bg-white/80 px-4 py-2 text-left text-[13px] text-ink-soft shadow-sm backdrop-blur transition-colors hover:border-black/15 hover:text-ink sm:rounded-full"
+            class="group mt-8 inline-flex items-center gap-2 rounded-2xl border border-line bg-white/80 px-4 py-2 text-left text-[13px] text-ink-soft shadow-xs backdrop-blur-sm transition-colors hover:border-black/15 hover:text-ink sm:rounded-full"
           >
             <span class="font-medium text-ink">Au catalogue de l'UGAP</span>
             <span class="hidden h-3 w-px bg-black/15 sm:block" aria-hidden="true" />
@@ -51,7 +51,7 @@
                 <span class="flex items-center gap-3.5 min-w-0">
                   <span class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-pill"><MapPin class="w-[18px] h-[18px] text-ink" /></span>
                   <span class="min-w-0">
-                    <span class="block font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink leading-tight">{{ territoire.nom }}</span>
+                    <span class="block font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink leading-tight sm:leading-8">{{ territoire.nom }}</span>
                     <span class="block mt-0.5 text-sm text-ink-soft">{{ descriptionTerritoire }}</span>
                   </span>
                 </span>
@@ -62,7 +62,7 @@
                 <div class="mt-6">
                   <TerritoireRecherche id="tarif-collectivite" :departements="retenus.includes('chantiers')" @choisir="(p) => choisirTerritoire(p, null, true)" />
                   <p v-if="chargementTerritoire && !parcoursOuvert" class="mt-3 inline-flex items-center gap-2 text-sm text-ink-muted" role="status"><Loader2 class="w-4 h-4 animate-spin" /> Lecture des chiffres publics de ce territoire</p>
-                  <p v-if="erreurTerritoire && !parcoursOuvert" class="mt-3 text-sm text-primary-ink" role="alert">{{ erreurTerritoire }}</p>
+                  <p v-if="erreurTerritoire && !parcoursOuvert" class="mt-3 text-sm text-destructive" role="alert">{{ erreurTerritoire }}</p>
                 </div>
 
                 <p class="mt-6 text-sm text-ink-muted">Ou indiquez directement un nombre d'habitants :</p>
@@ -79,7 +79,7 @@
                   type="text"
                   inputmode="numeric"
                   :style="{ width: `${Math.max(2, String(populationSaisie).length) + 0.5}ch` }"
-                  class="bg-transparent font-heading font-semibold text-4xl sm:text-5xl tracking-tight text-ink tabular-nums outline-none border-b-2 border-transparent focus:border-ink transition-colors"
+                  class="bg-transparent font-heading font-semibold text-4xl sm:text-5xl tracking-tight text-ink tabular-nums outline-hidden border-b-2 border-transparent focus:border-ink transition-colors"
                   @blur="saisirPopulation()"
                   @keydown.enter.prevent="saisirPopulation(); $event.target.blur()"
                 />
@@ -300,11 +300,11 @@
                 </div>
                 <div v-if="estimation.remiseModules.montant > 0" class="flex items-baseline justify-between gap-4 py-2.5 border-b border-white/10">
                   <dt class="text-white/80">Plusieurs modules, -{{ pourcent(estimation.remiseModules.taux) }} sur {{ moduleByKey[estimation.remiseModules.module]?.short }}</dt>
-                  <dd class="tabular-nums whitespace-nowrap text-green">-{{ euros(estimation.remiseModules.montant * facteur) }}</dd>
+                  <dd class="tabular-nums whitespace-nowrap text-success">-{{ euros(estimation.remiseModules.montant * facteur) }}</dd>
                 </div>
                 <div v-if="estimation.remiseEngagement.montant > 0" class="flex items-baseline justify-between gap-4 py-2.5 border-b border-white/10">
                   <dt class="text-white/80">Engagement {{ annees }} ans, -{{ pourcent(estimation.remiseEngagement.taux) }}</dt>
-                  <dd class="tabular-nums whitespace-nowrap text-green">-{{ euros(estimation.remiseEngagement.montant * facteur) }}</dd>
+                  <dd class="tabular-nums whitespace-nowrap text-success">-{{ euros(estimation.remiseEngagement.montant * facteur) }}</dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-4 py-2.5 border-b border-white/10 font-semibold">
                   <dt>Abonnement {{ periode === 'mois' ? 'mensuel' : 'annuel' }}</dt>
@@ -389,7 +389,7 @@
                     {{ demande.envoi ? 'Envoi en cours' : 'Recevoir l\'estimation par e-mail' }}
                     <ArrowRight v-if="!demande.envoi" class="w-4 h-4" />
                   </button>
-                  <p v-if="demande.erreur" class="mt-2 text-xs text-amber" role="alert">{{ demande.erreur }}</p>
+                  <p v-if="demande.erreur" class="mt-2 text-xs text-warning" role="alert">{{ demande.erreur }}</p>
                   <p class="mt-2 text-xs text-white/70 leading-relaxed">Nous nous en servons pour vous répondre sur cette estimation, rien d'autre.</p>
                 </form>
               </div>
@@ -439,14 +439,14 @@
 
           <ol class="bg-paper rounded-[22px] border border-line p-6 sm:p-8 flex flex-col gap-5">
             <li class="flex gap-4">
-              <span class="w-3 h-3 mt-1.5 rounded-full bg-green shrink-0" aria-hidden="true" />
+              <span class="w-3 h-3 mt-1.5 rounded-full bg-success shrink-0" aria-hidden="true" />
               <span>
                 <span class="block font-heading font-semibold text-base text-ink">Sous 60 000 € HT</span>
                 <span class="block mt-1 text-sm text-ink-soft leading-relaxed">Commande sans publicité ni mise en concurrence préalables. La collectivité retient une offre pertinente, fait bon usage des deniers publics et ne contracte pas toujours avec le même fournisseur.</span>
               </span>
             </li>
             <li v-for="s in SEUILS" :key="s.montant" class="flex gap-4">
-              <span class="w-3 h-3 mt-1.5 rounded-full shrink-0" :class="s.montant === SEUILS[SEUILS.length - 1].montant ? 'bg-primary' : 'bg-amber'" aria-hidden="true" />
+              <span class="w-3 h-3 mt-1.5 rounded-full shrink-0" :class="s.montant === SEUILS[SEUILS.length - 1].montant ? 'bg-destructive' : 'bg-warning'" aria-hidden="true" />
               <span>
                 <span class="block font-heading font-semibold text-base text-ink">À partir de {{ s.court }} HT : {{ s.nom.toLowerCase() }}</span>
                 <span class="block mt-1 text-sm text-ink-soft leading-relaxed">{{ s.texte }}</span>
@@ -476,7 +476,7 @@
             <h2 class="mt-10 font-heading text-[28px] font-semibold leading-[1.1] tracking-titre sm:text-[36px]">
               La suite Open Projets est disponible au catalogue <span class="whitespace-nowrap">multi-éditeurs</span> de l'UGAP
             </h2>
-            <p class="mt-6 text-white/70 text-base sm:text-lg leading-relaxed max-w-[520px]">
+            <p class="mt-6 text-white/70 text-base sm:text-lg leading-relaxed sm:leading-7 max-w-[520px]">
               L'UGAP est la centrale d'achat public de l'État. Les offres de son catalogue ont déjà
               été attribuées par appel d'offres : en commandant Open Projets par elle, votre
               collectivité achète sans organiser sa propre consultation.
@@ -535,7 +535,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, ArrowUpRight, Check, AlertTriangle, ShieldCheck, FileText, MapPin, Loader2, SlidersHorizontal, FileCheck, Scale, Clock } from 'lucide-vue-next'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
-import FondTrame from '@/components/ui/FondTrame.vue'
+import FondTrame from '@/components/FondTrame.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 import TerritoireRecherche from '../components/TerritoireRecherche.vue'
 import ChantiersParcours from '../components/ChantiersParcours.vue'
@@ -780,8 +780,8 @@ const jauge = computed(() => {
   const depasses = SEUILS.filter((s) => total.value >= s.montant).length
   return {
     part: Math.min(100, (total.value / plafond) * 100),
-    classe: depasses === 0 ? 'bg-green' : depasses < SEUILS.length ? 'bg-amber' : 'bg-primary',
-    encart: depasses === 0 ? 'bg-white/5 text-white/70' : depasses < SEUILS.length ? 'bg-amber/15 text-amber' : 'bg-primary/20 text-white',
+    classe: depasses === 0 ? 'bg-success' : depasses < SEUILS.length ? 'bg-warning' : 'bg-destructive',
+    encart: depasses === 0 ? 'bg-white/5 text-white/70' : depasses < SEUILS.length ? 'bg-warning/15 text-warning' : 'bg-destructive/20 text-white',
     // Un seuil hors de l'échelle n'est pas dessiné : il apparaît quand le total s'en approche
     reperes: SEUILS.filter((s) => s.montant <= plafond).map((s) => ({ ...s, part: (s.montant / plafond) * 100 })),
   }

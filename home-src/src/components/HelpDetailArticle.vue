@@ -5,6 +5,7 @@
 </template>
 
 <style scoped>
+@reference "@/style.css";
 /* Steps */
 :deep(.steps) {
   counter-reset: step;
@@ -16,7 +17,7 @@
   padding: 0 0 18px 44px;
   font-size: 14px;
   line-height: 1.65;
-  color: #555;
+  color: var(--color-ink-soft);
 }
 :deep(.steps li:last-child) { padding-bottom: 0; }
 :deep(.steps li::before) {
@@ -26,7 +27,7 @@
   left: 0; top: 0;
   width: 28px; height: 28px;
   border-radius: 50%;
-  background: #FF0037;
+  background: var(--color-ink);
   color: white;
   font-size: 13px;
   font-weight: 700;
@@ -39,10 +40,10 @@
   position: absolute;
   left: 13px; top: 32px;
   width: 2px; bottom: 4px;
-  background: rgba(0,0,0,0.06);
+  background: var(--color-line);
 }
 :deep(.steps li:last-child::after) { display: none; }
-:deep(.steps li strong) { color: #111; }
+:deep(.steps li strong) { color: var(--color-ink); }
 
 /* Info blocks */
 :deep(.tip), :deep(.info), :deep(.warn) {
@@ -51,9 +52,9 @@
   font-size: 14px;
   line-height: 1.6;
 }
-:deep(.tip) { background: rgba(90,171,125,0.08); color: #3d7a56; }
-:deep(.info) { background: rgba(37,99,235,0.06); color: #1e40af; }
-:deep(.warn) { background: rgba(255,0,55,0.06); color: #b91c1c; }
+:deep(.tip) { background: color-mix(in srgb, var(--color-success) 8%, transparent); color: var(--color-success); }
+:deep(.info) { background: color-mix(in srgb, var(--color-info) 6%, transparent); color: var(--color-info); }
+:deep(.warn) { background: color-mix(in srgb, var(--color-destructive) 6%, transparent); color: var(--color-destructive); }
 
 /* Details */
 :deep(details summary) { list-style: none; }
@@ -103,7 +104,7 @@
   font-family: var(--font-heading);
   font-weight: 700;
   font-size: 1.25rem;
-  color: var(--color-dark);
+  color: var(--color-ink);
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -112,10 +113,10 @@
 :deep(h3) {
   font-size: 1rem;
   font-weight: 600;
-  color: var(--color-dark);
+  color: var(--color-ink);
 }
 :deep(p.text-sm) {
   font-size: 0.875rem;
-  color: var(--color-gray-text);
+  color: var(--color-ink-soft);
 }
 </style>

@@ -98,7 +98,7 @@ export function dessinerDisque(canvas, cases, taille) {
     ctx.save()
     ctx.rotate(versCanvas((i + 0.5) * pas))
     picto(ctx, lot.picto, R * 0.84, 0, R * 0.12, Math.PI / 2, '#fff', 2.2)
-    ctx.font = `700 ${corps}px "Space Grotesk", sans-serif`
+    ctx.font = `700 ${corps}px "Geist Variable", sans-serif`
     ctx.fillStyle = '#fff'
     ctx.textAlign = 'right'
     ctx.textBaseline = 'middle'

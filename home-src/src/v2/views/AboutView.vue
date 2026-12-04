@@ -102,8 +102,8 @@
 <script setup>
 import { ShieldCheck, Database, FileCode, Share2 } from 'lucide-vue-next'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
-import Bouton from '@/components/ui/Bouton.vue'
-import FondTrame from '@/components/ui/FondTrame.vue'
+import Bouton from '@/components/Bouton.vue'
+import FondTrame from '@/components/FondTrame.vue'
 import DemoChoice from '../components/DemoChoice.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 

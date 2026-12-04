@@ -9,7 +9,7 @@
       leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
       leave-to-class="opacity-0"
     >
-      <div v-if="ouvert" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/50 backdrop-blur-sm p-0 sm:p-6" @mousedown.self="fermer">
+      <div v-if="ouvert" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/50 backdrop-blur-xs p-0 sm:p-6" @mousedown.self="fermer">
         <div
           ref="boite"
           role="dialog"
@@ -47,7 +47,7 @@
                 <TerritoireRecherche id="parcours-territoire" ref="recherche" :departements="true" en-ligne placeholder="Votre commune, intercommunalité ou département" @choisir="(p) => emit('choisir-territoire', p)" />
               </div>
               <p v-if="chargement" class="mt-4 inline-flex items-center gap-2 text-sm text-ink-muted" role="status"><Loader2 class="w-4 h-4 animate-spin" /> Lecture des chiffres publics</p>
-              <p v-if="erreur" class="mt-4 text-sm text-primary-ink" role="alert">{{ erreur }}</p>
+              <p v-if="erreur" class="mt-4 text-sm text-destructive" role="alert">{{ erreur }}</p>
             </template>
 
             <!-- 1. Ce que l'on veut faire, et au nom de qui -->
@@ -105,7 +105,7 @@
                   v-model="kmSaisis"
                   type="text" inputmode="numeric"
                   :style="{ width: `${Math.max(2, String(kmSaisis).length) + 0.5}ch` }"
-                  class="bg-transparent font-heading font-semibold text-5xl tracking-tight text-ink tabular-nums outline-none border-b-2 border-line focus:border-mod-chantiers transition-colors"
+                  class="bg-transparent font-heading font-semibold text-5xl tracking-tight text-ink tabular-nums outline-hidden border-b-2 border-line focus:border-mod-chantiers transition-colors"
                   @blur="lireKm"
                   @keydown.enter.prevent="lireKm(); suivante()"
                 />
@@ -128,7 +128,7 @@
               <label v-if="territoire.communes.length > 10" class="mt-3 flex items-center gap-2 rounded-xl border border-line px-3 py-2">
                 <Search class="w-4 h-4 text-ink-muted" />
                 <span class="sr-only">Filtrer les communes</span>
-                <input v-model="filtre" type="text" placeholder="Filtrer les communes" class="w-full bg-transparent text-sm outline-none" />
+                <input v-model="filtre" type="text" placeholder="Filtrer les communes" class="w-full bg-transparent text-sm outline-hidden" />
               </label>
               <ul class="mt-3 max-h-[38vh] overflow-y-auto rounded-2xl border border-line divide-y divide-line">
                 <li v-for="c in communesAffichees" :key="c.code">
@@ -382,37 +382,37 @@ onUnmounted(() => { document.body.style.overflow = '' })
 
 <style scoped>
 .titre {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: var(--font-heading);
   font-weight: 700;
   font-size: 1.6rem;
   line-height: 1.15;
   letter-spacing: -0.02em;
-  color: #111111;
+  color: var(--color-ink);
   text-wrap: balance;
 }
-.aide { margin-top: 0.75rem; font-size: 0.9375rem; line-height: 1.6; color: #555555; }
-.source { margin-top: 1rem; display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.8125rem; line-height: 1.5; color: #0B7A4A; }
+.aide { margin-top: 0.75rem; font-size: 0.9375rem; line-height: 1.6; color: var(--color-ink-soft); }
+.source { margin-top: 1rem; display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.8125rem; line-height: 1.5; color: var(--color-mod-chantiers); }
 .source :deep(svg) { margin-top: 0.15rem; }
 .option {
   display: flex; align-items: center; gap: 0.875rem; width: 100%; text-align: left;
-  border: 2px solid rgba(0, 0, 0, 0.08); border-radius: 1rem; padding: 0.85rem 1.1rem;
-  font-size: 0.9375rem; color: #111111; background: #FAFAFA;
+  border: 2px solid var(--color-line); border-radius: 1rem; padding: 0.85rem 1.1rem;
+  font-size: 0.9375rem; color: var(--color-ink); background: var(--color-paper);
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 .option:hover { border-color: rgba(0, 0, 0, 0.2); }
-.option--choisie { border-color: #0B7A4A; background: #E7F2ED; }
+.option--choisie { border-color: var(--color-mod-chantiers); background: var(--color-mod-chantiers-soft); }
 .pastille {
   width: 1.25rem; height: 1.25rem; border-radius: 999px; flex-shrink: 0;
   border: 2px solid rgba(0, 0, 0, 0.2); background: #ffffff;
   display: flex; align-items: center; justify-content: center;
 }
-.pastille--choisie { border-color: #0B7A4A; background: #0B7A4A; }
+.pastille--choisie { border-color: var(--color-mod-chantiers); background: var(--color-mod-chantiers); }
 .petit-bouton {
-  font-size: 0.8125rem; font-weight: 500; color: #111111;
+  font-size: 0.8125rem; font-weight: 500; color: var(--color-ink);
   border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 999px; padding: 0.3rem 0.85rem;
   transition: border-color 0.2s ease;
 }
-.petit-bouton:hover { border-color: #111111; }
-.case { width: 1.05rem; height: 1.05rem; accent-color: #0B7A4A; }
-.option:focus-visible, .petit-bouton:focus-visible, .parcours button:focus-visible { outline: 2px solid #0B7A4A; outline-offset: 2px; }
+.petit-bouton:hover { border-color: var(--color-ink); }
+.case { width: 1.05rem; height: 1.05rem; accent-color: var(--color-mod-chantiers); }
+.option:focus-visible, .petit-bouton:focus-visible, .parcours button:focus-visible { outline: 2px solid var(--color-mod-chantiers); outline-offset: 2px; }
 </style>

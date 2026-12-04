@@ -129,7 +129,7 @@ const paragraphes = (t) => String(t || '').split(/\n+/).filter(Boolean)
         <CarteDossier v-if="lecture.carte" :carte="lecture.carte" :src="images.get(lecture.carte) ?? null" titre="Le périmètre étudié et les observations disponibles" />
         <figure v-else-if="contour" class="flex flex-col gap-1.5">
           <svg :viewBox="contour.viewBox" role="img" aria-label="Le périmètre étudié" class="max-h-72 w-full rounded-2xl bg-muted/60 p-4">
-            <path :d="contour.d" class="fill-module-diagnostic/15 stroke-module-diagnostic" stroke-width="4" stroke-linejoin="round" />
+            <path :d="contour.d" class="fill-mod-diagnostic/15 stroke-mod-diagnostic" stroke-width="4" stroke-linejoin="round" />
           </svg>
           <figcaption class="text-xs text-muted-foreground">Le périmètre étudié. Ce dossier n'a pas gardé d'image de carte.</figcaption>
         </figure>
