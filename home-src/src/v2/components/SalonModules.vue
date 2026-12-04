@@ -34,7 +34,7 @@ onBeforeUnmount(() => clearInterval(minuteur))
       :href="v.lien"
       class="panneau"
       :class="[v.socle, { 'panneau--ouvert': i === ouvert }]"
-      :style="{ '--teinte': `var(--color-mod-${v.key})`, '--rang': i }"
+      :style="{ '--teinte': `var(--mod-${v.key})`, '--rang': i }"
       @click="emit('ouvrir', $event, v)"
     >
       <img class="panneau__image" :src="`${BASE}${v.capture}`" alt="" decoding="async">

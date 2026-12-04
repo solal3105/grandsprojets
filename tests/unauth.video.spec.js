@@ -158,6 +158,9 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect(ouvert.locator('img')).toHaveAttribute('src', /\.webp$/);
     const premier = await ouvert.getAttribute('href');
     await expect.poll(() => ouvert.getAttribute('href'), { timeout: 6000 }).not.toBe(premier);
+    // Chaque panneau a sa couleur sous le nom, pas seulement le premier
+    const teintes = await modules.locator('.panneau').evaluateAll((liens) => liens.map((l) => getComputedStyle(l).getPropertyValue('--teinte').trim() && getComputedStyle(l.querySelector('.panneau__voile')).backgroundImage));
+    for (const fond of teintes) expect(fond).toMatch(/rgb/);
   });
 
   test("0.76.5 un clic sur l'image met en pause sans passer en plein écran", async ({ page }) => {
