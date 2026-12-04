@@ -64,6 +64,11 @@ onMounted(async () => {
     },
   })
   map.once('load', () => {
+    // Le cadre a pu changer de taille pendant le chargement : le tracé se recadre
+    map.resize()
+    if (boite) map.fitBounds(boite, { padding: 40, maxZoom: 16, duration: 0 })
+    // Dans une si petite carte, l'attribution reste repliée derrière son bouton
+    conteneur.value.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
     poser()
     const observateur = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return

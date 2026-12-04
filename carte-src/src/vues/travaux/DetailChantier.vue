@@ -19,6 +19,11 @@ defineEmits(['fermer'])
 
 const etat = computed(() => etatChantier(props.chantier))
 const fait = computed(() => avancement(props.chantier))
+// La nature au-dessus du nom, sauf quand le nom la dit déjà
+const nature = computed(() => {
+  const { nature: n, nom } = props.chantier
+  return n && !String(nom || '').toLocaleLowerCase('fr').startsWith(n.toLocaleLowerCase('fr')) ? n : ''
+})
 const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { delay: 0.06 + i * 0.06, duration: 0.45, ease: [0.16, 1, 0.3, 1] } })
 </script>
 
@@ -29,7 +34,7 @@ const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, an
     <Motion v-bind="entree(0)" class="mt-4 flex items-start gap-3.5">
       <IconeDonnee :icone="chantier.icone || 'fa-solid fa-person-digging'" :couleur="couleur" plein class="size-12 rounded-2xl text-lg shadow-sm" />
       <div class="min-w-0 flex-1 pt-0.5">
-        <p v-if="chantier.nature && chantier.nature !== chantier.nom" class="text-[0.8125rem] font-medium text-muted-foreground">{{ chantier.nature }}</p>
+        <p v-if="nature" class="text-[0.8125rem] font-medium text-muted-foreground">{{ nature }}</p>
         <h3 class="font-heading text-[1.5rem] leading-[1.15] font-semibold tracking-tight text-balance">{{ chantier.nom }}</h3>
       </div>
     </Motion>

@@ -25,5 +25,9 @@ export async function adresseDuPoint([lng, lat], signal) {
   const r = await fetch(`${API}/reverse?${params}`, { signal })
   if (!r.ok) return ''
   const { features = [] } = await r.json()
-  return features[0]?.properties?.label || ''
+  const a = features[0]?.properties
+  if (!a) return ''
+  // « 25 Place Bellecour, 69002 Lyon » : le libellé tout fait du service colle
+  // parfois l'arrondissement à la commune (« Lyon,Lyon 2e Arrondissement »)
+  return [a.name, [a.postcode, a.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
 }
