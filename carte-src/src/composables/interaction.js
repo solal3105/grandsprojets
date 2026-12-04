@@ -1,22 +1,26 @@
 /* Le survol et le clic sur les couches d'une vue : l'entité survolée prend
- * l'état `survol` (le style l'épaissit), une bulle de verre dit son nom à
- * côté du pointeur, et le clic l'ouvre. Rien au survol sur un écran tactile. */
-import maplibregl from 'maplibre-gl'
+ * l'état `survol` (le style l'épaissit), son aperçu suit le pointeur
+ * (ApercuSurvol, posé par CarteFond), et le clic l'ouvre. Rien au survol sur
+ * un écran tactile. En quittant une entité, l'aperçu attend un instant : passer
+ * d'un tracé à son voisin ne le fait pas clignoter. */
 import { onBeforeUnmount, watch } from 'vue'
 import { useCarte } from './carte.js'
+
+const ATTENTE = 90
 
 /**
  * @param {object} options
  * @param {() => string[]} options.couches - les couches interactives
  * @param {string} options.source - leur source (pour l'état des entités)
- * @param {(f) => ({ titre: string, detail?: string } | null)} options.bulle - le texte de la bulle
+ * @param {(f) => object | null} options.apercu - ce que montre l'aperçu (contenu d'ApercuSurvol)
  * @param {(f, e) => void} options.cliquer
  */
-export function useInteraction({ couches, source, bulle, cliquer }) {
-  const { map, prete } = useCarte()
-  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: 'op-bulle', maxWidth: '280px' })
+export function useInteraction({ couches, source, apercu, cliquer }) {
+  const { map, prete, survol } = useCarte()
   let survole = null
   let liees = null
+  let montre = false
+  let minuteur = null
 
   const eteindre = () => {
     if (survole != null && map.value?.getSource(source)) map.value.setFeatureState({ source, id: survole }, { survol: false })
@@ -28,33 +32,34 @@ export function useInteraction({ couches, source, bulle, cliquer }) {
     survole = id
     if (id != null) map.value.setFeatureState({ source, id }, { survol: true })
   }
+  const cacher = () => {
+    clearTimeout(minuteur)
+    if (montre) survol.value = null
+    montre = false
+  }
 
   const surMouvement = (e) => {
     const f = e.features?.[0]
     if (!f) return
+    clearTimeout(minuteur)
     map.value.getCanvas().style.cursor = 'pointer'
     allumer(f.id)
-    const texte = bulle(f)
-    if (!texte || !matchMedia('(hover: hover)').matches) return
-    const el = document.createElement('div')
-    const titre = document.createElement('strong')
-    titre.textContent = texte.titre
-    el.append(titre)
-    if (texte.detail) {
-      const detail = document.createElement('span')
-      detail.textContent = texte.detail
-      el.append(detail)
-    }
-    popup.setLngLat(e.lngLat).setDOMContent(el).addTo(map.value)
+    const contenu = matchMedia('(hover: hover)').matches ? apercu(f) : null
+    if (!contenu) return cacher()
+    montre = true
+    survol.value = { x: e.point.x, y: e.point.y, contenu }
   }
   const surSortie = () => {
     if (map.value) map.value.getCanvas().style.cursor = ''
     eteindre()
-    popup.remove()
+    clearTimeout(minuteur)
+    minuteur = setTimeout(cacher, ATTENTE)
   }
   const surClic = (e) => {
     const f = e.features?.[0]
-    if (f) cliquer(f, e)
+    if (!f) return
+    cacher()
+    cliquer(f, e)
   }
 
   const lier = () => {
@@ -66,6 +71,8 @@ export function useInteraction({ couches, source, bulle, cliquer }) {
     m.on('mousemove', ids, surMouvement)
     m.on('mouseleave', ids, surSortie)
     m.on('click', ids, surClic)
+    // Glisser la carte emporte ce qu'on survolait : l'aperçu s'efface
+    m.on('dragstart', cacher)
   }
   const delier = () => {
     const m = map.value
@@ -73,6 +80,7 @@ export function useInteraction({ couches, source, bulle, cliquer }) {
     m.off('mousemove', liees, surMouvement)
     m.off('mouseleave', liees, surSortie)
     m.off('click', liees, surClic)
+    m.off('dragstart', cacher)
     liees = null
   }
 
@@ -82,7 +90,9 @@ export function useInteraction({ couches, source, bulle, cliquer }) {
   watch(prete, (ok) => { if (ok) requestAnimationFrame(lier) }, { immediate: true })
   onBeforeUnmount(() => {
     delier()
-    surSortie()
+    if (map.value) map.value.getCanvas().style.cursor = ''
+    eteindre()
+    cacher()
   })
   return { montrer, relier: () => { delier(); lier() } }
 }

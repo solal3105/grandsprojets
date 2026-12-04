@@ -17,7 +17,6 @@ const PRES = 13.5 // le zoom où les pastilles deviennent des repères
 
 export const INTERACTIVES = [ZONES, LIGNES, PASTILLES, REPERES]
 const survole = ['boolean', ['feature-state', 'survol'], false]
-const ICONE_REPLI = 'fa-solid fa-person-digging'
 
 const ouvertLe = (jour) => ['all', ['<=', ['get', 'd'], jour], ['>=', ['get', 'f'], jour]]
 const FORMES = {
@@ -59,7 +58,7 @@ export function poserChantiers(map, geojson, couleur, jour) {
   poserCouche(map, {
     id: REPERES, type: 'symbol', source: SOURCE, minzoom: PRES, filter: filtre(REPERES),
     layout: {
-      'icon-image': ['concat', `${nomPicto(couleur, '')}`, ['case', ['==', ['get', 'i'], ''], ICONE_REPLI, ['get', 'i']]],
+      'icon-image': ['concat', `${nomPicto(couleur, '')}`, ['get', 'i']],
       'icon-anchor': 'bottom',
       'icon-offset': decalagePicto(),
       'icon-allow-overlap': true,

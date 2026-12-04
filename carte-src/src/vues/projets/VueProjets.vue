@@ -16,6 +16,7 @@ import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
 import DetailProjet from './DetailProjet.vue'
+import { apercuProjet } from './apercu.js'
 import { CHOISI, SOURCE, coucheInteractives, filtrerProjets, mettreEnAvant, poserProjets } from '@admin/carte/projets.js'
 
 /* Le module Carte : les projets de l'espace, en liste et en tracés. Les
@@ -69,7 +70,7 @@ useCouches((m) => poserProjets(m, traces.value, categories.value, repli), () => 
 const { montrer, relier } = useInteraction({
   couches: () => coucheInteractives(categories.value),
   source: SOURCE,
-  bulle: (f) => ({ titre: f.properties.project_name, detail: categorie(f.properties.category)?.nom }),
+  apercu: (f) => apercuProjet(f, projets.value?.find((p) => p.id === f.properties.id), categorie(f.properties.category), repli, 'Voir le projet'),
   cliquer: (f) => choix.ouvrir(f.properties.id),
 })
 watch(traces, (t) => { if (t) requestAnimationFrame(relier) })

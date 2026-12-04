@@ -1,17 +1,20 @@
 <script setup>
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useCouches } from '@/composables/carte.js'
 import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import { useInteraction } from '@/composables/interaction.js'
 import { cadrer } from '@admin/carte/outils.js'
 import { SOURCE, coucheInteractives, filtrerProjets, poserProjets } from '@admin/carte/projets.js'
+import { apercuProjet } from '@/vues/projets/apercu.js'
 
 /* Les tracés des projets sur la carte de la page d'une ville, ceux de la
  * carte elle-même (vues/projets/couches.js). La carte suit la liste : elle ne
  * garde que les projets qu'elle montre et se cadre sur eux ; la ligne survolée
- * allume son tracé. Survoler un tracé dit son nom, le cliquer ouvre sa fiche. */
+ * allume son tracé. Survoler un tracé montre l'aperçu du projet, le cliquer
+ * ouvre sa fiche. */
 const props = defineProps({
   traces: { type: Object, required: true },
+  projets: { type: Array, required: true },
   categories: { type: Array, required: true },
   repli: { type: String, required: true },
   actives: { type: Array, required: true },
@@ -23,13 +26,14 @@ const emit = defineEmits(['ouvrir'])
 
 const sansAnimation = useSansAnimation()
 const telephone = useTelephone()
-const nomCategorie = (cle) => props.categories.find((c) => c.cle === cle)?.nom
+const categorie = (cle) => props.categories.find((c) => c.cle === cle)
+const parId = computed(() => new Map(props.projets.map((p) => [p.id, p])))
 
 const { map, prete } = useCouches((m) => poserProjets(m, props.traces, props.categories, props.repli))
 const { montrer } = useInteraction({
   couches: () => coucheInteractives(props.categories),
   source: SOURCE,
-  bulle: (f) => ({ titre: f.properties.project_name, detail: nomCategorie(f.properties.category) }),
+  apercu: (f) => apercuProjet(f, parId.value.get(f.properties.id), categorie(f.properties.category), props.repli, 'Ouvrir la fiche'),
   cliquer: (f) => emit('ouvrir', f.properties.id),
 })
 

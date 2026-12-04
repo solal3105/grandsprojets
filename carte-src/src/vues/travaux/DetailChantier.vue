@@ -32,7 +32,7 @@ const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, an
     <BarreDetail retour="Tous les chantiers" @fermer="$emit('fermer')" />
 
     <Motion v-bind="entree(0)" class="mt-4 flex items-start gap-3.5">
-      <IconeDonnee :icone="chantier.icone || 'fa-solid fa-person-digging'" :couleur="couleur" plein class="size-12 rounded-2xl text-lg shadow-sm" />
+      <IconeDonnee :icone="chantier.icone" :couleur="couleur" plein class="size-12 rounded-2xl text-lg shadow-sm" />
       <div class="min-w-0 flex-1 pt-0.5">
         <p v-if="nature" class="text-[0.8125rem] font-medium text-muted-foreground">{{ nature }}</p>
         <h3 class="font-heading text-[1.5rem] leading-[1.15] font-semibold tracking-tight text-balance">{{ chantier.nom }}</h3>

@@ -104,16 +104,6 @@
   .repere-position::after, .repere-choisi::before, .repere-choisi::after, .repere-adresse { animation: none; }
 }
 
-/* La bulle de survol de la carte, en verre */
-.maplibregl-popup.op-bulle { pointer-events: none; }
-.op-bulle .maplibregl-popup-tip { display: none; }
-.op-bulle .maplibregl-popup-content {
-  @apply verre rounded-2xl px-3.5 py-2.5 font-sans text-foreground;
-  display: flex; flex-direction: column; gap: 2px;
-}
-.op-bulle strong { @apply text-[0.8125rem] leading-snug font-semibold; }
-.op-bulle span { @apply text-xs text-muted-foreground; }
-
 /* Le titre de la page, lu par les lecteurs d'écran : carte-seo y pose le nom
  * de la ville et du module (index.html) */
 .visually-hidden { @apply sr-only; }

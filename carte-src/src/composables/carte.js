@@ -1,5 +1,6 @@
 /* La carte MapLibre, partagée entre le fond (CarteFond) et les vues des modules,
- * qui y posent leurs couches. Une couche posée par une vue lui appartient :
+ * qui y posent leurs couches, et ce que survole le pointeur (`survol`, que
+ * CarteFond montre en aperçu). Une couche posée par une vue lui appartient :
  * `useCouches` la pose quand la carte est prête, la fait entrer en douceur, et
  * la retire quand la vue disparaît (changement de module). */
 import { inject, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue'
@@ -9,7 +10,7 @@ import { faireEntrer } from '@admin/carte/animer.js'
 const CLE = Symbol('carte')
 
 export function fournirCarte() {
-  const etat = { map: shallowRef(null), prete: ref(false) }
+  const etat = { map: shallowRef(null), prete: ref(false), survol: shallowRef(null) }
   provide(CLE, etat)
   return etat
 }
