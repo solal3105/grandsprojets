@@ -36,6 +36,8 @@
    cette page qui ouvre la session. Un antivirus ouvre la page sans cliquer.
    ============================================================================ */
 
+import { courriel, texte, bouton, lien as lienTexte, echapper } from '../_shared/courriel.mjs';
+
 export const ROLES = ['admin', 'invited'];
 const ROLE_LIBELLE = { admin: 'administrateur', invited: 'contributeur' };
 const VILLE_VALIDE = /^[a-z0-9-]+$/i;
@@ -123,21 +125,19 @@ export function composerMessage({ type, espace, role, lien, connexion }) {
     '',
     "L'équipe Open Projets",
   ];
-  const echapper = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const p = (t) => `<p style="margin:0 0 16px;font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1f2937;">${t}</p>`;
-  const html = [
-    '<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body style="margin:0;padding:24px;background:#f9fafb;">',
-    '<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:28px 32px;">',
-    p('Bonjour,'),
-    p(echapper(intro)),
-    `<p style="margin:0 0 20px;"><a href="${echapper(lien)}" style="display:inline-block;padding:12px 22px;background:#FF0037;color:#ffffff;font-family:Inter,Arial,sans-serif;font-size:15px;font-weight:600;text-decoration:none;border-radius:8px;">Ouvrir la page de connexion</a></p>`,
-    p(echapper("Le bouton ouvre la page de connexion d'Open Projets : cliquez-y sur « Me connecter ». Ce lien est personnel et vaut pour une connexion. Par la suite, vous vous connecterez avec votre adresse e-mail sur ")
-      + `<a href="${echapper(connexion)}" style="color:#FF0037;">${echapper(connexion.replace(/^https?:\/\//, ''))}</a>`
-      + echapper(', sans mot de passe : un lien de connexion vous sera envoyé à chaque fois.')),
-    p(echapper("Si vous ne vous attendiez pas à ce message, vous pouvez l'ignorer.")),
-    p(echapper("L'équipe Open Projets")),
-    '</div></body></html>',
-  ].join('');
+  const html = courriel({
+    titre: type === 'relance' ? `Votre accès à ${espace}` : `Rejoignez ${espace} sur Open Projets`,
+    apercu: intro,
+    corps: [
+      texte('Bonjour,'),
+      texte(echapper(intro)),
+      bouton(lien, 'Activer mon accès'),
+      texte(echapper("Le bouton ouvre la page de connexion d'Open Projets : cliquez-y sur « Me connecter ». Ce lien est personnel et vaut pour une connexion.")),
+      texte(`${echapper('Ensuite, vous vous connecterez sans mot de passe sur ')}${lienTexte(connexion, connexion.replace(/^https?:\/\//, ''))}${echapper(' : vous y donnez votre adresse e-mail, un lien de connexion vous est envoyé.')}`),
+      texte(echapper("L'équipe Open Projets")),
+    ].join('\n'),
+    pied: "Vous recevez ce message parce qu'un administrateur de cet espace vous y a invité. Si vous ne vous y attendiez pas, ignorez-le.",
+  });
   return { objet, texte: lignes.join('\n'), html };
 }
 
