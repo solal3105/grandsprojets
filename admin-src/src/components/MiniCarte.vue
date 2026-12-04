@@ -1,76 +1,107 @@
 <script setup>
-import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { cn } from '@/lib/utils.js'
-import { createMiniMap, pickBasemap } from '@/lib/carte.js'
-import { donneesEspace, vueEspace } from '@/lib/espace.js'
-import { useTheme } from '@/lib/theme.js'
+import { useCarteEspace } from '@/lib/carte-espace.js'
+import { dessinerLigne } from '@/lib/carte/animer.js'
+import { sansAnimation } from '@/lib/carte/nouvelle.js'
+import { SOUS_LES_NOMS, cadrer, pointilles, poserCouche, poserSource, relief } from '@/lib/carte/outils.js'
+import { decalagePicto, nomPicto } from '@/lib/carte/pictos.js'
 
-/* Une carte d'aperçu (le tracé d'un projet, le point d'un signalement), dans
- * le fond de l'espace et dans le style de la carte publique
- * (lib/carte.js). Elle se pose dès que `geojson` est connu,
- * cadrée sur lui ou sur `centre` et `zoom` ; `aplat` la montre vue de dessus.
- * Le fond configuré de l'espace prime sur le thème, comme sur la carte
- * publique. Sans WebGL, la carte s'efface et la page reste utilisable. */
+/* Une carte d'aperçu (le tracé d'un projet, le point d'un signalement), sur
+ * le fond de l'espace et dessinée comme la carte publique : le tracé au style
+ * de sa catégorie (couleur, épaisseur, pointillés, remplissage), qui se
+ * dessine de bout en bout quand la carte paraît ; un point en goutte à
+ * l'icône de sa catégorie (`icone`), sinon en pastille. Vue de biais sur les
+ * bâtiments en relief, ou de dessus (`aplat`). Elle se pose dès que `geojson`
+ * est connu, cadrée sur lui ou sur `centre` et `zoom`. Sans WebGL, elle
+ * s'efface et la page reste utilisable. */
 const props = defineProps({
   geojson: { type: Object, default: null },
   styles: { type: Object, default: null },
   couleur: { type: String, default: '#0B0B0C' },
+  icone: { type: String, default: null },
   centre: { type: Array, default: null },
   zoom: { type: Number, default: null },
   aplat: { type: Boolean, default: false },
   etiquette: { type: String, default: 'Carte d\'aperçu' },
   class: { type: null, default: undefined },
 })
-const { api, store } = inject('contexte')
-const theme = useTheme()
 
 const conteneur = ref(null)
-const indisponible = ref(false)
-let apercu = null
-let fonds = []
-let fondVille = null
-let demontee = false
-let posee = false
-let taille = null
+const { carte, indisponible, theme } = useCarteEspace(conteneur, {
+  prete: () => !!props.geojson,
+  reglages: (vue) => ({
+    center: props.centre || vue.centre,
+    zoom: props.zoom || vue.zoom,
+    ...(props.aplat ? { dragRotate: false, pitchWithRotate: false } : { pitch: 52, bearing: -17, boussole: true }),
+    cooperativeGestures: true,
+  }),
+  surTheme: (m, t) => { if (!props.aplat) relief(m, true, t) },
+})
 
-async function poser(geo) {
-  if (posee || !geo || !conteneur.value) return
-  posee = true
-  if (!window.maplibregl) { indisponible.value = true; return }
-  try {
-    const { marque, fonds: liste } = await donneesEspace(api, store.city)
-    if (demontee || !conteneur.value) return
-    fonds = liste; fondVille = marque?.default_basemap || null
-    const vue = vueEspace(marque)
-    // La promesse ne se résout qu'au chargement du fond : refermée avant, la
-    // carte est détruite aussitôt, sinon son contexte WebGL resterait vivant
-    const creee = await createMiniMap({
-      container: conteneur.value,
-      center: props.centre || vue.centre,
-      zoom: props.zoom || vue.zoom,
-      basemap: pickBasemap(fonds, { preferred: fondVille, theme: theme.value }),
-      geojson: geo,
-      trackStyles: props.styles,
-      fallbackColor: props.couleur,
-      theme: theme.value,
-      ...(props.aplat ? { pitch: 0, bearing: 0 } : {}),
+const TRACE = 'op-apercu-trace'
+const LIGNE = 'op-apercu-ligne'
+let arreter = () => {}
+
+const entites = (geo) => (geo.type === 'FeatureCollection' ? geo.features : [geo.type === 'Feature' ? geo : { type: 'Feature', geometry: geo, properties: {} }])
+  .filter((f) => f?.geometry)
+// Le contour d'une zone se dessine comme une ligne
+const lignes = (liste) => liste.filter((f) => !/Point/.test(f.geometry.type))
+  .map((f) => (f.geometry.type === 'Polygon' ? { ...f, geometry: { type: 'LineString', coordinates: f.geometry.coordinates[0] } } : f))
+
+function poser(m) {
+  const s = props.styles || {}
+  const couleur = props.couleur
+  const liste = entites(props.geojson)
+  const dash = pointilles(s.dashArray)
+  const epaisseur = Number(s.weight) || 3
+  const opacite = s.opacity !== undefined && Number.isFinite(Number(s.opacity)) ? Number(s.opacity) : 0.9
+  poserSource(m, 'op-apercu', { type: 'FeatureCollection', features: liste })
+  poserSource(m, TRACE, { type: 'FeatureCollection', features: lignes(liste) }, { lineMetrics: true })
+  if (!props.aplat) relief(m, true, theme.value)
+  poserCouche(m, {
+    id: 'op-apercu-zone', type: 'fill', source: 'op-apercu', metadata: SOUS_LES_NOMS,
+    filter: ['==', ['geometry-type'], 'Polygon'],
+    paint: { 'fill-color': (s.fill && s.fillColor) || couleur, 'fill-opacity': s.fill ? Number(s.fillOpacity) || 0.3 : 0.15 },
+  })
+  poserCouche(m, {
+    id: LIGNE, type: 'line', source: TRACE,
+    layout: { 'line-cap': dash ? 'butt' : 'round', 'line-join': 'round' },
+    paint: {
+      'line-width': ['interpolate', ['linear'], ['zoom'], 10, epaisseur * 0.8, 15, epaisseur * 1.4, 18, epaisseur * 2.2],
+      'line-opacity': opacite,
+      // Un tracé en pointillés paraît d'un coup : MapLibre ne dessine pas de pointillés en dégradé
+      ...(dash ? { 'line-color': couleur, 'line-dasharray': dash } : { 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(0,0,0,0)', 1, 'rgba(0,0,0,0)'] }),
+    },
+  })
+  if (props.icone) {
+    poserCouche(m, {
+      id: 'op-apercu-repere', type: 'symbol', source: 'op-apercu', filter: ['==', ['geometry-type'], 'Point'],
+      layout: { 'icon-image': nomPicto(couleur, props.icone, true), 'icon-anchor': 'bottom', 'icon-offset': decalagePicto(true), 'icon-allow-overlap': true },
     })
-    if (demontee) { creee.destroy(); return }
-    apercu = creee
-    // Posée pendant une animation d'entrée, la carte a pu mesurer un cadre provisoire
-    taille = new ResizeObserver(() => apercu?.map.resize())
-    taille.observe(conteneur.value)
-    apercu.map.resize()
-    if (!props.centre) apercu.fitTo(geo)
-  } catch (e) {
-    console.warn('[administration] carte d\'aperçu', e)
-    indisponible.value = true
+  } else {
+    poserCouche(m, {
+      id: 'op-apercu-point', type: 'circle', source: 'op-apercu', filter: ['==', ['geometry-type'], 'Point'],
+      paint: { 'circle-color': couleur, 'circle-radius': 8, 'circle-opacity': opacite, 'circle-stroke-width': 2.5, 'circle-stroke-color': '#ffffff' },
+    })
   }
+  if (!props.centre) cadrer(m, liste, { maxZoom: 16.5, duree: 0 })
+  if (dash) return
+  // Le tracé se dessine quand la carte paraît à l'écran
+  const observateur = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return
+    observateur.disconnect()
+    arreter = dessinerLigne(m, LIGNE, couleur, { duree: 1600, sansAnimation: sansAnimation() })
+  }, { threshold: 0.4 })
+  observateur.observe(conteneur.value)
+  arreter = () => observateur.disconnect()
 }
-onMounted(() => poser(props.geojson))
-watch(() => props.geojson, poser, { flush: 'post' })
-watch(theme, (t) => apercu?.setTheme(t, fondVille ? null : pickBasemap(fonds, { theme: t })))
-onBeforeUnmount(() => { demontee = true; taille?.disconnect(); apercu?.destroy(); apercu = null })
+
+watch(carte, (m, _, nettoyer) => {
+  if (!m) return
+  poser(m)
+  nettoyer(() => arreter())
+})
 </script>
 
 <template>

@@ -1,11 +1,10 @@
 <script setup>
 import maplibregl from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { pickBasemap } from '@admin/carte.js'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@/composables/theme.js'
-import { cameraDArrivee } from '@/lib/carte/animer.js'
-import { styleDuFond } from '@/lib/carte/fond.js'
+import { cameraDArrivee } from '@admin/carte/animer.js'
+import { pickBasemap, styleDuFond } from '@admin/carte/fonds.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
 
 /* La carte derrière les pages de compte : la France vue de haut, qui tourne

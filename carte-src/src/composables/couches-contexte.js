@@ -4,7 +4,7 @@
  * pose une fois pour tous les modules : elles restent quand on en change. */
 import { computed, inject, onBeforeUnmount, provide, ref, watch } from 'vue'
 import { useSansAnimation } from '@/composables/ecran.js'
-import { faireEntrer } from '@/lib/carte/animer.js'
+import { faireEntrer } from '@admin/carte/animer.js'
 import { poserCoucheDonnees, retirerCoucheDonnees } from '@/lib/carte/couches-donnees.js'
 
 const CLE = Symbol('couches-contexte')

@@ -7,6 +7,7 @@
  * une liste vide : la zone seule). Rend { image, legende, titre }, ou null si
  * la carte n'a pas pu se faire : le document part alors sans elle.
  */
+import { maplibregl } from '@/lib/carte/nouvelle.js'
 import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte } from './carte.js'
 import { cadrer, dessiner, preparer } from './dessin.js'
 import { fondDeCarte } from './fond.js'
@@ -37,9 +38,9 @@ export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
   document.body.appendChild(hote)
   let map = null
   try {
-    map = new window.maplibregl.Map({
+    map = new maplibregl.Map({
       container: hote, style: await fondDeCarte(false), interactive: false, attributionControl: false,
-      preserveDrawingBuffer: true, fadeDuration: 0, pixelRatio: 2, center: [2.4, 46.6], zoom: 5,
+      canvasContextAttributes: { preserveDrawingBuffer: true }, fadeDuration: 0, pixelRatio: 2, center: [2.4, 46.6], zoom: 5,
     })
     await attendre(map, 'load', 15000)
     if (!map.isStyleLoaded()) return null

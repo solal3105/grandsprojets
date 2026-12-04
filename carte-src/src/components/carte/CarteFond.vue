@@ -4,10 +4,10 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useCarte } from '@/composables/carte.js'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@/composables/theme.js'
-import { cameraDArrivee } from '@/lib/carte/animer.js'
-import { choisirFond, styleDuFond } from '@/lib/carte/fond.js'
-import { garderNosCouches, relief } from '@/lib/carte/outils.js'
-import { dessinerPicto, estPicto } from '@/lib/carte/pictos.js'
+import { cameraDArrivee } from '@admin/carte/animer.js'
+import { choisirFond, styleDuFond } from '@admin/carte/fonds.js'
+import { garderNosCouches, relief, replierAttribution } from '@admin/carte/outils.js'
+import { brancherPictos } from '@admin/carte/pictos.js'
 
 /* La carte, en plein écran sous le panneau. Elle arrive sur la ville d'un
  * léger survol, suit le thème (le fond change, nos couches restent), et garde
@@ -40,12 +40,11 @@ onMounted(async () => {
     ...props.options,
   })
   // Les repères des points sont dessinés à la demande du style
-  m.on('styleimagemissing', (e) => {
-    if (estPicto(e.id) && !m.hasImage(e.id)) m.addImage(e.id, dessinerPicto(e.id), { pixelRatio: 2 })
-  })
+  brancherPictos(m)
   // En développement, la carte se consulte depuis la console
   if (import.meta.env.DEV) window.__carte = m
   m.once('load', () => {
+    replierAttribution(m)
     map.value = m
     prete.value = true
     // La place du panneau est prise en compte dès l'arrivée : la ville se pose au centre de ce qu'on voit

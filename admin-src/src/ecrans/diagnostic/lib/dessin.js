@@ -1,6 +1,5 @@
 /**
- * Le dessin d'une réponse sur une carte MapLibre (window.maplibregl, chargé
- * par la page de l'administration) : la zone étudiée en violet, les couches
+ * Le dessin d'une réponse sur une carte MapLibre : la zone étudiée en violet, les couches
  * calculées par les outils (classements, lieux, lignes, chaleur au km), les
  * couches de données selon le plan de carte.js, et les repères des renvois,
  * écartés en éventail quand ils se recouvrent.

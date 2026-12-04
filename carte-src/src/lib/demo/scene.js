@@ -14,10 +14,9 @@
  * préfixe « op- » : changer de thème garde la scène telle quelle
  * (garderNosCouches), seuls le ciel et le relief sont reposés. */
 import maplibregl from 'maplibre-gl'
-import { pickBasemap } from '@admin/carte.js'
-import { dessinerLigne } from '@/lib/carte/animer.js'
-import { styleDuFond } from '@/lib/carte/fond.js'
-import { garderNosCouches, poserCouche, poserSource, relief } from '@/lib/carte/outils.js'
+import { dessinerLigne } from '@admin/carte/animer.js'
+import { pickBasemap, styleDuFond } from '@admin/carte/fonds.js'
+import { garderNosCouches, poserCouche, poserSource, relief } from '@admin/carte/outils.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
 import { arc, boiteDe, coeurDesPoints, disqueAutour, vueMercator } from './cadrage.js'
 import { creerReperes } from './scene-reperes.js'
