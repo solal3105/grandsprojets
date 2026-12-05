@@ -83,6 +83,17 @@
   &::-webkit-scrollbar { display: none; }
 }
 
+/* Des couches posées l'une sur l'autre (une liste, le détail ouvert par-dessus) :
+ * la pile prend la hauteur de la plus haute, et chacune défile dans la place
+ * que le panneau lui laisse. Une couche qu'on a quittée sort du flux (absolute,
+ * sur la même case) : la pile prend alors la hauteur de celle qu'on regarde */
+@utility pile {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  & > * { grid-area: 1 / 1; min-height: 0; }
+}
+
 /* Les repères posés sur la carte par le navigateur (position, adresse, élément ouvert) */
 .repere-position {
   width: 18px; height: 18px; border-radius: 9999px;
