@@ -1,11 +1,11 @@
 import { onBeforeUnmount } from 'vue'
 import { emprise } from '@admin/geo.js'
 
-/* Une tuile survolée longtemps rapproche la carte de son projet, un peu
+/* Une tuile survolée une seconde rapproche la carte de son projet, un peu
  * seulement ; la quitter sans l'ouvrir rend la vue d'avant. L'attente laisse
  * lire la liste sans que la carte bouge à chaque passage de la souris, et un
  * geste sur la carte la laisse là où on l'a mise. */
-const ATTENTE = 2500
+const ATTENTE = 1000
 const RETOUR = 400 // le temps de passer d'une tuile à l'autre sans revenir entre les deux
 const RAPPROCHE_MAX = 2 // niveaux de zoom gagnés au plus
 

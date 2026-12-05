@@ -4,21 +4,39 @@ import { BUILDINGS_COLOR_DARK, BUILDINGS_COLOR_LIGHT, BUILDINGS_SOURCE_URL } fro
 
 /* Nos sources et couches portent le préfixe « op- » : elles survivent au
  * changement de fond (garderNosCouches). Celles marquées « sous » passent sous
- * les noms de rues et de lieux du fond, qui restent lisibles. */
+ * les noms de rues et de lieux du fond, qui restent lisibles, mais au-dessus de
+ * tout ce qu'il dessine (bâtiments, routes). Celles marquées « contexte » (les
+ * couches de l'espace, comme les transports) se rangent juste sous les nôtres :
+ * au-dessus du fond, sous les projets. */
 export const SOUS_LES_NOMS = { 'op:place': 'sous' }
+export const CONTEXTE = { 'op:place': 'contexte' }
 
-/** La première couche de texte du fond, sous laquelle se glissent nos tracés. */
-export function premiereEtiquette(map) {
-  return map.getStyle().layers.find((c) => c.type === 'symbol' && !c.id.startsWith('op-'))?.id
+const place = (c) => c.metadata?.['op:place']
+const nous = (c) => c.id.startsWith('op-')
+
+/** Où commencent les noms du fond : la pile de textes posée après son dernier dessin.
+ * Certains fonds glissent des noms entre leurs dessins (les noms des eaux avant les
+ * bâtiments) : on se pose au-dessus de tous les dessins, pas au premier texte venu. */
+function debutDesNoms(couches) {
+  let i = couches.length
+  while (i > 0 && (couches[i - 1].type === 'symbol' || nous(couches[i - 1]))) i -= 1
+  return couches.findIndex((c, j) => j >= i && c.type === 'symbol' && !nous(c))
+}
+
+function ancre(map, couche) {
+  const couches = map.getStyle().layers
+  const noms = couches[debutDesNoms(couches)]?.id
+  if (place(couche) === 'contexte') return couches.find((c) => nous(c) && place(c) === 'sous')?.id ?? noms
+  return place(couche) === 'sous' ? noms : undefined
 }
 
 /** Pour map.setStyle : le nouveau fond, avec nos sources et nos couches à leur place. */
 export function garderNosCouches(avant, apres) {
   if (!avant) return apres
-  const nos = avant.layers.filter((c) => c.id.startsWith('op-'))
-  const sous = nos.filter((c) => c.metadata?.['op:place'] === 'sous')
-  const dessus = nos.filter((c) => c.metadata?.['op:place'] !== 'sous')
-  const i = apres.layers.findIndex((c) => c.type === 'symbol')
+  const nos = avant.layers.filter(nous)
+  const sous = [...nos.filter((c) => place(c) === 'contexte'), ...nos.filter((c) => place(c) === 'sous')]
+  const dessus = nos.filter((c) => !['contexte', 'sous'].includes(place(c)))
+  const i = debutDesNoms(apres.layers)
   const fond = apres.layers
   const couches = i < 0 ? [...fond, ...sous, ...dessus] : [...fond.slice(0, i), ...sous, ...fond.slice(i), ...dessus]
   const sources = { ...apres.sources }
@@ -36,7 +54,7 @@ export function poserSource(map, id, donnees, options = {}) {
 /** Ajoute une couche ; celles marquées « sous » vont sous les noms du fond. */
 export function poserCouche(map, couche) {
   if (map.getLayer(couche.id)) return
-  map.addLayer(couche, couche.metadata?.['op:place'] === 'sous' ? premiereEtiquette(map) : undefined)
+  map.addLayer(couche, ancre(map, couche))
 }
 
 /** Les pointillés d'un style saisi (« 8,4 ») pour MapLibre, ou rien. */

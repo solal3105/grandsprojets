@@ -176,7 +176,7 @@ const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
   <div class="pile h-full">
     <div
       class="defilement overflow-y-auto px-5 pb-6 transition-[opacity,translate] duration-300 ease-sortie"
-      :class="(choisi || signaler) && 'pointer-events-none -translate-x-6 opacity-0'"
+      :class="(choisi || signaler) && 'pointer-events-none absolute inset-0 -translate-x-6 opacity-0'"
       :inert="Boolean(choisi || signaler)"
     >
       <div class="space-y-4 pt-2">

@@ -4,7 +4,7 @@
  * depuis OpenStreetMap) : jamais de table de couleurs dans le code. */
 import { couleurDonnee } from '@admin/presentation.js'
 import { unefois } from '@/lib/donnees/memoire.js'
-import { SOUS_LES_NOMS, pointilles, poserCouche, poserSource } from '@admin/carte/outils.js'
+import { CONTEXTE, pointilles, poserCouche, poserSource } from '@admin/carte/outils.js'
 
 const lireCouche = (adresse) => unefois(`couche:${adresse}`, async () => {
   const r = await fetch(adresse)
@@ -35,14 +35,14 @@ export async function poserCoucheDonnees(map, couche, toujours = () => true) {
   poserSource(map, id, donnees)
   if (s.fill) {
     poserCouche(map, {
-      id: `${id}-zone`, type: 'fill', source: id, metadata: SOUS_LES_NOMS,
+      id: `${id}-zone`, type: 'fill', source: id, metadata: CONTEXTE,
       filter: ['==', ['geometry-type'], 'Polygon'],
       paint: { 'fill-color': ['coalesce', ['get', '_color'], couleurDonnee(s.fillColor || s.color, '#64748b')], 'fill-opacity': Number(s.fillOpacity) || 0.15 },
     })
   }
   const dash = pointilles(s.dashArray)
   poserCouche(map, {
-    id: `${id}-ligne`, type: 'line', source: id, metadata: SOUS_LES_NOMS,
+    id: `${id}-ligne`, type: 'line', source: id, metadata: CONTEXTE,
     filter: ['!=', ['geometry-type'], 'Point'],
     layout: { 'line-cap': dash ? 'butt' : 'round', 'line-join': 'round' },
     paint: {
@@ -53,7 +53,7 @@ export async function poserCoucheDonnees(map, couche, toujours = () => true) {
     },
   })
   poserCouche(map, {
-    id: `${id}-point`, type: 'circle', source: id, metadata: SOUS_LES_NOMS,
+    id: `${id}-point`, type: 'circle', source: id, metadata: CONTEXTE,
     filter: ['==', ['geometry-type'], 'Point'],
     paint: { 'circle-color': couleur, 'circle-radius': 4, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-opacity': opacite },
   })

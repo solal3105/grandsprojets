@@ -133,7 +133,7 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
         <OngletsModules v-if="plusieurs" :ville="espace.ville" :modules="espace.modules" :actif="route.params.module" />
       </div>
       <!-- Le panneau prend la hauteur de ce qu'il montre, jusqu'au bas de l'écran -->
-      <div class="pile">
+      <div class="pile min-h-0">
         <AnimatePresence mode="wait">
           <Motion
             v-if="module"

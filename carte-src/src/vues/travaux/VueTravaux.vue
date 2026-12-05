@@ -146,7 +146,7 @@ const toutVoir = () => { if (map.value && ouverts.value.length) cadrer(map.value
   <div class="pile h-full">
     <div
       class="defilement overflow-y-auto px-5 pb-6 transition-[opacity,translate] duration-300 ease-sortie"
-      :class="choisi && 'pointer-events-none -translate-x-6 opacity-0'"
+      :class="choisi && 'pointer-events-none absolute inset-0 -translate-x-6 opacity-0'"
       :inert="Boolean(choisi)"
     >
       <div class="space-y-4 pt-2">
