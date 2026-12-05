@@ -6,7 +6,7 @@
    le transport commun `lib/mail.mjs`.
    ============================================================================ */
 
-import { envoyerEmail, EXPEDITEUR_DEFAUT } from './mail.mjs';
+import { envoyerEmail, EXPEDITEUR_DEFAUT, EQUIPE } from './mail.mjs';
 import { courriel, texte, bouton, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
 
 const from = () => process.env.DEMO_MAIL_FROM || EXPEDITEUR_DEFAUT;
@@ -41,7 +41,7 @@ const replyTo = () => String(process.env.DEMO_MAIL_REPLY_TO || '')
    ABSENTE donne le repli ci-dessous, pour que la copie parte même sans
    configuration ; la variable VIDE coupe la copie. Sans cette distinction, il
    n'y aurait aucun moyen de la désactiver autrement qu'en touchant au code. */
-const BCC_DEFAUT = ['loic@vazy.app', 'solal.gendrin@gmail.com', 'solal@vazy.app', 'arnaud@vazy.app'];
+const BCC_DEFAUT = [...EQUIPE, 'solal.gendrin@gmail.com'];
 
 const bcc = () => {
   const brut = process.env.DEMO_MAIL_BCC;

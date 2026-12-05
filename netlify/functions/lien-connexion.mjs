@@ -11,8 +11,8 @@
 import { demanderLienConnexion, LIMITS } from './lib/lien-connexion.mjs';
 import { ipHashOf, reservePublicMail } from './lib/public-mail.mjs';
 import { envoyerEmail } from './lib/mail.mjs';
-import { SUPABASE_URL, getCorsHeaders, preflightResp } from './lib/http.mjs';
-import { serviceHeaders, svcRpc } from './lib/supabase-service.mjs';
+import { getCorsHeaders, preflightResp } from './lib/http.mjs';
+import { authLien, hasServiceKey, svcRpc } from './lib/supabase-service.mjs';
 
 async function trouverCompte(email) {
   const data = await svcRpc('compte_par_email', { p_email: email });
@@ -20,23 +20,12 @@ async function trouverCompte(email) {
   return c ? { confirme: Boolean(c.email_confirmed_at) } : null;
 }
 
-async function fabriquerJeton(email, type) {
-  const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/generate_link`, {
-    method: 'POST',
-    headers: serviceHeaders(),
-    body: JSON.stringify({ type, email }),
-  });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok || !data?.hashed_token) throw new Error(`generate_link ${r.status} ${String(data?.msg || data?.error_description || '').slice(0, 120)}`);
-  return { jeton: data.hashed_token, type: data.verification_type || type };
-}
-
 export default async (req, context) => {
   const cors = { ...getCorsHeaders(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
   if (req.method === 'OPTIONS') return preflightResp(cors);
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: cors });
   if (req.method !== 'POST') return json(405, { issue: 'invalide' });
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!hasServiceKey()) {
     console.error('[lien-connexion] SUPABASE_SERVICE_ROLE_KEY absente : aucun lien ne peut partir');
     return json(503, { issue: 'echec' });
   }
@@ -51,7 +40,7 @@ export default async (req, context) => {
       {
         reserver: (email) => reservePublicMail({ kind: 'connexion', ipHash, email, limits: LIMITS }),
         trouverCompte,
-        fabriquerJeton,
+        fabriquerJeton: authLien,
         envoyer: ({ a, objet, texte, html }) => envoyerEmail({ to: a, subject: objet, text: texte, html }),
       },
     );

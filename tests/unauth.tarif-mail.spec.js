@@ -66,7 +66,7 @@ test.describe('0.40 - L\'estimateur de prix : le message au demandeur', () => {
     expect(r.status).toBe('envoye');
     expect(appels).toHaveLength(1);
     expect(appels[0].corps.to).toEqual(['dgs@trifouillis.fr']);
-    expect(appels[0].corps.bcc).toEqual(['loic@vazy.app', 'solal@vazy.app', 'arnaud@vazy.app']);
+    expect(appels[0].corps.bcc).toEqual(['solal@vazy.app', 'loic@vazy.app', 'arnaud@vazy.app']);
     expect(appels[0].corps.subject).toBe('Votre demande de tarif Open Projets');
   });
 

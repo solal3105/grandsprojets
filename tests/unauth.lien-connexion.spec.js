@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { demanderLienConnexion, composerMessageConnexion } from '../netlify/functions/lib/lien-connexion.mjs';
-import { lienDeConnexion } from '../supabase/functions/invite-user/inviter.mjs';
+import { lienDeConnexion } from '../netlify/functions/lib/inviter.mjs';
 
 /**
  * Liens de connexion qui résistent aux antivirus de messagerie.

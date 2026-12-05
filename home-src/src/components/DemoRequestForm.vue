@@ -92,7 +92,6 @@
 <script setup>
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { ArrowRight } from 'lucide-vue-next'
-import { supabase } from '@/lib/supabase.js'
 
 /* Le champ message s'ecrit tout seul tant qu'on n'y a pas touche.
  *
@@ -183,15 +182,13 @@ async function handleSubmit() {
       referrer: props.referrer,
     }
 
-    // Pas de `.select()` après l'insertion : demander la ligne en retour exige
-    // le droit de lecture sur la table, et les demandes de contact ne sont plus
-    // lisibles que par un super administrateur. La notification part avec ce
-    // qu'on vient d'écrire, qui contient déjà tout ce que le message affiche.
-    const { error } = await supabase.from('contact_requests').insert(payload)
-
-    if (error) throw error
-
-    supabase.functions.invoke('clever-endpoint', { body: payload }).catch(() => {})
+    // La fonction range la demande et l'envoie à l'équipe (netlify/functions/contact-lead.mjs).
+    const res = await fetch('/api/contact-lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) throw new Error(`contact-lead ${res.status}`)
 
     // La conversion du site vitrine. `referrer` dit d'où vient la demande
     // (page d'accueil, page alternative, bannière de la carte...), l'identité

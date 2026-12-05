@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { inviter, composerMessage, adresseDeRetour, villesDuProfil, lienDeConnexion, RefusInvitation } from '../supabase/functions/invite-user/inviter.mjs';
+import { inviter, composerMessage, adresseDeRetour, villesDuProfil, lienDeConnexion, RefusInvitation } from '../netlify/functions/lib/inviter.mjs';
 
 /**
  * Invitation d'un utilisateur depuis la console (fonction Supabase invite-user).

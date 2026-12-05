@@ -4,11 +4,14 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import demoLead, { LIMITS as DEMO } from '../netlify/functions/demo-lead.mjs';
 import tarifLead, { LIMITS as TARIF } from '../netlify/functions/tarif-lead.mjs';
+import contactLead, { LIMITS as CONTACT } from '../netlify/functions/contact-lead.mjs';
+import { EQUIPE } from '../netlify/functions/lib/mail.mjs';
 import { ipHashOf } from '../netlify/functions/lib/public-mail.mjs';
 
 /**
  * Les e-mails demandés sans compte : le lien d'une carte de démonstration
- * (/api/demo-lead) et l'estimation de /tarification (/api/tarif-lead).
+ * (/api/demo-lead), l'estimation de /tarification (/api/tarif-lead) et la
+ * demande de démonstration du formulaire de contact (/api/contact-lead).
  *
  * Chaque demande est inscrite en base avant d'agir (`reserve_public_mail`,
  * migration 20261110190000) : la base dit si le message part, si la demande
@@ -118,7 +121,7 @@ test.describe('0.95 - Envois sans compte : la règle tenue par la base', () => {
  * Les deux fonctions, appelées comme Netlify les appelle. Le faux `fetch` joue
  * la base (la réservation passe par le PGlite) et le fournisseur d'e-mails.
  */
-test.describe('0.96 - Envois sans compte : les deux formulaires', () => {
+test.describe('0.96 - Envois sans compte : les formulaires', () => {
 
   const fetchReel = globalThis.fetch;
   const env = { ...process.env };
@@ -164,6 +167,7 @@ test.describe('0.96 - Envois sans compte : les deux formulaires', () => {
   };
   const demo = (email, ip) => appel(demoLead, '/api/demo-lead', { email, ville: 'essai-trifouillis', communeNom: 'Trifouillis', projectsCount: 12 }, ip);
   const tarif = (email, ip) => appel(tarifLead, '/api/tarif-lead', { email, population: 12000, modules: ['carte', 'travaux'], annees: 3 }, ip);
+  const contact = (email, ip, extra = {}) => appel(contactLead, '/api/contact-lead', { full_name: 'Claire Martin', email, organization: 'Mairie de Trifouillis', message: 'Une démonstration, svp.', referrer: 'helios', ...extra }, ip);
 
   test('0.96.1 - Le lien d’une démonstration part, et son envoi est inscrit au journal', async () => {
     const r = await demo('elue@mairie.fr');
@@ -245,6 +249,41 @@ test.describe('0.96 - Envois sans compte : les deux formulaires', () => {
     expect((await demo('pas-une-adresse')).status).toBe(400);
     expect((await tarif('pas-une-adresse')).status).toBe(400);
     expect(await journal()).toEqual([]);
+  });
+
+  test('0.96.9 - Une demande de démonstration est rangée, puis part à l’équipe, qui répond au demandeur', async () => {
+    expect(await contact('dgs@mairie.fr')).toEqual({ status: 200, json: { ok: true } });
+    expect(lignes.contact_requests).toEqual([expect.objectContaining({ email: 'dgs@mairie.fr', organization: 'Mairie de Trifouillis', referrer: 'helios', phone: null })]);
+    expect(mails).toHaveLength(1);
+    expect([...mails[0].to, ...mails[0].bcc].sort()).toEqual([...EQUIPE].sort());
+    expect(mails[0].reply_to).toEqual(['dgs@mairie.fr']);
+    expect(mails[0].subject).toContain('Mairie de Trifouillis');
+    expect((await journal()).map((l) => l.kind)).toEqual(['contact']);
+  });
+
+  test('0.96.10 - Une demande de démonstration incomplète est refusée avant toute réservation', async () => {
+    expect((await contact('pas-une-adresse')).status).toBe(400);
+    expect((await contact('dgs@mairie.fr', IP, { organization: '' })).status).toBe(400);
+    expect(await journal()).toEqual([]);
+  });
+
+  test('0.96.11 - Au plafond d’une origine, la demande de démonstration est ignorée sans le dire', async () => {
+    await dejaReserves(CONTACT.ip, { kind: 'contact', ipHash: await ipHashOf(IP) });
+    expect(await contact('dgs@mairie.fr')).toEqual({ status: 200, json: { ok: true } });
+    expect(mails).toEqual([]);
+    expect(lignes.contact_requests).toEqual([]);
+  });
+
+  test('0.96.12 - Base injoignable : la demande de démonstration part quand même à l’équipe', async () => {
+    baseEnPanne = true;
+    expect((await contact('dgs@mairie.fr')).status).toBe(200);
+    expect(mails).toHaveLength(1);
+  });
+
+  test('0.96.13 - Ni ligne ni message : l’écran apprend que la demande est perdue', async () => {
+    baseEnPanne = true;
+    delete process.env.RESEND_API_KEY;
+    expect((await contact('dgs@mairie.fr')).status).toBe(502);
   });
 
 });

@@ -464,12 +464,11 @@ function baseSimulee(D, roleCompte) {
     return reponse(404, { statusCode: '404', error: 'not_found', message: 'Object not found' });
   }
 
-  /* ── Fonctions serveur de Supabase ── */
-  const FONCTIONS = {
-    'invite-user': ({ email, ville, role: r }) => {
-      if (!comptes.some((c) => c.email === email)) comptes.push({ id: 'n' + suivant++, email, role: r, ville: [ville], created_at: maintenant(), last_sign_in_at: null });
-      return { email, statut: 'invite', role: r };
-    },
+  /* ── L'invitation (/api/invite-user), appelée par la page Utilisateurs ── */
+  window.__inviter = ({ email, ville, role: r }) => {
+    note('fonction', 'invite-user', { email, ville, role: r });
+    if (!comptes.some((c) => c.email === email)) comptes.push({ id: 'n' + suivant++, email, role: r, ville: [ville], created_at: maintenant(), last_sign_in_at: null });
+    return { email, statut: 'invite', role: r };
   };
 
   const attente = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -488,11 +487,6 @@ function baseSimulee(D, roleCompte) {
     }
     if (chemin.startsWith('/rest/v1/')) return rest(decodeURIComponent(chemin.slice('/rest/v1/'.length)), methode, url.searchParams, entetes, json);
     if (chemin.startsWith('/storage/v1/object/')) return stockage(methode, decodeURIComponent(chemin), init.body);
-    if (chemin.startsWith('/functions/v1/')) {
-      const nom = chemin.slice('/functions/v1/'.length);
-      note('fonction', nom, json);
-      return reponse(200, FONCTIONS[nom](json));
-    }
     if (chemin.startsWith('/auth/v1/')) return reponse(204);
     return reponse(404, { message: `${chemin} non simulé` });
   };
@@ -534,6 +528,12 @@ export async function simulerAdministration(page, { role = 'admin' } = {}) {
       if (d.action === 'publish' || d.action === 'unpublish') { s.published = d.action === 'publish'; return { signalement: { ...s } }; }
       return {};
     }, demande);
+    await new Promise((r) => setTimeout(r, 150));
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(corps) });
+  });
+  // L'invitation : la fonction serveur, jouée sur la base simulée
+  await page.route('**/api/invite-user', async (route) => {
+    const corps = await page.evaluate((d) => window.__inviter(d), route.request().postDataJSON());
     await new Promise((r) => setTimeout(r, 150));
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify(corps) });
   });

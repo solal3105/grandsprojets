@@ -32,7 +32,7 @@ test.describe('4.5 - Invitation de bout en bout', () => {
     await page.locator('#invite-email').fill(email);
     await page.locator('[data-invite-role="invited"]').click();
     const [reponse] = await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/functions/v1/invite-user') && r.request().method() === 'POST', { timeout: 30000 }),
+      page.waitForResponse((r) => r.url().includes('/api/invite-user') && r.request().method() === 'POST', { timeout: 30000 }),
       page.locator('#invite-submit').click(),
     ]);
     const corps = await reponse.json();

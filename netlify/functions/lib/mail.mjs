@@ -21,6 +21,9 @@
 
 export const EXPEDITEUR_DEFAUT = 'Open Projets <bonjour@openprojets.com>';
 
+// L'équipe qui reçoit les demandes du site, en destinataire ou en copie invisible.
+export const EQUIPE = ['solal@vazy.app', 'loic@vazy.app', 'arnaud@vazy.app'];
+
 // « Nom <adresse@domaine> » -> { nom, adresse }, pour Brevo qui les sépare
 function decouperExpediteur(valeur) {
   const m = /^\s*(.*?)\s*<\s*([^>]+)\s*>\s*$/.exec(valeur);
@@ -46,7 +49,9 @@ async function envoyerResend({ to, subject, text, html, from, replyTo, bcc }) {
     },
     body: JSON.stringify(body),
   });
-  if (!r.ok) throw new Error(`Resend ${r.status} ${(await r.text().catch(() => '')).slice(0, 200)}`);
+  const corps = await r.text().catch(() => '');
+  if (!r.ok) throw new Error(`Resend ${r.status} ${corps.slice(0, 200)}`);
+  try { return JSON.parse(corps).id; } catch { return undefined; }
 }
 
 async function envoyerBrevo({ to, subject, text, html, from, replyTo, bcc }) {
@@ -85,7 +90,8 @@ async function envoyerBrevo({ to, subject, text, html, from, replyTo, bcc }) {
  * @param {string} [opts.from]    - « Nom <adresse> », domaine vérifié obligatoire
  * @param {string[]} [opts.replyTo]
  * @param {string[]} [opts.bcc]   - copies invisibles du destinataire
- * @returns {Promise<{ status: 'envoye'|'echec'|'non_configure', error?: string }>}
+ * @returns {Promise<{ status: 'envoye'|'echec'|'non_configure', id?: string, error?: string }>}
+ *   (`id` : l'identifiant du message chez Resend, quand c'est lui qui l'envoie)
  */
 export async function envoyerEmail({ to, subject, text, html, from = EXPEDITEUR_DEFAUT, replyTo = [], bcc = [] }) {
   if (!process.env.RESEND_API_KEY && !process.env.BREVO_API_KEY) {
@@ -94,9 +100,12 @@ export async function envoyerEmail({ to, subject, text, html, from = EXPEDITEUR_
   }
   const donnees = { to, subject, text, html, from, replyTo, bcc };
   try {
-    if (process.env.RESEND_API_KEY) await envoyerResend(donnees);
-    else await envoyerBrevo(donnees);
-    return { status: 'envoye' };
+    if (!process.env.RESEND_API_KEY) {
+      await envoyerBrevo(donnees);
+      return { status: 'envoye' };
+    }
+    const id = await envoyerResend(donnees);
+    return id ? { status: 'envoye', id } : { status: 'envoye' };
   } catch (e) {
     const error = String(e?.message || e).slice(0, 300);
     console.error(`[mail] échec d'envoi :: ${error}`);

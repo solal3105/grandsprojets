@@ -31,11 +31,16 @@ export async function svcSelect(table, params) {
   return r.json();
 }
 
-/** INSERT PostgREST. Rend les lignes créées, sauf avec `{ returning: false }`. */
-export async function svcInsert(table, rows, { returning = true } = {}) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+/**
+ * INSERT PostgREST. Rend les lignes créées, sauf avec `{ returning: false }`.
+ * `onConflict` (colonne unique) fait de l'insertion une mise à jour de la ligne existante.
+ */
+export async function svcInsert(table, rows, { returning = true, onConflict } = {}) {
+  const prefer = [returning ? 'return=representation' : 'return=minimal', ...(onConflict ? ['resolution=merge-duplicates'] : [])];
+  const conflit = onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : '';
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}${conflit}`, {
     method: 'POST',
-    headers: serviceHeaders({ Prefer: returning ? 'return=representation' : 'return=minimal' }),
+    headers: serviceHeaders({ Prefer: prefer.join(',') }),
     body: JSON.stringify(Array.isArray(rows) ? rows : [rows]),
   });
   if (!r.ok) await pgError(r, `insert ${table}`);
@@ -88,6 +93,30 @@ export async function svcRpc(fn, args) {
   });
   if (!r.ok) await pgError(r, `rpc ${fn}`);
   return r.json();
+}
+
+/* ─── Comptes (Supabase Auth) ─── */
+
+/**
+ * Fabrique le jeton d'un lien de connexion (`invite` ou `magiclink`) sans rien
+ * envoyer : c'est nous qui l'envoyons, vers notre page de connexion. Une
+ * invitation crée le compte, d'où l'identifiant rendu.
+ */
+export async function authLien(type, email) {
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/generate_link`, {
+    method: 'POST',
+    headers: serviceHeaders(),
+    body: JSON.stringify({ type, email }),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || !data?.hashed_token) throw new Error(`generate_link ${r.status} ${String(data?.msg || data?.error_description || '').slice(0, 120)}`);
+  return { id: data.id, jeton: data.hashed_token, type: data.verification_type || type };
+}
+
+/** Supprime un compte de Supabase Auth. */
+export async function authSupprimer(id) {
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE', headers: serviceHeaders() });
+  if (!r.ok) await pgError(r, 'suppression du compte');
 }
 
 /* ─── Storage ─── */

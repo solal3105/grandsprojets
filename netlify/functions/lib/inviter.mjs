@@ -1,9 +1,10 @@
 /* ============================================================================
    INVITATION D'UN UTILISATEUR DANS UN ESPACE (console d'administration)
 
-   Le cœur de la fonction Supabase « invite-user », sans réseau ni Supabase :
-   index.ts lui passe un « annuaire » (les appels d'administration Auth et la
-   table profiles) et un « facteur » (l'envoi d'e-mail). La suite Playwright
+   Le cœur de la fonction « invite-user » (netlify/functions/invite-user.mjs),
+   sans réseau ni Supabase : la fonction lui passe un « annuaire » (les appels
+   d'administration Auth et la table profiles) et un « facteur » (l'envoi
+   d'e-mail). La suite Playwright
    importe ce fichier tel quel et lui donne des doublures, pour jouer chaque
    cas d'échec sans créer de compte ni envoyer de message.
 
@@ -36,7 +37,7 @@
    cette page qui ouvre la session. Un antivirus ouvre la page sans cliquer.
    ============================================================================ */
 
-import { courriel, texte, bouton, lien as lienTexte, echapper } from '../_shared/courriel.mjs';
+import { courriel, texte, bouton, lien as lienTexte, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
 
 export const ROLES = ['admin', 'invited'];
 const ROLE_LIBELLE = { admin: 'administrateur', invited: 'contributeur' };
