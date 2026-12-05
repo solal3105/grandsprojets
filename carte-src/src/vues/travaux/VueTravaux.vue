@@ -143,14 +143,14 @@ const toutVoir = () => { if (map.value && ouverts.value.length) cadrer(map.value
 </script>
 
 <template>
-  <div class="relative h-full">
+  <div class="pile h-full">
     <div
-      class="defilement absolute inset-0 overflow-y-auto px-5 pb-6 transition-[opacity,translate] duration-300 ease-sortie"
+      class="defilement overflow-y-auto px-5 pb-6 transition-[opacity,translate] duration-300 ease-sortie"
       :class="choisi && 'pointer-events-none -translate-x-6 opacity-0'"
       :inert="Boolean(choisi)"
     >
       <div class="space-y-4 pt-2">
-        <EnTeteVue titre="Chantiers" module="travaux" :nombre="donnees ? ouverts.length : null" :unite="ouverts.length > 1 ? 'ouverts ce jour-là' : 'ouvert ce jour-là'" />
+        <EnTeteVue titre="Chantiers" :nombre="donnees ? ouverts.length : null" :unite="ouverts.length > 1 ? 'ouverts ce jour-là' : 'ouvert ce jour-là'" />
         <Frise v-if="donnees" v-model="jour" :chantiers="donnees.chantiers" />
         <Skeleton v-else-if="!erreur" class="h-36 rounded-3xl" />
         <Puces v-if="options.length > 1" v-model="familles" :options="options" libelle="Familles de travaux" />
@@ -213,7 +213,7 @@ const toutVoir = () => { if (map.value && ouverts.value.length) cadrer(map.value
       <Motion
         v-if="choisi"
         :key="choisi.cle"
-        class="defilement absolute inset-0 overflow-y-auto px-5 pb-6"
+        class="defilement overflow-y-auto px-5 pb-6"
         :initial="{ opacity: 0, x: 28 }"
         :animate="{ opacity: 1, x: 0 }"
         :exit="{ opacity: 0, x: 28 }"

@@ -40,6 +40,8 @@ const reglage = (cle) => props.espace.reglages.has(cle)
 
 const VUES = { carte: VueProjets, travaux: VueTravaux, participer: VueParticiper }
 const module = computed(() => props.espace.modules.find((m) => m.cle === route.params.module))
+// Un seul module : pas d'onglets, le panneau commence par ce qu'il montre
+const plusieurs = computed(() => props.espace.modules.length > 1)
 
 // Un module que l'espace n'a pas ouvert mène au premier des siens (comme carte-seo)
 watchEffect(() => {
@@ -123,19 +125,20 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
       v-if="!telephone"
       as="aside"
       v-bind="arrivee(0.15, { x: -24 })"
-      class="verre absolute top-3 bottom-3 left-3 z-10 flex w-[408px] flex-col rounded-[28px]"
+      class="verre absolute top-3 left-3 z-10 flex max-h-[calc(100%-1.5rem)] w-[408px] flex-col rounded-[28px]"
       aria-label="Panneau de la carte"
     >
       <div class="shrink-0 space-y-4 px-5 pt-5 pb-3">
         <EnTeteEspace :espace="espace" @chercher="recherche = true" />
-        <OngletsModules :ville="espace.ville" :modules="espace.modules" :actif="route.params.module" />
+        <OngletsModules v-if="plusieurs" :ville="espace.ville" :modules="espace.modules" :actif="route.params.module" />
       </div>
-      <div class="relative min-h-0 flex-1">
+      <!-- Le panneau prend la hauteur de ce qu'il montre, jusqu'au bas de l'écran -->
+      <div class="pile">
         <AnimatePresence mode="wait">
           <Motion
             v-if="module"
             :key="module.cle"
-            class="absolute inset-0"
+            class="pile"
             :initial="{ opacity: 0, y: 10 }"
             :animate="{ opacity: 1, y: 0 }"
             :exit="{ opacity: 0, y: -6 }"
@@ -156,7 +159,7 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
         <EnTeteEspace :espace="espace" compact @chercher="recherche = true" />
       </Motion>
       <Tiroir v-model:niveau="niveau" @hauteur="hauteurTiroir = $event">
-        <template #entete>
+        <template v-if="plusieurs" #entete>
           <OngletsModules :ville="espace.ville" :modules="espace.modules" :actif="route.params.module" />
         </template>
         <component :is="VUES[module.cle]" v-if="module" :key="module.cle" :module="module" />
