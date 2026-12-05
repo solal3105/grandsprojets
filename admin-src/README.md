@@ -38,7 +38,7 @@ désigne `src/`.
   par domaine sur le client de `src/lib/session.js` : `projets.js` (projets de la
   carte, catégories, documents), `espaces.js` (marque, villes, référencement),
   `modules.js`, `comptes.js`, `travaux.js`, `signalements.js`, `diagnostic.js`
-  (couches, dossiers, relais de l'assistant), et `client.js` pour ce qu'elles
+  (couches, questions, relais de l'assistant), et `client.js` pour ce qu'elles
   partagent (l'espace administré, validé ; le dépôt d'un fichier). Les écrans
   les lisent par `src/lib/api.js`. Une écriture refusée lève une erreur : un
   écran ne la prend jamais pour une réussite.
@@ -286,17 +286,16 @@ l'espace, en texte, tableaux, graphiques et sur la carte. Doc complète :
 | `/admin/diagnostic/` | une nouvelle question : l'accueil et la carte du territoire, la zone de question (une zone se trace sur la carte) |
 | `/admin/diagnostic/conversations/{id}/` | une conversation de l'espace : chaque échange, ses étapes de recherche, sa réponse et sa carte ; la note PDF ou le rapport de zone s'emportent |
 | `/admin/diagnostic/donnees/` | ce que lit l'assistant : les fichiers et le flux Waze de la collectivité (ajouter, allumer, renommer, retirer), les modules publiés de l'espace, les données suivies pour le territoire |
-| `/admin/diagnostic/dossiers/{id}/` | un dossier de zone de l'ancien outil, en lecture seule, avec son PDF |
 
 - L'écran ne parle qu'au relais `/api/diagnostic/*` (`lib/donnees/diagnostic.js`). La conversation, la zone tracée et le territoire sont
   tenus par l'écran (`useConversation.js`, `useZone.js`, `useTerritoire.js`)
   et fournis à ses vues sous le nom `diagnostic` : passer aux données et
   revenir ne perd rien.
-- Ses quatre adresses sont des routes nommées de la même section
+- Ses trois adresses sont des routes nommées de la même section
   (`adresses.js`) : un retour arrière dans la page rouvre la conversation
   d'avant sans redessiner la carte.
 - Les questions posées (`HistoriqueQuestions.vue`) sont celles de tout
-  l'espace, avec leur auteur, et les anciens dossiers de zone à la suite.
+  l'espace, avec leur auteur.
 - Un fichier ajouté est lu dans le navigateur (`donnees/lib/depot.js` : GeoJSON,
   CSV, shapefile, archive zip ; exports reconnus dans `donnees/lib/recettes.js`),
   réglé dans `FormulaireFichier.vue` (`donnees/lib/couche.js`), compressé puis

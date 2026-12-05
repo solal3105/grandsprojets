@@ -11,8 +11,6 @@ l'administration, à `/admin/diagnostic/`, comme les autres pages en Vue.
 | `/admin/diagnostic/` | une nouvelle question : l'accueil, la carte du territoire et la zone de question |
 | `/admin/diagnostic/conversations/{id}/` | une conversation de l'espace, rouverte telle qu'elle a été posée |
 | `/admin/diagnostic/donnees/` | les données que lit l'assistant, et l'ajout de celles de la collectivité |
-| `/admin/diagnostic/dossiers/{id}/` | un dossier de zone de l'ancien outil, en lecture seule |
-| `/admin/diagnostic/{id}/` | l'adresse de ce même dossier dans l'ancien outil, imprimée dans ses PDF, qui mène à la précédente |
 
 Les questions d'un espace sont communes à ses administrateurs : chacun voit
 celles des autres dans « Questions posées », avec leur auteur. Un contributeur
@@ -26,7 +24,7 @@ s'emporte de deux façons : la note PDF de la réponse, et le rapport de la zone
 
 | Partie | Fichiers |
 |---|---|
-| Écran | `admin-src/src/ecrans/diagnostic/` : `EcranDiagnostic.vue` (en-tête, onglets, adresses), `VueQuestions.vue`, `carte/`, `reponse/`, `donnees/`, `dossiers/`, et la logique sans interface dans `lib/` |
+| Écran | `admin-src/src/ecrans/diagnostic/` : `EcranDiagnostic.vue` (en-tête, onglets, adresses), `VueQuestions.vue`, `carte/`, `reponse/`, `donnees/`, et la logique sans interface dans `lib/` |
 | Relais | `netlify/functions/assistant-diagnostic.mjs` (routes `/api/diagnostic/*`, liste en tête du fichier), décisions sans réseau dans `lib/assistant-diagnostic.mjs`, appel du moteur dans `lib/assistant-moteur.mjs`, flux Waze dans `lib/waze-feed.mjs` |
 | Base | `supabase/migrations/20261204090000_assistant_diagnostic.sql` : la table `diagnostic_questions`, la réserve et le règlement d'une question ; `20261204100000_ancien_diagnostic_retire.sql` : le retrait de l'ancien outil, appliqué à la mise en ligne |
 | Moteur | le site de l'assistant (dépôt privé `solal3105/diagnostic-assistant`, déployé par Netlify depuis sa branche `main`), qui calcule la réponse ; son contrat avec le relais est dans son `docs/contrat-administration.md` |
@@ -92,18 +90,19 @@ couche arrive donc sur la carte quelques secondes après les autres.
 
 ## Les anciens dossiers de zone
 
-Les dossiers de l'ancien Diagnostic terrain (`diagnostic_reports`) restent
-lisibles, sans plus s'écrire : la base n'a plus de règle d'écriture pour eux.
-`dossiers/DossierAncien.vue` les affiche et refait leur PDF
-(`lib/dossier-ancien.js`, `lib/dossier-ancien-pdf.js`) ; une question sur la
-zone d'un dossier ouvre une nouvelle conversation avec cette zone tracée.
+Les dossiers de l'ancien Diagnostic terrain (table `diagnostic_reports`, images
+sous `<ville>/figures/` du compartiment `diagnostic`) sont retirés depuis le
+05/12/2026 : plus personne ne les relisait. Ils sont archivés hors ligne, la
+table est supprimée par `20261205200000_anciens_dossiers_diagnostic_retires.sql`.
+Leurs anciennes adresses (`/admin/diagnostic/dossiers/{id}/`, et
+`/admin/diagnostic/{id}/` imprimée dans leurs PDF) mènent à une nouvelle question.
 
 ## Mesure
 
 Chaque geste de l'écran part dans PostHog sous un nom `diagnostic_*`, par un
 seul fichier, `lib/mesure.js` : les questions et d'où elles partent, l'issue,
 la durée et le coût de chaque réponse, les exports, la carte, les zones, les
-données ajoutées et les anciens dossiers. Le catalogue et ce qu'il sert à
+données ajoutées. Le catalogue et ce qu'il sert à
 décider sont dans `docs/analytics.md`. Rien de ce qu'une personne écrit ou
 dépose ne part (texte d'une question, nom d'un fichier, lien d'un flux, forme
 d'une zone).

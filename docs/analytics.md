@@ -141,11 +141,10 @@ identifiants techniques, des comptes, des durées, des états et les clés des c
 | `diagnostic_answer_exported` | Ce qu'on emporte d'une réponse : copie, CSV, GeoJSON, note PDF, rapport de zone |
 | `diagnostic_reference_opened` | Les renvois suivis, depuis le texte, la liste des sources ou la carte |
 | `diagnostic_map_object_opened`, `diagnostic_map_styled`, `diagnostic_map_layer_toggled`, `diagnostic_map_expanded` | La carte est-elle lue et réglée, et sur quelles couches |
-| `diagnostic_zone_drawn`, `diagnostic_zone_measured` | Les zones tracées (contour, cercle, zone d'un ancien dossier) et le calcul de leurs chiffres |
+| `diagnostic_zone_drawn`, `diagnostic_zone_measured` | Les zones tracées (contour, cercle) et le calcul de leurs chiffres |
 | `diagnostic_attachment_failed` | Les fichiers joints à une question que la page n'a pas su lire, par extension |
 | `diagnostic_history_opened`, `diagnostic_conversation_opened` | Les questions de l'espace sont-elles relues, et par quel chemin |
 | `diagnostic_data_add_opened`, `diagnostic_data_added`, `diagnostic_data_add_failed`, `diagnostic_data_changed` | Les collectivités ajoutent-elles leurs données (formats, exports reconnus, flux Waze), et où l'ajout casse |
-| `diagnostic_old_dossier_opened`, `diagnostic_old_dossier_exported` | Les dossiers de l'ancien outil servent-ils encore |
 
 Une réponse n'est mesurée que dans la page qui a posé la question : une
 conversation rouverte compte son ouverture, pas les réponses qu'elle relit. Les

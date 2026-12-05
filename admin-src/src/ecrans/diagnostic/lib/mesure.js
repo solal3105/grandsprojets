@@ -73,7 +73,7 @@ export const ideeChoisie = (theme) => mesurer('idea_picked', { theme })
 /** Un fichier joint à la question qui n'a pas pu être lu. */
 export const pieceRefusee = (fichier) => mesurer('attachment_failed', { extension: String(fichier?.name || '').split('.').pop().toLowerCase().slice(0, 8) || null })
 
-/** Une zone tracée. `forme` : contour, cercle, ou old_dossier (celle d'un ancien dossier). */
+/** Une zone tracée. `forme` : contour ou cercle. */
 export const zoneTracee = (forme) => mesurer('zone_drawn', { shape: { contour: 'polygon', cercle: 'circle' }[forme] || forme })
 
 /** Les chiffres d'une zone tracée, calculés par le moteur. */
@@ -129,7 +129,3 @@ export const donneeChangee = (couche, action, reussi) => mesurer('data_changed',
 
 /** Les extensions des fichiers d'un dépôt (geojson, csv, zip…), sans leur nom. */
 export const formatsDe = (fichiers) => [...new Set([...fichiers].map((f) => String(f.name).split('.').pop().toLowerCase().slice(0, 8)))].sort()
-
-/** Un dossier de l'ancien outil ouvert, puis téléchargé. */
-export const ancienDossierOuvert = (id, trouve) => mesurer('old_dossier_opened', { dossier_id: id, found: trouve })
-export const ancienDossierTelecharge = (id, reussi) => mesurer('old_dossier_exported', { dossier_id: id, succeeded: reussi })

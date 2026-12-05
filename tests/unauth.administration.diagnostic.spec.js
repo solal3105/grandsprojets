@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { DG_CONVERSATION, DG_DOSSIER, ouvrirAdministration, ecrits, depose, messages } from './fixtures/administration-simulee.js';
+import { DG_CONVERSATION, ouvrirAdministration, ecrits, depose, messages } from './fixtures/administration-simulee.js';
 import { simulerRelaisDiagnostic } from './fixtures/diagnostic-simule.js';
 import { cleDeCouche } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 
@@ -104,7 +104,6 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await page.locator('[data-action="historique"]').click();
     const historique = page.locator('[data-historique]');
     await expect(historique.locator('[data-conversation]')).toContainText('Combien d\'accidents impliquant un vélo près de la gare');
-    await expect(historique.locator('[data-dossier]')).toContainText(DG_DOSSIER.title);
     await historique.locator('[data-conversation]').first().click();
     await expect(page).toHaveURL(new RegExp(`/admin/diagnostic/conversations/${DG_CONVERSATION}/$`));
     await expect(echanges(page)).toHaveCount(1);
@@ -245,15 +244,13 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(page.locator('[data-formulaire-waze]')).toContainText('Remplacer le flux Waze for Cities');
   });
 
-  test('20.10.9 - Un dossier de l\'ancien outil se lit à sa nouvelle adresse, et sa zone ouvre une question', async ({ page }) => {
-    await ouvrir(page, `/admin/diagnostic/${DG_DOSSIER.id}/`);
-    await expect(page).toHaveURL(new RegExp(`/admin/diagnostic/dossiers/${DG_DOSSIER.id}/$`));
-    const dossier = page.locator('[data-dossier-ancien]');
-    await expect(dossier.getByRole('heading', { level: 2 })).toContainText(DG_DOSSIER.title);
-    await expect(dossier.locator('[data-action="pdf-dossier"]')).toBeVisible();
-    await dossier.locator('[data-action="questionner-zone"]').click();
-    await expect(page).toHaveURL(/\/admin\/diagnostic\/$/);
-    await expect(page.locator('[data-pastille="zone"]')).toContainText(DG_DOSSIER.title);
+  test('20.10.9 - Les adresses des dossiers de l\'ancien outil, retiré, mènent à une nouvelle question', async ({ page }) => {
+    const ancien = '6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5';
+    for (const chemin of [`/admin/diagnostic/${ancien}/`, `/admin/diagnostic/dossiers/${ancien}/`]) {
+      await ouvrir(page, chemin);
+      await expect(page).toHaveURL(/\/admin\/diagnostic\/$/);
+      await expect(champQuestion(page)).toBeVisible();
+    }
   });
 
   test('20.10.10 - Un contributeur invité est renvoyé vers un administrateur, et le relais n\'est jamais appelé', async ({ page }) => {
@@ -415,11 +412,6 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await allumer.click();
     await expect(page).toHaveURL(/\/admin\/modules\/$/);
     await expect(page.locator('#mod-list-body')).toBeVisible();
-  });
-
-  test('20.10.19 - Module éteint : un ancien dossier ouvert par son adresse ne passe pas outre', async ({ page }) => {
-    await ouvrir(page, `/admin/diagnostic/dossiers/${DG_DOSSIER}/`, { relais: { module: false } });
-    await expect(page.locator('[data-etat="eteint"]')).toBeVisible();
   });
 
   test('20.10.20 - Un moteur endormi : la page patiente et réessaie d\'elle-même, sans erreur', async ({ page }) => {

@@ -179,9 +179,8 @@ export const DG_CONVERSATION = '7c1b2a3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d';
 const DG_QUESTIONS = [
   { id: '7c1b2a3d-0000-4a6b-8c7d-000000000001', conversation_id: DG_CONVERSATION, tour: 1, question: 'Combien d\'accidents impliquant un vélo près de la gare depuis 2020 ?', status: 'complete', zone: 'Abords de la gare', created_at: jours(2), finished_at: jours(2), user_id: 'u1', ville: 'ville-exemple' },
 ];
-export const DG_DOSSIER = JSON.parse(readFileSync('tests/fixtures/diagnostic-dossier-ancien.json', 'utf8'));
 
-const DONNEES = { ESPACES, COMPTE, COMPTES, COUCHES, CATEGORIES, PROJETS, SIG_STATUTS, SIG_CATEGORIES, SIGNALEMENTS, CHANTIERS, BOUTONS, FONDS, MARQUE_EXEMPLE, STOCKAGE, DG_COUCHES, DG_QUESTIONS, DG_DOSSIER };
+const DONNEES = { ESPACES, COMPTE, COMPTES, COUCHES, CATEGORIES, PROJETS, SIG_STATUTS, SIG_CATEGORIES, SIGNALEMENTS, CHANTIERS, BOUTONS, FONDS, MARQUE_EXEMPLE, STOCKAGE, DG_COUCHES, DG_QUESTIONS };
 
 /* ---------------------------------------------------------------------------
  * Ce qui suit tourne dans la page : les deux fonctions sont recopiées telles
@@ -248,7 +247,6 @@ function baseSimulee(D, roleCompte) {
     participer_settings: [{ ville: 'ville-exemple', intro_text: null, success_text: null, notify_email: 'participation@ville-exemple.fr', alerte_jours: 7, paused: false, pause_message: null, quota_email_jour: 5, quota_ip_jour: 20, retention_mois: 12 }],
     diagnostic_layers: copie(D.DG_COUCHES).map((c) => ({ ville: 'ville-exemple', ...c })),
     diagnostic_questions: copie(D.DG_QUESTIONS),
-    diagnostic_reports: [copie(D.DG_DOSSIER)].map((d) => ({ ville: 'ville-exemple', ...d })),
   };
   const comptes = copie(D.COMPTES);
   // Les vues : calculées à chaque lecture
