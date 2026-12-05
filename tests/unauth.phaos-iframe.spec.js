@@ -11,7 +11,7 @@
 //
 // Section : 0.4 - SSO Phaos / Module iframe
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -79,10 +79,10 @@ test.describe('0.4.2 - PhaosAuth : iframe + token invalide → résilience', () 
     const frame = page.frameLocator('#map-frame');
     await waitForIframeBoot(frame);
 
-    // Pas d'erreur critique (erreurs WebGL/MapLibre en headless sont normales)
+    // Pas d'erreur critique (erreurs WebGL/Mapbox en headless sont normales)
     const criticalErrors = errors.filter(e =>
       !e.includes('WebGL') &&
-      !e.includes('maplibregl') &&
+      !e.includes('mapboxgl') &&
       !e.includes('Failed to initialize WebGL')
     );
     expect(criticalErrors).toHaveLength(0);

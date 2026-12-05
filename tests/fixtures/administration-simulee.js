@@ -20,6 +20,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { simulerMapbox } from './mapbox-simule.js';
 
 const STOCKAGE = 'https://faux.supabase.co/storage/v1/object/public';
 const jours = (n) => new Date(Date.now() - n * 86400000).toISOString();
@@ -138,10 +139,11 @@ const BOUTONS = [
   ['info', 'Informations', 'fa-circle-info'], ['login', 'Connexion', 'fa-right-to-bracket'],
 ].map(([key, label, icon], i) => ({ key, label, icon, description: label, sort_order: i + 1 }));
 
+// Les fonds de la base : le plan Mapbox, réglé pour chaque thème (Mapbox simulé, mapbox-simule.js)
 const FONDS = [
-  { name: 'ofm-bright', label: 'Couleur', theme: 'light', is_default: true },
-  { name: 'ofm-dark', label: 'Sombre', theme: 'dark', is_default: false },
-].map((b) => ({ ...b, kind: 'raster', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' }));
+  { name: 'mapbox-couleur', label: 'Couleur', theme: 'light', is_default: true, config: { showPointOfInterestLabels: false, show3dObjects: false } },
+  { name: 'mapbox-sombre', label: 'Sombre', theme: 'dark', is_default: false, config: { theme: 'monochrome', lightPreset: 'night', showPointOfInterestLabels: false, show3dObjects: false } },
+].map((b) => ({ ...b, kind: 'vector', style_url: 'mapbox://styles/mapbox/standard' }));
 
 const MARQUE_EXEMPLE = {
   logo_url: '/img/logos/classic_color-1.png', dark_logo_url: '/img/logos/square_white-4.png', favicon_url: '/img/logos/favicon.png',
@@ -519,6 +521,7 @@ const SUPABASE_JS = readFileSync('node_modules/@supabase/supabase-js/dist/umd/su
 /** Pose la base simulée et le compte du rôle demandé (admin, invited, global) sur la page. */
 export async function simulerAdministration(page, { role = 'admin' } = {}) {
   const script = (corps) => (route) => route.fulfill({ contentType: 'text/javascript', body: corps });
+  await simulerMapbox(page);
   // Le vrai client Supabase, servi depuis le dépôt (la page n'a pas besoin du réseau)
   await page.route(/supabase-js@[^/]+\/dist\/umd\/supabase\.min\.js/, script(SUPABASE_JS));
   await page.route('**/modules/auth.js', script(`${baseSimulee}\n(${compteSimule})(${JSON.stringify(DONNEES)}, ${JSON.stringify(role)});`));

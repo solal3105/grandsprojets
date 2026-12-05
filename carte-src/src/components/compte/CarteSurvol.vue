@@ -1,10 +1,10 @@
 <script setup>
-import maplibregl from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@admin/theme.js'
 import { cameraDArrivee } from '@admin/carte/animer.js'
-import { pickBasemap, styleDuFond } from '@admin/carte/fonds.js'
+import { pickBasemap } from '@admin/carte/fonds.js'
+import { changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
 import { replierAttribution } from '@admin/carte/outils.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
 
@@ -29,7 +29,7 @@ const sansAnimation = useSansAnimation()
 let carte = null
 let image = 0
 
-const styleVoulu = async () => styleDuFond(pickBasemap(await lireFonds(), { theme: theme.value }))
+const fondVoulu = async () => pickBasemap(await lireFonds(), { theme: theme.value })
 
 function tourner() {
   cancelAnimationFrame(image)
@@ -45,15 +45,13 @@ function tourner() {
 
 onMounted(async () => {
   try {
-    carte = new maplibregl.Map({
-      container: conteneur.value,
-      style: await styleVoulu(),
+    carte = nouvelleCarte(conteneur.value, await fondVoulu(), {
+      navigation: false,
       center: FRANCE,
       zoom: props.zoom,
       pitch: sansAnimation.value ? 0 : 38,
       bearing: sansAnimation.value ? 0 : -16,
       interactive: false,
-      attributionControl: { compact: true },
       fadeDuration: 0,
     })
     carte.setPadding(props.marges)
@@ -72,7 +70,7 @@ onBeforeUnmount(() => {
   carte?.remove()
 })
 
-watch(theme, async () => carte?.setStyle(await styleVoulu()))
+watch(theme, async () => carte && changerFond(carte, await fondVoulu()))
 watch(() => props.marges, (marges) => carte?.setPadding(marges), { deep: true })
 watch(() => props.zoom, (zoom) => carte?.setZoom(zoom))
 watch(sansAnimation, tourner)
@@ -95,7 +93,7 @@ defineExpose({ voler })
 </script>
 
 <template>
-  <!-- MapLibre pose `position: relative` sur son conteneur : il vit dans un cadre plein écran -->
+  <!-- Mapbox pose `position: relative` sur son conteneur : il vit dans un cadre plein écran -->
   <div class="absolute inset-0 overflow-hidden bg-muted">
     <div
       ref="conteneur"

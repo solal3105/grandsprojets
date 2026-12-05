@@ -1,12 +1,12 @@
 <script setup>
-import maplibregl from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import ApercuSurvol from '@/components/carte/ApercuSurvol.vue'
-import { pickBasemap, styleDuFond } from '@admin/carte/fonds.js'
+import { pickBasemap } from '@admin/carte/fonds.js'
+import { GESTES_DANS_LA_PAGE, changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
 import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import { useTheme } from '@admin/theme.js'
 import { faireEntrer } from '@admin/carte/animer.js'
-import { GESTES_DANS_LA_PAGE, cadrer, garderNosCouches, poserCouche, poserSource, replierAttribution } from '@admin/carte/outils.js'
+import { cadrer, poserCouche, poserSource, replierAttribution } from '@admin/carte/outils.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
 
@@ -35,7 +35,7 @@ const telephone = useTelephone()
 let carte = null
 let survol = null
 
-const styleVoulu = async () => styleDuFond(pickBasemap(await lireFonds(), { theme: theme.value }))
+const fondVoulu = async () => pickBasemap(await lireFonds(), { theme: theme.value })
 const situees = () => props.villes.filter((v) => v.lat != null && v.lng != null)
 const donnees = () => ({
   type: 'FeatureCollection',
@@ -111,14 +111,12 @@ function montrerApercu(f, point) {
 
 onMounted(async () => {
   try {
-    carte = new maplibregl.Map({
-      container: conteneur.value,
-      style: await styleVoulu(),
+    carte = nouvelleCarte(conteneur.value, await fondVoulu(), {
+      navigation: false,
       bounds: FRANCE,
       fitBoundsOptions: { padding: telephone.value ? 16 : 48 },
       // L'arrivée : la France vue un peu de biais, qui se pose à plat
       ...(sansAnimation.value ? {} : { pitch: 32, bearing: -10 }),
-      attributionControl: { compact: true },
       fadeDuration: 0,
       ...(telephone.value ? GESTES_DANS_LA_PAGE : {}),
     })
@@ -162,9 +160,8 @@ onBeforeUnmount(() => {
 
 watch(theme, async () => {
   if (!carte) return
-  carte.setStyle(await styleVoulu(), { transformStyle: garderNosCouches })
   // Le point prend l'encre du nouveau thème
-  carte.once('style.load', () => {
+  changerFond(carte, await fondVoulu(), () => {
     for (const id of [POINTS, HALO]) if (carte.getLayer(id)) carte.removeLayer(id)
     if (carte.getSource(SOURCE)) carte.removeSource(SOURCE)
     poserVilles()

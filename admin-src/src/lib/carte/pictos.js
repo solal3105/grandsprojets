@@ -1,6 +1,6 @@
 /* Les repères des points (signalements) : une goutte pleine de la couleur de la
  * catégorie, cerclée de blanc, l'icône de la catégorie en blanc. Dessinés à la
- * demande de MapLibre (« styleimagemissing »), une fois par couleur et par
+ * demande de Mapbox (« styleimagemissing »), une fois par couleur et par
  * icône, en double définition. L'icône est une classe Font Awesome saisie par
  * la collectivité : son caractère est lu dans la feuille de Font Awesome, sans
  * table de correspondance. */

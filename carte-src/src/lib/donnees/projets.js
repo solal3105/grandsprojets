@@ -37,7 +37,7 @@ export function lireTraces(ville) {
     if (!r.ok) throw new Error(`tracés ${r.status}`)
     const geojson = await r.json()
     // L'identifiant du projet devient celui de l'entité : survol et sélection
-    // passent par l'état des entités de MapLibre, sans recopier de géométrie
+    // passent par l'état des entités de Mapbox, sans recopier de géométrie
     for (const f of geojson.features) f.properties.id = String(f.properties.id)
     return geojson
   })

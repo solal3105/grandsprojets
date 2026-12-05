@@ -41,7 +41,7 @@ export function lireReglage(ville) {
 }
 
 /* Un signalement publié, tel que la liste et la carte le lisent. L'identifiant
- * numérique sert à l'état des entités de MapLibre (survol, sélection). */
+ * numérique sert à l'état des entités de Mapbox (survol, sélection). */
 function signalement(f) {
   const p = f.properties
   return {

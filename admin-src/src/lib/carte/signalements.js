@@ -2,7 +2,7 @@
  * combien ils sont, puis chacun en goutte à la couleur et à l'icône de sa
  * catégorie (celles que la collectivité a réglées). Le signalement ouvert
  * grossit et se détache des autres. */
-import { POLICE } from './fonds.js'
+import { POLICE } from './nouvelle.js'
 import { poserCouche, poserSource } from './outils.js'
 import { decalagePicto, nomPicto } from './pictos.js'
 

@@ -113,7 +113,7 @@ test.describe('20.6 - Structure', () => {
     await expect(page.locator('#st-color-warning')).toBeVisible();
     await enregistrer(page);
     let d = await derniereEcriture(page, 1);
-    expect(d.default_basemap).toBe('ofm-dark');
+    expect(d.default_basemap).toBe('mapbox-sombre');
     expect(d.primary_color).toBe('#F5E663');
     await expect(barre(page)).toHaveCount(0);
 

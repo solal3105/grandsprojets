@@ -1,7 +1,7 @@
 /* L'avancement d'un chantier (colonne `etat`), sa source et son icône par
  * défaut : le vocabulaire commun aux pages de la section Travaux.
  * `point` est la classe du thème de la pastille ; `trait` la même couleur en
- * hexadécimal pour la carte et la frise (MapLibre ne lit pas les variables
+ * hexadécimal pour la carte et la frise (Mapbox ne lit pas les variables
  * CSS) ; `groupe` le filtre de la liste qui le range (« Prévu » va avec « À
  * venir »). */
 

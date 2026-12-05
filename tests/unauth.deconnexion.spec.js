@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 /**
  * La déconnexion, à l'adresse /logout/ : la session se ferme puis la personne

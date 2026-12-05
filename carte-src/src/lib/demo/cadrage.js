@@ -84,7 +84,7 @@ export function arc(depart, arrivee, pas = 32) {
 }
 
 /* Le monde moins la commune : un polygone qui couvre tout, percé du contour.
- * MapLibre reconnaît un trou à son sens de parcours, contraire à celui de
+ * La carte reconnaît un trou à son sens de parcours, contraire à celui de
  * l'anneau extérieur : chaque contour est remis dans ce sens. */
 const aire = (anneau) => anneau.reduce((s, [x1, y1], i) => {
   const [x2, y2] = anneau[(i + 1) % anneau.length]

@@ -1,5 +1,4 @@
 <script setup>
-import 'maplibre-gl/dist/maplibre-gl.css'
 import './scene.css'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useSansAnimation } from '@/composables/ecran.js'
@@ -44,7 +43,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="fixed inset-0 overflow-hidden bg-background" aria-hidden="true">
-    <!-- MapLibre impose `position: relative` à son conteneur : il remplit un cadre placé -->
+    <!-- Mapbox impose `position: relative` à son conteneur : il remplit un cadre placé -->
     <div class="absolute inset-0">
       <div ref="cadre" class="size-full" />
     </div>

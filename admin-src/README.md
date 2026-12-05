@@ -25,8 +25,8 @@ désigne `src/`.
   l'application) et `src/router.js` (vue-router, une route par section, ses
   sous-pages en routes nommées). `npm ci && npm run build` la construit,
   minifiée, dans `admin/` à la racine du dépôt (non suivi par git, refait au
-  déploiement, comme la carte l'est dans `carte-publique/`). MapLibre a son
-  propre morceau (`maplibre-*.js`), chargé par les pages qui ont une carte.
+  déploiement, comme la carte l'est dans `carte-publique/`). Mapbox a son
+  propre morceau (`mapbox-*.js`), chargé par les pages qui ont une carte.
 - La page charge, avant l'application, les scripts partagés avec la carte et
   le site : `security-utils.js`, le client Supabase et `auth.js` (la même
   session partout), `markdownutils.js` (article d'un projet). Les feuilles de

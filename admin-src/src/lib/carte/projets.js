@@ -17,7 +17,7 @@ const survole = ['boolean', ['feature-state', 'survol'], false]
 // Un projet qui attend sa validation (administration) : son tracé pâli, son point évidé
 const aValider = ['boolean', ['get', 'aValider'], false]
 
-/** La couleur de chaque catégorie, en expression MapLibre. */
+/** La couleur de chaque catégorie, en expression Mapbox. */
 const couleurs = (categories, repli) => (categories.length
   ? ['match', ['get', 'category'], ...categories.flatMap((c) => [c.cle, c.couleur]), repli]
   : repli)

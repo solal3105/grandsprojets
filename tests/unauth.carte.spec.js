@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 /**
  * La carte publique (application Vue de carte-src/, servie sous
@@ -306,6 +306,24 @@ test.describe('0.6 - Carte : réglages', () => {
     for (const nom of ['Zoomer', 'Dézoomer', 'Me situer']) {
       await expect(page.getByRole('button', { name: nom, exact: true })).toBeVisible();
     }
+  });
+
+  test('0.6.3 - Le fond est le plan Mapbox, que le thème règle sans le recharger, et aucun autre fournisseur', async ({ page }) => {
+    const fonds = [];
+    page.on('request', (r) => {
+      const u = new URL(r.url());
+      if (/mapbox\.com$|openfreemap|arcgisonline|openstreetmap|memomaps|amazonaws|geopf\.fr$/.test(u.host) && !u.pathname.startsWith('/geocodage')) fonds.push(u.host + u.pathname);
+    });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await ouvrirCarte(page);
+    await expect.poll(() => fonds.filter((f) => f.startsWith('api.mapbox.com/styles/')).length, { timeout: 20000 }).toBe(1);
+    await expect(page.locator('.mapboxgl-ctrl-logo')).toBeVisible();
+    await page.getByRole('button', { name: 'Passer en sombre' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.waitForTimeout(1000);
+    // Clair et sombre sont deux réglages du même plan : le style n'est pas redemandé
+    expect(fonds.filter((f) => f.startsWith('api.mapbox.com/styles/'))).toEqual(['api.mapbox.com/styles/v1/mapbox/standard']);
+    expect(fonds.filter((f) => !/^(api|events)\.mapbox\.com\//.test(f))).toEqual([]);
   });
 });
 

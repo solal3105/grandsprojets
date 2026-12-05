@@ -1,5 +1,5 @@
 /**
- * Le dessin d'une réponse sur une carte MapLibre : la zone étudiée en violet, les couches
+ * Le dessin d'une réponse sur la carte : la zone étudiée en violet, les couches
  * calculées par les outils (classements, lieux, lignes, chaleur au km), les
  * couches de données selon le plan de carte.js, et les repères des renvois,
  * écartés en éventail quand ils se recouvrent.
@@ -8,25 +8,26 @@
  * nouveau après un changement de thème) ; `dessiner` les remplit et règle
  * chaque couche ; `cadrer` choisit ce que la carte montre.
  */
+import { POLICE } from '@/lib/carte/nouvelle.js'
+import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
 import { GRAVITE, RANG, VIOLET, VOLUME, couleurRenvoi, etiquettesDe, miseEnAvant, retenuDuClassement, rgba } from './carte.js'
 import { repere } from './texte.js'
 
 const VIDE = { type: 'FeatureCollection', features: [] }
 const collection = (features) => ({ type: 'FeatureCollection', features })
-const POLICE = ['Source Sans Pro Bold']
 const AMENAGEMENTS = ['match', ['get', 'type'], 'Piste cyclable', '#1a7f37', 'Voie verte', '#2fa84f', 'Bande cyclable', '#6cc04a', 'Chaussée partagée', '#e0b000', 'Zone de rencontre', '#f08c00', 'Voie bus ouverte aux vélos', '#8a6dd1', '#999']
 const encres = (sombre) => (sombre ? { texte: '#e5e5e5', halo: '#0a0a0a', trait: '#0a0a0a', rues: '#d4d4d8' } : { texte: '#1c2430', halo: '#ffffff', trait: '#ffffff', rues: '#2b2b44' })
 
 /** Les calques interactifs d'une carte (renvois et objets), pour le clic et le pointeur. */
-export const calquesInteractifs = (map) => (map.getStyle()?.layers || []).map((l) => l.id).filter((id) => id === 'dg-renvois' || id === 'dg-classe-point' || /~(pt|line)$/.test(id))
+export const calquesInteractifs = (map) => (stylePose(map)?.layers || []).map((l) => l.id).filter((id) => id === 'dg-renvois' || id === 'dg-classe-point' || /~(pt|line)$/.test(id))
 
 /** Pose les sources et les calques fixes de la carte d'une réponse. */
 export function preparer(map, { sombre = false } = {}) {
   const E = encres(sombre)
   map.__sombre = sombre
   for (const s of ['dg-zone', 'dg-ov', 'dg-renvois', 'dg-renvois-liens', 'dg-etiquettes', 'dg-renvois-n']) if (!map.getSource(s)) map.addSource(s, { type: 'geojson', data: VIDE })
-  const ajouter = (calque) => { if (!map.getLayer(calque.id)) map.addLayer(calque) }
+  const ajouter = (calque) => poserCouche(map, calque)
   const eau = ['in', 'eau', ['coalesce', ['get', 'categorie'], '']]
   const surface = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
   ajouter({ id: 'dg-zone-fond', type: 'fill', source: 'dg-zone', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': VIOLET, 'fill-opacity': 0.06 } })
@@ -64,7 +65,7 @@ export function preparer(map, { sombre = false } = {}) {
 
 /** Retire ce qu'une réponse a posé sur la carte : elle revient à l'accueil. */
 export function viderReponse(map) {
-  const style = map.getStyle()
+  const style = stylePose(map)
   if (!style) return
   for (const l of [...style.layers].reverse()) if (l.id.startsWith('dg-') || l.id.includes('~')) map.removeLayer(l.id)
   for (const s of Object.keys(style.sources)) if (s.startsWith('dg-')) map.removeSource(s)
@@ -139,9 +140,9 @@ function dessinerCouches(map, r, plan, E) {
   for (const [k, m] of Object.entries(plan.couches)) {
     const s = st[k], c = plan.couleur(k), id = (x) => `${k}~${x}`, est = ['==', ['get', 'layer'], k]
     if (!map.getLayer(id('pt'))) {
-      map.addLayer({ id: id('heat'), type: 'heatmap', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']], paint: { 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, rgba(c, 0), 0.2, rgba(c, 0.12), 0.5, rgba(c, 0.5), 0.8, rgba(c, 0.8), 1, c] } }, 'dg-classe')
-      map.addLayer({ id: id('line'), type: 'line', source: 'dg-ov', filter: ['all', est, ['!=', ['geometry-type'], 'Point']], layout: { 'line-cap': 'round' } }, 'dg-classe-point')
-      map.addLayer({ id: id('pt'), type: 'circle', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']] }, 'dg-classe-point')
+      poserCouche(map, { id: id('heat'), type: 'heatmap', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']], paint: { 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, rgba(c, 0), 0.2, rgba(c, 0.12), 0.5, rgba(c, 0.5), 0.8, rgba(c, 0.8), 1, c] } }, 'dg-classe')
+      poserCouche(map, { id: id('line'), type: 'line', source: 'dg-ov', filter: ['all', est, ['!=', ['geometry-type'], 'Point']], layout: { 'line-cap': 'round' } }, 'dg-classe-point')
+      poserCouche(map, { id: id('pt'), type: 'circle', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']] }, 'dg-classe-point')
       map.__donnees.add(k)
     }
     map.setPaintProperty(id('heat'), 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], 0, rgba(c, 0), 0.2, rgba(c, 0.12), 0.5, rgba(c, 0.5), 0.8, rgba(c, 0.8), 1, c])

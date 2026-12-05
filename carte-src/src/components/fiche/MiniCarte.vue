@@ -1,11 +1,11 @@
 <script setup>
-import maplibregl from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@admin/theme.js'
 import { dessinerLigne } from '@admin/carte/animer.js'
-import { choisirFond, styleDuFond } from '@admin/carte/fonds.js'
-import { GESTES_DANS_LA_PAGE, garderNosCouches, poserCouche, poserSource, replierAttribution } from '@admin/carte/outils.js'
+import { choisirFond } from '@admin/carte/fonds.js'
+import { poserCouche, poserSource, replierAttribution } from '@admin/carte/outils.js'
+import { GESTES_DANS_LA_PAGE, changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
 import { emprise } from '@admin/geo.js'
 
 /* La carte d'une fiche : le tracé du projet seul, qui se dessine quand la
@@ -44,16 +44,13 @@ function poser() {
   })
 }
 
-onMounted(async () => {
+onMounted(() => {
   const boite = emprise(props.entites)
-  map = new maplibregl.Map({
-    container: conteneur.value,
-    style: await styleDuFond(choisirFond(props.espace, theme.value)),
-    bounds: boite || undefined,
-    center: boite ? undefined : props.espace.centre,
-    zoom: boite ? undefined : props.espace.zoom,
-    fitBoundsOptions: { padding: 40, maxZoom: 16 },
-    attributionControl: { compact: true },
+  // Le cadre n'a pas toujours sa taille à la création : le tracé se cadre au chargement
+  map = nouvelleCarte(conteneur.value, choisirFond(props.espace, theme.value), {
+    navigation: false,
+    center: boite ? [(boite[0][0] + boite[1][0]) / 2, (boite[0][1] + boite[1][1]) / 2] : props.espace.centre,
+    zoom: props.espace.zoom,
     dragRotate: false,
     pitchWithRotate: false,
     ...GESTES_DANS_LA_PAGE,
@@ -73,9 +70,8 @@ onMounted(async () => {
   })
 })
 
-watch(theme, async (t) => {
-  if (!map) return
-  map.setStyle(await styleDuFond(choisirFond(props.espace, t)), { transformStyle: garderNosCouches })
+watch(theme, (t) => {
+  if (map) changerFond(map, choisirFond(props.espace, t))
 })
 
 onBeforeUnmount(() => {

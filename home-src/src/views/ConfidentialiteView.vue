@@ -229,7 +229,11 @@ const details = [
   },
   {
     term: 'Les requêtes de mesure passent par notre propre domaine',
-    desc: 'PostHog est appelé via openprojets.com et non via un domaine tiers. Google Analytics, lui, reste un service de Google et communique avec ses propres serveurs : c\'est le seul appel externe de mesure sur nos pages, et le refus ci-dessus le coupe également.',
+    desc: 'PostHog est appelé via openprojets.com et non via un domaine tiers. Google Analytics, lui, reste un service de Google et communique avec ses propres serveurs : c\'est le seul outil externe de mesure d\'audience sur nos pages, et le refus ci-dessus le coupe également.',
+  },
+  {
+    term: 'Les cartes sont dessinées par Mapbox',
+    desc: 'Les fonds de carte viennent de Mapbox, une entreprise américaine. Pour afficher une carte, votre navigateur lui demande les images de la zone regardée, et Mapbox compte chaque ouverture de carte pour nous la facturer, et garde pour cela un identifiant anonyme dans votre navigateur : il voit donc votre adresse IP et la zone affichée, comme tout service qui sert des cartes. Il ne reçoit ni votre nom, ni votre adresse e-mail, ni ce que vous saisissez. Mapbox adhère au cadre de protection des données entre l\'Union européenne et les États-Unis (Data Privacy Framework).',
   },
   {
     term: 'Les identifiants sont limités à ce domaine',

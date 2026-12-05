@@ -5,7 +5,7 @@ import EtatVide from '@/components/EtatVide.vue'
 import { couleurCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
 import { useCarteEspace } from '@/lib/carte-espace.js'
 import { dessinerLigne, faireEntrer } from '@/lib/carte/animer.js'
-import { maplibregl, sansAnimation } from '@/lib/carte/nouvelle.js'
+import { mapboxgl, sansAnimation } from '@/lib/carte/nouvelle.js'
 import { cadrer } from '@/lib/carte/outils.js'
 import { CHOISI, SOURCE, coucheInteractives, mettreEnAvant, poserProjets } from '@/lib/carte/projets.js'
 import { cn } from '@/lib/utils.js'
@@ -104,7 +104,7 @@ function contenuBulle(p) {
 
 watch(carte, (m) => {
   if (!m) return
-  bulle = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: 'op-bulle' })
+  bulle = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: 'op-bulle' })
   let survole = null
   const projetSous = (e) => {
     const couches = coucheInteractives(categories).filter((c) => m.getLayer(c))
@@ -145,7 +145,7 @@ onBeforeUnmount(() => { jeton++; arreterDessin(); bulle?.remove() })
   <div :class="cn('relative overflow-hidden rounded-4xl bg-muted ring-1 ring-foreground/5 dark:ring-foreground/10', props.class)">
     <EtatVide v-if="indisponible" :icone="MapsOffIcon" titre="La carte n'a pas pu s'afficher" texte="Ce navigateur ne sait pas dessiner la carte. La liste reste complète." class="h-full" />
     <template v-else>
-      <!-- MapLibre pose position: relative sur son conteneur : il remplit donc un cadre placé -->
+      <!-- Mapbox pose position: relative sur son conteneur : il remplit donc un cadre placé -->
       <div class="absolute inset-0"><div ref="conteneur" class="size-full" role="region" aria-label="Carte des projets de la liste" /></div>
       <!-- Combien de projets la carte montre, et comment se reconnaissent ceux qui attendent leur validation -->
       <div class="pointer-events-none absolute top-4 left-4 flex items-center gap-3 rounded-full bg-background/85 px-3.5 py-2 text-xs font-medium shadow-sm ring-1 ring-foreground/5 backdrop-blur-md">

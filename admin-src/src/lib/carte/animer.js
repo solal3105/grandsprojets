@@ -30,7 +30,7 @@ export function dessinerLigne(map, couche, couleur, { duree = 1100, sansAnimatio
 
 /* L'arrivée des couches d'une vue : elles se fondent sur la carte et les
  * repères descendent se poser, d'un seul mouvement. Seules les valeurs fixes
- * s'animent (MapLibre ne fait pas glisser une expression) ; la transition
+ * s'animent (Mapbox ne fait pas glisser une expression) ; la transition
  * propre à chaque couche est rendue une fois l'arrivée faite. */
 const OPACITES = {
   line: ['line-opacity'],

@@ -1,14 +1,13 @@
 <script setup>
-import maplibregl from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ApercuSurvol from '@/components/carte/ApercuSurvol.vue'
 import { useCarte } from '@/composables/carte.js'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@admin/theme.js'
 import { cameraDArrivee } from '@admin/carte/animer.js'
-import { choisirFond, styleDuFond } from '@admin/carte/fonds.js'
-import { garderNosCouches, relief, replierAttribution } from '@admin/carte/outils.js'
-import { brancherPictos } from '@admin/carte/pictos.js'
+import { choisirFond } from '@admin/carte/fonds.js'
+import { relief, replierAttribution } from '@admin/carte/outils.js'
+import { changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
 
 /* La carte, en plein écran sous le panneau. Elle arrive sur la ville d'un
  * léger survol, suit le thème (le fond change, nos couches restent), garde
@@ -28,21 +27,16 @@ const { map, prete, survol } = useCarte()
 const { theme } = useTheme()
 const sansAnimation = useSansAnimation()
 
-const styleVoulu = () => styleDuFond(choisirFond(props.espace, theme.value, props.fond))
+const fondVoulu = () => choisirFond(props.espace, theme.value, props.fond)
 
-onMounted(async () => {
-  const style = await styleVoulu()
-  const m = new maplibregl.Map({
-    container: conteneur.value,
-    style,
+onMounted(() => {
+  const m = nouvelleCarte(conteneur.value, fondVoulu(), {
+    // Les commandes sont celles de la page (CommandesCarte)
+    navigation: false,
     ...(sansAnimation.value ? { center: props.espace.centre, zoom: props.espace.zoom } : cameraDArrivee(props.espace)),
-    attributionControl: { compact: true },
     maxPitch: 70,
-    fadeDuration: 200,
     ...props.options,
   })
-  // Les repères des points sont dessinés à la demande du style
-  brancherPictos(m)
   // En développement, la carte se consulte depuis la console
   if (import.meta.env.DEV) window.__carte = m
   m.once('load', () => {
@@ -61,17 +55,16 @@ onBeforeUnmount(() => {
   map.value = null
 })
 
-watch([theme, () => props.fond], async () => {
+watch([theme, () => props.fond], () => {
   const m = map.value
   if (!m) return
-  m.setStyle(await styleVoulu(), { transformStyle: garderNosCouches })
-  m.once('style.load', () => relief(m, props.relief, theme.value))
+  changerFond(m, fondVoulu(), () => relief(m, props.relief))
 })
 
 watch(() => props.relief, (actif) => {
   const m = map.value
   if (!m) return
-  relief(m, actif, theme.value)
+  relief(m, actif)
   m.easeTo({ pitch: actif ? 58 : 0, bearing: actif ? -18 : 0, zoom: actif ? Math.max(m.getZoom(), 15) : m.getZoom(), duration: 1400 })
 })
 
@@ -79,7 +72,7 @@ watch(() => props.marges, (marges) => map.value?.easeTo({ padding: marges, durat
 </script>
 
 <template>
-  <!-- MapLibre pose `position: relative` sur son conteneur : il vit dans un cadre plein écran -->
+  <!-- Mapbox pose `position: relative` sur son conteneur : il vit dans un cadre plein écran -->
   <div class="absolute inset-0">
     <div ref="conteneur" class="size-full" role="region" aria-label="Carte" />
     <ApercuSurvol :etat="survol" :marges="marges" />

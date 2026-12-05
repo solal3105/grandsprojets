@@ -9,33 +9,17 @@
  * les montrer tous ; les photos se posent ; à la fin, un survol des projets
  * les plus parlants, puis la vue d'ensemble.
  *
- * Le fond est celui de la carte publique (basemaps_v2, clair ou sombre), avec
- * le relief et les bâtiments en volume. Tout ce que la scène pose porte le
- * préfixe « op- » : changer de thème garde la scène telle quelle
- * (garderNosCouches), seuls le ciel et le relief sont reposés. */
-import maplibregl from 'maplibre-gl'
+ * Le fond est celui de la carte publique (basemaps_v2, clair ou sombre) : le
+ * plan Mapbox porte le globe, le ciel, le relief et les bâtiments en volume.
+ * Tout ce que la scène pose porte le préfixe « op- » : changer de thème garde
+ * la scène telle quelle (changerFond). */
 import { dessinerLigne } from '@admin/carte/animer.js'
-import { pickBasemap, styleDuFond } from '@admin/carte/fonds.js'
-import { garderNosCouches, poserCouche, poserSource, relief } from '@admin/carte/outils.js'
+import { pickBasemap } from '@admin/carte/fonds.js'
+import { changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
+import { poserCouche, poserSource, relief } from '@admin/carte/outils.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
 import { arc, boiteDe, coeurDesPoints, disqueAutour, horsDe, vueMercator } from './cadrage.js'
 import { creerReperes } from './scene-reperes.js'
-
-/* Ce qui distingue le jour de la nuit, hors du fond lui-même : le ciel et
- * l'ombrage du relief */
-const AMBIANCES = {
-  light: {
-    ciel: { 'sky-color': '#b9d6f7', 'horizon-color': '#f2f6fb', 'fog-color': '#f2f6fb', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7 },
-    ombrage: { 'hillshade-shadow-color': '#6f6757', 'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': '#d8cfc0', 'hillshade-exaggeration': 0.35 },
-  },
-  dark: {
-    ciel: { 'sky-color': '#05070d', 'horizon-color': '#1b2a4a', 'fog-color': '#05070d', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7 },
-    ombrage: { 'hillshade-shadow-color': '#000000', 'hillshade-highlight-color': '#3a4660', 'hillshade-accent-color': '#0d1320', 'hillshade-exaggeration': 0.45 },
-  },
-}
-// L'atmosphère s'efface en descendant : l'horizon du globe, pas d'une rue
-const ATMOSPHERE = ['interpolate', ['linear'], ['zoom'], 0, 1, 6, 0.45, 9, 0]
-const RELIEF_DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 
 // Le globe vu de haut, la France au centre, puis plus près et incliné : la caméra va de l'un à l'autre
 const FRANCE_A = { center: [2.4, 46.2], zoom: 4.3, pitch: 8, bearing: 0 }
@@ -43,18 +27,23 @@ const FRANCE_B = { center: [3.2, 45.6], zoom: 5, pitch: 38, bearing: -8 }
 
 // Hauteur des volumes de projet, en mètres : assez haut pour dépasser les bâtiments
 const VOLUME_M = 70
+/* Un volume garde l'ombre de ses faces sous la lumière du plan, sans
+ * s'éteindre la nuit (1 : couleur plate, 0 : tout à la lumière du plan) */
+const VOLUME_LUMIERE = 0.6
 const FAISCEAU_RAYON_M = 16
 // L'opacité du voile posé hors de la commune
 const VOILE = 0.62
-/* Ce que le fond montre et que la scène tait : commerces et arrêts (poi),
- * numéros des maisons, cartouches des routes (D 400, N 142) */
-const BRUIT_DU_FOND = /^poi$|housenumber|shield/i
+/* Vu du ciel, les noms des pays et des régions brouillaient la promesse :
+ * le globe reste muet, les noms reviennent en descendant sur la commune.
+ * Commerces et arrêts restent cachés : la scène est aux projets. */
+const ZOOM_DES_NOMS = 7
+const SANS_BRUIT = { showPointOfInterestLabels: false, showTransitLabels: false }
 /* Une couleur par nature de source : deux ou trois arcs de couleurs
  * différentes qui convergent sur la même punaise, c'est le recoupement
  * rendu visible */
 export const COULEURS_SOURCES = { mairie: '#2dd4bf', marche: '#f59e0b', presse: '#a78bfa', document: '#60a5fa' }
 
-/** La couleur d'une variable CSS en #rrggbb, que MapLibre sait lire (la charte écrit en oklch). */
+/** La couleur d'une variable CSS en #rrggbb, que la carte sait lire (la charte écrit en oklch). */
 export function couleurDeLaCharte(variable) {
   const valeur = getComputedStyle(document.documentElement).getPropertyValue(variable).trim()
   const toile = document.createElement('canvas')
@@ -80,17 +69,13 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
   let zoneLibre = { top: 140, bottom: 260, left: 80, right: 80 }
   const doux = () => !sansAnimation()
 
-  const styleDuTheme = async (t) => styleDuFond(pickBasemap(await lireFonds(), { theme: t }))
+  // Le fond du thème, sans le bruit du plan, avec ou sans les noms des lieux
+  const fondDuTheme = async (t, noms) => {
+    const fond = pickBasemap(await lireFonds(), { theme: t })
+    return { ...fond, config: { ...fond.config, ...SANS_BRUIT, showPlaceLabels: noms } }
+  }
 
-  const map = new maplibregl.Map({
-    container: conteneur,
-    style: await styleDuTheme(theme),
-    ...FRANCE_A,
-    interactive: false,
-    // Les crédits restent affichés : OpenStreetMap et ses services les exigent
-    attributionControl: { compact: true },
-    fadeDuration: 200,
-  })
+  const map = nouvelleCarte(conteneur, await fondDuTheme(theme, false), { navigation: false, ...FRANCE_A, projection: 'globe', interactive: false })
   const reperes = creerReperes(map)
 
   /* Le registre de la génération en cours */
@@ -106,44 +91,25 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
   let compteur = 0
   let communes = []
   let arreterContour = () => {}
-  let aPlat = false
   let stylePret = false
 
-  /* Le décor posé sur chaque style : projection, ciel, relief, bâtiments.
-   * `style.load` part au démarrage et à chaque changement de thème. */
+  /* Le décor du fond : les bâtiments en volume, le voile à la couleur du
+   * thème, les communes. Posé au premier style, puis à chaque thème. */
   function poserDecor() {
     stylePret = true
-    const a = AMBIANCES[theme]
-    if (!aPlat) { try { map.setProjection({ type: 'globe' }) } catch { /* projection plane, très bien aussi */ } }
-    try { map.setSky({ ...a.ciel, 'atmosphere-blend': ATMOSPHERE }) } catch { /* sans ciel */ }
-    try {
-      if (!map.getSource('op-dem')) map.addSource('op-dem', { type: 'raster-dem', tiles: [RELIEF_DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Relief : Mapzen, AWS' })
-      map.setTerrain({ source: 'op-dem', exaggeration: 1.1 })
-      if (!map.getLayer('op-ombrage')) poserCouche(map, { id: 'op-ombrage', type: 'hillshade', source: 'op-dem', metadata: { 'op:place': 'sous' }, paint: a.ombrage })
-      else for (const [p, v] of Object.entries(a.ombrage)) map.setPaintProperty('op-ombrage', p, v)
-    } catch { /* relief indisponible : carte plate */ }
-    try { relief(map, true, theme) } catch { /* sans bâtiments */ }
+    try { relief(map, true) } catch { /* sans bâtiments */ }
     try { if (map.getLayer('op-voile')) map.setPaintProperty('op-voile', 'fill-color', couleurDeLaCharte('--background')) } catch { /* sans voile */ }
-    effacerEtiquettesDeLoin()
     poserCommunes()
   }
+  map.once('style.load', poserDecor)
 
-  /* Vu du ciel, les noms des pays et des régions brouillaient la promesse :
-   * le globe reste muet, les noms reviennent en descendant sur la commune.
-   * Les lieux du fond (commerces, arrêts) restent cachés : la scène est aux projets. */
-  function effacerEtiquettesDeLoin() {
-    const fondu = ['interpolate', ['linear'], ['zoom'], 6.5, 0, 8.5, 1]
-    for (const couche of map.getStyle()?.layers || []) {
-      if (couche.type !== 'symbol' || couche.id.startsWith('op-')) continue
-      // Commerces, arrêts, cartouches des routes et numéros disputeraient la vedette aux projets
-      if (BRUIT_DU_FOND.test(couche['source-layer'] || '') || BRUIT_DU_FOND.test(couche.id)) { map.setLayoutProperty(couche.id, 'visibility', 'none'); continue }
-      try {
-        map.setPaintProperty(couche.id, 'text-opacity', fondu)
-        map.setPaintProperty(couche.id, 'icon-opacity', fondu)
-      } catch { /* couche sans texte */ }
-    }
-  }
-  map.on('style.load', poserDecor)
+  let nomsMontres = false
+  map.on('zoom', () => {
+    const montrer = map.getZoom() >= ZOOM_DES_NOMS
+    if (montrer === nomsMontres || !stylePret) return
+    nomsMontres = montrer
+    map.setConfigProperty('basemap', 'showPlaceLabels', montrer)
+  })
 
   /* Les communes qui ont déjà leur carte, allumées sur la France */
   function poserCommunes() {
@@ -179,15 +145,6 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
     else if (recentrageEnAttente) recentrerSurMairie()
   })
 
-  /* Le globe ne gère pas le relief au centre de la vue : dans une commune en
-   * hauteur, tout ce qui est posé au sol s'affichait décalé vers le haut
-   * (Ambilly, 420 m : environ 250 px). Une fois la caméra sur la commune, où
-   * globe et carte plane se confondent, la carte passe à plat. */
-  function passerAPlat() {
-    aPlat = true
-    try { map.setProjection({ type: 'mercator' }) } catch { /* projection inchangée */ }
-  }
-
   function cycleAccueil() {
     if (mode !== 'accueil') return
     bascule = !bascule
@@ -214,7 +171,7 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
       center: map.unproject([(x0 + x1) / 2, (y0 + y1) / 2]),
       zoom,
       offset: [(z.left + (W - z.right)) / 2 - W / 2, (z.top + (H - z.bottom)) / 2 - H / 2],
-      duration: 1100, easing: (t) => t * (2 - t), freezeElevation: true, essential: true,
+      duration: 1100, easing: (t) => t * (2 - t), essential: true,
     })
     if (passes > 1) map.once('moveend', () => { try { corrigerCadre(coords, zoomMax, passes - 1, j) } catch { /* carte détruite */ } })
   }
@@ -249,7 +206,7 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
     const ids = []
     if (/Polygon/.test(geometrie.type)) {
       poserCouche(map, { id: `${id}-sol`, type: 'fill', source: id, metadata: { 'op:place': 'sous' }, paint: { 'fill-color': accent, 'fill-opacity': 0, 'fill-opacity-transition': { duration: 900 } } })
-      poserCouche(map, { id: `${id}-volume`, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': accent, 'fill-extrusion-opacity': 0.82, 'fill-extrusion-height': 0, 'fill-extrusion-height-transition': { duration: 1400, delay: 150 } } })
+      poserCouche(map, { id: `${id}-volume`, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': accent, 'fill-extrusion-opacity': 0.82, 'fill-extrusion-emissive-strength': VOLUME_LUMIERE, 'fill-extrusion-height': 0, 'fill-extrusion-height-transition': { duration: 1400, delay: 150 } } })
       ids.push(`${id}-sol`, `${id}-volume`)
     }
     poserCouche(map, { id: `${id}-trait`, type: 'line', source: id, paint: { 'line-color': accent, 'line-width': /Line/.test(geometrie.type) ? 4 : 2, 'line-opacity': 0, 'line-opacity-transition': { duration: 900 } } })
@@ -268,7 +225,7 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
   function leverFaisceau(lng, lat) {
     const id = `op-faisceau-${compteur++}`
     poserSource(map, id, { type: 'Feature', geometry: disqueAutour(lng, lat, FAISCEAU_RAYON_M), properties: {} })
-    poserCouche(map, { id, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': accent, 'fill-extrusion-opacity': 0.75, 'fill-extrusion-height': 0, 'fill-extrusion-height-transition': { duration: 1300, delay: 100 } } })
+    poserCouche(map, { id, type: 'fill-extrusion', source: id, paint: { 'fill-extrusion-color': accent, 'fill-extrusion-opacity': 0.75, 'fill-extrusion-emissive-strength': VOLUME_LUMIERE, 'fill-extrusion-height': 0, 'fill-extrusion-height-transition': { duration: 1300, delay: 100 } } })
     calques.push({ ids: [id], source: id })
     requestAnimationFrame(() => { try { map.setPaintProperty(id, 'fill-extrusion-height', VOLUME_M * 1.6) } catch { /* retiré */ } })
   }
@@ -315,8 +272,8 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
       if (t === theme) return
       theme = t
       try {
-        const style = await styleDuTheme(t)
-        if (theme === t) { stylePret = false; map.setStyle(style, { transformStyle: garderNosCouches }) }
+        const fond = await fondDuTheme(t, nomsMontres)
+        if (theme === t) changerFond(map, fond, poserDecor)
       } catch { console.warn('[demo] fond du thème injoignable, fond conservé') }
     },
 
@@ -427,13 +384,11 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
       const cible = coords.length === 1
         ? { center: coords[0], zoom: 15 }
         : vueMercator(coords, conteneur.clientWidth, conteneur.clientHeight, zoneLibre, 15.4)
-      map.flyTo({ ...cible, pitch: 40, bearing: 0, duration: doux() ? duree : 0, curve: 1.3, freezeElevation: true, essential: true })
+      map.flyTo({ ...cible, pitch: 40, bearing: 0, duration: doux() ? duree : 0, curve: 1.3, essential: true })
       if (!doux()) return
       map.once('moveend', () => {
         if (j !== jeton) return
-        passerAPlat()
-        // La projection change à l'image suivante : on mesure après elle
-        requestAnimationFrame(() => requestAnimationFrame(() => { try { corrigerCadre(coords, 15.4, 3, j) } catch { /* carte détruite */ } }))
+        try { corrigerCadre(coords, 15.4, 3, j) } catch { /* carte détruite */ }
       })
     },
 
@@ -493,10 +448,6 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
       origine = null
       recadrageEnAttente = false
       recentrageEnAttente = false
-      if (aPlat) {
-        aPlat = false
-        try { map.setProjection({ type: 'globe' }) } catch { /* projection inchangée */ }
-      }
       this.changerAccent(null)
       map.flyTo({ ...FRANCE_A, duration: doux() ? 3000 : 0, essential: true })
       this.accueil()
@@ -511,7 +462,7 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
   }
 }
 
-// MapLibre refuse deux arrêts au même endroit d'un dégradé
+// La carte refuse deux arrêts au même endroit d'un dégradé
 function dedoublonner(arrets) {
   const sortie = []
   let dernier = -1

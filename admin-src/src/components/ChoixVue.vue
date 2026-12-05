@@ -49,10 +49,10 @@ function montrer(v, animer) {
   carte[animer ? 'easeTo' : 'jumpTo']({ center: v.centre, zoom: v.zoom })
 }
 
-onMounted(async () => {
+onMounted(() => {
   const depart = vue.value || props.repli
   try {
-    const m = await nouvelleCarte(conteneur.value, fond(), {
+    const m = nouvelleCarte(conteneur.value, fond(), {
       center: depart.centre,
       zoom: depart.zoom,
       cooperativeGestures: true,

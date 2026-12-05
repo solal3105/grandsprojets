@@ -1,5 +1,5 @@
 <script setup>
-import maplibregl from 'maplibre-gl'
+import { mapboxgl } from '@admin/carte/nouvelle.js'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import {
@@ -52,7 +52,7 @@ function maPosition() {
         const el = document.createElement('span')
         el.className = 'repere-position'
         el.setAttribute('aria-label', 'Votre position')
-        repere = new maplibregl.Marker({ element: el })
+        repere = new mapboxgl.Marker({ element: el })
       }
       repere.setLngLat(point).addTo(m)
       m.flyTo({ center: point, zoom: Math.max(m.getZoom(), 15.5), duration: 1600, essential: true })

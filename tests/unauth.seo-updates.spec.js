@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resourceSeo } from '../home-src/src/lib/resource-seo.mjs';
 import { projectModifiedAt, fetchProjectResponse } from '../netlify/lib/project-seo.mjs';

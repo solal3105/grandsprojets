@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 /**
  * L'écran du stand sur une tablette (/cartes/?kiosk=1, PageStand.vue) : sur

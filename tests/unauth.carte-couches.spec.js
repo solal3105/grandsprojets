@@ -1,40 +1,64 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { garderNosCouches } from '../admin-src/src/lib/carte/outils.js';
+import { CONTEXTE, SOUS_LES_NOMS, poserCouche } from '../admin-src/src/lib/carte/outils.js';
 
 /**
- * L'ordre de nos couches sur un fond, essayé en pur JS : nos tracés passent
- * au-dessus de tout ce que le fond dessine (bâtiments, routes) et sous ses noms,
- * les couches de l'espace (transports) sous les projets. Certains fonds glissent
- * un nom avant leurs dessins (le style « dark » d'OpenFreeMap nomme les eaux
- * avant les bâtiments) : nos couches ne s'y rangent pas.
+ * La place de nos couches sur un fond, essayée en pur JS sur une carte
+ * simulée. Sur un plan Mapbox, chacune prend un étage du style : les couches
+ * de l'espace (transports) au milieu, au-dessus des routes et sous les
+ * bâtiments ; nos tracés en haut, sous les noms des lieux ; les repères
+ * par-dessus tout. Sur une photo, qui n'a pas d'étages, le même ordre se
+ * tient entre nos couches. Le plan éclaire ce qu'il porte (la nuit assombrit
+ * tout) : nos couches gardent leurs couleurs, sauf réglage contraire.
  */
 
-const fond = (...couches) => ({ version: 8, sources: {}, layers: couches.map(([id, type]) => ({ id, type })) });
-const ordre = (style) => style.layers.map((c) => c.id);
+/** Une carte réduite à sa liste de couches, avec ou sans étages. */
+function carteSimulee(etages) {
+  const couches = [{ id: 'fond', type: 'raster' }];
+  return {
+    couches,
+    getSlots: () => etages,
+    getLayer: (id) => couches.find((c) => c.id === id),
+    getStyle: () => ({ layers: couches }),
+    addLayer(couche, avant) {
+      const rang = avant ? couches.findIndex((c) => c.id === avant) : -1;
+      couches.splice(rang < 0 ? couches.length : rang, 0, couche);
+    },
+  };
+}
+const ids = (carte) => carte.couches.map((c) => c.id);
 
-test.describe('0.106 - Carte : ordre des couches', () => {
-  test('0.106.1 - Les transports passent au-dessus des bâtiments, même quand un nom les précède', () => {
-    const avant = {
-      version: 8,
-      sources: { 'op-couche-transports': {}, 'op-projets': {} },
-      layers: [
-        { id: 'op-projets-ligne', type: 'line', metadata: { 'op:place': 'sous' } },
-        { id: 'op-couche-transports-ligne', type: 'line', metadata: { 'op:place': 'contexte' } },
-        { id: 'op-repere', type: 'circle' },
-      ],
-    };
-    const apres = fond(['fond', 'background'], ['eau', 'fill'], ['nom-eau', 'symbol'], ['batiment', 'fill'], ['route', 'line'], ['nom-route', 'symbol'], ['ville', 'symbol']);
-    expect(ordre(garderNosCouches(avant, apres))).toEqual([
-      'fond', 'eau', 'nom-eau', 'batiment', 'route',
-      'op-couche-transports-ligne', 'op-projets-ligne',
-      'nom-route', 'ville',
-      'op-repere',
-    ]);
+test.describe('0.106 - Carte : place des couches', () => {
+  test('0.106.1 - Sur un plan Mapbox, transports au milieu, tracés sous les noms, repères au-dessus', () => {
+    const carte = carteSimulee(['bottom', 'middle', 'top']);
+    poserCouche(carte, { id: 'op-projets-ligne', type: 'line', metadata: SOUS_LES_NOMS, paint: { 'line-color': '#d00' } });
+    poserCouche(carte, { id: 'op-couche-transports-ligne', type: 'line', metadata: CONTEXTE });
+    poserCouche(carte, { id: 'op-repere', type: 'symbol', slot: 'bottom' });
+    const etage = Object.fromEntries(carte.couches.slice(1).map((c) => [c.id, c.slot]));
+    expect(etage).toEqual({ 'op-projets-ligne': 'top', 'op-couche-transports-ligne': 'middle', 'op-repere': undefined });
+    // Leurs vraies couleurs, de jour comme de nuit
+    expect(carte.getLayer('op-projets-ligne').paint).toEqual({ 'line-color': '#d00', 'line-emissive-strength': 1 });
+    expect(carte.getLayer('op-repere').paint).toEqual({ 'icon-emissive-strength': 1, 'text-emissive-strength': 1 });
   });
 
-  test('0.106.2 - Sur un fond sans noms (photo aérienne), nos couches vont au-dessus', () => {
-    const avant = { version: 8, sources: {}, layers: [{ id: 'op-couche-t-ligne', type: 'line', metadata: { 'op:place': 'contexte' } }] };
-    expect(ordre(garderNosCouches(avant, fond(['photo', 'raster'])))).toEqual(['photo', 'op-couche-t-ligne']);
+  test('0.106.2 - Sur une photo, sans étages, le même ordre se tient entre nos couches', () => {
+    const carte = carteSimulee([]);
+    poserCouche(carte, { id: 'op-projets-ligne', type: 'line', metadata: SOUS_LES_NOMS });
+    poserCouche(carte, { id: 'op-repere', type: 'circle' });
+    poserCouche(carte, { id: 'op-couche-transports-ligne', type: 'line', metadata: CONTEXTE });
+    poserCouche(carte, { id: 'op-projet-trace', type: 'line', metadata: SOUS_LES_NOMS });
+    expect(ids(carte)).toEqual(['fond', 'op-couche-transports-ligne', 'op-projets-ligne', 'op-projet-trace', 'op-repere']);
+    expect(carte.couches.every((c) => !c.slot)).toBe(true);
+  });
+
+  test('0.106.3 - Une couche se glisse sous une autre des nôtres, garde sa lumière réglée, et ne se pose qu\'une fois', () => {
+    const carte = carteSimulee(['bottom', 'middle', 'top']);
+    poserCouche(carte, { id: 'dg-classe', type: 'line' });
+    poserCouche(carte, { id: 'dg-chaleur', type: 'heatmap' }, 'dg-classe');
+    poserCouche(carte, { id: 'op-volume', type: 'fill-extrusion', paint: { 'fill-extrusion-emissive-strength': 0.6 } }, 'absente');
+    poserCouche(carte, { id: 'dg-classe', type: 'circle' });
+    expect(ids(carte)).toEqual(['fond', 'dg-chaleur', 'dg-classe', 'op-volume']);
+    expect(carte.getLayer('op-volume').paint).toEqual({ 'fill-extrusion-emissive-strength': 0.6 });
+    expect(carte.getLayer('dg-classe').type).toBe('line');
   });
 });

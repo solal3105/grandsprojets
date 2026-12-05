@@ -1,5 +1,5 @@
 <script setup>
-import maplibregl from 'maplibre-gl'
+import { mapboxgl } from '@admin/carte/nouvelle.js'
 import { useIntersectionObserver } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
@@ -161,7 +161,7 @@ watch([choisi, () => map.value, donnees], ([s, m]) => {
   const el = document.createElement('span')
   el.className = 'repere-choisi'
   el.style.setProperty('--teinte', categorie(s.categorie)?.couleur || '#64748b')
-  repere = new maplibregl.Marker({ element: el }).setLngLat(s.position).addTo(m)
+  repere = new mapboxgl.Marker({ element: el }).setLngLat(s.position).addTo(m)
   deplier('milieu').then(() => {
     if (choisi.value === s) m.flyTo({ center: s.position, zoom: Math.max(m.getZoom(), 16.5), duration: sansAnimation.value ? 0 : 1300, essential: true })
   })

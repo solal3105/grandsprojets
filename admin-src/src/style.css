@@ -2,8 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn-vue/tailwind.css";
 @import "vue-sonner/style.css";
-/* Les cartes : MapLibre, livré avec l'administration (src/lib/carte/) */
-@import "maplibre-gl/dist/maplibre-gl.css";
+/* Les cartes : Mapbox, livré avec l'administration (src/lib/carte/) */
+@import "mapbox-gl/dist/mapbox-gl.css";
 
 /* La charte de la gamme (charte/ à la racine du dépôt) : Geist, l'encre et
  * ses gris, la couleur de chaque module, le thème de shadcn-vue (style Luma,
@@ -188,14 +188,14 @@
   .pastille-couleur::-moz-color-swatch { @apply rounded-full border-0; }
 }
 
-/* MapLibre dans les cartes des pages : l'attribution et la bulle de survol sur
- * la surface des menus, lisibles sur les deux thèmes, comme sur la carte publique */
-.maplibregl-ctrl-attrib.maplibregl-compact { @apply m-3! rounded-full! bg-background/85! text-[11px] text-muted-foreground shadow-sm ring-1 ring-foreground/5 backdrop-blur-md; }
-.maplibregl-ctrl-attrib a { color: inherit !important; }
-.op-racine.dark .maplibregl-ctrl-attrib-button { filter: invert(1); }
-.maplibregl-popup.op-bulle { pointer-events: none; }
-.op-bulle .maplibregl-popup-tip { display: none; }
-.op-bulle .maplibregl-popup-content {
+/* Les cartes des pages : l'attribution et la bulle de survol sur la surface
+ * des menus, lisibles sur les deux thèmes, comme sur la carte publique */
+.mapboxgl-ctrl-attrib.mapboxgl-compact { @apply m-3! rounded-full! bg-background/85! text-[11px] text-muted-foreground shadow-sm ring-1 ring-foreground/5 backdrop-blur-md; }
+.mapboxgl-ctrl-attrib a { color: inherit !important; }
+.op-racine.dark .mapboxgl-ctrl-attrib-button { filter: invert(1); }
+.mapboxgl-popup.op-bulle { pointer-events: none; }
+.op-bulle .mapboxgl-popup-tip { display: none; }
+.op-bulle .mapboxgl-popup-content {
   @apply flex max-w-64 flex-col gap-0.5 rounded-2xl bg-popover/90 px-3.5 py-2.5 font-sans text-popover-foreground shadow-lg ring-1 ring-foreground/5 backdrop-blur-md;
 }
 .op-bulle strong { @apply text-[0.8125rem] leading-snug font-semibold; }

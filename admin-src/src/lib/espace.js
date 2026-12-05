@@ -3,6 +3,7 @@
 import * as api from './api.js'
 import { store } from './store.js'
 import { nomLisible } from './texte.js'
+import { fondMapbox } from './carte/fonds-mapbox.js'
 
 // Lues une fois par espace, et relues après un changement de sa marque (oublierEspace)
 const espaces = new Map()
@@ -11,7 +12,7 @@ export function donneesEspace(ville = store.city) {
     espaces.set(ville, Promise.all([
       api.getBranding().catch(() => null),
       api.getBasemaps().catch(() => []),
-    ]).then(([marque, fonds]) => ({ marque, fonds })))
+    ]).then(([marque, fonds]) => ({ marque: marque && { ...marque, default_basemap: fondMapbox(marque.default_basemap) }, fonds })))
   }
   return espaces.get(ville)
 }

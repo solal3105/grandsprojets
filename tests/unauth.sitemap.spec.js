@@ -4,7 +4,7 @@
 //
 // Section : 0.66 - sitemap.xml
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 const SITEMAP = '/sitemap.xml';
 const LLMS = '/llms.txt';

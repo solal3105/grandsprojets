@@ -12,12 +12,11 @@
  * La couche 1980-1995 est déclarée par l'IGN mais ne sert aucune tuile (404 à
  * Bourgoin-Jallieu, Paris, Vannes et Montpellier) : elle n'est pas proposée.
  *
- * Les tuiles passent par le protocole `ign://` (tuiles.js) : une partie des
- * serveurs WMTS de l'IGN ignorait les vues aériennes 1950-1980 le 04/12/2026
- * (400 « Layer unknown »), la même tuile est alors demandée au WMS. */
-import { PROTOCOLE } from './tuiles.js'
+ * Les tuiles passent par la source de tuiles.js : une partie des serveurs
+ * WMTS de l'IGN ignorait les vues aériennes 1950-1980 le 04/12/2026 (400
+ * « Layer unknown »), la même tuile est alors demandée au WMS. */
 
-const WMTS = `${PROTOCOLE}://data.geopf.fr/wmts`
+const WMTS = 'https://data.geopf.fr/wmts'
 
 const tuiles = ({ couche, style = 'normal', grille = 'PM', format = 'image/jpeg' }) => [
   `${WMTS}?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0`

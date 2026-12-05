@@ -1,5 +1,5 @@
 <script setup>
-import maplibregl from 'maplibre-gl'
+import { mapboxgl } from '@admin/carte/nouvelle.js'
 import { onKeyStroke } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, ref, toRef, watch, watchEffect } from 'vue'
@@ -108,7 +108,7 @@ function montrerAdresse(a) {
   const el = document.createElement('span')
   el.className = 'repere-adresse'
   repere?.remove()
-  repere = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(a.position).addTo(m)
+  repere = new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat(a.position).addTo(m)
   m.flyTo({ center: a.position, zoom: 16.5, duration: 1800, essential: true })
 }
 

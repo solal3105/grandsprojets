@@ -4,7 +4,7 @@ import { MapsLocation01Icon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import { useCarteEspace } from '@/lib/carte-espace.js'
 import { faireEntrer } from '@/lib/carte/animer.js'
-import { maplibregl, sansAnimation } from '@/lib/carte/nouvelle.js'
+import { mapboxgl, sansAnimation } from '@/lib/carte/nouvelle.js'
 import { cadrer } from '@/lib/carte/outils.js'
 import { attendrePoliceIcones } from '@/lib/carte/pictos.js'
 import { INTERACTIVES, SOURCE, mettreEnAvant, ouvrirGroupe, poserSignalements, teinterGroupes } from '@/lib/carte/signalements.js'
@@ -79,7 +79,7 @@ watch(carte, async (m) => {
   mettreEnAvant(m, rang(props.actif))
   cadrer(m, donnees().features, { maxZoom: 15.5, duree: 0, marge: 56 })
 
-  bulle = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'op-bulle' })
+  bulle = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, className: 'op-bulle' })
   for (const couche of INTERACTIVES) {
     m.on('mousemove', couche, (e) => {
       const f = e.features?.[0]

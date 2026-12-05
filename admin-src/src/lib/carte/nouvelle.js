@@ -1,47 +1,113 @@
-/* Une carte de l'administration : MapLibre, le fond choisi (fonds.js), les
- * commandes en français et les repères dessinés à la demande (pictos.js).
- * Toutes les cartes des pages passent par ici ; le fond se change par
- * changerFond, qui garde nos couches (préfixe « op- », outils.js). */
-import maplibregl from 'maplibre-gl'
-import { styleDuFond } from './fonds.js'
-import { garderNosCouches } from './outils.js'
+/* Une carte, partout : Mapbox GL, le fond choisi (fonds.js), les commandes en
+ * français et les repères dessinés à la demande (pictos.js). Toutes les cartes
+ * de l'administration et des pages publiques passent par ici. Le fond se change
+ * par changerFond : un plan Mapbox se règle sans recharger la carte, un autre
+ * fond recharge le style et nos couches (préfixe « op- ») sont reposées. */
+// La version en modules : son travailleur est un vrai fichier, que Vite sert tel quel
+import * as mapboxgl from 'mapbox-gl/esm'
+import { poserCouche, stylePose } from './outils.js'
 import { brancherPictos } from './pictos.js'
 
-export { maplibregl }
+// Le jeton public du compte Mapbox d'Open Projets, posé à la construction
+// (VITE_MAPBOX_TOKEN, jeton-mapbox.mjs). Il est fait pour être lu dans la
+// page : le compte ne l'accepte que depuis nos adresses.
+mapboxgl.setAccessToken(import.meta.env.VITE_MAPBOX_TOKEN)
 
-const FR = {
-  'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl et la molette pour zoomer',
-  'CooperativeGesturesHandler.MacHelpText': '⌘ et la molette pour zoomer',
-  'CooperativeGesturesHandler.MobileHelpText': 'Deux doigts pour déplacer la carte',
+export { mapboxgl }
+
+/** Les polices que Mapbox sert pour nos étiquettes. */
+export const POLICE = ['DIN Pro Bold']
+const GLYPHES = 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf'
+
+/** Les mots des commandes et des gestes, en français. */
+export const LOCALE = {
   'NavigationControl.ZoomIn': 'Zoomer',
   'NavigationControl.ZoomOut': 'Dézoomer',
   'NavigationControl.ResetBearing': 'Remettre le nord en haut',
   'AttributionControl.ToggleAttribution': 'Sources de la carte',
+  'AttributionControl.MapFeedback': 'Signaler une erreur de la carte',
+  'LogoControl.Title': 'Mapbox',
+  'ScrollZoomBlocker.CtrlMessage': 'Ctrl et la molette pour zoomer sur la carte',
+  'ScrollZoomBlocker.CmdMessage': '⌘ et la molette pour zoomer sur la carte',
+  'TouchPanBlocker.Message': 'Deux doigts pour déplacer la carte',
 }
+
+/* Une carte posée dans une page qui défile : un doigt fait défiler la page,
+ * deux doigts (ou Ctrl et la molette) déplacent la carte, et Mapbox le dit
+ * en français (LOCALE). */
+export const GESTES_DANS_LA_PAGE = { cooperativeGestures: true }
+
+/** Le style d'un fond : l'adresse d'un style Mapbox, ou une image posée seule (photo, plan ancien). */
+export function styleDe(fond) {
+  if (fond.style_url?.startsWith('mapbox://')) return fond.style_url
+  return {
+    version: 8,
+    glyphs: GLYPHES,
+    sources: { fond: { type: 'raster', tiles: [fond.url], tileSize: 256, maxzoom: 19, attribution: fond.attribution || '' } },
+    layers: [{ id: 'fond', type: 'raster', source: 'fond' }],
+  }
+}
+
+const configDe = (fond) => ({ basemap: fond.config || {} })
+const adresseDe = (fond) => fond.style_url || fond.url
+
+// Le fond posé sur chaque carte, pour savoir si un changement de fond recharge le style
+const poses = new WeakMap()
 
 /**
  * Crée la carte sur le fond donné. `navigation` place les boutons de zoom
- * (false : aucun), `boussole` y ajoute le nord ; le reste va à MapLibre.
- * Rejette quand le navigateur ne sait pas dessiner la carte (WebGL).
+ * (false : aucun), `boussole` y ajoute le nord ; le reste va à Mapbox.
+ * Lève quand le navigateur ne sait pas dessiner la carte (WebGL).
  */
-export async function nouvelleCarte(conteneur, fond, { navigation = 'bottom-right', boussole = false, ...options } = {}) {
-  const map = new maplibregl.Map({
+export function nouvelleCarte(conteneur, fond, { navigation = 'bottom-right', boussole = false, ...options } = {}) {
+  const map = new mapboxgl.Map({
     container: conteneur,
-    style: await styleDuFond(fond),
-    attributionControl: { compact: true },
-    locale: FR,
+    style: styleDe(fond),
+    config: configDe(fond),
+    language: 'fr',
+    locale: LOCALE,
+    attributionControl: false,
+    logoPosition: 'bottom-right',
     fadeDuration: 200,
     ...options,
   })
+  map.addControl(new mapboxgl.AttributionControl({ compact: true }), 'bottom-right')
+  if (navigation) map.addControl(new mapboxgl.NavigationControl({ showCompass: boussole, visualizePitch: boussole }), navigation)
+  poses.set(map, adresseDe(fond))
   brancherPictos(map)
-  if (navigation) map.addControl(new maplibregl.NavigationControl({ showCompass: boussole, visualizePitch: boussole }), navigation)
   return map
 }
 
-/** Passe la carte sur un autre fond ; nos couches et nos sources restent. */
-export async function changerFond(map, fond) {
-  const style = await styleDuFond(fond)
-  if (map.style) map.setStyle(style, { transformStyle: garderNosCouches })
+/** Passe la carte sur un autre fond ; nos sources et nos couches restent. `apres` suit une fois le fond posé. */
+export function changerFond(map, fond, apres = () => {}) {
+  const adresse = adresseDe(fond)
+  if (poses.get(map) === adresse && adresse.startsWith('mapbox://')) {
+    map.setConfig('basemap', fond.config || {})
+    apres()
+    return
+  }
+  const style = stylePose(map)
+  // Le fond d'avant se charge encore : on change une fois qu'il est posé
+  if (!style) {
+    map.once('style.load', () => changerFond(map, fond, apres))
+    return
+  }
+  const sources = Object.entries(style.sources || {}).filter(([id]) => id.startsWith('op-'))
+  const couches = (style.layers || []).filter((c) => c.id.startsWith('op-'))
+  poses.set(map, adresse)
+  map.setStyle(styleDe(fond), { config: configDe(fond) })
+  map.once('style.load', () => {
+    for (const [id, source] of sources) if (!map.getSource(id)) map.addSource(id, source)
+    // Chacune reprend sa place dans le nouveau style (étages d'un plan, ordre sur une photo)
+    for (const couche of couches) poserCouche(map, couche)
+    apres()
+  })
+}
+
+/** Repose le fond de zéro, sans rien garder : la page repose ses couches à « style.load ». */
+export function reposerFond(map, fond) {
+  poses.set(map, adresseDe(fond))
+  map.setStyle(styleDe(fond), { diff: false, config: configDe(fond) })
 }
 
 /** La personne a demandé moins d'animations : les tracés paraissent d'un coup. */

@@ -1,16 +1,16 @@
 /**
- * L'image de la carte d'une réponse, pour un document PDF : une carte
- * MapLibre posée hors de l'écran, sur le fond clair, dessinée et cadrée comme
- * à l'écran, puis photographiée une fois ses tuiles chargées (quinze secondes
- * au plus). Avec `couches`, la carte ne montre que ces couches, toutes au
+ * L'image de la carte d'une réponse, pour un document PDF : une carte posée
+ * hors de l'écran, sur le fond clair, dessinée et cadrée comme à l'écran, puis
+ * photographiée une fois ses tuiles chargées (quinze secondes au plus), son
+ * crédit écrit dans le coin comme sous une photo. Avec `couches`, la carte ne montre que ces couches, toutes au
  * premier plan, cadrée sur la zone étudiée (la carte d'un thème du rapport ;
  * une liste vide : la zone seule). Rend { image, legende, titre }, ou null si
  * la carte n'a pas pu se faire : le document part alors sans elle.
  */
-import { maplibregl } from '@/lib/carte/nouvelle.js'
+import { nouvelleCarte } from '@/lib/carte/nouvelle.js'
 import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte } from './carte.js'
 import { cadrer, dessiner, preparer } from './dessin.js'
-import { fondDeCarte } from './fond.js'
+import { CREDIT, fondDiagnostic } from './fond.js'
 
 const LARGEUR = 990, HAUTEUR = 620
 const attendre = (map, evenement, ms) => new Promise((resolu) => {
@@ -27,6 +27,25 @@ function reduite(r, T, couches) {
   return vue
 }
 
+// La carte et son crédit dans le coin bas droit, en JPEG
+function photographier(carte) {
+  const image = document.createElement('canvas')
+  Object.assign(image, { width: carte.width, height: carte.height })
+  const ctx = image.getContext('2d')
+  ctx.drawImage(carte, 0, 0)
+  const k = carte.width / LARGEUR
+  ctx.font = `500 ${Math.round(11 * k)}px system-ui, sans-serif`
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'bottom'
+  ctx.lineWidth = 3 * k
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+  ctx.fillStyle = '#3f3f46'
+  const [x, y] = [carte.width - 8 * k, carte.height - 6 * k]
+  ctx.strokeText(CREDIT, x, y)
+  ctx.fillText(CREDIT, x, y)
+  return image.toDataURL('image/jpeg', 0.86)
+}
+
 export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
   if (couches) {
     r = reduite(r, T, couches)
@@ -38,9 +57,8 @@ export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
   document.body.appendChild(hote)
   let map = null
   try {
-    map = new maplibregl.Map({
-      container: hote, style: await fondDeCarte(false), interactive: false, attributionControl: false,
-      canvasContextAttributes: { preserveDrawingBuffer: true }, fadeDuration: 0, pixelRatio: 2, center: [2.4, 46.6], zoom: 5,
+    map = nouvelleCarte(hote, fondDiagnostic(false), {
+      navigation: false, interactive: false, preserveDrawingBuffer: true, fadeDuration: 0, pixelRatio: 2, center: [2.4, 46.6], zoom: 5,
     })
     await attendre(map, 'load', 15000)
     if (!map.isStyleLoaded()) return null
@@ -49,7 +67,7 @@ export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
     cadrer(map, r, plan, { marges: { top: 40, bottom: 40, left: 40, right: 40 } })
     await attendre(map, 'idle', 15000)
     const legende = legendeDe(r, plan, T).filter((x) => x.forme !== 'titre').map((x) => ({ couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
-    return { image: map.getCanvas().toDataURL('image/jpeg', 0.86), legende, titre: r.composition?.pourquoi || nomDeZoneAffiche(r.zoneLabel) || r.question }
+    return { image: photographier(map.getCanvas()), legende, titre: r.composition?.pourquoi || nomDeZoneAffiche(r.zoneLabel) || r.question }
   } catch (e) {
     console.warn('[diagnostic] image de carte', e)
     return null
