@@ -37,7 +37,7 @@ function sharedAnalytics() {
           defer: true,
           src: '/modules/analytics.js',
           'data-op-space': 'home',
-          // SPA : les pages vues sont émises par le routeur (src/v2/router.js)
+          // SPA : les pages vues sont émises par le routeur (src/router.js)
           'data-op-pageview': 'manual',
         },
         injectTo: 'head-prepend',

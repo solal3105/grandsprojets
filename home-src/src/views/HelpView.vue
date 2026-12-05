@@ -88,7 +88,7 @@ import { ArrowRight, ChevronRight, Printer } from 'lucide-vue-next'
 import Bouton from '@/components/Bouton.vue'
 import FondTrame from '@/components/FondTrame.vue'
 import SujetAide from '@/components/help/SujetAide.vue'
-import { ROLES, RUBRIQUES, rubrique } from '@/v2/data/aide.js'
+import { ROLES, RUBRIQUES, rubrique } from '@/data/aide.js'
 
 /* Le centre d'aide : la liste des rubriques, ou la rubrique que nomme
  * l'adresse (/aide#signalement). L'administration ouvre l'aide sur la

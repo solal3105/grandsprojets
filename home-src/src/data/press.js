@@ -1,13 +1,10 @@
-/* Ce que la presse a dit d'Open Projets, pour la version 2.
+/* Ce que la presse a dit d'Open Projets.
  *
  * Trois passages en avril 2026, verifies un par un sur le web : une emission
  * de television, une matinale de radio doublee d'un article, et un webinaire
  * pour les collectivites. Rien d'autre n'existe : la maison mere VAZY a sa
  * propre revue de presse, elle ne parle pas d'Open Projets et n'a donc pas sa
- * place ici.
- *
- * La v1 garde sa propre section avec ses citations longues et son lecteur
- * audio. Quand la v2 remplacera la v1, les deux se consolideront ici. */
+ * place ici. */
 
 export const bfm = {
   media: 'BFM Lyon',

@@ -34,7 +34,7 @@ capte rien : aucune page n'est cassée pendant l'attente.
 | Carte postale (`/carte-postale/`) | `carte-src/carte-postale.html` | `carte-postale` | automatiques |
 | Connexion | `carte-src/connexion.html` (`/login/`) | `login` | automatiques |
 | Déconnexion | `carte-src/deconnexion.html` (`/logout/`) | `logout` | automatiques |
-| Site vitrine (Vue, à la racine) | `home-src/vite.config.js` | `home` | manuelles (`src/v2/router.js`) |
+| Site vitrine (Vue, à la racine) | `home-src/vite.config.js` | `home` | manuelles (`src/router.js`) |
 
 Le site n'écrit pas la balise dans son `index.html` : le plugin `sharedAnalytics`
 de `vite.config.js` l'injecte au build et sert le fichier de la racine en dev.

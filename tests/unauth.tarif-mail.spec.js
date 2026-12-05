@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { envoyerMessageTarif, resumer } from '../netlify/functions/lib/tarif-mail.mjs';
-import { estimer, euros } from '../home-src/src/v2/data/tarification.mjs';
+import { estimer, euros } from '../home-src/src/data/tarification.mjs';
 
 /**
  * Composition du message envoyé à qui demande le tarif exact sur l'estimateur.

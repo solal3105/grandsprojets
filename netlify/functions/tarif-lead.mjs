@@ -18,7 +18,7 @@ import { envoyerMessageTarif, NOMS_MODULES } from './lib/tarif-mail.mjs';
 import { ipHashOf, reservePublicMail, mayKeep, maySend, heldMail } from './lib/public-mail.mjs';
 import { FORMULAIRE_CORS, jsonResp } from './lib/http.mjs';
 import { hasServiceKey, svcInsert } from './lib/supabase-service.mjs';
-import { POIDS, POPULATION, ENGAGEMENTS, borner, estTarife, euros, estimer, nombre } from '../../home-src/src/v2/data/tarification.mjs';
+import { POIDS, POPULATION, ENGAGEMENTS, borner, estTarife, euros, estimer, nombre } from '../../home-src/src/data/tarification.mjs';
 
 /* Ce que le formulaire accepte en vingt-quatre heures, compté par la base
    (`lib/public-mail.mjs`). Par adresse, en messages : celle d'un tiers ne doit

@@ -36,7 +36,7 @@ import { useRoute } from 'vue-router'
 import { Printer } from 'lucide-vue-next'
 import Bouton from '@/components/Bouton.vue'
 import SujetAide from '@/components/help/SujetAide.vue'
-import { ROLES, guide } from '@/v2/data/aide.js'
+import { ROLES, guide } from '@/data/aide.js'
 
 /* Le guide imprimable d'un rôle (/aide/guide-admin, /aide/guide-contributeur) :
  * les sujets de l'aide qui le concernent, à la suite, avec leur sommaire. */

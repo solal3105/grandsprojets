@@ -177,6 +177,6 @@ Phaos doit passer le slug de ville dans le chemin de l'iframe (`/ville/metropole
 
 ## Ce qui existe déjà (ne pas recréer)
 
-- **`/helios`** - landing page commerciale Helios × Open Projets (`home-src/src/v2/views/HeliosView.vue`). Page marketing complète, hors index, rien à modifier.
+- **`/helios`** - landing page commerciale Helios × Open Projets (`home-src/src/views/HeliosView.vue`). Page marketing complète, hors index, rien à modifier.
 - **La ville** vient du chemin de l'iframe (`/ville/<slug>/…`), lu par le routeur de la carte : pas de code à écrire pour ça.
 - **Whitelist CORS HTTP** dans `ai-generate.mjs` - pattern réutilisable tel quel pour `auth-token.mjs`.

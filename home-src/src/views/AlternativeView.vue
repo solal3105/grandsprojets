@@ -173,10 +173,10 @@ import SafariMockup from '@/components/inspira/SafariMockup.vue'
 import Bouton from '@/components/Bouton.vue'
 import FondTrame from '@/components/FondTrame.vue'
 import { alternatives } from '@/data/alternatives.js'
-import { moduleByKey } from '@/v2/data/modules.js'
-import { mobiles } from '@/v2/data/vitrine.js'
-import DemoChoice from '@/v2/components/DemoChoice.vue'
-import ContactBlock from '@/v2/components/ContactBlock.vue'
+import { moduleByKey } from '@/data/modules.js'
+import { mobiles } from '@/data/vitrine.js'
+import DemoChoice from '@/components/DemoChoice.vue'
+import ContactBlock from '@/components/ContactBlock.vue'
 
 const base = import.meta.env.BASE_URL
 const route = useRoute()

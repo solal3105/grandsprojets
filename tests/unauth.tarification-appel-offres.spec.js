@@ -16,7 +16,7 @@ import { test, expect } from '@playwright/test';
 
 const PAGE = '/tarification/appel-offres';
 
-/* Les règles de home-src/src/v2/data/tarification.mjs, recalculées à la main :
+/* Les règles de home-src/src/data/tarification.mjs, recalculées à la main :
  * le test vérifie la page, pas le fichier qui la nourrit. */
 function attendu({ montant, poids, annees, jours = 0 }) {
   const population = montant * 0.012;

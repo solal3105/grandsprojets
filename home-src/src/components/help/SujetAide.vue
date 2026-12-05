@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 
-/* Un sujet de l'aide (src/v2/data/aide.js) : son titre, ses paragraphes, ses
+/* Un sujet de l'aide (src/data/aide.js) : son titre, ses paragraphes, ses
  * étapes numérotées, sa note et sa capture. Le même rendu sert la page de
  * l'aide et les guides imprimables. */
 const props = defineProps({

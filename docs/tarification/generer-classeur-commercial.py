@@ -3,7 +3,7 @@
 nouvelle grille de prix.
 
 Le classeur reproduit, en formules Excel, le modèle de prix de
-`home-src/src/v2/data/tarification.mjs` : même courbe en puissance, mêmes
+`home-src/src/data/tarification.mjs` : même courbe en puissance, mêmes
 poids, mêmes remises, même mise en service. Chaque réglage y figure deux
 fois : la valeur du site aujourd'hui (grisée, à ne pas toucher) et la
 proposition (jaune, à remplir). Tous les calculs lisent la proposition, et les

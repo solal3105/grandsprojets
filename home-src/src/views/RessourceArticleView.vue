@@ -119,10 +119,9 @@
       </div>
     </section>
 
-    <!-- Ce que le guide donne en pratique, puis la clôture : fournis par la
-         page qui embarque l'article. -->
-    <slot name="solution" :contenu="showcaseProps" />
-    <slot name="cta" />
+    <!-- Ce que le guide donne en pratique, la suite d'outils, puis l'essai sur sa propre commune -->
+    <SuiteOutils v-bind="showcaseProps" />
+    <DemoChoice />
   </div>
 </template>
 
@@ -131,6 +130,8 @@ import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-vue-next'
 import RessourceCouverture from '@/components/RessourceCouverture.vue'
+import SuiteOutils from '@/components/SuiteOutils.vue'
+import DemoChoice from '@/components/DemoChoice.vue'
 import { articleBySlug, articlesLies, teintePourArticle, formatDateFr } from '@/data/ressources.js'
 import { setMeta, setCanonical } from '@/lib/head.js'
 import { resourceSeo } from '@/lib/resource-seo.mjs'

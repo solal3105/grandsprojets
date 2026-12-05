@@ -1,6 +1,6 @@
-/* Navigation de la version 2, partagée par l'en-tête et le pied de page.
+/* Navigation du site, partagée par l'en-tête et le pied de page.
  *
- * `to` = route du routeur v2, rendue en router-link. `href` + `external` =
+ * `to` = route du routeur, rendue en router-link. `href` + `external` =
  * sortie du site, rendue en lien classique avec une flèche.
  *
  * Chantiers ne figure plus ici : c'est un module, il vit dans le menu des
