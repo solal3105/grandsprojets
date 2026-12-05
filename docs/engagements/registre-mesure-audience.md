@@ -67,10 +67,8 @@ L'équipe Open Projets seule. Aucun partage avec un tiers, aucune cession.
 PostHog, hébergé dans l'Union européenne, pour la mesure et les enregistrements.
 Les requêtes passent par notre propre domaine et non par un domaine tiers.
 
-Google Analytics est conservé en parallèle pour le suivi du référencement : ce
-service communique avec les serveurs de Google, c'est le seul appel externe de
-mesure sur nos pages. Le refus exprimé sur la page de confidentialité le coupe
-en même temps que le reste.
+Aucun autre outil de mesure n'est chargé : aucune requête de mesure ne part vers
+un domaine tiers.
 
 ## Durées de conservation
 

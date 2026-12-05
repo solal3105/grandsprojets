@@ -4,6 +4,9 @@
  * Phaos l'ouvre dans son cadre : l'écran la suit. */
 import { shallowRef } from 'vue'
 import { client } from '@/lib/donnees/client.js'
+import { openAccountPage } from '@admin/securite.js'
+import { estDansPhaos } from '@/lib/phaos.js'
+import { deconnecter as fermer } from '@/lib/compte.js'
 
 const session = shallowRef(null)
 let suivie = false
@@ -11,16 +14,13 @@ let suivie = false
 function suivre() {
   if (suivie) return
   suivie = true
-  try {
-    client().auth.onAuthStateChange((_, s) => { session.value = s?.user ? s : null })
-  } catch { /* sans client, le visiteur reste anonyme */ }
+  client().auth.onAuthStateChange((_, s) => { session.value = s?.user ? s : null })
 }
 
 export function useSession() {
   suivre()
   async function deconnecter() {
-    await window.AuthModule?.signOut?.()
-    window.OPAnalytics?.reset?.()
+    await fermer()
     session.value = null
   }
   return { session, deconnecter }
@@ -29,6 +29,5 @@ export function useSession() {
 /** Ouvre une page de compte (connexion, administration) : sur place sur notre
  * site et dans Phaos, dans un nouvel onglet quand la carte est intégrée ailleurs. */
 export function ouvrirPageCompte(chemin) {
-  if (window.SecurityUtils?.openAccountPage) window.SecurityUtils.openAccountPage(chemin)
-  else window.location.assign(chemin)
+  openAccountPage(chemin, { dansPhaos: estDansPhaos() })
 }

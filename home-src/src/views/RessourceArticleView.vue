@@ -24,7 +24,7 @@
             to="/ressources"
             class="flex w-fit items-center gap-1.5 mb-8 text-sm font-medium text-white/75 hover:text-white transition-colors duration-200"
           >
-            <ArrowLeft class="w-4 h-4" />
+            <Icone :icone="ArrowLeft02Icon" class="w-4 h-4" />
             Toutes les ressources
           </RouterLink>
         </template>
@@ -75,7 +75,7 @@
             <details v-if="article.sommaire.length" class="lg:hidden mb-10 rounded-2xl border border-line bg-paper p-5">
               <summary class="cursor-pointer text-sm font-medium text-ink list-none flex items-center justify-between gap-3">
                 Sommaire
-                <ChevronDown class="w-4 h-4 shrink-0 text-ink-muted" />
+                <Icone :icone="ArrowDown01Icon" class="w-4 h-4 shrink-0 text-ink-muted" />
               </summary>
               <ol class="mt-4 space-y-2.5">
                 <li v-for="s in article.sommaire" :key="s.id">
@@ -112,25 +112,27 @@
             />
             <span class="flex items-center gap-1.5 p-6 text-[14px] font-medium text-ink">
               Lire le guide
-              <ArrowRight class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              <Icone :icone="ArrowRight02Icon" class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </span>
           </RouterLink>
         </div>
       </div>
     </section>
 
-    <!-- Ce que le guide donne en pratique, puis la clôture : fournis par la
-         page qui embarque l'article. -->
-    <slot name="solution" :contenu="showcaseProps" />
-    <slot name="cta" />
+    <!-- Ce que le guide donne en pratique, la suite d'outils, puis l'essai sur sa propre commune -->
+    <SuiteOutils v-bind="showcaseProps" />
+    <DemoChoice />
   </div>
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-vue-next'
+import { ArrowDown01Icon, ArrowLeft02Icon, ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import RessourceCouverture from '@/components/RessourceCouverture.vue'
+import SuiteOutils from '@/components/SuiteOutils.vue'
+import DemoChoice from '@/components/DemoChoice.vue'
 import { articleBySlug, articlesLies, teintePourArticle, formatDateFr } from '@/data/ressources.js'
 import { setMeta, setCanonical } from '@/lib/head.js'
 import { resourceSeo } from '@/lib/resource-seo.mjs'

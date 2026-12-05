@@ -15,7 +15,9 @@ import { CARTE_MICRO, ENVELOPPE_MICRO, RESERVE_MICRO } from '../netlify/function
  *   par ses administrateurs, et l'enveloppe du jour tenue par la base ;
  * - 20261204100000_ancien_diagnostic_retire.sql : le retrait de l'ancien
  *   outil (dossiers en lecture seule, copies nationales retirées, flux Waze
- *   relus par le relais).
+ *   relus par le relais) ;
+ * - 20261205200000_anciens_dossiers_diagnostic_retires.sql : les dossiers de
+ *   l'ancien outil retirés, une fois archivés.
  * Le relais appelle ces fonctions avec la clé de service, comme ici. PGlite
  * n'a qu'une connexion : deux réservations n'y sont jamais simultanées, le
  * verrou qui les range se lit dans la migration.
@@ -27,7 +29,7 @@ const COMPTES = {
   contributeur: { id: '00000000-0000-4000-8000-000000000003', role: 'invited', ville: ['ville-exemple'] },
   adminAilleurs: { id: '00000000-0000-4000-8000-000000000004', role: 'admin', ville: ['autre-ville'] },
 };
-const MIGRATIONS = { ancien: '20260721000000_diagnostic_terrain.sql', assistant: '20261204090000_assistant_diagnostic.sql', retrait: '20261204100000_ancien_diagnostic_retire.sql' };
+const MIGRATIONS = { ancien: '20260721000000_diagnostic_terrain.sql', assistant: '20261204090000_assistant_diagnostic.sql', retrait: '20261204100000_ancien_diagnostic_retire.sql', dossiers: '20261205200000_anciens_dossiers_diagnostic_retires.sql' };
 
 async function base(...migrations) {
   const db = new PGlite();
@@ -195,6 +197,10 @@ test.describe('0.103 - Diagnostic terrain : base de l\'assistant', () => {
     expect(await en(db, 'adminVille', 'update public.diagnostic_reports set title = \'x\' returning id')).toHaveLength(0);
     // Rejouée, la migration ne casse rien
     await db.exec(readFileSync(`supabase/migrations/${MIGRATIONS.retrait}`, 'utf8'));
+    expect((await db.query('select count(*)::int as n from public.diagnostic_layers')).rows[0].n).toBe(2);
+    // Puis les dossiers eux-mêmes se retirent, une fois archivés, sans toucher aux données de l'assistant
+    for (let i = 0; i < 2; i++) await db.exec(readFileSync(`supabase/migrations/${MIGRATIONS.dossiers}`, 'utf8'));
+    expect((await db.query('select to_regclass(\'public.diagnostic_reports\') as t')).rows[0].t).toBeNull();
     expect((await db.query('select count(*)::int as n from public.diagnostic_layers')).rows[0].n).toBe(2);
     await db.close();
   });

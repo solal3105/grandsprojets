@@ -1,8 +1,9 @@
 <script setup>
+import Icone from '@/components/Icone.vue'
 // Foire aux questions : l'accordéon de shadcn-vue, une question ouverte à la
 // fois, navigable au clavier, annoncée aux lecteurs d'écran. Le site le pose à
 // plat, sans cadre, entre deux filets.
-import { Plus } from 'lucide-vue-next'
+import { Add01Icon } from '@hugeicons/core-free-icons'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 
 defineProps({
@@ -20,7 +21,7 @@ defineProps({
       >
         {{ q.question }}
         <template #icon>
-          <Plus class="size-4 shrink-0 opacity-50 transition-transform duration-300 group-aria-expanded/accordion-trigger:rotate-45" />
+          <Icone :icone="Add01Icon" class="size-4 shrink-0 opacity-50 transition-transform duration-300 group-aria-expanded/accordion-trigger:rotate-45" />
         </template>
       </AccordionTrigger>
       <AccordionContent class="px-0 pb-0">

@@ -13,11 +13,11 @@
    faut pour rappeler en sachant ce que la personne a sous les yeux.
    ============================================================================ */
 
-import { envoyerEmail, EXPEDITEUR_DEFAUT } from './mail.mjs';
-import { estimer, euros, nombre } from '../../../home-src/src/v2/data/tarification.mjs';
+import { envoyerEmail, EXPEDITEUR_DEFAUT, EQUIPE } from './mail.mjs';
+import { estimer, euros, nombre } from '../../../home-src/src/data/tarification.mjs';
 import { SITE, courriel, texte, bouton, lien, encart, releve, intertitre, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
 
-/* Les noms des modules, tels que la vitrine les écrit (home-src/src/v2/data/
+/* Les noms des modules, tels que la vitrine les écrit (home-src/src/data/
    modules.js, que l'on ne peut pas importer ici : il dépend de Vue). */
 export const NOMS_MODULES = {
   carte: 'Carte des projets urbains',
@@ -38,7 +38,7 @@ const replyTo = () => String(process.env.TARIF_MAIL_REPLY_TO || process.env.DEMO
 
 /* Copie invisible pour l'équipe : la variable ABSENTE donne le repli, la
    variable VIDE coupe la copie (même logique que DEMO_MAIL_BCC). */
-const BCC_DEFAUT = ['loic@vazy.app', 'solal@vazy.app', 'arnaud@vazy.app'];
+const BCC_DEFAUT = EQUIPE;
 
 const bcc = () => {
   const brut = process.env.TARIF_MAIL_BCC;

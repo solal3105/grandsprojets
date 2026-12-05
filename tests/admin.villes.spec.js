@@ -34,7 +34,7 @@ async function waitForBoot(page, path = '/admin/') {
  */
 async function tryInsert(page, table, row, match) {
   return page.evaluate(async ({ table, row, match }) => {
-    const client = window.AuthModule.getClient();
+    const client = window.__supabaseClient;
     const { error } = await client.from(table).insert(row);
     if (!error) await client.from(table).delete().match(match);
     return error?.message || 'insertion acceptée';
@@ -50,7 +50,7 @@ test.describe('8.0 - Villes : fermé à un administrateur de ville', () => {
       { ville: OTHER_CITY });
     expect(message).toContain(RLS_REFUSAL);
     const present = await page.evaluate(async (ville) => {
-      const { data } = await window.AuthModule.getClient().from('city_branding').select('ville').eq('ville', ville);
+      const { data } = await window.__supabaseClient.from('city_branding').select('ville').eq('ville', ville);
       return (data || []).length;
     }, OTHER_CITY);
     expect(present).toBe(0);

@@ -8,7 +8,7 @@ Ce classeur est distinct de `grille-de-prix-commerciaux.xlsx` (qui sert à
 proposer une nouvelle grille et à nous la renvoyer) : ici on joue, on prépare
 un rendez-vous, on compare des offres. Rien n'est à renvoyer.
 
-Les formules reproduisent `home-src/src/v2/data/tarification.mjs` à
+Les formules reproduisent `home-src/src/data/tarification.mjs` à
 l'identique, fourchette publique comprise. Quand la grille du site change, on
 met à jour le bloc de constantes ci-dessous et on relance :
 

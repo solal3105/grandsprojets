@@ -76,10 +76,10 @@ async function definition(doc, { territoire, date, carteDe }) {
  * le document n'a pas pu être fait.
  */
 export async function telechargerNote(doc, options) {
-  await chargerPdf()
+  const pdfMake = await chargerPdf()
   const def = await Promise.race([(doc.rapport ? definitionRapport : definition)(doc, options), new Promise((resolu) => setTimeout(resolu, 60000))])
   if (!def) throw new Error('Le document a pris plus d\'une minute à préparer. Réessayez.')
-  window.pdfMake.createPdf(def).download(nomDuFichier(doc.titre))
+  pdfMake.createPdf(def).download(nomDuFichier(doc.titre))
 }
 
 /** Ce que le document contient, en quelques mots : parties, cartes, enjeux, sources. */

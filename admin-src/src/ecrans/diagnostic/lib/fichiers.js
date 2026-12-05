@@ -7,16 +7,10 @@
  * une image telle quelle. Rien n'est enregistré : les fichiers restent joints à
  * la conversation tant que la page est ouverte.
  */
-import { chargerScript } from '@/lib/scripts.js'
 import { poidsFichier } from '@/lib/fichiers.js'
 import { chargerShapefile } from './shapefile.js'
 import { nombre } from './texte.js'
 
-const BIBLIOTHEQUES = {
-  kml: 'https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js',
-  tableur: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
-  pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-}
 export const FICHIERS_MAX = 6
 export const ACCEPTES = '.geojson,.json,.zip,.kml,.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.png,.jpg,.jpeg,.webp'
 const OBJETS_MAX = 20000, OCTETS_MAX = 15e6, LIGNES_MAX = 400
@@ -59,31 +53,31 @@ async function lireCouche(fichier, ext) {
     return gj
   }
   if (ext === 'zip') {
-    await chargerShapefile()
-    const r = await window.shp(await fichier.arrayBuffer())
+    const { default: shp } = await chargerShapefile()
+    const r = await shp(await fichier.arrayBuffer())
     return Array.isArray(r) ? { type: 'FeatureCollection', features: r.flatMap((x) => x.features) } : r
   }
-  await chargerScript(BIBLIOTHEQUES.kml)
-  return window.toGeoJSON.kml(new DOMParser().parseFromString(await fichier.text(), 'text/xml'))
+  const { kml } = await import('@tmcw/togeojson')
+  return kml(new DOMParser().parseFromString(await fichier.text(), 'text/xml'))
 }
 
 async function lireTableau(fichier) {
-  await chargerScript(BIBLIOTHEQUES.tableur)
-  const classeur = window.XLSX.read(await fichier.arrayBuffer(), { type: 'array' })
+  const XLSX = await import('xlsx')
+  const classeur = XLSX.read(await fichier.arrayBuffer(), { type: 'array' })
   const feuille = classeur.Sheets[classeur.SheetNames[0]]
-  const lignes = window.XLSX.utils.sheet_to_json(feuille, { defval: '' })
+  const lignes = XLSX.utils.sheet_to_json(feuille, { defval: '' })
   const couche = tableauEnCouche(lignes)
   if (couche) return { couche }
-  const texte = window.XLSX.utils.sheet_to_csv(feuille, { FS: ';' }).split('\n').slice(0, LIGNES_MAX + 1).join('\n')
+  const texte = XLSX.utils.sheet_to_csv(feuille, { FS: ';' }).split('\n').slice(0, LIGNES_MAX + 1).join('\n')
   return { joint: { nom: fichier.name, type: 'tableau', texte, lignes: lignes.length }, resume: `Tableau, ${nombre(lignes.length)} ligne${lignes.length > 1 ? 's' : ''}${lignes.length > LIGNES_MAX ? `, ${LIGNES_MAX} lues` : ''}` }
 }
 
 // Le texte du PDF est extrait dans la page : il sert de source vérifiable. Un PDF court part aussi tel quel, pour ses plans et ses tableaux.
 async function lirePdf(fichier) {
-  await chargerScript(BIBLIOTHEQUES.pdf)
-  window.pdfjsLib.GlobalWorkerOptions.workerSrc = BIBLIOTHEQUES.pdf.replace('pdf.min.js', 'pdf.worker.min.js')
+  const [pdfjs, { default: travailleur }] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')])
+  pdfjs.GlobalWorkerOptions.workerSrc = travailleur
   const tampon = await fichier.arrayBuffer()
-  const pdf = await window.pdfjsLib.getDocument({ data: tampon.slice(0) }).promise
+  const pdf = await pdfjs.getDocument({ data: tampon.slice(0) }).promise
   const pages = []
   for (let i = 1; i <= Math.min(pdf.numPages, 120); i++) {
     const contenu = await (await pdf.getPage(i)).getTextContent()
@@ -119,7 +113,8 @@ export async function lireFichier(fichier) {
     if (!gj.features.length) throw new Error(`${nom} ne contient aucun objet géographique.`)
     if (!enDegres(gj)) throw new Error(`${nom} n'est pas en coordonnées GPS (WGS84). Pour un shapefile, joignez le fichier .prj dans le zip.`)
     if (gj.features.length > OBJETS_MAX) throw new Error(`${nom} contient ${nombre(gj.features.length)} objets : la limite est de ${nombre(OBJETS_MAX)}.`)
-    const formes = [...new Set(gj.features.map((x) => (/Point/.test(x.geometry.type) ? 'points' : /Line/.test(x.geometry.type) ? 'lignes' : 'surfaces')))].join(' et ')
+    const pluriel = gj.features.length > 1 ? 's' : ''
+    const formes = [...new Set(gj.features.map((x) => (/Point/.test(x.geometry.type) ? 'point' : /Line/.test(x.geometry.type) ? 'ligne' : 'surface')))].map((f) => f + pluriel).join(' et ')
     lu = { joint: { nom, type: 'couche', geojson: gj }, resume: `Couche, ${nombre(gj.features.length)} ${formes}` }
   }
   if (JSON.stringify(lu.joint).length > ENVOI_MAX) throw new Error(`${nom} est trop lourd pour partir avec une question. Allégez-le ou ajoutez-le aux données de l'espace.`)

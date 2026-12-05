@@ -3,6 +3,11 @@
   "private": true,
   "version": "1.0.0",
   "description": "Carte interactive des grands projets urbains",
+  "workspaces": [
+    "admin-src",
+    "carte-src",
+    "home-src"
+  ],
   "scripts": {
     "dev": "netlify dev --port 3001",
     "lint": "oxlint .",

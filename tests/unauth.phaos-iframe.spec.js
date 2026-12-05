@@ -1,8 +1,8 @@
 // @ts-check
-// Tests E2E du module phaos-auth.js - comportement en iframe et en navigation directe.
+// Tests E2E du SSO Phaos (carte-src/src/lib/phaos.js) - comportement en iframe et en navigation directe.
 //
 // Couverture :
-//   - Navigation directe (hors iframe) : PhaosAuth n'écoute rien, carte chargée normalement
+//   - Navigation directe (hors iframe) : rien n'écoute Phaos, carte chargée normalement
 //   - Mode iframe avec postMessage token invalide : échange échoué, la carte se charge quand même
 //
 // Non testé en E2E (voir phaos-integration.md) :
@@ -27,21 +27,14 @@ async function waitForIframeBoot(frame) {
   await expect(frame.getByRole('region', { name: 'Carte', exact: true })).toBeAttached({ timeout: 10000 });
 }
 
-/** PhaosAuth de la carte embarquée, lu depuis la page hôte. */
-const phaosDuCadre = (page) => page.evaluate(() => {
-  try {
-    const p = document.querySelector('#map-frame')?.contentWindow?.PhaosAuth;
-    return p ? { isHost: p.isHost() } : null;
-  } catch { return null; }
-});
 
 // ─────────────────────────────────────────────────────────
 // 0.4.1 - Navigation directe (hors iframe)
 // ─────────────────────────────────────────────────────────
-test.describe('0.4.1 - PhaosAuth : navigation directe (no-op)', () => {
+test.describe('0.4.1 - SSO Phaos : navigation directe (no-op)', () => {
 
-  test('0.4.1.1 - Carte chargée normalement sans blocage phaos-auth', async ({ page }) => {
-    // En navigation directe : window.self === window.top → PhaosAuth n'écoute rien
+  test('0.4.1.1 - Carte chargée normalement sans blocage par le SSO Phaos', async ({ page }) => {
+    // En navigation directe : window.self === window.top → rien n'écoute Phaos
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
 
@@ -52,10 +45,11 @@ test.describe('0.4.1 - PhaosAuth : navigation directe (no-op)', () => {
     expect(phaosErrors).toHaveLength(0);
   });
 
-  test('0.4.1.2 - window.PhaosAuth exposé, et la carte ne se croit pas dans Phaos', async ({ page }) => {
+  test('0.4.1.2 - Hors cadre, la carte n\'écoute pas Phaos', async ({ page }) => {
+    const logs = [];
+    page.on('console', (msg) => logs.push(msg.text()));
     await waitForMapBoot(page);
-    await page.waitForFunction(() => typeof window.PhaosAuth?.isHost === 'function', null, { timeout: 10000 });
-    expect(await page.evaluate(() => window.PhaosAuth.isHost())).toBe(false);
+    expect(logs.filter((l) => l.includes('[PhaosAuth]'))).toEqual([]);
   });
 
 });
@@ -63,7 +57,7 @@ test.describe('0.4.1 - PhaosAuth : navigation directe (no-op)', () => {
 // ─────────────────────────────────────────────────────────
 // 0.4.2 - Mode iframe avec token invalide (résilience)
 // ─────────────────────────────────────────────────────────
-test.describe('0.4.2 - PhaosAuth : iframe + token invalide → résilience', () => {
+test.describe('0.4.2 - SSO Phaos : iframe + token invalide → résilience', () => {
 
   test('0.4.2.1 - Carte chargée en mode iframe même si échange token échoue', async ({ page }) => {
     // La fixture phaos-host.html simule l'app Phaos :
@@ -97,10 +91,12 @@ test.describe('0.4.2 - PhaosAuth : iframe + token invalide → résilience', () 
     await expect(frame.locator('[aria-busy="true"]')).toHaveCount(0);
   });
 
-  test('0.4.2.3 - window.PhaosAuth reconnaît Phaos à l\'origine de son message', async ({ page }) => {
+  test('0.4.2.3 - La carte reconnaît Phaos à l\'origine de son message', async ({ page }) => {
+    const logs = [];
+    page.on('console', (msg) => logs.push(msg.text()));
     await page.goto('/tests/fixtures/phaos-host.html', { waitUntil: 'domcontentloaded' });
     // L'hôte d'essai envoie son jeton depuis une origine de PHAOS_ORIGINS
-    await expect.poll(() => phaosDuCadre(page), { timeout: 30000 }).toEqual({ isHost: true });
+    await expect.poll(() => logs.some((l) => l.includes('[PhaosAuth] ID_TOKEN reçu depuis http://localhost:3001')), { timeout: 30000 }).toBe(true);
   });
 
   test('0.4.2.4 - Mode iframe détecté même avec document.referrer vide (régression Phaos QA/prod)', async ({ page }) => {

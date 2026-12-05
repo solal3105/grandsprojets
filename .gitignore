@@ -4,6 +4,10 @@ dist
 /carte-publique/
 # L'administration : construite au déploiement (admin-src)
 /admin/
+# Le site vitrine : construit et prérendu au déploiement (home-src)
+/home/
+# Ce que Netlify publie, rassemblé par scripts/publier.mjs
+/publication/
 _home
 .DS_Store
 *.local

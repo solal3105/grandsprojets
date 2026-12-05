@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { supabase } from './session.js'
 
 /* Le compte connecté et l'espace sur lequel il travaille. L'état est réactif :
  * un composant qui lit `store.city` ou `store.isAdmin` (gabarit, computed,
@@ -50,17 +51,14 @@ export const store = {
  * pas de session.
  */
 export async function ouvrirSession() {
-  const auth = window.AuthModule
-  if (!auth) throw new Error('Le module de connexion ne s\'est pas chargé.')
-
-  const { data } = await auth.getSession()
+  const { data } = await supabase.auth.getSession()
   etat.session = data?.session ?? null
   if (!etat.session?.user) {
     window.location.href = '/login/?redirect=/admin/'
     return false
   }
 
-  const { data: profil, error } = await auth.getClient()
+  const { data: profil, error } = await supabase
     .from('profiles')
     .select('role, ville')
     .eq('id', etat.session.user.id)
@@ -74,7 +72,7 @@ export async function ouvrirSession() {
   else if (siennes.length) store.setCity(siennes[0])
 
   // Une session perdue (déconnexion dans un autre onglet) ramène à la connexion
-  auth.onAuthStateChange((_evenement, session) => {
+  supabase.auth.onAuthStateChange((_evenement, session) => {
     etat.session = session
     if (!session?.user) window.location.href = '/login/?redirect=/admin/'
   })
@@ -84,7 +82,7 @@ export async function ouvrirSession() {
 /** Ferme la session et ramène à la page de connexion. */
 export async function fermerSession() {
   try {
-    await window.AuthModule?.getClient()?.auth.signOut()
+    await supabase.auth.signOut()
   } catch (e) { console.warn('[administration] déconnexion', e) }
   // Poste partagé : sans ce reset, la session suivante serait attribuée au compte qui vient de se déconnecter
   window.OPAnalytics?.reset()

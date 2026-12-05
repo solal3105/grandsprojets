@@ -10,10 +10,10 @@
    `npm run test:charte` compare à ce fichier, comme la charte : le gabarit
    se change ici, puis `npm run charte:recopier` dans ozon.
 
-   Il vit sous supabase/functions/_shared/ parce que la fonction Supabase
-   « invite-user » s'en sert aussi : Supabase ne déploie avec une fonction que
-   les fichiers de son dossier et ceux de `_shared`. Les fonctions Netlify
-   l'importent par son chemin relatif, comme elles importent déjà inviter.mjs.
+   Il vit sous supabase/functions/_shared/, au même chemin que sa copie dans
+   Chantiers, dont les fonctions Supabase le prennent dans `_shared` (seul
+   dossier que Supabase déploie avec une fonction) : `charte:recopier` le lit
+   à ce chemin. Les fonctions Netlify d'ici l'importent par son chemin relatif.
    Aucune dépendance, aucun réseau : la suite Playwright l'importe tel quel.
 
    LA CHARTE. Un e-mail ne lit pas de feuille de style : les couleurs sont

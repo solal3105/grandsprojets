@@ -21,7 +21,7 @@ test.describe('2.8 - Contributions (rôle invited)', () => {
     // Essais sans effet : rien n'est écrit tant que la base tient, et la ligne
     // est retirée aussitôt si elle ne tenait plus.
     const messages = await page.evaluate(async () => {
-      const client = window.AuthModule.getClient();
+      const client = window.__supabaseClient;
       const attempt = async (table, row, match) => {
         const { error } = await client.from(table).insert(row);
         if (!error) await client.from(table).delete().match(match);

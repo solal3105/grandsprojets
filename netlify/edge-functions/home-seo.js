@@ -9,7 +9,7 @@
    • les en-têtes de cache et d'indexation.
 
    Les titres et descriptions sont définis DEUX fois : ici et dans
-   home-src/src/v2/router.js. Les deux doivent rester identiques (docs/seo.md).
+   home-src/src/router.js. Les deux doivent rester identiques (docs/seo.md).
    ============================================================================ */
 
 import { resourceSeo } from '../../home-src/src/lib/resource-seo.mjs';
@@ -17,7 +17,7 @@ import { resourceSeo } from '../../home-src/src/lib/resource-seo.mjs';
 const BASE_ORIGIN = 'https://openprojets.com';
 
 // Images de partage (scripts/og-images.mjs) : une par page de module, la
-// générale ailleurs. Mêmes adresses et textes que home-src/src/v2/router.js.
+// générale ailleurs. Mêmes adresses et textes que home-src/src/router.js.
 const OG_DEFAULT = {
   image: `${BASE_ORIGIN}/img/og/open-projets.jpg`,
   alt: 'Open Projets : les cinq modules, de la carte des projets au diagnostic terrain',

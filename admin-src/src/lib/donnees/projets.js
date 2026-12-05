@@ -1,6 +1,7 @@
 import { store } from '../store.js'
 import { base, cheminDepose, deposer, espace, lignes, slug } from './client.js'
 import { compressImage, formatDepose } from './images.js'
+import { ilikeAny } from '../securite.js'
 
 /* Les projets de la page Carte (contribution_uploads), leurs fichiers dans le
  * compartiment `uploads`, leurs documents de concertation et les catégories
@@ -21,7 +22,7 @@ export async function listContributions({ search = '', category, page = 1, pageS
     if (category) q = q.eq('category', category)
     if (typeof approved === 'boolean') q = q.eq('approved', approved)
     if (createdAfter) q = q.gte('created_at', createdAfter)
-    const recherche = window.SecurityUtils.ilikeAny(['project_name', 'meta', 'description'], search)
+    const recherche = ilikeAny(['project_name', 'meta', 'description'], search)
     if (recherche) q = q.or(recherche)
     const moi = store.user?.id
     if (moi && mineOnly) q = q.eq('created_by', moi)

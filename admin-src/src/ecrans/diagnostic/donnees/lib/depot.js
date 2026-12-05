@@ -108,12 +108,12 @@ export function guessLatLng(headers) {
 
 async function lireCarte(geo) {
   if (geo.kind === 'shapefile') {
-    await chargerShapefile().catch(() => { throw new Error('L\'outil qui lit les shapefiles n\'a pas pu être chargé. Vérifiez votre connexion, puis réessayez.') })
+    const shpjs = await chargerShapefile().catch(() => { throw new Error('L\'outil qui lit les shapefiles n\'a pas pu être chargé. Vérifiez votre connexion, puis réessayez.') })
     const [shp, dbf, prj, cpg] = await Promise.all([geo.shp.arrayBuffer(), geo.dbf?.arrayBuffer(), geo.prj?.text(), geo.cpg?.text()])
     let fc
     try {
-      const formes = window.shp.parseShp(shp, prj || undefined)
-      fc = enCollection(window.shp.combine([formes, dbf ? window.shp.parseDbf(dbf, cpg || undefined) : formes.map(() => ({}))]))
+      const formes = shpjs.parseShp(shp, prj || undefined)
+      fc = enCollection(shpjs.combine([formes, dbf ? shpjs.parseDbf(dbf, cpg || undefined) : formes.map(() => ({}))]))
     } catch {
       throw new Error('Ce shapefile est illisible. Vérifiez que ses fichiers .shp, .dbf et .shx viennent du même export, puis déposez-les de nouveau.')
     }

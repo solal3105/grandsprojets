@@ -11,7 +11,7 @@
    et l'email du signaleur ne sort JAMAIS vers le public.
    ============================================================================ */
 
-import { SUPABASE_URL, isValidCityCode, getCorsHeaders, preflightResp } from './http.mjs';
+import { SUPABASE_URL, isValidCityCode, getCorsHeaders, preflightResp, jsonResp as reponseJson, sha256Hex } from './http.mjs';
 import { envoyerEmail, EXPEDITEUR_DEFAUT } from './mail.mjs';
 import { courriel, texte, bouton, lien, citation, releve, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
 import { svcSelect, svcInsert, svcUpdate } from './supabase-service.mjs';
@@ -75,9 +75,7 @@ export const PUBLIC_GET_CORS = {
   'Cache-Control': 'no-store',
 };
 
-export function jsonResp(status, body, headers = PUBLIC_GET_CORS) {
-  return new Response(JSON.stringify(body), { status, headers });
-}
+export const jsonResp = (status, body, headers = PUBLIC_GET_CORS) => reponseJson(status, body, headers);
 
 /**
  * Début commun des dépôts publics sans compte (submit, retrait) : CORS,
@@ -201,11 +199,6 @@ export async function insertEvent({
 }
 
 /* ─── Anti-abus ─── */
-
-export async function sha256Hex(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 // Sel des empreintes : PARTICIPER_IP_SALT, à défaut la clé de service (jamais publique)
 const sel = () => process.env.PARTICIPER_IP_SALT || process.env.SUPABASE_SERVICE_ROLE_KEY || 'op-participer';

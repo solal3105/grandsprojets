@@ -31,7 +31,7 @@
       <span class="absolute inset-0 bg-black/15 transition-colors duration-300 group-hover:bg-black/5" aria-hidden="true" />
       <span class="absolute inset-0 flex flex-col items-center justify-center gap-3.5 text-white">
         <span class="flex h-16 w-16 items-center justify-center rounded-full bg-white text-ink shadow-flottant transition-transform duration-300 group-hover:scale-105 sm:h-[72px] sm:w-[72px]">
-          <Play class="ml-0.5 h-5 w-5 fill-current sm:h-6 sm:w-6" />
+          <Icone :icone="PlayIcon" class="ml-0.5 h-5 w-5 fill-current sm:h-6 sm:w-6" />
         </span>
         <span class="rounded-full bg-black/45 px-3.5 py-1.5 text-[13px] font-medium backdrop-blur-md">
           {{ libelle }}<span class="font-normal text-white/70">, {{ dureeLisible }}<span v-if="mention" class="hidden sm:inline">, {{ mention }}</span></span>
@@ -42,8 +42,9 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { computed, ref } from 'vue'
-import { Play } from 'lucide-vue-next'
+import { PlayIcon } from '@hugeicons/core-free-icons'
 
 const props = defineProps({
   src: { type: String, required: true },

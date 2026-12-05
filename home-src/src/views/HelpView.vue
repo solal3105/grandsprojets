@@ -21,13 +21,13 @@
             class="group flex items-center gap-4 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-ink/15 hover:bg-paper sm:p-5"
           >
             <span :class="['flex size-11 shrink-0 items-center justify-center rounded-xl', TEINTES[r.teinte]]">
-              <component :is="r.icone" class="size-5" />
+              <Icone :icone="r.icone" class="size-5" />
             </span>
             <span class="min-w-0 flex-1">
               <span class="block text-[15px] font-semibold text-ink">{{ r.titre }}</span>
               <span class="mt-0.5 block text-[14px] leading-snug text-ink-soft">{{ r.resume }}</span>
             </span>
-            <ChevronRight class="size-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink" />
+            <Icone :icone="ArrowRight01Icon" class="size-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink" />
           </RouterLink>
         </nav>
 
@@ -36,7 +36,7 @@
           <p class="texte mx-auto mt-2 max-w-md">Les mêmes pages en un seul document, à enregistrer en PDF ou à imprimer pour un collègue.</p>
           <div class="mt-5 flex flex-wrap justify-center gap-3">
             <Bouton v-for="(g, role) in ROLES" :key="role" :to="'/aide/guide-' + (role === 'administrateur' ? 'admin' : role)" variante="contour" taille="sm">
-              <Printer class="size-4" /> {{ g.titre }}
+              <Icone :icone="PrinterIcon" class="size-4" /> {{ g.titre }}
             </Bouton>
           </div>
         </div>
@@ -46,13 +46,13 @@
       <article v-else :id="ouverte.id" :key="ouverte.id" class="scroll-mt-28">
         <nav aria-label="Fil d'Ariane" class="mb-8 flex items-center gap-2 text-[13px]">
           <RouterLink :to="{ hash: '' }" class="text-ink-soft transition-colors hover:text-ink">Centre d'aide</RouterLink>
-          <ChevronRight class="size-3 shrink-0 text-ink-muted" />
+          <Icone :icone="ArrowRight01Icon" class="size-3 shrink-0 text-ink-muted" />
           <span class="truncate font-medium text-ink">{{ ouverte.titre }}</span>
         </nav>
 
         <header class="flex items-start gap-4">
           <span :class="['flex size-12 shrink-0 items-center justify-center rounded-xl', TEINTES[ouverte.teinte]]">
-            <component :is="ouverte.icone" class="size-6" />
+            <Icone :icone="ouverte.icone" class="size-6" />
           </span>
           <div>
             <h1 class="titre-bloc">{{ ouverte.titre }}</h1>
@@ -73,7 +73,7 @@
             <span class="chapeau block">Rubrique suivante</span>
             <span class="mt-1 block text-[15px] font-semibold text-ink">{{ suivante.titre }}</span>
           </span>
-          <ArrowRight class="size-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink" />
+          <Icone :icone="ArrowRight02Icon" class="size-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink" />
         </RouterLink>
       </article>
 
@@ -82,13 +82,14 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ArrowRight, ChevronRight, Printer } from 'lucide-vue-next'
+import { ArrowRight01Icon, ArrowRight02Icon, PrinterIcon } from '@hugeicons/core-free-icons'
 import Bouton from '@/components/Bouton.vue'
 import FondTrame from '@/components/FondTrame.vue'
 import SujetAide from '@/components/help/SujetAide.vue'
-import { ROLES, RUBRIQUES, rubrique } from '@/v2/data/aide.js'
+import { ROLES, RUBRIQUES, rubrique } from '@/data/aide.js'
 
 /* Le centre d'aide : la liste des rubriques, ou la rubrique que nomme
  * l'adresse (/aide#signalement). L'administration ouvre l'aide sur la

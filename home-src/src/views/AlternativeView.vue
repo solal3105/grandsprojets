@@ -42,7 +42,7 @@
         </div>
         <ul class="mt-14 grid gap-px overflow-hidden rounded-[22px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           <li v-for="p in piliers" :key="p.titre" class="flex flex-col bg-white p-7">
-            <component :is="p.icon" class="h-5 w-5 text-ink" />
+            <Icone :icone="p.icon" class="h-5 w-5 text-ink" />
             <h3 class="mt-6 font-heading text-[16px] font-medium leading-snug tracking-[-0.01em] text-ink">{{ p.titre }}</h3>
             <p class="mt-2 text-[14px] leading-relaxed text-ink-muted">{{ p.texte }}</p>
           </li>
@@ -61,7 +61,7 @@
           </div>
           <ul class="divide-y divide-line border-y border-line lg:mt-2">
             <li v-for="s in alt.context.strengths" :key="s" class="flex gap-3.5 py-4">
-              <Check class="mt-1 h-4 w-4 shrink-0 text-ink-muted" />
+              <Icone :icone="Tick02Icon" class="mt-1 h-4 w-4 shrink-0 text-ink-muted" />
               <span class="text-[15px] leading-relaxed text-ink-soft">{{ s }}</span>
             </li>
           </ul>
@@ -124,13 +124,13 @@
                 <th scope="row" class="px-5 py-4 text-left font-normal text-ink-soft">{{ row.label }}</th>
                 <td class="bg-paper px-5 py-4">
                   <span class="inline-flex items-center gap-2 font-medium text-ink">
-                    <Check class="h-4 w-4 shrink-0" />
+                    <Icone :icone="Tick02Icon" class="h-4 w-4 shrink-0" />
                     {{ row.op }}
                   </span>
                 </td>
                 <td class="px-5 py-4">
                   <span v-if="row.comp === false" class="inline-flex items-center gap-1.5 text-ink-muted">
-                    <Minus class="h-4 w-4 shrink-0" />
+                    <Icone :icone="MinusSignIcon" class="h-4 w-4 shrink-0" />
                     Non proposé
                   </span>
                   <span v-else class="text-ink-soft">{{ row.comp }}</span>
@@ -148,7 +148,7 @@
         </p>
 
         <div class="mt-12 flex max-w-[720px] gap-5 rounded-[22px] border border-line bg-white p-7 sm:p-8">
-          <Puzzle class="mt-0.5 h-5 w-5 shrink-0 text-ink" />
+          <Icone :icone="PuzzleIcon" class="mt-0.5 h-5 w-5 shrink-0 text-ink" />
           <div>
             <h3 class="font-heading text-[17px] font-medium text-ink">{{ alt.coexist.title }}</h3>
             <p class="texte mt-2">{{ alt.coexist.desc }}</p>
@@ -163,9 +163,10 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { Check, FileText, HardHat, Map, Minus, Puzzle, QrCode } from 'lucide-vue-next'
+import { File01Icon, HardHatIcon, MapsLocation01Icon, MinusSignIcon, PuzzleIcon, QrCodeIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import ContainerScroll from '@/components/inspira/ContainerScroll.vue'
 import IphoneMockup from '@/components/inspira/IphoneMockup.vue'
@@ -173,10 +174,10 @@ import SafariMockup from '@/components/inspira/SafariMockup.vue'
 import Bouton from '@/components/Bouton.vue'
 import FondTrame from '@/components/FondTrame.vue'
 import { alternatives } from '@/data/alternatives.js'
-import { moduleByKey } from '@/v2/data/modules.js'
-import { mobiles } from '@/v2/data/vitrine.js'
-import DemoChoice from '@/v2/components/DemoChoice.vue'
-import ContactBlock from '@/v2/components/ContactBlock.vue'
+import { moduleByKey } from '@/data/modules.js'
+import { mobiles } from '@/data/vitrine.js'
+import DemoChoice from '@/components/DemoChoice.vue'
+import ContactBlock from '@/components/ContactBlock.vue'
 
 const base = import.meta.env.BASE_URL
 const route = useRoute()
@@ -187,10 +188,10 @@ const urlCarte = carte.live.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
 // Le produit Open Projets : identique quel que soit l'outil comparé.
 const piliers = [
-  { icon: Map, titre: 'Une carte publique', texte: 'Tous vos projets placés sur une carte à vos couleurs, avec recherche, filtres et catégories, sans inscription.' },
-  { icon: FileText, titre: 'Une fiche par projet', texte: 'Photos, description, statut et calendrier, sur une page qui a sa propre adresse et se partage.' },
-  { icon: HardHat, titre: 'Les travaux du quotidien', texte: "L'emprise, les dates et l'avancement de chaque chantier : vos riverains savent quoi, où et quand." },
-  { icon: QrCode, titre: 'Sans application', texte: "Un lien, un QR code ou un cadre sur votre site suffisent. Vos habitants n'installent rien." },
+  { icon: MapsLocation01Icon, titre: 'Une carte publique', texte: 'Tous vos projets placés sur une carte à vos couleurs, avec recherche, filtres et catégories, sans inscription.' },
+  { icon: File01Icon, titre: 'Une fiche par projet', texte: 'Photos, description, statut et calendrier, sur une page qui a sa propre adresse et se partage.' },
+  { icon: HardHatIcon, titre: 'Les travaux du quotidien', texte: "L'emprise, les dates et l'avancement de chaque chantier : vos riverains savent quoi, où et quand." },
+  { icon: QrCodeIcon, titre: 'Sans application', texte: "Un lien, un QR code ou un cadre sur votre site suffisent. Vos habitants n'installent rien." },
 ]
 
 /* Quatre fonctions des modules Carte et Travaux, telles que les pages des

@@ -3,6 +3,8 @@
 @import 'shadcn-vue/tailwind.css';
 @import '../../charte/polices.css';
 @import '../../charte/charte.css';
+/* Les composants partagés vivent dans l'administration (alias @/components/ui) */
+@source '../../admin-src/src/components/ui';
 
 /* Le site vitrine : la charte de la gamme (charte/, couleurs des modules,
  * encre, gris, Geist, arrondis), plus ce qui n'appartient qu'au site. */

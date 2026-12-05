@@ -54,9 +54,9 @@ const totaux = computed(() => props.catalogue?.totaux)
       v-bind="entree(3)"
       class="mt-10 text-sm text-muted-foreground sm:text-base"
     >
-      <NumberTicker :value="totaux.communes" :decimal-places="0" :duration="1600" class="font-semibold text-foreground" />
+      <NumberTicker :value="totaux.communes" :decimal-places="0" :duration="1600" class="font-semibold tracking-wider text-foreground" />
       communes ont déjà la leur, avec
-      <NumberTicker :value="totaux.projets" :decimal-places="0" :duration="2000" class="font-semibold text-foreground" />
+      <NumberTicker :value="totaux.projets" :decimal-places="0" :duration="2000" class="font-semibold tracking-wider text-foreground" />
       projets situés.
     </Motion>
   </section>

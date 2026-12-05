@@ -75,7 +75,7 @@
         class="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-ink px-7 text-[15px] font-medium text-white transition-colors hover:bg-ink-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {{ submitting ? 'Envoi en cours...' : submitLabel }}
-        <ArrowRight v-if="!submitting" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+        <Icone v-if="!submitting" :icone="ArrowRight02Icon" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
       </button>
 
       <p v-if="submitted" class="rounded-xl bg-mod-chantiers-soft px-4 py-3 text-center text-sm font-medium text-mod-chantiers">
@@ -90,9 +90,9 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
-import { ArrowRight } from 'lucide-vue-next'
-import { supabase } from '@/lib/supabase.js'
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 
 /* Le champ message s'ecrit tout seul tant qu'on n'y a pas touche.
  *
@@ -183,15 +183,13 @@ async function handleSubmit() {
       referrer: props.referrer,
     }
 
-    // Pas de `.select()` après l'insertion : demander la ligne en retour exige
-    // le droit de lecture sur la table, et les demandes de contact ne sont plus
-    // lisibles que par un super administrateur. La notification part avec ce
-    // qu'on vient d'écrire, qui contient déjà tout ce que le message affiche.
-    const { error } = await supabase.from('contact_requests').insert(payload)
-
-    if (error) throw error
-
-    supabase.functions.invoke('clever-endpoint', { body: payload }).catch(() => {})
+    // La fonction range la demande et l'envoie à l'équipe (netlify/functions/contact-lead.mjs).
+    const res = await fetch('/api/contact-lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) throw new Error(`contact-lead ${res.status}`)
 
     // La conversion du site vitrine. `referrer` dit d'où vient la demande
     // (page d'accueil, page alternative, bannière de la carte...), l'identité

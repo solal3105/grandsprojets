@@ -58,9 +58,6 @@ const routes = [
       { path: '', name: 'diagnostic-question' },
       { path: `conversations/:id(${UUID})/`, name: 'diagnostic-conversation' },
       { path: 'donnees/', name: 'diagnostic-donnees' },
-      { path: `dossiers/:id(${UUID})/`, name: 'diagnostic-dossier' },
-      // L'adresse d'un dossier dans l'ancien outil, imprimée dans ses PDF
-      { path: `:id(${UUID})/`, redirect: (to) => ({ name: 'diagnostic-dossier', params: to.params }) },
       versLaPremiere('diagnostic-question'),
     ],
   },

@@ -34,7 +34,7 @@ capte rien : aucune page n'est cassée pendant l'attente.
 | Carte postale (`/carte-postale/`) | `carte-src/carte-postale.html` | `carte-postale` | automatiques |
 | Connexion | `carte-src/connexion.html` (`/login/`) | `login` | automatiques |
 | Déconnexion | `carte-src/deconnexion.html` (`/logout/`) | `logout` | automatiques |
-| Site vitrine (Vue, à la racine) | `home-src/vite.config.js` | `home` | manuelles (`src/v2/router.js`) |
+| Site vitrine (Vue, à la racine) | `home-src/vite.config.js` | `home` | manuelles (`src/router.js`) |
 
 Le site n'écrit pas la balise dans son `index.html` : le plugin `sharedAnalytics`
 de `vite.config.js` l'injecte au build et sert le fichier de la racine en dev.
@@ -141,11 +141,10 @@ identifiants techniques, des comptes, des durées, des états et les clés des c
 | `diagnostic_answer_exported` | Ce qu'on emporte d'une réponse : copie, CSV, GeoJSON, note PDF, rapport de zone |
 | `diagnostic_reference_opened` | Les renvois suivis, depuis le texte, la liste des sources ou la carte |
 | `diagnostic_map_object_opened`, `diagnostic_map_styled`, `diagnostic_map_layer_toggled`, `diagnostic_map_expanded` | La carte est-elle lue et réglée, et sur quelles couches |
-| `diagnostic_zone_drawn`, `diagnostic_zone_measured` | Les zones tracées (contour, cercle, zone d'un ancien dossier) et le calcul de leurs chiffres |
+| `diagnostic_zone_drawn`, `diagnostic_zone_measured` | Les zones tracées (contour, cercle) et le calcul de leurs chiffres |
 | `diagnostic_attachment_failed` | Les fichiers joints à une question que la page n'a pas su lire, par extension |
 | `diagnostic_history_opened`, `diagnostic_conversation_opened` | Les questions de l'espace sont-elles relues, et par quel chemin |
 | `diagnostic_data_add_opened`, `diagnostic_data_added`, `diagnostic_data_add_failed`, `diagnostic_data_changed` | Les collectivités ajoutent-elles leurs données (formats, exports reconnus, flux Waze), et où l'ajout casse |
-| `diagnostic_old_dossier_opened`, `diagnostic_old_dossier_exported` | Les dossiers de l'ancien outil servent-ils encore |
 
 Une réponse n'est mesurée que dans la page qui a posé la question : une
 conversation rouverte compte son ouverture, pas les réponses qu'elle relit. Les
@@ -168,8 +167,6 @@ Aucun bandeau de consentement. Les garde-fous qui rendent ce choix tenable :
   l'un des deux signaux, rien n'est capté.
 - **Proxy inverse `/ph/*`** (`_redirects`) : aucune requête vers un domaine
   tiers, cookie strictement première partie, `cross_subdomain_cookie: false`.
-- **Le refus coupe aussi Google Analytics** (drapeau `ga-disable-<ID>`), sinon la
-  page de confidentialité promettrait un arrêt qui n'a pas lieu.
 - **Jeton d'authentification retiré des URL** (`sanitize_properties`) : un lien de
   connexion Supabase revient avec le jeton dans le fragment, il ne doit jamais
   partir vers PostHog.
@@ -224,12 +221,10 @@ Le garde-fou `navigator.webdriver` est évalué **en premier**, et le test 15.2.
 le test au lieu de le laisser vert par accident. Sans lui, chaque exécution de la
 suite polluerait les statistiques de production.
 
-## Coexistence avec Google Analytics 4
+## Seul outil de mesure
 
-GA4 (`G-8LGDVJXTPK`) reste en place sur le home, la fiche, le hub ville et la
-carte (`modules/ga-init.js`). Les deux outils tournent en parallèle et comptent
-séparément : leurs chiffres ne seront jamais identiques, GA4 étant bloqué par une
-partie des bloqueurs de traceurs que le proxy `/ph/*` contourne.
+GA4 a été retiré le 5 décembre 2026 : personne ne le lisait. Le référencement se
+suit dans Google Search Console, par la propriété de domaine, sans balise sur les pages.
 
 Hotjar a été retiré : PostHog couvre les enregistrements de session et les cartes
 de chaleur.

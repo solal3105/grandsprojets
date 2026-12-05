@@ -172,7 +172,7 @@ collectivités conservent leur attribution.
 - Accueil du site (`/`) : « La carte des projets de votre collectivité | Open Projets » ; pages de modules : « Carte des projets urbains de votre commune », « Les travaux du quotidien sur une carte »… (routeur et edge `home-seo`).
 - Fiche : `{nom du projet} - {catégorie} | {nom de la structure}`. La catégorie est le libellé de la base avec une majuscule initiale ; il n'existe pas de colonne de libellé séparée.
 - Page d'une ville : `{nom de la structure} : les projets urbains | Open Projets`. Le nom vient de `city_branding.brand_name` : un libellé de travail en base (« Carte de france des projets ») s'affiche tel quel dans les résultats de recherche.
-- Site vitrine : titres et descriptions définis deux fois, dans `home-src/src/v2/router.js` (rendu client et pré-rendu) et dans `netlify/edge-functions/home-seo.js` (réécriture à la volée). Les deux doivent rester identiques.
+- Site vitrine : titres et descriptions définis deux fois, dans `home-src/src/router.js` (rendu client et pré-rendu) et dans `netlify/edge-functions/home-seo.js` (réécriture à la volée). Les deux doivent rester identiques.
 
 ## Maillage interne
 

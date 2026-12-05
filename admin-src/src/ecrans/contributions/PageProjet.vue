@@ -31,6 +31,7 @@ import VignetteProjet from './VignetteProjet.vue'
 import { store } from '@/lib/store.js'
 import * as api from '@/lib/api.js'
 import { toast } from '@/lib/messages.js'
+import { rendreMarkdown } from '@/lib/markdown.js'
 
 /* La page d'un projet, telle qu'un administrateur la relit avant de la
  * publier : en tête, son image et son emplacement sur une carte en relief au
@@ -86,12 +87,11 @@ onMounted(async () => {
   article.value = await rendreArticle(md)
 })
 
-// L'article est rendu par MarkdownUtils, comme sur la fiche publique : HTML nettoyé
+// L'article est rendu par markdown.js, comme sur la fiche publique : HTML nettoyé
 async function rendreArticle(md) {
   if (!md) return ''
   try {
-    await window.MarkdownUtils.loadDeps()
-    return window.MarkdownUtils.renderMarkdown(md).html
+    return (await rendreMarkdown(md)).html
   } catch (e) {
     console.warn('[administration] rendu de l\'article', e)
     const p = document.createElement('p'); p.textContent = md
@@ -216,7 +216,7 @@ async function supprimer() {
 
           <Card v-if="article">
             <CardHeader><CardTitle as="h2">Article</CardTitle></CardHeader>
-            <!-- HTML nettoyé par MarkdownUtils (DOMPurify), comme sur la fiche publique -->
+            <!-- HTML nettoyé par markdown.js (DOMPurify), comme sur la fiche publique -->
             <CardContent><div class="article-projet" v-html="article" /></CardContent>
           </Card>
 

@@ -32,11 +32,6 @@
   const API_HOST = '/ph';
   const UI_HOST = 'https://eu.posthog.com'; // région du projet - us.posthog.com si projet US
 
-  // Google Analytics 4 tourne en parallèle sur une partie des espaces. Le refus
-  // du visiteur doit couper les DEUX outils, sinon la page de confidentialité
-  // promet un arrêt qui n'a pas lieu.
-  const GA_MEASUREMENT_ID = 'G-8LGDVJXTPK';
-
   const OPTOUT_KEY = 'op_analytics_optout';
 
   // ── État interne ───────────────────────────────────────────────────────────
@@ -58,12 +53,6 @@
       if (value) win.localStorage.setItem(OPTOUT_KEY, '1');
       else win.localStorage.removeItem(OPTOUT_KEY);
     } catch { /* stockage indisponible : le refus ne survivra pas à la session */ }
-  }
-
-  // Google Analytics lit ce drapeau à chaque envoi : le poser suffit à le taire,
-  // que gtag.js soit déjà chargé ou non.
-  function setGoogleAnalyticsOptOut(value) {
-    try { win['ga-disable-' + GA_MEASUREMENT_ID] = !!value; } catch { /* no-op */ }
   }
 
   // ?tracking=off / ?tracking=on : permet de refuser (ou de revenir en arrière)
@@ -253,10 +242,9 @@
       if (props) call('register', props);
     },
 
-    /** Le visiteur refuse la mesure - effet immédiat, persistant, tous outils. */
+    /** Le visiteur refuse la mesure - effet immédiat et persistant. */
     optOut() {
       writeStoredOptOut(true);
-      setGoogleAnalyticsOptOut(true);
       enabled = false;
       disabledReason = 'refus enregistré par le visiteur';
       queue.length = 0;
@@ -266,7 +254,6 @@
     /** Le visiteur revient sur son refus - effet immédiat lui aussi. */
     optIn() {
       writeStoredOptOut(false);
-      setGoogleAnalyticsOptOut(false);
       disabledReason = resolveDisabledReason();
       enabled = !disabledReason;
       if (!enabled) return;
@@ -295,11 +282,7 @@
     });
 
     disabledReason = resolveDisabledReason();
-    if (disabledReason) {
-      // Même désactivé, le refus doit être propagé à Google Analytics.
-      if (readStoredOptOut()) setGoogleAnalyticsOptOut(true);
-      return;
-    }
+    if (disabledReason) return;
     enabled = true;
 
     initConfig = {

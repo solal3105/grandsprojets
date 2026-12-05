@@ -39,29 +39,13 @@
 
     <link rel="preconnect" href="https://wqqsuybmyqemhojsamgq.supabase.co" crossorigin>
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
     <!-- Données structurées : remplacées par ville et par module par carte-seo -->
     <script type="application/ld+json" id="site-jsonld">{"@context":"https://schema.org","@type":"WebApplication","name":"Open Projets","url":"https://openprojets.com/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":"fr","browserRequirements":"Requires JavaScript. Requires WebGL."}</script>
 
     <!-- Le thème avant le premier rendu : la même clé que tout le site -->
     <script src="/modules/theme-init.js"></script>
-    <!-- Les icônes saisies par les collectivités (catégories, signalements,
-         chantiers) sont des classes Font Awesome : la police reste chargée
-         pour elles seules. L'interface est en Hugeicons. -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/fontawesome.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/solid.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <!-- Les scripts partagés avec l'administration et la connexion, dans
-         l'ordre : garde-fous, client Supabase et session (même clé de session
-         que tout le site), SSO Phaos dans son cadre, mesure d'audience.
-         Différés, ils passent avant l'application (module, différée aussi). -->
-    <script defer src="/modules/security-utils.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js"></script>
-    <script defer src="/modules/auth.js"></script>
-    <script defer src="/modules/markdownutils.js"></script>
-    <script defer src="/modules/phaos-auth.js"></script>
     <script defer src="/modules/analytics.js" data-op-space="carte" data-op-pageview="manual"></script>
-    <script defer src="/modules/ga-init.js"></script>
   </head>
   <body>
     <h1 class="visually-hidden">La carte d'une collectivité</h1>

@@ -27,6 +27,10 @@ export default defineConfig(({ command }) => ({
     // Le thème vient de l'administration (@admin/theme.js) : une seule Vue, celle de la carte
     dedupe: ['vue'],
     alias: {
+      // Les composants shadcn-vue de la gamme : un seul jeu, celui de l'administration
+      '@/components/ui': fileURLToPath(new URL('../admin-src/src/components/ui', import.meta.url)),
+      // L'icône Hugeicons au trait du preset, la même que celle de l'administration
+      '@/components/Icone.vue': fileURLToPath(new URL('../admin-src/src/components/Icone.vue', import.meta.url)),
       '@': fileURLToPath(new URL('./src', import.meta.url)),
       // Les calculs purs que l'administration a déjà écrits (couleurs et icônes
       // des données, fond de carte, emprise d'un tracé) : partagés, pas recopiés

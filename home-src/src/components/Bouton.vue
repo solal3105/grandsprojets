@@ -1,7 +1,8 @@
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowRight, ArrowUpRight } from 'lucide-vue-next'
+import { ArrowRight02Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils.js'
 
@@ -48,7 +49,7 @@ const style = computed(() => VARIANTES[props.variante])
 <template>
   <Button :as="balise" v-bind="attributs" :variant="style.variant" :class="cn(TAILLES[taille], style.classe, props.class)">
     <slot />
-    <ArrowUpRight v-if="sortie" class="size-3.5 opacity-60 transition-transform duration-200 group-hover/button:-translate-y-px group-hover/button:translate-x-px" />
-    <ArrowRight v-else-if="fleche" class="size-4 transition-transform duration-200 group-hover/button:translate-x-0.5" />
+    <Icone v-if="sortie" :icone="ArrowUpRight01Icon" class="size-3.5 opacity-60 transition-transform duration-200 group-hover/button:-translate-y-px group-hover/button:translate-x-px" />
+    <Icone v-else-if="fleche" :icone="ArrowRight02Icon" class="size-4 transition-transform duration-200 group-hover/button:translate-x-0.5" />
   </Button>
 </template>

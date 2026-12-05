@@ -3,12 +3,14 @@
  * de zone) : pdfmake, chargé au premier usage, le texte de l'assistant mis en
  * blocs, les tableaux, la figure d'une carte et le cadre des pages.
  */
-import { chargerScript } from '@/lib/scripts.js'
-
-const PDFMAKE = 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/'
 export const ENCRE = '#1c2430', GRIS = '#5a6472', ACCENT = '#5b33a8'
 
-export const chargerPdf = () => chargerScript(`${PDFMAKE}pdfmake.min.js`).then(() => chargerScript(`${PDFMAKE}vfs_fonts.min.js`))
+/** pdfmake et ses polices, chargés au premier document. */
+export async function chargerPdf() {
+  const [{ default: pdfMake }, { default: polices }] = await Promise.all([import('pdfmake/build/pdfmake'), import('pdfmake/build/vfs_fonts')])
+  pdfMake.addVirtualFileSystem(polices)
+  return pdfMake
+}
 
 // Texte de l'assistant en blocs pdfmake : paragraphes, listes, tableaux, gras ; un renvoi devient un exposant numéroté.
 export function enLigne(texte, ordre) {

@@ -73,7 +73,7 @@ onMounted(() => nextTick(() => champ.value?.$el?.focus?.()))
       <div v-for="s in STATISTIQUES" :key="s.cle" class="flex flex-col-reverse justify-end rounded-2xl bg-foreground/4 p-3">
         <dt class="mt-1 text-xs leading-snug text-muted-foreground">{{ s.libelle }}</dt>
         <dd class="text-2xl leading-none font-semibold tracking-tight tabular-nums">
-          <NumberTicker :value="Number(fin.stats[s.cle]) || 0" :decimal-places="0" :duration="1400" />
+          <NumberTicker :value="Number(fin.stats[s.cle]) || 0" :decimal-places="0" :duration="1400" class="tracking-wider" />
         </dd>
       </div>
     </Motion>

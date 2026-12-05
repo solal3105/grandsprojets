@@ -1,0 +1,5 @@
+/* Les feuilles de Toast UI, rangées dans une couche : celles de
+ * l'administration (src/style.css, hors couche) les habillent, quel que soit
+ * l'ordre dans lequel elles arrivent dans la page. */
+@import '@toast-ui/editor/dist/toastui-editor.css' layer(toastui);
+@import '@toast-ui/editor/dist/theme/toastui-editor-dark.css' layer(toastui);

@@ -1,5 +1,5 @@
 import { store } from '../store.js'
-import { base, espace, lignes } from './client.js'
+import { base, espace, jeton, lignes } from './client.js'
 
 /* Les comptes de l'espace. La base ne rend à chacun que les comptes qu'il a
  * le droit de lire (can_read_profile) et garde seule la règle de qui change
@@ -42,21 +42,21 @@ export async function updateUserRole(id, role) {
 
 /**
  * Invite quelqu'un dans l'espace, ou lui renvoie son invitation : tout se
- * décide dans supabase/functions/invite-user. Une réponse qui n'est pas 2xx
+ * décide dans netlify/functions/invite-user.mjs. Une réponse qui n'est pas 2xx
  * est toujours un échec, rien ne doit dire « invitation envoyée » si
  * l'e-mail n'est pas parti.
  * @returns {Promise<{statut: 'invite'|'relance'|'ajoute'|'deja-membre', email: string, role: string, roleDemande?: string}>}
  */
 export async function inviteUser(email, role) {
-  const { data, error } = await base().functions.invoke('invite-user', {
-    body: { email, ville: espace(), role, redirectUrl: location.origin },
+  const r = await fetch('/api/invite-user', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${jeton()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, ville: espace(), role }),
   })
-  if (error || !data?.statut) {
-    // Une réponse en erreur garde son corps : le message de la fonction s'y lit
-    const corps = await error?.context?.json?.().catch(() => null)
+  const corps = await r.json().catch(() => null)
+  if (!r.ok || !corps?.statut) {
     if (corps?.detail) console.error('[administration] invitation', corps.detail)
-    const statut = error?.context?.status
-    throw new Error(corps?.error || `L'invitation a échoué${statut ? ` (erreur ${statut})` : ''}. Rien n'a été envoyé.`)
+    throw new Error(corps?.error || `L'invitation a échoué (erreur ${r.status}). Rien n'a été envoyé.`)
   }
-  return data
+  return corps
 }

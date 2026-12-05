@@ -1,19 +1,17 @@
 // @ts-check
-import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { adresse, lireAdresse } from '../admin-src/src/ecrans/diagnostic/adresses.js';
+import { adresse, vueDe } from '../admin-src/src/ecrans/diagnostic/adresses.js';
 import { applyJoin, buildJoinIndex, csvHead, decodeText, joinKey, parseCsv, textDecoderStream, toNumber, typedValue } from '../admin-src/src/ecrans/diagnostic/donnees/lib/csv.js';
 import { colonne, recetteDe } from '../admin-src/src/ecrans/diagnostic/donnees/lib/recettes.js';
 import { guessLatLng, lireDepot, objetsLisibles } from '../admin-src/src/ecrans/diagnostic/donnees/lib/depot.js';
 import { CHAMPS_MAX, coucheDuReglage, descriptionCouche, reglageInitial } from '../admin-src/src/ecrans/diagnostic/donnees/lib/couche.js';
-import { apercuDossier, contourSvg, lienPublic, lireDossier } from '../admin-src/src/ecrans/diagnostic/lib/dossier-ancien.js';
 
 /**
  * 0.102 - Diagnostic terrain : les données de l'espace, sans interface
  *
  * Ce que l'onglet Données fait d'un fichier déposé (lecture, rattachement
- * d'un tableau, export reconnu, réglage, couche enregistrée), les adresses
- * de l'écran et la relecture des dossiers de l'ancien outil. Fonctions pures
+ * d'un tableau, export reconnu, réglage, couche enregistrée) et les adresses
+ * de l'écran. Fonctions pures
  * d'admin-src, essayées en Node : les shapefiles, lus par une bibliothèque du
  * navigateur, sont parcourus par l'essai de l'écran (20.10.6b et 20.10.6c).
  */
@@ -29,19 +27,14 @@ const formatDate = () => '20 novembre 2026';
 
 test.describe('0.102 - Diagnostic terrain : données de l\'espace', () => {
 
-  test('0.102.1 - Chaque adresse ouvre sa vue, et chaque vue a son adresse', () => {
-    expect(lireAdresse('/admin/diagnostic/')).toEqual({ vue: 'questions', id: null });
-    expect(lireAdresse('/admin/diagnostic')).toEqual({ vue: 'questions', id: null });
-    expect(lireAdresse(`/admin/diagnostic/conversations/${UUID.toUpperCase()}/`)).toEqual({ vue: 'questions', id: UUID });
-    expect(lireAdresse('/admin/diagnostic/donnees/')).toEqual({ vue: 'donnees', id: null });
-    expect(lireAdresse(`/admin/diagnostic/dossiers/${UUID}/`)).toEqual({ vue: 'dossier', id: UUID });
-    // L'adresse de l'ancien outil, imprimée dans ses PDF, mène au même dossier
-    expect(lireAdresse(`/admin/diagnostic/${UUID}/`)).toEqual({ vue: 'dossier', id: UUID });
-    // Une adresse inconnue ou un identifiant qui n'en est pas un ouvrent une question
-    expect(lireAdresse('/admin/diagnostic/conversations/pas-un-id/')).toEqual({ vue: 'questions', id: null });
-    expect(lireAdresse('/admin/diagnostic/inconnue/')).toEqual({ vue: 'questions', id: null });
-    for (const vue of [{ vue: 'questions', id: null }, { vue: 'questions', id: UUID }, { vue: 'donnees', id: null }, { vue: 'dossier', id: UUID }]) {
-      expect(lireAdresse(adresse(vue))).toEqual(vue);
+  test('0.102.1 - Chaque route ouvre sa vue, et chaque vue a sa route', () => {
+    const route = (r) => ({ params: {}, ...r });
+    expect(vueDe(route({ name: 'diagnostic-question' }))).toEqual({ vue: 'questions', id: null });
+    expect(vueDe(route({ name: 'diagnostic-conversation', params: { id: UUID.toUpperCase() } }))).toEqual({ vue: 'questions', id: UUID });
+    expect(vueDe(route({ name: 'diagnostic-donnees' }))).toEqual({ vue: 'donnees', id: null });
+    // Les adresses inconnues sont ramenées à une question par le routeur (essai 20.10.9)
+    for (const vue of [{ vue: 'questions', id: null }, { vue: 'questions', id: UUID }, { vue: 'donnees', id: null }]) {
+      expect(vueDe(route(adresse(vue)))).toEqual(vue);
     }
   });
 
@@ -184,74 +177,5 @@ test.describe('0.102 - Diagnostic terrain : données de l\'espace', () => {
     expect(descriptionCouche({ ...base, popup: { kind: 'temoignages', source: 'waze' } }, formatDate)).toBe('Témoignages, flux Waze for Cities, lu à chaque question.');
     expect(descriptionCouche({ ...base, enabled: false }, formatDate)).toBe('Éteinte : l\'assistant ne la lit pas.');
     expect(descriptionCouche({ ...base, lue: false }, formatDate)).toContain('Déposez le fichier lui-même');
-  });
-
-  test('0.102.12 - Un dossier de l\'ancien outil se relit en entier : constats, repères chiffrés, sources et limites', () => {
-    const row = JSON.parse(readFileSync('tests/fixtures/diagnostic-dossier-ancien.json', 'utf8'));
-    const d = lireDossier(row, 'ville-exemple');
-    expect(d).toMatchObject({ titre: 'Les abords de la gare', version: 1, resumeCollectivite: false });
-    expect(d.resume).toBe(row.analysis.dossier.overview.text);
-    expect(d.chiffres).toEqual([
-      { libelle: 'Périmètre étudié', valeur: '2,09', unite: 'km²' },
-      { libelle: 'Observations', valeur: '15', unite: '' },
-      { libelle: 'Jeux de données', valeur: '7', unite: '' },
-    ]);
-    expect(d.parties.map((p) => [p.titre, p.constats.map((c) => c.numero)])).toEqual([
-      ['Les constats documentés', [1, 2, 3, 4]],
-      ['Les repères chiffrés', [5, 6, 7]],
-    ]);
-    const compteur = d.parties[1].constats[0];
-    expect(compteur.mesures).toEqual([{ libelle: 'Passerelle de la gare', valeur: '1\u202f240 passages / jour', note: expect.any(String) }]);
-    expect(d.sources).toHaveLength(7);
-    expect(d.sources[0]).toMatchObject({ libelle: 'Retours des habitants 2025', periode: '2025', lien: 'https://opendata.parlons-velo.fr/', contenu: '12 éléments dans la zone, sur 12 chargés' });
-    expect(d.sources.find((s) => s.libelle === 'Données non chargées')?.contenu).toBe('Non chargée');
-    expect(d.limites).toHaveLength(3);
-    expect(d.polygone?.type).toBe('Polygon');
-    expect(apercuDossier(row)).toEqual({ id: row.id, titre: 'Les abords de la gare', date: row.created_at, detail: '2,1 km², 15 observations' });
-  });
-
-  test('0.102.13 - Un dossier écrit par un autre compte ne garde que du texte, des liens publics et des images', () => {
-    expect(lienPublic('https://data.exemple.fr/jeu')).toBe('https://data.exemple.fr/jeu');
-    expect(lienPublic('http://data.exemple.fr/jeu')).toBe('');
-    expect(lienPublic('https://data.exemple.fr/jeu?jeton=secret')).toBe('');
-    expect(lienPublic('https://moi:motdepasse@data.exemple.fr/')).toBe('');
-    expect(lienPublic('javascript:alert(1)')).toBe('');
-    const piege = {
-      created_at: '2026-01-01T00:00:00Z',
-      analysis: { dossier: {
-        title: { html: '<b>x</b>' }, sources: [{ id: 's', label: 'Source', url: 'javascript:alert(1)', status: 'ready', count: 1, total: 'beaucoup' }],
-        observations: [{ id: 'o1', sourceId: 's', text: 'Un texte', point: [4.8, 45.7] }],
-        figures: { cover: { url: 'data:text/html;base64,PHNjcmlwdD4=', width: 800, height: 600, bounds: [4.7, 45.6, 4.9, 45.8] } },
-        zone: { areaKm2: 'NaN', polygon: { type: 'Point', coordinates: [0, 0] } }, analysis: { status: 'complete' }, findings: [],
-      } },
-    };
-    const d = lireDossier(piege, 'ville-exemple');
-    expect(d.titre).toBe('Dossier de zone');
-    expect(d.sources[0]).toMatchObject({ lien: '', contenu: '1 élément dans la zone' });
-    expect(d.carte).toBeNull();
-    expect(d.polygone).toBeNull();
-    expect(d.chiffres.map((c) => c.libelle)).toEqual(['Observations', 'Jeux de données']);
-    // Une figure rangée ailleurs que dans le dossier de la ville n'est pas lue
-    const rangee = (path) => lireDossier({ ...piege, analysis: { dossier: { ...piege.analysis.dossier, figures: { cover: { path, width: 800, height: 600 } } } } }, 'ville-exemple').carte?.chemin || '';
-    expect(rangee(`ville-exemple/figures/${'a'.repeat(64)}.png`)).toBe(`ville-exemple/figures/${'a'.repeat(64)}.png`);
-    expect(rangee(`autre-ville/figures/${'a'.repeat(64)}.png`)).toBe('');
-    expect(rangee(`ville-exemple/figures/../../autre/${'a'.repeat(64)}.png`)).toBe('');
-  });
-
-  test('0.102.14 - Les rapports plus anciens se relisent dans la même forme', () => {
-    const d = lireDossier({
-      title: 'Centre-ville', created_at: '2025-05-01T00:00:00Z', point_count: 40, zone: { area_km2: 1.5, polygon: { type: 'Polygon', coordinates: [[[4.8, 45.7], [4.81, 45.7], [4.81, 45.71], [4.8, 45.7]]] } },
-      analysis: { resume: 'Un résumé.', couches: [{ label: 'Remontées', count: 40, hasText: true, synthese: '', sujets: [{ sujet: 'Stationnement sur trottoir', refs: [1, 2], verbatims: ['Voitures garées partout.', null] }] }] },
-      stats: { insights: { themes: { securite: { accidents: { count: 6, tues: 0, hospitalises: 2 } } } } },
-    }, 'ville-exemple');
-    expect(d).toMatchObject({ titre: 'Centre-ville', resume: 'Un résumé.' });
-    expect(d.chiffres).toEqual([{ libelle: 'Périmètre étudié', valeur: '1,5', unite: 'km²' }, { libelle: 'Témoignages lus', valeur: '40', unite: '' }]);
-    expect(d.parties).toEqual([expect.objectContaining({ titre: 'Remontées', constats: [expect.objectContaining({ titre: 'Stationnement sur trottoir', meta: '40 points · 2 points', citations: [{ texte: 'Voitures garées partout.', source: '', id: '' }] })] })]);
-    expect(d.tableaux).toEqual([expect.objectContaining({ titre: 'Accidents corporels', lignes: [{ libelle: 'Accidents', valeur: '6' }, { libelle: 'Tués', valeur: '0' }, { libelle: 'Blessés hospitalisés', valeur: '2' }] })]);
-    expect(d.limites.at(-1)).toContain('version antérieure');
-    const svg = contourSvg(d.polygone);
-    expect(svg?.viewBox).toMatch(/^0 0 \d+ \d+$/);
-    expect(svg?.d).toMatch(/^M50\.0,.*Z$/);
-    expect(contourSvg({ type: 'Polygon', coordinates: [[[0, 0], [1, 1]]] })).toBeNull();
   });
 });

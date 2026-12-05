@@ -13,9 +13,8 @@
    ============================================================================ */
 
 import { fetchProjectResponse } from '../../lib/project-seo.mjs';
+import { SUPABASE_URL, ANON_HEADERS } from '../../lib/supabase-public.mjs';
 
-export const SUPABASE_URL = 'https://wqqsuybmyqemhojsamgq.supabase.co';
-export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxcXN1eWJteXFlbWhvanNhbWdxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzAxNDYzMDQsImV4cCI6MjA0NTcyMjMwNH0.OpsuMB9GfVip2BjlrERFA_CpCOLsjNGn-ifhqwiqLl0';
 export const BASE_ORIGIN = 'https://openprojets.com';
 
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;' };
@@ -118,16 +117,8 @@ export function safeHexColor(color) {
   return /^#[0-9A-Fa-f]{6}$/.test(c) ? c : '';
 }
 
-/** Même règle que SecurityUtils.isValidCityCode côté navigateur. */
-export function isValidCityCode(code) {
-  return /^[a-z0-9-]+$/i.test(String(code ?? '').trim());
-}
-
-const supaHeaders = {
-  apikey: SUPABASE_ANON_KEY,
-  Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-  Accept: 'application/json',
-};
+/** Le code d'un espace : la règle de la carte et de l'administration, écrite une fois. */
+export { isValidCityCode } from '../../../admin-src/src/lib/securite.js';
 
 /**
  * Lecture PostgREST. Retourne toujours un tableau : une erreur réseau ou RLS
@@ -139,7 +130,7 @@ const supaHeaders = {
 export async function fetchRows(path, params) {
   const url = new URL(`/rest/v1/${path}`, SUPABASE_URL);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const resp = await (path === 'contribution_uploads' ? fetchProjectResponse : fetch)(url.toString(), { headers: supaHeaders });
+  const resp = await (path === 'contribution_uploads' ? fetchProjectResponse : fetch)(url.toString(), { headers: ANON_HEADERS });
   if (!resp.ok) return [];
   const rows = await resp.json();
   return Array.isArray(rows) ? rows : [];
@@ -162,7 +153,7 @@ export async function fetchAllRows(path, params, maxRows = 20000) {
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     url.searchParams.set('limit', String(PAGE));
     url.searchParams.set('offset', String(offset));
-    const resp = await fetch(url.toString(), { headers: supaHeaders });
+    const resp = await fetch(url.toString(), { headers: ANON_HEADERS });
     if (!resp.ok) throw new Error(`${path} ${resp.status}`);
     const chunk = await resp.json();
     if (!Array.isArray(chunk)) break;

@@ -23,25 +23,31 @@ désigne `src/`.
 - C'est une seule application Vite : `index.html` (la page servie sous
   `/admin/`), `src/main.js` (ouvre la session, choisit l'espace de départ, monte
   l'application) et `src/router.js` (vue-router, une route par section, ses
-  sous-pages en routes nommées). `npm ci && npm run build` la construit,
+  sous-pages en routes nommées). `npm run build -w admin-src` la construit,
   minifiée, dans `admin/` à la racine du dépôt (non suivi par git, refait au
   déploiement, comme la carte l'est dans `carte-publique/`). MapLibre a son
   propre morceau (`maplibre-*.js`), chargé par les pages qui ont une carte.
-- La page charge, avant l'application, les scripts partagés avec la carte et
-  le site : `security-utils.js`, le client Supabase et `auth.js` (la même
-  session partout), `markdownutils.js` (article d'un projet). Les feuilles de
-  Font Awesome et de Toast UI aussi.
+- Ce que la carte partage avec l'administration est importé, jamais posé sur
+  `window` : la session et son client Supabase (`src/lib/session.js`, le même
+  partout), les garde-fous (`src/lib/securite.js`), l'article d'un projet
+  (`src/lib/markdown.js`). Les bibliothèques lourdes (éditeur Toast UI,
+  lecteurs de tableur, de PDF et de shapefile, pdfmake) sont des paquets npm
+  chargés au premier usage ; Font Awesome (style plein seul) sert aux icônes
+  que les espaces enregistrent.
 - Toute lecture et toute écriture passent par `src/lib/donnees/`, une couche
-  par domaine sur le client Supabase de `auth.js` : `projets.js` (projets de la
+  par domaine sur le client de `src/lib/session.js` : `projets.js` (projets de la
   carte, catégories, documents), `espaces.js` (marque, villes, référencement),
   `modules.js`, `comptes.js`, `travaux.js`, `signalements.js`, `diagnostic.js`
-  (couches, dossiers, relais de l'assistant), et `client.js` pour ce qu'elles
+  (couches, questions, relais de l'assistant), et `client.js` pour ce qu'elles
   partagent (l'espace administré, validé ; le dépôt d'un fichier). Les écrans
   les lisent par `src/lib/api.js`. Une écriture refusée lève une erreur : un
   écran ne la prend jamais pour une réussite.
 
 ## Ajouter un composant shadcn-vue
 
+`src/components/ui/` est le seul jeu de composants de la gamme en Vue : la carte
+(`carte-src`) et le site (`home-src`) le lisent par leur alias `@/components/ui`.
+Un composant s'ajoute donc ici, même s'il ne sert qu'à l'une des deux.
 Toujours par la CLI, jamais recopié à la main, puis la passe de correction :
 
 ```bash
@@ -62,8 +68,8 @@ sert plus est retiré.
 Les composants animés d'Inspira UI s'ajoutent par la même CLI, depuis leur
 registre (`npx shadcn-vue@2.9.0 add https://registry.inspira-ui.com/<nom>.json`),
 et `npm run ui:corriger` leur donne notre `cn`, les nombres à la française et la
-couleur du texte de leur parent. Seul `NumberTicker` sert pour l'instant (les
-chiffres des pages Travaux et Signalement).
+couleur du texte de leur parent (`NumberTicker`, `BorderBeam`, `FlipWords`,
+`TextGenerateEffect` ; les trois derniers servent à la démonstration de la carte).
 
 ## Le cadre
 
@@ -205,7 +211,7 @@ vraie barrière.
   fond). Survoler une ligne grossit son point ; un point cliqué relit le
   signalement complet (`getParticiperSignalement`).
 - L'export (`export.js`) ne contient ni courriel ni empreinte de connexion, et
-  chaque cellule passe par `SecurityUtils.csvCell`.
+  chaque cellule passe par `csvCell` (`src/lib/securite.js`).
 - Une lecture des réglages en échec ne montre pas de formulaire : enregistré,
   il écraserait les vrais réglages par ceux par défaut.
 
@@ -280,17 +286,16 @@ l'espace, en texte, tableaux, graphiques et sur la carte. Doc complète :
 | `/admin/diagnostic/` | une nouvelle question : l'accueil et la carte du territoire, la zone de question (une zone se trace sur la carte) |
 | `/admin/diagnostic/conversations/{id}/` | une conversation de l'espace : chaque échange, ses étapes de recherche, sa réponse et sa carte ; la note PDF ou le rapport de zone s'emportent |
 | `/admin/diagnostic/donnees/` | ce que lit l'assistant : les fichiers et le flux Waze de la collectivité (ajouter, allumer, renommer, retirer), les modules publiés de l'espace, les données suivies pour le territoire |
-| `/admin/diagnostic/dossiers/{id}/` | un dossier de zone de l'ancien outil, en lecture seule, avec son PDF |
 
 - L'écran ne parle qu'au relais `/api/diagnostic/*` (`lib/donnees/diagnostic.js`). La conversation, la zone tracée et le territoire sont
   tenus par l'écran (`useConversation.js`, `useZone.js`, `useTerritoire.js`)
   et fournis à ses vues sous le nom `diagnostic` : passer aux données et
   revenir ne perd rien.
-- Ses quatre adresses sont des routes nommées de la même section
+- Ses trois adresses sont des routes nommées de la même section
   (`adresses.js`) : un retour arrière dans la page rouvre la conversation
   d'avant sans redessiner la carte.
 - Les questions posées (`HistoriqueQuestions.vue`) sont celles de tout
-  l'espace, avec leur auteur, et les anciens dossiers de zone à la suite.
+  l'espace, avec leur auteur.
 - Un fichier ajouté est lu dans le navigateur (`donnees/lib/depot.js` : GeoJSON,
   CSV, shapefile, archive zip ; exports reconnus dans `donnees/lib/recettes.js`),
   réglé dans `FormulaireFichier.vue` (`donnees/lib/couche.js`), compressé puis

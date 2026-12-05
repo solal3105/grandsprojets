@@ -1,8 +1,10 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { DG_CONVERSATION, DG_DOSSIER, ouvrirAdministration, ecrits, depose, messages } from './fixtures/administration-simulee.js';
-import { simulerRelaisDiagnostic } from './fixtures/diagnostic-simule.js';
+import { DG_CONVERSATION, ouvrirAdministration, ecrits, depose, journal, messages } from './fixtures/administration-simulee.js';
+import { reponseParDefaut, simulerRelaisDiagnostic } from './fixtures/diagnostic-simule.js';
 import { cleDeCouche } from '../netlify/functions/lib/assistant-diagnostic.mjs';
+import * as XLSX from 'xlsx';
+import { readFileSync } from 'node:fs';
 
 /**
  * 20.10 - Administration en Vue : Diagnostic terrain
@@ -104,7 +106,6 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await page.locator('[data-action="historique"]').click();
     const historique = page.locator('[data-historique]');
     await expect(historique.locator('[data-conversation]')).toContainText('Combien d\'accidents impliquant un vélo près de la gare');
-    await expect(historique.locator('[data-dossier]')).toContainText(DG_DOSSIER.title);
     await historique.locator('[data-conversation]').first().click();
     await expect(page).toHaveURL(new RegExp(`/admin/diagnostic/conversations/${DG_CONVERSATION}/$`));
     await expect(echanges(page)).toHaveCount(1);
@@ -245,15 +246,13 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(page.locator('[data-formulaire-waze]')).toContainText('Remplacer le flux Waze for Cities');
   });
 
-  test('20.10.9 - Un dossier de l\'ancien outil se lit à sa nouvelle adresse, et sa zone ouvre une question', async ({ page }) => {
-    await ouvrir(page, `/admin/diagnostic/${DG_DOSSIER.id}/`);
-    await expect(page).toHaveURL(new RegExp(`/admin/diagnostic/dossiers/${DG_DOSSIER.id}/$`));
-    const dossier = page.locator('[data-dossier-ancien]');
-    await expect(dossier.getByRole('heading', { level: 2 })).toContainText(DG_DOSSIER.title);
-    await expect(dossier.locator('[data-action="pdf-dossier"]')).toBeVisible();
-    await dossier.locator('[data-action="questionner-zone"]').click();
-    await expect(page).toHaveURL(/\/admin\/diagnostic\/$/);
-    await expect(page.locator('[data-pastille="zone"]')).toContainText(DG_DOSSIER.title);
+  test('20.10.9 - Les adresses des dossiers de l\'ancien outil, retiré, mènent à une nouvelle question', async ({ page }) => {
+    const ancien = '6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5';
+    for (const chemin of [`/admin/diagnostic/${ancien}/`, `/admin/diagnostic/dossiers/${ancien}/`]) {
+      await ouvrir(page, chemin);
+      await expect(page).toHaveURL(/\/admin\/diagnostic\/$/);
+      await expect(champQuestion(page)).toBeVisible();
+    }
   });
 
   test('20.10.10 - Un contributeur invité est renvoyé vers un administrateur, et le relais n\'est jamais appelé', async ({ page }) => {
@@ -417,11 +416,6 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(page.locator('#mod-list-body')).toBeVisible();
   });
 
-  test('20.10.19 - Module éteint : un ancien dossier ouvert par son adresse ne passe pas outre', async ({ page }) => {
-    await ouvrir(page, `/admin/diagnostic/dossiers/${DG_DOSSIER}/`, { relais: { module: false } });
-    await expect(page.locator('[data-etat="eteint"]')).toBeVisible();
-  });
-
   test('20.10.20 - Un moteur endormi : la page patiente et réessaie d\'elle-même, sans erreur', async ({ page }) => {
     const relais = await ouvrir(page, '/admin/diagnostic/', { relais: { pannes: { territoire: { status: 502, fois: 2 } } } });
     await expect(page.locator('[data-etat="reveil"]')).toContainText('L\'assistant se prépare');
@@ -445,5 +439,67 @@ test.describe('20.10 - Diagnostic terrain', () => {
     const etat = page.locator('[data-etat="absent"]');
     await expect(etat).toContainText('ne sont pas encore prêtes');
     await expect(etat.locator('[data-action="ecrire"]')).toHaveAttribute('href', /^mailto:solal@vazy\.app\?subject=Diagnostic%20terrain%20pour%20/);
+  });
+});
+
+test.describe('20.10 - Diagnostic terrain : fichiers joints à une question', () => {
+  // Les bibliothèques qui lisent un tableur, un KML et un PDF sont des paquets
+  // npm chargés à la demande par l'administration bâtie : ce que l'on joint se
+  // lit dans le navigateur, et rien ne part avant la question.
+  test('20.10.23 - Un tableur, un KML et un PDF joints sont lus et résumés, au singulier comme au pluriel', async ({ page }) => {
+    const feuille = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(feuille, XLSX.utils.aoa_to_sheet([['commune', 'comptages'], ['Lyon 3e', 1200], ['Villeurbanne', 85]]), 'Comptages');
+    const kml = (nom, coordonnees) => ({
+      name: nom,
+      mimeType: 'application/vnd.google-earth.kml+xml',
+      buffer: Buffer.from(`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>${coordonnees.map((c, i) => `<Placemark><name>Tracé ${i + 1}</name><LineString><coordinates>${c}</coordinates></LineString></Placemark>`).join('')}</Document></kml>`),
+    });
+    await ouvrir(page);
+    await page.locator('[data-champ="fichiers"]').setInputFiles([
+      { name: 'comptages.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: XLSX.write(feuille, { type: 'buffer', bookType: 'xlsx' }) },
+      kml('boucle.kml', ['4.83,45.76 4.84,45.77']),
+      kml('itineraires.kml', ['4.83,45.76 4.84,45.77', '4.85,45.75 4.86,45.76']),
+      { name: 'engagements.pdf', mimeType: 'application/pdf', buffer: readFileSync('docs/engagements/Open-Projets-Accessibilite-Ecoconception.pdf') },
+    ]);
+    await expect(page.locator('[data-pastille="comptages.xlsx"]')).toContainText('Tableau, 2 lignes');
+    await expect(page.locator('[data-pastille="boucle.kml"]')).toContainText('Couche, 1 ligne');
+    await expect(page.locator('[data-pastille="boucle.kml"]')).not.toContainText('1 lignes');
+    await expect(page.locator('[data-pastille="itineraires.kml"]')).toContainText('Couche, 2 lignes');
+    await expect(page.locator('[data-pastille="engagements.pdf"]')).toContainText(/PDF, \d+ pages/);
+    // Rien n'est écrit dans l'espace, et aucune question n'est partie
+    expect(await journal(page)).toEqual([]);
+    await expect(echanges(page)).toHaveCount(0);
+  });
+});
+
+test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
+  // pdfmake est un paquet npm chargé à la demande par l'administration bâtie
+  test('20.10.24 - Une réponse rédigée en note se télécharge en PDF, sous son titre', async ({ page }) => {
+    const note = {
+      titre: 'Accidents autour de la gare',
+      objet: 'Ce que le fichier national dit des abords de la gare depuis 2020.',
+      chiffres_cles: [{ valeur: '3', libelle: 'accidents corporels' }],
+      en_bref: ['Deux blessés légers et un blessé hospitalisé, tous rue de la République.'],
+      sections: [{
+        titre: 'Ce que disent les chiffres',
+        texte: 'Le fichier national recense **3 accidents corporels** [[accidents#1]] [[accidents#2]].',
+        tableau: { colonnes: ['Gravité', 'Nombre'], lignes: [['Blessé léger', '2'], ['Blessé hospitalisé', '1']] },
+      }],
+      limites: 'Les accidents sans blessé ne sont pas dans le fichier national.',
+      refs: [{ ref: 'accidents#1', layer: 'Accidents corporels', text: 'Blessé léger · 2023' }, { ref: 'accidents#2', layer: 'Accidents corporels', text: 'Blessé hospitalisé · 2022' }],
+    };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.splice(evenements.length - 1, 0, { type: 'document', doc: note });
+      return evenements;
+    } } });
+    await poser(page);
+    const bouton = page.getByRole('button', { name: 'Télécharger la note' });
+    await expect(bouton).toBeVisible();
+    const [fichier] = await Promise.all([page.waitForEvent('download'), bouton.click()]);
+    expect(fichier.suggestedFilename()).toBe('Accidents autour de la gare.pdf');
+    const octets = readFileSync(await fichier.path());
+    expect(octets.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(octets.length).toBeGreaterThan(5000);
   });
 });
