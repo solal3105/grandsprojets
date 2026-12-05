@@ -18,8 +18,9 @@ import { test, expect } from '@playwright/test';
  *    navigateur ou de la tablette referme l'écran ouvert au lieu de quitter la
  *    page, et un retour de trop reste sur l'accueil ;
  *  - chaque icône ouvre la chose elle-même sur tout l'écran, sous une seule
- *    barre : l'outil d'un module (jamais sa page de présentation), la
- *    reproduction du Diagnostic, l'écran des communes, la roue, les prix ;
+ *    barre : l'outil d'un module (sa page de présentation quand il n'a pas
+ *    de démonstration publique, comme le Diagnostic), l'écran des communes,
+ *    la roue, les prix ;
  *  - le seul bouton de retour remonte d'un cran, jusque dans l'écran des
  *    communes (carte ouverte, emport, construction d'une carte), dont les
  *    propres retours et l'en-tête disparaissent ;
@@ -42,7 +43,6 @@ const OUTILS = {
   Travaux: 'https://openprojets.com/ville/metropole-lyon/travaux',
   Signalement: 'https://openprojets.com/ville/metropole-lyon/participer',
   Chantiers: 'https://openprojets-chantiers.com/app/?demo',
-  Diagnostic: 'https://assistant-diagnostic-terrain.netlify.app/',
 };
 
 const coquille = (titre) => ({
@@ -55,7 +55,6 @@ const coquille = (titre) => ({
 async function coquilles(page) {
   await page.route('https://openprojets.com/**', (route) => route.fulfill(coquille('Espace de démonstration')));
   await page.route('https://openprojets-chantiers.com/**', (route) => route.fulfill(coquille('Open Projets Chantiers')));
-  await page.route('https://assistant-diagnostic-terrain.netlify.app/**', (route) => route.fulfill(coquille('Assistant de diagnostic terrain')));
   await page.route((url) => /^\/ville\/essai-[a-z0-9-]+\/carte$/.test(url.pathname), (route) => route.fulfill(coquille('Carte')));
   await page.route('**/data.geopf.fr/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' }));
   await page.route('**/api.qrserver.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: '' }));
@@ -148,6 +147,7 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect(page.getByRole('link', { name: 'Roue des lots' })).toHaveAttribute('href', '/roue');
     await expect(page.getByRole('link', { name: 'Tarification' })).toHaveAttribute('href', '/tarification');
     await expect(page.getByRole('link', { name: 'Films' })).toHaveAttribute('href', '/video');
+    await expect(page.getByRole('link', { name: 'Diagnostic', exact: true })).toHaveAttribute('href', '/diagnostic');
   });
 
   test("0.76.24 les cinq modules s'ouvrent l'un après l'autre sur leur capture tant que rien n'est ouvert", async ({ page }) => {
@@ -210,12 +210,15 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect.poll(() => video.evaluate((v) => v.paused)).toBe(false);
   });
 
-  test("0.76.8 le Diagnostic ouvre l'assistant lui-même, et Échap rend la main au lien qui l'a ouvert", async ({ page }) => {
+  test("0.76.8 le Diagnostic, sans démonstration publique, ouvre sa page sans l'en-tête du site, et Échap rend la main au lien qui l'a ouvert", async ({ page }) => {
     const lien = page.getByRole('link', { name: 'Diagnostic', exact: true });
+    await expect(lien).toHaveAttribute('href', '/diagnostic');
     await lien.click();
     const ecran = page.getByRole('dialog', { name: 'Diagnostic terrain' });
-    await expect(ecran.locator('iframe')).toHaveAttribute('src', OUTILS.Diagnostic);
-    await expect(page.frameLocator('.vue iframe').locator('h1')).toHaveText('Assistant de diagnostic terrain');
+    await expect(ecran.locator('iframe')).toHaveAttribute('src', '/diagnostic?salon=1');
+    const cadre = page.frameLocator('.vue iframe');
+    await expect(cadre.locator('h1')).toBeVisible();
+    await expect(cadre.locator('header nav')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(lien).toBeFocused();

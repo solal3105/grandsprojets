@@ -20,9 +20,6 @@ export const ARRETE_URL = 'https://openprojets-chantiers.com/arrete/'
 // l'autre, le brouillon du precedent ne s'affiche jamais au suivant
 export const ARRETE_STAND_URL = `${ARRETE_URL}?stand=1`
 
-// L'assistant de diagnostic terrain, en bêta : sur l'écran du salon, le bouton
-// Diagnostic l'ouvre directement.
-export const DIAGNOSTIC_ASSISTANT_URL = 'https://assistant-diagnostic-terrain.netlify.app/'
 /* L'espace de travail lui-meme. Son ecran d'accueil porte « Essayer la démo » :
  * sans compte, avec un jeu de donnees deja rempli, et rien qui sorte de
  * l'appareil du visiteur. C'est ce que la vitrine embarque. */
