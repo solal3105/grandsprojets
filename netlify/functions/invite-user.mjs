@@ -16,12 +16,15 @@
 
 import { inviter, RefusInvitation } from './lib/inviter.mjs';
 import { domainesDeRetour } from './lib/lien-connexion.mjs';
-import { envoyerEmail } from './lib/mail.mjs';
+import { envoyerEmail, EQUIPE } from './lib/mail.mjs';
 import { getAuthedUser, getCorsHeaders, jsonResp, preflightResp } from './lib/http.mjs';
 import { authLien, authSupprimer, hasServiceKey, svcInsert, svcRpc, svcSelect } from './lib/supabase-service.mjs';
 
-// bonjour@openprojets.com n'a pas de boîte : une réponse doit arriver chez quelqu'un.
-const REPONDRE_A = (process.env.INVITATION_REPLY_TO || '').split(',').map((a) => a.trim()).filter(Boolean);
+// bonjour@openprojets.com n'a pas de boîte : une réponse arrive à l'équipe,
+// ou aux adresses de INVITATION_REPLY_TO quand la variable est posée.
+const REPONDRE_A = process.env.INVITATION_REPLY_TO
+  ? process.env.INVITATION_REPLY_TO.split(',').map((a) => a.trim()).filter(Boolean)
+  : EQUIPE;
 
 const annuaire = {
   async trouverCompte(email) {
