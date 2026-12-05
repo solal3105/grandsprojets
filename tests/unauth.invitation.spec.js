@@ -1,9 +1,11 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { inviter, composerMessage, adresseDeRetour, villesDuProfil, lienDeConnexion, RefusInvitation } from '../netlify/functions/lib/inviter.mjs';
+import inviteUser from '../netlify/functions/invite-user.mjs';
+import { EQUIPE } from '../netlify/functions/lib/mail.mjs';
 
 /**
- * Invitation d'un utilisateur depuis la console (fonction Supabase invite-user).
+ * Invitation d'un utilisateur depuis l'administration (fonction Netlify invite-user).
  *
  * Le cœur de la fonction est importé tel quel, avec un annuaire et un facteur
  * en doublure : aucun compte n'est créé, aucun e-mail ne part. Chaque branche
@@ -195,5 +197,75 @@ test.describe('0.92 - Invitation des utilisateurs', () => {
     expect(villesDuProfil('{grenoble,lyon}')).toEqual(['grenoble', 'lyon']);
     expect(villesDuProfil(['lyon'])).toEqual(['lyon']);
     expect(villesDuProfil(null)).toEqual([]);
+  });
+});
+
+/**
+ * La fonction telle que Netlify l'appelle (route /api/invite-user), sur un
+ * faux `fetch` qui joue Supabase Auth, la base et le fournisseur d'e-mails :
+ * la session de l'appelant, son profil, le jeton, le profil de l'invité et le
+ * message, branchés comme en production. Aucun compte n'est créé.
+ */
+test.describe('0.92 - Invitation : la fonction branchée', () => {
+  const BASE_SUPABASE = 'https://wqqsuybmyqemhojsamgq.supabase.co';
+  const fetchReel = globalThis.fetch;
+  const env = { ...process.env };
+  let gestes;
+  let mails;
+
+  test.beforeEach(() => {
+    gestes = [];
+    mails = [];
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'cle-de-service-factice';
+    process.env.RESEND_API_KEY = 'cle-de-test';
+    delete process.env.INVITATION_REPLY_TO;
+    globalThis.fetch = async (url, init = {}) => {
+      const adresse = new URL(String(url));
+      const corps = init.body ? JSON.parse(init.body) : null;
+      if (adresse.href === 'https://api.resend.com/emails') { mails.push(corps); return new Response('{"id":"re_1"}', { status: 200 }); }
+      if (adresse.origin !== BASE_SUPABASE) throw new Error(`appel inattendu : ${adresse}`);
+      const cle = `${init.method || 'GET'} ${adresse.pathname}`;
+      gestes.push([cle, corps]);
+      if (cle === 'GET /auth/v1/user') {
+        const jeton = new Headers(init.headers).get('authorization');
+        return jeton === 'Bearer jeton-admin' ? new Response('{"id":"a1"}', { status: 200 }) : new Response('{}', { status: 401 });
+      }
+      if (cle === 'GET /rest/v1/profiles') return new Response('[{"role":"admin","ville":["grenoble"]}]', { status: 200 });
+      if (cle === 'POST /rest/v1/rpc/compte_par_email') return new Response('[]', { status: 200 });
+      if (cle === 'POST /auth/v1/admin/generate_link') return new Response(JSON.stringify({ id: 'u2', hashed_token: 'h7', verification_type: corps.type }), { status: 200 });
+      if (cle === 'POST /rest/v1/profiles') return new Response(null, { status: 201 });
+      if (cle === 'GET /rest/v1/city_branding') return new Response('[{"brand_name":"Grenoble Alpes Métropole"}]', { status: 200 });
+      throw new Error(`appel inattendu à la base : ${cle}`);
+    };
+  });
+
+  test.afterEach(() => {
+    globalThis.fetch = fetchReel;
+    process.env = { ...env };
+  });
+
+  const inviterPar = (jeton, corps) => inviteUser(new Request('https://openprojets.com/api/invite-user', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://openprojets.com', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) },
+    body: JSON.stringify(corps),
+  }));
+
+  test('0.92.11 - Un administrateur invite : jeton d\'invitation, profil dans son espace, message avec réponse à l\'équipe', async () => {
+    const r = await inviterPar('jeton-admin', { email: 'Agent@Metropole.fr ', ville: 'grenoble', role: 'invited' });
+    expect(r.status).toBe(200);
+    expect(gestes.find(([c]) => c === 'POST /auth/v1/admin/generate_link')[1]).toEqual({ type: 'invite', email: 'agent@metropole.fr' });
+    expect(gestes.find(([c]) => c === 'POST /rest/v1/profiles')[1]).toEqual([{ id: 'u2', role: 'invited', ville: ['grenoble'] }]);
+    expect(mails).toHaveLength(1);
+    expect(mails[0].to).toEqual(['agent@metropole.fr']);
+    expect(mails[0].reply_to).toEqual(EQUIPE);
+    expect(mails[0].text).toContain('https://openprojets.com/login/?token_hash=h7&type=invite');
+  });
+
+  test('0.92.12 - Sans session valide : 401, rien n\'est demandé à la base ni envoyé', async () => {
+    const r = await inviterPar('jeton-perime', { email: 'agent@metropole.fr', ville: 'grenoble', role: 'invited' });
+    expect(r.status).toBe(401);
+    expect(gestes.map(([c]) => c)).toEqual(['GET /auth/v1/user']);
+    expect(mails).toEqual([]);
+    expect((await inviterPar(null, { email: 'agent@metropole.fr', ville: 'grenoble' })).status).toBe(401);
   });
 });

@@ -40,7 +40,7 @@ export default async (req, context) => {
       {
         reserver: (email) => reservePublicMail({ kind: 'connexion', ipHash, email, limits: LIMITS }),
         trouverCompte,
-        fabriquerJeton: authLien,
+        fabriquerJeton: (email, type) => authLien(type, email),
         envoyer: ({ a, objet, texte, html }) => envoyerEmail({ to: a, subject: objet, text: texte, html }),
       },
     );
