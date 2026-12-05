@@ -16,8 +16,8 @@ alter table public.basemaps_v2
 insert into public.basemaps_v2 (name, label, kind, url, style_url, attribution, theme, sort_order, active, is_default, icon, config) values
   ('mapbox-couleur', 'Couleur', 'vector', '', 'mapbox://styles/mapbox/standard', '© Mapbox © OpenStreetMap', 'light', 1, true, true, 'fa-palette',
    '{"theme": "default", "lightPreset": "day", "showPointOfInterestLabels": false, "show3dObjects": false}'),
-  ('mapbox-sombre', 'Sombre', 'vector', '', 'mapbox://styles/mapbox/standard', '© Mapbox © OpenStreetMap', 'dark', 2, true, false, 'fa-moon',
-   '{"theme": "monochrome", "lightPreset": "night", "showPointOfInterestLabels": false, "show3dObjects": false}'),
+  ('mapbox-sombre', 'Crépuscule', 'vector', '', 'mapbox://styles/mapbox/standard', '© Mapbox © OpenStreetMap', 'dark', 2, true, false, 'fa-moon',
+   '{"theme": "default", "lightPreset": "dusk", "showPointOfInterestLabels": false, "show3dObjects": false}'),
   ('mapbox-claire', 'Claire', 'vector', '', 'mapbox://styles/mapbox/standard', '© Mapbox © OpenStreetMap', 'light', 3, true, false, 'fa-sun',
    '{"theme": "monochrome", "lightPreset": "day", "showPointOfInterestLabels": false, "show3dObjects": false}'),
   ('mapbox-nuit', 'Bleu nuit', 'vector', '', 'mapbox://styles/mapbox/standard', '© Mapbox © OpenStreetMap', 'dark', 5, true, false, 'fa-compass',

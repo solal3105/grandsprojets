@@ -17,7 +17,7 @@ const ATTRIBUTION = '© Mapbox © OpenStreetMap'
 
 const FONDS = [
   { name: 'mapbox-couleur', label: 'Couleur', icon: 'fa-palette', theme: 'light', is_default: true, config: { ...PLAN, theme: 'default', lightPreset: 'day' }, remplace: ['ofm-bright', 'ofm-liberty'] },
-  { name: 'mapbox-sombre', label: 'Sombre', icon: 'fa-moon', theme: 'dark', config: { ...PLAN, theme: 'monochrome', lightPreset: 'night' }, remplace: ['ofm-dark', 'CartoDB Dark Matter'] },
+  { name: 'mapbox-sombre', label: 'Crépuscule', icon: 'fa-moon', theme: 'dark', config: { ...PLAN, theme: 'default', lightPreset: 'dusk' }, remplace: ['ofm-dark', 'CartoDB Dark Matter'] },
   { name: 'mapbox-claire', label: 'Claire', icon: 'fa-sun', theme: 'light', config: { ...PLAN, theme: 'monochrome', lightPreset: 'day' }, remplace: ['ofm-positron'] },
   { name: 'mapbox-nuit', label: 'Bleu nuit', icon: 'fa-compass', theme: 'dark', config: { ...PLAN, theme: 'default', lightPreset: 'night' }, remplace: ['ofm-fiord'] },
 ].map((f) => ({ ...f, kind: 'vector', style_url: STANDARD, attribution: ATTRIBUTION }))

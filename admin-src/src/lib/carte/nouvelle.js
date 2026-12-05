@@ -3,15 +3,16 @@
  * de l'administration et des pages publiques passent par ici. Le fond se change
  * par changerFond : un plan Mapbox se règle sans recharger la carte, un autre
  * fond recharge le style et nos couches (préfixe « op- ») sont reposées. */
-// La version en modules : son travailleur est un vrai fichier, que Vite sert tel quel
-import * as mapboxgl from 'mapbox-gl/esm'
+// La version classique : son travailleur est fabriqué dans la page, ce que tous
+// les navigateurs savent faire, Safari compris
+import mapboxgl from 'mapbox-gl'
 import { poserCouche, stylePose } from './outils.js'
 import { brancherPictos } from './pictos.js'
 
 // Le jeton public du compte Mapbox d'Open Projets, posé à la construction
 // (VITE_MAPBOX_TOKEN, jeton-mapbox.mjs). Il est fait pour être lu dans la
 // page : le compte ne l'accepte que depuis nos adresses.
-mapboxgl.setAccessToken(import.meta.env.VITE_MAPBOX_TOKEN)
+mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN
 
 export { mapboxgl }
 

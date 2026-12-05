@@ -108,7 +108,7 @@ test.describe('20.6 - Structure', () => {
   test('20.6.5 - Fond de carte et couleur', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/structure/');
     await page.locator('#st-basemap').click();
-    await page.getByRole('option', { name: 'Sombre' }).click();
+    await page.getByRole('option', { name: 'Crépuscule' }).click();
     await page.locator('#st-color-picker').fill('#f5e663');
     await expect(page.locator('#st-color-warning')).toBeVisible();
     await enregistrer(page);

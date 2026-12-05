@@ -142,7 +142,7 @@ const BOUTONS = [
 // Les fonds de la base : le plan Mapbox, réglé pour chaque thème (Mapbox simulé, mapbox-simule.js)
 const FONDS = [
   { name: 'mapbox-couleur', label: 'Couleur', theme: 'light', is_default: true, config: { showPointOfInterestLabels: false, show3dObjects: false } },
-  { name: 'mapbox-sombre', label: 'Sombre', theme: 'dark', is_default: false, config: { theme: 'monochrome', lightPreset: 'night', showPointOfInterestLabels: false, show3dObjects: false } },
+  { name: 'mapbox-sombre', label: 'Crépuscule', theme: 'dark', is_default: false, config: { theme: 'default', lightPreset: 'dusk', showPointOfInterestLabels: false, show3dObjects: false } },
 ].map((b) => ({ ...b, kind: 'vector', style_url: 'mapbox://styles/mapbox/standard' }));
 
 const MARQUE_EXEMPLE = {

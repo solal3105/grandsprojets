@@ -45,8 +45,6 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     esbuild: { legalComments: 'none' },
-    // Le travailleur de Mapbox est un module (import entre ses morceaux)
-    worker: { format: 'es' },
     build: {
       outDir: '../carte-publique',
       emptyOutDir: true,
