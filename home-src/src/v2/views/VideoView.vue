@@ -224,7 +224,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Calculator, Clapperboard, Loader, MapPinned, Maximize, Minimize, Pause, Play, Stamp, Volume2, VolumeX } from 'lucide-vue-next'
-import { modules, ARRETE_URL, ARRETE_STAND_URL, DIAGNOSTIC_ASSISTANT_URL } from '../data/modules.js'
+import { modules, ARRETE_URL, ARRETE_STAND_URL } from '../data/modules.js'
 import { lotsRoue } from '../data/roue.js'
 import { videoAvantApres } from '../data/videoAvantApres.js'
 import { KIOSK_URL, SALON_COMMUNES_PATH, SITE_URL, spaceUrl } from '@/data/siteUrls.js'
@@ -244,16 +244,10 @@ const SYMBOLE = `${import.meta.env.BASE_URL}img/logo-min-new.svg`
  * montre les films des modules, sans cadre. `fond` est
  * la couleur sous le cadre pendant qu'il se charge. */
 
-// Le Diagnostic n'a pas d'espace de démonstration public : sur le salon, son
-// bouton ouvre l'assistant de diagnostic terrain.
 const demosSalon = {
   participer: {
     url: spaceUrl('metropole-lyon', 'participer'),
     consigne: "Les signalements publiés sur l'espace de démonstration de la Métropole de Lyon. Ouvrez-en un, ou signalez un problème.",
-  },
-  diagnostic: {
-    url: DIAGNOSTIC_ASSISTANT_URL,
-    consigne: "Cherchez votre commune, puis posez une question ou tracez une zone : l'assistant vous répond à partir des données publiques du territoire, avec ses sources.",
   },
 }
 
@@ -265,6 +259,8 @@ const capturesSalon = {
   participer: 'img/salon/signalement.webp',
 }
 
+// Un module sans démonstration publique (le Diagnostic, réservé à
+// l'administration) ouvre sa page du site, sans en suivre les liens.
 const vuesModules = modules.map((m) => ({ ...m, demo: demosSalon[m.key] || m.demo })).map((m) => ({
   key: m.key,
   court: m.short,
@@ -272,10 +268,10 @@ const vuesModules = modules.map((m) => ({ ...m, demo: demosSalon[m.key] || m.dem
   socle: m.tone.socle,
   icone: m.icon,
   capture: capturesSalon[m.key] || m.capture.src,
-  url: m.demo?.url || null,
+  url: m.demo?.url || `/${m.key}?salon=1`,
   lien: m.demo?.url || `/${m.key}`,
   consigne: m.demo?.consigne || null,
-  liens: 'outil',
+  liens: m.demo ? 'outil' : 'page',
   fond: 'clair',
 }))
 

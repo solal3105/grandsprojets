@@ -177,9 +177,8 @@ test.describe('0.74 Fabrique de liens - ce que garde une adresse courte', () => 
     expect(url.toString()).toBe('https://openprojets.com/carte');
   });
 
-  test('0.74.13 le site de l\'assistant est accepté, pas ses voisins sur netlify.app', () => {
-    const { url } = validerCible('https://assistant-diagnostic-terrain.netlify.app/?territoire=mayotte');
-    expect(url?.searchParams.get('territoire')).toBe('mayotte');
+  test('0.74.13 aucun site sur netlify.app n\'est accepté, pas même l\'ancienne version d\'essai de l\'assistant', () => {
+    expect(validerCible('https://assistant-diagnostic-terrain.netlify.app/?territoire=mayotte').url).toBeNull();
     expect(validerCible('https://autre-site.netlify.app/').url).toBeNull();
     expect(validerCible('https://netlify.app/').url).toBeNull();
   });
