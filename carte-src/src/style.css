@@ -71,6 +71,13 @@
 .mapboxgl-ctrl-attrib.mapboxgl-compact { @apply verre m-3! rounded-full! text-[11px] text-muted-foreground; }
 .mapboxgl-ctrl-attrib a { color: inherit !important; }
 .op-racine.dark .mapboxgl-ctrl-attrib-button { filter: invert(1); }
+/* Le logo et les sources de Mapbox restent visibles (ses conditions le
+ * demandent) : sur un téléphone, ils montent avec le tiroir (--tiroir, EcranCarte) */
+.mapboxgl-ctrl-bottom-left, .mapboxgl-ctrl-bottom-right {
+  translate: 0 calc(-1 * var(--tiroir, 0px));
+  transition: translate 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+}
 
 /* Les listes des panneaux : une barre de défilement fine, qui ne paraît qu'au survol */
 @utility defilement {

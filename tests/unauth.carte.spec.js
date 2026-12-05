@@ -137,6 +137,19 @@ test.describe('0.2 - Carte : chargement', () => {
       const largeur = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(largeur).toBeLessThanOrEqual(390);
     });
+
+    test('0.2.5 - Le logo de Mapbox reste visible au-dessus du tiroir', async ({ page }) => {
+      await ouvrirCarte(page);
+      const tiroir = page.getByRole('region', { name: 'Panneau de la carte' });
+      const logo = page.locator('.mapboxgl-ctrl-logo');
+      await expect(tiroir).toBeVisible();
+      await expect(logo).toBeVisible({ timeout: 20000 });
+      // Le tiroir se pose, puis le logo monte avec lui
+      await expect.poll(async () => {
+        const [l, t] = await Promise.all([logo.boundingBox(), tiroir.boundingBox()]);
+        return l.y + l.height <= t.y;
+      }, { timeout: 5000 }).toBe(true);
+    });
   });
 });
 

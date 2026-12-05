@@ -117,7 +117,7 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
 </script>
 
 <template>
-  <div class="fixed inset-0 overflow-hidden">
+  <div class="fixed inset-0 overflow-hidden" :style="{ '--tiroir': `${telephone ? hauteurTiroir : 0}px` }">
     <CarteFond :espace="espace" :fond="fond" :marges="marges" :relief="relief" />
 
     <!-- Ordinateur : le panneau à gauche -->
