@@ -9,6 +9,8 @@ defineProps({
   categorie: { type: Object, default: null },
   // La couleur des projets d'une catégorie que l'espace n'a pas réglée
   repli: { type: String, default: '' },
+  // Seule dans la liste, la tuile prend toute la largeur, en couverture panoramique
+  large: { type: Boolean, default: false },
 })
 </script>
 
@@ -17,7 +19,7 @@ defineProps({
     type="button"
     class="group flex h-full w-full flex-col overflow-hidden rounded-[20px] bg-background/60 text-left ring-1 ring-foreground/[0.07] transition-[box-shadow,background-color] duration-300 outline-none hover:bg-background hover:ring-foreground/15 hover:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)] focus-visible:ring-3 focus-visible:ring-ring/30 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]"
   >
-    <span class="relative block aspect-[4/3] w-full overflow-hidden bg-muted">
+    <span class="relative block w-full overflow-hidden bg-muted" :class="large ? 'aspect-[16/9]' : 'aspect-[4/3]'">
       <img
         v-if="projet.couverture"
         :src="projet.couverture"
