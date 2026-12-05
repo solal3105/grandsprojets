@@ -173,14 +173,14 @@ const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
 </script>
 
 <template>
-  <div class="relative h-full">
+  <div class="pile h-full">
     <div
-      class="defilement absolute inset-0 overflow-y-auto px-5 pb-6 transition-[opacity,translate] duration-300 ease-sortie"
-      :class="(choisi || signaler) && 'pointer-events-none -translate-x-6 opacity-0'"
+      class="defilement overflow-y-auto px-5 pb-6 transition-[opacity,translate] duration-300 ease-sortie"
+      :class="(choisi || signaler) && 'pointer-events-none absolute inset-0 -translate-x-6 opacity-0'"
       :inert="Boolean(choisi || signaler)"
     >
       <div class="space-y-4 pt-2">
-        <EnTeteVue titre="Signalements" module="participer" :nombre="donnees ? retenus.length : null" :unite="retenus.length > 1 ? 'publiés' : 'publié'" />
+        <EnTeteVue titre="Signalements" :nombre="donnees ? retenus.length : null" :unite="retenus.length > 1 ? 'publiés' : 'publié'" />
         <template v-if="reglage">
           <Button v-if="!enPause" size="lg" class="h-12 w-full text-[0.9375rem]" @click="flux.ouvrir(1)">
             <Icone :icone="PlusSignIcon" data-icon="inline-start" />
@@ -268,7 +268,7 @@ const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
       <Motion
         v-if="signaler"
         key="signaler"
-        class="defilement absolute inset-0 overflow-y-auto px-5 pb-6"
+        class="defilement overflow-y-auto px-5 pb-6"
         :initial="{ opacity: 0, y: 24 }"
         :animate="{ opacity: 1, y: 0 }"
         :exit="{ opacity: 0, y: 24 }"
@@ -279,7 +279,7 @@ const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
       <Motion
         v-else-if="choisi && reglage"
         :key="choisi.id"
-        class="defilement absolute inset-0 overflow-y-auto px-5 pb-6"
+        class="defilement overflow-y-auto px-5 pb-6"
         :initial="{ opacity: 0, x: 28 }"
         :animate="{ opacity: 1, x: 0 }"
         :exit="{ opacity: 0, x: 28 }"

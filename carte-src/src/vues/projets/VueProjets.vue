@@ -1,7 +1,6 @@
 <script setup>
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import LigneProjet from '@/components/LigneProjet.vue'
 import EnTeteVue from '@/components/vue/EnTeteVue.vue'
 import Puces from '@/components/vue/Puces.vue'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -16,12 +15,14 @@ import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
 import DetailProjet from './DetailProjet.vue'
+import TuileProjet from './TuileProjet.vue'
+import { useApproche } from './approche.js'
 import { apercuProjet } from './apercu.js'
 import { CHOISI, SOURCE, coucheInteractives, filtrerProjets, mettreEnAvant, poserProjets } from '@admin/carte/projets.js'
 
-/* Le module Carte : les projets de l'espace, en liste et en tracés. Les
- * catégories filtrent les deux à la fois ; survoler une ligne allume son
- * tracé ; choisir un projet efface les autres, dessine le sien et ouvre sa
+/* Le module Carte : les projets de l'espace, en tuiles et en tracés. Les
+ * catégories filtrent les deux à la fois ; survoler une tuile allume son
+ * tracé, et y rapproche la carte si l'on s'y attarde ; choisir un projet efface les autres, dessine le sien et ouvre sa
  * présentation, d'où l'on gagne sa fiche. */
 defineProps({ module: { type: Object, required: true } })
 
@@ -71,9 +72,21 @@ const { montrer, relier } = useInteraction({
   couches: () => coucheInteractives(categories.value),
   source: SOURCE,
   apercu: (f) => apercuProjet(f, projets.value?.find((p) => p.id === f.properties.id), categorie(f.properties.category), repli, 'Voir le projet'),
-  cliquer: (f) => choix.ouvrir(f.properties.id),
+  cliquer: (f) => ouvrir(f.properties.id),
 })
 watch(traces, (t) => { if (t) requestAnimationFrame(relier) })
+
+// Survoler une tuile allume son tracé tout de suite, et y rapproche la carte si l'on s'attarde
+const approche = useApproche(map, entitesDe, sansAnimation)
+function survoler(id) {
+  montrer(id)
+  if (id == null) approche.sortir()
+  else approche.entrer(id)
+}
+function ouvrir(id) {
+  approche.ouvrir()
+  choix.ouvrir(id)
+}
 
 // Filtrer : la carte suit la liste
 watch([actives, () => traces.value], () => {
@@ -109,44 +122,46 @@ const delai = (i) => (sansAnimation.value || i > 14 ? 0 : 0.05 + i * 0.03)
 </script>
 
 <template>
-  <div class="relative h-full">
+  <div class="pile h-full">
     <!-- La liste reste en place sous la présentation : on y revient là où on l'a laissée -->
     <div
-      class="defilement absolute inset-0 overflow-y-auto px-5 pb-6 transition-[opacity,translate] duration-300 ease-sortie"
-      :class="choisi && 'pointer-events-none -translate-x-6 opacity-0'"
+      class="defilement overflow-y-auto px-5 pb-6 transition-[opacity,translate] duration-300 ease-sortie"
+      :class="choisi && 'pointer-events-none absolute inset-0 -translate-x-6 opacity-0'"
       :inert="Boolean(choisi)"
     >
       <div class="space-y-4 pt-2">
-        <EnTeteVue titre="Projets" module="carte" :nombre="projets ? visibles.length : null" :unite="visibles.length > 1 ? 'projets' : 'projet'" />
+        <EnTeteVue titre="Projets" :nombre="projets ? visibles.length : null" :unite="visibles.length > 1 ? 'projets' : 'projet'" />
         <Puces v-if="options.length > 1" v-model="actives" :options="options" libelle="Catégories de projets" />
       </div>
 
       <p v-if="erreur" class="mt-8 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
         Les projets ne se chargent pas pour le moment. Rechargez la page dans un instant.
       </p>
-      <div v-else-if="!projets" class="mt-5 space-y-2" aria-busy="true">
-        <div v-for="i in 7" :key="i" class="flex gap-3.5 p-2"><Skeleton class="size-16 rounded-xl" /><div class="flex-1 space-y-2 pt-1"><Skeleton class="h-4 w-4/5" /><Skeleton class="h-3 w-1/3" /></div></div>
+      <div v-else-if="!projets" class="mt-5 grid grid-cols-2 gap-2.5" aria-busy="true">
+        <div v-for="i in 6" :key="i" class="space-y-2"><Skeleton class="aspect-[4/3] w-full rounded-[20px]" /><Skeleton class="h-4 w-4/5" /><Skeleton class="h-3 w-1/3" /></div>
       </div>
       <p v-else-if="!visibles.length" class="mt-8 text-sm text-muted-foreground">
         {{ surLaCarte ? 'Ces informations s\'affichent directement sur la carte.' : 'Aucun projet dans cette catégorie pour le moment.' }}
       </p>
 
-      <ul v-else class="mt-4 -mx-2 space-y-0.5">
+      <ul v-else class="mt-4 grid grid-cols-2 gap-2.5">
         <Motion
           v-for="(p, i) in visibles"
           :key="p.id"
           as="li"
+          :class="visibles.length === 1 && 'col-span-2'"
           :initial="delai(i) ? { opacity: 0, y: 8 } : false"
           :animate="{ opacity: 1, y: 0 }"
           :transition="{ delay: delai(i), duration: 0.35, ease: [0.16, 1, 0.3, 1] }"
         >
-          <LigneProjet
+          <TuileProjet
             :projet="p"
             :categorie="categorie(p.categorie)"
             :repli="repli"
-            @click="choix.ouvrir(p.id)"
-            @mouseenter="montrer(p.id)"
-            @mouseleave="montrer(null)"
+            :large="visibles.length === 1"
+            @click="ouvrir(p.id)"
+            @mouseenter="survoler(p.id)"
+            @mouseleave="survoler(null)"
           />
         </Motion>
       </ul>
@@ -156,7 +171,7 @@ const delai = (i) => (sansAnimation.value || i > 14 ? 0 : 0.05 + i * 0.03)
       <Motion
         v-if="choisi"
         :key="choisi.id"
-        class="defilement absolute inset-0 overflow-y-auto px-5 pb-6"
+        class="defilement overflow-y-auto px-5 pb-6"
         :initial="{ opacity: 0, x: 28 }"
         :animate="{ opacity: 1, x: 0 }"
         :exit="{ opacity: 0, x: 28 }"
