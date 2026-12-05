@@ -37,7 +37,7 @@ function sharedAnalytics() {
           defer: true,
           src: '/modules/analytics.js',
           'data-op-space': 'home',
-          // SPA : les pages vues sont émises par le routeur (src/v2/router.js)
+          // SPA : les pages vues sont émises par le routeur (src/router.js)
           'data-op-pageview': 'manual',
         },
         injectTo: 'head-prepend',
@@ -100,6 +100,10 @@ export default defineConfig({
   plugins: [vue(), tailwindcss(), sharedAnalytics(), rootVideos()],
   resolve: {
     alias: {
+      // Les composants shadcn-vue de la gamme : un seul jeu, celui de l'administration
+      '@/components/ui': resolve(__dirname, '../admin-src/src/components/ui'),
+      // L'icône Hugeicons au trait du preset, la même que celle de l'administration
+      '@/components/Icone.vue': resolve(__dirname, '../admin-src/src/components/Icone.vue'),
       '@': resolve(__dirname, 'src'),
     },
   },

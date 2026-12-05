@@ -20,7 +20,7 @@
    de liens par jour.
    ============================================================================ */
 
-import { adresseDeRetour, lienDeConnexion } from '../../../supabase/functions/invite-user/inviter.mjs';
+import { adresseDeRetour, lienDeConnexion } from './inviter.mjs';
 import { courriel, texte, bouton, lien as lienTexte } from '../../../supabase/functions/_shared/courriel.mjs';
 
 export const DOMAINES = ['openprojets.com', 'www.openprojets.com', 'grandsprojets.com', 'www.grandsprojets.com'];

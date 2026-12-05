@@ -1,7 +1,8 @@
 // @ts-check
 import { test, expect } from './fixtures/mapbox-simule.js';
 import { demanderLienConnexion, composerMessageConnexion } from '../netlify/functions/lib/lien-connexion.mjs';
-import { lienDeConnexion } from '../supabase/functions/invite-user/inviter.mjs';
+import { lienDeConnexion } from '../netlify/functions/lib/inviter.mjs';
+import lienConnexion from '../netlify/functions/lien-connexion.mjs';
 
 /**
  * Liens de connexion qui résistent aux antivirus de messagerie.
@@ -246,5 +247,77 @@ test.describe('0.98 - Lien de connexion', () => {
   test('0.98.11 - Retour d\'un lien périmé de Supabase : la page le dit', async ({ page }) => {
     await page.goto('/login/#error=access_denied&error_code=otp_expired', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('alert')).toContainText('Ce lien a expiré');
+  });
+});
+
+/**
+ * La fonction telle que Netlify l'appelle, sur un faux `fetch` qui joue la
+ * base, Supabase Auth et le fournisseur d'e-mails : ce que la logique pure
+ * ne voit pas, c'est la façon dont la fonction branche les vrais services.
+ *
+ * Bug d'origine (5 décembre 2026, aperçu du grand nettoyage) : le jeton était
+ * demandé avec l'adresse à la place du type, et inversement. Supabase
+ * refusait, aucun lien ne partait, et plus personne n'aurait pu se connecter.
+ */
+test.describe('0.98 - Lien de connexion : la fonction branchée', () => {
+  const BASE_SUPABASE = 'https://wqqsuybmyqemhojsamgq.supabase.co';
+  const fetchReel = globalThis.fetch;
+  const env = { ...process.env };
+  let jetons;
+  let mails;
+  let confirme;
+
+  test.beforeEach(() => {
+    jetons = [];
+    mails = [];
+    confirme = true;
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'cle-de-service-factice';
+    process.env.RESEND_API_KEY = 'cle-de-test';
+    globalThis.fetch = async (url, init = {}) => {
+      const adresse = String(url);
+      const corps = init.body ? JSON.parse(init.body) : null;
+      if (adresse === 'https://api.resend.com/emails') { mails.push(corps); return new Response('{"id":"re_1"}', { status: 200 }); }
+      const chemin = new URL(adresse).pathname;
+      if (!adresse.startsWith(BASE_SUPABASE)) throw new Error(`appel inattendu : ${adresse}`);
+      if (chemin === '/rest/v1/rpc/reserve_public_mail') return new Response('"reserved"', { status: 200 });
+      if (chemin === '/rest/v1/rpc/compte_par_email') {
+        return new Response(JSON.stringify([{ id: 'u1', email_confirmed_at: confirme ? '2026-11-02T10:00:00Z' : null }]), { status: 200 });
+      }
+      if (chemin === '/auth/v1/admin/generate_link') {
+        jetons.push(corps);
+        if (!['magiclink', 'invite'].includes(corps.type)) return new Response('{"msg":"type invalide"}', { status: 422 });
+        return new Response(JSON.stringify({ id: 'u1', hashed_token: 'h9', verification_type: corps.type }), { status: 200 });
+      }
+      throw new Error(`appel inattendu à la base : ${init.method || 'GET'} ${chemin}`);
+    };
+  });
+
+  test.afterEach(() => {
+    globalThis.fetch = fetchReel;
+    process.env = { ...env };
+  });
+
+  const demander = (email) => lienConnexion(new Request('https://openprojets.com/api/lien-connexion', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: ORIGINE },
+    body: JSON.stringify({ email }),
+  }), { ip: '203.0.113.7' });
+
+  test('0.98.13 - RÉGRESSION : le jeton est demandé pour la bonne adresse, du bon type, et le lien part', async () => {
+    const r = await demander(' Agent@Metropole.fr ');
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ issue: 'envoye' });
+    expect(jetons).toEqual([{ type: 'magiclink', email: 'agent@metropole.fr' }]);
+    expect(mails).toHaveLength(1);
+    expect(mails[0].to).toEqual(['agent@metropole.fr']);
+    expect(mails[0].text).toContain('https://openprojets.com/login/?token_hash=h9&type=magiclink');
+  });
+
+  test('0.98.14 - Adresse jamais confirmée : la fonction redemande une invitation', async () => {
+    confirme = false;
+    const r = await demander('agent@metropole.fr');
+    expect(r.status).toBe(200);
+    expect(jetons).toEqual([{ type: 'invite', email: 'agent@metropole.fr' }]);
+    expect(mails[0].text).toContain('token_hash=h9&type=invite');
   });
 });

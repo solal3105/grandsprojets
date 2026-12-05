@@ -12,6 +12,7 @@ import * as api from '@/lib/api.js'
 import { collection } from '@/lib/geo.js'
 import { store } from '@/lib/store.js'
 import { oublierTrace } from './traces.js'
+import { slugify } from '@/lib/securite.js'
 
 // Une étape qui échoue lève avec sa phrase, suivie de la raison donnée par la base
 async function etape(phrase, action) {
@@ -22,7 +23,7 @@ async function etape(phrase, action) {
   }
 }
 
-const slug = (nom) => window.SecurityUtils?.slugify?.(nom || 'projet') || 'projet'
+const slug = (nom) => slugify(nom || 'projet') || 'projet'
 
 /**
  * @param {object} fiche ce que montre le formulaire : nom, categorie, description, lien,

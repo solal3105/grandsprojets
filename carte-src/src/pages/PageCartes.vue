@@ -116,15 +116,15 @@ const photosLyon = computed(() => (lyon.value?.fiches || []).filter((f) => f.ima
           <Motion v-if="totaux.communes" as="dl" v-bind="entree(3)" class="mt-9 grid grid-cols-3 gap-x-5 sm:flex sm:gap-x-10">
             <div class="flex flex-col-reverse justify-end">
               <dt class="text-sm text-foreground/70">communes ont leur carte</dt>
-              <dd class="text-[1.75rem] font-semibold tracking-tight tabular-nums sm:text-4xl"><NumberTicker :value="totaux.communes" :decimal-places="0" :duration="1600" /></dd>
+              <dd class="text-[1.75rem] font-semibold tracking-tight tabular-nums sm:text-4xl"><NumberTicker :value="totaux.communes" :decimal-places="0" :duration="1600" class="tracking-wider" /></dd>
             </div>
             <div class="flex flex-col-reverse justify-end">
               <dt class="text-sm text-foreground/70">projets situés</dt>
-              <dd class="text-[1.75rem] font-semibold tracking-tight tabular-nums sm:text-4xl"><NumberTicker :value="totaux.projets" :decimal-places="0" :duration="2000" /></dd>
+              <dd class="text-[1.75rem] font-semibold tracking-tight tabular-nums sm:text-4xl"><NumberTicker :value="totaux.projets" :decimal-places="0" :duration="2000" class="tracking-wider" /></dd>
             </div>
             <div class="flex flex-col-reverse justify-end">
               <dt class="text-sm text-foreground/70">avec leur photo</dt>
-              <dd class="text-[1.75rem] font-semibold tracking-tight tabular-nums sm:text-4xl"><NumberTicker :value="totaux.illustrees" :decimal-places="0" :duration="2000" /></dd>
+              <dd class="text-[1.75rem] font-semibold tracking-tight tabular-nums sm:text-4xl"><NumberTicker :value="totaux.illustrees" :decimal-places="0" :duration="2000" class="tracking-wider" /></dd>
             </div>
           </Motion>
         </div>

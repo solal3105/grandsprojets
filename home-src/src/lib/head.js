@@ -1,8 +1,7 @@
 /* Écriture des balises <head> SEO (meta et canonical).
  *
- * Sorties du routeur v1 : les vues partagées entre les deux versions du site
- * (ex. l'article de ressource, qui pose ses metas lui-même parce que sa route
- * est dynamique) les utilisent sans tirer un routeur entier dans leur bundle. */
+ * Hors du routeur : une page dont la route est dynamique (l'article d'une
+ * ressource) pose ses metas elle-même. */
 
 export function setMeta(name, content, attr = 'name') {
   let el = document.querySelector(`meta[${attr}="${name}"]`)

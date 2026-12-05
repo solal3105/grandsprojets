@@ -24,7 +24,7 @@ import { test, expect } from '@playwright/test';
 
 const PAGE = '/tarification';
 
-/* Les mêmes règles que home-src/src/v2/data/tarification.mjs, recalculées ici
+/* Les mêmes règles que home-src/src/data/tarification.mjs, recalculées ici
  * à la main : le test vérifie la page, pas le fichier qui la nourrit. */
 function attendu({ population, poids, annees }) {
   const unite = 200 * (population / 12000) ** 0.5;

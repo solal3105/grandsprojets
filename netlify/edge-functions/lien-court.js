@@ -13,7 +13,7 @@
    des moteurs.
    ============================================================================ */
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './_lib/seo.js';
+import { SUPABASE_URL, ANON_HEADERS } from '../lib/supabase-public.mjs';
 
 const CODE_VALIDE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 
@@ -48,7 +48,7 @@ export default async (request, context) => {
     api.searchParams.set('code', `eq.${code}`);
     api.searchParams.set('limit', '1');
     const r = await fetch(api.toString(), {
-      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+      headers: ANON_HEADERS,
     });
     if (r.ok) {
       const rows = await r.json();

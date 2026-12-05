@@ -193,8 +193,8 @@ test.describe('Démo salon - message au visiteur', () => {
 
     const corps = appels[0].corps;
     expect(corps.to).toEqual([DONNEES.email]);
-    expect(corps.bcc).toEqual([
-      'loic@vazy.app', 'solal.gendrin@gmail.com', 'solal@vazy.app', 'arnaud@vazy.app',
+    expect([...corps.bcc].sort()).toEqual([
+      'arnaud@vazy.app', 'loic@vazy.app', 'solal.gendrin@gmail.com', 'solal@vazy.app',
     ]);
     // Aucune adresse interne ne doit apparaître là où le visiteur la verrait
     expect(corps.cc).toBeUndefined();
@@ -235,8 +235,8 @@ test.describe('Démo salon - message au visiteur', () => {
     expect(appels[0].url).toBe('https://api.brevo.com/v3/smtp/email');
     // Brevo veut des objets { email }, pas des chaînes comme Resend
     expect(appels[0].corps.bcc).toEqual([
-      { email: 'loic@vazy.app' }, { email: 'solal.gendrin@gmail.com' },
-      { email: 'solal@vazy.app' }, { email: 'arnaud@vazy.app' },
+      { email: 'solal@vazy.app' }, { email: 'loic@vazy.app' },
+      { email: 'arnaud@vazy.app' }, { email: 'solal.gendrin@gmail.com' },
     ]);
     expect(appels[0].corps.to).toEqual([{ email: DONNEES.email }]);
   });

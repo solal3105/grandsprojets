@@ -4,14 +4,17 @@ import { Textarea } from '@/components/ui/textarea'
 import { useTheme } from '@/lib/theme.js'
 import * as api from '@/lib/api.js'
 import { toast } from '@/lib/messages.js'
-import { chargerScript } from '@/lib/scripts.js'
 
 /* L'article d'un projet, rédigé avec mise en forme dans l'éditeur Toast UI,
- * chargé à la première ouverture (sa feuille est dans la page, index.html).
+ * chargé à la première ouverture avec ses feuilles et ses mots en français.
  * Une image collée ou déposée part tout de suite dans le stockage, l'article
- * garde son adresse. Sans l'éditeur, un simple champ de texte en Markdown
- * prend sa place. */
-const TOAST_UI = 'https://uicdn.toast.com/editor/3.2.2/toastui-editor-all.min.js'
+ * garde son adresse. Sans l'éditeur (morceau qui n'arrive pas), un simple
+ * champ de texte en Markdown prend sa place. */
+const chargerEditeur = () => Promise.all([
+  import('@toast-ui/editor'),
+  import('@toast-ui/editor/dist/i18n/fr-fr'),
+  import('./editeur.css'),
+]).then(([m]) => m.default)
 
 const texte = defineModel({ type: String, default: '' })
 const props = defineProps({
@@ -44,9 +47,8 @@ async function envoyerImage(fichier, rappel) {
 }
 
 onMounted(async () => {
-  await chargerScript(TOAST_UI).catch(() => {})
+  const Editeur = await chargerEditeur().catch((e) => { console.warn('[administration] éditeur d\'article', e) })
   if (demonte) return
-  const Editeur = window.toastui?.Editor
   if (!Editeur) { secours.value = true; return }
   editeur = new Editeur({
     el: hote.value,

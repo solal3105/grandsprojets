@@ -13,6 +13,7 @@ import { iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.j
 import ChoixIcone from '@/components/ChoixIcone.vue'
 import * as api from '@/lib/api.js'
 import { toast } from '@/lib/messages.js'
+import { safeColor } from '@/lib/securite.js'
 
 /* Créer ou régler une catégorie de projets : son nom, son icône, sa couleur,
  * le style de ses tracés (aperçu en direct) et les couches que la carte
@@ -48,12 +49,12 @@ watch(ouvert, (v) => {
   f.value = {
     nom: props.categorie ? nomCategorie(props.categorie) : '',
     icone: props.categorie ? iconeCategorie(props.categorie) : 'fa-solid fa-folder',
-    couleur: window.SecurityUtils?.safeColor?.(s.color, COULEUR) || COULEUR,
+    couleur: safeColor(s.color, COULEUR) || COULEUR,
     epaisseur: Number(s.weight) || 3,
     trait: s.dashArray || 'plein',
     opacite: s.opacity ?? 0.8,
     remplir: !!s.fill,
-    fond: window.SecurityUtils?.safeColor?.(s.fillColor, '') || '',
+    fond: safeColor(s.fillColor, ''),
     opaciteFond: s.fillOpacity ?? 0.3,
     couches: Array.isArray(props.categorie?.layers_to_display) ? [...props.categorie.layers_to_display] : [],
   }

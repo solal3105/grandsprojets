@@ -16,9 +16,9 @@
 
 import { envoyerMessageTarif, NOMS_MODULES } from './lib/tarif-mail.mjs';
 import { ipHashOf, reservePublicMail, mayKeep, maySend, heldMail } from './lib/public-mail.mjs';
-import { POIDS, POPULATION, ENGAGEMENTS, borner, estTarife, euros, estimer, nombre } from '../../home-src/src/v2/data/tarification.mjs';
-
-const SUPABASE_URL = 'https://wqqsuybmyqemhojsamgq.supabase.co';
+import { FORMULAIRE_CORS, jsonResp } from './lib/http.mjs';
+import { hasServiceKey, svcInsert } from './lib/supabase-service.mjs';
+import { POIDS, POPULATION, ENGAGEMENTS, borner, estTarife, euros, estimer, nombre } from '../../home-src/src/data/tarification.mjs';
 
 /* Ce que le formulaire accepte en vingt-quatre heures, compté par la base
    (`lib/public-mail.mjs`). Par adresse, en messages : celle d'un tiers ne doit
@@ -27,27 +27,12 @@ const SUPABASE_URL = 'https://wqqsuybmyqemhojsamgq.supabase.co';
    jusqu'ici). */
 export const LIMITS = { ip: 20, recipient: 3, total: 100 };
 
-const CORS = {
-  'Content-Type': 'application/json',
-  'Access-Control-Allow-Origin': 'https://openprojets.com',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Cache-Control': 'no-store',
-};
-
 // Volontairement permissif : ne pas rejeter une adresse réelle mal formée à
 // la marge, pas valider la RFC 5322.
 const EMAIL_RE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i;
 const TELEPHONE_RE = /^[\d\s().+-]{6,30}$/;
 
-function serviceHeaders() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
-}
-
-function json(status, body) {
-  return new Response(JSON.stringify(body), { status, headers: CORS });
-}
+const json = (status, body) => jsonResp(status, body, FORMULAIRE_CORS);
 
 /* Au-delà, un prix mensuel de Chantiers ne vient pas de la page : la plus
    grande métropole y reste loin en dessous */
@@ -96,7 +81,7 @@ export function lireReglages(body) {
 }
 
 export default async (req, context) => {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: FORMULAIRE_CORS });
   if (req.method !== 'POST') return json(405, { error: 'Méthode non autorisée' });
 
   let body;
@@ -115,7 +100,7 @@ export default async (req, context) => {
   const reglages = lireReglages(body);
   if (!reglages) return json(400, { error: 'Réglages de l\'estimation invalides' });
 
-  const serviceDisponible = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const serviceDisponible = hasServiceKey();
   if (!serviceDisponible) console.warn('[tarif-lead] SUPABASE_SERVICE_ROLE_KEY absente : la demande ne sera pas enregistrée');
 
   try {
@@ -143,22 +128,18 @@ export default async (req, context) => {
         + `Grille : ${euros(e.mensuel)} HT par mois, mise en service ${euros(e.setup)}, total ${euros(e.total)} HT sur la durée. `
         + (reglages.prix.chantiers ? `Dont Chantiers, calculé sur le territoire : ${euros(reglages.prix.chantiers)} HT par mois avant remises. ` : '')
         + `Message au demandeur : ${mail.status}${mail.error ? ` (${mail.error})` : ''}.`;
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/contact_requests`, {
-        method: 'POST',
-        headers: { ...serviceHeaders(), Prefer: 'return=minimal' },
-        body: JSON.stringify([{
+      try {
+        await svcInsert('contact_requests', {
           full_name: '',
           email,
           phone: telephone || null,
           organization: '',
           message,
           referrer: 'tarification',
-        }]),
-      });
-      stored = r.ok;
-      if (!r.ok) {
-        const txt = await r.text().catch(() => '');
-        console.error(`[tarif-lead] insertion ${r.status} :: ${txt.slice(0, 200)}`);
+        }, { returning: false });
+        stored = true;
+      } catch (e) {
+        console.error(`[tarif-lead] ${e.message}`);
       }
     }
 

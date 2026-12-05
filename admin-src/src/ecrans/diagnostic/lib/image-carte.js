@@ -1,16 +1,18 @@
 /**
  * L'image de la carte d'une réponse, pour un document PDF : une carte posée
- * hors de l'écran, sur le fond clair, dessinée et cadrée comme à l'écran, puis
- * photographiée une fois ses tuiles chargées (quinze secondes au plus), son
- * crédit écrit dans le coin comme sous une photo. Avec `couches`, la carte ne montre que ces couches, toutes au
- * premier plan, cadrée sur la zone étudiée (la carte d'un thème du rapport ;
- * une liste vide : la zone seule). Rend { image, legende, titre }, ou null si
- * la carte n'a pas pu se faire : le document part alors sans elle.
+ * hors de l'écran, sur le Plan IGN en gris (jamais le plan Mapbox, voir
+ * FOND_DOCUMENT), dessinée et cadrée comme à l'écran, puis photographiée une
+ * fois ses tuiles chargées (quinze secondes au plus), son crédit écrit dans le
+ * coin comme sous une photo. Avec `couches`, la carte ne montre que ces
+ * couches, toutes au premier plan, cadrée sur la zone étudiée (la carte d'un
+ * thème du rapport ; une liste vide : la zone seule). Rend { image, legende,
+ * titre }, ou null si la carte n'a pas pu se faire : le document part alors
+ * sans elle.
  */
 import { nouvelleCarte } from '@/lib/carte/nouvelle.js'
 import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte } from './carte.js'
 import { cadrer, dessiner, preparer } from './dessin.js'
-import { CREDIT, fondDiagnostic } from './fond.js'
+import { CREDIT, FOND_DOCUMENT, GRIS_DOCUMENT } from './fond.js'
 
 const LARGEUR = 990, HAUTEUR = 620
 const attendre = (map, evenement, ms) => new Promise((resolu) => {
@@ -57,11 +59,12 @@ export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
   document.body.appendChild(hote)
   let map = null
   try {
-    map = nouvelleCarte(hote, fondDiagnostic(false), {
+    map = nouvelleCarte(hote, FOND_DOCUMENT, {
       navigation: false, interactive: false, preserveDrawingBuffer: true, fadeDuration: 0, pixelRatio: 2, center: [2.4, 46.6], zoom: 5,
     })
     await attendre(map, 'load', 15000)
     if (!map.isStyleLoaded()) return null
+    for (const [propriete, valeur] of Object.entries(GRIS_DOCUMENT)) map.setPaintProperty('fond', propriete, valeur)
     preparer(map, { sombre: false })
     dessiner(map, r, plan)
     cadrer(map, r, plan, { marges: { top: 40, bottom: 40, left: 40, right: 40 } })

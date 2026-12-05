@@ -17,12 +17,12 @@ dans le dépôt.
   (H.264 1080p à 30 i/s, crf 26, 17,5 Mo, son AAC). Dessinée en pixels et
   sonorisée par le code dans l'atelier `~/grandsprojets/video-retro-open-projets/`,
   hors dépôt. Elle tourne en boucle sur la page `/video` (écran de salon,
-  hors des moteurs, `home-src/src/v2/views/VideoView.vue`).
+  hors des moteurs, `home-src/src/views/VideoView.vue`).
 - `open-projets-avant-apres.webp` : son affiche, l'écran titre à 4,2 s.
 - `modules/` : les films des cinq modules (voix de Victoria, septembre 2026),
   ouverts par l'icône Films de la page `/video`
-  (`home-src/src/v2/components/SalonFilms.vue`, données dans
-  `home-src/src/v2/data/filmsModules.js`). Un fichier par module, nommé par sa
+  (`home-src/src/components/SalonFilms.vue`, données dans
+  `home-src/src/data/filmsModules.js`). Un fichier par module, nommé par sa
   clé (`carte`, `travaux`, `chantiers`, `participer`, `diagnostic`) :
   `.mp4` (H.264 1080p à 30 i/s, crf 23 plafonné à 2,5 Mbit/s, son AAC
   128 kbit/s, en-tête en tête de fichier), `.webp` (l'affiche, vignette du
@@ -33,5 +33,5 @@ dans le dépôt.
 
 La page qui l'embarque (bloc d'accueil du site) porte les données
 structurées VideoObject et la transcription intégrale, dans
-`home-src/src/v2/data/videoPresentation.js`. Les en-têtes de cache sont dans
+`home-src/src/data/videoPresentation.js`. Les en-têtes de cache sont dans
 `netlify.toml` (`/video/*.mp4` et `/video/*.webp`, jamais `/video/*`, qui toucherait aussi la page /video).

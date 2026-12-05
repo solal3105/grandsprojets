@@ -1,4 +1,5 @@
 import { couleurDonnee } from '@/lib/presentation.js'
+import { slugify } from '@/lib/securite.js'
 
 /* Ce que la section lit d'un signalement : ses catégories et ses statuts
  * (tables participer_categories et participer_statuts de l'espace), les
@@ -42,4 +43,4 @@ export const ICONE_CATEGORIE = 'fa-solid fa-circle-exclamation'
 /* La clé technique d'une catégorie, tirée de son libellé par la slugification
  * du projet (« Cœur » donne « coeur »), alignée sur la fonction Postgres du
  * même nom, et plafonnée à 40 caractères comme son champ. */
-export const cleDe = (texte) => window.SecurityUtils.slugify(String(texte || '')).slice(0, 40)
+export const cleDe = (texte) => slugify(String(texte || '')).slice(0, 40)

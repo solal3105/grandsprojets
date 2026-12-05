@@ -4,8 +4,8 @@ import { base, espace, jeton, lignes } from './client.js'
 /* Diagnostic terrain : les données que la collectivité ajoute pour
  * l'assistant (diagnostic_layers et leurs fichiers, dans le compartiment
  * privé `diagnostic` que seuls les administrateurs de l'espace lisent), les
- * dossiers de zone de l'ancien outil, les questions posées, et le relais de
- * l'assistant (netlify/functions/assistant-diagnostic.mjs). */
+ * questions posées, et le relais de l'assistant
+ * (netlify/functions/assistant-diagnostic.mjs). */
 
 /**
  * Ajoute une couche. Un import fixe son espace quand il commence (`ville`) :
@@ -94,29 +94,6 @@ export async function uploadDiagnosticGeoJSON(geojson, ville = espace()) {
   const { error } = await base().storage.from('diagnostic').upload(chemin, fichier, { contentType: type, upsert: false })
   if (error) throw error
   return `storage:diagnostic/${chemin}`
-}
-
-/* ── Les dossiers de zone de l'ancien outil, en lecture seule ── */
-
-export async function getDiagnosticReports(limit = 30) {
-  const { data, error } = await base().from('diagnostic_reports').select('id,ville,title,zone,stats,point_count,created_at')
-    .eq('ville', espace()).order('created_at', { ascending: false }).limit(limit)
-  if (error) console.warn('[administration] dossiers de zone', error)
-  return data || []
-}
-
-/** Un dossier entier, figures comprises. */
-export function getDiagnosticReport(id) {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Adresse de dossier invalide.')
-  return lignes(base().from('diagnostic_reports').select('*').eq('ville', espace()).eq('id', id).maybeSingle())
-}
-
-/** Une image de carte d'un dossier (« <ville>/figures/<empreinte>.jpg »), lue avec la session. */
-export async function downloadDiagnosticFigure(chemin) {
-  if (!String(chemin || '').startsWith(`${espace()}/figures/`)) throw new Error('Emplacement d\'image invalide')
-  const { data, error } = await base().storage.from('diagnostic').download(chemin)
-  if (error || !data) throw error || new Error('Image introuvable')
-  return data
 }
 
 /**

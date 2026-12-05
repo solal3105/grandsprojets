@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 /**
- * Soumet des adresses a l'API d'indexation de Google (Web Search Indexing API).
+ * Lit dans Search Console l'etat d'indexation des pages et du plan du site,
+ * et resoumet le plan du site.
  *
  * Le connecteur Search Console ne demande que les autorisations de lecture,
- * il ne peut donc jamais soumettre. Cet outil demande la bonne autorisation
- * et garde son propre jeton, separe de celui du connecteur.
+ * il ne peut donc pas resoumettre. Cet outil demande l'autorisation de
+ * Search Console et garde son propre jeton, separe de celui du connecteur.
+ * L'API d'indexation de Google n'est plus appelee : elle ne vaut que pour les
+ * offres d'emploi et les videos en direct.
  *
  * Usage :
  *   node scripts/google-index.mjs auth                 autorise (ouvre le navigateur)
- *   node scripts/google-index.mjs submit villes       les pages de villes du plan du site
- *   node scripts/google-index.mjs submit fiches       les fiches projet du plan du site
- *   node scripts/google-index.mjs submit <fichier>     une adresse par ligne (max 200/jour)
- *   node scripts/google-index.mjs status <adresse>     date de derniere soumission
  *   node scripts/google-index.mjs inspect villes      etat d indexation, une ligne par adresse
  *   node scripts/google-index.mjs sitemap             etat du plan du site dans Search Console
  *   node scripts/google-index.mjs sitemap --resoumettre
@@ -25,10 +24,7 @@ import { execFile } from 'node:child_process';
 const SECRETS = process.env.GSC_OAUTH_SECRETS_FILE
   || path.join(os.homedir(), '.config', 'gsc', 'client_secrets.json');
 const TOKEN_PATH = path.join(os.homedir(), '.config', 'gsc', 'indexing-token.json');
-const SCOPE = [
-  'https://www.googleapis.com/auth/indexing',
-  'https://www.googleapis.com/auth/webmasters',
-].join(' ');
+const SCOPE = 'https://www.googleapis.com/auth/webmasters';
 const PORT_BASE = Number(process.env.GSC_OAUTH_PORT || 8765);
 
 /** Un client OAuth de bureau accepte n importe quel port sur localhost. */
@@ -125,17 +121,6 @@ async function accessToken() {
   return tok.access_token;
 }
 
-async function call(token, body, method = 'POST', endpoint = 'urlNotifications:publish') {
-  // Un GET ne porte pas de corps : la cle `body`, meme a undefined, est refusee
-  const options = {
-    method,
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-  };
-  if (method === 'POST') options.body = JSON.stringify(body);
-  const res = await fetch(`https://indexing.googleapis.com/v3/${endpoint}`, options);
-  return { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
-}
-
 const SITEMAP = 'https://openprojets.com/sitemap.xml';
 
 async function sitemapUrls(kind) {
@@ -144,41 +129,6 @@ async function sitemapUrls(kind) {
   if (kind === 'villes') return all.filter(u => /\/ville\//.test(u));
   if (kind === 'fiches') return all.filter(u => /\/fiche\//.test(u));
   return all;
-}
-
-async function submit(source) {
-  const urls = ['villes', 'fiches', 'tout'].includes(source)
-    ? await sitemapUrls(source)
-    : fs.readFileSync(source, 'utf8').split('\n').map(s => s.trim()).filter(Boolean);
-  console.log(`${urls.length} adresses a soumettre.`);
-  if (urls.length > 200) throw new Error(`${urls.length} adresses : le quota Google est de 200 par jour`);
-  const token = await accessToken();
-  let ok = 0;
-  const failures = [];
-  for (const [i, url] of urls.entries()) {
-    const r = await call(token, { url, type: 'URL_UPDATED' });
-    if (r.ok) { ok += 1; } else {
-      failures.push({ url, status: r.status, message: r.json?.error?.message || 'sans detail' });
-      if (failures.length === 1) {
-        console.error(`\nPremier refus (${r.status}) : ${r.json?.error?.message}`);
-        if (r.status === 403 || r.status === 401) break;
-      }
-    }
-    if ((i + 1) % 10 === 0) console.log(`  ${i + 1}/${urls.length} envoyees, ${ok} acceptees`);
-    await new Promise(r2 => setTimeout(r2, 120));
-  }
-  console.log(`\n${ok} adresses acceptees sur ${urls.length}.`);
-  if (failures.length) {
-    console.log(`${failures.length} refus. Exemples :`);
-    failures.slice(0, 5).forEach(f => console.log(`  ${f.status} ${f.url} : ${f.message}`));
-  }
-  process.exitCode = failures.length ? 1 : 0;
-}
-
-async function status(url) {
-  const token = await accessToken();
-  const r = await call(token, null, 'GET', `urlNotifications/metadata?url=${encodeURIComponent(url)}`);
-  console.log(JSON.stringify(r.json, null, 2));
 }
 
 const SITE = process.env.GSC_SITE_URL || 'sc-domain:openprojets.com';
@@ -229,11 +179,9 @@ async function inspect(source) {
 const [cmd, arg] = process.argv.slice(2);
 try {
   if (cmd === 'auth') await authorize();
-  else if (cmd === 'submit' && arg) await submit(arg);
-  else if (cmd === 'status' && arg) await status(arg);
   else if (cmd === 'inspect' && arg) await inspect(arg);
   else if (cmd === 'sitemap') await sitemap(arg === '--resoumettre');
-  else { console.error('Usage : google-index.mjs auth | submit villes|fiches|<fichier> | status <adresse> | sitemap [--resoumettre]'); process.exitCode = 2; }
+  else { console.error('Usage : google-index.mjs auth | inspect villes|fiches|<fichier> | sitemap [--resoumettre]'); process.exitCode = 2; }
 } catch (e) {
   console.error(`Echec : ${e.message}`);
   process.exitCode = 1;

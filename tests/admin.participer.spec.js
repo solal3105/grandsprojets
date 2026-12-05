@@ -20,7 +20,7 @@ test.describe('17.1 - Signalements : colonnes privées', () => {
   test('17.1.3 - La base refuse de servir email et jetons à un compte connecté', async ({ page }) => {
     await waitForBoot(page);
     const res = await page.evaluate(async () => {
-      const client = window.AuthModule?.getClient();
+      const client = window.__supabaseClient;
       const out = {};
       for (const col of ['email', 'ip_hash', 'suivi_token', 'confirm_token']) {
         const { error } = await client.from('participer_signalements').select(col).limit(1);

@@ -13,7 +13,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = 'https://wqqsuybmyqemhojsamgq.supabase.co';
+import { SUPABASE_URL } from './lib/http.mjs';
 
 // ── Config Azure AD B2C - environnements ────────────────────────────────────
 // Détection automatique via le claim `iss` du token.
@@ -133,9 +133,9 @@ function checkRateLimit(ip) {
 }
 
 // ── CORS ─────────────────────────────────────────────────────────────────────
-// Cette fonction est appelée par phaos-auth.js qui tourne sur openprojets.com.
+// Cette fonction est appelée par carte-src/src/lib/phaos.js, sur openprojets.com.
 // Les domaines Phaos n'appellent jamais cette fonction directement -
-// ils communiquent uniquement via postMessage (validé côté client dans phaos-auth.js).
+// ils communiquent uniquement via postMessage (validé côté client dans carte-src/src/lib/phaos.js).
 const CORS_ORIGINS = [
   'https://openprojets.com',
   'http://localhost:3001',

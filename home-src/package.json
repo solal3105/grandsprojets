@@ -7,15 +7,14 @@
     "dev": "vite",
     "build": "vite build && node scripts/flux-produits.mjs && node scripts/prerender.mjs",
     "build:coverage": "vite build --sourcemap && node scripts/flux-produits.mjs && node scripts/prerender.mjs",
-    "preview": "vite preview",
-    "ui:corriger": "node ../admin-src/scripts/corriger-ui.mjs src/components/ui"
+    "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.98.0",
+    "@hugeicons/core-free-icons": "^4.4.0",
+    "@hugeicons/vue": "^1.0.8",
     "@vueuse/core": "^15.1.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "lucide-vue-next": "^0.344.0",
     "marked": "^16.4.2",
     "qrcode-generator": "^2.0.4",
     "reka-ui": "^2.12.0",

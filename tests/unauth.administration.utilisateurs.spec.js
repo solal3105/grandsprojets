@@ -42,7 +42,7 @@ test.describe('20.5 - Utilisateurs', () => {
     await page.locator('[data-invite-role="admin"]').click();
     await page.locator('#invite-submit').click();
     await expect(messages(page).filter({ hasText: 'Invitation envoyée à nouvelle.recrue@ville-exemple.fr.' })).toBeVisible();
-    expect(await invitations(page)).toEqual([{ email: 'nouvelle.recrue@ville-exemple.fr', ville: 'ville-exemple', role: 'admin', redirectUrl: new URL(page.url()).origin }]);
+    expect(await invitations(page)).toEqual([{ email: 'nouvelle.recrue@ville-exemple.fr', ville: 'ville-exemple', role: 'admin' }]);
     await expect(lignes(page)).toHaveCount(6);
   });
 

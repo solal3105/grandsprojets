@@ -28,9 +28,6 @@ const CALCUL = new Set(['named', 'hotspots', 'hotspots_label', 'ranked_places', 
 /** Les couches de données du territoire : [cle, description], celles de l'espace comprises. */
 export const couchesDeDonnees = (t) => Object.entries(t?.layers || {}).filter(([k, l]) => (l.kind ? l.kind === 'donnees' : !CALCUL.has(k)))
 
-/** Les sources lues par l'assistant, sans doublon, dans l'ordre des couches. */
-export const sourcesDuTerritoire = (t) => [...new Set(couchesDeDonnees(t).filter(([, l]) => l.enabled !== false).map(([, l]) => l.source).filter(Boolean))]
-
 /* ── Idées de questions ───────────────────────────────────────────────────── */
 
 const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')

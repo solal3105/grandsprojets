@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import { COULEURS, MODULES, courriel, texte, bouton, liste, code } from '../supabase/functions/_shared/courriel.mjs';
 import { composerMessageConnexion } from '../netlify/functions/lib/lien-connexion.mjs';
-import { composerMessage } from '../supabase/functions/invite-user/inviter.mjs';
+import { composerMessage } from '../netlify/functions/lib/inviter.mjs';
 import { envoyerMessageDemo } from '../netlify/functions/lib/demo-mail.mjs';
 import { envoyerMessageTarif } from '../netlify/functions/lib/tarif-mail.mjs';
 import { mailConfirmation, mailAccuse, mailStatut, mailMairie } from '../netlify/functions/lib/participer-common.mjs';

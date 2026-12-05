@@ -4,6 +4,7 @@
 import { client } from './client.js'
 import { lienSur } from '@admin/securite.js'
 import { lire, unefois } from './memoire.js'
+import { rendreMarkdown } from '@admin/markdown.js'
 
 const COLONNES = 'id,project_name,category,category_slug,slug,cover_url,meta,description,markdown_url,official_url,created_at'
 
@@ -71,15 +72,15 @@ function decalerTitres(html) {
   return modele.innerHTML
 }
 
-/* L'article Markdown du projet, rendu par MarkdownUtils comme dans
+/* L'article Markdown du projet, rendu par @admin/markdown.js comme dans
  * l'administration : mêmes directives (::content-image, ::banner), même
  * nettoyage (ni script, ni style, ni formulaire, ni accroche de nos écrans). */
 export function lireArticle(adresse) {
   if (!adresse) return Promise.resolve('')
   return unefois(`article:${adresse}`, async () => {
-    const [r] = await Promise.all([fetch(adresse), window.MarkdownUtils.loadDeps()])
+    const r = await fetch(adresse)
     if (!r.ok) return ''
-    return decalerTitres(window.MarkdownUtils.renderMarkdown(await r.text()).html)
+    return decalerTitres((await rendreMarkdown(await r.text())).html)
   })
 }
 

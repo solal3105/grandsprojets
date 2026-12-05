@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, ecrits, depose, messages } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, ecrits, depose, messages, STOCKAGE } from './fixtures/administration-simulee.js';
 
 /**
  * 20.2 - Administration en Vue : Carte (section contributions)
@@ -165,7 +165,7 @@ test.describe('20.2 - Carte', () => {
     expect(type).toBe('application/geo+json');
     expect(JSON.parse(await depose(page, 'uploads', chemin)).features).toHaveLength(1);
     const adresses = (await ecrits(page, 'update', 'contribution_uploads')).map((l) => l[3].geojson_url).filter(Boolean);
-    expect(adresses).toEqual([`https://faux.supabase.co/storage/v1/object/public/uploads/${chemin}`]);
+    expect(adresses).toEqual([`${STOCKAGE}/uploads/${chemin}`]);
   });
 
   test('20.2.5 - Un contributeur propose un projet, et ne modifie pas celui d\'un autre', async ({ page }) => {

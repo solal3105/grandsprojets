@@ -15,7 +15,6 @@ import * as mesure from './lib/mesure.js'
 import { useConversation } from './useConversation.js'
 import { useTerritoire } from './useTerritoire.js'
 import { useZone } from './useZone.js'
-import DossierAncien from './dossiers/DossierAncien.vue'
 import EtatDiagnostic from './EtatDiagnostic.vue'
 import HistoriqueQuestions from './HistoriqueQuestions.vue'
 import VueDonnees from './donnees/VueDonnees.vue'
@@ -37,7 +36,6 @@ const router = useRouter()
 const page = pageDuModule('diagnostic')
 const lue = computed(() => vueDe(route))
 const vue = computed(() => lue.value.vue)
-const dossier = computed(() => (lue.value.vue === 'dossier' ? lue.value.id : null))
 const historique = ref(false)
 const petit = useMediaQuery('(max-width: 1023px)')
 const { theme } = useTheme()
@@ -51,8 +49,7 @@ if (store.isAdmin) auteursEspace().then((e) => { equipe.value = e })
 provide('diagnostic', { territoire, conversation, zone, equipe, sombre: computed(() => theme.value === 'dark') })
 
 // L'assistant ne peut pas répondre à l'espace (module éteint, territoire non couvert, service absent ou muet) :
-// la page le dit en entier, sans les vues ni les gestes de la conversation. Un ancien dossier reste lisible,
-// sauf quand le module est éteint.
+// la page le dit en entier, sans les vues ni les gestes de la conversation.
 const bloque = computed(() => ['eteint', 'absent', 'indisponible', 'erreur'].includes(territoire?.etat.value))
 const ouvert = computed(() => store.isAdmin && !bloque.value)
 
@@ -88,17 +85,6 @@ function rouvrir(id, depuis) {
   historique.value = false
   conversation.ouvrir(id, depuis)
   aller('questions', { id })
-}
-function ouvrirDossier(id) {
-  historique.value = false
-  aller('dossier', { id })
-}
-// Une question sur la zone d'un ancien dossier : une nouvelle conversation, la zone tracée telle quelle.
-function questionnerZone(geometrie, titre) {
-  mesure.zoneTracee('old_dossier')
-  conversation.nouvelle()
-  zone.tracer(geometrie, titre)
-  aller('questions')
 }
 watch(historique, (o) => { if (o) mesure.historiqueOuvert() })
 // La première question d'une conversation lui donne son adresse.
@@ -145,15 +131,11 @@ const posee = () => {
       <div v-if="!store.isAdmin" class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8">
         <EtatVide seul :icone="LockIcon" titre="Section réservée aux administrateurs" texte="L'assistant du diagnostic répond aux administrateurs de l'espace. Demandez à l'un d'eux de vous donner ce rôle dans la page Utilisateurs." />
       </div>
-      <EtatDiagnostic v-else-if="bloque && (vue !== 'dossier' || territoire.etat.value === 'eteint')" class="min-h-0 flex-1" />
+      <EtatDiagnostic v-else-if="bloque" class="min-h-0 flex-1" />
       <VueQuestions v-else-if="vue === 'questions'" class="min-h-0 flex-1" @posee="posee" @donnees="aller('donnees')" @rouvrir="(id) => rouvrir(id, 'recent')" />
-      <VueDonnees v-else-if="vue === 'donnees'" class="min-h-0 flex-1" />
-      <DossierAncien
-        v-else :id="dossier" :key="dossier" class="min-h-0 flex-1"
-        :retour="adresse({ vue: 'questions', id: conversation?.echanges.length ? conversation.conversation.value : null })" @questionner="questionnerZone"
-      />
+      <VueDonnees v-else class="min-h-0 flex-1" />
 
-      <HistoriqueQuestions v-if="ouvert" v-model:open="historique" :actuelle="conversation.conversation.value" @ouvrir="(id) => rouvrir(id, 'history')" @dossier="ouvrirDossier" />
+      <HistoriqueQuestions v-if="ouvert" v-model:open="historique" :actuelle="conversation.conversation.value" @ouvrir="(id) => rouvrir(id, 'history')" />
     </div>
   </TooltipProvider>
 </template>

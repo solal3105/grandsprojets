@@ -111,5 +111,3 @@ export function blocSources(sources) {
   const lignes = sources.slice(0, MAX_SOURCES).map((s) => `- [${s.title}](${s.url})`).join('\n');
   return `\n\n## Sources\n\n${lignes}\n`;
 }
-
-export const _limites = { MAX_SOURCES };

@@ -72,12 +72,12 @@ Le développement côté Phaos est piloté par **Arthur Combe (AXOPEN)** - `arth
 ---
 
 ### Étape 2 - Module Phaos auth dans la page carte ✅
-**Fichiers :** `modules/phaos-auth.js`, chargé par `carte-src/index.html` (`defer`, après `auth.js`)
+**Fichiers :** `carte-src/src/lib/phaos.js`, importé par l'entrée de la carte (`src/entrees/carte.js`) depuis le 05/12/2026 (c'était le script classique `modules/phaos-auth.js`)
 
-- [x] IIFE `window.PhaosAuth` (script classique, partagé avec l'application Vue de la carte)
+- [x] `ecouterPhaos()` pose l'écoute ; `estDansPhaos()` dit si un jeton est arrivé de Phaos
 - [x] Détecter si l'app tourne dans une iframe : `window.self !== window.top`
-- [x] Si **hors iframe** → aucun effet, `PhaosAuth.isHost()` répond `false`
-- [x] Si **iframe Phaos** → la carte s'affiche tout de suite, sans attendre le token : elle suit la session quand elle arrive (`onAuthStateChange` du client de `auth.js`). Depuis la carte en Vue (décembre 2026), il n'y a plus d'init à bloquer
+- [x] Si **hors iframe** → aucun effet, `estDansPhaos()` répond `false`
+- [x] Si **iframe Phaos** → la carte s'affiche tout de suite, sans attendre le token : elle suit la session quand elle arrive (`onAuthStateChange` du client de la session, `admin-src/src/lib/session.js`). Depuis la carte en Vue (décembre 2026), il n'y a plus d'init à bloquer
 - [x] Écouter `window.addEventListener('message', ...)` en validant `event.origin` contre `PHAOS_ORIGINS`
 - [x] Sur `{ type: 'ID_TOKEN', idToken }` → appeler `POST /api/auth/token` avec `{ idToken, city }` (`city` lu depuis le chemin `/ville/<slug>/…` de l'URL courante, ou l'ancien `?city=` à défaut)
 - [x] Si succès → `supabase.auth.setSession({ access_token, refresh_token })`, et `PhaosAuth.isHost()` répond `true`
@@ -159,11 +159,11 @@ Phaos doit passer le slug de ville dans le chemin de l'iframe (`/ville/metropole
 
 ### ① Domaine(s) de l'app Phaos reçus - 15/05/2026 ✅
 
-- [x] `modules/phaos-auth.js` - `PHAOS_ORIGINS` mis à jour avec les 3 domaines (prod / QA / dev)
+- [x] `PHAOS_ORIGINS` (aujourd'hui dans `carte-src/src/lib/phaos.js`) mis à jour avec les 3 domaines (prod / QA / dev)
 - [x] `_headers` - `frame-ancestors` restreint aux 3 domaines Phaos
-- [x] `modules/phaos-auth.js` - `scheduleRenewal()` : `phaosOrigin` mémorisé au premier `ID_TOKEN` reçu, utilisé comme `targetOrigin` exact du `postMessage`
+- [x] Renouvellement : l'origine de Phaos mémorisée au premier `ID_TOKEN` reçu, utilisé comme `targetOrigin` exact du `postMessage`
 - [ ] Retirer les entrées localhost de `PHAOS_ORIGINS` si elles ne sont plus nécessaires en prod
-- [x] `_headers` (10/11/2026) - la carte reste intégrable partout (règle générale retirée le 19/05/2026) ; l'administration et la connexion ne s'affichent que sur notre site et dans Phaos, production et recette (`frame-ancestors` sur `/admin` et `/login`). Une origine https ajoutée à `PHAOS_ORIGINS` s'ajoute aussi à cette règle, le test 0.58.1 le vérifie. Dans le cadre de Phaos, l'administration s'ouvre sur place une fois le jeton reçu (`PhaosAuth.isHost()`)
+- [x] `_headers` (10/11/2026) - la carte reste intégrable partout (règle générale retirée le 19/05/2026) ; l'administration et la connexion ne s'affichent que sur notre site et dans Phaos, production et recette (`frame-ancestors` sur `/admin` et `/login`). Une origine https ajoutée à `PHAOS_ORIGINS` s'ajoute aussi à cette règle, le test 0.58.1 le vérifie. Dans le cadre de Phaos, l'administration s'ouvre sur place une fois le jeton reçu (`estDansPhaos()`)
 
 ### ② Claim email confirmé par Arthur - 15/05/2026 ✅
 
@@ -177,6 +177,6 @@ Phaos doit passer le slug de ville dans le chemin de l'iframe (`/ville/metropole
 
 ## Ce qui existe déjà (ne pas recréer)
 
-- **`/helios`** - landing page commerciale Helios × Open Projets (`home-src/src/v2/views/HeliosView.vue`). Page marketing complète, hors index, rien à modifier.
+- **`/helios`** - landing page commerciale Helios × Open Projets (`home-src/src/views/HeliosView.vue`). Page marketing complète, hors index, rien à modifier.
 - **La ville** vient du chemin de l'iframe (`/ville/<slug>/…`), lu par le routeur de la carte : pas de code à écrire pour ça.
 - **Whitelist CORS HTTP** dans `ai-generate.mjs` - pattern réutilisable tel quel pour `auth-token.mjs`.

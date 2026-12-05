@@ -5,14 +5,14 @@ import {
 /* Les pages de l'administration, rangées comme dans le menu : celles d'un
  * espace, puis celles de toute la plateforme. `module` donne la
  * couleur du module du site que la page sert ; `aide`, la rubrique du centre
- * d'aide qui la décrit (home-src/src/v2/data/aide.js) ; `role` réserve la page aux
+ * d'aide qui la décrit (home-src/src/data/aide.js) ; `role` réserve la page aux
  * administrateurs (`admin`) ou aux super administrateurs (`global`). Une
  * entrée qui porte `lien` n'est pas une page : elle ouvre une autre
  * application dans un nouvel onglet (Chantiers, montré à tous). La page
  * Carte (section `contributions`) porte le nom du module : ses projets et,
  * en onglet, ses catégories. */
 // L'application Chantiers, la même adresse que sur le site (CHANTIERS_APP_URL
-// de home-src/src/v2/data/modules.js)
+// de home-src/src/data/modules.js)
 const CHANTIERS_APP_URL = 'https://openprojets-chantiers.com/app/'
 
 const GROUPES = [

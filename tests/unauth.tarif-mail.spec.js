@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { envoyerMessageTarif, resumer } from '../netlify/functions/lib/tarif-mail.mjs';
-import { estimer, euros } from '../home-src/src/v2/data/tarification.mjs';
+import { estimer, euros } from '../home-src/src/data/tarification.mjs';
 
 /**
  * Composition du message envoyé à qui demande le tarif exact sur l'estimateur.
@@ -66,7 +66,7 @@ test.describe('0.40 - L\'estimateur de prix : le message au demandeur', () => {
     expect(r.status).toBe('envoye');
     expect(appels).toHaveLength(1);
     expect(appels[0].corps.to).toEqual(['dgs@trifouillis.fr']);
-    expect(appels[0].corps.bcc).toEqual(['loic@vazy.app', 'solal@vazy.app', 'arnaud@vazy.app']);
+    expect(appels[0].corps.bcc).toEqual(['solal@vazy.app', 'loic@vazy.app', 'arnaud@vazy.app']);
     expect(appels[0].corps.subject).toBe('Votre demande de tarif Open Projets');
   });
 

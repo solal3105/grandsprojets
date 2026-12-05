@@ -1,4 +1,7 @@
 import { createApp } from 'vue'
+// Les icônes saisies par les collectivités (catégories, boutons de la carte) sont des classes Font Awesome
+import '@fortawesome/fontawesome-free/css/fontawesome.min.css'
+import '@fortawesome/fontawesome-free/css/solid.min.css'
 import './style.css'
 import App from './App.vue'
 import { router } from './router.js'

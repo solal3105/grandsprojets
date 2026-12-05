@@ -65,7 +65,7 @@ test.describe('20.6 - Structure', () => {
     await expect(messages(page).filter({ hasText: 'Structure enregistrée.' })).toBeVisible();
     const d = await derniereEcriture(page, 1);
     expect(d.brand_name).toBe('Ville modèle');
-    expect(d.logo_url).toMatch(/^https:\/\/faux\.supabase\.co\/storage\/v1\/object\/public\/uploads\/branding\/ville-exemple\/logo-\d+\.\w+$/);
+    expect(d.logo_url).toMatch(/^https:\/\/wqqsuybmyqemhojsamgq\.supabase\.co\/storage\/v1\/object\/public\/uploads\/branding\/ville-exemple\/logo-\d+\.\w+$/);
     expect(d.dark_logo_url).toBe('/img/logos/square_white-4.png');
     // Les boutons gardent leur ordre, et celui que le catalogue ne connaît pas reste
     expect(d.enabled_toggles).toEqual(['filters', 'basemap', 'theme', 'search', 'location', 'city', 'info', 'contribute']);

@@ -88,7 +88,7 @@ const teinte = computed(() => props.couleur || 'var(--mod-carte)')
       <div v-for="c in COMPTEURS" :key="c.cle" class="flex flex-col-reverse text-center">
         <dt class="mt-1 truncate text-[11px] text-muted-foreground">{{ c.libelle }}</dt>
         <dd class="text-lg leading-none font-semibold tabular-nums">
-          <NumberTicker :value="compteurs[c.cle]" :decimal-places="0" :duration="700" />
+          <NumberTicker :value="compteurs[c.cle]" :decimal-places="0" :duration="700" class="tracking-wider" />
         </dd>
       </div>
     </dl>

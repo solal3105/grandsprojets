@@ -19,10 +19,11 @@ const DEMO = '/ville/metropole-lyon/carte';
 // Une carte d'essai réellement présente en base
 const ESSAI = '/ville/essai-auray/carte';
 
-/** La carte chargée ; l'encart paraît une fois la carte dessinée. */
+/** La carte chargée ; l'encart paraît une fois la carte dessinée. Son panneau, et
+ * non les onglets des modules : un espace d'un seul module n'en a pas (Auray, Lumières). */
 async function ouvrir(page, chemin) {
   await page.goto(chemin, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('navigation', { name: 'Modules de la carte' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByLabel('Panneau de la carte').first()).toBeVisible({ timeout: 20000 });
 }
 
 const encart = (page) => page.getByRole('complementary', { name: 'À propos de cette carte' });

@@ -21,7 +21,7 @@ async function waitForBoot(page, path = '/admin/') {
 /** Lecture directe en base avec la session du navigateur (client Supabase de l'admin). */
 async function readIndexable(page, ville) {
   return page.evaluate(async (v) => {
-    const client = window.AuthModule.getClient();
+    const client = window.__supabaseClient;
     const { data } = await client.from('city_branding').select('indexable').eq('ville', v).single();
     return data?.indexable;
   }, ville);
@@ -35,7 +35,7 @@ test.describe('19.1 - Référencement : fermé à un administrateur de ville', (
     // Si la garde tombait, la ligne basculerait pour de bon : le test le verrait
     // à la lecture qui suit, et la valeur serait à remettre à la main.
     const result = await page.evaluate(async () => {
-      const client = window.AuthModule.getClient();
+      const client = window.__supabaseClient;
       const { error } = await client
         .from('city_branding')
         .update({ indexable: true })
@@ -50,7 +50,7 @@ test.describe('19.1 - Référencement : fermé à un administrateur de ville', (
   test('19.1.4 - Le journal est invisible, la vue d\'ensemble lisible sans le dernier changement', async ({ page }) => {
     await waitForBoot(page);
     const { logCount, logError, row, rowError } = await page.evaluate(async () => {
-      const client = window.AuthModule.getClient();
+      const client = window.__supabaseClient;
       const log = await client.from('city_indexing_log').select('id');
       const overview = await client.from('city_indexing_overview').select('*').eq('ville', 'test-e2e').single();
       return {

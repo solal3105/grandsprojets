@@ -108,7 +108,7 @@ test.describe('15.2 Mesure d\'audience - garde-fous', () => {
     const thirdParty = [];
     page.on('request', (req) => {
       const url = req.url();
-      if (/i\.posthog\.com|posthog-assets/.test(url)) thirdParty.push(url);
+      if (/i\.posthog\.com|posthog-assets|googletagmanager|google-analytics/.test(url)) thirdParty.push(url);
     });
     await waitForAnalytics(page, '/');
     await page.waitForTimeout(500);

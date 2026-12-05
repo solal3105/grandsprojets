@@ -1,4 +1,7 @@
 import { createApp } from 'vue'
+// Les icônes des catégories sont des données de l'espace, en Font Awesome
+import '@fortawesome/fontawesome-free/css/fontawesome.min.css'
+import '@fortawesome/fontawesome-free/css/solid.min.css'
 import PageVille from '@/pages/PageVille.vue'
 import PageVilles from '@/pages/PageVilles.vue'
 import '@/style.css'

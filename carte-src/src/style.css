@@ -11,6 +11,8 @@
  * de la page (modules/theme-init.js, puis composables/theme.js). */
 @import "../../charte/polices.css";
 @import "../../charte/charte.css";
+/* Les composants partagés vivent dans l'administration (alias @/components/ui) */
+@source "../../admin-src/src/components/ui";
 
 /* La carte publique suit la règle des couleurs de la charte :
  * - agir est à l'encre (`primary`) ;

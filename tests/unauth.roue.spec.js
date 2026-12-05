@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import {
   REGLAGES, TOUR, mod, repartirCases, caseSousLanguette, creerRoue, lancer, avancer,
-} from '../home-src/src/v2/roue/moteur.mjs';
+} from '../home-src/src/roue/moteur.mjs';
 
 /**
  * La roue des lots du stand - /roue

@@ -4,13 +4,13 @@
 import { client } from './client.js'
 import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@admin/categories.js'
 import { couleurDonnee, iconeDonnee } from '@admin/presentation.js'
-import { lienSur } from '@admin/securite.js'
+import { isValidCityCode, lienSur } from '@admin/securite.js'
 import { MODULES_CARTE } from '@titres'
 import { lire, unefois } from './memoire.js'
 import { fondMapbox, fondsMapbox } from '@admin/carte/fonds-mapbox.js'
 
-// Le contrôle commun (security-utils.js, chargé avant l'application) : sans lui, aucune ville
-export const estCodeVille = (ville) => String(ville || '').length <= 60 && window.SecurityUtils?.isValidCityCode?.(ville) === true
+// Le contrôle commun des codes d'espace (@admin/securite.js), borné en longueur
+export const estCodeVille = (ville) => String(ville || '').length <= 60 && isValidCityCode(ville)
 
 /** La catégorie telle que l'écran l'emploie : nom, icône, couleur, style de tracé. */
 function categorie(ligne) {
