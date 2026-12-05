@@ -1,10 +1,14 @@
 /* ============================================================================
-   GABARIT COMMUN DES E-MAILS D'OPEN PROJETS
+   GABARIT COMMUN DES E-MAILS DE LA GAMME OPEN PROJETS
 
-   Tous les messages que le produit envoie (lien de connexion, invitation,
-   carte de démonstration, estimation, messages du module Signalement) passent
-   par ce fichier : une enveloppe, quelques blocs, rien d'autre. Chaque
-   message ne compose que son contenu.
+   Tous les messages que la gamme envoie (lien de connexion, invitation,
+   carte de démonstration, estimation, messages du module Signalement, et
+   ceux de Chantiers et d'OpenArrêté) passent par ce fichier : une enveloppe,
+   quelques blocs, rien d'autre. Chaque message ne compose que son contenu.
+
+   Chantiers (dépôt ozon) en garde une copie exacte, que son test
+   `npm run test:charte` compare à ce fichier, comme la charte : le gabarit
+   se change ici, puis `npm run charte:recopier` dans ozon.
 
    Il vit sous supabase/functions/_shared/ parce que la fonction Supabase
    « invite-user » s'en sert aussi : Supabase ne déploie avec une fonction que
@@ -36,6 +40,16 @@
    ============================================================================ */
 
 export const SITE = 'https://openprojets.com';
+
+/**
+ * Les produits de la gamme : où mène la marque en tête du message, et la
+ * phrase du pied qui dit ce qu'est le produit. Le logo et la police restent
+ * servis par le site d'Open Projets.
+ */
+export const PRODUITS = {
+  'open-projets': { site: SITE, accroche: 'Open Projets, la carte des projets et des travaux de votre territoire.' },
+  chantiers: { site: 'https://openprojets-chantiers.com', accroche: 'Open Projets Chantiers, les permissions de voirie, les arrêtés et les chantiers de votre territoire.' },
+};
 
 /** Les couleurs de la charte, en clair et en sombre (charte/charte.css). */
 export const COULEURS = {
@@ -98,7 +112,7 @@ export function bouton(url, libelle) {
 <td class="op-bouton-fond" bgcolor="${C.bouton}" style="border-radius:10px;background:${C.bouton};">
 <a href="${u}" class="op-bouton-lien" style="display:inline-block;padding:13px 22px;font-family:${POLICE};font-size:15px;font-weight:600;line-height:1.2;color:${C.boutonTexte};text-decoration:none;border-radius:10px;">${echapper(libelle)}</a>
 </td></tr></table>
-<p class="op-muet" style="margin:0 0 24px;font-family:${POLICE};font-size:12px;line-height:1.5;color:${C.encreMuette};word-break:break-all;">Le bouton ne s'ouvre pas ? Copiez cette adresse : <a href="${u}" class="op-muet" style="color:${C.encreMuette};text-decoration:underline;">${u}</a></p>`;
+<p class="op-muet" style="margin:0 0 24px;font-family:${POLICE};font-size:12px;line-height:1.5;color:${C.encreMuette};word-break:break-all;">Le bouton ne s’ouvre pas ? Copiez cette adresse : <a href="${u}" class="op-muet" style="color:${C.encreMuette};text-decoration:underline;">${u}</a></p>`;
 }
 
 /** Un lien dans le texte, à l'encre et souligné. */
@@ -129,6 +143,12 @@ export function releve(lignes, { total = false } = {}) {
   }).join('');
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 24px;">${rangs}</table>`;
 }
+
+/** Une liste à puces : `items`, du HTML déjà échappé. */
+export const liste = (items) => `<ul class="op-texte" style="margin:0 0 16px;padding-left:20px;font-family:${POLICE};font-size:15px;line-height:1.6;color:${C.encreDouce};">${items.map((i) => `<li style="margin:0 0 4px;">${insecables(i)}</li>`).join('')}</ul>`;
+
+/** Un code à recopier (une vérification d'adresse), en grand et espacé. */
+export const code = (t) => `<p class="op-encre" style="margin:4px 0 20px;font-family:${POLICE};font-size:30px;line-height:1.2;font-weight:600;letter-spacing:0.18em;color:${C.encre};">${echapper(t)}</p>`;
 
 /** Un intertitre dans le corps. */
 export const intertitre = (t) => `<h2 class="op-encre" style="margin:32px 0 8px;font-family:${POLICE};font-size:16px;line-height:1.35;font-weight:600;color:${C.encre};">${echapper(t)}</h2>`;
@@ -173,6 +193,26 @@ ${sombre}
 ${outlook}`;
 };
 
+/* En tête du message : la marque de la gamme, ou la collectivité au nom de
+   qui part le message. Son logo est posé sur un fond blanc qui ne change pas
+   avec le thème : un logo sombre reste lisible en sombre. */
+function entete(site, expediteur) {
+  if (expediteur?.logo) {
+    return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#ffffff" style="background:#ffffff;border:1px solid ${C.filet};border-radius:10px;padding:8px 12px;" class="op-filet"><img src="${echapper(expediteur.logo)}" height="40" alt="${echapper(expediteur.nom)}" style="display:block;height:40px;width:auto;max-width:240px;border:0;"></td>
+</tr></table>`;
+  }
+  if (expediteur) {
+    return `<p class="op-encre" style="margin:0;font-family:${POLICE};font-size:17px;font-weight:600;letter-spacing:-0.01em;color:${C.encre};">${echapper(expediteur.nom)}</p>`;
+  }
+  return `<a href="${site}" style="text-decoration:none;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="padding-right:10px;vertical-align:middle;"><img src="${SITE}/img/logos/marque.png" width="24" height="24" alt="" style="display:block;width:24px;height:24px;border:0;"></td>
+<td class="op-encre" style="vertical-align:middle;font-family:${POLICE};font-size:17px;font-weight:600;letter-spacing:-0.01em;color:${C.encre};">Open Projets</td>
+</tr></table>
+</a>`;
+}
+
 /**
  * Le message entier.
  * @param {Object} o
@@ -182,9 +222,13 @@ ${outlook}`;
  * @param {string} [o.module] - clé de MODULES : l'étiquette de couleur au-dessus du titre
  * @param {string} [o.etiquette] - le texte de cette étiquette, si ce n'est pas le nom du module
  * @param {string} [o.pied]  - pourquoi la personne reçoit ce message (texte brut)
+ * @param {string} [o.produit] - clé de PRODUITS : le site et la phrase du pied
+ * @param {{ nom: string, logo?: string }} [o.expediteur] - la collectivité au nom
+ *   de qui part le message : son logo (adresse de l'image) ou son nom remplace la marque
  */
-export function courriel({ titre, corps, apercu = '', module = null, etiquette = '', pied = '' }) {
+export function courriel({ titre, corps, apercu = '', module = null, etiquette = '', pied = '', produit = 'open-projets', expediteur = null }) {
   const mod = MODULES[module];
+  const { site, accroche } = PRODUITS[produit];
   const marque = mod
     ? `<p class="op-mod-${module}" style="margin:0 0 10px;font-family:${POLICE};font-size:13px;line-height:1.4;font-weight:600;color:${mod.clair};">${echapper(etiquette || mod.nom)}</p>`
     : '';
@@ -213,12 +257,7 @@ ${resume}
 <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
 <tr><td style="padding:0 4px 20px;">
-<a href="${SITE}" style="text-decoration:none;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="padding-right:10px;vertical-align:middle;"><img src="${SITE}/img/logos/marque.png" width="24" height="24" alt="" style="display:block;width:24px;height:24px;border:0;"></td>
-<td class="op-encre" style="vertical-align:middle;font-family:${POLICE};font-size:17px;font-weight:600;letter-spacing:-0.01em;color:${C.encre};">Open Projets</td>
-</tr></table>
-</a>
+${entete(site, expediteur)}
 </td></tr>
 <tr><td class="op-carte" bgcolor="${C.carte}" style="background:${C.carte};border:1px solid ${C.filet};border-radius:16px;padding:40px 40px 32px;">
 ${marque}
@@ -226,8 +265,8 @@ ${marque}
 ${corps}
 </td></tr>
 <tr><td style="padding:20px 4px 0;">
-${pied ? `<p class="op-muet" style="margin:0 0 8px;font-family:${POLICE};font-size:12px;line-height:1.55;color:${C.encreMuette};">${echapper(pied)}</p>` : ''}
-<p class="op-muet" style="margin:0;font-family:${POLICE};font-size:12px;line-height:1.55;color:${C.encreMuette};">Open Projets, la carte des projets et des travaux de votre territoire. <a href="${SITE}" class="op-muet" style="color:${C.encreMuette};text-decoration:underline;">openprojets.com</a></p>
+${pied ? `<p class="op-muet" style="margin:0 0 8px;font-family:${POLICE};font-size:12px;line-height:1.55;color:${C.encreMuette};">${insecables(echapper(pied))}</p>` : ''}
+<p class="op-muet" style="margin:0;font-family:${POLICE};font-size:12px;line-height:1.55;color:${C.encreMuette};">${accroche} <a href="${site}" class="op-muet" style="color:${C.encreMuette};text-decoration:underline;">${site.replace('https://', '')}</a></p>
 </td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
