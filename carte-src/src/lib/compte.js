@@ -1,10 +1,7 @@
 /* La connexion et la déconnexion : ce que disent la fonction du lien
  * (/api/lien-connexion), Supabase et le profil, sans rien d'écran. La session
- * est celle de modules/auth.js (window.AuthModule), commune au site, à la
- * carte et à l'administration. */
+ * est celle de @admin/session.js, commune à la carte et à l'administration. */
 import { client } from '@/lib/donnees/client.js'
-
-const auth = () => window.AuthModule
 
 /** Une adresse qui a la forme d'une adresse e-mail. */
 export const adresseValide = (v) => typeof v === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
@@ -55,12 +52,19 @@ export function erreurDuRetour(fragment = window.location.hash) {
   return p.get('error_code') === 'otp_expired' ? 'perime' : 'refus'
 }
 
-export const suivreSession = (rappel) => auth()?.onAuthStateChange?.((_, session) => rappel(session?.user ? session : null))
+export const suivreSession = (rappel) => client().auth.onAuthStateChange((_, session) => rappel(session?.user ? session : null))
 
 export async function connecterAvecGithub() {
   // Retour sur la page de connexion : c'est elle qui sait où mener la personne
-  const r = await auth()?.signInWithGitHub?.(`${window.location.origin}/login/`)
-  return !r?.error
+  try {
+    const { error } = await client().auth.signInWithOAuth({
+      provider: 'github',
+      options: { redirectTo: `${window.location.origin}/login/`, scopes: 'read:user,user:email' },
+    })
+    return !error
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -86,9 +90,9 @@ export async function destinationApresConnexion(utilisateur) {
 
 /** Ferme la session. Rend vrai si elle est fermée (ou qu'il n'y en avait pas). */
 export async function deconnecter() {
-  const r = await auth()?.signOut?.()
-  if (!auth()) return false
-  if (r?.error && r.error.name !== 'AuthSessionMissingError') return false
+  let error
+  try { ({ error } = await client().auth.signOut()) } catch (e) { error = e }
+  if (error && error.name !== 'AuthSessionMissingError') return false
   window.OPAnalytics?.reset?.()
   return true
 }

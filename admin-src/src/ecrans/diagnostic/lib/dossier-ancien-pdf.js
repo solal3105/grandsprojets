@@ -44,7 +44,7 @@ function constat(c, image) {
 
 /** Télécharge le PDF du dossier. `images` : l'image de chaque carte déjà composée (clé : la carte). */
 export async function telechargerDossier(lecture, images, { espace }) {
-  await chargerPdf()
+  const pdfMake = await chargerPdf()
   const content = [
     { text: `${espace} · Diagnostic terrain · Dossier constitué le ${date(lecture.date)}${lecture.version > 1 ? `, version ${lecture.version}` : ''}`, style: 'meta' },
     { text: lecture.titre, style: 'titre' },
@@ -65,5 +65,5 @@ export async function telechargerDossier(lecture, images, { espace }) {
   content.push({ text: 'Méthode et limites', style: 'section' }, { ul: lecture.limites.map((t) => ({ text: t, margin: [0, 0, 0, 3] })), fontSize: 9.5 })
   const textes = lecture.parties.flatMap((p) => p.constats.flatMap((c) => c.observations)).filter((o, i, t) => o.texte && t.findIndex((x) => x.id === o.id) === i)
   if (textes.length) content.push({ text: 'Annexe : les textes d’origine des constats', style: 'section', pageBreak: 'before' }, ...textes.map((o) => ({ text: [{ text: `${o.id}  `, bold: true }, { text: o.source ? `${o.source} · ` : '', color: GRIS }, o.texte], fontSize: 9, margin: [0, 0, 0, 4] })))
-  window.pdfMake.createPdf(pages({ titre: lecture.titre, content, pied: `Dossier de zone de l’ancien Diagnostic terrain, ${espace}, constitué le ${date(lecture.date)}.` })).download(nomDuFichier(lecture.titre))
+  pdfMake.createPdf(pages({ titre: lecture.titre, content, pied: `Dossier de zone de l’ancien Diagnostic terrain, ${espace}, constitué le ${date(lecture.date)}.` })).download(nomDuFichier(lecture.titre))
 }

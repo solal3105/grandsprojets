@@ -7,6 +7,7 @@
  * des lettres (A, B, C), pour que deux « 1 » ne se contredisent jamais.
  * Fonctions pures, sans Vue ni carte.
  */
+import { csvCell } from '@/lib/securite.js'
 
 const RENVOI = /\[\[([^\]]+)\]\]/g
 
@@ -131,7 +132,7 @@ export function blocs(texte, { refs = [], lettres = false } = {}) {
 /** Un tableau en CSV pour un tableur (point-virgule, comme Excel en français). */
 export function tableauCsv({ brut }) {
   // Une cellule qui commence comme une formule reste du texte dans le tableur
-  const cell = (c) => window.SecurityUtils.csvCell(c)
+  const cell = csvCell
   return [...(brut.entetes ? [brut.entetes] : []), ...brut.rangees].map((r) => r.map(cell).join(';')).join('\r\n')
 }
 

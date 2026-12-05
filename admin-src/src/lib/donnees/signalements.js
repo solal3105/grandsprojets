@@ -1,4 +1,5 @@
 import { base, espace, jeton, lignes } from './client.js'
+import { ilikeAny } from '../securite.js'
 
 /* Le module Signalement : les signalements de l'espace, leurs catégories,
  * leurs statuts et leurs réglages. Les lectures passent sous les règles de la
@@ -25,7 +26,7 @@ export async function listParticiperSignalements({ statutKeys = null, categoryKe
   if (statutKeys?.length) q = q.in('statut_key', statutKeys)
   if (categoryKeys?.length) q = q.in('category_key', categoryKeys)
   // Le texte saisi devient un motif, jamais de la grammaire de filtre
-  const recherche = window.SecurityUtils.ilikeAny(['reference', 'description', 'adresse'], search)
+  const recherche = ilikeAny(['reference', 'description', 'adresse'], search)
   if (recherche) q = q.or(recherche)
   const { data, error, count } = await q
   if (error) throw error

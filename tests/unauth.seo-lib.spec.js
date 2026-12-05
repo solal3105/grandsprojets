@@ -5,6 +5,7 @@ import {
   safeUrl, absUrl, safeHexColor, isValidCityCode, fetchRows,
   BASE_ORIGIN,
 } from '../netlify/edge-functions/_lib/seo.js';
+import { isValidCityCode as validateurNavigateur } from '../admin-src/src/lib/securite.js';
 
 /**
  * Socle d'échappement du pré-rendu SEO (fiche-ssr, ville-hub, home-seo).
@@ -260,22 +261,9 @@ test.describe('0.49 - SEO : code ville et accès PostgREST', () => {
     }
   });
 
-  test('0.49.2 - La règle serveur et la règle navigateur ne divergent pas', async ({ page }) => {
-    // Le commentaire du fichier annonce « même règle que SecurityUtils » :
-    // ce test le vérifie au lieu de le croire.
-    await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.SecurityUtils?.isValidCityCode, null, { timeout: 15000 });
-    const corpus = [
-      'lyon', 'metropole-lyon', 'ABC', 'a', '1', '-', 'a-b-c',
-      '', '   ', ' lyon ', 'lyon/x', 'lyon;x', 'lyon x', 'lyon.', 'lyon_x',
-      'métropole', 'LYON', '../etc/passwd', 'a'.repeat(200),
-    ];
-    const navigateur = await page.evaluate(
-      (liste) => liste.map((c) => window.SecurityUtils.isValidCityCode(c)),
-      corpus,
-    );
-    const serveur = corpus.map((c) => isValidCityCode(c));
-    expect(serveur).toEqual(navigateur);
+  test('0.49.2 - La règle serveur est celle du navigateur', () => {
+    // Une seule fonction, importée par les deux : elles ne peuvent plus diverger
+    expect(isValidCityCode).toBe(validateurNavigateur);
   });
 
   test('0.49.3 - fetchRows construit la requête PostgREST attendue', async () => {

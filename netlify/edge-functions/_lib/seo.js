@@ -117,10 +117,8 @@ export function safeHexColor(color) {
   return /^#[0-9A-Fa-f]{6}$/.test(c) ? c : '';
 }
 
-/** Même règle que SecurityUtils.isValidCityCode côté navigateur. */
-export function isValidCityCode(code) {
-  return /^[a-z0-9-]+$/i.test(String(code ?? '').trim());
-}
+/** Le code d'un espace : la règle de la carte et de l'administration, écrite une fois. */
+export { isValidCityCode } from '../../../admin-src/src/lib/securite.js';
 
 /**
  * Lecture PostgREST. Retourne toujours un tableau : une erreur réseau ou RLS

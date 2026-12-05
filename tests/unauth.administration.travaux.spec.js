@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, ecrits, depose, messages } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, ecrits, depose, messages, STOCKAGE } from './fixtures/administration-simulee.js';
 
 /**
  * 20.4 - Administration en Vue : Travaux
@@ -66,7 +66,7 @@ test.describe('20.4 - Travaux', () => {
     expect(JSON.parse(await depose(page, 'travaux-geojson', chemin)).features).toHaveLength(1);
     const [[, , cree]] = await ecrits(page, 'insert', 'city_travaux');
     expect(cree).toMatchObject({ name: 'Reprise des trottoirs, rue Garibaldi', etat: 'a_venir', approved: true, date_debut: debut, date_fin: fin, ville: 'ville-exemple' });
-    expect(cree.geojson_url).toBe(`https://faux.supabase.co/storage/v1/object/public/travaux-geojson/${chemin}`);
+    expect(cree.geojson_url).toBe(`${STOCKAGE}/travaux-geojson/${chemin}`);
     await expect(page.getByText('Reprise des trottoirs, rue Garibaldi')).toBeVisible();
   });
 

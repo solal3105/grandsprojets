@@ -4,14 +4,17 @@
  * s'en servent pour parcourir chaque page avec un compte du rôle voulu, dans
  * un espace fictif (« Ville exemple ») dont tout le contenu est écrit ici.
  *
- * `simulerAdministration(page, { role })` remplace, pour cette page :
- * - `modules/auth.js` : une session et un profil (admin, invited, ou global
- *   pour un super administrateur), et le vrai client supabase-js branché sur
- *   une base simulée au niveau HTTP (`baseSimulee`). Le code de données de
- *   l'administration (`admin-src/src/lib/donnees/`) tourne donc tel quel :
- *   ses filtres, ses tris, ses dépôts et ses erreurs passent par l'essai ;
+ * `simulerAdministration(page, { role })` pose, pour cette page :
+ * - une session ouverte, gardée là où le client de l'administration la
+ *   cherche (`grandsprojets-auth`), et un profil (admin, invited, ou global
+ *   pour un super administrateur) ;
+ * - une base simulée au niveau HTTP (`baseSimulee`) qui répond, dans la page,
+ *   à toutes les requêtes que le vrai client supabase-js envoie au projet.
+ *   Le code de données de l'administration (`admin-src/src/lib/donnees/`)
+ *   tourne donc tel quel : ses filtres, ses tris, ses dépôts et ses erreurs
+ *   passent par l'essai ;
  * - la fonction des signalements (`/api/participer/update`) ;
- * - le stockage public (`faux.supabase.co`) : tracés et articles des projets.
+ * - le stockage public du projet : tracés et articles des projets.
  *
  * Chaque écriture reçue par la base est notée dans `window.__base.journal`
  * (lu par `journal`, `ecrits`). Les pannes se provoquent par l'adresse ou par
@@ -20,8 +23,9 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { SUPABASE_URL } from '../../netlify/lib/supabase-public.mjs';
 
-const STOCKAGE = 'https://faux.supabase.co/storage/v1/object/public';
+export const STOCKAGE = `${SUPABASE_URL}/storage/v1/object/public`;
 const jours = (n) => new Date(Date.now() - n * 86400000).toISOString();
 const date = (n) => jours(n).slice(0, 10);
 
@@ -181,8 +185,8 @@ const DONNEES = { ESPACES, COMPTE, COMPTES, COUCHES, CATEGORIES, PROJETS, SIG_ST
 
 /* ---------------------------------------------------------------------------
  * Ce qui suit tourne dans la page : les deux fonctions sont recopiées telles
- * quelles dans le script servi à la place de modules/auth.js, elles ne voient
- * rien d'autre que leurs paramètres.
+ * quelles dans un script posé avant ceux de la page, elles ne voient rien
+ * d'autre que leurs paramètres.
  * ------------------------------------------------------------------------- */
 
 /**
@@ -492,30 +496,47 @@ function baseSimulee(D, roleCompte) {
   };
 }
 
-/** Ce que pose le script servi à la place de modules/auth.js : la session, puis le vrai client sur la base simulée. */
+/** Ce qui est posé avant les scripts de la page : la session du compte, puis la base simulée, que les requêtes interceptées interrogent. */
 function compteSimule(D, role) {
+  localStorage.setItem('grandsprojets-auth', JSON.stringify({
+    access_token: 'jeton-factice', refresh_token: 'renouvellement-factice', token_type: 'bearer',
+    expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: { ...D.COMPTE, aud: 'authenticated', role: 'authenticated' },
+  }));
   const fetchSimule = baseSimulee(D, role);
-  const client = window.supabase.createClient('https://faux.supabase.co', 'cle-anonyme-factice', {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { fetch: fetchSimule, headers: { Authorization: 'Bearer jeton-factice' } },
-  });
-  const session = { access_token: 'jeton-factice', user: D.COMPTE };
-  window.__supabaseClient = client;
-  window.AuthModule = {
-    getSession: async () => ({ data: { session } }),
-    getClient: () => client,
-    onAuthStateChange() {},
+  // Le corps de la requête tel que le client l'a donné : texte, formulaire de dépôt ou fichier
+  const corps = (base64, type) => {
+    if (base64 == null) return undefined;
+    const octets = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    if (/multipart\/form-data/.test(type)) return new Request(location.href, { method: 'POST', body: octets, headers: { 'content-type': type } }).formData();
+    if (!type || /json|text|urlencoded/.test(type)) return new TextDecoder().decode(octets);
+    return new Blob([octets], { type });
+  };
+  window.__repondre = async ({ url, method, headers, base64 }) => {
+    const r = await fetchSimule(url, { method, headers, body: await corps(base64, headers['content-type']) });
+    return { status: r.status, headers: Object.fromEntries(r.headers), body: await r.text() };
   };
 }
 
-const SUPABASE_JS = readFileSync('node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'utf8');
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
 
 /** Pose la base simulée et le compte du rôle demandé (admin, invited, global) sur la page. */
 export async function simulerAdministration(page, { role = 'admin' } = {}) {
-  const script = (corps) => (route) => route.fulfill({ contentType: 'text/javascript', body: corps });
-  // Le vrai client Supabase, servi depuis le dépôt (la page n'a pas besoin du réseau)
-  await page.route(/supabase-js@[^/]+\/dist\/umd\/supabase\.min\.js/, script(SUPABASE_JS));
-  await page.route('**/modules/auth.js', script(`${baseSimulee}\n(${compteSimule})(${JSON.stringify(DONNEES)}, ${JSON.stringify(role)});`));
+  await page.addInitScript(`${baseSimulee}\n(${compteSimule})(${JSON.stringify(DONNEES)}, ${JSON.stringify(role)});`);
+  // Toute requête au projet Supabase est lue par la base simulée de la page (le stockage public a sa route, plus bas)
+  await page.route(`${SUPABASE_URL}/**`, async (route) => {
+    const demande = route.request();
+    if (demande.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const tampon = demande.postDataBuffer();
+    try {
+      const r = await page.evaluate((d) => window.__repondre(d), {
+        url: demande.url(), method: demande.method(), headers: await demande.allHeaders(), base64: tampon ? tampon.toString('base64') : null,
+      });
+      return await route.fulfill({ status: r.status, headers: { ...r.headers, ...CORS }, body: r.body });
+    } catch {
+      return route.abort().catch(() => {});
+    }
+  });
   // La fonction serveur des signalements (/api/participer/update), qui change la base simulée
   await page.route('**/api/participer/update', async (route) => {
     const demande = route.request().postDataJSON();

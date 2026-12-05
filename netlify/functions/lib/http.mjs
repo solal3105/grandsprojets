@@ -12,8 +12,8 @@ import { SUPABASE_URL as URL_PUBLIQUE, SUPABASE_ANON_KEY as CLE_PUBLIQUE } from 
 export const SUPABASE_URL = process.env.SUPABASE_URL || URL_PUBLIQUE;
 export const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || CLE_PUBLIQUE;
 
-/** Même règle que SecurityUtils.isValidCityCode côté navigateur. */
-export const isValidCityCode = (code) => /^[a-z0-9-]+$/i.test(String(code ?? '').trim());
+/** Le code d'un espace : la règle de la carte et de l'administration, écrite une fois. */
+export { isValidCityCode } from '../../../admin-src/src/lib/securite.js';
 
 const ALLOWED_ORIGINS = [
   'https://openprojets.com',

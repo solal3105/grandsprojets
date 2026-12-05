@@ -41,6 +41,8 @@ import {
   FileExploration, empreinteGabarit, retirerGabaritConnu, GABARIT_RESTE_MIN,
   fondre, normaliserUrl, estUnPdf, estUnePageExplorable,
 } from './lib/demo-exploration.mjs';
+// La règle de la colonne `slug` de la base, la même que celle de la carte et de l'administration
+import { slugify } from '../../admin-src/src/lib/securite.js';
 
 // La demo a sa propre cle pour que son budget reste separe de celui du reste.
 // A defaut, elle suit la cle commune. Dans tous les cas l'appel part chez OpenAI
@@ -393,25 +395,6 @@ const GENERIC_PROJECT_WORDS = /^(projet|travaux|amenagement|renovation|construct
 const communeHost = (u) => { try { return new URL(u).host; } catch { return 'la mairie'; } };
 
 
-// Réplique de la fonction Postgres public.slugify (source de vérité pour la colonne
-// `slug`). Copie assumée : ce runtime Node ne peut pas importer modules/security-utils.js.
-// Toute évolution doit être répercutée aux deux endroits.
-function slugify(str) {
-  return String(str || '')
-    // Ligatures : NFD ne les décompose pas, unaccent() si (Cœur -> Coeur)
-    .replace(/[\u0153\u0152]/g, 'oe')
-    .replace(/[\u00e6\u00c6]/g, 'ae')
-    .replace(/\u00df/g, 'ss')
-    .replace(/[\u00f8\u00d8]/g, 'o')
-    .replace(/[\u0142\u0141]/g, 'l')
-    .replace(/[\u0111\u0110\u00f0\u00d0]/g, 'd')
-    .replace(/[\u00fe\u00de]/g, 'th')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
-}
 
 function stripHtml(html) {
   return String(html || '')

@@ -27,12 +27,15 @@ désigne `src/`.
   minifiée, dans `admin/` à la racine du dépôt (non suivi par git, refait au
   déploiement, comme la carte l'est dans `carte-publique/`). MapLibre a son
   propre morceau (`maplibre-*.js`), chargé par les pages qui ont une carte.
-- La page charge, avant l'application, les scripts partagés avec la carte et
-  le site : `security-utils.js`, le client Supabase et `auth.js` (la même
-  session partout), `markdownutils.js` (article d'un projet). Les feuilles de
-  Font Awesome et de Toast UI aussi.
+- Ce que la carte partage avec l'administration est importé, jamais posé sur
+  `window` : la session et son client Supabase (`src/lib/session.js`, le même
+  partout), les garde-fous (`src/lib/securite.js`), l'article d'un projet
+  (`src/lib/markdown.js`). Les bibliothèques lourdes (éditeur Toast UI,
+  lecteurs de tableur, de PDF et de shapefile, pdfmake) sont des paquets npm
+  chargés au premier usage ; Font Awesome (style plein seul) sert aux icônes
+  que les espaces enregistrent.
 - Toute lecture et toute écriture passent par `src/lib/donnees/`, une couche
-  par domaine sur le client Supabase de `auth.js` : `projets.js` (projets de la
+  par domaine sur le client de `src/lib/session.js` : `projets.js` (projets de la
   carte, catégories, documents), `espaces.js` (marque, villes, référencement),
   `modules.js`, `comptes.js`, `travaux.js`, `signalements.js`, `diagnostic.js`
   (couches, dossiers, relais de l'assistant), et `client.js` pour ce qu'elles
@@ -208,7 +211,7 @@ vraie barrière.
   fond). Survoler une ligne grossit son point ; un point cliqué relit le
   signalement complet (`getParticiperSignalement`).
 - L'export (`export.js`) ne contient ni courriel ni empreinte de connexion, et
-  chaque cellule passe par `SecurityUtils.csvCell`.
+  chaque cellule passe par `csvCell` (`src/lib/securite.js`).
 - Une lecture des réglages en échec ne montre pas de formulaire : enregistré,
   il écraserait les vrais réglages par ceux par défaut.
 

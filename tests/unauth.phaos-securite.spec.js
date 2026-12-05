@@ -250,8 +250,8 @@ test.describe('0.58 - Console et connexion : qui peut les afficher dans un cadre
   }
 
   function originesPhaos() {
-    const source = fs.readFileSync('modules/phaos-auth.js', 'utf8');
-    const liste = /const PHAOS_ORIGINS = \[([\s\S]*?)\];/.exec(source)[1];
+    const source = fs.readFileSync('carte-src/src/lib/phaos.js', 'utf8');
+    const liste = /const PHAOS_ORIGINS = \[([\s\S]*?)\]/.exec(source)[1];
     return [...liste.matchAll(/'([^']+)'/g)].map((m) => m[1]);
   }
 

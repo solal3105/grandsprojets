@@ -11,6 +11,7 @@ import PanneauLateral from '@/components/PanneauLateral.vue'
 import { estAdresseWeb, lienSur } from '@/lib/securite.js'
 import { store } from '@/lib/store.js'
 import { toast, confirm } from '@/lib/messages.js'
+import { rendreMarkdown } from '@/lib/markdown.js'
 
 /* L'assistant de rédaction : il propose la description ou l'article d'un
  * projet à partir de ce que la fiche contient déjà (nom, catégorie, lien
@@ -69,8 +70,7 @@ function sansCitations(t) {
 async function rendre() {
   if (cible.value !== 'article' || !texte.value) { rendu.value = ''; return }
   try {
-    await window.MarkdownUtils.loadDeps()
-    rendu.value = window.MarkdownUtils.renderMarkdown(texte.value).html
+    rendu.value = (await rendreMarkdown(texte.value)).html
   } catch { rendu.value = '' }
 }
 
@@ -196,7 +196,7 @@ async function inserer() {
       </Alert>
 
       <section v-if="texte" aria-label="Proposition de l'assistant" class="rounded-3xl px-5 py-4 ring-1 ring-foreground/10">
-        <!-- HTML nettoyé par MarkdownUtils (DOMPurify) -->
+        <!-- HTML nettoyé par markdown.js (DOMPurify) -->
         <div v-if="rendu" class="article-projet" v-html="rendu" />
         <p v-else class="text-sm leading-relaxed text-pretty whitespace-pre-wrap">{{ texte }}</p>
       </section>
