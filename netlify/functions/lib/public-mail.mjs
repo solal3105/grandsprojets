@@ -15,12 +15,8 @@
  * que l'équipe en garde. Les refus, eux, ne viennent que de la base.
  */
 
-const SUPABASE_URL = 'https://wqqsuybmyqemhojsamgq.supabase.co';
-
-export async function sha256Hex(text) {
-  const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
+import { sha256Hex } from './http.mjs';
+import { hasServiceKey, svcRpc } from './supabase-service.mjs';
 
 /** L'empreinte d'une adresse IP, celle que `demo_leads.ip_hash` porte déjà. */
 export const ipHashOf = async (ip) => (await sha256Hex(ip || 'inconnu')).slice(0, 24);
@@ -30,23 +26,16 @@ export const ipHashOf = async (ip) => (await sha256Hex(ip || 'inconnu')).slice(0
  * @returns {Promise<'reserved'|'recipient'|'ip'|'total'|'unavailable'>}
  */
 export async function reservePublicMail({ kind, ipHash, email, limits }) {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) return 'unavailable';
+  if (!hasServiceKey()) return 'unavailable';
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/reserve_public_mail`, {
-      method: 'POST',
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        p_kind: kind,
-        p_ip_hash: ipHash,
-        p_recipient: email,
-        p_max_ip: limits.ip,
-        p_max_recipient: limits.recipient,
-        p_max_total: limits.total,
-      }),
+    const status = await svcRpc('reserve_public_mail', {
+      p_kind: kind,
+      p_ip_hash: ipHash,
+      p_recipient: email,
+      p_max_ip: limits.ip,
+      p_max_recipient: limits.recipient,
+      p_max_total: limits.total,
     });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const status = await r.json();
     if (!['reserved', 'recipient', 'ip', 'total'].includes(status)) throw new Error('réponse inattendue');
     return status;
   } catch (e) {

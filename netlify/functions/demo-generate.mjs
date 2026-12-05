@@ -27,6 +27,8 @@ import { createHash } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 // Socle de rédaction partagé avec l'outil de l'admin : structure de l'article,
 // nettoyage des liens, construction du bloc de sources citées.
+import { SUPABASE_URL, sha256Hex } from './lib/http.mjs';
+import { serviceHeaders } from './lib/supabase-service.mjs';
 import { promptArticle, retirerLesLiens, blocSources, hoteLisible } from './lib/redaction.mjs';
 import { echeanceDeLInvocation, prochaineEtape, ecrituresEnSerie, ageDuBrouillonMin } from './lib/demo-tranches.mjs';
 import {
@@ -40,7 +42,6 @@ import {
   fondre, normaliserUrl, estUnPdf, estUnePageExplorable,
 } from './lib/demo-exploration.mjs';
 
-const SUPABASE_URL = 'https://wqqsuybmyqemhojsamgq.supabase.co';
 // La demo a sa propre cle pour que son budget reste separe de celui du reste.
 // A defaut, elle suit la cle commune. Dans tous les cas l'appel part chez OpenAI
 // directement : `netlify dev` remplace OPENAI_API_KEY par un jeton a lui, et
@@ -239,11 +240,6 @@ const PAGE_SCHEMA = {
 // Schémas des appels vision (courts). Le schéma du logo est défini avec son
 // appel, plus bas : il rend désormais le choix du logo ET sa couleur.
 /* ─── Helpers génériques ─── */
-
-function serviceHeaders() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
-}
 
 /* Corps JSON destiné à PostgreSQL, débarrassé de l'octet NUL.
 
@@ -462,15 +458,6 @@ const ACCENTS = {
   acute: '\u0301', grave: '\u0300', circ: '\u0302',
   uml: '\u0308', cedil: '\u0327', tilde: '\u0303', ring: '\u030A',
 };
-
-// Empreinte d'une chaine OU d'un bloc d'octets. La variante binaire sert a
-// reconnaitre l'image vide que rend un service cartographique hors de sa zone
-// de couverture, qu'aucun code HTTP ne signale.
-async function sha256Hex(entree) {
-  const octets = typeof entree === 'string' ? new TextEncoder().encode(entree) : entree;
-  const buf = await crypto.subtle.digest('SHA-256', octets);
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 function hostOf(u) {
   try { return new URL(u).host.replace(/^www\./, ''); } catch { return ''; }

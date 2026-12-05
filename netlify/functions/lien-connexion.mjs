@@ -12,20 +12,10 @@ import { demanderLienConnexion, LIMITS } from './lib/lien-connexion.mjs';
 import { ipHashOf, reservePublicMail } from './lib/public-mail.mjs';
 import { envoyerEmail } from './lib/mail.mjs';
 import { SUPABASE_URL, getCorsHeaders, preflightResp } from './lib/http.mjs';
-
-function serviceHeaders() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
-}
+import { serviceHeaders, svcRpc } from './lib/supabase-service.mjs';
 
 async function trouverCompte(email) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/compte_par_email`, {
-    method: 'POST',
-    headers: serviceHeaders(),
-    body: JSON.stringify({ p_email: email }),
-  });
-  if (!r.ok) throw new Error(`recherche du compte ${r.status}`);
-  const data = await r.json();
+  const data = await svcRpc('compte_par_email', { p_email: email });
   const c = Array.isArray(data) ? data[0] : data;
   return c ? { confirme: Boolean(c.email_confirmed_at) } : null;
 }

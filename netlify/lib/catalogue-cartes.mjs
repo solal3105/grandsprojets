@@ -13,9 +13,7 @@
    Deno (edge) et dans le navigateur.
    ============================================================================ */
 
-export const SUPABASE_URL = 'https://wqqsuybmyqemhojsamgq.supabase.co';
-// Clé publique (RLS protège les données) : la même que dans modules/auth.js
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxcXN1eWJteXFlbWhvanNhbWdxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzAxNDYzMDQsImV4cCI6MjA0NTcyMjMwNH0.OpsuMB9GfVip2BjlrERFA_CpCOLsjNGn-ifhqwiqLl0';
+import { SUPABASE_URL, ANON_HEADERS } from './supabase-public.mjs';
 
 // Les cartes construites par la démo portent toutes ce préfixe ; l'espace de
 // démonstration de la Métropole de Lyon est le seul autre espace montré.
@@ -103,12 +101,6 @@ function departementCode(insee) {
 
 /* ─── Lecture des données ─── */
 
-const enTetes = {
-  apikey: SUPABASE_ANON_KEY,
-  Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-  Accept: 'application/json',
-};
-
 /* PostgREST plafonne chaque réponse à 1 000 lignes : les fiches des communes
    d'essai dépassent ce nombre, on lit donc par pages jusqu'à la dernière. */
 async function lireTout(table, params, fetchImpl) {
@@ -119,7 +111,7 @@ async function lireTout(table, params, fetchImpl) {
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     url.searchParams.set('limit', String(PAGE));
     url.searchParams.set('offset', String(offset));
-    const r = await fetchImpl(url.toString(), { headers: enTetes });
+    const r = await fetchImpl(url.toString(), { headers: ANON_HEADERS });
     if (!r.ok) throw new Error(`${table} : ${r.status}`);
     const page = await r.json();
     if (!Array.isArray(page)) break;

@@ -13,7 +13,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = 'https://wqqsuybmyqemhojsamgq.supabase.co';
+import { SUPABASE_URL } from './lib/http.mjs';
 
 // ── Config Azure AD B2C - environnements ────────────────────────────────────
 // Détection automatique via le claim `iss` du token.

@@ -7,8 +7,10 @@
  * tour - ai-common les ré-exporte pour ses propres consommateurs.
  */
 
-export const SUPABASE_URL = process.env.SUPABASE_URL || 'https://wqqsuybmyqemhojsamgq.supabase.co';
-export const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxcXN1eWJteXFlbWhvanNhbWdxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzAxNDYzMDQsImV4cCI6MjA0NTcyMjMwNH0.OpsuMB9GfVip2BjlrERFA_CpCOLsjNGn-ifhqwiqLl0';
+import { SUPABASE_URL as URL_PUBLIQUE, SUPABASE_ANON_KEY as CLE_PUBLIQUE } from '../../lib/supabase-public.mjs';
+
+export const SUPABASE_URL = process.env.SUPABASE_URL || URL_PUBLIQUE;
+export const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || CLE_PUBLIQUE;
 
 /** Même règle que SecurityUtils.isValidCityCode côté navigateur. */
 export const isValidCityCode = (code) => /^[a-z0-9-]+$/i.test(String(code ?? '').trim());
@@ -33,11 +35,29 @@ export function getCorsHeaders(req, methods = 'POST, OPTIONS') {
   };
 }
 
+/* Les formulaires publics du site (démo, estimation, adresse courte) : appelés
+   par nos seules pages, jamais mis en cache. */
+export const FORMULAIRE_CORS = {
+  'Content-Type': 'application/json',
+  'Access-Control-Allow-Origin': 'https://openprojets.com',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Cache-Control': 'no-store',
+};
+
+export function jsonResp(status, body, headers) {
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
 export function errResp(status, error, corsHeaders) {
-  return new Response(JSON.stringify({ error }), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
+  return jsonResp(status, { error }, { ...corsHeaders, 'Content-Type': 'application/json' });
+}
+
+/** Empreinte SHA-256 en hexadécimal d'un texte ou d'un bloc d'octets. */
+export async function sha256Hex(entree) {
+  const octets = typeof entree === 'string' ? new TextEncoder().encode(entree) : entree;
+  const buf = await crypto.subtle.digest('SHA-256', octets);
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /**

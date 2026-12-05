@@ -14,8 +14,8 @@
 
 import { envoyerMessageDemo } from './lib/demo-mail.mjs';
 import { ipHashOf, reservePublicMail, mayKeep, maySend, heldMail } from './lib/public-mail.mjs';
-
-const SUPABASE_URL = 'https://wqqsuybmyqemhojsamgq.supabase.co';
+import { FORMULAIRE_CORS, jsonResp } from './lib/http.mjs';
+import { hasServiceKey, svcSelect, svcInsert } from './lib/supabase-service.mjs';
 
 /* Ce que le formulaire accepte en vingt-quatre heures, compté par la base
    (`lib/public-mail.mjs`). Par origine, en demandes : on borne l'abus sans
@@ -25,42 +25,20 @@ const SUPABASE_URL = 'https://wqqsuybmyqemhojsamgq.supabase.co';
    grosse journée connue (9 adresses). */
 export const LIMITS = { ip: 40, recipient: 5, total: 300 };
 
-const CORS = {
-  'Content-Type': 'application/json',
-  'Access-Control-Allow-Origin': 'https://openprojets.com',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Cache-Control': 'no-store',
-};
-
 // Volontairement permissif : le but est de ne pas rejeter une adresse réelle
 // mal formée à la marge, pas de valider la RFC 5322.
 const EMAIL_RE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i;
 const VILLE_RE = /^essai-[a-z0-9-]+$/;
 const INSEE_RE = /^(?:\d{2}|2[AB])\d{3}$/i;
 
-function serviceHeaders() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
-}
-
-function json(status, body) {
-  return new Response(JSON.stringify(body), { status, headers: CORS });
-}
+const json = (status, body) => jsonResp(status, body, FORMULAIRE_CORS);
 
 // Rattache l'adresse à la génération correspondante : sans ce lien, on sait
 // qu'un élu a laissé son mail, mais pas ce qu'il a vu à l'écran.
 async function findRunId(ville) {
   if (!ville) return null;
   try {
-    const url = new URL(`${SUPABASE_URL}/rest/v1/demo_runs`);
-    url.searchParams.set('select', 'id');
-    url.searchParams.set('ville', `eq.${ville}`);
-    url.searchParams.set('order', 'started_at.desc');
-    url.searchParams.set('limit', '1');
-    const r = await fetch(url.toString(), { headers: serviceHeaders() });
-    if (!r.ok) return null;
-    const rows = await r.json();
+    const rows = await svcSelect('demo_runs', { select: 'id', ville: `eq.${ville}`, order: 'started_at.desc', limit: '1' });
     return rows[0]?.id || null;
   } catch {
     return null;
@@ -69,7 +47,7 @@ async function findRunId(ville) {
 
 export default async (req, context) => {
   // Corps null obligatoire : un 204 avec un corps fait lever le constructeur Response.
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: FORMULAIRE_CORS });
   if (req.method !== 'POST') return json(405, { error: 'Méthode non autorisée' });
 
   let body;
@@ -95,7 +73,7 @@ export default async (req, context) => {
     ? Math.max(0, Math.min(999, Math.trunc(Number(body.projectsCount))))
     : null;
 
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!hasServiceKey()) {
     console.warn('[demo-lead] SUPABASE_SERVICE_ROLE_KEY absente : enregistrement impossible');
     return json(503, { error: 'Enregistrement indisponible' });
   }
@@ -125,10 +103,8 @@ export default async (req, context) => {
       : heldMail(reservation);
     if (!maySend(reservation)) console.warn(`[demo-lead] adresse gardée sans message : plafond ${reservation}`);
 
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/demo_leads`, {
-      method: 'POST',
-      headers: serviceHeaders(),
-      body: JSON.stringify([{
+    try {
+      await svcInsert('demo_leads', {
         email,
         ville: ville || null,
         commune_insee: insee,
@@ -141,11 +117,9 @@ export default async (req, context) => {
         mail_status: mail.status,
         mail_error: mail.error || null,
         mail_sent_at: mail.status === 'envoye' ? new Date().toISOString() : null,
-      }]),
-    });
-    if (!r.ok) {
-      const txt = await r.text().catch(() => '');
-      console.error(`[demo-lead] insertion ${r.status} :: ${txt.slice(0, 200)}`);
+      }, { returning: false });
+    } catch (e) {
+      console.error(`[demo-lead] ${e.message}`);
       return json(502, { error: 'Enregistrement impossible' });
     }
     console.log(`[demo-lead] adresse enregistrée pour ${ville || insee || 'commune inconnue'} (message : ${mail.status})`);

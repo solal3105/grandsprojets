@@ -12,7 +12,7 @@ export function hasServiceKey() {
   return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
-function serviceHeaders(extra = {}) {
+export function serviceHeaders(extra = {}) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...extra };
 }
@@ -31,15 +31,15 @@ export async function svcSelect(table, params) {
   return r.json();
 }
 
-/** INSERT PostgREST. Rend les lignes créées. */
-export async function svcInsert(table, rows) {
+/** INSERT PostgREST. Rend les lignes créées, sauf avec `{ returning: false }`. */
+export async function svcInsert(table, rows, { returning = true } = {}) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
     method: 'POST',
-    headers: serviceHeaders({ Prefer: 'return=representation' }),
+    headers: serviceHeaders({ Prefer: returning ? 'return=representation' : 'return=minimal' }),
     body: JSON.stringify(Array.isArray(rows) ? rows : [rows]),
   });
   if (!r.ok) await pgError(r, `insert ${table}`);
-  return r.json();
+  return returning ? r.json() : null;
 }
 
 /**
