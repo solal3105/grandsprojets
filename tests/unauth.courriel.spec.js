@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { COULEURS, MODULES, courriel, texte, bouton } from '../supabase/functions/_shared/courriel.mjs';
+import { COULEURS, MODULES, courriel, texte, bouton, liste, code } from '../supabase/functions/_shared/courriel.mjs';
 import { composerMessageConnexion } from '../netlify/functions/lib/lien-connexion.mjs';
 import { composerMessage } from '../supabase/functions/invite-user/inviter.mjs';
 import { envoyerMessageDemo } from '../netlify/functions/lib/demo-mail.mjs';
@@ -157,5 +157,31 @@ test.describe('0.105 - E-mails sur la charte de la gamme', () => {
     expect(fs.existsSync(`home/img/logos/${logo}`)).toBe(true);
     const police = /url\(https:\/\/openprojets\.com\/charte\/([^)]+)\)/.exec(html)?.[1];
     expect(fs.existsSync(`charte/${police}`)).toBe(true);
+  });
+
+  test('0.105.7 - un produit de la gamme a son site et sa phrase en pied, sans toucher au message d\'Open Projets', () => {
+    const op = courriel({ titre: 'x', corps: '' });
+    expect(op).toContain('href="https://openprojets.com"');
+    expect(op).toContain('la carte des projets et des travaux');
+    const chantiers = courriel({ titre: 'x', corps: '', produit: 'chantiers', module: 'chantiers' });
+    expect(chantiers).toContain('href="https://openprojets-chantiers.com"');
+    expect(chantiers).toContain('>openprojets-chantiers.com</a>');
+    expect(chantiers).not.toContain('la carte des projets et des travaux');
+    expect(chantiers).toContain(MODULES.chantiers.clair);
+  });
+
+  test('0.105.8 - un message au nom d\'une collectivité prend son logo ou son nom à la place de la marque', () => {
+    const logo = courriel({ titre: 'x', corps: '', expediteur: { nom: 'Ville <A>', logo: 'cid:logo-collectivite' } });
+    expect(logo).toContain('src="cid:logo-collectivite"');
+    expect(logo).toContain('alt="Ville &lt;A&gt;"');
+    expect(logo).not.toContain('/img/logos/marque.png');
+    const nom = courriel({ titre: 'x', corps: '', expediteur: { nom: 'Ville <A>' } });
+    expect(nom).toContain('>Ville &lt;A&gt;</p>');
+    expect(nom).not.toContain('/img/logos/marque.png');
+  });
+
+  test('0.105.9 - la liste et le code sont échappés là où le gabarit reçoit du texte', () => {
+    expect(code('12<34')).toContain('12&lt;34');
+    expect(liste(['a', 'b'])).toMatch(/<ul[^>]*>.*<li[^>]*>a<\/li>.*<li[^>]*>b<\/li><\/ul>/s);
   });
 });
