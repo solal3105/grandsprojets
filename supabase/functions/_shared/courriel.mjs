@@ -112,7 +112,7 @@ export function bouton(url, libelle) {
 <td class="op-bouton-fond" bgcolor="${C.bouton}" style="border-radius:10px;background:${C.bouton};">
 <a href="${u}" class="op-bouton-lien" style="display:inline-block;padding:13px 22px;font-family:${POLICE};font-size:15px;font-weight:600;line-height:1.2;color:${C.boutonTexte};text-decoration:none;border-radius:10px;">${echapper(libelle)}</a>
 </td></tr></table>
-<p class="op-muet" style="margin:0 0 24px;font-family:${POLICE};font-size:12px;line-height:1.5;color:${C.encreMuette};word-break:break-all;">Le bouton ne s'ouvre pas ? Copiez cette adresse : <a href="${u}" class="op-muet" style="color:${C.encreMuette};text-decoration:underline;">${u}</a></p>`;
+<p class="op-muet" style="margin:0 0 24px;font-family:${POLICE};font-size:12px;line-height:1.5;color:${C.encreMuette};word-break:break-all;">Le bouton ne s’ouvre pas ? Copiez cette adresse : <a href="${u}" class="op-muet" style="color:${C.encreMuette};text-decoration:underline;">${u}</a></p>`;
 }
 
 /** Un lien dans le texte, à l'encre et souligné. */
@@ -265,7 +265,7 @@ ${marque}
 ${corps}
 </td></tr>
 <tr><td style="padding:20px 4px 0;">
-${pied ? `<p class="op-muet" style="margin:0 0 8px;font-family:${POLICE};font-size:12px;line-height:1.55;color:${C.encreMuette};">${echapper(pied)}</p>` : ''}
+${pied ? `<p class="op-muet" style="margin:0 0 8px;font-family:${POLICE};font-size:12px;line-height:1.55;color:${C.encreMuette};">${insecables(echapper(pied))}</p>` : ''}
 <p class="op-muet" style="margin:0;font-family:${POLICE};font-size:12px;line-height:1.55;color:${C.encreMuette};">${accroche} <a href="${site}" class="op-muet" style="color:${C.encreMuette};text-decoration:underline;">${site.replace('https://', '')}</a></p>
 </td></tr>
 </table>
