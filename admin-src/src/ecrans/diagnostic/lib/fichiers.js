@@ -113,7 +113,8 @@ export async function lireFichier(fichier) {
     if (!gj.features.length) throw new Error(`${nom} ne contient aucun objet géographique.`)
     if (!enDegres(gj)) throw new Error(`${nom} n'est pas en coordonnées GPS (WGS84). Pour un shapefile, joignez le fichier .prj dans le zip.`)
     if (gj.features.length > OBJETS_MAX) throw new Error(`${nom} contient ${nombre(gj.features.length)} objets : la limite est de ${nombre(OBJETS_MAX)}.`)
-    const formes = [...new Set(gj.features.map((x) => (/Point/.test(x.geometry.type) ? 'points' : /Line/.test(x.geometry.type) ? 'lignes' : 'surfaces')))].join(' et ')
+    const pluriel = gj.features.length > 1 ? 's' : ''
+    const formes = [...new Set(gj.features.map((x) => (/Point/.test(x.geometry.type) ? 'point' : /Line/.test(x.geometry.type) ? 'ligne' : 'surface')))].map((f) => f + pluriel).join(' et ')
     lu = { joint: { nom, type: 'couche', geojson: gj }, resume: `Couche, ${nombre(gj.features.length)} ${formes}` }
   }
   if (JSON.stringify(lu.joint).length > ENVOI_MAX) throw new Error(`${nom} est trop lourd pour partir avec une question. Allégez-le ou ajoutez-le aux données de l'espace.`)
