@@ -21,7 +21,7 @@
             class="onglet group flex h-11 shrink-0 items-center gap-2.5 rounded-full border px-4 text-[14px] font-medium transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink/30"
             :class="m.key === ouvert ? 'border-line bg-white text-ink shadow-pill' : 'border-transparent text-ink-soft hover:text-ink'"
           >
-            <component :is="m.icon" class="h-4 w-4" :class="m.tone.text" />
+            <Icone :icone="m.icon" class="h-4 w-4" :class="m.tone.text" />
             {{ m.short }}
           </TabsTrigger>
         </TabsList>
@@ -74,6 +74,7 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'

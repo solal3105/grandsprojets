@@ -8,6 +8,13 @@ import { join } from 'node:path'
 const racine = process.argv[2]
 const TRANSLUCIDE = 'animate-none! relative bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground!'
 
+/* Lucide vers Hugeicons, comme la table d'icônes de la CLI de shadcn/ui */
+const LUCIDE = {
+  ChevronDownIcon: 'ArrowDown01Icon', ChevronUpIcon: 'ArrowUp01Icon', ChevronLeftIcon: 'ArrowLeft01Icon',
+  ChevronRightIcon: 'ArrowRight01Icon', CheckIcon: 'Tick02Icon', XIcon: 'Cancel01Icon', MinusIcon: 'MinusSignIcon',
+  CircleIcon: 'CircleIcon', SearchIcon: 'Search01Icon', MoreHorizontalIcon: 'MoreHorizontalCircle01Icon',
+}
+
 const fichiers = []
 const parcourir = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); statSync(p).isDirectory() ? parcourir(p) : /\.(vue|js)$/.test(p) && fichiers.push(p) } }
 parcourir(racine)
@@ -33,6 +40,17 @@ for (const f of fichiers) {
   // Un groupe à bascule dit toujours son orientation, comme les onglets
   if (f.endsWith('ToggleGroup.vue') && !s.includes(':data-orientation')) s = s.replace('data-slot="toggle-group"', 'data-slot="toggle-group"\n    :data-orientation="props.orientation || \'horizontal\'"')
   if (f.endsWith('.js')) { if (s !== avant) { writeFileSync(f, s); console.log('corrigé', f.slice(racine.length + 1)) } continue }
+  // Icônes : un composant que la CLI écrit encore avec Lucide prend les icônes
+  // Hugeicons que la CLI React pose pour le même preset ; une icône sans
+  // correspondance arrête le script plutôt que de laisser Lucide dans la gamme
+  const lucide = []
+  s = s.replace(/import \{([^}]+)\} from ['"]lucide-vue-next['"];?\n/g, (ligne, liste) => {
+    const noms = liste.split(',').map((x) => x.trim()).filter(Boolean)
+    for (const n of noms) if (!LUCIDE[n]) throw new Error(`${f} : l'icône Lucide ${n} n'a pas de correspondance dans LUCIDE`)
+    lucide.push(...noms)
+    return `import { ${noms.map((n) => LUCIDE[n]).join(', ')} } from '@hugeicons/vue'\n`
+  })
+  for (const n of lucide) s = s.replace(new RegExp(`<${n}(?=[\\s/>])`, 'g'), `<${LUCIDE[n]}`)
   // Icônes : `import { X } from '@hugeicons/vue'` n'existe pas dans @hugeicons/vue 1.x
   const noms = []
   s = s.replace(/import \{([^}]+)\} from ['"]@hugeicons\/vue['"];?\n/g, (ligne, liste) => {

@@ -11,7 +11,7 @@
   <div ref="root" class="live" @mouseleave="verrouiller">
     <div class="live-bar">
       <span class="live-dots"><i /><i /><i /></span>
-      <span class="live-url"><Lock class="w-3 h-3" /> {{ affichage }}</span>
+      <span class="live-url"><Icone :icone="LockIcon" class="w-3 h-3" /> {{ affichage }}</span>
       <span class="live-tag"><span class="live-pip" /> En direct</span>
     </div>
 
@@ -37,7 +37,7 @@
         @click="actif = true"
       >
         <span class="live-shield-pill">
-          <MousePointerClick class="w-4 h-4" />
+          <Icone :icone="CursorPointer01Icon" class="w-4 h-4" />
           Explorer cet espace
         </span>
       </button>
@@ -46,20 +46,21 @@
     <div class="live-foot">
       <p v-if="!actif" class="live-note"><slot /></p>
       <button v-else type="button" class="live-note live-release" @click="verrouiller">
-        <ArrowUpDown class="w-3.5 h-3.5" />
+        <Icone :icone="ArrowUpDownIcon" class="w-3.5 h-3.5" />
         Reprendre le défilement de la page
       </button>
       <a :href="props.url" target="_blank" rel="noopener" class="live-open">
         Ouvrir en plein écran
-        <ArrowUpRight class="w-3.5 h-3.5" />
+        <Icone :icone="ArrowUpRight01Icon" class="w-3.5 h-3.5" />
       </a>
     </div>
   </div>
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { Lock, ArrowUpRight, ArrowUpDown, MousePointerClick } from 'lucide-vue-next'
+import { ArrowUpDownIcon, ArrowUpRight01Icon, CursorPointer01Icon, LockIcon } from '@hugeicons/core-free-icons'
 
 const props = defineProps({
   url: { type: String, required: true },

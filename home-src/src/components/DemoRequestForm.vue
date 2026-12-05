@@ -75,7 +75,7 @@
         class="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-ink px-7 text-[15px] font-medium text-white transition-colors hover:bg-ink-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {{ submitting ? 'Envoi en cours...' : submitLabel }}
-        <ArrowRight v-if="!submitting" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+        <Icone v-if="!submitting" :icone="ArrowRight02Icon" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
       </button>
 
       <p v-if="submitted" class="rounded-xl bg-mod-chantiers-soft px-4 py-3 text-center text-sm font-medium text-mod-chantiers">
@@ -90,8 +90,9 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
-import { ArrowRight } from 'lucide-vue-next'
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 
 /* Le champ message s'ecrit tout seul tant qu'on n'y a pas touche.
  *

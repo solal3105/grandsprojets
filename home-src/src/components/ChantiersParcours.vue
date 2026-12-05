@@ -23,12 +23,12 @@
             <div class="flex items-center justify-between gap-4">
               <span class="inline-flex items-center gap-2.5">
                 <span class="w-8 h-8 rounded-xl flex items-center justify-center bg-mod-chantiers-soft">
-                  <ClipboardCheck class="w-4 h-4 text-mod-chantiers" />
+                  <Icone :icone="CraneIcon" class="w-4 h-4 text-mod-chantiers" />
                 </span>
                 <span class="text-sm font-semibold text-ink">Chantiers et arrêtés</span>
               </span>
               <button type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted hover:text-ink hover:bg-paper transition-colors" aria-label="Fermer sans enregistrer" @click="fermer">
-                <X class="w-5 h-5" />
+                <Icone :icone="Cancel01Icon" class="w-5 h-5" />
               </button>
             </div>
             <div v-if="etapes.length > 1" class="mt-5 flex items-center gap-3">
@@ -46,7 +46,7 @@
               <div class="mt-5">
                 <TerritoireRecherche id="parcours-territoire" ref="recherche" :departements="true" en-ligne placeholder="Votre commune, intercommunalité ou département" @choisir="(p) => emit('choisir-territoire', p)" />
               </div>
-              <p v-if="chargement" class="mt-4 inline-flex items-center gap-2 text-sm text-ink-muted" role="status"><Loader2 class="w-4 h-4 animate-spin" /> Lecture des chiffres publics</p>
+              <p v-if="chargement" class="mt-4 inline-flex items-center gap-2 text-sm text-ink-muted" role="status"><Icone :icone="Loading03Icon" class="w-4 h-4 animate-spin" /> Lecture des chiffres publics</p>
               <p v-if="erreur" class="mt-4 text-sm text-destructive" role="alert">{{ erreur }}</p>
             </template>
 
@@ -62,12 +62,12 @@
                   class="option disabled:opacity-40 disabled:cursor-not-allowed" :class="usageAffiche === c.valeur ? 'option--choisie' : ''"
                   @click="brouillon.usage = c.valeur"
                 >
-                  <span class="pastille" :class="usageAffiche === c.valeur ? 'pastille--choisie' : ''" aria-hidden="true"><Check v-if="usageAffiche === c.valeur" class="w-3 h-3 text-white" /></span>
+                  <span class="pastille" :class="usageAffiche === c.valeur ? 'pastille--choisie' : ''" aria-hidden="true"><Icone v-if="usageAffiche === c.valeur" :icone="Tick02Icon" class="w-3 h-3 text-white" /></span>
                   <span>{{ c.libelle }}</span>
                 </button>
               </div>
               <!-- Une commune dont l'intercommunalité délivre les permissions -->
-              <p v-if="!permissionsPossibles" class="source"><Info class="w-3.5 h-3.5 shrink-0" />
+              <p v-if="!permissionsPossibles" class="source"><Icone :icone="InformationCircleIcon" class="w-3.5 h-3.5 shrink-0" />
                 <span>
                   À {{ territoire.nom }}, les permissions de voirie sont délivrées par {{ territoire.epci.nom }}.
                   <button v-if="corrigeable" type="button" data-corriger="commune" class="underline underline-offset-2" @click="brouillon.nom = 'commune'">La commune délivre les siennes</button>
@@ -75,7 +75,7 @@
               </p>
               <button v-if="territoire.type === 'commune' && territoire.epci" type="button" data-vers-interco class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink underline underline-offset-4 decoration-gray-300 hover:decoration-ink" @click="versInterco">
                 Chiffrer plutôt pour toute l'intercommunalité
-                <ArrowRight class="w-3.5 h-3.5" />
+                <Icone :icone="ArrowRight02Icon" class="w-3.5 h-3.5" />
               </button>
               <template v-if="nomModifiable">
                 <p id="parcours-nom" class="mt-6 text-sm font-semibold text-ink">Qui s'abonne ?</p>
@@ -87,11 +87,11 @@
                     class="option" :class="brouillon.nom === c.valeur ? 'option--choisie' : ''"
                     @click="brouillon.nom = c.valeur"
                   >
-                    <span class="pastille" :class="brouillon.nom === c.valeur ? 'pastille--choisie' : ''" aria-hidden="true"><Check v-if="brouillon.nom === c.valeur" class="w-3 h-3 text-white" /></span>
+                    <span class="pastille" :class="brouillon.nom === c.valeur ? 'pastille--choisie' : ''" aria-hidden="true"><Icone v-if="brouillon.nom === c.valeur" :icone="Tick02Icon" class="w-3 h-3 text-white" /></span>
                     <span>{{ c.libelle }}</span>
                   </button>
                 </div>
-                <p v-if="presume && brouillon.nom === presume" class="source"><Sparkles class="w-3.5 h-3.5 shrink-0" /> Pré-rempli d'après la base nationale de l'intercommunalité.</p>
+                <p v-if="presume && brouillon.nom === presume" class="source"><Icone :icone="SparklesIcon" class="w-3.5 h-3.5 shrink-0" /> Pré-rempli d'après la base nationale de l'intercommunalité.</p>
               </template>
             </template>
 
@@ -111,7 +111,7 @@
                 />
                 <span class="text-ink-soft text-lg">km</span>
               </div>
-              <p class="source"><Sparkles class="w-3.5 h-3.5 shrink-0" /> {{ sourceKm }}</p>
+              <p class="source"><Icone :icone="SparklesIcon" class="w-3.5 h-3.5 shrink-0" /> {{ sourceKm }}</p>
               <button v-if="brouillon.km !== kmOfficiel" type="button" class="mt-2 text-sm text-ink underline underline-offset-4 decoration-gray-300 hover:decoration-ink" @click="brouillon.km = kmOfficiel; kmSaisis = nombre(kmOfficiel)">Revenir à {{ nombre(kmOfficiel) }} km</button>
             </template>
 
@@ -126,7 +126,7 @@
                 </span>
               </div>
               <label v-if="territoire.communes.length > 10" class="mt-3 flex items-center gap-2 rounded-xl border border-line px-3 py-2">
-                <Search class="w-4 h-4 text-ink-muted" />
+                <Icone :icone="Search01Icon" class="w-4 h-4 text-ink-muted" />
                 <span class="sr-only">Filtrer les communes</span>
                 <input v-model="filtre" type="text" placeholder="Filtrer les communes" class="w-full bg-transparent text-sm outline-hidden" />
               </label>
@@ -159,7 +159,7 @@
 
           <div v-if="territoire" class="px-6 sm:px-8 py-5 border-t border-line flex items-center justify-between gap-3">
             <button v-if="rang > 0" type="button" class="inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink transition-colors" @click="rang--">
-              <ArrowLeft class="w-4 h-4" /> Précédent
+              <Icone :icone="ArrowLeft02Icon" class="w-4 h-4" /> Précédent
             </button>
             <button v-else type="button" class="text-sm font-medium text-ink-soft hover:text-ink transition-colors" @click="emit('choisir-territoire', null)">Changer de collectivité</button>
             <button
@@ -169,7 +169,7 @@
               @click="suivante"
             >
               {{ rang === etapes.length - 2 ? 'Voir le prix' : 'Question suivante' }}
-              <ArrowRight class="w-4 h-4" />
+              <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
             </button>
             <button
               v-else
@@ -178,7 +178,7 @@
               @click="valider"
             >
               {{ dejaRetenu ? 'Mettre à jour l\'estimation' : 'Ajouter à l\'estimation' }}
-              <Check class="w-4 h-4" />
+              <Icone :icone="Tick02Icon" class="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -188,8 +188,9 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { ref, reactive, computed, watch, nextTick, onUnmounted } from 'vue'
-import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Info, Loader2, Search, Sparkles, X } from 'lucide-vue-next'
+import { ArrowLeft02Icon, ArrowRight02Icon, Cancel01Icon, CraneIcon, InformationCircleIcon, Loading03Icon, Search01Icon, SparklesIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import TerritoireRecherche from './TerritoireRecherche.vue'
 import ChantiersCalcul from './ChantiersCalcul.vue'
 import { nombre, euros } from '../data/tarification.mjs'

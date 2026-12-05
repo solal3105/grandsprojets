@@ -1,5 +1,4 @@
-import { markRaw } from 'vue'
-import { Building2, Compass, Globe, HardHat, MapPinned, Megaphone, ScanSearch } from 'lucide-vue-next'
+import { CompassIcon, GlobeIcon, HardHatIcon, MapsLocation01Icon, Megaphone02Icon, ScanIcon, UserGroupIcon } from '@hugeicons/core-free-icons'
 
 /* Le contenu du centre d'aide (/aide) et des deux guides imprimables
  * (/aide/guide-admin, /aide/guide-contributeur). Les rubriques suivent le menu
@@ -28,7 +27,7 @@ export const RUBRIQUES = [
     titre: 'Premiers pas',
     resume: 'Se connecter, trouver son chemin dans le menu, comprendre les rôles.',
     qui: 'Pour tout le monde.',
-    icone: markRaw(Compass),
+    icone: CompassIcon,
     teinte: 'encre',
     pour: TOUS,
     sujets: [
@@ -71,7 +70,7 @@ export const RUBRIQUES = [
     titre: 'Carte',
     resume: 'Publier les projets de la collectivité sur la carte, avec leur fiche.',
     qui: 'Les contributeurs proposent et modifient leurs projets. Les administrateurs publient et gèrent les catégories.',
-    icone: markRaw(MapPinned),
+    icone: MapsLocation01Icon,
     teinte: 'carte',
     pour: TOUS,
     sujets: [
@@ -126,7 +125,7 @@ export const RUBRIQUES = [
     titre: 'Signalement',
     resume: 'Recevoir les signalements des habitants et leur répondre.',
     qui: 'Toute l\'équipe suit les signalements et y répond. Les administrateurs publient, suppriment et règlent le module.',
-    icone: markRaw(Megaphone),
+    icone: Megaphone02Icon,
     teinte: 'participer',
     pour: TOUS,
     sujets: [
@@ -176,7 +175,7 @@ export const RUBRIQUES = [
     titre: 'Travaux',
     resume: 'Annoncer les chantiers aux habitants, saisis ici ou lus dans un flux open data.',
     qui: 'Pour les administrateurs.',
-    icone: markRaw(HardHat),
+    icone: HardHatIcon,
     teinte: 'travaux',
     pour: ADMIN,
     sujets: [
@@ -208,7 +207,7 @@ export const RUBRIQUES = [
     titre: 'Diagnostic terrain',
     resume: 'Poser ses questions sur le territoire à un assistant qui répond chiffres et sources à l\'appui.',
     qui: 'Pour les administrateurs, une fois le module allumé pour l\'espace.',
-    icone: markRaw(ScanSearch),
+    icone: ScanIcon,
     teinte: 'diagnostic',
     pour: ADMIN,
     sujets: [
@@ -251,7 +250,7 @@ export const RUBRIQUES = [
     titre: 'Équipe et structure',
     resume: 'Inviter l\'équipe, régler le nom, les logos, la couleur et la carte de l\'espace.',
     qui: 'Pour les administrateurs.',
-    icone: markRaw(Building2),
+    icone: UserGroupIcon,
     teinte: 'encre',
     pour: ADMIN,
     sujets: [
@@ -281,7 +280,7 @@ export const RUBRIQUES = [
     titre: 'Modules, villes et référencement',
     resume: 'Allumer les modules d\'un espace, créer les villes, choisir ce que voient les moteurs.',
     qui: 'Pour les super administrateurs d\'Open Projets. Les administrateurs d\'un espace leur en font la demande.',
-    icone: markRaw(Globe),
+    icone: GlobeIcon,
     teinte: 'encre',
     pour: ['super'],
     sujets: [

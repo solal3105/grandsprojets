@@ -32,78 +32,21 @@
           :aria-label="plein ? 'Quitter le plein écran' : 'Passer en plein écran'"
           @click="basculerPleinEcran"
         >
-          <Minimize v-if="plein" class="w-5 h-5" />
-          <Maximize v-else class="w-5 h-5" />
+          <Icone v-if="plein" :icone="MinimizeScreenIcon" class="w-5 h-5" />
+          <Icone v-else :icone="FullScreenIcon" class="w-5 h-5" />
         </button>
       </header>
 
-      <div class="lecteur">
-        <div class="ecran relative bg-black overflow-hidden">
-          <!-- Un clic sur l'image met en pause ou relance, comme dans tout
-               lecteur. -->
-          <video
-            ref="video"
-            class="w-full h-full object-contain"
-            :src="videoAvantApres.fichier"
-            :poster="videoAvantApres.affiche"
-            autoplay loop muted playsinline preload="auto"
-            :aria-label="videoAvantApres.description"
-            @click="basculerLecture"
-            @play="lecture = true"
-            @pause="lecture = false"
-            @loadedmetadata="lireDuree"
-          />
-          <button
-            v-if="!lecture"
-            type="button"
-            class="reprise absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center w-20 h-20 rounded-full bg-black/60 ring-1 ring-white/25 hover:bg-black/75"
-            aria-label="Reprendre la vidéo"
-            @click="basculerLecture"
-          >
-            <Play class="w-9 h-9 translate-x-0.5" />
-          </button>
-        </div>
-
-        <!-- Les commandes restent sous l'image, pour ne pas cacher la fin des
-             sous-titres. Le son d'abord : sur un stand, c'est le geste qu'on
-             cherche. -->
-        <div class="commandes">
-          <button
-            type="button"
-            class="bouton-rond"
-            :aria-label="lecture ? 'Mettre la vidéo en pause' : 'Reprendre la vidéo'"
-            @click="basculerLecture"
-          >
-            <Pause v-if="lecture" class="w-4 h-4" />
-            <Play v-else class="w-4 h-4" />
-          </button>
-          <input
-            class="curseur min-w-0 flex-1"
-            type="range"
-            min="0"
-            :max="duree"
-            step="0.1"
-            :value="temps"
-            :style="{ '--avance': duree ? temps / duree : 0 }"
-            aria-label="Position dans la vidéo"
-            :aria-valuetext="`${horloge(temps)} sur ${horloge(duree)}`"
-            @input="chercher"
-          >
-          <span class="text-sm tabular-nums text-white/70 whitespace-nowrap">
-            {{ horloge(temps) }} / {{ horloge(duree) }}
-          </span>
-          <button
-            type="button"
-            class="bouton"
-            :aria-pressed="!muet"
-            @click="basculerSon"
-          >
-            <VolumeX v-if="muet" class="w-4 h-4" />
-            <Volume2 v-else class="w-4 h-4" />
-            {{ muet ? 'Activer le son' : 'Couper le son' }}
-          </button>
-        </div>
-      </div>
+      <LecteurSalon
+        ref="lecteur"
+        class="lecteur"
+        :src="videoAvantApres.fichier"
+        :affiche="videoAvantApres.affiche"
+        :libelle="videoAvantApres.description"
+        nom="la vidéo"
+        :duree="videoAvantApres.duree"
+        boucle
+      />
 
       <!-- Les liens gardent une adresse : un appui ordinaire ouvre l'écran ici,
            un clic avec Cmd, Ctrl ou la molette l'ouvre dans un nouvel onglet. -->
@@ -124,7 +67,7 @@
             <circle r="0.3" fill="#fff" />
             <circle r="0.12" fill="#111" />
           </svg>
-          <component :is="v.icone" v-else class="w-5 h-5 shrink-0" aria-hidden="true" />
+          <Icone v-else :icone="v.icone" class="w-5 h-5 shrink-0" aria-hidden="true" />
           <span class="truncate">{{ v.court }}</span>
         </a>
       </nav>
@@ -143,7 +86,7 @@
     >
       <div class="barre flex items-center gap-3 sm:gap-4 px-3 sm:px-4 py-2.5 border-b border-white/10">
         <button ref="boutonRetour" type="button" class="bouton" @click="reculer">
-          <ArrowLeft class="w-4 h-4" />
+          <Icone :icone="ArrowLeft02Icon" class="w-4 h-4" />
           {{ libelleRetour }}
         </button>
         <div class="flex-1 min-w-0">
@@ -185,7 +128,7 @@
           :class="ouverte.fond === 'sombre' ? 'text-white/70' : 'text-ink-soft'"
         >
           <span class="inline-flex items-center gap-2">
-            <Loader class="w-4 h-4 animate-spin" />
+            <Icone :icone="Loading03Icon" class="w-4 h-4 animate-spin" />
             Chargement en cours
           </span>
         </p>
@@ -221,14 +164,16 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Calculator, Clapperboard, Loader, MapPinned, Maximize, Minimize, Pause, Play, Stamp, Volume2, VolumeX } from 'lucide-vue-next'
+import { ArrowLeft02Icon, CalculatorIcon, FullScreenIcon, Loading03Icon, Location01Icon, MinimizeScreenIcon, StampIcon, Video01Icon } from '@hugeicons/core-free-icons'
 import { modules, ARRETE_URL, ARRETE_STAND_URL, DIAGNOSTIC_ASSISTANT_URL } from '../data/modules.js'
 import { lotsRoue } from '../data/roue.js'
 import { videoAvantApres } from '../data/videoAvantApres.js'
 import { KIOSK_URL, SALON_COMMUNES_PATH, SITE_URL, spaceUrl } from '@/data/siteUrls.js'
 import SalonFilms from '../components/SalonFilms.vue'
+import LecteurSalon from '../components/LecteurSalon.vue'
 import SalonModules from '../components/SalonModules.vue'
 
 // Le symbole d'Open Projets, le même que sur l'écran des communes
@@ -283,12 +228,12 @@ const vuesModules = modules.map((m) => ({ ...m, demo: demosSalon[m.key] || m.dem
 // elle qui lève le quota de constructions par adresse IP (demo/README.md).
 const cleStand = (new URLSearchParams(window.location.search).get('k') || '').slice(0, 80)
 const commune = {
-  key: 'commune', court: 'Ma commune', titre: 'Voir la carte de votre commune', icone: MapPinned,
+  key: 'commune', court: 'Ma commune', titre: 'Voir la carte de votre commune', icone: Location01Icon,
   url: cleStand ? `${SALON_COMMUNES_PATH}&k=${encodeURIComponent(cleStand)}` : SALON_COMMUNES_PATH,
   lien: KIOSK_URL, liens: 'communes', fond: 'sombre',
 }
 const films = {
-  key: 'films', court: 'Films', titre: "Regarder le film d'un module", icone: Clapperboard,
+  key: 'films', court: 'Films', titre: "Regarder le film d'un module", icone: Video01Icon,
   lien: '/video', liens: 'films', fond: 'sombre',
   consigne: 'Touchez un module pour lancer son film, avec le son.',
 }
@@ -296,13 +241,13 @@ const vuesStand = [
   films,
   commune,
   {
-    key: 'arretes', court: 'Arrêtés', titre: 'Générer un arrêté de circulation ou de voirie', icone: Stamp,
+    key: 'arretes', court: 'Arrêtés', titre: 'Générer un arrêté de circulation ou de voirie', icone: StampIcon,
     url: ARRETE_STAND_URL, lien: ARRETE_URL, liens: 'outil', fond: 'clair',
     consigne: 'Touchez « Créer mon arrêté gratuitement » et choisissez ce que vous avez prévu : votre arrêté se rédige sous vos yeux, sans compte.',
   },
   { key: 'roue', court: 'Roue des lots', titre: 'Tourner la roue des lots', url: '/roue', lien: '/roue', liens: 'page', fond: 'sombre' },
   {
-    key: 'tarification', court: 'Tarification', titre: "Estimer le prix d'Open Projets", icone: Calculator,
+    key: 'tarification', court: 'Tarification', titre: "Estimer le prix d'Open Projets", icone: CalculatorIcon,
     url: '/tarification?salon=1', lien: '/tarification', liens: 'page', fond: 'clair',
   },
 ]
@@ -315,58 +260,17 @@ const quartiersRoue = Array.from({ length: 8 }, (_, i) => {
   return { d: `M0 0 L${point(a)} A1 1 0 0 1 ${point(b)} Z`, teinte: lotsRoue[i % lotsRoue.length].teinte }
 })
 
-const video = ref(null)
+const lecteur = ref(null)
 const cadre = ref(null)
 const ecranFilms = ref(null)
 const boutonRetour = ref(null)
 
-/* ---- La lecture ---- */
-
-const lecture = ref(true)
-const muet = ref(true)
-const temps = ref(0)
-const duree = ref(videoAvantApres.duree)
-// Une pause demandée par le visiteur n'est pas défaite au retour sur l'onglet.
-let pauseVoulue = false
-
-function basculerLecture() {
-  const v = video.value
-  if (v.paused) {
-    pauseVoulue = false
-    v.play().catch(() => {})
-  } else {
-    pauseVoulue = true
-    v.pause()
-  }
-}
-// Les navigateurs refusent la lecture automatique avec le son : la vidéo part
-// muette, et le son s'active d'un geste.
-function basculerSon() {
-  const v = video.value
-  v.muted = !v.muted
-  muet.value = v.muted
-  if (v.paused && !pauseVoulue) v.play().catch(() => {})
-}
-function lireDuree() {
-  if (Number.isFinite(video.value?.duration)) duree.value = video.value.duration
-}
-function chercher(e) {
-  const v = video.value
-  v.currentTime = Number(e.target.value)
-  temps.value = v.currentTime
-}
-function horloge(s) {
-  const t = Math.max(0, Math.floor(s || 0))
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
-}
-
 // Au retour sur l'onglet, la vidéo repart si le navigateur l'a mise en pause
 // pendant qu'elle était cachée, jamais si on l'a arrêtée exprès.
 function reprendre() {
-  const v = video.value
   if (document.visibilityState !== 'visible') return
   garderAllume()
-  if (v?.paused && !pauseVoulue && !ouverte.value) v.play().catch(() => {})
+  if (!ouverte.value) lecteur.value?.relancer()
 }
 
 /* ---- Le plein écran ----
@@ -401,7 +305,7 @@ function basculerPleinEcran() {
     if (document.exitFullscreen) document.exitFullscreen().catch(() => {})
     else document.webkitExitFullscreen?.()
   } else if (!pleinPossible.value) {
-    video.value?.webkitEnterFullscreen?.()
+    lecteur.value?.video?.webkitEnterFullscreen?.()
   } else {
     vouloirPlein(true)
     entrerPleinEcran()
@@ -454,10 +358,9 @@ function ouvrir(e, vue) {
 // Ouvre un écran, depuis l'accueil ou à la place d'un autre (la roue mène à
 // l'écran des communes).
 function afficher(vue) {
-  const v = video.value
   if (!ouverte.value) {
-    reprendreApres = !v.paused
-    v.pause()
+    reprendreApres = !!lecteur.value?.enLecture()
+    lecteur.value?.pause()
   }
   etape.value = { niveau: 0 }
   chargee.value = false
@@ -479,8 +382,7 @@ function fermer(motif) {
   document.documentElement.classList.remove('overflow-hidden')
   // Après la veille, la vidéo repart toujours : c'est elle qui attire le
   // visiteur suivant.
-  if (motif === 'veille') pauseVoulue = false
-  if (reprendreApres || motif === 'veille') video.value?.play().catch(() => {})
+  if (reprendreApres || motif === 'veille') lecteur.value?.relancer({ forcer: motif === 'veille' })
   nextTick(() => declencheur?.focus())
 }
 
@@ -721,16 +623,6 @@ function cadreCharge() {
   doc.addEventListener('keydown', toucheClavier)
 }
 
-/* ---- Le curseur de lecture ----
- *
- * Il avance à chaque image, pour qu'il glisse. */
-let boucle = 0
-function animer() {
-  boucle = requestAnimationFrame(animer)
-  const v = video.value
-  if (v && !v.paused) temps.value = v.currentTime
-}
-
 onMounted(() => {
   pleinPossible.value = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled)
   try {
@@ -751,11 +643,6 @@ onMounted(() => {
   garderAllume()
   // Le fond de la fenêtre suit aussi, pour les rebonds de défilement.
   document.documentElement.classList.add('bg-ink')
-  const v = video.value
-  v.muted = true
-  v.play().catch(() => {})
-  lecture.value = !v.paused
-  boucle = requestAnimationFrame(animer)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', reprendre)
@@ -771,7 +658,6 @@ onBeforeUnmount(() => {
   clearTimeout(minuteurLien)
   verrou?.release?.().catch(() => {})
   document.documentElement.classList.remove('bg-ink', 'overflow-hidden')
-  cancelAnimationFrame(boucle)
 })
 </script>
 
@@ -810,21 +696,6 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.ecran {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 20px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-.ecran video {
-  cursor: pointer;
-}
-.commandes {
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
 }
 @media (min-width: 640px) {
   .scene {
@@ -913,7 +784,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Les boutons du lecteur et de la barre. */
+/* Les boutons de l'en-tête et de la barre. */
 .bouton,
 .bouton-rond {
   display: inline-flex;
@@ -943,44 +814,6 @@ onBeforeUnmount(() => {
 .bouton--plein:hover {
   background: #fff;
   color: #111;
-}
-.reprise {
-  transition: background-color 0.3s ease-in-out;
-}
-
-/* Le curseur de lecture : la part déjà lue en blanc plein, le reste en blanc
-   voilé. --avance va de 0 à 1. */
-.curseur {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 24px;
-  background: transparent;
-  cursor: pointer;
-}
-.curseur::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(to right, #fff calc(var(--avance) * 100%), rgba(255, 255, 255, 0.25) 0);
-}
-.curseur::-moz-range-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(to right, #fff calc(var(--avance) * 100%), rgba(255, 255, 255, 0.25) 0);
-}
-.curseur::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: #fff;
-}
-.curseur::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
 }
 
 /* L'écran ouvert : la barre, puis ce qu'il montre sur toute la hauteur. */

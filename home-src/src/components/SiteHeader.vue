@@ -21,7 +21,7 @@
             @click="ouvert = !ouvert"
           >
             Modules
-            <ChevronDown class="h-3.5 w-3.5 opacity-50 transition-transform duration-200" :class="{ 'rotate-180': ouvert }" />
+            <Icone :icone="ArrowDown01Icon" class="h-3.5 w-3.5 opacity-50 transition-transform duration-200" :class="{ 'rotate-180': ouvert }" />
           </button>
 
           <div class="absolute left-1/2 top-full w-[760px] -translate-x-1/2 pt-3" :class="{ 'pointer-events-none': !ouvert }">
@@ -36,7 +36,7 @@
                       @focus="apercu = m.key"
                     >
                       <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" :class="m.tone.bg">
-                        <component :is="m.icon" class="h-4 w-4" :class="m.tone.text" />
+                        <Icone :icone="m.icon" class="h-4 w-4" :class="m.tone.text" />
                       </span>
                       <span class="min-w-0">
                         <span class="block font-heading text-[15px] font-medium tracking-[-0.01em] text-ink">{{ m.name }}</span>
@@ -83,8 +83,8 @@
         :aria-label="mobile ? 'Fermer le menu' : 'Ouvrir le menu'"
         @click="mobile = !mobile"
       >
-        <X v-if="mobile" class="h-5 w-5" />
-        <Menu v-else class="h-5 w-5" />
+        <Icone v-if="mobile" :icone="Cancel01Icon" class="h-5 w-5" />
+        <Icone v-else :icone="Menu01Icon" class="h-5 w-5" />
       </button>
     </div>
 
@@ -96,7 +96,7 @@
             <li v-for="m in modules" :key="m.key">
               <router-link :to="`/${m.key}`" class="flex items-center gap-3.5 py-3.5">
                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" :class="m.tone.bg">
-                  <component :is="m.icon" class="h-4 w-4" :class="m.tone.text" />
+                  <Icone :icone="m.icon" class="h-4 w-4" :class="m.tone.text" />
                 </span>
                 <span class="font-heading text-[17px] font-medium text-ink">{{ m.name }}</span>
               </router-link>
@@ -118,9 +118,10 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronDown, Menu, X } from 'lucide-vue-next'
+import { ArrowDown01Icon, Cancel01Icon, Menu01Icon } from '@hugeicons/core-free-icons'
 import LogoSvg from '@/components/LogoSvg.vue'
 import Bouton from '@/components/Bouton.vue'
 import { modules } from '../data/modules.js'

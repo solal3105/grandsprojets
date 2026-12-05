@@ -57,7 +57,7 @@
             class="grid grid-cols-1 md:grid-cols-2 border-b border-line last:border-b-0"
           >
             <div class="px-6 sm:px-8 py-6 flex items-start gap-4">
-              <ArrowRight class="w-3.5 h-3.5 text-gray-400 shrink-0 mt-1.5" />
+              <Icone :icone="ArrowRight02Icon" class="w-3.5 h-3.5 text-gray-400 shrink-0 mt-1.5" />
               <div>
                 <p class="md:hidden text-[11px] font-semibold uppercase tracking-wider text-ink-muted mb-1.5">Ce que vous faites déjà</p>
                 <p class="font-semibold text-base text-ink">{{ pair.avant.titre }}</p>
@@ -65,7 +65,7 @@
               </div>
             </div>
             <div class="px-6 sm:px-8 py-6 flex items-start gap-4 bg-paper/60 md:border-l border-line">
-              <Check class="w-4 h-4 text-mod-travaux shrink-0 mt-1" />
+              <Icone :icone="Tick02Icon" class="w-4 h-4 text-mod-travaux shrink-0 mt-1" />
               <div>
                 <p class="md:hidden text-[13px] font-medium text-mod-travaux mb-1.5">En plus avec Open Projets</p>
                 <p class="font-semibold text-base text-ink">{{ pair.apres.titre }}</p>
@@ -95,13 +95,13 @@
             />
             <div class="p-7">
               <span class="w-10 h-10 rounded-xl flex items-center justify-center" :class="usage.tone.bg">
-                <component :is="usage.icon" class="w-[18px] h-[18px]" :class="usage.tone.text" />
+                <Icone :icone="usage.icon" class="w-[18px] h-[18px]" :class="usage.tone.text" />
               </span>
               <h3 class="mt-5 font-heading font-semibold text-xl text-ink">{{ usage.titre }}</h3>
               <p class="mt-3 text-sm text-ink-soft leading-relaxed">{{ usage.texte }}</p>
               <ul class="mt-5 space-y-2.5">
                 <li v-for="point in usage.points" :key="point" class="flex items-start gap-2.5">
-                  <Check class="w-4 h-4 shrink-0 mt-0.5" :class="usage.tone.text" />
+                  <Icone :icone="Tick02Icon" class="w-4 h-4 shrink-0 mt-0.5" :class="usage.tone.text" />
                   <span class="text-sm text-ink-soft leading-relaxed">{{ point }}</span>
                 </li>
               </ul>
@@ -132,7 +132,8 @@
 </template>
 
 <script setup>
-import { ArrowRight, Check, HardHat, Building, Users } from 'lucide-vue-next'
+import Icone from '@/components/Icone.vue'
+import { ArrowRight02Icon, Building03Icon, HardHatIcon, Tick02Icon, UserGroupIcon } from '@hugeicons/core-free-icons'
 import FondTrame from '@/components/FondTrame.vue'
 import Bouton from '@/components/Bouton.vue'
 import ContactBlock from '../components/ContactBlock.vue'
@@ -170,7 +171,7 @@ const pairs = [
 
 const usages = [
   {
-    icon: HardHat,
+    icon: HardHatIcon,
     tone: { text: 'text-mod-travaux', bg: 'bg-mod-travaux-soft' },
     image: '2.jpeg',
     alt: 'Un chantier localisé sur la carte, avec ses dates et sa progression.',
@@ -183,7 +184,7 @@ const usages = [
     ],
   },
   {
-    icon: Building,
+    icon: Building03Icon,
     tone: { text: 'text-mod-diagnostic', bg: 'bg-mod-diagnostic-soft' },
     image: '5.jpeg',
     alt: "L'interface de gestion des projets, avec les catégories d'une commune.",
@@ -196,7 +197,7 @@ const usages = [
     ],
   },
   {
-    icon: Users,
+    icon: UserGroupIcon,
     tone: { text: 'text-mod-participer', bg: 'bg-mod-participer-soft' },
     image: 'feature-consultation.jpeg',
     alt: 'La carte publique consultée sur un téléphone.',

@@ -4,7 +4,7 @@
     <div class="print:hidden sticky top-0 z-10 bg-white border-b border-line">
       <div class="max-w-[900px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
         <router-link :to="{ name: 'tarification', query: route.query }" class="inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink transition-colors">
-          <ArrowLeft class="w-4 h-4" />
+          <Icone :icone="ArrowLeft02Icon" class="w-4 h-4" />
           Modifier l'estimation
         </router-link>
         <button
@@ -12,7 +12,7 @@
           class="inline-flex items-center gap-2.5 bg-ink text-white text-sm font-medium px-5 py-3 rounded-full hover:bg-ink-hover transition-colors"
           @click="imprimer"
         >
-          <Printer class="w-4 h-4" />
+          <Icone :icone="PrinterIcon" class="w-4 h-4" />
           Ouvrir la fenêtre d'impression
         </button>
       </div>
@@ -70,7 +70,7 @@
         <ul class="mt-5 grid grid-cols-1 gap-3">
           <li v-for="m in retenus" :key="m.key" class="flex items-start gap-4 rounded-2xl border border-line p-4">
             <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" :class="m.tone.bg">
-              <component :is="m.icon" class="w-4 h-4" :class="m.tone.text" />
+              <Icone :icone="m.icon" class="w-4 h-4" :class="m.tone.text" />
             </span>
             <span class="min-w-0 flex-1">
               <span class="block font-heading font-semibold text-sm">{{ m.name }}</span>
@@ -171,9 +171,10 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Printer } from 'lucide-vue-next'
+import { ArrowLeft02Icon, PrinterIcon } from '@hugeicons/core-free-icons'
 import LogoSvg from '@/components/LogoSvg.vue'
 import ChantiersCalcul from '../components/ChantiersCalcul.vue'
 import { chargerTerritoire, cleValide } from '../data/territoires.mjs'

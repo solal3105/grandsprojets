@@ -44,7 +44,7 @@
                 : 'bg-ink text-white hover:bg-ink/85'"
               @click="toggle"
             >
-              <component :is="optedOut ? Check : Ban" class="w-4 h-4" />
+              <Icone :icone="optedOut ? Tick02Icon : UnavailableIcon" class="w-4 h-4" />
               {{ optedOut ? 'Réactiver la mesure d\'audience' : 'Refuser la mesure d\'audience' }}
             </button>
 
@@ -78,7 +78,7 @@
             class="rounded-2xl border border-line bg-white p-8"
           >
             <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-6" :class="block.bgClass">
-              <component :is="block.icon" class="w-6 h-6" :class="block.iconClass" />
+              <Icone :icone="block.icon" class="w-6 h-6" :class="block.iconClass" />
             </div>
             <h3 class="font-heading font-semibold text-xl text-ink mb-3">{{ block.title }}</h3>
             <ul class="space-y-2">
@@ -146,8 +146,9 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { ref, computed, onMounted } from 'vue'
-import { Ban, Check, BarChart3, ShieldOff } from 'lucide-vue-next'
+import { ChartColumnIcon, ShieldBanIcon, Tick02Icon, UnavailableIcon } from '@hugeicons/core-free-icons'
 import FondTrame from '@/components/FondTrame.vue'
 
 const optedOut = ref(false)
@@ -196,7 +197,7 @@ function toggle() {
 
 const blocks = [
   {
-    icon: BarChart3,
+    icon: ChartColumnIcon,
     bgClass: 'bg-paper',
     iconClass: 'text-ink',
     title: 'Ce que nous mesurons',
@@ -209,7 +210,7 @@ const blocks = [
     ],
   },
   {
-    icon: ShieldOff,
+    icon: ShieldBanIcon,
     bgClass: 'bg-paper',
     iconClass: 'text-ink',
     title: 'Ce que nous ne faisons pas',

@@ -17,10 +17,10 @@
         <div class="mt-8 flex flex-wrap gap-3">
           <a v-if="gagnant.lot.action" :href="KIOSK_URL" class="bouton bouton--plein">
             {{ gagnant.lot.action }}
-            <ArrowRight class="w-4 h-4" />
+            <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
           </a>
           <button ref="boutonRevenir" type="button" class="bouton" @click="fermerResultat">
-            <RotateCcw class="w-4 h-4" />
+            <Icone :icone="RotateLeft01Icon" class="w-4 h-4" />
             Revenir à la roue
           </button>
         </div>
@@ -107,17 +107,17 @@
     <!-- Les outils de celui qui tient le stand -->
     <div class="outils">
       <button type="button" class="outil" :aria-pressed="sonActif" @click="basculerSon">
-        <Volume2 v-if="sonActif" class="w-5 h-5" />
-        <VolumeX v-else class="w-5 h-5" />
+        <Icone v-if="sonActif" :icone="VolumeHighIcon" class="w-5 h-5" />
+        <Icone v-else :icone="VolumeOffIcon" class="w-5 h-5" />
         <span class="sr-only">{{ sonActif ? 'Couper le son' : 'Activer le son' }}</span>
       </button>
       <button v-if="pleinPossible" type="button" class="outil" @click="basculerPleinEcran">
-        <Minimize v-if="plein" class="w-5 h-5" />
-        <Maximize v-else class="w-5 h-5" />
+        <Icone v-if="plein" :icone="MinimizeScreenIcon" class="w-5 h-5" />
+        <Icone v-else :icone="FullScreenIcon" class="w-5 h-5" />
         <span class="sr-only">{{ plein ? 'Quitter le plein écran' : 'Passer en plein écran' }}</span>
       </button>
       <button type="button" class="outil" @click="ouvrirReglages">
-        <Settings class="w-5 h-5" />
+        <Icone :icone="Settings02Icon" class="w-5 h-5" />
         <span class="sr-only">Ouvrir les réglages des lots</span>
       </button>
     </div>
@@ -142,11 +142,11 @@
                 <span :id="`cases-${lot.key}`" class="block text-sm text-ink-soft">Cases sur la roue</span>
                 <div class="mt-1 flex items-center gap-2" role="group" :aria-labelledby="`cases-${lot.key}`">
                   <button type="button" class="pas" :disabled="reglages[lot.key].parts <= 0" :aria-label="`Retirer une case à ${lot.nom.toLowerCase()}`" @click="changerParts(lot.key, -1)">
-                    <Minus class="w-4 h-4" />
+                    <Icone :icone="MinusSignIcon" class="w-4 h-4" />
                   </button>
                   <span class="w-6 text-center font-semibold tabular-nums">{{ reglages[lot.key].parts }}</span>
                   <button type="button" class="pas" :disabled="reglages[lot.key].parts >= 6" :aria-label="`Ajouter une case à ${lot.nom.toLowerCase()}`" @click="changerParts(lot.key, 1)">
-                    <Plus class="w-4 h-4" />
+                    <Icone :icone="Add01Icon" class="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -185,8 +185,9 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { ArrowRight, Maximize, Minimize, Minus, Plus, RotateCcw, Settings, Volume2, VolumeX } from 'lucide-vue-next'
+import { Add01Icon, ArrowRight02Icon, FullScreenIcon, MinimizeScreenIcon, MinusSignIcon, RotateLeft01Icon, Settings02Icon, VolumeHighIcon, VolumeOffIcon } from '@hugeicons/core-free-icons'
 import { lotsRoue } from '../data/roue.js'
 import { KIOSK_URL } from '@/data/siteUrls.js'
 import {

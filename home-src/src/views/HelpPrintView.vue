@@ -24,16 +24,17 @@
     </section>
 
     <div class="no-print mt-14 flex flex-wrap justify-center gap-3 border-t border-line pt-8">
-      <Bouton taille="sm" @click="imprimer"><Printer class="size-4" /> Imprimer ou enregistrer en PDF</Bouton>
+      <Bouton taille="sm" @click="imprimer"><Icone :icone="PrinterIcon" class="size-4" /> Imprimer ou enregistrer en PDF</Bouton>
       <Bouton to="/aide" variante="contour" taille="sm">Retour au centre d'aide</Bouton>
     </div>
   </div>
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { Printer } from 'lucide-vue-next'
+import { PrinterIcon } from '@hugeicons/core-free-icons'
 import Bouton from '@/components/Bouton.vue'
 import SujetAide from '@/components/help/SujetAide.vue'
 import { ROLES, guide } from '@/data/aide.js'

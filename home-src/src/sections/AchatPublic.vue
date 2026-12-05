@@ -26,7 +26,7 @@
 
         <ul class="grid gap-px overflow-hidden rounded-[22px] border border-line bg-line sm:grid-cols-2">
           <li v-for="(g, i) in garanties" :key="g.titre" class="flex flex-col bg-white p-7">
-            <component :is="icones[i]" class="h-5 w-5 text-ink" />
+            <Icone :icone="icones[i]" class="h-5 w-5 text-ink" />
             <h3 class="mt-6 text-balance font-heading text-[16px] font-medium leading-snug tracking-[-0.01em] text-ink">{{ g.titre }}</h3>
             <p class="mt-2 text-pretty text-[14px] leading-relaxed text-ink-muted">{{ g.texte }}</p>
           </li>
@@ -48,7 +48,8 @@
 </template>
 
 <script setup>
-import { Code2, Database, Landmark, ShieldCheck } from 'lucide-vue-next'
+import Icone from '@/components/Icone.vue'
+import { BankIcon, DatabaseIcon, SecurityCheckIcon, SourceCodeIcon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import Accordeon from '@/components/Accordeon.vue'
 import Bouton from '@/components/Bouton.vue'
@@ -57,5 +58,5 @@ import { CONTACT_ANCRE } from '../data/nav.js'
 import { UGAP_FICHE_URL } from '@/data/siteUrls.js'
 
 const base = import.meta.env.BASE_URL
-const icones = [ShieldCheck, Database, Code2, Landmark]
+const icones = [SecurityCheckIcon, DatabaseIcon, SourceCodeIcon, BankIcon]
 </script>

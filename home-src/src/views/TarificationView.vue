@@ -25,7 +25,7 @@
             <span class="font-medium text-ink">Au catalogue de l'UGAP</span>
             <span class="hidden h-3 w-px bg-black/15 sm:block" aria-hidden="true" />
             <span>Votre collectivité commande sans mise en concurrence</span>
-            <ArrowRight class="h-3.5 w-3.5 shrink-0 opacity-50 transition-transform group-hover:translate-x-0.5" />
+            <Icone :icone="ArrowRight02Icon" class="h-3.5 w-3.5 shrink-0 opacity-50 transition-transform group-hover:translate-x-0.5" />
           </router-link>
         </BlurReveal>
       </div>
@@ -38,18 +38,13 @@
           <!-- Les trois réglages -->
           <div class="flex flex-col gap-6">
 
-            <!-- 1. La population -->
-            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">1</span>
-                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">Votre collectivité</h2>
-              </div>
+            <EtapeTarif :numero="1" titre="Votre collectivité">
 
               <!-- La collectivité choisie : sa population sert à tous les modules,
                    et ses données publiques chiffrent Chantiers -->
               <div v-if="territoire" id="tarif-territoire" class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-paper p-4 sm:p-5">
                 <span class="flex items-center gap-3.5 min-w-0">
-                  <span class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-pill"><MapPin class="w-[18px] h-[18px] text-ink" /></span>
+                  <span class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-pill"><Icone :icone="Location01Icon" class="w-[18px] h-[18px] text-ink" /></span>
                   <span class="min-w-0">
                     <span class="block font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink leading-tight sm:leading-8">{{ territoire.nom }}</span>
                     <span class="block mt-0.5 text-sm text-ink-soft">{{ descriptionTerritoire }}</span>
@@ -61,7 +56,7 @@
               <template v-else>
                 <div class="mt-6">
                   <TerritoireRecherche id="tarif-collectivite" :departements="retenus.includes('chantiers')" @choisir="(p) => choisirTerritoire(p, null, true)" />
-                  <p v-if="chargementTerritoire && !parcoursOuvert" class="mt-3 inline-flex items-center gap-2 text-sm text-ink-muted" role="status"><Loader2 class="w-4 h-4 animate-spin" /> Lecture des chiffres publics de ce territoire</p>
+                  <p v-if="chargementTerritoire && !parcoursOuvert" class="mt-3 inline-flex items-center gap-2 text-sm text-ink-muted" role="status"><Icone :icone="Loading03Icon" class="w-4 h-4 animate-spin" /> Lecture des chiffres publics de ce territoire</p>
                   <p v-if="erreurTerritoire && !parcoursOuvert" class="mt-3 text-sm text-destructive" role="alert">{{ erreurTerritoire }}</p>
                 </div>
 
@@ -88,20 +83,15 @@
 
               <!-- Le curseur parcourt la population en logarithme : la moitie du
                    trajet est autour de 35 000 habitants, pas a 1,25 million -->
-              <label for="tarif-curseur" class="sr-only">Population, au curseur</label>
-              <input
+              <CurseurTarif
                 id="tarif-curseur"
-                type="range" min="0" max="1000" step="1"
-                :value="Math.round(curseur * 1000)"
-                class="curseur mt-6 w-full"
-                :style="{ '--part': `${(curseur * 100).toFixed(2)}%` }"
-                @input="population = curseurVersPopulation($event.target.value / 1000)"
+                libelle="Population, au curseur"
+                :part="curseur"
+                :min="nombre(POPULATION.min)"
+                :max="nombre(POPULATION.max)"
+                @deplacer="(p) => population = curseurVersPopulation(p)"
                 @change="mesurer('pricing_population_entered', { population, source: 'slider' })"
               />
-              <div class="mt-2 flex justify-between text-[11px] text-ink-muted tabular-nums">
-                <span>{{ nombre(POPULATION.min) }}</span>
-                <span>{{ nombre(POPULATION.max) }}</span>
-              </div>
 
               <div class="mt-5 flex flex-wrap gap-2">
                 <button
@@ -118,123 +108,59 @@
                 </button>
               </div>
               </template>
-            </div>
+            </EtapeTarif>
 
-            <!-- 2. Les modules -->
-            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">2</span>
-                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">Les modules que vous activez</h2>
-              </div>
-              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
+            <EtapeTarif :numero="2" titre="Les modules que vous activez">
+              <template #texte>
                 Chaque module a son prix. Dès le deuxième, le plus cher d'entre eux baisse de 10 %
                 par module ajouté.
-              </p>
+              </template>
 
               <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div v-for="m in offre" :key="m.key" class="relative">
-                <button
-                  type="button"
-                  role="switch"
-                  :aria-checked="retenus.includes(m.key)"
-                  :data-module="m.key"
-                  class="group relative w-full h-full text-left rounded-2xl border-2 p-4 sm:p-5 transition duration-200"
-                  :class="[retenus.includes(m.key)
-                    ? 'border-ink bg-white shadow-card'
-                    : 'border-line bg-paper hover:border-gray-300', m.key === 'chantiers' && retenus.includes(m.key) ? 'pb-16' : '']"
-                  @click="basculer(m.key)"
-                >
-                  <span class="flex items-start justify-between gap-3">
-                    <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" :class="m.tone.bg">
-                      <component :is="m.icon" class="w-[18px] h-[18px]" :class="m.tone.text" />
-                    </span>
-                    <span
-                      class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors"
-                      :class="retenus.includes(m.key) ? 'border-ink bg-ink' : 'border-gray-300 bg-white'"
-                      aria-hidden="true"
-                    >
-                      <Check v-if="retenus.includes(m.key)" class="w-3.5 h-3.5 text-white" />
-                    </span>
-                  </span>
-                  <span class="mt-4 block font-heading font-semibold text-base text-ink leading-tight">{{ m.name }}</span>
-                  <span class="mt-1 block text-xs text-ink-muted leading-snug">{{ m.key === 'chantiers' ? taglineChantiers : m.tagline }}</span>
-                  <span v-if="m.key !== 'chantiers' || chiffrage" class="mt-4 flex flex-wrap items-baseline gap-x-1.5">
-                    <span class="font-heading font-semibold text-lg text-ink tabular-nums" :class="{ 'line-through text-ink-muted font-normal': remiseSur(m.key) }">
-                      {{ euros(prixModule(m.key)) }}
-                    </span>
-                    <span v-if="remiseSur(m.key)" class="font-heading font-semibold text-lg tabular-nums" :class="m.tone.text">
-                      {{ euros(prixModule(m.key) * (1 - estimation.remiseModules.taux)) }}
-                    </span>
-                    <span class="text-xs text-ink-muted">/ mois HT</span>
-                  </span>
-                  <span v-else-if="m.key === 'chantiers' && !retenus.includes('chantiers')" class="mt-4 block text-xs font-medium text-mod-chantiers">Se chiffre sur votre territoire, en quelques questions</span>
-                  <span
-                    v-if="remiseSur(m.key)"
-                    class="absolute -top-2.5 right-4 inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold text-white"
-                    :class="m.tone.socle"
+                  <ChoixModule
+                    :module="m"
+                    :retenu="retenus.includes(m.key)"
+                    :prix="m.key !== 'chantiers' || chiffrage ? prixModule(m.key) : null"
+                    :remise="remiseSur(m.key)"
+                    :tagline="m.key === 'chantiers' ? taglineChantiers : ''"
+                    :class="{ 'pb-16': m.key === 'chantiers' && retenus.includes(m.key) }"
+                    @basculer="basculer"
                   >
-                    -{{ pourcent(estimation.remiseModules.taux) }} sur le plus cher
-                  </span>
-                </button>
-                <!-- Chantiers se chiffre par un parcours : ce bouton le rouvre, avec le même libellé que sous le calcul -->
-                <button
-                  v-if="m.key === 'chantiers' && retenus.includes('chantiers')"
-                  id="tarif-chantiers-parametrer"
-                  type="button"
-                  class="absolute left-4 sm:left-5 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink hover:border-ink transition-colors"
-                  @click="ouvrirParcours('edit')"
-                >
-                  <SlidersHorizontal class="w-3.5 h-3.5" />
-                  Modifier les réponses
-                </button>
+                    <template v-if="m.key === 'chantiers' && !retenus.includes('chantiers')" #sans-prix>
+                      <span class="mt-4 block text-xs font-medium text-mod-chantiers">Se chiffre sur votre territoire, en quelques questions</span>
+                    </template>
+                  </ChoixModule>
+                  <!-- Chantiers se chiffre par un parcours : ce bouton le rouvre, avec le même libellé que sous le calcul -->
+                  <button
+                    v-if="m.key === 'chantiers' && retenus.includes('chantiers')"
+                    id="tarif-chantiers-parametrer"
+                    type="button"
+                    class="absolute left-4 sm:left-5 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink hover:border-ink transition-colors"
+                    @click="ouvrirParcours('edit')"
+                  >
+                    <Icone :icone="SlidersHorizontalIcon" class="w-3.5 h-3.5" />
+                    Modifier les réponses
+                  </button>
                 </div>
               </div>
+            </EtapeTarif>
 
-            </div>
-
-            <!-- 3. L'engagement -->
-            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">3</span>
-                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">La durée de votre engagement</h2>
-              </div>
-              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
+            <EtapeTarif :numero="3" titre="La durée de votre engagement">
+              <template #texte>
                 Un engagement plus long baisse l'abonnement chaque année, pendant toute la durée.
-              </p>
-
-              <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-label="Durée d'engagement">
-                <button
-                  v-for="e in ENGAGEMENTS" :key="e.annees"
-                  type="button"
-                  role="radio"
-                  :aria-checked="annees === e.annees"
-                  :data-annees="e.annees"
-                  class="rounded-2xl border-2 px-3 py-4 text-center transition duration-200"
-                  :class="annees === e.annees
-                    ? 'border-ink bg-ink text-white shadow-card'
-                    : 'border-line bg-paper text-ink hover:border-gray-300'"
-                  @click="annees = e.annees"
-                >
-                  <span class="block font-heading font-semibold text-lg leading-none">{{ e.annees }} {{ e.annees > 1 ? 'ans' : 'an' }}</span>
-                  <span class="mt-2 block text-xs" :class="annees === e.annees ? 'text-white/70' : 'text-ink-muted'">
-                    {{ e.remise ? `-${pourcent(e.remise)} par an` : 'Plein tarif' }}
-                  </span>
-                </button>
-              </div>
-            </div>
+              </template>
+              <ChoixDuree v-model="annees" libelle="Durée d'engagement" />
+            </EtapeTarif>
 
             <!-- L'estimation à envoyer : un document A4 à enregistrer en PDF,
                  avec le destinataire et notre numéro de suivi. Rien n'est
                  enregistré : tout passe dans l'adresse du document. -->
-            <form v-if="commercial" id="estimation-form" class="rounded-[22px] border border-line bg-white p-6 sm:p-7" @submit.prevent="ouvrirEstimation">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-ink text-white flex items-center justify-center"><FileText class="w-4 h-4" /></span>
-                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">Préparer l'estimation à envoyer</h2>
-              </div>
-              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
+            <EtapeTarif v-if="commercial" id="estimation-form" as="form" :icone="File01Icon" titre="Préparer l'estimation à envoyer" @submit.prevent="ouvrirEstimation">
+              <template #texte>
                 Un document d'une page, aux réglages ci-dessus, à enregistrer en PDF. Il indique qu'il
                 s'agit d'une estimation, pas d'un devis.
-              </p>
+              </template>
               <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label class="block">
                   <span class="block text-xs font-medium text-ink-soft mb-1.5">Collectivité destinataire</span>
@@ -258,9 +184,9 @@
                 class="mt-6 inline-flex items-center gap-2.5 bg-ink text-white text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-black transition-colors"
               >
                 Voir le document
-                <ArrowRight class="w-4 h-4" />
+                <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
               </button>
-            </form>
+            </EtapeTarif>
           </div>
 
           <!-- Le résultat, qui suit le défilement -->
@@ -349,7 +275,7 @@
                   :class="jauge.encart"
                   role="status"
                 >
-                  <component :is="estimation.seuilDepasse ? AlertTriangle : ShieldCheck" class="w-4 h-4 mt-0.5 shrink-0" />
+                  <Icone :icone="estimation.seuilDepasse ? Alert02Icon : SecurityCheckIcon" class="w-4 h-4 mt-0.5 shrink-0" />
                   <span class="flex flex-col items-start">
                     {{ estimation.seuilDepasse ? estimation.seuilDepasse.texte : SOUS_LES_SEUILS }}
                     <router-link
@@ -357,7 +283,7 @@
                       :to="{ query: route.query, hash: '#ugap' }"
                       class="group mt-2 font-semibold"
                     >
-                      Passer par l'UGAP vous en <span class="whitespace-nowrap">dispense<ArrowRight class="inline w-3.5 h-3.5 ml-1.5 -mt-0.5 transition-transform duration-200 group-hover:translate-x-0.5" /></span>
+                      Passer par l'UGAP vous en <span class="whitespace-nowrap">dispense<Icone :icone="ArrowRight02Icon" class="inline w-3.5 h-3.5 ml-1.5 -mt-0.5 transition-transform duration-200 group-hover:translate-x-0.5" /></span>
                     </router-link>
                   </span>
                 </p>
@@ -387,7 +313,7 @@
                     class="mt-3 w-full inline-flex items-center justify-center gap-2.5 bg-white text-ink text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-gray-100 transition-colors disabled:opacity-60"
                   >
                     {{ demande.envoi ? 'Envoi en cours' : 'Recevoir l\'estimation par e-mail' }}
-                    <ArrowRight v-if="!demande.envoi" class="w-4 h-4" />
+                    <Icone v-if="!demande.envoi" :icone="ArrowRight02Icon" class="w-4 h-4" />
                   </button>
                   <p v-if="demande.erreur" class="mt-2 text-xs text-warning" role="alert">{{ demande.erreur }}</p>
                   <p class="mt-2 text-xs text-white/70 leading-relaxed">Nous nous en servons pour vous répondre sur cette estimation, rien d'autre.</p>
@@ -399,7 +325,7 @@
                 class="mt-6 w-full inline-flex items-center justify-center gap-2.5 border border-white/20 text-white text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-white/10 transition-colors"
               >
                 Nous écrire à propos de cette estimation
-                <ArrowRight class="w-4 h-4" />
+                <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
               </router-link>
             </div>
           </aside>
@@ -489,7 +415,7 @@
               @click="mesurer('pricing_ugap_quote_clicked')"
             >
               Demander un devis à l'UGAP
-              <ArrowUpRight class="w-4 h-4" aria-hidden="true" />
+              <Icone :icone="ArrowUpRight01Icon" class="w-4 h-4" aria-hidden="true" />
             </a>
           </div>
 
@@ -497,7 +423,7 @@
             <ul class="flex flex-col divide-y divide-white/10">
               <li v-for="a in AVANTAGES_UGAP" :key="a.titre" class="flex gap-5 py-6 first:pt-0">
                 <span class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                  <component :is="a.icon" class="w-5 h-5 text-white" />
+                  <Icone :icone="a.icon" class="w-5 h-5 text-white" />
                 </span>
                 <span>
                   <span class="block font-heading font-semibold text-lg leading-snug">{{ a.titre }}</span>
@@ -531,13 +457,18 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, ArrowUpRight, Check, AlertTriangle, ShieldCheck, FileText, MapPin, Loader2, SlidersHorizontal, FileCheck, Scale, Clock } from 'lucide-vue-next'
+import { Alert02Icon, ArrowRight02Icon, ArrowUpRight01Icon, Clock01Icon, File01Icon, FileValidationIcon, JusticeScale01Icon, Loading03Icon, Location01Icon, SecurityCheckIcon, SlidersHorizontalIcon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import FondTrame from '@/components/FondTrame.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 import TerritoireRecherche from '../components/TerritoireRecherche.vue'
+import EtapeTarif from '../components/tarif/EtapeTarif.vue'
+import CurseurTarif from '../components/tarif/CurseurTarif.vue'
+import ChoixModule from '../components/tarif/ChoixModule.vue'
+import ChoixDuree from '../components/tarif/ChoixDuree.vue'
 import ChantiersParcours from '../components/ChantiersParcours.vue'
 import { chargerTerritoire, cleValide } from '../data/territoires.mjs'
 import { chiffrerTerritoire, nomPresume } from '../data/voirie.mjs'
@@ -558,17 +489,17 @@ const base = import.meta.env.BASE_URL
  * garantit : pas d'économie promise, le prix par l'UGAP n'étant pas affiché. */
 const AVANTAGES_UGAP = [
   {
-    icon: FileCheck,
+    icon: FileValidationIcon,
     titre: "Vous n'avez pas d'appel d'offres à lancer",
     texte: "Quel que soit le montant, une commande passée à une centrale d'achat vaut publicité et mise en concurrence. Les seuils présentés plus haut ne s'appliquent pas.",
   },
   {
-    icon: Scale,
+    icon: JusticeScale01Icon,
     titre: 'Votre achat est juridiquement sécurisé',
     texte: "L'UGAP a mené la procédure et en assume la responsabilité : le respect des règles de la commande publique est garanti pour votre collectivité.",
   },
   {
-    icon: Clock,
+    icon: Clock01Icon,
     titre: "Vous gagnez le temps d'une consultation",
     texte: "Il n'y a ni cahier des charges à publier ni offres à comparer : votre service des marchés passe directement commande à l'UGAP.",
   },
@@ -725,8 +656,8 @@ const estimation = computed(() => estimer({
   annees: annees.value,
   prix: chiffrage.value ? { chantiers: chiffrage.value.mensuel } : {},
 }))
-// Le module qui porte la remise multi-modules, quand il y en a une
-const remiseSur = (cle) => estimation.value.remiseModules.taux > 0 && estimation.value.remiseModules.module === cle
+// Le taux de la remise multi-modules sur ce module, nul s'il ne la porte pas
+const remiseSur = (cle) => (estimation.value.remiseModules.module === cle ? estimation.value.remiseModules.taux : 0)
 const prixModule = (cle) => (cle === 'chantiers' ? chiffrage.value?.mensuel || 0 : prixUnitaire(population.value) * poidsDe(cle))
 
 /* L'estimation par e-mail : une adresse, un téléphone si l'on veut, et les
@@ -864,15 +795,15 @@ function ouvrirEstimation() {
 .champ {
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #FAFAFA;
+  background: var(--paper);
   font-size: 15px;
-  color: #111111;
+  color: var(--ink);
   outline: none;
   transition: border-color 0.2s ease;
 }
-.champ:focus { border-color: #FF0037; background: #ffffff; }
+.champ:focus { border-color: var(--ink); background: var(--background); }
 /* Le même champ, posé sur la carte sombre du résultat */
 .champ-sombre {
   width: 100%;
@@ -887,50 +818,4 @@ function ouvrirEstimation() {
 }
 .champ-sombre::placeholder { color: rgba(255, 255, 255, 0.45); }
 .champ-sombre:focus { border-color: #ffffff; }
-/* Le curseur : une piste fine, remplie jusqu'au curseur, et un bouton rond
-   assez large pour le pouce. */
-.curseur {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 28px;
-  background: transparent;
-  cursor: pointer;
-}
-.curseur::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 999px;
-  background: linear-gradient(to right, #111111 var(--part), rgba(0, 0, 0, 0.08) var(--part));
-}
-.curseur::-moz-range-track {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.08);
-}
-.curseur::-moz-range-progress {
-  height: 6px;
-  border-radius: 999px;
-  background: #111111;
-}
-.curseur::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 28px;
-  height: 28px;
-  margin-top: -11px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 2px solid #111111;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transition: transform 0.15s ease;
-}
-.curseur::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 2px solid #111111;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-.curseur:active::-webkit-slider-thumb { transform: scale(1.12); }
-.curseur:focus-visible { outline: 2px solid #FF0037; outline-offset: 6px; border-radius: 999px; }
 </style>

@@ -18,7 +18,7 @@
               :aria-label="r.label" :title="r.label"
               class="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink-muted transition-colors hover:border-black/20 hover:text-ink"
             >
-              <component :is="r.icon" class="h-4 w-4" />
+              <Icone :icone="r.icon" class="h-4 w-4" />
             </a>
           </div>
         </div>
@@ -53,7 +53,7 @@
             <li v-for="v in vitrines" :key="v.url">
               <a :href="v.url" target="_blank" rel="noopener" class="lien-pied group">
                 <!-- La flèche reste collée au dernier mot : seule à la ligne, elle ne se lit plus -->
-                {{ debut(v.label) }}<span class="whitespace-nowrap">{{ dernierMot(v.label) }}<ArrowUpRight class="ml-1 inline h-3.5 w-3.5 -translate-y-px opacity-50 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-px" /></span>
+                {{ debut(v.label) }}<span class="whitespace-nowrap">{{ dernierMot(v.label) }}<Icone :icone="ArrowUpRight01Icon" class="ml-1 inline h-3.5 w-3.5 -translate-y-px opacity-50 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-px" /></span>
               </a>
             </li>
           </ul>
@@ -89,7 +89,8 @@
 </template>
 
 <script setup>
-import { ArrowUpRight, Linkedin, Github } from 'lucide-vue-next'
+import Icone from '@/components/Icone.vue'
+import { ArrowUpRight01Icon, GithubIcon, Linkedin01Icon } from '@hugeicons/core-free-icons'
 import LogoSvg from '@/components/LogoSvg.vue'
 import { modules, CHANTIERS_URL, ARRETE_URL } from '../data/modules.js'
 import { flatLinks, CONTACT_URL } from '../data/nav.js'
@@ -102,8 +103,8 @@ const year = new Date().getFullYear()
 /* Les deux comptes qui existent réellement. On n'affiche pas une icône vers un
  * réseau où nous ne publions rien : un lien mort dans un pied de page se voit. */
 const reseaux = [
-  { label: 'Open Projets sur LinkedIn', icon: Linkedin, url: 'https://www.linkedin.com/company/vazyapp/posts/?feedView=all' },
-  { label: 'Le code source sur GitHub', icon: Github, url: 'https://github.com/solal3105/grandsprojets' },
+  { label: 'Open Projets sur LinkedIn', icon: Linkedin01Icon, url: 'https://www.linkedin.com/company/vazyapp/posts/?feedView=all' },
+  { label: 'Le code source sur GitHub', icon: GithubIcon, url: 'https://github.com/solal3105/grandsprojets' },
 ]
 
 /* Les outils auxquels une page du site compare Open Projets, dans l'ordre du

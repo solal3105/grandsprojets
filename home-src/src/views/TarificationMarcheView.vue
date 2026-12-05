@@ -26,15 +26,10 @@
 
           <div class="flex flex-col gap-6">
 
-            <!-- 1. Le montant du marché -->
-            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">1</span>
-                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">Le montant du marché</h2>
-              </div>
-              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
+            <EtapeTarif :numero="1" titre="Le montant du marché">
+              <template #texte>
                 Le montant estimé hors taxes, tel qu'il figure dans l'avis de marché ou le règlement de la consultation.
-              </p>
+              </template>
 
               <div class="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <label for="marche-montant" class="sr-only">Montant estimé du marché, en euros hors taxes</label>
@@ -51,120 +46,46 @@
                 <span class="text-ink-soft text-lg">€ HT</span>
               </div>
 
-              <label for="marche-curseur" class="sr-only">Montant du marché, au curseur</label>
-              <input
+              <CurseurTarif
                 id="marche-curseur"
-                type="range" min="0" max="1000" step="1"
-                :value="Math.round(curseur * 1000)"
-                class="curseur mt-6 w-full"
-                :style="{ '--part': `${(curseur * 100).toFixed(2)}%` }"
-                @input="montant = curseurVersMarche($event.target.value / 1000)"
+                libelle="Montant du marché, au curseur"
+                :part="curseur"
+                :min="euros(MARCHE.min)"
+                :max="euros(MARCHE.max)"
+                @deplacer="(p) => montant = curseurVersMarche(p)"
               />
-              <div class="mt-2 flex justify-between text-[11px] text-ink-muted tabular-nums">
-                <span>{{ euros(MARCHE.min) }}</span>
-                <span>{{ euros(MARCHE.max) }}</span>
-              </div>
-            </div>
+            </EtapeTarif>
 
-            <!-- 2. Les modules -->
-            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">2</span>
-                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">Les modules que vous proposez</h2>
-              </div>
-              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
+            <EtapeTarif :numero="2" titre="Les modules que vous proposez">
+              <template #texte>
                 Chaque module a son prix. Dès le deuxième, le plus cher d'entre eux baisse de 10 %
                 par module ajouté.
-              </p>
+              </template>
 
               <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
+                <ChoixModule
                   v-for="m in offre" :key="m.key"
-                  type="button"
-                  role="switch"
-                  :aria-checked="retenus.includes(m.key)"
-                  :data-module="m.key"
-                  class="relative w-full h-full text-left rounded-2xl border-2 p-4 sm:p-5 transition duration-200"
-                  :class="retenus.includes(m.key)
-                    ? 'border-ink bg-white shadow-card'
-                    : 'border-line bg-paper hover:border-gray-300'"
-                  @click="basculer(m.key)"
-                >
-                  <span class="flex items-start justify-between gap-3">
-                    <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" :class="m.tone.bg">
-                      <component :is="m.icon" class="w-[18px] h-[18px]" :class="m.tone.text" />
-                    </span>
-                    <span
-                      class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors"
-                      :class="retenus.includes(m.key) ? 'border-ink bg-ink' : 'border-gray-300 bg-white'"
-                      aria-hidden="true"
-                    >
-                      <Check v-if="retenus.includes(m.key)" class="w-3.5 h-3.5 text-white" />
-                    </span>
-                  </span>
-                  <span class="mt-4 block font-heading font-semibold text-base text-ink leading-tight">{{ m.name }}</span>
-                  <span class="mt-1 block text-xs text-ink-muted leading-snug">{{ m.tagline }}</span>
-                  <span class="mt-4 flex flex-wrap items-baseline gap-x-1.5">
-                    <span class="font-heading font-semibold text-lg text-ink tabular-nums" :class="{ 'line-through text-ink-muted font-normal': remiseSur(m.key) }">
-                      {{ euros(prixModule(m.key)) }}
-                    </span>
-                    <span v-if="remiseSur(m.key)" class="font-heading font-semibold text-lg tabular-nums" :class="m.tone.text">
-                      {{ euros(prixModule(m.key) * (1 - estimation.remiseModules.taux)) }}
-                    </span>
-                    <span class="text-xs text-ink-muted">/ mois HT</span>
-                  </span>
-                  <span
-                    v-if="remiseSur(m.key)"
-                    class="absolute -top-2.5 right-4 inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold text-white"
-                    :class="m.tone.socle"
-                  >
-                    -{{ pourcent(estimation.remiseModules.taux) }} sur le plus cher
-                  </span>
-                </button>
+                  :module="m"
+                  :retenu="retenus.includes(m.key)"
+                  :prix="prixModule(m.key)"
+                  :remise="remiseSur(m.key)"
+                  @basculer="basculer"
+                />
               </div>
-            </div>
+            </EtapeTarif>
 
-            <!-- 3. La durée du marché -->
-            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">3</span>
-                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">La durée du marché</h2>
-              </div>
-              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
+            <EtapeTarif :numero="3" titre="La durée du marché">
+              <template #texte>
                 Un marché plus long baisse l'abonnement chaque année, pendant toute sa durée.
-              </p>
+              </template>
+              <ChoixDuree v-model="annees" libelle="Durée du marché" />
+            </EtapeTarif>
 
-              <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-label="Durée du marché">
-                <button
-                  v-for="e in ENGAGEMENTS" :key="e.annees"
-                  type="button"
-                  role="radio"
-                  :aria-checked="annees === e.annees"
-                  :data-annees="e.annees"
-                  class="rounded-2xl border-2 px-3 py-4 text-center transition duration-200"
-                  :class="annees === e.annees
-                    ? 'border-ink bg-ink text-white shadow-card'
-                    : 'border-line bg-paper text-ink hover:border-gray-300'"
-                  @click="annees = e.annees"
-                >
-                  <span class="block font-heading font-semibold text-lg leading-none">{{ e.annees }} {{ e.annees > 1 ? 'ans' : 'an' }}</span>
-                  <span class="mt-2 block text-xs" :class="annees === e.annees ? 'text-white/70' : 'text-ink-muted'">
-                    {{ e.remise ? `-${pourcent(e.remise)} par an` : 'Plein tarif' }}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <!-- 4. La formation -->
-            <div class="rounded-[22px] border border-line bg-white p-6 sm:p-7">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-ink text-white font-heading font-semibold text-sm flex items-center justify-center">4</span>
-                <h2 class="font-heading font-semibold text-xl sm:text-2xl tracking-tight text-ink">La formation</h2>
-              </div>
-              <p class="mt-3 text-sm text-ink-soft leading-relaxed">
+            <EtapeTarif :numero="4" titre="La formation">
+              <template #texte>
                 Une journée de formation est comprise. Si le marché en demande davantage, chaque journée
                 en plus est facturée {{ euros(FORMATION.prixJour) }} HT.
-              </p>
+              </template>
 
               <div class="mt-6 flex flex-wrap items-center gap-4">
                 <div class="inline-flex items-center rounded-full border border-line bg-paper p-1">
@@ -176,7 +97,7 @@
                     aria-label="Une journée de formation en moins"
                     @click="joursFormation = bornerJours(joursFormation - 1)"
                   >
-                    <Minus class="w-4 h-4" />
+                    <Icone :icone="MinusSignIcon" class="w-4 h-4" />
                   </button>
                   <span id="marche-formation-jours" class="min-w-[3ch] text-center font-heading font-semibold text-xl text-ink tabular-nums" aria-live="polite">{{ joursFormation }}</span>
                   <button
@@ -187,14 +108,14 @@
                     aria-label="Une journée de formation en plus"
                     @click="joursFormation = bornerJours(joursFormation + 1)"
                   >
-                    <Plus class="w-4 h-4" />
+                    <Icone :icone="Add01Icon" class="w-4 h-4" />
                   </button>
                 </div>
                 <span class="text-sm text-ink-soft">
                   {{ joursFormation === 0 ? 'Aucune journée en plus' : `${joursFormation} ${joursFormation > 1 ? 'journées' : 'journée'} en plus, ${euros(estimation.formation.montant)} HT` }}
                 </span>
               </div>
-            </div>
+            </EtapeTarif>
           </div>
 
           <!-- Le résultat, qui suit le défilement -->
@@ -247,7 +168,7 @@
               </dl>
 
               <p class="mt-6 flex items-start gap-2.5 rounded-2xl bg-white/5 p-3.5 text-sm leading-relaxed text-white/70">
-                <ShieldCheck class="w-4 h-4 mt-0.5 shrink-0" />
+                <Icone :icone="SecurityCheckIcon" class="w-4 h-4 mt-0.5 shrink-0" />
                 Ce montant n'est dû que si vous remportez le marché. Pendant la consultation, l'espace de
                 démonstration et le texte pour votre mémoire technique sont gratuits.
               </p>
@@ -257,7 +178,7 @@
                 class="mt-6 w-full inline-flex items-center justify-center gap-2.5 bg-white text-ink text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-white/90 transition-colors"
               >
                 Préparer une offre avec nous
-                <ArrowRight class="w-4 h-4" />
+                <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
               </router-link>
             </div>
           </aside>
@@ -274,7 +195,7 @@
         </h2>
         <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4">
           <div v-for="e in ETAPES" :key="e.titre" class="rounded-[22px] bg-white border border-line p-6 sm:p-7">
-            <span class="w-10 h-10 rounded-xl bg-paper flex items-center justify-center"><component :is="e.icon" class="w-[18px] h-[18px] text-ink" /></span>
+            <span class="w-10 h-10 rounded-xl bg-paper flex items-center justify-center"><Icone :icone="e.icon" class="w-[18px] h-[18px] text-ink" /></span>
             <h3 class="mt-5 font-heading font-semibold text-lg text-ink leading-tight">{{ e.titre }}</h3>
             <p class="mt-3 text-sm text-ink-soft leading-relaxed">{{ e.texte }}</p>
           </div>
@@ -293,11 +214,16 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Check, ShieldCheck, FileText, HardHat, KeyRound, Minus, Plus } from 'lucide-vue-next'
+import { Add01Icon, ArrowRight02Icon, File01Icon, HardHatIcon, Key01Icon, MinusSignIcon, SecurityCheckIcon } from '@hugeicons/core-free-icons'
 import FondTrame from '@/components/FondTrame.vue'
 import ContactBlock from '../components/ContactBlock.vue'
+import EtapeTarif from '../components/tarif/EtapeTarif.vue'
+import CurseurTarif from '../components/tarif/CurseurTarif.vue'
+import ChoixModule from '../components/tarif/ChoixModule.vue'
+import ChoixDuree from '../components/tarif/ChoixDuree.vue'
 import { modules, moduleByKey } from '../data/modules.js'
 import {
   ENGAGEMENTS, MARCHE, POIDS, FORMATION,
@@ -311,17 +237,17 @@ const router = useRouter()
 
 const ETAPES = [
   {
-    icon: FileText,
+    icon: File01Icon,
     titre: 'Pendant la consultation',
     texte: "Nous préparons gratuitement un espace de démonstration aux couleurs du maître d'ouvrage et un texte pour votre mémoire technique. Si vous ne remportez pas le marché, vous ne devez rien.",
   },
   {
-    icon: HardHat,
+    icon: HardHatIcon,
     titre: 'Pendant le marché',
     texte: "La mise en service est facturée à la notification, puis l'abonnement chaque trimestre. Vos équipes, le maître d'ouvrage et vos sous-traitants y ont accès sans limite de comptes.",
   },
   {
-    icon: KeyRound,
+    icon: Key01Icon,
     titre: 'À la fin du marché',
     texte: "Le maître d'ouvrage peut garder l'espace avec l'abonnement collectivité, sans nouvelle mise en service. Sinon, ses données lui sont remises au format GeoJSON.",
   },
@@ -367,7 +293,8 @@ function basculer(cle) {
 }
 
 const estimation = computed(() => estimerMarche({ montant: montant.value, modules: retenus.value, annees: annees.value, joursFormation: joursFormation.value }))
-const remiseSur = (cle) => estimation.value.remiseModules.taux > 0 && estimation.value.remiseModules.module === cle
+// Le taux de la remise multi-modules sur ce module, nul s'il ne la porte pas
+const remiseSur = (cle) => (estimation.value.remiseModules.module === cle ? estimation.value.remiseModules.taux : 0)
 const prixModule = (cle) => prixUnitaire(populationEquivalente(montant.value)) * poidsDe(cle)
 
 const total = computed(() => estimation.value.total)
@@ -397,52 +324,3 @@ watch([montant, retenus, annees, joursFormation], () => {
   }), 1500)
 }, { deep: true })
 </script>
-
-<style scoped>
-/* Le curseur de /tarification : une piste fine, remplie jusqu'au curseur, et
-   un bouton rond assez large pour le pouce. */
-.curseur {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 28px;
-  background: transparent;
-  cursor: pointer;
-}
-.curseur::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 999px;
-  background: linear-gradient(to right, #111111 var(--part), rgba(0, 0, 0, 0.08) var(--part));
-}
-.curseur::-moz-range-track {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.08);
-}
-.curseur::-moz-range-progress {
-  height: 6px;
-  border-radius: 999px;
-  background: #111111;
-}
-.curseur::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 28px;
-  height: 28px;
-  margin-top: -11px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 2px solid #111111;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transition: transform 0.15s ease;
-}
-.curseur::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 2px solid #111111;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-.curseur:active::-webkit-slider-thumb { transform: scale(1.12); }
-.curseur:focus-visible { outline: 2px solid #FF0037; outline-offset: 6px; border-radius: 999px; }
-</style>

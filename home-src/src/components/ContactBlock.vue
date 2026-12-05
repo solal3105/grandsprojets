@@ -9,7 +9,7 @@
 
         <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-[13px] text-ink-muted">
           <li v-for="r in reassurance" :key="r.label" class="flex items-center gap-2">
-            <component :is="r.icon" class="h-4 w-4" />
+            <Icone :icone="r.icon" class="h-4 w-4" />
             {{ r.label }}
           </li>
         </ul>
@@ -21,7 +21,8 @@
 </template>
 
 <script setup>
-import { Receipt, ShieldCheck, Unlock } from 'lucide-vue-next'
+import Icone from '@/components/Icone.vue'
+import { Invoice01Icon, SecurityCheckIcon, SquareUnlock02Icon } from '@hugeicons/core-free-icons'
 import DemoRequestForm from '@/components/DemoRequestForm.vue'
 
 /* D'où vient la demande : `home` pour le site, `helios` sur la page des
@@ -37,8 +38,8 @@ defineProps({
 
 
 const reassurance = [
-  { icon: ShieldCheck, label: "Hébergé dans l'Union européenne" },
-  { icon: Unlock, label: 'Sans prestataire imposé' },
-  { icon: Receipt, label: 'Sans frais caché' },
+  { icon: SecurityCheckIcon, label: "Hébergé dans l'Union européenne" },
+  { icon: SquareUnlock02Icon, label: 'Sans prestataire imposé' },
+  { icon: Invoice01Icon, label: 'Sans frais caché' },
 ]
 </script>

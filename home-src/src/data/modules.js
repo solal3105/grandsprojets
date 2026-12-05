@@ -1,4 +1,4 @@
-import { Map as MapIcon, HardHat, ClipboardCheck, Megaphone, ScanSearch } from 'lucide-vue-next'
+import { CraneIcon, HardHatIcon, MapsLocation01Icon, Megaphone02Icon, ScanIcon } from '@hugeicons/core-free-icons'
 import { spaceUrl } from '@/data/siteUrls.js'
 
 /* Les cinq modules de la plateforme.
@@ -46,7 +46,7 @@ export const modules = [
     key: 'carte',
     name: 'Carte des projets urbains',
     short: 'Carte',
-    icon: MapIcon,
+    icon: MapsLocation01Icon,
     teinte: '#C4002A',
     tone: { text: 'text-mod-carte', bg: 'bg-mod-carte-soft', socle: 'bg-mod-carte' },
     capture: {
@@ -206,7 +206,7 @@ export const modules = [
     key: 'travaux',
     name: 'Travaux du quotidien',
     short: 'Travaux',
-    icon: HardHat,
+    icon: HardHatIcon,
     teinte: '#B45309',
     tone: { text: 'text-mod-travaux', bg: 'bg-mod-travaux-soft', socle: 'bg-mod-travaux' },
     capture: {
@@ -316,7 +316,7 @@ export const modules = [
     key: 'chantiers',
     name: 'Chantiers et arrêtés',
     short: 'Chantiers',
-    icon: ClipboardCheck,
+    icon: CraneIcon,
     teinte: '#0B7A4A',
     tone: { text: 'text-mod-chantiers', bg: 'bg-mod-chantiers-soft', socle: 'bg-mod-chantiers' },
     capture: {
@@ -402,7 +402,7 @@ export const modules = [
     key: 'participer',
     name: 'Signalement',
     short: 'Signalement',
-    icon: Megaphone,
+    icon: Megaphone02Icon,
     teinte: '#1B5FA8',
     tone: { text: 'text-mod-participer', bg: 'bg-mod-participer-soft', socle: 'bg-mod-participer' },
     capture: {
@@ -492,7 +492,7 @@ export const modules = [
     key: 'diagnostic',
     name: 'Diagnostic terrain',
     short: 'Diagnostic',
-    icon: ScanSearch,
+    icon: ScanIcon,
     teinte: '#7546CC',
     tone: { text: 'text-mod-diagnostic', bg: 'bg-mod-diagnostic-soft', socle: 'bg-mod-diagnostic' },
     /* L'assistant de diagnostic terrain, qui remplace l'ancien module de

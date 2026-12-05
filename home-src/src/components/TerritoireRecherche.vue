@@ -4,7 +4,7 @@
   <div class="relative">
     <label :for="id" class="sr-only">{{ etiquette }}</label>
     <div class="flex items-center gap-3 bg-white rounded-2xl border border-line px-4 py-3.5 shadow-pill transition-shadow duration-200 focus-within:shadow-card focus-within:border-ink">
-      <Search class="w-4 h-4 shrink-0 text-ink-muted" />
+      <Icone :icone="Search01Icon" class="w-4 h-4 shrink-0 text-ink-muted" />
       <input
         :id="id"
         ref="champ"
@@ -24,7 +24,7 @@
         @keydown.esc.stop="ouvert = false"
         @blur="fermerBientot"
       />
-      <Loader2 v-if="recherche" class="w-4 h-4 shrink-0 text-ink-muted animate-spin" aria-hidden="true" />
+      <Icone v-if="recherche" :icone="Loading03Icon" class="w-4 h-4 shrink-0 text-ink-muted animate-spin" aria-hidden="true" />
     </div>
 
     <ul
@@ -57,8 +57,9 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { ref, onUnmounted } from 'vue'
-import { Search, Loader2 } from 'lucide-vue-next'
+import { Loading03Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import { chercherTerritoires } from '../data/territoires.mjs'
 import { nombre } from '../data/tarification.mjs'
 

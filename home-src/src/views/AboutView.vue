@@ -86,7 +86,7 @@
         </div>
         <ul class="mt-14 grid gap-px overflow-hidden rounded-[22px] border border-line bg-line md:grid-cols-2">
           <li v-for="e in verifications" :key="e.titre" class="bg-white p-8 sm:p-10">
-            <component :is="e.icon" class="h-5 w-5 text-ink" />
+            <Icone :icone="e.icon" class="h-5 w-5 text-ink" />
             <h3 class="mt-6 font-heading text-[20px] font-medium tracking-[-0.015em] text-ink">{{ e.titre }}</h3>
             <p class="texte mt-3">{{ e.texte }}</p>
           </li>
@@ -100,7 +100,8 @@
 </template>
 
 <script setup>
-import { ShieldCheck, Database, FileCode, Share2 } from 'lucide-vue-next'
+import Icone from '@/components/Icone.vue'
+import { DatabaseIcon, FileScriptIcon, SecurityCheckIcon, Share08Icon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import Bouton from '@/components/Bouton.vue'
 import FondTrame from '@/components/FondTrame.vue'
@@ -133,28 +134,28 @@ const fiche = [
  * tiers : la page dit donc « depot public », jamais « open source ». */
 const verifications = [
   {
-    icon: ShieldCheck,
+    icon: SecurityCheckIcon,
     forme: 'triangle',
     tone: { text: 'text-mod-chantiers', bg: 'bg-mod-chantiers-soft', socle: 'bg-mod-chantiers' },
     titre: 'Où vivent les données',
     texte: "La base et la mesure d'audience sont hébergées dans l'Union européenne. Nous signons le contrat de sous-traitance prévu par l'article 28 du RGPD, vous restez responsable de traitement, et rien n'est revendu ni utilisé pour de la publicité.",
   },
   {
-    icon: Database,
+    icon: DatabaseIcon,
     forme: 'barre',
     tone: { text: 'text-mod-travaux', bg: 'bg-mod-travaux-soft', socle: 'bg-mod-travaux' },
     titre: 'Ce que vous emportez en partant',
     texte: "Les couches que vous publiez sont servies en GeoJSON, les signalements de vos habitants s'exportent en CSV. Ce sont des formats standards, que votre SIG et vos successeurs relisent sans nous. La réversibilité est ce qu'un marché public doit vous garantir : ici elle est dans le produit.",
   },
   {
-    icon: Share2,
+    icon: Share08Icon,
     forme: 'cercle',
     tone: { text: 'text-mod-carte', bg: 'bg-mod-carte-soft', socle: 'bg-mod-carte' },
     titre: 'Ce que ça donne à votre open data',
     texte: "Depuis la loi pour une République numérique, une collectivité de plus de 3 500 habitants employant plus de 50 agents publie ses données dans un format ouvert. Vos projets et vos chantiers sortent en GeoJSON à une adresse stable, réutilisable telle quelle par votre portail.",
   },
   {
-    icon: FileCode,
+    icon: FileScriptIcon,
     forme: 'arche',
     tone: { text: 'text-mod-participer', bg: 'bg-mod-participer-soft', socle: 'bg-mod-participer' },
     titre: 'Ce que fait le logiciel, ligne à ligne',

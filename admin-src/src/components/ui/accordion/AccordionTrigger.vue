@@ -1,5 +1,6 @@
 <script setup>
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-vue-next";
+import { HugeiconsIcon } from '@hugeicons/vue'
+import { ArrowDown01Icon, ArrowUp01Icon } from '@hugeicons/core-free-icons'
 import { reactiveOmit } from "@vueuse/core";
 import { cn } from "cn";
 import { AccordionHeader, AccordionTrigger } from "reka-ui";
@@ -31,11 +32,11 @@ const delegatedProps = reactiveOmit(props, "class");
     >
       <slot />
       <slot name="icon">
-        <ChevronDownIcon
+        <HugeiconsIcon :icon="ArrowDown01Icon" :stroke-width="2"
           data-slot="accordion-trigger-icon"
           class="pointer-events-none shrink-0 group-aria-expanded/accordion-trigger:hidden"
         />
-        <ChevronUpIcon
+        <HugeiconsIcon :icon="ArrowUp01Icon" :stroke-width="2"
           data-slot="accordion-trigger-icon"
           class="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline"
         />

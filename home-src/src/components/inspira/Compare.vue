@@ -1,4 +1,5 @@
 <script setup>
+import Icone from '@/components/Icone.vue'
 // Adapté d'Inspira UI, Compare (MIT). Deux images du même cadrage, séparées
 // par un trait que l'on déplace : à la souris, il suit le pointeur ; au doigt,
 // on le fait glisser sans empêcher la page de défiler ; au clavier, les flèches
@@ -7,7 +8,7 @@
 // se déplace, puis il ne bouge plus qu'à la main. La comparaison remplit son
 // parent, qui doit être positionné et avoir sa taille.
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ChevronsLeftRight } from 'lucide-vue-next'
+import { ArrowLeftRightIcon } from '@hugeicons/core-free-icons'
 import { useApparition } from '@/composables/useApparition.js'
 
 const props = defineProps({
@@ -120,7 +121,7 @@ onBeforeUnmount(() => {
       @keydown="clavier"
     >
       {{ avant.libelle }}
-      <ChevronsLeftRight class="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+      <Icone :icone="ArrowLeftRightIcon" class="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
       {{ apres.libelle }}
     </div>
   </div>

@@ -11,7 +11,7 @@
           <span class="font-medium text-ink">Au catalogue de l'UGAP</span>
           <span class="hidden h-3 w-px bg-black/15 sm:block" aria-hidden="true" />
           <span class="hidden sm:inline">Votre collectivité commande sans consultation</span>
-          <ArrowRight class="h-3.5 w-3.5 opacity-50 transition-transform group-hover:translate-x-0.5" />
+          <Icone :icone="ArrowRight02Icon" class="h-3.5 w-3.5 opacity-50 transition-transform group-hover:translate-x-0.5" />
         </a>
 
         <h1 class="titre-hero mt-8">
@@ -64,7 +64,8 @@
 </template>
 
 <script setup>
-import { ArrowRight } from 'lucide-vue-next'
+import Icone from '@/components/Icone.vue'
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import ContainerScroll from '@/components/inspira/ContainerScroll.vue'
 import SafariMockup from '@/components/inspira/SafariMockup.vue'

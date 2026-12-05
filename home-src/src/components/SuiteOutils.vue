@@ -15,7 +15,7 @@
 
         <ul class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-3.5">
           <li v-for="(point, i) in points" :key="i" class="flex items-start gap-3">
-            <Check class="w-4 h-4 shrink-0 mt-1 text-ink" />
+            <Icone :icone="Tick02Icon" class="w-4 h-4 shrink-0 mt-1 text-ink" />
             <span class="text-[15px] text-ink-soft leading-relaxed">{{ point }}</span>
           </li>
         </ul>
@@ -41,7 +41,7 @@
             class="group flex flex-col rounded-[20px] border border-line bg-white p-6 transition-colors hover:border-black/15"
           >
             <span class="w-10 h-10 rounded-xl flex items-center justify-center mb-5" :class="m.tone.bg">
-              <component :is="m.icon" class="w-4 h-4" :class="m.tone.text" />
+              <Icone :icone="m.icon" class="w-4 h-4" :class="m.tone.text" />
             </span>
             <span class="font-heading font-semibold text-[17px] tracking-tight text-ink">
               {{ m.name }}
@@ -49,7 +49,7 @@
             <span class="mt-2.5 flex-1 text-sm text-ink-soft leading-relaxed">{{ m.tagline }}</span>
             <span class="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium" :class="m.tone.text">
               Voir le module
-              <ArrowRight class="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              <Icone :icone="ArrowRight02Icon" class="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
             </span>
           </router-link>
 
@@ -63,7 +63,7 @@
             </span>
             <span class="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-white">
               Générer ma carte
-              <ArrowRight class="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              <Icone :icone="ArrowRight02Icon" class="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
             </span>
           </router-link>
         </div>
@@ -77,7 +77,8 @@
 </template>
 
 <script setup>
-import { ArrowRight, Check } from 'lucide-vue-next'
+import Icone from '@/components/Icone.vue'
+import { ArrowRight02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { modules, compteEnLettres } from '../data/modules.js'
 
 defineProps({

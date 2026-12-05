@@ -13,7 +13,7 @@
             <span>
               <span class="flex items-center gap-1.5 font-heading text-[16px] font-medium tracking-[-0.01em] text-ink">
                 {{ p.titre }}
-                <ArrowUpRight class="h-3.5 w-3.5 text-ink-muted transition-transform duration-200 group-hover:-translate-y-px group-hover:translate-x-px" />
+                <Icone :icone="ArrowUpRight01Icon" class="h-3.5 w-3.5 text-ink-muted transition-transform duration-200 group-hover:-translate-y-px group-hover:translate-x-px" />
               </span>
               <span class="mt-1.5 block text-[14px] leading-relaxed text-ink-muted">{{ p.texte }}</span>
             </span>
@@ -25,7 +25,8 @@
 </template>
 
 <script setup>
-import { ArrowUpRight } from 'lucide-vue-next'
+import Icone from '@/components/Icone.vue'
+import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons'
 import { preuves } from '../data/vitrine.js'
 
 const base = import.meta.env.BASE_URL

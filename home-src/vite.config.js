@@ -102,6 +102,8 @@ export default defineConfig({
     alias: {
       // Les composants shadcn-vue de la gamme : un seul jeu, celui de l'administration
       '@/components/ui': resolve(__dirname, '../admin-src/src/components/ui'),
+      // L'icône Hugeicons au trait du preset, la même que celle de l'administration
+      '@/components/Icone.vue': resolve(__dirname, '../admin-src/src/components/Icone.vue'),
       '@': resolve(__dirname, 'src'),
     },
   },

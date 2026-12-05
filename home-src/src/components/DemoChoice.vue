@@ -20,7 +20,7 @@
           <div class="flex flex-col gap-2 rounded-[26px] bg-white p-2 shadow-sombre sm:flex-row sm:items-center sm:rounded-full">
             <label for="commune-demo" class="sr-only">Nom de votre commune</label>
             <span class="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5">
-              <Search class="h-4 w-4 shrink-0 text-ink-muted" />
+              <Icone :icone="Search01Icon" class="h-4 w-4 shrink-0 text-ink-muted" />
               <input
                 id="commune-demo"
                 v-model="saisie"
@@ -44,7 +44,7 @@
               class="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-ink-hover"
             >
               Construire sa carte
-              <ArrowRight class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              <Icone :icone="ArrowRight02Icon" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
 
@@ -82,8 +82,9 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { ref, onUnmounted } from 'vue'
-import { ArrowRight, Search } from 'lucide-vue-next'
+import { ArrowRight02Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import { DEMO_KIOSK_URL, MAP_LYON_URL } from '@/data/siteUrls.js'
 import FondTrame from '@/components/FondTrame.vue'
 

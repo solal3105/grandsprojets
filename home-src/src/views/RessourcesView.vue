@@ -40,7 +40,7 @@
                 <p class="mt-3 line-clamp-3 text-[14px] leading-relaxed text-ink-soft">{{ article.description }}</p>
                 <span class="mt-auto inline-flex items-center gap-1.5 pt-6 text-[14px] font-medium text-ink">
                   Lire le guide
-                  <ArrowRight class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  <Icone :icone="ArrowRight02Icon" class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </span>
               </div>
             </RouterLink>
@@ -55,7 +55,8 @@
 </template>
 
 <script setup>
-import { ArrowRight } from 'lucide-vue-next'
+import Icone from '@/components/Icone.vue'
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import FondTrame from '@/components/FondTrame.vue'
 import RessourceCouverture from '@/components/RessourceCouverture.vue'

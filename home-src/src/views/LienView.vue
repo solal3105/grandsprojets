@@ -63,7 +63,7 @@
               @click="support = s.key"
             >
               <span class="w-9 h-9 rounded-xl bg-white border border-line flex items-center justify-center shrink-0">
-                <component :is="ICONES[s.icon]" class="w-4 h-4 text-ink" />
+                <Icone :icone="ICONES[s.icon]" class="w-4 h-4 text-ink" />
               </span>
               <span class="min-w-0">
                 <span class="block font-heading font-semibold text-sm leading-snug">{{ s.label }}</span>
@@ -80,7 +80,7 @@
               @click="support = 'autre'"
             >
               <span class="w-9 h-9 rounded-xl bg-white border border-line flex items-center justify-center shrink-0">
-                <MoreHorizontal class="w-4 h-4 text-ink" />
+                <Icone :icone="MoreHorizontalIcon" class="w-4 h-4 text-ink" />
               </span>
               <span class="min-w-0">
                 <span class="block font-heading font-semibold text-sm leading-snug">Autre chose</span>
@@ -175,7 +175,7 @@
               class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-white text-ink text-sm font-medium px-5 py-3.5 rounded-full hover:bg-white/90 transition-colors"
               @click="copier(lien, 'long')"
             >
-              <component :is="copie === 'long' ? Check : Copy" class="w-4 h-4" />
+              <Icone :icone="copie === 'long' ? Tick02Icon : Copy01Icon" class="w-4 h-4" />
               {{ copie === 'long' ? 'Lien copié' : 'Copier le lien' }}
             </button>
 
@@ -215,7 +215,7 @@
               :disabled="creation"
               @click="creerCourt"
             >
-              <Link2 class="w-4 h-4" />
+              <Icone :icone="Link01Icon" class="w-4 h-4" />
               {{ creation ? 'Enregistrement en cours' : 'Créer cette adresse courte' }}
             </button>
           </template>
@@ -228,7 +228,7 @@
               class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-ink text-white text-sm font-medium px-5 py-3.5 rounded-full hover:bg-black transition-colors"
               @click="copier(lienCourt, 'court')"
             >
-              <component :is="copie === 'court' ? Check : Copy" class="w-4 h-4" />
+              <Icone :icone="copie === 'court' ? Tick02Icon : Copy01Icon" class="w-4 h-4" />
               {{ copie === 'court' ? 'Adresse copiée' : 'Copier l\'adresse courte' }}
             </button>
           </template>
@@ -249,7 +249,7 @@
               class="flex-1 inline-flex items-center justify-center gap-2 border border-line text-ink text-sm font-medium px-4 py-3 rounded-full hover:border-gray-300 transition-colors"
               @click="telechargerQr"
             >
-              <Download class="w-4 h-4" />
+              <Icone :icone="Download01Icon" class="w-4 h-4" />
               Télécharger le QR code
             </button>
           </div>
@@ -267,7 +267,7 @@
             class="inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink transition-colors"
             @click="viderHistorique"
           >
-            <Trash2 class="w-4 h-4" />
+            <Icone :icone="Delete02Icon" class="w-4 h-4" />
             Vider cette liste
           </button>
         </div>
@@ -300,6 +300,7 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 /* La fabrique de liens de l'équipe commerciale : /lien.
  *
  * Hors du menu et des moteurs, sans compte à créer : ce qu'on y fabrique n'a
@@ -310,16 +311,13 @@
  * les adresses courtes. Ici, seulement l'écran, la mémoire du navigateur et le
  * QR code. */
 import { ref, computed, watch, onMounted } from 'vue'
-import {
-  Check, Copy, Download, Facebook, Instagram, Link2, Linkedin, Mail, MoreHorizontal,
-  Newspaper, PenLine, Presentation, Printer, Send, Trash2, Users,
-} from 'lucide-vue-next'
+import { Copy01Icon, Delete02Icon, Download01Icon, Facebook01Icon, InstagramIcon, Link01Icon, Linkedin01Icon, Mail01Icon, MoreHorizontalIcon, NewsIcon, PencilEdit02Icon, Presentation01Icon, PrinterIcon, SentIcon, Tick02Icon, UserGroupIcon } from '@hugeicons/core-free-icons'
 import qrcode from 'qrcode-generator'
 import { SUPPORTS, NATURES } from '@/data/partages.js'
 import { analyserCible, construire, normaliser, codepropose, CODE_VALIDE } from '@/lib/utm.mjs'
 import { SITE_URL, CARTES_URL, MAP_LYON_URL } from '@/data/siteUrls.js'
 
-const ICONES = { Facebook, Instagram, Linkedin, Mail, Newspaper, PenLine, Presentation, Printer, Send, Users }
+const ICONES = { Facebook: Facebook01Icon, Instagram: InstagramIcon, Linkedin: Linkedin01Icon, Mail: Mail01Icon, Newspaper: NewsIcon, PenLine: PencilEdit02Icon, Presentation: Presentation01Icon, Printer: PrinterIcon, Send: SentIcon, Users: UserGroupIcon }
 
 const CLE_AUTEUR = 'op.lien.auteur'
 const CLE_HISTORIQUE = 'op.lien.historique'

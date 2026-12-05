@@ -1,6 +1,7 @@
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { ArrowRight } from 'lucide-vue-next'
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 
 /* Les cinq modules sur l'écran du stand, à la manière de l'Expandable Gallery
  * d'Inspira UI : un panneau par module, sur sa couleur, et l'un d'eux ouvert
@@ -40,10 +41,10 @@ onBeforeUnmount(() => clearInterval(minuteur))
       <img class="panneau__image" :src="`${BASE}${v.capture}`" alt="" decoding="async">
       <span class="panneau__voile" aria-hidden="true" />
       <span class="panneau__titre">
-        <component :is="v.icone" class="panneau__picto" aria-hidden="true" />
+        <Icone :icone="v.icone" class="panneau__picto" aria-hidden="true" />
         <span class="panneau__nom">{{ v.court }}</span>
         <span class="panneau__fleche" aria-hidden="true">
-          <ArrowRight class="w-5 h-5" />
+          <Icone :icone="ArrowRight02Icon" class="w-5 h-5" />
         </span>
       </span>
     </a>

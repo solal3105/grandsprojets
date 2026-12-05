@@ -10,7 +10,7 @@
             <span class="carte-film__image">
               <img :src="f.affiche" alt="" loading="lazy" decoding="async">
               <span class="carte-film__lecture" aria-hidden="true">
-                <Play class="w-7 h-7 translate-x-0.5" />
+                <Icone :icone="PlayIcon" class="w-7 h-7 translate-x-0.5" />
               </span>
             </span>
             <span class="carte-film__texte">
@@ -23,80 +23,28 @@
     </div>
 
     <div v-else class="lecteur-film">
-      <div class="lecteur-film__ecran">
-        <video
-          ref="video"
-          :key="film.key"
-          class="w-full h-full object-contain"
-          :src="film.fichier"
-          :poster="film.affiche"
-          autoplay
-          playsinline
-          preload="auto"
-          disablepictureinpicture
-          :aria-label="`Film du module ${film.nom}`"
-          @click="basculerLecture"
-          @play="lecture = true"
-          @pause="lecture = false"
-          @timeupdate="avancer"
-          @loadedmetadata="lireDuree"
-          @ended="revenir"
-        >
-          <track kind="subtitles" srclang="fr" label="Français" :src="film.sousTitres" default>
-        </video>
-        <button
-          v-if="!lecture"
-          type="button"
-          class="reprise absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center w-20 h-20 rounded-full bg-black/60 ring-1 ring-white/25 hover:bg-black/75"
-          aria-label="Reprendre le film"
-          @click="basculerLecture"
-        >
-          <Play class="w-9 h-9 translate-x-0.5" />
-        </button>
-      </div>
-
-      <div class="commandes flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap sm:gap-3">
-        <button
-          type="button"
-          class="bouton-rond"
-          :aria-label="lecture ? 'Mettre le film en pause' : 'Reprendre le film'"
-          @click="basculerLecture"
-        >
-          <Pause v-if="lecture" class="w-4 h-4" />
-          <Play v-else class="w-4 h-4" />
-        </button>
-        <input
-          class="curseur order-first basis-full min-w-0 sm:order-0 sm:basis-0 sm:flex-1"
-          type="range"
-          min="0"
-          :max="duree"
-          step="0.1"
-          :value="temps"
-          :style="{ '--avance': duree ? temps / duree : 0 }"
-          aria-label="Position dans le film"
-          :aria-valuetext="`${horloge(temps)} sur ${horloge(duree)}`"
-          @input="chercher"
-        >
-        <span class="mr-auto text-sm tabular-nums text-white/75 whitespace-nowrap">
-          {{ horloge(temps) }} / {{ horloge(duree) }}
-        </span>
-        <button type="button" class="bouton" :aria-pressed="!muet" @click="basculerSon">
-          <VolumeX v-if="muet" class="w-4 h-4" />
-          <Volume2 v-else class="w-4 h-4" />
-          {{ muet ? 'Activer le son' : 'Couper le son' }}
-        </button>
-        <button type="button" class="bouton" :aria-pressed="sousTitres" @click="basculerSousTitres">
-          <Captions class="w-4 h-4" />
-          <span class="sr-only sm:not-sr-only">{{ sousTitres ? 'Masquer les sous-titres' : 'Afficher les sous-titres' }}</span>
-        </button>
-      </div>
+      <LecteurSalon
+        :key="film.key"
+        :src="film.fichier"
+        :affiche="film.affiche"
+        :libelle="`Film du module ${film.nom}`"
+        nom="le film"
+        :duree="film.duree"
+        :sous-titres="film.sousTitres"
+        avec-son
+        remplir
+        @avance="emit('geste')"
+        @fin="revenir"
+      />
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue'
-import { Captions, Pause, Play, Volume2, VolumeX } from 'lucide-vue-next'
+import { ref } from 'vue'
+import { PlayIcon } from '@hugeicons/core-free-icons'
+import Icone from '@/components/Icone.vue'
+import LecteurSalon from './LecteurSalon.vue'
 import { modules } from '../data/modules.js'
 import { filmsModules } from '../data/filmsModules.js'
 
@@ -111,79 +59,21 @@ const films = modules
 const emit = defineEmits(['etat', 'geste'])
 
 const film = ref(null)
-const video = ref(null)
-const lecture = ref(false)
-const muet = ref(false)
-const sousTitres = ref(true)
-const temps = ref(0)
-const duree = ref(0)
 
+// Lancé d'un geste du visiteur : le lecteur part avec le son s'il le peut
 function lancer(f) {
   film.value = f
-  temps.value = 0
-  duree.value = f.duree
-  lecture.value = true
   emit('etat', { niveau: 1, titre: f.nom, retour: 'Revenir aux films' })
-  // Lancé d'un geste du visiteur, le film peut partir avec le son
-  nextTick(() => {
-    const v = video.value
-    if (!v) return
-    v.muted = muet.value
-    v.play().catch(() => {
-      // Le navigateur refuse le son : le film part muet, le son s'active d'un geste
-      v.muted = true
-      muet.value = true
-      v.play().catch(() => {})
-    })
-  })
 }
 
 // Remonte d'un cran : du film au choix. Rend false s'il n'y avait pas de film.
 function revenir() {
   if (!film.value) return false
-  video.value?.pause()
   film.value = null
-  lecture.value = false
   emit('etat', { niveau: 0 })
   return true
 }
 
-function basculerLecture() {
-  const v = video.value
-  if (!v) return
-  if (v.paused) v.play().catch(() => {})
-  else v.pause()
-}
-function basculerSon() {
-  const v = video.value
-  if (!v) return
-  v.muted = !v.muted
-  muet.value = v.muted
-}
-function basculerSousTitres() {
-  sousTitres.value = !sousTitres.value
-  const piste = video.value?.textTracks?.[0]
-  if (piste) piste.mode = sousTitres.value ? 'showing' : 'hidden'
-}
-function avancer() {
-  const v = video.value
-  if (!v) return
-  temps.value = v.currentTime
-  if (!v.paused) emit('geste')
-}
-function lireDuree() {
-  if (Number.isFinite(video.value?.duration)) duree.value = video.value.duration
-}
-function chercher(e) {
-  const v = video.value
-  if (!v) return
-  v.currentTime = Number(e.target.value)
-  temps.value = v.currentTime
-}
-function horloge(s) {
-  const t = Math.max(0, Math.floor(s || 0))
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
-}
 function dureeLisible(s) {
   const t = Math.round(s || 0)
   const m = Math.floor(t / 60)
@@ -288,81 +178,8 @@ defineExpose({ revenir })
   height: 100%;
   padding: 16px;
 }
-.lecteur-film__ecran {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  background: #000;
-  border-radius: 12px;
-  overflow: hidden;
-}
-.lecteur-film__ecran video {
-  cursor: pointer;
-}
-.lecteur-film__ecran video::cue {
-  font-family: var(--font-sans);
-  font-size: clamp(16px, 2.4vh, 30px);
-  line-height: 1.35;
-  background: rgba(0, 0, 0, 0.7);
-}
-.commandes {
-  margin-top: 12px;
-}
 @media (min-width: 640px) {
   .lecteur-film { padding: 20px 24px 24px; }
-}
-
-.bouton,
-.bouton-rond {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: background-color 0.3s ease-in-out;
-}
-.bouton { padding: 10px 16px; }
-.bouton-rond { width: 40px; height: 40px; }
-.bouton:hover,
-.bouton-rond:hover { background: rgba(255, 255, 255, 0.2); }
-.reprise { transition: background-color 0.3s ease-in-out; }
-
-.curseur {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 24px;
-  background: transparent;
-  cursor: pointer;
-}
-.curseur::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(to right, #fff calc(var(--avance) * 100%), rgba(255, 255, 255, 0.25) 0);
-}
-.curseur::-moz-range-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(to right, #fff calc(var(--avance) * 100%), rgba(255, 255, 255, 0.25) 0);
-}
-.curseur::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: #fff;
-}
-.curseur::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {

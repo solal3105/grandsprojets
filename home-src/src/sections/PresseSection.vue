@@ -21,7 +21,7 @@
           <blockquote class="font-heading text-[24px] font-medium leading-tight tracking-[-0.02em] text-ink sm:text-[30px]">
             « {{ bfm.citation }} »
           </blockquote>
-          <span class="lien-carte">{{ bfm.cta }} <ArrowUpRight class="h-4 w-4" /></span>
+          <span class="lien-carte">{{ bfm.cta }} <Icone :icone="ArrowUpRight01Icon" class="h-4 w-4" /></span>
         </CardSpotlight>
 
         <!-- Radio : l'extrait s'écoute sur place -->
@@ -43,8 +43,8 @@
                 :aria-label="isPlaying ? 'Mettre en pause' : `Écouter l'extrait`"
                 @click="togglePlay"
               >
-                <Pause v-if="isPlaying" class="h-4 w-4" />
-                <Play v-else class="ml-0.5 h-4 w-4" />
+                <Icone v-if="isPlaying" :icone="PauseIcon" class="h-4 w-4" />
+                <Icone v-else :icone="PlayIcon" class="ml-0.5 h-4 w-4" />
               </button>
               <span class="min-w-0">
                 <span class="block truncate text-[14px] font-medium text-ink">{{ lyonDemain.audio.emission }}</span>
@@ -60,7 +60,7 @@
             </div>
           </div>
 
-          <a :href="lyonDemain.url" target="_blank" rel="noopener" class="lien-carte">{{ lyonDemain.cta }} <ArrowUpRight class="h-4 w-4" /></a>
+          <a :href="lyonDemain.url" target="_blank" rel="noopener" class="lien-carte">{{ lyonDemain.cta }} <Icone :icone="ArrowUpRight01Icon" class="h-4 w-4" /></a>
         </div>
 
         <!-- Webinaire : son titre est sa meilleure citation -->
@@ -76,7 +76,7 @@
           <div>
             <h3 class="font-heading text-[20px] font-medium leading-snug tracking-[-0.015em] text-ink">{{ gazette.titre }}</h3>
             <p class="mt-3 text-[15px] leading-relaxed text-ink-soft">« {{ gazette.citation }} »</p>
-            <span class="lien-carte mt-6">{{ gazette.cta }} <ArrowUpRight class="h-4 w-4" /></span>
+            <span class="lien-carte mt-6">{{ gazette.cta }} <Icone :icone="ArrowUpRight01Icon" class="h-4 w-4" /></span>
           </div>
         </CardSpotlight>
       </div>
@@ -85,7 +85,8 @@
 </template>
 
 <script setup>
-import { ArrowUpRight, Pause, Play } from 'lucide-vue-next'
+import Icone from '@/components/Icone.vue'
+import { ArrowUpRight01Icon, PauseIcon, PlayIcon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import CardSpotlight from '@/components/inspira/CardSpotlight.vue'
 import { bfm, lyonDemain, gazette } from '../data/press.js'

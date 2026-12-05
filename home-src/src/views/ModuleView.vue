@@ -5,14 +5,14 @@
       <div class="halo pointer-events-none absolute inset-x-0 top-0 h-[760px]" aria-hidden="true" />
       <div class="conteneur relative">
         <router-link to="/#modules" class="inline-flex items-center gap-1.5 text-[13px] text-ink-muted transition-colors hover:text-ink">
-          <ArrowLeft class="h-3.5 w-3.5" />
+          <Icone :icone="ArrowLeft02Icon" class="h-3.5 w-3.5" />
           Les cinq modules
         </router-link>
 
         <BlurReveal ouverture class="mt-10 max-w-[900px]" :delay="0.08">
           <p class="flex items-center gap-2.5">
             <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="mod.tone.bg">
-              <component :is="mod.icon" class="h-4 w-4" :class="mod.tone.text" />
+              <Icone :icone="mod.icon" class="h-4 w-4" :class="mod.tone.text" />
             </span>
             <span class="font-heading text-[16px] font-medium leading-snug" :class="mod.tone.text">{{ mod.name }}</span>
           </p>
@@ -164,10 +164,10 @@
           >
             <span class="flex items-center gap-2.5">
               <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="autre.tone.bg">
-                <component :is="autre.icon" class="h-4 w-4" :class="autre.tone.text" />
+                <Icone :icone="autre.icon" class="h-4 w-4" :class="autre.tone.text" />
               </span>
               <span class="font-heading text-[16px] font-medium" :class="autre.tone.text">{{ autre.name }}</span>
-              <ArrowRight class="ml-auto h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" />
+              <Icone :icone="ArrowRight02Icon" class="ml-auto h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" />
             </span>
             <p class="text-[15px] leading-relaxed text-ink-soft">{{ autre.lien }}</p>
           </CardSpotlight>
@@ -181,9 +181,10 @@
 </template>
 
 <script setup>
+import Icone from '@/components/Icone.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
+import { ArrowLeft02Icon, ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import BorderBeam from '@/components/inspira/BorderBeam.vue'
 import CardSpotlight from '@/components/inspira/CardSpotlight.vue'
