@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "ui:corriger": "node ../admin-src/scripts/corriger-ui.mjs src/components/ui"
+    "build": "vite build"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.4.0",

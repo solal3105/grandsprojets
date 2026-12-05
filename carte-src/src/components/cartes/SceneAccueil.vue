@@ -28,7 +28,7 @@ const CHIFFRES = [
       <div v-for="c in CHIFFRES" :key="c.cle" class="flex flex-col-reverse justify-end">
         <dt class="mt-[0.6vh] text-[clamp(0.875rem,1.05vw,1.25rem)] leading-snug text-foreground/70">{{ c.libelle }}</dt>
         <dd class="text-[clamp(2rem,4vw,4.5rem)] leading-none font-semibold tracking-[-0.04em] tabular-nums">
-          <NumberTicker :value="totaux[c.cle]" :decimal-places="0" :duration="1600" />
+          <NumberTicker :value="totaux[c.cle]" :decimal-places="0" :duration="1600" class="tracking-wider" />
         </dd>
       </div>
     </Motion>

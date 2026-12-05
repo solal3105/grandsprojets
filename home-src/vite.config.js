@@ -100,6 +100,8 @@ export default defineConfig({
   plugins: [vue(), tailwindcss(), sharedAnalytics(), rootVideos()],
   resolve: {
     alias: {
+      // Les composants shadcn-vue de la gamme : un seul jeu, celui de l'administration
+      '@/components/ui': resolve(__dirname, '../admin-src/src/components/ui'),
       '@': resolve(__dirname, 'src'),
     },
   },

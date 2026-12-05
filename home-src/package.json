@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/flux-produits.mjs && node scripts/prerender.mjs",
     "build:coverage": "vite build --sourcemap && node scripts/flux-produits.mjs && node scripts/prerender.mjs",
-    "preview": "vite preview",
-    "ui:corriger": "node ../admin-src/scripts/corriger-ui.mjs src/components/ui"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@vueuse/core": "^15.1.0",

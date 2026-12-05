@@ -23,7 +23,7 @@ désigne `src/`.
 - C'est une seule application Vite : `index.html` (la page servie sous
   `/admin/`), `src/main.js` (ouvre la session, choisit l'espace de départ, monte
   l'application) et `src/router.js` (vue-router, une route par section, ses
-  sous-pages en routes nommées). `npm ci && npm run build` la construit,
+  sous-pages en routes nommées). `npm run build -w admin-src` la construit,
   minifiée, dans `admin/` à la racine du dépôt (non suivi par git, refait au
   déploiement, comme la carte l'est dans `carte-publique/`). MapLibre a son
   propre morceau (`maplibre-*.js`), chargé par les pages qui ont une carte.
@@ -42,6 +42,9 @@ désigne `src/`.
 
 ## Ajouter un composant shadcn-vue
 
+`src/components/ui/` est le seul jeu de composants de la gamme en Vue : la carte
+(`carte-src`) et le site (`home-src`) le lisent par leur alias `@/components/ui`.
+Un composant s'ajoute donc ici, même s'il ne sert qu'à l'une des deux.
 Toujours par la CLI, jamais recopié à la main, puis la passe de correction :
 
 ```bash
@@ -62,8 +65,8 @@ sert plus est retiré.
 Les composants animés d'Inspira UI s'ajoutent par la même CLI, depuis leur
 registre (`npx shadcn-vue@2.9.0 add https://registry.inspira-ui.com/<nom>.json`),
 et `npm run ui:corriger` leur donne notre `cn`, les nombres à la française et la
-couleur du texte de leur parent. Seul `NumberTicker` sert pour l'instant (les
-chiffres des pages Travaux et Signalement).
+couleur du texte de leur parent (`NumberTicker`, `BorderBeam`, `FlipWords`,
+`TextGenerateEffect` ; les trois derniers servent à la démonstration de la carte).
 
 ## Le cadre
 
