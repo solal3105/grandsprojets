@@ -27,8 +27,8 @@
             Vous pouvez refuser la mesure d'audience
           </h2>
           <p class="mt-4 text-ink-soft leading-relaxed max-w-[65ch]">
-            Le refus s'applique immédiatement aux deux outils que nous utilisons,
-            PostHog et Google Analytics, sur tous les espaces Open Projets ouverts
+            Le refus s'applique immédiatement à PostHog, le seul outil de mesure
+            que nous utilisons, sur tous les espaces Open Projets ouverts
             depuis ce navigateur : le site vitrine, les cartes publiques, les
             fiches projet et l'espace d'administration. Il est conservé sur votre
             appareil, donc à renouveler si vous changez de navigateur ou effacez
@@ -225,11 +225,11 @@ const blocks = [
 const details = [
   {
     term: 'L\'outil principal est PostHog, hébergé dans l\'Union européenne',
-    desc: 'Les données collectées par PostHog ne quittent pas l\'Union européenne et ne sont accessibles qu\'à l\'équipe Open Projets. Nous utilisons par ailleurs Google Analytics pour le suivi de notre référencement.',
+    desc: 'Les données collectées par PostHog ne quittent pas l\'Union européenne et ne sont accessibles qu\'à l\'équipe Open Projets.',
   },
   {
     term: 'Les requêtes de mesure passent par notre propre domaine',
-    desc: 'PostHog est appelé via openprojets.com et non via un domaine tiers. Google Analytics, lui, reste un service de Google et communique avec ses propres serveurs : c\'est le seul appel externe de mesure sur nos pages, et le refus ci-dessus le coupe également.',
+    desc: 'PostHog est appelé via openprojets.com et non via un domaine tiers : aucune requête de mesure ne part vers un autre site.',
   },
   {
     term: 'Les identifiants sont limités à ce domaine',

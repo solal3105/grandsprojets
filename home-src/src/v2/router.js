@@ -276,16 +276,7 @@ router.afterEach((to, from) => {
     setMeta('twitter:image', ogImage, 'name')
     setMeta('robots', to.meta.robots || 'index, follow')
   }
-  // Google Analytics, en parallèle de PostHog : la balise est chargée sans
-  // page vue automatique (index.html), c'est ici qu'elle part.
   if (memePage) return
-  if (typeof window.gtag === 'function') {
-    window.gtag('event', 'page_view', {
-      page_title: document.title,
-      page_location: window.location.href,
-      page_path: to.fullPath,
-    })
-  }
   // La balise PostHog est en mode manuel : sans cet appel, seule la première
   // page serait comptée.
   window.OPAnalytics?.pageview({ route: to.name || to.path })

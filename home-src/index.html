@@ -50,16 +50,6 @@
     <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
     <link rel="icon" type="image/png" href="/img/logos/icon-192.png" sizes="192x192">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <!-- Google Analytics, en parallèle de la mesure PostHog partagée (injectée
-         au build par vite.config.js). Pages vues envoyées par le routeur. -->
-    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-8LGDVJXTPK"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-8LGDVJXTPK', { send_page_view: false });
-    </script>
     <script type="module" src="/src/v2/main.js"></script>
   </head>
   <body>

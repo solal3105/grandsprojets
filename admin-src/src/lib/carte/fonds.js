@@ -115,8 +115,3 @@ export function choisirFond(espace, theme, nomChoisi) {
   const choisi = nomChoisi && espace.fonds.find((f) => f.name === nomChoisi)
   return choisi || pickBasemap(espace.fonds, { preferred: espace.fondPrefere, theme })
 }
-
-/** Les fonds proposés au visiteur : un plan par thème, puis les photos aériennes. */
-export function fondsProposes(espace) {
-  return espace.fonds.filter((f) => f.kind === 'raster' || f.is_default || f.theme === 'dark')
-}

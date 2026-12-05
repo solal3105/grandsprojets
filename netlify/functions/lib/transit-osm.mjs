@@ -27,7 +27,6 @@ const OVERPASS_ENDPOINTS = [
 const ROUTES_RE = '^(tram|subway|funicular)$';
 
 export const zoneParInsee = (insee) => `area["ref:INSEE"="${insee}"]["boundary"="administrative"]`;
-export const zoneParNom = (nom) => `area["name"="${nom}"]["boundary"="administrative"]`;
 
 // Le délai annoncé au serveur suit celui de l'appel : un serveur qui
 // travaille encore quand le client a déjà raccroché ne sert à personne
