@@ -29,7 +29,7 @@ const props = defineProps({
 })
 
 const conteneur = ref(null)
-const { carte, indisponible, theme } = useCarteEspace(conteneur, {
+const { carte, indisponible } = useCarteEspace(conteneur, {
   prete: () => !!props.geojson,
   reglages: (vue) => ({
     center: props.centre || vue.centre,
@@ -37,7 +37,7 @@ const { carte, indisponible, theme } = useCarteEspace(conteneur, {
     ...(props.aplat ? { dragRotate: false, pitchWithRotate: false } : { pitch: 52, bearing: -17, boussole: true }),
     cooperativeGestures: true,
   }),
-  surTheme: (m, t) => { if (!props.aplat) relief(m, true, t) },
+  surTheme: (m) => { if (!props.aplat) relief(m, true) },
 })
 
 const TRACE = 'op-apercu-trace'
@@ -59,7 +59,7 @@ function poser(m) {
   const opacite = s.opacity !== undefined && Number.isFinite(Number(s.opacity)) ? Number(s.opacity) : 0.9
   poserSource(m, 'op-apercu', { type: 'FeatureCollection', features: liste })
   poserSource(m, TRACE, { type: 'FeatureCollection', features: lignes(liste) }, { lineMetrics: true })
-  if (!props.aplat) relief(m, true, theme.value)
+  if (!props.aplat) relief(m, true)
   poserCouche(m, {
     id: 'op-apercu-zone', type: 'fill', source: 'op-apercu', metadata: SOUS_LES_NOMS,
     filter: ['==', ['geometry-type'], 'Polygon'],
@@ -71,7 +71,7 @@ function poser(m) {
     paint: {
       'line-width': ['interpolate', ['linear'], ['zoom'], 10, epaisseur * 0.8, 15, epaisseur * 1.4, 18, epaisseur * 2.2],
       'line-opacity': opacite,
-      // Un tracé en pointillés paraît d'un coup : MapLibre ne dessine pas de pointillés en dégradé
+      // Un tracé en pointillés paraît d'un coup : la carte ne dessine pas de pointillés en dégradé
       ...(dash ? { 'line-color': couleur, 'line-dasharray': dash } : { 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(0,0,0,0)', 1, 'rgba(0,0,0,0)'] }),
     },
   })

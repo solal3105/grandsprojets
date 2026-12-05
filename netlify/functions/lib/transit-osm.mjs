@@ -1,7 +1,7 @@
 // Réseau de transport en commun d'une zone, construit depuis OpenStreetMap
 // (service Overpass). Produit un GeoJSON avec UNE entité par ligne (métro A,
 // T1, C3...), la couleur officielle portée par chaque tracé : `_color` est lue
-// nativement par la carte (expression pilotée par la donnée du shim MapLibre),
+// nativement par la carte (expression Mapbox pilotée par la donnée),
 // aucune table de correspondance côté client.
 //
 // Règles issues de la mise au point sur Villeurbanne :

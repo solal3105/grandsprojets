@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 test.describe('0.1 - Redirection non-authentifié', () => {
 

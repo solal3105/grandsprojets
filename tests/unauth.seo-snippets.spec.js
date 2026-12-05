@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 /**
  * 0.67 - Ce que Google affiche : titres et descriptions de toutes les pages

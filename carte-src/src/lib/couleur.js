@@ -1,4 +1,4 @@
-/* Les couleurs que MapLibre doit recevoir en clair : il ne lit ni les
+/* Les couleurs que Mapbox doit recevoir en clair : il ne lit ni les
  * variables CSS ni oklch. La couleur d'un module est lue dans la feuille
  * (preset partagé), convertie par le navigateur. */
 let toile = null

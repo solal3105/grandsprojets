@@ -1,5 +1,5 @@
 /**
- * Ce que montre la carte d'une réponse, calculé sans MapLibre : les couches de
+ * Ce que montre la carte d'une réponse, calculé sans Mapbox : les couches de
  * données qu'elle porte (avec leurs champs utiles), la forme de chacune
  * (pastilles, lignes, chaleur, masquée), ce qui est mis en avant, les
  * couleurs, la légende, les étiquettes, et la description de ces couches

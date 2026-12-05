@@ -11,7 +11,7 @@ un par un), marchés publics de travaux (BOAMP, avis complet).
 La page est une page de l'application de la carte (`carte-src/demo.html`,
 servie sous `/demo/` par `_redirects`), en Vue avec shadcn-vue, Inspira UI et
 motion-v. Son fond est une **scène de carte** (`src/lib/demo/scene.js`,
-MapLibre sur le fond de la carte publique, `basemaps_v2`) : le globe tourne
+Mapbox, sur le plan Standard de la carte publique, `basemaps_v2`) : le globe tourne
 lentement à l'accueil avec les communes qui ont déjà leur carte allumées
 dessus ; au lancement la caméra plonge sur la commune et son contour se
 dessine ; un sonar part de la mairie pendant la lecture des sources et des

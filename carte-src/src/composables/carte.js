@@ -1,4 +1,4 @@
-/* La carte MapLibre, partagée entre le fond (CarteFond) et les vues des modules,
+/* La carte Mapbox, partagée entre le fond (CarteFond) et les vues des modules,
  * qui y posent leurs couches, et ce que survole le pointeur (`survol`, que
  * CarteFond montre en aperçu). Une couche posée par une vue lui appartient :
  * `useCouches` la pose quand la carte est prête, la fait entrer en douceur, et

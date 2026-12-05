@@ -9,18 +9,16 @@
  * au pixel près, depuis d'autres serveurs, sans un seul refus sur la même
  * mesure, mais deux fois plus lentement.
  *
- * Le protocole `ign://` demande donc la tuile au WMTS, rapide ; si la réponse
- * est une erreur autre qu'une absence (404), ou si le réseau a flanché, il
- * demande la même emprise au WMS, jusqu'à trois fois, sans le cache après la
- * première. Une tuile absente reste absente, sans bruit : MapLibre passe
- * alors au niveau voisin, comme pour toute tuile manquante.
+ * La source d'une époque (sourceIgn) demande donc la tuile au WMTS, rapide ;
+ * si la réponse est une erreur autre qu'une absence (404), ou si le réseau a
+ * flanché, elle demande la même emprise au WMS, jusqu'à trois fois, sans le
+ * cache après la première. Une tuile absente reste absente, sans bruit : la
+ * carte passe alors au niveau voisin, comme pour toute tuile manquante.
  *
  * Les réponses sont lues par fetch, en CORS (l'IGN l'autorise) : le canvas de
  * la carte reste relisible pour composer l'image d'impression. Le module ne
- * charge pas MapLibre lui-même (la scène le lui passe) : ses calculs se
- * vérifient sans navigateur. */
+ * charge pas la carte elle-même : ses calculs se vérifient sans navigateur. */
 
-export const PROTOCOLE = 'ign'
 const ESSAIS_WMS = 3
 const PAUSES = [250, 700]
 // Demi-tour de la Terre en mètres, dans la projection des tuiles (EPSG:3857)
@@ -75,13 +73,28 @@ export async function chargerTuile(adresse, signal, demander = fetch) {
   }
 }
 
-let inscrit = false
+/** L'adresse d'une tuile d'après le modèle de l'époque ({z}, {x}, {y}). */
+export const adresseTuile = (modele, { z, x, y }) => modele.replace('{z}', z).replace('{x}', x).replace('{y}', y)
 
-/** Inscrit le protocole auprès de MapLibre, une fois pour toute la page. */
-export function inscrireProtocole(maplibregl) {
-  if (inscrit) return
-  inscrit = true
-  maplibregl.addProtocol(PROTOCOLE, async (params, abandon) => ({
-    data: await chargerTuile(params.url.replace(`${PROTOCOLE}://`, 'https://'), abandon.signal),
-  }))
+/**
+ * La source d'une époque pour la carte : chaque tuile passe par chargerTuile.
+ * Une tuile absente rend `undefined`, et la carte agrandit alors sa voisine
+ * du niveau au-dessus.
+ */
+export function sourceIgn(id, e) {
+  return {
+    id,
+    type: 'custom',
+    tileSize: 256,
+    maxzoom: e.zoomMax,
+    async loadTile(tuile, { signal }) {
+      try {
+        const donnees = await chargerTuile(adresseTuile(e.tiles[0], tuile), signal)
+        return await createImageBitmap(new Blob([donnees]))
+      } catch (erreurTuile) {
+        if (erreurTuile.status === 404) return undefined
+        throw erreurTuile
+      }
+    },
+  }
 }

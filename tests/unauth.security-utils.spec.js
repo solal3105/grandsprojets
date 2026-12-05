@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';

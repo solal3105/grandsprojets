@@ -1,5 +1,5 @@
 /* Les repères HTML de la scène de démonstration (lib/demo/scene-reperes.js).
- * L'élément d'un repère appartient à MapLibre : il le place en absolu et
+ * L'élément d'un repère appartient à Mapbox : il le place en absolu et
  * l'oriente par sa propre transformation. On ne lui donne qu'une taille ;
  * une position, une transformation ou une transition posées sur lui le
  * déplaceraient (une punaise en `position: relative` partait d'une demi

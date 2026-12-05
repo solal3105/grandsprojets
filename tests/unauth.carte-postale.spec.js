@@ -1,9 +1,9 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 import fs from 'node:fs';
 import { EPOQUES, EPOQUE_DE_DEPART, accroche, epoque, inscription, suggestions } from '../carte-src/src/lib/carte-postale/epoques.js';
 import { lireResultats, zoomDuLieu } from '../carte-src/src/lib/carte-postale/adresse.js';
-import { adresseWms, chargerTuile } from '../carte-src/src/lib/carte-postale/tuiles.js';
+import { adresseTuile, adresseWms, chargerTuile, sourceIgn } from '../carte-src/src/lib/carte-postale/tuiles.js';
 
 /**
  * La carte postale (/carte-postale/, page carte-postale.html de carte-src).
@@ -58,11 +58,11 @@ async function choisir(page, saisie = '12 rue de la Liberté', rang = 0) {
 }
 
 test.describe('0.40 - Carte postale : calculs', () => {
-  test('0.40.1 - Chaque époque a son identifiant, sa période et ses tuiles par le protocole ign://', () => {
+  test('0.40.1 - Chaque époque a son identifiant, sa période et ses tuiles au WMTS de l\'IGN', () => {
     expect(new Set(EPOQUES.map((e) => e.id)).size).toBe(EPOQUES.length);
     for (const e of EPOQUES) {
       expect(e.titre && e.court && e.periode).toBeTruthy();
-      expect(e.tiles[0]).toMatch(/^ign:\/\/data\.geopf\.fr\/wmts\?.*TILEMATRIX=\{z\}&TILEROW=\{y\}&TILECOL=\{x\}$/);
+      expect(e.tiles[0]).toMatch(/^https:\/\/data\.geopf\.fr\/wmts\?.*TILEMATRIX=\{z\}&TILEROW=\{y\}&TILECOL=\{x\}$/);
     }
     expect(epoque(EPOQUE_DE_DEPART).annee).toBe(1957);
   });
@@ -127,6 +127,21 @@ test.describe('0.40 - Carte postale : calculs', () => {
     expect(p.get('BBOX').split(',').map(Number)).toEqual([
       expect.closeTo(588259.4, 0), expect.closeTo(5714738.0, 0), expect.closeTo(588565.1, 0), expect.closeTo(5715043.7, 0),
     ]);
+  });
+
+  test("0.40.7 - La source d'une époque donne chaque tuile à la carte, et laisse une tuile absente à sa voisine", async () => {
+    const e = epoque(EPOQUE_DE_DEPART);
+    const source = sourceIgn('ign-0', e);
+    expect(source).toMatchObject({ id: 'ign-0', type: 'custom', tileSize: 256, maxzoom: e.zoomMax });
+    expect(adresseTuile(e.tiles[0], { z: 17, x: 67460, y: 46844 })).toMatch(/^https:\/\/data\.geopf\.fr\/wmts\?.*TILEMATRIX=17&TILEROW=46844&TILECOL=67460$/);
+    // Une tuile que l'IGN n'a pas (404) : `undefined`, la carte agrandit celle du niveau au-dessus
+    const reseau = globalThis.fetch;
+    globalThis.fetch = async () => new Response('', { status: 404 });
+    try {
+      expect(await source.loadTile({ z: 17, x: 67460, y: 46844 }, { signal: new AbortController().signal })).toBeUndefined();
+    } finally {
+      globalThis.fetch = reseau;
+    }
   });
 });
 
@@ -294,7 +309,7 @@ test.describe('0.43 - Carte postale : mouvement', () => {
   test('0.43.1 - Dès le choix du lieu, pendant la plongée, la molette va à la carte', async ({ page }) => {
     await ouvrir(page, undefined, { mouvement: true });
     await choisir(page);
-    const toile = page.locator('[data-carte-postale] canvas.maplibregl-canvas');
+    const toile = page.locator('[data-carte-postale] canvas.mapboxgl-canvas');
     await toile.evaluate((el) => {
       window.__molettes = 0;
       el.addEventListener('wheel', () => { window.__molettes++; });
@@ -304,7 +319,7 @@ test.describe('0.43 - Carte postale : mouvement', () => {
     const x = boite.x + boite.width * 0.7;
     const y = boite.y + boite.height * 0.25;
     await page.mouse.move(x, y, { steps: 4 });
-    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.classList.contains('maplibregl-canvas'), [x, y])).toBe(true);
+    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.classList.contains('mapboxgl-canvas'), [x, y])).toBe(true);
     await page.mouse.wheel(0, -300);
     await expect.poll(() => page.evaluate(() => window.__molettes)).toBeGreaterThan(0);
   });

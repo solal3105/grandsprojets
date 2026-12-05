@@ -1,7 +1,7 @@
 /* Les repères que la scène pose sur la carte en HTML : le sonar de la
  * mairie, la punaise étiquetée de chaque projet, les photos. Leur allure est
  * dans components/demo/scene.css. */
-import maplibregl from 'maplibre-gl'
+import { mapboxgl } from '@admin/carte/nouvelle.js'
 
 export function creerReperes(map) {
   let sonar = null
@@ -21,7 +21,7 @@ export function creerReperes(map) {
       const el = document.createElement('div')
       el.className = 'scene-sonar'
       el.innerHTML = '<span></span><span></span><span></span><i></i>'
-      sonar = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(lngLat).addTo(map)
+      sonar = new mapboxgl.Marker({ element: el, anchor: 'center' }).setLngLat(lngLat).addTo(map)
     },
 
     deplacerSonar(lngLat) { sonar?.setLngLat(lngLat) },
@@ -39,7 +39,7 @@ export function creerReperes(map) {
         etiquette.textContent = titre
         el.append(etiquette)
       }
-      poses.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(lngLat).addTo(map))
+      poses.push(new mapboxgl.Marker({ element: el, anchor: 'center' }).setLngLat(lngLat).addTo(map))
       devoiler(el)
       setTimeout(() => el.classList.add('est-replie'), etiquetteMs)
     },
@@ -59,7 +59,7 @@ export function creerReperes(map) {
         tirage.style.setProperty('--angle', `${(Math.random() * 10 - 5).toFixed(1)}deg`)
         tirage.append(img)
         el.append(tirage)
-        try { poses.push(new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -16] }).setLngLat(lngLat).addTo(map)) } catch { return }
+        try { poses.push(new mapboxgl.Marker({ element: el, anchor: 'bottom', offset: [0, -16] }).setLngLat(lngLat).addTo(map)) } catch { return }
         devoiler(el)
         photos.push(el)
         // Une carte dense reçoit ses photos déjà réduites, sinon elles se recouvrent

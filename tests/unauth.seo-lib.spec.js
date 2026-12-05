@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 import {
   escHtml, escAttr, truncate, summarize, fitTitle, frNumber, humanize, stripMarkdown,
   safeUrl, absUrl, safeHexColor, isValidCityCode, fetchRows,

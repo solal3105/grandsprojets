@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 /*
  * La fiche d'un projet, /fiche/{ville}/{catégorie}/{projet} : le HTML servi par
@@ -78,7 +78,7 @@ test.describe('0.6 - Fiche : l\'application', () => {
     await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
     await expect(page.locator('main h1')).toHaveText(VALID_PROJECT_NAME);
     await expect(page.locator('h1')).toHaveCount(1);
-    expect(erreurs.filter((m) => !/WebGL|maplibre/i.test(m))).toEqual([]);
+    expect(erreurs.filter((m) => !/WebGL|mapbox/i.test(m))).toEqual([]);
   });
 
   test('0.6.2 - Le titre de l\'onglet est celui du serveur : le projet, puis la collectivité', async ({ page }) => {

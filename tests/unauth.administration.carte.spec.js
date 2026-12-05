@@ -60,7 +60,7 @@ test.describe('20.2 - Carte', () => {
     await ouvrirAdministration(page, '/admin/contributions/');
     await expect(lignes(page)).toHaveCount(20);
     const nombre = page.locator('#contrib-carte-nombre');
-    test.skip(!(await nombre.isVisible({ timeout: 8000 }).catch(() => false)), 'carte indisponible dans ce navigateur (MapLibre ou WebGL absent)');
+    test.skip(!(await nombre.isVisible({ timeout: 8000 }).catch(() => false)), 'carte indisponible dans ce navigateur (WebGL absent)');
     await expect(nombre).toHaveText('24 projets');
     // Changer de page ne change pas la carte
     await page.locator('#contrib-pagination').getByText('2', { exact: true }).click();
@@ -285,13 +285,16 @@ test.describe('20.2 - Carte', () => {
     await expect(page.locator('#cat-list > li')).toHaveCount(5);
   });
 
-  test('20.2.14 - La carte de la liste dessine les projets comme la carte publique, MapLibre livré avec l\'administration', async ({ page }) => {
+  test('20.2.14 - La carte de la liste dessine les projets comme la carte publique, Mapbox livré avec l\'administration', async ({ page }) => {
     const externes = [];
-    page.on('request', (r) => { if (/unpkg\.com\/maplibre|maplibre-compat/.test(r.url())) externes.push(r.url()); });
+    page.on('request', (r) => { if (/unpkg\.com|cdn\.jsdelivr\.net\/npm\/mapbox|api\.mapbox\.com\/mapbox-gl-js/.test(r.url())) externes.push(r.url()); });
     await ouvrirAdministration(page, '/admin/contributions/');
     const carte = page.getByRole('region', { name: 'Carte des projets de la liste' });
     // Les couches communes (lib/carte/projets.js) sont posées, avec les vingt-quatre projets de l'onglet
-    await expect.poll(() => carte.evaluate((el) => el.__carte?.getStyle()?.sources['op-projets']?.data?.features?.length ?? 0), { timeout: 15000 }).toBeGreaterThanOrEqual(24);
+    // Mapbox refuse de décrire un style encore en chargement : zéro projet tant qu'il charge
+    await expect.poll(() => carte.evaluate((el) => {
+      try { return el.__carte.getStyle().sources['op-projets'].data.features.length; } catch { return 0; }
+    }), { timeout: 15000 }).toBeGreaterThanOrEqual(24);
     const etat = await carte.evaluate((el) => {
       const m = el.__carte;
       const entites = m.getStyle().sources['op-projets'].data.features;

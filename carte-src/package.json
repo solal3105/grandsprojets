@@ -16,7 +16,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "dompurify": "^3.5.1",
-    "maplibre-gl": "^5.24.1",
+    "mapbox-gl": "^3.36.1",
     "marked": "^18.4.0",
     "motion-v": "^2.13.0",
     "reka-ui": "^2.12.0",

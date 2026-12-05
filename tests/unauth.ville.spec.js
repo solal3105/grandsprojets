@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 /**
  * Les pages des villes : /ville/ (toutes les villes, rangées par région) et
@@ -253,8 +253,8 @@ test.describe('0.27 - Pages des villes : parcours', () => {
     await expect(page.getByRole('navigation', { name: 'Fil d\'Ariane' }).getByRole('link', { name: 'Villes' })).toHaveAttribute('href', '/ville/');
     await expect(lignesProjets(page).first()).toBeVisible();
     await expect(lignesProjets(page).first()).toHaveAttribute('href', new RegExp(`^/fiche/${CITY.ville}/`));
-    // La carte de la ville se pose à côté de la liste (MapLibre chargé)
-    await expect(page.locator('canvas.maplibregl-canvas')).toBeAttached({ timeout: 30000 });
+    // La carte de la ville se pose à côté de la liste (Mapbox chargé)
+    await expect(page.locator('canvas.mapboxgl-canvas')).toBeAttached({ timeout: 30000 });
   });
 
   test('0.27.5 - Page d\'une ville : une catégorie filtre la liste, le compte et l\'adresse', async ({ page }) => {
@@ -320,7 +320,7 @@ test.describe('0.27 - Pages des villes : parcours', () => {
   // Le pointeur parcourt la carte jusqu'à passer sur un tracé : aucun repère
   // n'est lisible depuis la page, c'est le geste d'une personne qui cherche
   async function survolerUnTrace(page) {
-    const carte = await page.locator('canvas.maplibregl-canvas').first().boundingBox();
+    const carte = await page.locator('canvas.mapboxgl-canvas').first().boundingBox();
     for (let ligne = 0.5, n = 0; n < 15; n++, ligne = 0.5 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.04) {
       const y = carte.y + carte.height * ligne;
       for (let x = carte.x + 40; x < carte.x + carte.width - 40; x += 6) {
@@ -335,7 +335,7 @@ test.describe('0.27 - Pages des villes : parcours', () => {
     test.skip(!CITY, 'Aucune ville trouvée en base');
     await page.goto(hubUrl(), { waitUntil: 'domcontentloaded' });
     await expect(lignesProjets(page).first()).toBeVisible();
-    await expect(page.locator('canvas.maplibregl-canvas')).toBeAttached({ timeout: 30000 });
+    await expect(page.locator('canvas.mapboxgl-canvas')).toBeAttached({ timeout: 30000 });
     // La carte s'est posée sur les projets
     await page.waitForTimeout(3500);
     const point = await survolerUnTrace(page);

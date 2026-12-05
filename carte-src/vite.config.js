@@ -2,6 +2,7 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
+import { RACINE_DU_DEPOT, exigerJetonMapbox } from '../admin-src/jeton-mapbox.mjs'
 
 /* Les pages publiques en Vue : la carte, les fiches des projets, les pages
  * des villes, la connexion, la déconnexion, la démonstration, les cartes des
@@ -20,60 +21,65 @@ import { fileURLToPath, URL } from 'node:url'
 const PRODUCTION = 'https://openprojets.com'
 const versLaProduction = { target: PRODUCTION, changeOrigin: true }
 
-export default defineConfig(({ command }) => ({
-  base: command === 'build' ? '/carte-publique/' : '/',
-  plugins: [vue(), tailwindcss()],
-  resolve: {
-    // Le thème vient de l'administration (@admin/theme.js) : une seule Vue, celle de la carte
-    dedupe: ['vue'],
-    alias: {
-      // Les composants shadcn-vue de la gamme : un seul jeu, celui de l'administration
-      '@/components/ui': fileURLToPath(new URL('../admin-src/src/components/ui', import.meta.url)),
-      // L'icône Hugeicons au trait du preset, la même que celle de l'administration
-      '@/components/Icone.vue': fileURLToPath(new URL('../admin-src/src/components/Icone.vue', import.meta.url)),
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-      // Les calculs purs que l'administration a déjà écrits (couleurs et icônes
-      // des données, fond de carte, emprise d'un tracé) : partagés, pas recopiés
-      '@admin': fileURLToPath(new URL('../admin-src/src/lib', import.meta.url)),
-      // Les titres des pages, ceux que posent les edge functions (carte-seo, fiche-ssr)
-      '@titres': fileURLToPath(new URL('../netlify/lib/titres-pages.mjs', import.meta.url)),
-      // Ce qui distingue une carte d'essai (recensée sans la commune), même règle que les edge functions
-      '@projet-seo': fileURLToPath(new URL('../netlify/lib/project-seo.mjs', import.meta.url)),
-      // Le catalogue des communes qui ont leur carte, partagé avec l'edge function cartes
-      '@catalogue': fileURLToPath(new URL('../netlify/lib/catalogue-cartes.mjs', import.meta.url)),
-    },
-  },
-  esbuild: { legalComments: 'none' },
-  build: {
-    outDir: '../carte-publique',
-    emptyOutDir: true,
-    rollupOptions: {
-      input: {
-        carte: fileURLToPath(new URL('./index.html', import.meta.url)),
-        fiche: fileURLToPath(new URL('./fiche.html', import.meta.url)),
-        connexion: fileURLToPath(new URL('./connexion.html', import.meta.url)),
-        deconnexion: fileURLToPath(new URL('./deconnexion.html', import.meta.url)),
-        ville: fileURLToPath(new URL('./ville.html', import.meta.url)),
-        demo: fileURLToPath(new URL('./demo.html', import.meta.url)),
-        cartes: fileURLToPath(new URL('./cartes.html', import.meta.url)),
-        lienInconnu: fileURLToPath(new URL('./lien-inconnu.html', import.meta.url)),
-        'carte-postale': fileURLToPath(new URL('./carte-postale.html', import.meta.url)),
+export default defineConfig(({ command, mode }) => {
+  exigerJetonMapbox(command, mode)
+  return {
+    base: command === 'build' ? '/carte-publique/' : '/',
+    envDir: RACINE_DU_DEPOT,
+    plugins: [vue(), tailwindcss()],
+    resolve: {
+      // Le thème et le moteur de carte viennent de l'administration (@admin/) :
+      // une seule Vue et un seul Mapbox, ceux de la carte
+      dedupe: ['vue', 'mapbox-gl'],
+      alias: {
+        // Les composants shadcn-vue de la gamme : un seul jeu, celui de l'administration
+        '@/components/ui': fileURLToPath(new URL('../admin-src/src/components/ui', import.meta.url)),
+        // L'icône Hugeicons au trait du preset, la même que celle de l'administration
+        '@/components/Icone.vue': fileURLToPath(new URL('../admin-src/src/components/Icone.vue', import.meta.url)),
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+        // Les calculs purs que l'administration a déjà écrits (couleurs et icônes
+        // des données, fond de carte, emprise d'un tracé) : partagés, pas recopiés
+        '@admin': fileURLToPath(new URL('../admin-src/src/lib', import.meta.url)),
+        // Les titres des pages, ceux que posent les edge functions (carte-seo, fiche-ssr)
+        '@titres': fileURLToPath(new URL('../netlify/lib/titres-pages.mjs', import.meta.url)),
+        // Ce qui distingue une carte d'essai (recensée sans la commune), même règle que les edge functions
+        '@projet-seo': fileURLToPath(new URL('../netlify/lib/project-seo.mjs', import.meta.url)),
+        // Le catalogue des communes qui ont leur carte, partagé avec l'edge function cartes
+        '@catalogue': fileURLToPath(new URL('../netlify/lib/catalogue-cartes.mjs', import.meta.url)),
       },
-      // MapLibre à part : le plus gros morceau, qui change rarement, reste en cache
-      output: { manualChunks: (id) => (id.includes('node_modules/maplibre-gl') ? 'maplibre' : undefined) },
     },
-    chunkSizeWarningLimit: 1100,
-  },
-  server: {
-    // Les polices de la charte sont hors de carte-src : sans cette permission,
-    // le serveur de développement les refuse et les pages prennent la police de repli
-    fs: { allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../charte', import.meta.url))] },
-    proxy: {
-      '/api': versLaProduction,
-      '/.netlify/functions': versLaProduction,
-      '/modules': versLaProduction,
-      '/img': versLaProduction,
-      '/apple-touch-icon.png': versLaProduction,
+    esbuild: { legalComments: 'none' },
+    build: {
+      outDir: '../carte-publique',
+      emptyOutDir: true,
+      rollupOptions: {
+        input: {
+          carte: fileURLToPath(new URL('./index.html', import.meta.url)),
+          fiche: fileURLToPath(new URL('./fiche.html', import.meta.url)),
+          connexion: fileURLToPath(new URL('./connexion.html', import.meta.url)),
+          deconnexion: fileURLToPath(new URL('./deconnexion.html', import.meta.url)),
+          ville: fileURLToPath(new URL('./ville.html', import.meta.url)),
+          demo: fileURLToPath(new URL('./demo.html', import.meta.url)),
+          cartes: fileURLToPath(new URL('./cartes.html', import.meta.url)),
+          lienInconnu: fileURLToPath(new URL('./lien-inconnu.html', import.meta.url)),
+          'carte-postale': fileURLToPath(new URL('./carte-postale.html', import.meta.url)),
+        },
+        // Mapbox à part : le plus gros morceau, qui change rarement, reste en cache
+        output: { manualChunks: (id) => (id.includes('node_modules/mapbox-gl/') ? 'mapbox' : undefined) },
+      },
+      chunkSizeWarningLimit: 1800,
     },
-  },
-}))
+    server: {
+      // Les polices de la charte sont hors de carte-src : sans cette permission,
+      // le serveur de développement les refuse et les pages prennent la police de repli
+      fs: { allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../charte', import.meta.url))] },
+      proxy: {
+        '/api': versLaProduction,
+        '/.netlify/functions': versLaProduction,
+        '/modules': versLaProduction,
+        '/img': versLaProduction,
+        '/apple-touch-icon.png': versLaProduction,
+      },
+    },
+  }
+})

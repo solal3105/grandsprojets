@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 /**
  * Les cartes des communes (/cartes/, carte-src : PageCartes.vue et

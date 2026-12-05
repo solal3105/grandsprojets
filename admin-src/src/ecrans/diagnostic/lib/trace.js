@@ -1,5 +1,5 @@
 /**
- * Le tracé d'une zone sur la carte, sans MapLibre : un contour sommet par
+ * Le tracé d'une zone sur la carte, sans Mapbox : un contour sommet par
  * sommet, fermé sur le premier point ou d'un double-clic, ou un cercle posé
  * par son centre puis son rayon. Distances en mètres par projection locale,
  * exactes à quelques mètres près à l'échelle d'une ville.

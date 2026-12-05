@@ -1,26 +1,24 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { maplibregl } from '@/lib/carte/nouvelle.js'
-import { ATTRIBUTION, fondDeCarte } from '../lib/fond.js'
+import { nouvelleCarte, reposerFond } from '@/lib/carte/nouvelle.js'
+import { fondDiagnostic } from '../lib/fond.js'
 
-/* Une carte MapLibre du diagnostic, posée dans `conteneur` sur le fond IGN
- * clair ou sombre selon le thème de l'administration. `poser(map)` est rejoué
- * à chaque style posé, à l'ouverture puis à chaque changement de thème : la
- * page y remet ses calques. `etat` : attente, prete ou indisponible (le
- * navigateur ne sait pas dessiner la carte, ou fond de carte injoignable). */
+/* Une carte du diagnostic, posée dans `conteneur` sur le fond gris clair ou
+ * sombre selon le thème de l'administration. `poser(map)` est rejoué à chaque
+ * fond posé, à l'ouverture puis à chaque changement de thème : la page y remet
+ * ses calques, aux couleurs du thème. `etat` : attente, prete ou indisponible
+ * (le navigateur ne sait pas dessiner la carte). */
 export function useCarte(conteneur, { sombre, vue, interactive = true, poser }) {
   const map = shallowRef(null)
   const etat = ref('attente')
   let observateur = null, demontee = false
 
-  onMounted(async () => {
+  onMounted(() => {
+    if (!conteneur.value) return
     try {
-      const style = await fondDeCarte(sombre.value)
-      if (demontee || !conteneur.value) return
-      const m = new maplibregl.Map({
-        container: conteneur.value, style, ...vue(), interactive, attributionControl: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false,
+      const m = nouvelleCarte(conteneur.value, fondDiagnostic(sombre.value), {
+        navigation: false, ...vue(), interactive, fadeDuration: 0, dragRotate: false, pitchWithRotate: false,
       })
       m.touchZoomRotate?.disableRotation()
-      m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }), 'bottom-right')
       m.on('style.load', () => { etat.value = 'prete'; poser(m) })
       m.on('error', (e) => console.debug('[diagnostic] carte', e.error?.message || e))
       observateur = new ResizeObserver(() => m.resize())
@@ -29,17 +27,15 @@ export function useCarte(conteneur, { sombre, vue, interactive = true, poser }) 
       conteneur.value.__carte = m
       map.value = m
     } catch (e) {
-      console.warn('[diagnostic] fond de carte', e)
+      console.warn('[diagnostic] carte', e)
       etat.value = 'indisponible'
     }
   })
 
-  watch(sombre, async (s) => {
-    if (!map.value) return
-    const style = await fondDeCarte(s).catch(() => null)
-    if (!style || demontee) return
+  watch(sombre, (s) => {
+    if (!map.value || demontee) return
     etat.value = 'attente'
-    map.value.setStyle(style, { diff: false })
+    reposerFond(map.value, fondDiagnostic(s))
   })
 
   onBeforeUnmount(() => {

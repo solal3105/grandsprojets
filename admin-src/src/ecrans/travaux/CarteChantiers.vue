@@ -109,7 +109,7 @@ watch(() => props.choisi, (apres, avant) => {
 
 <template>
   <div v-if="!indisponible" :class="cn('relative isolate overflow-hidden bg-muted', props.class)">
-    <!-- MapLibre rend son conteneur « position: relative » : il prend la taille de la carte plutôt que inset-0 -->
+    <!-- Mapbox rend son conteneur « position: relative » : il prend la taille de la carte plutôt que inset-0 -->
     <div ref="conteneur" role="img" aria-label="Les chantiers de la liste sur la carte de l'espace" class="size-full" />
     <ul class="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-1.5" aria-label="Légende">
       <li v-for="e in ETATS.filter((x) => x.valeur !== 'prevu')" :key="e.valeur" class="flex h-7 items-center gap-1.5 rounded-full bg-background/85 px-2.5 text-xs font-medium shadow-sm ring-1 ring-foreground/5 backdrop-blur-md">

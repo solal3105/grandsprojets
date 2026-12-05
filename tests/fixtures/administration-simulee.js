@@ -23,6 +23,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { simulerMapbox } from './mapbox-simule.js';
 import { SUPABASE_URL } from '../../netlify/lib/supabase-public.mjs';
 
 export const STOCKAGE = `${SUPABASE_URL}/storage/v1/object/public`;
@@ -142,10 +143,11 @@ const BOUTONS = [
   ['info', 'Informations', 'fa-circle-info'], ['login', 'Connexion', 'fa-right-to-bracket'],
 ].map(([key, label, icon], i) => ({ key, label, icon, description: label, sort_order: i + 1 }));
 
+// Les fonds de la base : le plan Mapbox, réglé pour chaque thème (Mapbox simulé, mapbox-simule.js)
 const FONDS = [
-  { name: 'ofm-bright', label: 'Couleur', theme: 'light', is_default: true },
-  { name: 'ofm-dark', label: 'Sombre', theme: 'dark', is_default: false },
-].map((b) => ({ ...b, kind: 'raster', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' }));
+  { name: 'mapbox-couleur', label: 'Couleur', theme: 'light', is_default: true, config: { showPointOfInterestLabels: false, show3dObjects: false } },
+  { name: 'mapbox-sombre', label: 'Crépuscule', theme: 'dark', is_default: false, config: { theme: 'default', lightPreset: 'dusk', showPointOfInterestLabels: false, show3dObjects: false } },
+].map((b) => ({ ...b, kind: 'vector', style_url: 'mapbox://styles/mapbox/standard' }));
 
 const MARQUE_EXEMPLE = {
   logo_url: '/img/logos/classic_color-1.png', dark_logo_url: '/img/logos/square_white-4.png', favicon_url: '/img/logos/favicon.png',
@@ -520,6 +522,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 
 /** Pose la base simulée et le compte du rôle demandé (admin, invited, global) sur la page. */
 export async function simulerAdministration(page, { role = 'admin' } = {}) {
+  await simulerMapbox(page);
   await page.addInitScript(`${baseSimulee}\n(${compteSimule})(${JSON.stringify(DONNEES)}, ${JSON.stringify(role)});`);
   // Toute requête au projet Supabase est lue par la base simulée de la page (le stockage public a sa route, plus bas)
   await page.route(`${SUPABASE_URL}/**`, async (route) => {

@@ -10,6 +10,7 @@ import Icone from '@/components/Icone.vue'
 import ZoneDepot from '@/components/ZoneDepot.vue'
 import { pickBasemap } from '@/lib/carte/fonds.js'
 import { changerFond, nouvelleCarte } from '@/lib/carte/nouvelle.js'
+import { poserCouche } from '@/lib/carte/outils.js'
 import { collection, emprise, entitesDe, resumeTrace } from '@/lib/geo.js'
 import { useTheme } from '@/lib/theme.js'
 import { toast } from '@/lib/messages.js'
@@ -91,19 +92,19 @@ function poserCouches() {
   if (carte.getSource('trace')) return
   carte.addSource('trace', { type: 'geojson', data: vide })
   carte.addSource('encours', { type: 'geojson', data: vide })
-  carte.addLayer({ id: 'trace-surface', type: 'fill', source: 'trace', filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]], paint: { 'fill-color': props.couleur, 'fill-opacity': 0.18 } })
-  carte.addLayer({ id: 'trace-ligne', type: 'line', source: 'trace', filter: ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString', 'Polygon', 'MultiPolygon']]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': props.couleur, 'line-width': 3.5 } })
-  carte.addLayer({ id: 'trace-point', type: 'circle', source: 'trace', filter: ['in', ['geometry-type'], ['literal', ['Point', 'MultiPoint']]], paint: { 'circle-radius': 7, 'circle-color': props.couleur, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 } })
-  carte.addLayer({ id: 'encours-ligne', type: 'line', source: 'encours', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': props.couleur, 'line-width': 2.5, 'line-dasharray': [2, 1.5] } })
-  carte.addLayer({ id: 'encours-point', type: 'circle', source: 'encours', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#ffffff', 'circle-stroke-color': props.couleur, 'circle-stroke-width': 2.5 } })
+  poserCouche(carte, { id: 'trace-surface', type: 'fill', source: 'trace', filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]], paint: { 'fill-color': props.couleur, 'fill-opacity': 0.18 } })
+  poserCouche(carte, { id: 'trace-ligne', type: 'line', source: 'trace', filter: ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString', 'Polygon', 'MultiPolygon']]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': props.couleur, 'line-width': 3.5 } })
+  poserCouche(carte, { id: 'trace-point', type: 'circle', source: 'trace', filter: ['in', ['geometry-type'], ['literal', ['Point', 'MultiPoint']]], paint: { 'circle-radius': 7, 'circle-color': props.couleur, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 } })
+  poserCouche(carte, { id: 'encours-ligne', type: 'line', source: 'encours', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': props.couleur, 'line-width': 2.5, 'line-dasharray': [2, 1.5] } })
+  poserCouche(carte, { id: 'encours-point', type: 'circle', source: 'encours', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#ffffff', 'circle-stroke-color': props.couleur, 'circle-stroke-width': 2.5 } })
   dessiner()
   if (premierFond) { premierFond = false; cadrer(entites.value, false) }
 }
 
-onMounted(async () => {
+onMounted(() => {
   fondActuel = fond(theme.value)
   try {
-    const m = await nouvelleCarte(conteneur.value, fondActuel, {
+    const m = nouvelleCarte(conteneur.value, fondActuel, {
       center: props.espace.centre,
       zoom: props.espace.zoom,
       cooperativeGestures: true,

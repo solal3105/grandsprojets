@@ -11,7 +11,7 @@
  * Lancement : DEMO_VISUEL=1 npx playwright test tests/unauth.demo-visuel.spec.js
  * Captures   : test-results/demo-done/
  */
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 import fs from 'node:fs';
 import path from 'node:path';
 

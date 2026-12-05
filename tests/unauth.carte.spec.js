@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 /**
  * La carte publique (application Vue de carte-src/, servie sous
@@ -136,6 +136,19 @@ test.describe('0.2 - Carte : chargement', () => {
       await expect(page.getByRole('button', { name: /Agrandir le panneau|Réduire le panneau/ })).toBeVisible();
       const largeur = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(largeur).toBeLessThanOrEqual(390);
+    });
+
+    test('0.2.5 - Le logo de Mapbox reste visible au-dessus du tiroir', async ({ page }) => {
+      await ouvrirCarte(page);
+      const tiroir = page.getByRole('region', { name: 'Panneau de la carte' });
+      const logo = page.locator('.mapboxgl-ctrl-logo');
+      await expect(tiroir).toBeVisible();
+      await expect(logo).toBeVisible({ timeout: 20000 });
+      // Le tiroir se pose, puis le logo monte avec lui
+      await expect.poll(async () => {
+        const [l, t] = await Promise.all([logo.boundingBox(), tiroir.boundingBox()]);
+        return l.y + l.height <= t.y;
+      }, { timeout: 5000 }).toBe(true);
     });
   });
 });
@@ -306,6 +319,34 @@ test.describe('0.6 - Carte : réglages', () => {
     for (const nom of ['Zoomer', 'Dézoomer', 'Me situer']) {
       await expect(page.getByRole('button', { name: nom, exact: true })).toBeVisible();
     }
+  });
+
+  test('0.6.4 - La carte s\'ouvre en volume, et le bouton l\'incline franchement puis la redresse', async ({ page }) => {
+    await ouvrirCarte(page);
+    const incliner = page.getByRole('button', { name: 'Incliner la carte' });
+    await expect(incliner).toHaveAttribute('aria-pressed', 'false');
+    await incliner.click();
+    await expect(incliner).toHaveAttribute('aria-pressed', 'true');
+    await incliner.click();
+    await expect(incliner).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('0.6.3 - Le fond est le plan Mapbox, que le thème règle sans le recharger, et aucun autre fournisseur', async ({ page }) => {
+    const fonds = [];
+    page.on('request', (r) => {
+      const u = new URL(r.url());
+      if (/mapbox\.com$|openfreemap|arcgisonline|openstreetmap|memomaps|amazonaws|geopf\.fr$/.test(u.host) && !u.pathname.startsWith('/geocodage')) fonds.push(u.host + u.pathname);
+    });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await ouvrirCarte(page);
+    await expect.poll(() => fonds.filter((f) => f.startsWith('api.mapbox.com/styles/')).length, { timeout: 20000 }).toBe(1);
+    await expect(page.locator('.mapboxgl-ctrl-logo')).toBeVisible();
+    await page.getByRole('button', { name: 'Passer en sombre' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.waitForTimeout(1000);
+    // Clair et sombre sont deux réglages du même plan : le style n'est pas redemandé
+    expect(fonds.filter((f) => f.startsWith('api.mapbox.com/styles/'))).toEqual(['api.mapbox.com/styles/v1/mapbox/standard']);
+    expect(fonds.filter((f) => !/^(api|events)\.mapbox\.com\//.test(f))).toEqual([]);
   });
 });
 

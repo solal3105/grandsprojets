@@ -502,4 +502,21 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     expect(octets.subarray(0, 5).toString()).toBe('%PDF-');
     expect(octets.length).toBeGreaterThan(5000);
   });
+
+  test('20.10.25 - La carte du PDF est sur le Plan IGN, jamais sur le plan Mapbox (interdit à l\'impression)', async ({ page }) => {
+    const note = { titre: 'Carte imprimée', objet: 'Une note avec sa carte.', sections: [{ titre: 'Carte', texte: 'La zone.', carte: 'ici' }] };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.splice(evenements.length - 1, 0, { type: 'document', doc: note });
+      return evenements;
+    } } });
+    await poser(page);
+    const bouton = page.getByRole('button', { name: 'Télécharger la note' });
+    await expect(bouton).toBeVisible();
+    const demandes = [];
+    page.on('request', (q) => demandes.push(q.url()));
+    await Promise.all([page.waitForEvent('download'), bouton.click()]);
+    expect(demandes.some((u) => u.includes('data.geopf.fr/wmts') && u.includes('PLANIGNV2'))).toBe(true);
+    expect(demandes.filter((u) => /api\.mapbox\.com\/styles\//.test(u))).toEqual([]);
+  });
 });

@@ -13,7 +13,7 @@ import { useTheme } from './theme.js'
  * page reste utilisable sans elle.
  * @param {import('vue').Ref<HTMLElement>} conteneur
  * @param {object} [options]
- * @param {(vue: { centre: number[], zoom: number }) => object} [options.reglages] - ce que MapLibre reçoit en plus (nouvelleCarte)
+ * @param {(vue: { centre: number[], zoom: number }) => object} [options.reglages] - ce que la carte reçoit en plus (nouvelleCarte)
  * @param {(map: object, theme: string) => void} [options.surTheme] - ce qui suit le thème une fois le fond posé
  * @param {() => boolean} [options.prete] - attendre que ce soit vrai pour ouvrir la carte
  */
@@ -41,7 +41,7 @@ export function useCarteEspace(conteneur, { reglages = () => ({}), surTheme = ()
       fondVille = marque?.default_basemap || null
       fondPose = fond(theme.value)
       const vue = vueEspace(marque)
-      const m = await nouvelleCarte(conteneur.value, fondPose, { center: vue.centre, zoom: vue.zoom, ...reglages(vue) })
+      const m = nouvelleCarte(conteneur.value, fondPose, { center: vue.centre, zoom: vue.zoom, ...reglages(vue) })
       if (demontee) { m.remove(); return }
       instance = m
       // Pour les essais pilotés : la carte se retrouve depuis son conteneur
@@ -59,15 +59,13 @@ export function useCarteEspace(conteneur, { reglages = () => ({}), surTheme = ()
 
   onMounted(ouvrir)
   watch(prete, ouvrir)
-  watch(theme, async (t) => {
+  watch(theme, (t) => {
     const m = carte.value
     if (!m) return
     const nouveau = fond(t)
-    if (nouveau !== fondPose) {
-      fondPose = nouveau
-      m.once('style.load', () => surTheme(m, t))
-      await changerFond(m, nouveau)
-    } else surTheme(m, t)
+    if (nouveau === fondPose) return surTheme(m, t)
+    fondPose = nouveau
+    changerFond(m, nouveau, () => surTheme(m, t))
   })
   onBeforeUnmount(() => {
     demontee = true

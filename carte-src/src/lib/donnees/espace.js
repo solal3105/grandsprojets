@@ -7,6 +7,7 @@ import { couleurDonnee, iconeDonnee } from '@admin/presentation.js'
 import { isValidCityCode, lienSur } from '@admin/securite.js'
 import { MODULES_CARTE } from '@titres'
 import { lire, unefois } from './memoire.js'
+import { fondMapbox, fondsMapbox } from '@admin/carte/fonds-mapbox.js'
 
 // Le contrôle commun des codes d'espace (@admin/securite.js), borné en longueur
 export const estCodeVille = (ville) => String(ville || '').length <= 60 && isValidCityCode(ville)
@@ -62,7 +63,7 @@ function module(ligne) {
 }
 
 /** Les fonds de carte proposés (basemaps_v2), communs à tous les espaces. */
-export const lireFonds = () => unefois('fonds', () => lire(client().from('basemaps_v2').select('*').eq('active', true).order('sort_order')))
+export const lireFonds = () => unefois('fonds', () => lire(client().from('basemaps_v2').select('*').eq('active', true).order('sort_order')).then(fondsMapbox))
 
 /** L'espace d'une ville, lu une fois par visite. `null` si la ville n'existe pas,
  * une erreur levée si la base ne répond pas. */
@@ -97,7 +98,7 @@ export function lireEspace(ville) {
       couleur: couleurDonnee(marque.primary_color, '#14AE5C'),
       centre: [Number(marque.center_lng) || 2.35, Number(marque.center_lat) || 46.6],
       zoom: Number(marque.zoom) || 11,
-      fondPrefere: marque.default_basemap || null,
+      fondPrefere: fondMapbox(marque.default_basemap) || null,
       modules: listeModules.length ? listeModules : [module({ module_key: 'carte', label: 'Carte' })],
       categories: categories.map(categorie).sort((a, b) => a.ordre - b.ordre),
       couches: couches.map((c) => couche(c, filtres)),

@@ -181,7 +181,7 @@ const outils = computed(() => [
 
 <template>
   <div class="absolute inset-0 overflow-hidden bg-muted" :data-mode="accueil ? 'accueil' : 'reponse'">
-    <!-- MapLibre impose position: relative à son conteneur : la taille vient du parent. -->
+    <!-- Mapbox impose position: relative à son conteneur : la taille vient du parent. -->
     <div ref="conteneur" class="size-full" data-carte />
     <p v-if="etat === 'indisponible'" class="absolute inset-0 grid place-items-center p-6 text-center text-sm text-pretty text-muted-foreground">
       La carte n'a pas pu s'afficher. Rechargez la page pour réessayer.

@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 import { analyserCible, validerCible } from '../home-src/src/lib/utm.mjs';
 
 /**

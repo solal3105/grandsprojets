@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 import { demanderLienConnexion, composerMessageConnexion } from '../netlify/functions/lib/lien-connexion.mjs';
 import { lienDeConnexion } from '../netlify/functions/lib/inviter.mjs';
 import lienConnexion from '../netlify/functions/lien-connexion.mjs';

@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/mapbox-simule.js';
 
 /**
  * Fumigation des routes du site vitrine (SPA Vue servie à la racine).
@@ -57,7 +57,7 @@ async function visiter(page, path) {
     if (m.type() !== 'error') return;
     const t = m.text();
     // Bruit réseau sans rapport avec le rendu de la vue
-    if (/favicon|net::ERR_|Failed to load resource|maplibre|WebGL/i.test(t)) return;
+    if (/favicon|net::ERR_|Failed to load resource|mapbox|WebGL/i.test(t)) return;
     erreurs.push(t);
   });
   const res = await page.goto(path, { waitUntil: 'domcontentloaded' });

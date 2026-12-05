@@ -233,6 +233,10 @@ const details = [
     desc: 'PostHog est appelé via openprojets.com et non via un domaine tiers : aucune requête de mesure ne part vers un autre site.',
   },
   {
+    term: 'Les cartes sont dessinées par Mapbox',
+    desc: 'Les fonds de carte viennent de Mapbox, une entreprise américaine. Pour afficher une carte, votre navigateur lui demande les images de la zone regardée, et Mapbox compte chaque ouverture de carte pour nous la facturer, et garde pour cela un identifiant anonyme dans votre navigateur : il voit donc votre adresse IP et la zone affichée, comme tout service qui sert des cartes. Il ne reçoit ni votre nom, ni votre adresse e-mail, ni ce que vous saisissez. Mapbox adhère au cadre de protection des données entre l\'Union européenne et les États-Unis (Data Privacy Framework).',
+  },
+  {
     term: 'Les identifiants sont limités à ce domaine',
     desc: 'Un identifiant de visite est conservé sur votre appareil pour ne pas compter deux fois la même personne. Il n\'est partagé avec aucun autre site et ne permet pas de vous identifier.',
   },

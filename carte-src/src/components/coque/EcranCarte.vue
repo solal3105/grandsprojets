@@ -1,5 +1,5 @@
 <script setup>
-import maplibregl from 'maplibre-gl'
+import { mapboxgl } from '@admin/carte/nouvelle.js'
 import { onKeyStroke } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, ref, toRef, watch, watchEffect } from 'vue'
@@ -92,7 +92,7 @@ fournirPage({
 })
 
 const fond = ref(null)
-const relief = ref(false)
+const penchee = ref(false)
 const recherche = ref(false)
 onKeyStroke((e) => (e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)), (e) => {
   if (!reglage('search')) return
@@ -108,7 +108,7 @@ function montrerAdresse(a) {
   const el = document.createElement('span')
   el.className = 'repere-adresse'
   repere?.remove()
-  repere = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(a.position).addTo(m)
+  repere = new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat(a.position).addTo(m)
   m.flyTo({ center: a.position, zoom: 16.5, duration: 1800, essential: true })
 }
 
@@ -117,8 +117,8 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
 </script>
 
 <template>
-  <div class="fixed inset-0 overflow-hidden">
-    <CarteFond :espace="espace" :fond="fond" :marges="marges" :relief="relief" />
+  <div class="fixed inset-0 overflow-hidden" :style="{ '--tiroir': `${telephone ? hauteurTiroir : 0}px` }">
+    <CarteFond :espace="espace" :fond="fond" :marges="marges" :penchee="penchee" />
 
     <!-- Ordinateur : le panneau à gauche -->
     <Motion
@@ -171,7 +171,7 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
       class="absolute right-3 z-10"
       :class="telephone ? 'top-[76px]' : 'top-3'"
     >
-      <CommandesCarte v-model:fond="fond" v-model:relief="relief" :espace="espace" :telephone="telephone" />
+      <CommandesCarte v-model:fond="fond" v-model:penchee="penchee" :espace="espace" :telephone="telephone" />
     </Motion>
 
     <EncartDemo

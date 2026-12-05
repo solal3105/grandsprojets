@@ -25,8 +25,8 @@ désigne `src/`.
   l'application) et `src/router.js` (vue-router, une route par section, ses
   sous-pages en routes nommées). `npm run build -w admin-src` la construit,
   minifiée, dans `admin/` à la racine du dépôt (non suivi par git, refait au
-  déploiement, comme la carte l'est dans `carte-publique/`). MapLibre a son
-  propre morceau (`maplibre-*.js`), chargé par les pages qui ont une carte.
+  déploiement, comme la carte l'est dans `carte-publique/`). Mapbox a son
+  propre morceau (`mapbox-*.js`), chargé par les pages qui ont une carte.
 - Ce que la carte partage avec l'administration est importé, jamais posé sur
   `window` : la session et son client Supabase (`src/lib/session.js`, le même
   partout), les garde-fous (`src/lib/securite.js`), l'article d'un projet
