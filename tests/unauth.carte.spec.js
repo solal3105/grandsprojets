@@ -321,6 +321,16 @@ test.describe('0.6 - Carte : réglages', () => {
     }
   });
 
+  test('0.6.4 - La carte s\'ouvre en volume, et le bouton l\'incline franchement puis la redresse', async ({ page }) => {
+    await ouvrirCarte(page);
+    const incliner = page.getByRole('button', { name: 'Incliner la carte' });
+    await expect(incliner).toHaveAttribute('aria-pressed', 'false');
+    await incliner.click();
+    await expect(incliner).toHaveAttribute('aria-pressed', 'true');
+    await incliner.click();
+    await expect(incliner).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('0.6.3 - Le fond est le plan Mapbox, que le thème règle sans le recharger, et aucun autre fournisseur', async ({ page }) => {
     const fonds = [];
     page.on('request', (r) => {

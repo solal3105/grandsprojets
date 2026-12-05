@@ -17,7 +17,7 @@ const props = defineProps({
   espace: { type: Object, required: true },
   fond: { type: String, default: null },
   marges: { type: Object, default: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) },
-  relief: { type: Boolean, default: false },
+  penchee: { type: Boolean, default: false },
   // Ce qu'une page règle de plus (les gestes à deux doigts d'une carte posée dans la page)
   options: { type: Object, default: () => ({}) },
 })
@@ -28,6 +28,12 @@ const { theme } = useTheme()
 const sansAnimation = useSansAnimation()
 
 const fondVoulu = () => choisirFond(props.espace, theme.value, props.fond)
+
+/* Les bâtiments sont en volume dès l'ouverture, sous une inclinaison à peine
+ * sensible, le nord en haut. Le bouton d'inclinaison penche franchement la
+ * carte et la tourne un peu pour lire les volumes. */
+const INCLINAISON = 15
+const PENCHEE = { pitch: 58, bearing: -18 }
 
 onMounted(() => {
   const m = nouvelleCarte(conteneur.value, fondVoulu(), {
@@ -41,11 +47,12 @@ onMounted(() => {
   if (import.meta.env.DEV) window.__carte = m
   m.once('load', () => {
     replierAttribution(m)
+    relief(m, true)
     map.value = m
     prete.value = true
     // La place du panneau est prise en compte dès l'arrivée : la ville se pose au centre de ce qu'on voit
-    if (sansAnimation.value) m.setPadding(props.marges)
-    else m.easeTo({ zoom: props.espace.zoom, pitch: 0, bearing: 0, padding: props.marges, duration: 2600, easing: (t) => 1 - (1 - t) ** 4 })
+    if (sansAnimation.value) m.jumpTo({ pitch: INCLINAISON, padding: props.marges })
+    else m.easeTo({ zoom: props.espace.zoom, pitch: INCLINAISON, bearing: 0, padding: props.marges, duration: 2600, easing: (t) => 1 - (1 - t) ** 4 })
   })
 })
 
@@ -58,14 +65,13 @@ onBeforeUnmount(() => {
 watch([theme, () => props.fond], () => {
   const m = map.value
   if (!m) return
-  changerFond(m, fondVoulu(), () => relief(m, props.relief))
+  changerFond(m, fondVoulu(), () => relief(m, true))
 })
 
-watch(() => props.relief, (actif) => {
+watch(() => props.penchee, (actif) => {
   const m = map.value
   if (!m) return
-  relief(m, actif)
-  m.easeTo({ pitch: actif ? 58 : 0, bearing: actif ? -18 : 0, zoom: actif ? Math.max(m.getZoom(), 15) : m.getZoom(), duration: 1400 })
+  m.easeTo({ ...(actif ? PENCHEE : { pitch: INCLINAISON, bearing: 0 }), zoom: actif ? Math.max(m.getZoom(), 15) : m.getZoom(), duration: 1400 })
 })
 
 watch(() => props.marges, (marges) => map.value?.easeTo({ padding: marges, duration: 600 }), { deep: true })

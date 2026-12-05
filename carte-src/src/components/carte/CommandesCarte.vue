@@ -15,7 +15,7 @@ import { useTheme } from '@admin/theme.js'
 import { iconeDonnee } from '@admin/presentation.js'
 
 /* Les commandes de la carte, en colonne de verre : zoom (sur ordinateur, le
- * téléphone pince), position du visiteur, relief des bâtiments, fond de
+ * téléphone pince), position du visiteur, carte inclinée, fond de
  * carte et couches de l'espace, thème clair ou sombre. Chacune suit les
  * réglages de l'espace (location, mode3d, basemap, filters, theme). */
 const props = defineProps({
@@ -23,7 +23,7 @@ const props = defineProps({
   telephone: { type: Boolean, default: false },
 })
 const fond = defineModel('fond', { type: String, default: null })
-const relief = defineModel('relief', { type: Boolean, default: false })
+const penchee = defineModel('penchee', { type: Boolean, default: false })
 
 const { map } = useCarte()
 const { theme, basculer } = useTheme()
@@ -111,15 +111,15 @@ const cote = computed(() => (props.telephone ? 'bottom' : 'left'))
           <TooltipTrigger as-child>
             <button
               type="button"
-              :class="[BOUTON, relief && 'bg-foreground text-background! hover:bg-foreground/90']"
-              :aria-pressed="relief"
-              aria-label="Bâtiments en relief"
-              @click="relief = !relief"
+              :class="[BOUTON, penchee && 'bg-foreground text-background! hover:bg-foreground/90']"
+              :aria-pressed="penchee"
+              aria-label="Incliner la carte"
+              @click="penchee = !penchee"
             >
               <Icone :icone="ThreeDViewIcon" />
             </button>
           </TooltipTrigger>
-          <TooltipContent :side="cote">{{ relief ? 'Revenir au plan' : 'Bâtiments en relief' }}</TooltipContent>
+          <TooltipContent :side="cote">{{ penchee ? 'Redresser la carte' : 'Incliner la carte' }}</TooltipContent>
         </Tooltip>
       </template>
       <template v-if="fonds || couches.length">

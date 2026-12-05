@@ -92,7 +92,7 @@ fournirPage({
 })
 
 const fond = ref(null)
-const relief = ref(false)
+const penchee = ref(false)
 const recherche = ref(false)
 onKeyStroke((e) => (e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)), (e) => {
   if (!reglage('search')) return
@@ -118,7 +118,7 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
 
 <template>
   <div class="fixed inset-0 overflow-hidden" :style="{ '--tiroir': `${telephone ? hauteurTiroir : 0}px` }">
-    <CarteFond :espace="espace" :fond="fond" :marges="marges" :relief="relief" />
+    <CarteFond :espace="espace" :fond="fond" :marges="marges" :penchee="penchee" />
 
     <!-- Ordinateur : le panneau à gauche -->
     <Motion
@@ -171,7 +171,7 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
       class="absolute right-3 z-10"
       :class="telephone ? 'top-[76px]' : 'top-3'"
     >
-      <CommandesCarte v-model:fond="fond" v-model:relief="relief" :espace="espace" :telephone="telephone" />
+      <CommandesCarte v-model:fond="fond" v-model:penchee="penchee" :espace="espace" :telephone="telephone" />
     </Motion>
 
     <EncartDemo
