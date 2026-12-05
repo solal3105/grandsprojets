@@ -10,9 +10,11 @@ npx playwright test tests/unauth.administration.carte.spec.js  # cibler un fichi
 npx playwright test --grep "20.2.4"                            # cibler un test
 ```
 
-Build du site vitrine : `cd home-src && npm ci && npm run build` → output prérendu dans `/home/`, servi à la racine par `_redirects`.
+Build du site vitrine : `cd home-src && npm ci && npm run build` → output prérendu dans `/home/` (non suivi par git, refait au déploiement), servi à la racine par `_redirects`.
 
 Build des pages publiques en Vue (carte, fiches, villes, connexion, déconnexion, carte postale) : `cd carte-src && npm ci && npm run build` → `/carte-publique/` (non suivi par git, refait au déploiement, comme `admin/` l'est par `admin-src`). Sans ce build, `netlify dev` ne les sert pas.
+
+Publication : Netlify ne publie pas le dépôt mais `/publication/` (non suivi), que `node scripts/publier.mjs` remplit en fin de déploiement avec une liste d'entrées autorisées (`_headers`, `_redirects`, `home/`, `admin/`, `carte-publique/`, `modules/`, `charte/`, `img/`, `video/`, deux documents publics de `docs/`…). Un nouveau dossier servi au public s'ajoute à `ENTREES` de `scripts/publication-entrees.mjs`, sinon il reste hors ligne. En local, `netlify dev` sert la racine du dépôt (`[dev]` de `netlify.toml`), aux mêmes chemins.
 
 ## Architecture
 
@@ -68,7 +70,7 @@ Quand la carte tourne dans une iframe Phaos (`window.self !== window.top`), `mod
 #### Règles de développement Home
 
 **Fichiers et build**
-- Toujours éditer dans `home-src/src/` - jamais dans `/home/` (build artifact commité, servi à la racine par les réécritures de `_redirects` : `/` → `/home/index.html`, `/assets/*` → `/home/assets/*`, une règle par page prérendue, `/img/*` et `/audio/*` en repli)
+- Toujours éditer dans `home-src/src/` - jamais dans `/home/` (build non suivi par git, servi à la racine par les réécritures de `_redirects` : `/` → `/home/index.html`, `/assets/*` → `/home/assets/*`, une règle par page prérendue, `/img/*` et `/audio/*` en repli)
 - Builder après chaque série de changements : `cd home-src && npm run build`
 - Serveur de dev local : `cd home-src && npm run dev` → `:5173` (Vite HMR, pas Netlify Dev)
 

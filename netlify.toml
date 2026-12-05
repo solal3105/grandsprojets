@@ -2,9 +2,10 @@
   # Le site vitrine (home-src) est reconstruit et prérendu à chaque déploiement,
   # dans /home/ ; _redirects le sert à la racine. L'administration (admin-src)
   # est construite dans /admin/, la carte publique et les fiches (carte-src)
-  # dans /carte-publique/.
-  command = "cd home-src && npm ci && npm run build && cd ../admin-src && npm ci && npm run build && cd ../carte-src && npm ci && npm run build"
-  publish = "."
+  # dans /carte-publique/. scripts/publier.mjs rassemble ensuite dans
+  # /publication/ ce que le site sert, et rien d'autre : le dépôt n'est pas en ligne.
+  command = "cd home-src && npm ci && npm run build && cd ../admin-src && npm ci && npm run build && cd ../carte-src && npm ci && npm run build && cd .. && node scripts/publier.mjs"
+  publish = "publication"
   edge_functions = "netlify/edge-functions"
 
 [build.environment]
@@ -14,6 +15,11 @@
 
 [functions]
   directory = "netlify/functions"
+
+# En local, netlify dev sert la racine du dépôt : mêmes chemins que publication/,
+# sans recopier après chaque build.
+[dev]
+  publish = "."
 
 # ============================================
 # Edge Functions - pré-rendu SEO
