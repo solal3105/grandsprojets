@@ -10,7 +10,7 @@
 
 # L'administration et la connexion ne s'affichent que sur notre site et dans le
 # portail Phaos : ce sont les origines https de PHAOS_ORIGINS
-# (modules/phaos-auth.js), tenues identiques par le test 0.58.1. La carte, les
+# (carte-src/src/lib/phaos.js), tenues identiques par le test 0.58.1. La carte, les
 # fiches et les cartes des communes restent intégrables partout.
 /admin
   Content-Security-Policy: frame-ancestors 'self' https://phaos.groupe-helios.com https://phaos-qa.groupe-helios.com
