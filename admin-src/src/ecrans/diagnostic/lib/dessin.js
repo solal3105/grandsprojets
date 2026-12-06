@@ -213,15 +213,17 @@ function dessinerCouches(map, r, plan, E) {
     map.setPaintProperty(id('pt'), 'circle-opacity', ['case', approchee, 0, selon(0.95, 0.2, s.fond ? 0.35 : 0.9)])
     map.setPaintProperty(id('pt'), 'circle-stroke-color', ['case', approchee, couleurPoint, E.trait])
     map.setPaintProperty(id('pt'), 'circle-stroke-width', H ? ['case', approchee, 2, H, 1.5, 0] : s.fond ? ['case', approchee, 2, 0] : zoom(['case', approchee, 2, 0], ['case', approchee, 2, 1]))
-    map.setPaintProperty(id('line'), 'line-color', s.forme === 'surfaces' ? E.trait : parValeur || ['coalesce', ['get', 'couleur'], c])
+    // Des aires de repère (les abords d'un lieu) se lisent à leur contour, à la couleur de la couche, sur un aplat très pâle.
+    const repere = s.forme === 'surfaces' && s.fond
+    map.setPaintProperty(id('line'), 'line-color', s.forme === 'surfaces' && !repere ? E.trait : parValeur || ['coalesce', ['get', 'couleur'], c])
     map.setPaintProperty(id('line'), 'line-width', vmax > 0 && m.ligne && !s.fond ? zoom(['+', 1, ['*', 6, volume]], ['+', 2, ['*', 12, volume]]) : r.pres[k]?.toujours && !s.fond ? zoom(4.5, 8) : zoom(selon(3, 1, 1.5), selon(7, 2.5, 4.5)))
-    map.setPaintProperty(id('line'), 'line-opacity', selon(0.95, 0.18, s.fond ? 0.3 : 0.8))
+    map.setPaintProperty(id('line'), 'line-opacity', repere ? 0.75 : selon(0.95, 0.18, s.fond ? 0.3 : 0.8))
     // Des aires coloriées : un aplat translucide, bordé d'un filet du fond pour séparer deux aires voisines.
     visible('fill', s.forme === 'surfaces')
     map.setFilter(id('fill'), ['all', est, SURFACE, ...(seul ? [seul] : [])])
     map.setPaintProperty(id('fill'), 'fill-color', parValeur || c)
-    map.setPaintProperty(id('fill'), 'fill-opacity', H ? ['case', H, 0.7, 0.12] : s.fond ? 0.18 : 0.55)
-    if (s.forme === 'surfaces') map.setPaintProperty(id('line'), 'line-width', 0.8)
+    map.setPaintProperty(id('fill'), 'fill-opacity', H ? ['case', H, 0.7, 0.12] : s.fond ? 0.12 : 0.55)
+    if (s.forme === 'surfaces') map.setPaintProperty(id('line'), 'line-width', repere ? 1.5 : 0.8)
     // Un champ écrit à côté de chaque objet, choisi par l'assistant : un nombre en écriture française.
     const ecrit = s.etiquette_par && s.forme !== 'masquee' ? s.etiquette_par : null
     visible('lab', Boolean(ecrit))

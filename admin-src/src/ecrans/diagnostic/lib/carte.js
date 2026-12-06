@@ -295,8 +295,11 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     const nom = s.titre || nomCourt(k, m.label, T), c = plan.couleur(k)
     const taille = s.taille_par && m.nombres[s.taille_par] ? `, taille selon ${enMinuscule(nomDeChamp(s.taille_par, T, s.noms))}` : ''
     const dg = !s.fond && s.forme !== 'chaleur' && plan.degrade(k)
+    // Une échelle de couleur dit ce qu'elle mesure : le nom du champ, sauf quand le titre de l'assistant est seul à le dire
+    // (il n'a pas nommé le champ). « Quartiers cumulant les trois fragilités : part des ménages pauvres (%), de 16,7 à 22,9 »
+    const mesure = (champ) => (!s.titre ? ` par ${enMinuscule(nomDeChamp(champ, T, s.noms))}` : s.noms?.[champ] ? ` : ${enMinuscule(s.noms[champ])}` : '')
     if (dg) {
-      items.push({ texte: `${s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(dg.champ, T, s.noms))}`}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${taille}`, forme: 'degrade', degrade: dg.couleurs })
+      items.push({ texte: `${nom}${mesure(dg.champ)}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${taille}`, forme: 'degrade', degrade: dg.couleurs })
       continue
     }
     const champ = s.couleur_par && m.champs[s.couleur_par] && s.forme !== 'chaleur' && !s.fond ? s.couleur_par : null
@@ -305,7 +308,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       // Un champ chiffré se lit sur un dégradé, pas sur une ligne par valeur.
       if (valeurs.length > 3 && valeurs.every((v) => /^-?\d+(\.\d+)?$/.test(v))) {
         const ech = plan.echelle(k), vs = ech.map(([v]) => Number(v))
-        items.push({ texte: `${s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}, de ${nombreCourt(Math.min(...vs))} à ${nombreCourt(Math.max(...vs))}${taille}`, forme: 'degrade', degrade: ech.map(([, x]) => x) })
+        items.push({ texte: `${nom}${mesure(champ)}, de ${nombreCourt(Math.min(...vs))} à ${nombreCourt(Math.max(...vs))}${taille}`, forme: 'degrade', degrade: ech.map(([, x]) => x) })
         continue
       }
       items.push({ texte: `${r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille}`, forme: 'titre' })
