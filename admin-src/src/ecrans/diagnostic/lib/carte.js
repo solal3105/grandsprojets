@@ -252,8 +252,11 @@ export function planDeCarte(r, T) {
   for (const x of visibles) {
     // Une couleur choisie par l'assistant ou la personne est gardée telle quelle.
     if (/^#[0-9a-f]{6}$/i.test(styles[x].couleur || '')) { couleurs[x] = styles[x].couleur; prises.push(styles[x].couleur); continue }
-    let c = x !== base(x) ? GRIS_CONTEXTE : couleurDeCle(x)
-    if (x === base(x) && prises.some((u) => voisines(u, c) && u !== GRIS_CONTEXTE)) c = PALETTE.find((p) => !prises.some((u) => voisines(u, p))) || c
+    // Une couche que la réponse compose prend la première couleur libre de la palette, dans son ordre : tirée de son nom,
+    // elle tombait au hasard sur un vert (des accidents comptés en vert, aperçu du 06/12/2026).
+    const libre = () => PALETTE.find((p) => !prises.some((u) => voisines(u, p)))
+    let c = x !== base(x) ? GRIS_CONTEXTE : retenues.includes(x) ? libre() || couleurDeCle(x) : couleurDeCle(x)
+    if (x === base(x) && prises.some((u) => voisines(u, c) && u !== GRIS_CONTEXTE)) c = libre() || c
     couleurs[x] = c
     prises.push(c)
   }
