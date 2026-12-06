@@ -31,7 +31,7 @@ import { lireFonds } from '@/lib/donnees/espace.js'
 import { anneauxDe, creerEclairage } from './batiments.js'
 import { coeurDesPoints, courbe, deplacer, distanceM, horsDe, metresParPixel, vueMercator } from './cadrage.js'
 import { creerHorloge, heureDuTheme } from './lumiere.js'
-import { creerMeteo } from './meteo.js'
+import { avancerLeTemps, creerMeteo } from './meteo.js'
 import { creerReperes } from './scene-reperes.js'
 import { creerSignaux } from './signaux.js'
 import { cadrageDeVisite, ordreDeVisite } from './visite.js'
@@ -248,10 +248,7 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
       map.setPaintProperty('op-contour-halo', 'line-opacity', 0.2 + ((Math.sin(t / 900) + 1) / 2) * 0.25)
     }
     signaux.animer(t)
-    if (horloge.actif) {
-      horloge.pas(dt)
-      meteo.pas(horloge.heure, dt)
-    }
+    avancerLeTemps(horloge, meteo, dt)
     if (map.isMoving()) return
     if (mode === 'attente' && orbite.centre && doux()) tourner(dt)
     else if (sejour && doux()) map.setBearing(map.getBearing() + VISITE_DEG_S * dt)

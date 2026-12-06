@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { HEURES, JOURNEE_S, avancer, creerHorloge, franchi, heureDuTheme, lumiereA, secondesJusqua } from '../carte-src/src/lib/demo/lumiere.js';
-import { DUREE_MIN_S, PREMIER_S, creerMeteo, dansFenetre, episodeAOuvrir } from '../carte-src/src/lib/demo/meteo.js';
+import { DUREE_MIN_S, PREMIER_S, avancerLeTemps, creerMeteo, dansFenetre, episodeAOuvrir } from '../carte-src/src/lib/demo/meteo.js';
 import { BATIMENTS_MAX, aireHa, batimentsAAllumer, creerEclairage } from '../carte-src/src/lib/demo/batiments.js';
 import { ETAPES_MAX, cadrageDeVisite, ordreDeVisite } from '../carte-src/src/lib/demo/visite.js';
 import { courbe, deplacer, distanceM, horsDe, metresParPixel, vueMercator, zoomPour } from '../carte-src/src/lib/demo/cadrage.js';
@@ -188,6 +188,37 @@ test.describe('Démo - la pluie et la neige', () => {
     expect(clair.map((e) => e.nature)).toEqual(['neige', 'pluie']);
     expect(clair[0].t).toBeLessThan(JOURNEE_S / 2);
     expect(clair[1].t).toBeLessThan(JOURNEE_S + 5);
+  });
+
+  test('0.90.19 - la fin de l\'attente rend un ciel clair, même quand l\'horloge rejoint vite l\'heure du thème', () => {
+    // L'attente finit à n'importe quel moment de deux journées, dans les deux thèmes, et la
+    // scène avance le temps image par image : la pluie ou la neige en cours s'en va par son fondu.
+    // En sombre, une averse de fin d'après-midi restait figée : l'horloge retrouvait le
+    // crépuscule avant la fin du fondu, et la météo cessait d'avancer avec elle.
+    const dt = 1 / 30;
+    const restes = [];
+    for (const theme of ['light', 'dark']) {
+      for (let fin = PREMIER_S; fin < 2 * JOURNEE_S; fin += 0.5) {
+        const ciel = { pluie: null, neige: null };
+        const carte = {
+          getLights: () => [],
+          setLights: () => {},
+          setRain: (e) => { ciel.pluie = e?.density ?? null; },
+          setSnow: (e) => { ciel.neige = e?.density ?? null; },
+        };
+        const horloge = creerHorloge(carte);
+        const meteo = creerMeteo(carte, { surCouvert: (k) => horloge.couvrir(k) });
+        horloge.demarrer(heureDuTheme(theme));
+        meteo.demarrer();
+        for (let t = 0; t < fin; t += dt) avancerLeTemps(horloge, meteo, dt);
+        const pendant = meteo.episode;
+        meteo.arreter();
+        horloge.ramener(heureDuTheme(theme));
+        for (let t = 0; t < JOURNEE_S; t += dt) avancerLeTemps(horloge, meteo, dt);
+        if (horloge.actif || meteo.episode || ciel.pluie || ciel.neige) restes.push({ theme, fin, pendant, ...ciel });
+      }
+    }
+    expect(restes).toEqual([]);
   });
 });
 

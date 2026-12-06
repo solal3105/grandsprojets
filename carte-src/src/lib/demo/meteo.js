@@ -102,11 +102,12 @@ export function creerMeteo(map, { surCouvert = () => {} } = {}) {
       }
       if (episode.sens > 0 && !dansFenetre(heure, EPISODES[episode.nature].fenetre)) episode.sens = -1
       const k = Math.max(0, Math.min(1, episode.k + (episode.sens * dt) / FONDU_S))
+      // Un épisode qui s'en va finit, même rappelé à l'image où il venait de s'ouvrir
+      if (episode.sens < 0 && k <= 0) { finir(); return }
       // Une averse établie ne change plus : on ne la repose que pendant ses fondus
       if (k === episode.k) return
       episode.k = k
-      if (episode.sens < 0 && k <= 0) finir()
-      else poser()
+      poser()
     },
 
     /** L'attente finit : l'épisode en cours s'en va par son fondu, aucun autre ne vient. */
@@ -121,4 +122,15 @@ export function creerMeteo(map, { surCouvert = () => {} } = {}) {
       if (episode) finir()
     },
   }
+}
+
+/**
+ * Le temps d'une image de la scène : l'horloge avance, la météo la suit. Un
+ * épisode qui s'en va finit son fondu même quand l'horloge a déjà rendu au
+ * plan ses lumières : en fin d'attente, elle rejoint l'heure du thème parfois
+ * en moins de temps que le fondu, et l'averse serait restée figée à mi-chemin.
+ */
+export function avancerLeTemps(horloge, meteo, dt) {
+  if (horloge.actif) horloge.pas(dt)
+  if (horloge.actif || meteo.episode) meteo.pas(horloge.heure, dt)
 }
