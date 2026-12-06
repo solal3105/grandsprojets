@@ -4,7 +4,7 @@ import { _internals } from '../netlify/functions/demo-generate.mjs';
 import { promptArticle, retirerLesLiens, blocSources } from '../netlify/functions/lib/redaction.mjs';
 import {
   normaliserUrl, estUnePageExplorable, FileExploration,
-  empreinteGabarit, retirerGabaritConnu, rapprochement, regrouper, fondre,
+  empreinteGabarit, retirerGabaritConnu, fondre,
 } from '../netlify/functions/lib/demo-exploration.mjs';
 import {
   LIMITE_INVOCATION_MS, echeanceDeLInvocation, prochaineEtape, ecrituresEnSerie, ageDuBrouillonMin,
@@ -24,14 +24,14 @@ import {
 
 const {
   INSEE_RE, isSafePublicUrl, slugify, stripHtml, hostOf, communeHost, unaccentLower,
-  bboxOfContour, geometryExtentKm, extentAcceptable, geometryInBbox,
+  geometryExtentKm, extentAcceptable, geometryInBbox,
   centroidOf, haversineM, typeImageReel, looksLikeCode, estPageTremplin,
-  collectPageLinks, collectPdfLinks, nomDeFichier, unescapeBoamp, odonymesDe, distinctiveWords, essaisNominatim,
+  collectPageLinks, collectPdfLinks, nomDeFichier, unescapeBoamp, odonymesDe, distinctiveWords,
   inChunks, lireFluxBorne, lireJson, corpsJson, MAIRIE_BUDGET_MS,
-  sansPrefixeGenerique, locationQueries, nomCoherent, positionDansLaCommune,
+  sansPrefixeGenerique, locationQueries, nomCoherent,
   migrerEtatGeo, METHOD_LABELS, communeDuResultat,
   CARTE_COURTE, deLaCommune, messageSansProjet, messageCarteCourte,
-  arbitrerMarches, domainesAutorises, featuresDuProjet, tailleMinimaleVisible, nomDistinctifEpci,
+  arbitrerMarches, featuresDuProjet, tailleMinimaleVisible, nomDistinctifEpci,
   vueAerienneUrl, coverKey, oublierLesEchecs, pointDuRejeu, adresseDeGuichet, AVEC_NUMERO_RE,
 } = _internals;
 
@@ -100,18 +100,6 @@ test.describe('0.65 - Démo : bornes géographiques', () => {
   const carre = (minLng, minLat, maxLng, maxLat) => ({
     type: 'Polygon',
     coordinates: [[[minLng, minLat], [maxLng, minLat], [maxLng, maxLat], [minLng, maxLat], [minLng, minLat]]],
-  });
-
-  test('0.65.1 - bboxOfContour encadre tous les points avec une marge', () => {
-    const b = bboxOfContour(carre(4.8, 45.7, 4.9, 45.8));
-    // 15 % de marge de part et d'autre : l'emprise déborde du contour
-    expect(b.minLng).toBeLessThan(4.8);
-    expect(b.maxLng).toBeGreaterThan(4.9);
-    expect(b.minLat).toBeLessThan(45.7);
-    expect(b.maxLat).toBeGreaterThan(45.8);
-    expect(b.maxLng - b.minLng).toBeCloseTo(0.1 * 1.3, 4);
-    expect(bboxOfContour({ coordinates: [] })).toBeNull();
-    expect(bboxOfContour(null)).toBeNull();
   });
 
   test('0.65.2 - geometryExtentKm mesure en kilomètres', () => {
@@ -320,24 +308,6 @@ test.describe('0.67 - Démo : tri du contenu récolté', () => {
     expect(odonymesDe('Le stade est une place importante pour la commune.')).toEqual([]);
   });
 
-  test("0.67.4d - RÉGRESSION Gex : une position d'annuaire hors commune est écartée", () => {
-    /* L'annuaire officiel de l'État donne pour « Mairie - Gex » (01173) le bon
-       libellé, « 77 rue de l'Horloge, 01170, Gex », et les coordonnées
-       45.696793 / 4.885262, qui sont celles de la mairie de VÉNISSIEUX, à
-       300 km. Le radar de l'écran partait donc à l'autre bout de la France
-       devant le prospect. La donnée fausse vient de la source, pas du code :
-       le contour officiel de la commune est le seul juge disponible. */
-    const bboxGex = { minLng: 5.98, minLat: 46.30, maxLng: 6.12, maxLat: 46.40 };
-    const annuaire = { lat: 45.696793, lng: 4.885262, libelle: "77 rue de l'Horloge, 01170, Gex" };
-    expect(positionDansLaCommune(annuaire, bboxGex)).toBe(false);
-
-    // Une position réellement dans la commune passe
-    expect(positionDansLaCommune({ lat: 46.3515, lng: 6.0488 }, bboxGex)).toBe(true);
-    // Sans contour connu, on ne rejette rien : il n'y a rien à opposer
-    expect(positionDansLaCommune(annuaire, null)).toBe(true);
-    expect(positionDansLaCommune(null, bboxGex)).toBe(false);
-  });
-
 
   test('0.67.6g - RÉGRESSION Conflans : le lieu trouvé doit porter un mot du lieu cherché', () => {
     /* Seul contrôle de PERTINENCE de la chaîne : les trois garde-fous
@@ -495,51 +465,37 @@ test.describe('0.67 - Démo : tri du contenu récolté', () => {
     /* L'étage IRIS posait le projet sur l'emprise d'un secteur statistique
        entier : une tache de plusieurs centaines de mètres à la place d'un
        chantier ponctuel (mesuré sur Vénissieux, ligne T10 et Grand Parilly).
-       Les trois méthodes restantes sont toutes précises. Ce test empêche de
-       réintroduire un niveau approximatif sans s'en rendre compte. */
-    expect(Object.keys(METHOD_LABELS).sort()).toEqual(['adresse', 'emprise', 'trace']);
+       Les méthodes restantes sont toutes précises : l'emprise ou le tracé
+       réels, l'adresse, le périmètre officiel et le lieu-dit du répertoire de
+       l'IGN. Ce test empêche de réintroduire un niveau approximatif sans s'en
+       rendre compte. */
+    expect(Object.keys(METHOD_LABELS).sort()).toEqual(['adresse', 'emprise', 'lieu', 'perimetre', 'trace']);
     expect(Object.keys(METHOD_LABELS)).not.toContain('quartier');
   });
 
   test("0.67.13 - RÉGRESSION : un brouillon d'une version antérieure se reprend sans planter", () => {
     /* L'état de la phase de localisation voyage en base entre les tranches.
        Une mise en production tombant au milieu d'une génération faisait
-       échouer la reprise : `.push` sur un tableau absent, et surtout
-       destructuration de `aTester` qui contenait de simples indices avant de
-       contenir des paires [projet, rang]. */
-    const queries = [['Rue Maurice Berteaux'], ['Stade Claude-Fichot', 'Claude-Fichot']];
-
+       échouer la reprise : `.push` sur un tableau absent. Un état des anciens
+       étages garde ses projets déjà situés et renvoie ceux qui restent au
+       répertoire, depuis le début. */
     const ancien = { etape: 'nominatim', curseur: 1, aTester: [0, 1], reste: [0, 1] };
-    migrerEtatGeo(ancien, queries);
+    migrerEtatGeo(ancien);
     expect(Array.isArray(ancien.titresFusionnes)).toBe(true);
     expect(Array.isArray(ancien.titresSuperposes)).toBe(true);
-    // Reconstruit en paires, et le curseur repart du début pour ne rien sauter
-    expect(ancien.aTester.every((x) => Array.isArray(x))).toBe(true);
-    expect(ancien.curseur).toBe(0);
-    expect(() => { const [i, rang] = ancien.aTester[0]; return i + rang; }).not.toThrow();
+    expect(Array.isArray(ancien.titresAbandonnes)).toBe(true);
+    expect(ancien.etape).toBe('repertoire');
+    expect(ancien.aTester).toEqual([0, 1]);
+    expect(ancien.curseur).toBeUndefined();
 
-    // Un état DÉJÀ au nouveau format n'est pas rejoué : le curseur est préservé
-    const neuf = { etape: 'nominatim', curseur: 3, aTester: essaisNominatim(queries), reste: [1], titresFusionnes: ['x'], titresSuperposes: [] };
-    migrerEtatGeo(neuf, queries);
+    // Un état DÉJÀ au format courant n'est pas rejoué : son étage et son curseur sont préservés
+    const neuf = { version: ancien.version, etape: 'ban', curseur: 3, aTester: [1], reste: [1], titresFusionnes: ['x'], titresSuperposes: [] };
+    migrerEtatGeo(neuf);
+    expect(neuf.etape).toBe('ban');
     expect(neuf.curseur).toBe(3);
     expect(neuf.titresFusionnes).toEqual(['x']);
 
-    // Les étages suivants stockent de simples indices : on n'y touche pas
-    const ban = { etape: 'ban', curseur: 2, aTester: [0, 1], reste: [0] };
-    migrerEtatGeo(ban, queries);
-    expect(ban.aTester).toEqual([0, 1]);
-    expect(ban.curseur).toBe(2);
-
-    expect(() => migrerEtatGeo(null, queries)).not.toThrow();
-  });
-
-  test("0.67.6d - RÉGRESSION Conflans : l'étage Nominatim tente deux formulations", () => {
-    // Il n'en tentait qu'une, et c'est la forme complète qui arrive en premier.
-    // Les essais sont ordonnés par RANG, pas par projet : chaque projet tente
-    // sa meilleure formulation avant qu'aucun n'en tente une seconde, pour
-    // qu'un budget de tranche épuisé ne prive personne de son premier essai.
-    expect(essaisNominatim([['a', 'b', 'c'], ['x'], []])).toEqual([[0, 0], [1, 0], [0, 1]]);
-    expect(essaisNominatim([])).toEqual([]);
+    expect(() => migrerEtatGeo(null)).not.toThrow();
   });
 
   test('0.67.7 - distinctiveWords écarte les mots vides', () => {
@@ -950,20 +906,6 @@ test.describe('0.73 - Démo : les marchés publics ne créent une fiche qu\'à d
     expect(retenus.map((p) => p.title)).toEqual(['A', 'Avis', 'B']);
   });
 
-  test('0.73.6 - La recherche d\'un article est bornée aux domaines attestés', () => {
-    const domaines = domainesAutorises({
-      sources: [{ url: 'https://www.lyon.fr/actu/x' }, { url: 'https://www.boamp.fr/avis/1' }],
-      source_url: 'https://www.lyon.fr/actu/x',
-    }, 'www.lyon.fr');
-    expect(domaines).toContain('lyon.fr');
-    expect(domaines).toContain('boamp.fr');
-    expect(domaines).not.toContain('www.lyon.fr');
-  });
-
-  test('0.73.7 - Un projet sans source attestée n\'ouvre aucun domaine', () => {
-    expect(domainesAutorises({ sources: [], source_url: '' }, '')).toEqual([]);
-  });
-
 });
 
 /**
@@ -1204,31 +1146,20 @@ test.describe('0.79 - Démo : un même chantier vu par plusieurs pages', () => {
 
   const VIDES = /^(projet|travaux|amenagement|renovation|construction|nouvelle|ville|commune)$/;
 
-  test('0.79.1 - Deux mots caractéristiques communs suffisent à rapprocher', () => {
-    expect(rapprochement(
-      { title: 'Renovation du groupe scolaire Jean Moulin', geo_query: 'Jean Moulin' },
-      { title: 'Extension du groupe scolaire Jean Moulin', geo_query: 'Jean Moulin' },
-      VIDES,
-    )).toBe('oui');
-  });
-
-  test('0.79.2 - Deux chantiers distincts ne sont pas rapprochés', () => {
-    expect(rapprochement(
-      { title: 'Piscine municipale', geo_query: 'piscine' },
-      { title: 'Mediatheque centrale', geo_query: 'mediatheque' },
-      VIDES,
-    )).toBe('non');
-  });
-
-  test('0.79.3 - La fusion garde le titre le plus informatif, pas le plus court', () => {
+  test('0.79.3 - La fusion prend le nom donné par le rapprochement et la description la plus complète', () => {
+    /* Le nom d'une opération fondue n'est plus deviné au nombre de mots du
+       titre : le rapprochement le donne, avec la description qui porte la
+       fiche. Le titre court et pauvre de l'avis de marché ne passe donc plus. */
     const groupe = [
       { title: 'Travaux ecoquartier', description: 'x', origine: 'marche', source_url: 'https://boamp.fr/1' },
       { title: 'Ecoquartier secteur ancienne gare', description: 'Description complete du chantier.', origine: 'commune', source_url: 'https://lyon.fr/p' },
     ];
-    const fondu = fondre(groupe, VIDES);
-    // Le titre de l'avis de marche est le plus court mais le plus pauvre
-    expect(fondu.title).toBe('Ecoquartier secteur ancienne gare');
+    const fondu = fondre(groupe, { titre: 'Écoquartier du secteur de l\'ancienne gare', principal: groupe[1] });
+    expect(fondu.title).toBe('Écoquartier du secteur de l\'ancienne gare');
     expect(fondu.description).toBe('Description complete du chantier.');
+    expect(fondu.source_url).toBe('https://lyon.fr/p');
+    // Sans nom donné, le porteur garde le sien
+    expect(fondre(groupe, { principal: groupe[1] }).title).toBe('Ecoquartier secteur ancienne gare');
   });
 
   test('0.79.4 - La fusion additionne les sources et compte les attestations', () => {
@@ -1244,30 +1175,6 @@ test.describe('0.79 - Démo : un même chantier vu par plusieurs pages', () => {
     expect(fondu.description).toBe('Beaucoup plus complet.');
     // Un projet décrit par la commune n'est jamais classé « de marché »
     expect(fondu.origine).toBe('commune');
-  });
-
-  test('0.79.5 - Le regroupement fond ce qui doit l\'être et sépare le reste', () => {
-    const bruts = [
-      { title: 'Ecoquartier ancienne gare', geo_query: 'gare', description: 'a', source_url: 'https://lyon.fr/1', origine: 'commune' },
-      { title: 'Amenagement ecoquartier ancienne gare', geo_query: 'gare', description: 'b', source_url: 'https://lyon.fr/2', origine: 'commune' },
-      { title: 'Mediatheque centrale', geo_query: 'mediatheque', description: 'c', source_url: 'https://lyon.fr/3', origine: 'commune' },
-    ];
-    const { groupes } = regrouper(bruts, VIDES);
-    expect(groupes).toHaveLength(2);
-    expect(groupes.map((g) => g.length).sort()).toEqual([1, 2]);
-  });
-
-  /* Une paire douteuse ne doit jamais être fondue d'office : fusionner deux
-     opérations distinctes fait disparaître un projet de la carte, alors que
-     les laisser séparées ne coûte qu'une fiche en double. */
-  test('0.79.6 - Un cas ambigu est signalé plutôt que tranché tout seul', () => {
-    const bruts = [
-      { title: 'Requalification avenue Berthelot', geo_query: 'avenue Berthelot', description: 'a', source_url: 'https://lyon.fr/1' },
-      { title: 'Residence Berthelot', geo_query: 'residence Berthelot', description: 'b', source_url: 'https://lyon.fr/2' },
-    ];
-    const { groupes, doutes } = regrouper(bruts, VIDES);
-    expect(doutes).toHaveLength(1);
-    expect(groupes).toHaveLength(2);
   });
 
 });
@@ -1429,32 +1336,6 @@ test.describe('0.80 - Démo : ce que l\'exploration refuse d\'ouvrir', () => {
 test.describe('0.82 - Démo : les décisions fines du rapprochement et de la file', () => {
 
   const VIDES = /^(projet|travaux|amenagement|renovation|construction|nouvelle|ville|commune)$/;
-
-  /* Fusionner à tort fait DISPARAÎTRE un projet de la carte : des lieux
-     explicitement différents interdisent la fusion d'office, l'arbitre tranche. */
-  test('0.82.1 - Deux chantiers de lieux différents ne sont jamais fondus d\'office', () => {
-    expect(rapprochement(
-      { title: 'Requalification de la rue Jean Jaures', geo_query: 'rue Jean Jaures' },
-      { title: 'Residence de la rue Jean Jaures', geo_query: 'avenue de la Gare' },
-      VIDES,
-    )).toBe('doute');
-  });
-
-  test('0.82.2 - Un titre sans mot caractéristique au même lieu part en arbitrage', () => {
-    expect(rapprochement(
-      { title: 'Les travaux', geo_query: 'place du marche' },
-      { title: 'Le projet de la ville', geo_query: 'place du marche' },
-      VIDES,
-    )).toBe('doute');
-  });
-
-  test('0.82.3 - La ligature oe ne casse pas la comparaison des titres', () => {
-    expect(rapprochement(
-      { title: 'Cœur de bourg, phase deux', geo_query: 'centre' },
-      { title: 'Amenagement du coeur de bourg', geo_query: 'centre' },
-      VIDES,
-    )).toBe('oui');
-  });
 
   /* La citation-preuve reste appariée à SA source : mélanger la plus longue
      citation avec la première adresse présentait la phrase d'un avis de marché
