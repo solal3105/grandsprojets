@@ -29,6 +29,8 @@ const avecReste = computed(() => L.value >= 560)
 const parRangee = computed(() => Math.max(1, Math.floor((L.value - (avecReste.value ? RESTE : 0) + ECART) / (LARGEUR_MIN + ECART))))
 const largeur = computed(() => (L.value - (avecReste.value ? RESTE : 0) - (parRangee.value - 1) * ECART) / parRangee.value)
 const visibles = computed(() => props.cartes.slice(-parRangee.value).reverse())
+// Une carte plus récente passe devant : celle que la rangée pousse dehors file sous sa voisine
+const rangs = computed(() => new Map(props.cartes.map((c, k) => [c.cle, k + 1])))
 const caches = computed(() => props.cartes.length - visibles.value.length)
 const x = (i) => i * (largeur.value + ECART)
 
@@ -60,7 +62,7 @@ const favicon = (domaine) => (domaine ? `https://www.google.com/s2/favicons?doma
           role="listitem"
           :data-carte="c.cle"
           class="absolute top-0 left-0 flex h-full flex-col justify-between rounded-2xl border bg-card p-3 text-card-foreground shadow-[0_10px_30px_-12px_rgb(0_0_0/0.35)]"
-          :style="{ width: `${largeur}px` }"
+          :style="{ width: `${largeur}px`, zIndex: rangs.get(c.cle) }"
           :title="c.titre"
           :initial="entree(c, i)"
           :animate="{ x: x(i), y: 0, rotate: 0, opacity: c.sort === 'envolee' ? 0 : 1, scale: 1, filter: 'blur(0px)' }"
