@@ -175,10 +175,18 @@ export function planDeCarte(r, T) {
     const reg = registre[champ] ||= {}
     return vs.map((x) => [x, reg[x] ||= CATEGORIES[Object.keys(reg).length % CATEGORIES.length]])
   }
-  // Un champ chiffré aux valeurs nombreuses se colorie en dégradé, de sa plus petite à sa plus grande valeur.
+  // Un champ chiffré aux valeurs nombreuses se colorie en dégradé, de sa plus petite à sa plus grande valeur. Les marches
+  // de couleur suivent le rang des valeurs (quantiles), pas leur écart : une valeur extrême ne tasse pas toutes les
+  // autres dans la même teinte (les arbres par habitant d'un bois à côté des quartiers bâtis).
   const degrade = (k) => {
     const m = couches[k], champ = styles[k]?.couleur_par, e = champ && m?.nombres[champ]
-    return e && m.distinctes[champ] > 8 ? { champ, min: e.min, max: e.max, couleurs: SEQUENCE } : null
+    if (!e || !(m.distinctes[champ] > 8)) return null
+    const vs = r.ov.filter((f) => f.properties.layer === k).map((f) => Number(f.properties[champ])).filter(Number.isFinite).sort((a, b) => a - b)
+    const paliers = []
+    SEQUENCE.forEach((c, i) => { const v = vs[Math.round((i * (vs.length - 1)) / (SEQUENCE.length - 1))]; if (v != null && !(paliers.length && v <= paliers.at(-1)[0])) paliers.push([v, c]) })
+    // La plus forte valeur garde la teinte la plus foncée, même quand des valeurs égales ont sauté des marches.
+    if (paliers.length > 1) paliers.at(-1)[1] = SEQUENCE.at(-1)
+    return { champ, min: e.min, max: e.max, mediane: vs.length ? vs[Math.floor(vs.length / 2)] : null, couleurs: SEQUENCE, paliers: paliers.length > 1 ? paliers : [[e.min, SEQUENCE[0]], [e.max > e.min ? e.max : e.min + 1, SEQUENCE.at(-1)]] }
   }
   const echelle = (k, champ = styles[k]?.couleur_par) => (champ && couches[k]?.champs[champ] && !(champ === styles[k]?.couleur_par && degrade(k)) ? echelleDe(couches[k].champs[champ], champ, champ === styles[k]?.couleur_par ? styles[k].couleurs : null) : [])
 
@@ -300,7 +308,9 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     // (il n'a pas nommé le champ). « Quartiers cumulant les trois fragilités : part des ménages pauvres (%), de 16,7 à 22,9 »
     const mesure = (champ) => (!s.titre ? ` par ${enMinuscule(nomDeChamp(champ, T, s.noms))}` : s.noms?.[champ] ? ` : ${enMinuscule(s.noms[champ])}` : '')
     if (dg) {
-      items.push({ texte: `${nom}${mesure(dg.champ)}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${taille}`, forme: 'degrade', degrade: dg.couleurs })
+      // Les teintes suivent le rang des valeurs : la médiane dit où tombe la teinte du milieu.
+      const milieu = dg.mediane != null && dg.mediane > dg.min && dg.mediane < dg.max ? `, médiane ${nombreCourt(dg.mediane)}` : ''
+      items.push({ texte: `${nom}${mesure(dg.champ)}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${milieu}${taille}`, forme: 'degrade', degrade: dg.couleurs })
       continue
     }
     const champ = s.couleur_par && m.champs[s.couleur_par] && s.forme !== 'chaleur' && !s.fond ? s.couleur_par : null

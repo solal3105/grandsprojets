@@ -194,7 +194,7 @@ function dessinerCouches(map, r, plan, E) {
     map.setFilter(id('heat'), ['all', est, ['==', ['geometry-type'], 'Point'], ...(seul ? [seul] : [])])
     // Couleur par valeur : une teinte par catégorie, ou un dégradé pour un champ chiffré aux valeurs nombreuses.
     const dg = plan.degrade(k), ech = !dg && s.couleur_par && m.champs[s.couleur_par] ? plan.echelle(k) : null
-    const parValeur = dg ? ['interpolate', ['linear'], ['to-number', ['get', dg.champ], dg.min], ...dg.couleurs.flatMap((x, i) => [dg.max > dg.min ? dg.min + (i * (dg.max - dg.min)) / (dg.couleurs.length - 1) : dg.min + i, x])]
+    const parValeur = dg ? ['interpolate', ['linear'], ['to-number', ['get', dg.champ], dg.min], ...dg.paliers.flat()]
       : ech?.length ? ['match', ['to-string', ['get', s.couleur_par]], ...ech.flatMap(([v, x]) => [String(v), x]), '#9a9aa6'] : null
     const couleurPoint = parValeur || c
     map.setPaintProperty(id('pt'), 'circle-color', couleurPoint)

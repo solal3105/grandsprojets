@@ -721,7 +721,7 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     const nuit = tous.filter((f) => f.properties.lumiere === 'Nuit').map((f) => ({ ...f, properties: { ...f.properties, layer: 'carte_1' } }));
     // Dix îlots chiffrés : une donnée que la page n'a jamais vue, coloriée en dégradé de son champ.
     const ilots = Array.from({ length: 10 }, (_, i) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] },
-      properties: { ref: `fichier_1#${i}`, layer: 'carte_2', mesure_xyz: 10 + i } }));
+      properties: { ref: `fichier_1#${i}`, layer: 'carte_2', mesure_xyz: i === 9 ? 613 : 10 + i } }));
     const relais = await ouvrir(page, '/admin/diagnostic/', { relais: {
       reponse: repondre([
         { type: 'zone', id: 'z1', label: 'Abords de la gare', geojson: { type: 'Polygon', coordinates: [[[4.81, 45.74], [4.86, 45.74], [4.86, 45.78], [4.81, 45.78], [4.81, 45.74]]] } },
@@ -751,7 +751,9 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     // Un champ se lit sous le nom que l'assistant lui a donné, pas sous son nom technique
     await expect(legende(page)).toContainText('taille selon année de l’accident');
     // L'échelle de couleur dit ce qu'elle mesure, sous le nom que l'assistant a donné au champ
-    await expect(legende(page)).toContainText('Mesure par îlot : niveau mesuré (dB), de 10 à 19');
+    await expect(legende(page)).toContainText('Mesure par îlot : niveau mesuré (dB), de 10 à 613, médiane 15');
+    // Les marches suivent le rang des valeurs : la valeur extrême (613) ne tasse pas les neuf autres sous la même teinte
+    expect(remplissage.slice(3).filter((x) => typeof x === 'number')).toEqual([10, 12, 14, 15, 17, 613]);
     // La carte est déjà composée : aucune mise en carte n'est demandée après la réponse
     expect(relais.demandes.filter((d) => d.route === 'carte')).toHaveLength(0);
     // La question suivante emporte la carte telle qu'on la voit
