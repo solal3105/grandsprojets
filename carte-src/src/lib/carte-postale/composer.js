@@ -7,7 +7,6 @@
  * Ses proportions et ses couleurs sont celles de format.js, que lit aussi
  * l'aperçu à l'écran : il cadre et s'écrit comme le papier. */
 import qr from '@/assets/carte-postale/qr.svg'
-import { mesuresEtiquette, placesDesEtiquettes } from './comparaison.js'
 import { FORMAT, PAPIER } from './format.js'
 
 const DPI = 300
@@ -158,11 +157,10 @@ function tracerLimite(ctx, comparaison, h) {
   ctx.lineTo(part.x * L, h)
 }
 
-/* La seconde époque dans sa part, puis sa limite et les deux étiquettes. La
- * limite est un trait blanc bordé d'un filet sombre : elle reste lisible sur
- * un toit clair comme sur un champ sombre, sans ombre portée. */
+/* La seconde époque dans sa part, puis sa limite : un trait blanc bordé d'un
+ * filet sombre, lisible sur un toit clair comme sur un champ sombre, sans
+ * ombre portée. */
 function peindreSeconde(ctx, comparaison, seconde, h) {
-  const { forme, part, etiquettes } = comparaison
   ctx.save()
   tracerPart(ctx, comparaison, h)
   ctx.clip()
@@ -176,21 +174,6 @@ function peindreSeconde(ctx, comparaison, seconde, h) {
     ctx.lineWidth = epaisseur
     ctx.stroke()
   }
-
-  const { corps, hauteur, marge } = mesuresEtiquette(L)
-  ctx.font = `600 ${Math.round(corps)}px ${POLICE}`
-  ctx.textBaseline = 'middle'
-  for (const [i, { x, y, ancre }] of placesDesEtiquettes(forme, part, L, h).entries()) {
-    const largeur = ctx.measureText(etiquettes[i]).width + marge * 2
-    const gauche = ancre === 'debut' ? x : ancre === 'fin' ? x - largeur : x - largeur / 2
-    ctx.fillStyle = PAPIER.etiquette
-    ctx.beginPath()
-    ctx.roundRect(gauche, y, largeur, hauteur, hauteur / 2)
-    ctx.fill()
-    ctx.fillStyle = '#ffffff'
-    ctx.fillText(etiquettes[i], gauche + marge, y + hauteur / 2)
-  }
-  ctx.textBaseline = 'alphabetic'
 }
 
 /** La taille de la photo sur le papier, pour que la capture de la carte ait le bon cadrage. */
@@ -199,7 +182,7 @@ export const tailleImage = (bandeau) => ({ largeur: L, hauteur: bandeau ? IMAGE_
 /** La carte postale peinte. Sans bandeau, la photo couvre les 148 mm, avec la
  * mention IGN (obligatoire) en bas à gauche et la signature en bas à droite.
  * `comparaison` pose une seconde époque dans sa part : `forme` (curseur ou
- * cercle), `part` (en fractions de la photo), `image` et les deux `etiquettes`. */
+ * cercle), `part` (en fractions de la photo) et son `image`. */
 export async function composer({ image, comparaison = null, inscription, accroche, bandeau = true }) {
   await policesPretes()
   const c = document.createElement('canvas')

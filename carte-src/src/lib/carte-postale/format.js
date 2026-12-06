@@ -17,16 +17,13 @@ export const FORMAT = Object.freeze({
   signatureLogo: 0.14,
   signatureEcart: 0.03,
   qr: 0.24,
-  // Deux époques comparées : le trait du curseur et l'anneau du cercle (4 px sur le papier),
-  // le corps des étiquettes (33 px) et la place de l'étiquette sous le haut du cercle
+  // Deux époques comparées : le trait du curseur et l'anneau du cercle (4 px sur le papier)
   trait: 0.0034,
-  etiquette: 0.028,
-  etiquetteCercle: 0.035,
 })
 
 /** Les couleurs du papier, communes à l'aperçu et à l'image. */
 export const PAPIER = Object.freeze({
   fond: '#f7f5f1', encre: '#12121a', gris: '#5d5d6b', nuit: '#0d1420',
-  // Le fond des étiquettes des époques, et le filet qui garde le trait blanc lisible sur une photo claire
-  etiquette: 'rgb(6 10 18 / 0.6)', filet: 'rgb(6 10 18 / 0.4)',
+  // Le filet qui garde le trait blanc de deux époques comparées lisible sur une photo claire
+  filet: 'rgb(6 10 18 / 0.4)',
 })

@@ -5,7 +5,7 @@ import zlib from 'node:zlib';
 import { EPOQUES, EPOQUE_DE_DEPART, accroche, epoque, etiquette, inscription, suggestions } from '../carte-src/src/lib/carte-postale/epoques.js';
 import { lireResultats, zoomDuLieu } from '../carte-src/src/lib/carte-postale/adresse.js';
 import { adresseTuile, adresseWms, chargerTuile, sourceIgn } from '../carte-src/src/lib/carte-postale/tuiles.js';
-import { BORNES, PARTS, borner, decoupe, placesDesEtiquettes } from '../carte-src/src/lib/carte-postale/comparaison.js';
+import { BORNES, PARTS, borner, decoupe } from '../carte-src/src/lib/carte-postale/comparaison.js';
 import { FORMAT } from '../carte-src/src/lib/carte-postale/format.js';
 
 /**
@@ -76,6 +76,8 @@ const couleurs = (page, png, points) => page.evaluate(async ({ octets, points })
   return points.map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data.subarray(0, 3)));
 }, { octets: png.toString('base64'), points });
 const teinte = ([r, , b]) => (r > b + 60 ? 'rouge' : b > r + 60 ? 'bleu' : 'autre');
+// La teinte d'un point de la photo, s'il n'est assombri par rien de posé dessus (l'ombre la plus forte du damier en garde 70 %)
+const vive = (c) => (Math.max(...c) >= 140 ? teinte(c) : 'assombri');
 
 /* Une tuile PNG de 256 x 256 points en damier d'une couleur et de sa version
  * plus sombre : une époque reconnaissable sur l'image composée, qui ne passe
@@ -123,6 +125,8 @@ function tuileDamier([r, g, b]) {
 const comparer = (page, forme) => page.getByRole('group', { name: 'Comparer deux époques' }).getByRole('button', { name: forme }).click();
 const seconde = (page) => page.locator('[data-seconde-epoque]');
 const bascule = (page) => page.getByRole('group', { name: 'Partie de la carte que change la frise' });
+/** L'époque que la bascule montre pour chaque partie : la première, puis la seconde. */
+const epoquesDesParties = (page) => bascule(page).locator('[data-cote]').evaluateAll((parties) => parties.map((p) => p.lastElementChild?.textContent?.trim()));
 
 test.describe('0.40 - Carte postale : calculs', () => {
   test('0.40.1 - Chaque époque a son identifiant, sa période et ses tuiles au WMTS de l\'IGN', () => {
@@ -237,11 +241,6 @@ test.describe('0.40 - Carte postale : calculs', () => {
     expect(decoupe('curseur', { x: 0.25 }, 400, true)).toBe('inset(0 0 0 25%)');
     expect(decoupe('curseur', { x: 0.25 }, 400, false)).toBe('inset(0 0 0 100%)');
     expect(decoupe('cercle', { x: 0.5, y: 0.5, r: 0.25 }, 400, true)).toBe('circle(100px at 50% 50%)');
-    // Les noms des époques : les deux coins du haut, ou le haut du cercle, sous son bord
-    expect(placesDesEtiquettes('curseur', { x: 0.5 }, 1000, 1000).map((p) => p.ancre)).toEqual(['debut', 'fin']);
-    const [, sommet] = placesDesEtiquettes('cercle', { x: 0.5, y: 0.5, r: 0.3 }, 1000, 1000);
-    expect(sommet).toMatchObject({ x: 500, ancre: 'milieu' });
-    expect(sommet.y).toBeGreaterThan(200);
   });
 
   test("0.40.10 - Les tuiles attendent quand l'IGN freine, et une couche que le WMTS refuse passe au WMS", async () => {
@@ -504,7 +503,8 @@ test.describe('0.44 - Carte postale : deux époques', () => {
     await choisir(page);
     await comparer(page, 'Curseur');
     await expect(seconde(page)).toHaveCSS('clip-path', 'inset(0px 0px 0px 50%)');
-    await expect(page.locator('[data-etiquette]')).toHaveText([etiquette(PHOTO), etiquette(PRESENT)]);
+    // Sur la photo, rien que l'inscription : aucune étiquette de date (choix de Solal, 06/12/2026)
+    await expect(page.locator('[data-carte-postale] .photo')).toHaveText(inscription(CITY.nom, PHOTO, 'periode', ANNEE, PRESENT));
     // La frise change la partie de droite ; l'époque de gauche y garde sa marque
     await expect(bascule(page).getByRole('button', { name: `À gauche : ${etiquette(PHOTO)}` })).toHaveAttribute('aria-pressed', 'false');
     await expect(bascule(page).getByRole('button', { name: `À droite : ${etiquette(PRESENT)}` })).toHaveAttribute('aria-pressed', 'true');
@@ -523,23 +523,23 @@ test.describe('0.44 - Carte postale : deux époques', () => {
     await ouvrir(page);
     await choisir(page);
     await comparer(page, 'Curseur');
-    const etiquettes = page.locator('[data-etiquette]');
+    const montrees = () => epoquesDesParties(page);
     await page.locator('[data-epoque="cassini"]').click();
-    await expect(etiquettes).toHaveText([etiquette(PHOTO), etiquette(CASSINI)]);
+    await expect.poll(montrees).toEqual([etiquette(PHOTO), etiquette(CASSINI)]);
     expect(await page.evaluate(() => window.__mesures.at(-1))).toEqual(['postcard_era_chosen', { epoque: 'cassini', partie: 'seconde' }]);
 
     // L'époque de l'autre partie, choisie : les deux changent de côté
     await page.locator('[data-epoque="photo-1950"]').click();
-    await expect(etiquettes).toHaveText([etiquette(CASSINI), etiquette(PHOTO)]);
+    await expect.poll(montrees).toEqual([etiquette(CASSINI), etiquette(PHOTO)]);
     await page.getByRole('button', { name: 'Échanger les deux époques' }).click();
-    await expect(etiquettes).toHaveText([etiquette(PHOTO), etiquette(CASSINI)]);
+    await expect.poll(montrees).toEqual([etiquette(PHOTO), etiquette(CASSINI)]);
 
     // La partie de gauche choisie, les flèches font avancer son époque
     await bascule(page).getByRole('button', { name: /^À gauche/ }).click();
     await expect(page.locator('[data-epoque="photo-1950"]')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('[data-epoque="photo-1950"]').focus();
     await page.keyboard.press('ArrowRight');
-    await expect(etiquettes).toHaveText([etiquette(epoque('photo-1965')), etiquette(CASSINI)]);
+    await expect.poll(montrees).toEqual([etiquette(epoque('photo-1965')), etiquette(CASSINI)]);
   });
 
   test('0.44.3 - Le curseur se règle au clavier et à la souris, entre 30 et 70 % de la largeur', async ({ page }) => {
@@ -622,8 +622,10 @@ test.describe('0.44 - Carte postale : deux époques', () => {
 
     const curseur = await telecharger(page);
     expect(curseur).toMatchObject({ nom: 'carte-postale-bourgoin-jallieu-1957-aujourdhui.png', largeur: 1181, hauteur: 1748 });
-    // La photo fait 1181 x 1224 au-dessus du bandeau : à gauche du trait la première époque, à droite la seconde
-    expect((await couleurs(page, curseur.png, [[200, 420], [980, 420]])).map(teinte)).toEqual(['rouge', 'bleu']);
+    // La photo fait 1181 x 1224 au-dessus du bandeau : à gauche du trait la première époque, à droite la seconde,
+    // jusque dans les coins du haut, où se posaient les étiquettes des dates
+    expect((await couleurs(page, curseur.png, [[200, 420], [980, 420], [110, 105], [1070, 105]])).map(vive))
+      .toEqual(['rouge', 'bleu', 'rouge', 'bleu']);
     expect(await page.evaluate(() => window.__mesures.at(-1))).toEqual(['postcard_downloaded', {
       commune: CITY.nom, insee: CITY.code, epoque: 'photo-1950', bandeau: true, comparaison: 'curseur', epoque_comparee: 'aujourdhui',
     }]);
@@ -632,7 +634,8 @@ test.describe('0.44 - Carte postale : deux époques', () => {
     await comparer(page, 'Cercle');
     await expect(seconde(page)).toHaveCSS('clip-path', /^circle\(\d/);
     const cercle = await telecharger(page);
-    expect((await couleurs(page, cercle.png, [[590, 551], [150, 300]])).map(teinte)).toEqual(['bleu', 'rouge']);
+    // Le haut du cercle, où se posait l'étiquette de la seconde époque, montre la seconde
+    expect((await couleurs(page, cercle.png, [[590, 551], [150, 300], [590, 265]])).map(vive)).toEqual(['bleu', 'rouge', 'bleu']);
   });
 
   test('0.44.6 - Revenir à une seule époque referme la part de la seconde', async ({ page }) => {
@@ -643,7 +646,6 @@ test.describe('0.44 - Carte postale : deux époques', () => {
     await comparer(page, 'Non');
     await expect(seconde(page)).toHaveCSS('clip-path', /^circle\(0px/);
     await expect(bascule(page)).toHaveCount(0);
-    await expect(page.locator('[data-etiquette]')).toHaveCount(0);
     await expect(page.locator('[data-inscription]')).toHaveText(inscription(CITY.nom, PHOTO, 'periode', ANNEE));
     expect(await page.evaluate(() => window.__mesures.at(-1))).toEqual(['postcard_comparison_chosen', { comparaison: 'aucune' }]);
   });

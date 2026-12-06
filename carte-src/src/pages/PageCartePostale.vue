@@ -281,7 +281,7 @@ async function fabriquer(geste) {
     }
     return await composer({
       image,
-      comparaison: forme && { forme, part: parts.value[forme], image: seconde, etiquettes: etiquettes.value },
+      comparaison: forme && { forme, part: parts.value[forme], image: seconde },
       inscription: texteInscription.value.trim(),
       accroche: texteAccroche.value,
       bandeau: bandeau.value,
@@ -376,7 +376,6 @@ const AIDE = 'text-xs leading-relaxed text-pretty text-muted-foreground'
             :inscription="texteInscription"
             :accroche="texteAccroche"
             :balayage="enAttente ? '' : epoqueId"
-            :comparaison="secondePrete ? comparaison : null"
             :sans-animation="sansAnimation"
           >
             <template #comparaison>

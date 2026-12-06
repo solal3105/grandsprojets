@@ -8,7 +8,7 @@ import { FORMAT, PAPIER } from '@/lib/carte-postale/format.js'
  * pas un aperçu posé à côté d'un éditeur, c'est l'éditeur. On glisse sur sa
  * photo pour cadrer, la molette zoome. Toutes ses mesures sont des fractions
  * de sa largeur (`--cp-l`), les mêmes que celles de l'image imprimée
- * (FORMAT de composer.js) : l'écran et le papier cadrent et s'écrivent pareil.
+ * (FORMAT de format.js) : l'écran et le papier cadrent et s'écrivent pareil.
  *
  * Elle ne bouge pas sous le pointeur, et rien ne se pose sur sa photo qui
  * prenne les gestes : la molette et le glissé vont à la carte à tout moment,
@@ -27,8 +27,6 @@ const props = defineProps({
   accroche: { type: String, default: '' },
   // Change à chaque époque posée : la lumière balaie la photo
   balayage: { type: String, default: '' },
-  // La forme de la comparaison montrée (curseur ou cercle), `null` sans comparaison
-  comparaison: { type: String, default: null },
   sansAnimation: { type: Boolean, default: false },
 })
 
@@ -53,13 +51,9 @@ const papier = computed(() => ({
   '--encre': PAPIER.encre,
   '--gris': PAPIER.gris,
   '--nuit': PAPIER.nuit,
-  '--etiquette': PAPIER.etiquette,
   '--filet': PAPIER.filet,
-  // Deux époques comparées : le trait et l'anneau, le corps des étiquettes et leur marge, ceux du papier
-  // (lisibles à l'écran : jamais sous 1,5 et 11 px)
+  // Deux époques comparées : le trait et l'anneau, ceux du papier (jamais sous 1,5 px à l'écran)
   '--cp-trait': `${Math.max(1.5, props.largeur * FORMAT.trait)}px`,
-  '--cp-corps-etiquette': `${Math.max(11, props.largeur * FORMAT.etiquette)}px`,
-  '--cp-marge': `${props.largeur * FORMAT.marge}px`,
   height: `${props.largeur * FORMAT.rapport}px`,
 }))
 // La part de la photo : 70 % avec le bandeau, toute la carte sans
@@ -85,7 +79,7 @@ const LIGNES = (texte) => String(texte || '').split('\n')
         :style="papier"
       >
         <!-- La photo : la carte de l'époque, et ce qu'on écrit dessus -->
-        <div class="photo relative overflow-hidden bg-(--nuit)" :data-comparaison="comparaison || undefined" :style="{ height: hauteurImage }">
+        <div class="photo relative overflow-hidden bg-(--nuit)" :style="{ height: hauteurImage }">
           <div class="absolute inset-0">
             <div ref="carte" class="size-full" aria-label="Carte à cadrer : glissez pour déplacer, molette pour zoomer" role="application" />
           </div>
@@ -197,21 +191,8 @@ const LIGNES = (texte) => String(texte || '').split('\n')
 </template>
 
 <style scoped>
-/* Au curseur, l'étiquette de la seconde époque prend le coin en haut à droite,
- * comme sur le papier : le logo de Mapbox, que ses conditions veulent visible,
- * descend juste sous elle, dans le même coin et sur la même marge. */
-.photo :deep(.mapboxgl-ctrl-top-right) {
-  transition: top 400ms cubic-bezier(0.16, 1, 0.3, 1), right 400ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.photo[data-comparaison='curseur'] :deep(.mapboxgl-ctrl-top-right) {
-  top: calc(var(--cp-marge) + var(--cp-corps-etiquette) * 1.9 - 4px);
-  right: calc(var(--cp-marge) - 10px);
-}
 /* Le message des gestes à deux doigts passe au-dessus de la seconde époque */
 .photo :deep(:is(.mapboxgl-touch-pan-blocker, .mapboxgl-scroll-zoom-blocker)) {
   z-index: 3;
-}
-@media (prefers-reduced-motion: reduce) {
-  .photo :deep(.mapboxgl-ctrl-top-right) { transition: none; }
 }
 </style>

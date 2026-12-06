@@ -68,14 +68,14 @@ export const age = (e, anneeCourante) => (e?.annee ? Math.max(1, anneeCourante -
 /** Les années qui séparent deux époques comparées. */
 export const ecart = (a, b, anneeCourante) => Math.abs(anneeAffichee(a, anneeCourante) - anneeAffichee(b, anneeCourante))
 
-/** Le nom d'une époque sur la carte comparée, au-dessus de sa partie : sa période, ou « Aujourd'hui ». */
+/** Le nom court d'une époque comparée, dans la bascule des deux parties : sa période, ou « Aujourd'hui ». */
 export const etiquette = (e) => (e?.annee ? e.periode : "Aujourd'hui")
 
 /* Dans une inscription, qui passe à la ligne, une période ne se coupe jamais
  * (« 1950 - » puis « 1965 ») ni un âge : leurs espaces sont insécables, et le
  * trait d'union aussi (U+2011, le même dessin dans Geist), car le navigateur
- * coupe volontiers après un trait. Les étiquettes, sur une ligne, n'en ont pas
- * besoin, et les lecteurs d'écran les lisent telles quelles. */
+ * coupe volontiers après un trait. Les noms de la bascule, sur une ligne, n'en
+ * ont pas besoin, et les lecteurs d'écran les lisent tels quels. */
 const insecable = (texte) => texte.replaceAll(' ', '\u00a0').replaceAll('-', '\u2011')
 const ans = (n) => `${n}\u00a0an${n > 1 ? 's' : ''}`
 // Dans une phrase, le présent s'écrit sans majuscule

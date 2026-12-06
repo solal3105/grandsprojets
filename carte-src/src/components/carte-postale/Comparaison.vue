@@ -4,14 +4,13 @@ import { useElementSize } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { ArrowHorizontalIcon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
-import { BORNES, borner, decoupe, placesDesEtiquettes } from '@/lib/carte-postale/comparaison.js'
+import { BORNES, borner, decoupe } from '@/lib/carte-postale/comparaison.js'
 
 /* Deux époques sur la photo de la carte postale. La seconde a sa propre carte,
  * que la scène crée dans `conteneur`, posée exactement sur la première : la
  * découpe n'en montre que la part voulue, à droite du curseur ou dans le
- * cercle. Le trait, l'anneau et les étiquettes sont ceux du papier
- * (comparaison.js, et les mesures que la carte postale pose en variables) ;
- * seules les poignées n'existent qu'à l'écran.
+ * cercle. Le trait et l'anneau sont ceux du papier (les mesures que la carte
+ * postale pose en variables) ; seules les poignées n'existent qu'à l'écran.
  *
  * Seules les poignées prennent le pointeur : celle du curseur, le cercle et le
  * point de sa taille. Ailleurs, la carte du dessous garde la main, et une
@@ -23,7 +22,7 @@ const props = defineProps({
   forme: { type: String, default: null },
   // La seconde époque est arrivée : la découpe peut s'ouvrir
   ouverte: { type: Boolean, default: false },
-  // Le nom de chaque époque, posé sur sa partie : la première, puis la seconde
+  // Le nom de chaque époque, la première puis la seconde, que disent les poignées aux lecteurs d'écran
   etiquettes: { type: Array, default: () => [] },
   sansAnimation: { type: Boolean, default: false },
 })
@@ -150,12 +149,6 @@ const cercle = computed(() => {
     point: { left: `${cx + rayon * Math.SQRT1_2}px`, top: `${cy + rayon * Math.SQRT1_2}px` },
   }
 })
-const DECALAGE = { debut: '0 0', fin: '-100% 0', milieu: '-50% 0' }
-const etiquettesPosees = computed(() => {
-  if (!montree.value || !largeur.value) return []
-  return placesDesEtiquettes(montree.value, part.value, largeur.value, hauteur.value)
-    .map(({ x, y, ancre }, i) => ({ texte: props.etiquettes[i], style: { left: `${x}px`, top: `${y}px`, translate: DECALAGE[ancre] } }))
-})
 const pourcent = (v) => Math.round(v * 100)
 
 const APPARITION = computed(() => (props.sansAnimation
@@ -172,11 +165,11 @@ const POIGNEE = 'pointer-events-auto absolute z-1 touch-none outline-none focus-
       <div ref="conteneur" class="size-full" />
     </div>
 
-    <!-- Ce qui s'imprime aussi : la limite des deux époques et leurs noms, sous le voile comme sur le papier -->
+    <!-- Ce qui s'imprime aussi : la limite des deux époques, sous le voile comme sur le papier -->
     <AnimatePresence>
       <Motion
-        v-if="visible"
-        :key="montree"
+        v-if="visible && montree === 'curseur'"
+        key="trait"
         class="absolute inset-0"
         :initial="sansAnimation ? false : { opacity: 0 }"
         :animate="{ opacity: 1 }"
@@ -185,17 +178,9 @@ const POIGNEE = 'pointer-events-auto absolute z-1 touch-none outline-none focus-
         aria-hidden="true"
       >
         <span
-          v-if="montree === 'curseur'"
           class="absolute inset-y-0 w-(--cp-trait) -translate-x-1/2 bg-white shadow-[0_0_0_1px_var(--filet)]"
           :style="{ left: `${part.x * 100}%` }"
         />
-        <span
-          v-for="(e, i) in etiquettesPosees"
-          :key="i"
-          data-etiquette
-          class="absolute flex h-[1.9em] items-center rounded-full bg-(--etiquette) px-[0.8em] text-(length:--cp-corps-etiquette) leading-none font-semibold whitespace-nowrap text-white"
-          :style="e.style"
-        >{{ e.texte }}</span>
       </Motion>
     </AnimatePresence>
 
