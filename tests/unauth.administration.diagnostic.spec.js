@@ -765,6 +765,8 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     const { corps } = relais.demandes.filter((d) => d.route === 'question').at(-1);
     expect(corps.carte_affichee.couches.map((c) => [c.titre, c.objets_montres])).toEqual([['Accidents de nuit, 2023, taille selon l’année de l’accident', 2], ['Mesure par îlot', 10]]);
     expect(corps.carte_affichee.couches[0].filtre).toEqual({ lumiere: 'Nuit' });
+    // Les couleurs dessinées repartent aussi : l'assistant les garde pour les mêmes objets au tour suivant
+    expect(corps.carte_affichee.couches[0].couleurs['Blessé hospitalisé']).toBe('#c2410c');
     expect(corps.carte_affichee.emprise).toHaveLength(4);
   });
 
