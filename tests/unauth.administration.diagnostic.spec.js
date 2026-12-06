@@ -613,6 +613,9 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     const ecrit = (m) => `${String(m).replace('.', ',')} min`;
     await expect(legende(page)).toContainText(`Temps à pied jusqu'à ${GYMNASE[0]}, de ${ecrit(Math.min(...minutes))} à ${ecrit(Math.max(...minutes))}`);
     await expect(legende(page)).toContainText(GYMNASE[0]);
+    // Sans zone, la carte se nomme comme sa légende, pas par la question
+    await expect(page.locator('[data-titre-carte]')).toContainText(`Temps à pied jusqu'à ${GYMNASE[0]}`);
+    await expect(page.locator('[data-titre-carte]')).not.toContainText('Temps à pied de chaque école');
   });
 
   test('20.10.28 - Un trajet en voiture au trafic habituel d\'un mardi à 8 h : comparé à la nuit, il se dessine en tronçons de trafic, légendés', async ({ page }) => {
@@ -740,5 +743,37 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     // Trois zones d'une même requête manquée : un seul événement
     await expect.poll(() => mesures(page, 'diagnostic_map_calculation_failed')).toHaveLength(1);
     expect((await mesures(page, 'diagnostic_map_calculation_failed'))[0].proprietes).toMatchObject({ service: 'isochrone' });
+  });
+
+  test('20.10.33 - Une question posée après une longue réponse : le fil descend jusqu\'à elle et la carte la suit, même sur un grand écran', async ({ page }) => {
+    const longue = Array.from({ length: 40 }, (_, k) => `Paragraphe ${k + 1} de la première réponse.`).join('\n\n');
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => (++tour === 1 ? repondre([], longue)() : repondre([])()) } });
+    await poserEtAttendre(page, 'Une première question ?', 'Paragraphe 40 de la première réponse.');
+    const fil = page.locator('[data-echange]').first().locator('xpath=ancestor::div[contains(@class, "overflow-y-auto")][1]');
+    // Où se trouve le haut du dernier échange, en part de la hauteur du fil (0 : tout en haut)
+    const place = () => fil.evaluate((el) => {
+      const dernier = [...el.querySelectorAll('[data-echange]')].at(-1);
+      return (dernier.getBoundingClientRect().top - el.getBoundingClientRect().top) / el.clientHeight;
+    });
+    // Le fil a fini de défiler (deux lectures de suite au même endroit, plus espacées que l'attente de la carte)
+    const arrete = async () => {
+      let avant = null;
+      await expect.poll(async () => { const t = await fil.evaluate((el) => el.scrollTop); const stable = t === avant; avant = t; return stable; }, { intervals: [250] }).toBe(true);
+    };
+    await fil.evaluate((el) => { el.scrollTop = 0; });
+    await poserEtAttendre(page, 'Une deuxième question ?');
+    await arrete();
+    // Elle monte en haut du fil, au lieu de rester sous la ligne de flottaison, et la carte la suit
+    expect(await place()).toBeLessThan(0.05);
+    await expect(page.locator('[data-titre-carte]')).toContainText('Réponse 2 sur 2');
+    // Sur un grand écran aussi, même après une réponse courte, alors que le reste du fil ne remplit pas l'écran
+    await page.setViewportSize({ width: 1440, height: 1600 });
+    await fil.evaluate((el) => { el.scrollTop = 0; });
+    await expect(page.locator('[data-titre-carte]')).toContainText('Réponse 1 sur 2');
+    await poserEtAttendre(page, 'Une troisième question ?');
+    await arrete();
+    expect(await place()).toBeLessThan(0.05);
+    await expect(page.locator('[data-titre-carte]')).toContainText('Réponse 3 sur 3');
   });
 });

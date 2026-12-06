@@ -181,7 +181,8 @@ const lecture = computed(() => {
   const r = e.r
   return {
     surTitre: props.total > 1 ? `Réponse ${props.rang + 1} sur ${props.total}` : 'Réponse',
-    titre: nomDeZoneAffiche(r.zoneLabel) || r.question,
+    // Sans zone, des temps de trajet se nomment comme leur légende plutôt que par la question.
+    titre: nomDeZoneAffiche(r.zoneLabel) || r.labels.temps_trajet || r.question,
     sansCarte: r.termine && !aUneCarte(r),
     reglable: r.termine && !r.erreur && aUneCarte(r),
     // Un calcul de Mapbox que la page n'a pas pu refaire : la carte le dit plutôt que de montrer une zone vide.

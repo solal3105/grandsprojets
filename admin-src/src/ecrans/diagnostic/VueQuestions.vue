@@ -97,7 +97,7 @@ function partir(q, demande, origine) {
   avis.value = ''
   conversation.poser(q, demande, origine)
   emit('posee')
-  nextTick(() => fil.value?.querySelector('[data-echange]:last-of-type')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  nextTick(() => [...(fil.value?.querySelectorAll('[data-echange]') || [])].at(-1)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
 }
 
 // Une question posée d'ici : elle part avec ce qui est ajouté à la zone de question, qui se vide ensuite.
@@ -139,14 +139,20 @@ function tracee({ geometry, label }) {
   if (!petit.value) focaliser()
 }
 
-// La carte suit l'échange dont le haut a passé le premier tiers du fil.
+// La carte suit l'échange dont le haut a passé le premier tiers du fil, une fois le fil arrêté : un défilement,
+// celui de la page vers la question posée ou celui de la personne à travers dix réponses, ne redessine pas
+// chaque carte croisée.
+let arret = 0
 function suivre() {
-  const els = fil.value?.querySelectorAll('[data-echange]') || []
-  if (!els.length) return
-  const repere = fil.value.getBoundingClientRect().top + fil.value.clientHeight * 0.35
-  let i = 0
-  els.forEach((el, k) => { if (el.getBoundingClientRect().top <= repere) i = k })
-  actif.value = i
+  clearTimeout(arret)
+  arret = setTimeout(() => {
+    const f = fil.value, els = f?.querySelectorAll('[data-echange]') || []
+    if (!els.length) return
+    const repere = f.getBoundingClientRect().top + f.clientHeight * 0.35
+    let i = 0
+    els.forEach((el, k) => { if (el.getBoundingClientRect().top <= repere) i = k })
+    actif.value = i
+  }, 120)
 }
 
 const agrandieEchange = computed(() => (typeof agrandie.value === 'number' ? echanges[agrandie.value] : null))
@@ -159,8 +165,8 @@ watch(agrandie, (a, avant) => { if (a !== null && avant === null) mesure.carteAg
       class="flex min-w-0 flex-1 flex-col lg:max-w-[40rem] lg:min-w-[28rem] lg:flex-none lg:basis-[44%]" aria-label="Conversation"
       @dragover.prevent @drop.prevent="joindre([...($event.dataTransfer?.files || [])])"
     >
-      <div ref="fil" :class="['min-h-0 flex-1 overflow-y-auto overscroll-contain', echanges.length && 'fil-fondu']" @scroll.passive="suivre">
-        <div :class="['mx-auto flex w-full max-w-2xl flex-col px-4 sm:px-8', echanges.length ? 'gap-12 py-8' : 'py-8 lg:py-14']">
+      <div ref="fil" :class="['min-h-0 flex-1 overflow-y-auto overscroll-contain [container-type:size]', echanges.length && 'fil-fondu']" @scroll.passive="suivre">
+        <div :class="['mx-auto flex w-full max-w-2xl flex-col px-4 sm:px-8', echanges.length ? 'gap-12 pt-8 pb-12' : 'py-8 lg:py-14']">
           <EtatTerritoire v-if="territoire.etat.value !== 'pret'" />
           <AccueilDiagnostic
             v-else-if="!echanges.length" v-model="question" v-model:note="options.note" v-model:web="options.web" :joints="joints" :lecture="lecture"
@@ -171,14 +177,14 @@ watch(agrandie, (a, avant) => { if (a !== null && avant === null) mesure.carteAg
               <CarteReduite :echange="null" :trace="trace" @agrandir="agrandie = 'territoire'" />
             </template>
           </AccueilDiagnostic>
-          <div v-for="(e, i) in echanges" :key="e.r.id" data-echange class="scroll-mt-6">
+          <!-- Le dernier échange tient au moins la hauteur du fil : une question posée y monte tout en haut, quel que soit l'écran, et la carte la suit -->
+          <div v-for="(e, i) in echanges" :key="e.r.id" data-echange :class="['scroll-mt-6', i === echanges.length - 1 && 'min-h-[calc(100cqh-4.5rem)]']">
             <EchangeDiagnostic :echange="e" :derniere="i === echanges.length - 1" @suite="(s) => poser(s, {}, 'follow_up')" @reposer="reposer">
               <template v-if="petit" #carte>
                 <CarteReduite :echange="echanges[rangDeCarte(i)]" @agrandir="agrandie = rangDeCarte(i)" />
               </template>
             </EchangeDiagnostic>
           </div>
-          <div v-if="echanges.length" class="h-[30vh] shrink-0" aria-hidden="true" />
         </div>
       </div>
 
