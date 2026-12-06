@@ -23,9 +23,11 @@ export const VIOLET = '#7546cc' // la zone étudiée, et rien d'autre
 // Le violet est pris (la zone étudiée) : aucune couche ne le reçoit.
 export const PALETTE = ['#0b7fa8', '#c2410c', '#0f766e', '#4d7c0f', '#b45309', '#1d4ed8', '#047857', '#a16207']
 const CATEGORIES = ['#2563eb', '#e11d48', '#059669', '#d97706', '#854d0e', '#0891b2', '#be185d', '#65a30d']
-// Six teintes bien séparées pour des valeurs ordonnées (des années, une mesure), du clair au foncé : cinq restent
-// distinctes à l'œil. Le plus foncé est un brun, jamais un violet : en aplat translucide, il se confondait avec la zone étudiée.
-export const SEQUENCE = ['#eab308', '#f97316', '#ef4444', '#b91c1c', '#7c2d12', '#431407']
+// Cinq teintes pour des valeurs ordonnées (des années, une mesure), du jaune clair au rouge franc, chacune plus foncée
+// que la précédente et bien séparée d'elle, en aplat comme en pastille, sur un fond clair comme sombre. Ni violet (la
+// zone étudiée), ni brun presque noir (en aplat translucide, il salissait les couleurs en bruns mauves), ni rouge
+// plus sombre que #b91c1c (il rejoindrait le bordeaux des anciens classements).
+export const SEQUENCE = ['#fde047', '#eab308', '#f97316', '#ef4444', '#b91c1c']
 export const GRIS_CONTEXTE = '#8c8c99'
 // Le trafic, aux niveaux de Mapbox, et ce qui n'est pas mesuré : sur un itinéraire comme sur les routes en direct.
 export const TRAFIC = { fluide: '#0aac23', ralenti: '#fbb315', dense: '#f18a59', bouche: '#dc3c3d', inconnu: GRIS_CONTEXTE }
@@ -236,6 +238,26 @@ export function texteCondition(c, T) {
 // Le nom d'un champ : celui que l'assistant a donné pour sa couche (`noms`), sinon celui du territoire.
 export const nomDeChamp = (c, T, noms) => (c === 'cite' ? 'cité dans la réponse' : noms?.[c] || T.champ(c))
 
+// L'unité qui finit le nom d'un champ (« Part des ménages sans voiture (%) »), et le nom sans elle.
+const UNITE = /\s*\(([^()]{1,12})\)\s*$/
+const uniteDe = (nom) => String(nom).match(UNITE)?.[1] || ''
+const nombresDe = (t) => String(t).match(/\d+(?:[.,]\d+)?/g) || []
+// Les mots de cinq lettres ou plus, sans accent ni pluriel : « Passages » et « passage » se valent.
+const motsDe = (t) => (String(t).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/\p{L}{5,}/gu) || []).map((m) => m.replace(/[sx]$/, ''))
+/**
+ * Le titre de l'assistant dit-il déjà ce que nomme un champ, avec d'autres mots ? Un nom chiffré, quand le titre a
+ * tous ses nombres et un de ses mots longs : « passages entre 7 h et 9 h » sous « Arrêts, passages de 7 h à 9 h »,
+ * mais pas « passages de 7 h à 9 h » sous « Arrêts avec au moins 10 passages ». Un nom sans nombre, quand le titre a
+ * tous ses mots longs : pas « niveau mesuré » sous « Mesure par îlot ». L'unité ne compte pas.
+ */
+export function titreDitDeja(titre, nom) {
+  if (!titre || !nom) return false
+  const sans = String(nom).replace(UNITE, ''), ns = nombresDe(sans), ms = motsDe(sans)
+  if (!ns.length && !ms.length) return false
+  const nt = new Set(nombresDe(titre)), mt = new Set(motsDe(titre)), dits = ms.filter((m) => mt.has(m)).length
+  return ns.length ? ns.every((n) => nt.has(n)) && (!ms.length || dits > 0) : dits === ms.length
+}
+
 /** Le nom d'une couche dans la légende : sans sa source ni ses années. */
 export function nomCourt(k, label, T) {
   const b = base(k)
@@ -303,17 +325,23 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     // Le titre que l'assistant a donné à sa couche se lit tel quel ; il dit déjà ce qui est montré.
     const nom = s.titre || nomCourt(k, m.label, T), c = plan.couleur(k)
     // Ce que le titre de l'assistant dit déjà (« Arrêts, taille selon les habitants ») ne se répète pas derrière lui.
-    const dejaDit = (texte) => Boolean(s.titre) && s.titre.toLowerCase().includes(texte.toLowerCase())
     const nomTaille = s.taille_par && m.nombres[s.taille_par] ? enMinuscule(nomDeChamp(s.taille_par, T, s.noms)) : null
-    const taille = nomTaille && !dejaDit(nomTaille) ? `, taille selon ${nomTaille}` : ''
+    // Un même champ en couleur et en taille se dit une fois, à la fin de l'échelle.
+    const taille = (champ) => (!nomTaille ? '' : s.taille_par === champ ? ', en couleur et en taille' : titreDitDeja(s.titre, nomTaille) ? '' : `, taille selon ${nomTaille}`)
     const dg = !s.fond && s.forme !== 'chaleur' && plan.degrade(k)
     // Une échelle de couleur dit ce qu'elle mesure : le nom du champ, sauf quand le titre de l'assistant est seul à le dire
     // (il n'a pas nommé le champ). « Quartiers cumulant les trois fragilités : part des ménages pauvres (%), de 16,7 à 22,9 »
-    const mesure = (champ) => (!s.titre ? ` par ${enMinuscule(nomDeChamp(champ, T, s.noms))}` : s.noms?.[champ] && !dejaDit(s.noms[champ]) ? ` : ${enMinuscule(s.noms[champ])}` : '')
+    // Un nom que le titre dit déjà ne laisse que son unité : « Part des ménages sans voiture en 2023 (%), de 12 à 45 ».
+    const mesure = (champ) => {
+      if (!s.titre) return ` par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`
+      const n = s.noms?.[champ]
+      if (!n) return ''
+      return titreDitDeja(s.titre, n) ? (uniteDe(n) ? ` (${uniteDe(n)})` : '') : ` : ${enMinuscule(n)}`
+    }
     if (dg) {
       // Les teintes suivent le rang des valeurs : la médiane dit où tombe la teinte du milieu.
       const milieu = dg.mediane != null && dg.mediane > dg.min && dg.mediane < dg.max ? `, médiane ${nombreCourt(dg.mediane)}` : ''
-      items.push({ texte: `${nom}${mesure(dg.champ)}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${milieu}${taille}`, forme: 'degrade', degrade: dg.couleurs })
+      items.push({ texte: `${nom}${mesure(dg.champ)}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${milieu}${taille(dg.champ)}`, forme: 'degrade', degrade: dg.couleurs })
       continue
     }
     const champ = s.couleur_par && m.champs[s.couleur_par] && s.forme !== 'chaleur' && !s.fond ? s.couleur_par : null
@@ -322,10 +350,10 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       // Un champ chiffré se lit sur un dégradé, pas sur une ligne par valeur.
       if (valeurs.length > 3 && valeurs.every((v) => /^-?\d+(\.\d+)?$/.test(v))) {
         const ech = plan.echelle(k), vs = ech.map(([v]) => Number(v))
-        items.push({ texte: `${nom}${mesure(champ)}, de ${nombreCourt(Math.min(...vs))} à ${nombreCourt(Math.max(...vs))}${taille}`, forme: 'degrade', degrade: ech.map(([, x]) => x) })
+        items.push({ texte: `${nom}${mesure(champ)}, de ${nombreCourt(Math.min(...vs))} à ${nombreCourt(Math.max(...vs))}${taille(champ)}`, forme: 'degrade', degrade: ech.map(([, x]) => x) })
         continue
       }
-      items.push({ texte: `${r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille}`, forme: 'titre' })
+      items.push({ texte: `${r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre' })
       plan.echelle(k).forEach(([v, x]) => items.push({ texte: texteCondition({ champ, valeurs: [v] }, T), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x }))
       continue
     }
@@ -335,7 +363,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       if (vues.length <= 8) { vues.forEach(([t, x]) => items.push({ texte: t, forme: 'ligne', couleur: x, fond: s.fond })); continue }
     }
     if (s.forme === 'chaleur') items.push({ texte: `${nom}${suffixe}`, forme: 'degrade', degrade: [rgba(c, 0.15), c], fond: s.fond })
-    else items.push({ texte: `${nom}${suffixe}${taille}`, forme: s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: c, fond: s.fond })
+    else items.push({ texte: `${nom}${suffixe}${taille()}`, forme: s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: c, fond: s.fond })
   }
   // Une entrée en double (une ligne tracée par deux outils) n'apparaît qu'une fois ; un titre sans entrée après lui disparaît.
   const vus = new Set()

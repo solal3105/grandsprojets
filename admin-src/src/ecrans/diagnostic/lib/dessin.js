@@ -234,7 +234,8 @@ function dessinerCouches(map, r, plan, E) {
     visible('fill', s.forme === 'surfaces')
     map.setFilter(id('fill'), ['all', est, SURFACE, ...(seul ? [seul] : [])])
     map.setPaintProperty(id('fill'), 'fill-color', parValeur || c)
-    map.setPaintProperty(id('fill'), 'fill-opacity', H ? ['case', H, 0.7, 0.12] : s.fond ? 0.12 : 0.55)
+    // Des aires coloriées par une valeur couvrent davantage : à 55 %, le fond de carte délavait l'échelle de couleur.
+    map.setPaintProperty(id('fill'), 'fill-opacity', H ? ['case', H, 0.7, 0.12] : s.fond ? 0.12 : parValeur ? 0.72 : 0.55)
     if (s.forme === 'surfaces') map.setPaintProperty(id('line'), 'line-width', repere ? 1.5 : 0.8)
     // Un champ écrit à côté de chaque objet, choisi par l'assistant : un nombre en écriture française.
     const ecrit = s.etiquette_par && s.forme !== 'masquee' ? s.etiquette_par : null
@@ -293,16 +294,18 @@ export const emprise = (objets) => empriseDe(objets.filter((f) => f?.geometry?.c
  * Cadre la carte sur la réponse. Le cadrage choisi par la composition passe
  * d'abord (la zone, ou les objets cités) ; sinon un classement cadre sur ses
  * objets, et la zone étudiée n'entre dans le cadre que si elle n'est pas
- * beaucoup plus grande qu'eux.
+ * beaucoup plus grande qu'eux. Sans rien à placer, le territoire (`territoire`).
  */
-export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom: 48, left: 48, right: 48 } } = {}) {
+export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom: 48, left: 48, right: 48 }, territoire = [] } = {}) {
   // Une carte inclinée ou tournée le reste : sans elles, Mapbox remettrait la carte à plat.
   const options = { padding: marges, maxZoom: 16.8, duration: anime ? 600 : 0, ...cameraVoulue(map) }
   const ajuster = (objets, max) => { const b = emprise(objets); if (!b) return false; map.fitBounds(b, { ...options, ...(max ? { maxZoom: max } : {}) }); return true }
   // La zone que la personne a demandé de regarder (réglage de la carte) passe avant tout.
   if (r.cadrerSur && ajuster(r.zones.filter((z) => z.properties.id === r.cadrerSur))) return
   const cadrage = r.composition?.cadrage
-  if (cadrage === 'zone' && r.zones.length && ajuster(r.zones)) return
+  // Toute la zone, sauf quand ce que la carte montre n'en occupe qu'une petite part : les accidents de Lyon seuls ne se
+  // regardent pas à l'échelle de toute la Métropole (cadrage.js).
+  if (cadrage === 'zone' && r.zones.length && ajuster(objetsDuCadre({ zones: r.zones, sujet: r.ov.filter((f) => montre(r, plan, f) && !plan.styles[f.properties.layer].fond) }))) return
   if (cadrage === 'cites') {
     // Les objets cités, ceux qu'une couche garde seuls et ceux qu'elle met en avant, s'ils se voient.
     const cites = r.ov.filter((f) => {
@@ -313,7 +316,8 @@ export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom
     if (ajuster([...r.pins, ...cites], 16)) return
   }
   const { objets } = sujetDuCadre(r, plan)
-  ajuster(objets.length ? objets : r.ov)
+  // Une réponse qui ne place rien laisse la carte sur le territoire de l'espace, jamais sur toute la France.
+  if (!ajuster(objets.length ? objets : r.ov)) ajuster(territoire)
 }
 
 /**

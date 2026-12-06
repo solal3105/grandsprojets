@@ -756,7 +756,7 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     // L'échelle de couleur dit ce qu'elle mesure, sous le nom que l'assistant a donné au champ
     await expect(legende(page)).toContainText('Mesure par îlot : niveau mesuré (dB), de 10 à 613, médiane 15');
     // Les marches suivent le rang des valeurs : la valeur extrême (613) ne tasse pas les neuf autres sous la même teinte
-    expect(remplissage.slice(3).filter((x) => typeof x === 'number')).toEqual([10, 12, 14, 15, 17, 613]);
+    expect(remplissage.slice(3).filter((x) => typeof x === 'number')).toEqual([10, 12, 15, 17, 613]);
     // La carte est déjà composée : aucune mise en carte n'est demandée après la réponse
     expect(relais.demandes.filter((d) => d.route === 'carte')).toHaveLength(0);
     // La question suivante emporte la carte telle qu'on la voit
@@ -964,5 +964,50 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(Math.abs(baisse.droite - baisse.zero)).toBeLessThan(2);
     expect(Math.abs(hausse.gauche - hausse.zero)).toBeLessThan(2);
     expect(hausse.largeur).toBeGreaterThan(baisse.largeur);
+  });
+
+  // L'emprise de la carte des questions : [ouest, sud, est, nord]
+  const empriseVue = (page) => etatCarte(page, (m) => { const b = m.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; });
+  const [CX, CY] = [4.835, 45.764]; // le centre du territoire simulé, contour de 0,03 degré autour
+
+  test('20.10.41 - Une réponse qui ne place rien laisse la carte sur le territoire, pas sur toute la France', async ({ page }) => {
+    const answer = 'Aucune donnée ne relie un aménagement à sa date de mise en service.';
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([], answer) } });
+    await expect.poll(() => etatCarte(page, (m) => m.loaded())).toBe(true);
+    // La carte d'une conversation rouverte partait de toute la France tant que le territoire n'était pas lu
+    await etatCarte(page, (m) => m.jumpTo({ center: [2.4, 46.6], zoom: 5 }));
+    await poserEtAttendre(page, 'Les aménagements construits depuis 2020 ont-ils fait baisser les accidents ?', answer);
+    await expect.poll(async () => { const [o, s, e, n] = await empriseVue(page); return o < CX && e > CX && s < CY && n > CY && e - o < 0.5; }).toBe(true);
+  });
+
+  test('20.10.42 - Une carte cadrée sur la zone se cadre sur ce qu\'elle montre quand cela n\'en occupe qu\'un coin', async ({ page }) => {
+    // Les accidents de Lyon seuls, montrés sur toute la Métropole : une tache au milieu d'une grande carte
+    const coin = [CX + 0.15, CY + 0.15];
+    const accidents = Array.from({ length: 6 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [coin[0] + 0.002 * i, coin[1] + 0.001 * (i % 3)] }, properties: { ref: `accidents#${i}`, layer: 'accidents', gravite: 'Blessé léger' } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'zone', id: 'z1', label: 'Territoire : Métropole exemple', geojson: { type: 'Polygon', coordinates: [[[CX - 0.2, CY - 0.2], [CX + 0.2, CY - 0.2], [CX + 0.2, CY + 0.2], [CX - 0.2, CY + 0.2], [CX - 0.2, CY - 0.2]]] } },
+        { type: 'overlay', layer: 'accidents', label: 'Accidents corporels', features: accidents },
+      ], 'Six accidents ont eu lieu dans la commune.'),
+      carte: { pourquoi: 'Les accidents de la commune.', cadrage: 'zone', couches: [{ key: 'accidents', forme: 'pastilles', fond: false, seulement: null, mettre_en_avant: null, couleur_par: null }] },
+    } });
+    await poserEtAttendre(page, 'Et dans la commune seulement ?', 'Six accidents ont eu lieu');
+    await expect.poll(async () => { const [o, s, e, n] = await empriseVue(page); return o <= coin[0] + 0.001 && e >= coin[0] + 0.009 && s <= coin[1] + 0.001 && n >= coin[1] && e - o < 0.2; }).toBe(true);
+  });
+
+  test('20.10.43 - La légende ne répète pas le titre : un champ dit par lui garde son unité, un même champ en couleur et en taille se dit une fois', async ({ page }) => {
+    const arrets = Array.from({ length: 10 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [CX + 0.002 * i, CY] }, properties: { ref: `arrets#${i}`, layer: 'carte_1', passages: i + 1 } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Arrêts, passages de 7 h à 9 h', carte: true, features: arrets },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'arrets_tc', titre: 'Arrêts, passages de 7 h à 9 h', nombre: 10, forme: 'pastilles', couleur_par: 'passages', taille_par: 'passages', noms: { passages: 'Passages entre 7 h et 9 h (nombre)' } },
+        ] },
+      ], 'Les arrêts du centre sont les plus desservis.'),
+    } });
+    await poserEtAttendre(page, 'Montre les arrêts selon leurs passages du matin', 'Les arrêts du centre');
+    // Avant : « Arrêts, passages de 7 h à 9 h : passages entre 7 h et 9 h (nombre), de 1 à 10, taille selon passages entre 7 h et 9 h (nombre) »
+    await expect(legende(page)).toContainText('Arrêts, passages de 7 h à 9 h (nombre), de 1 à 10, médiane 6, en couleur et en taille');
+    expect(await legende(page).innerText()).not.toMatch(/entre 7 h|taille selon/);
   });
 });

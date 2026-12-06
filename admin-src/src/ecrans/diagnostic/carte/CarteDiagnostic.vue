@@ -107,7 +107,7 @@ const suiviLegende = new ResizeObserver(() => {
   const m = map.value, e = props.echange, h = basDeCarte.value?.offsetHeight || 0
   if (!m || !e || cadreAuto?.r !== e.r || Math.abs(h - cadreAuto.bas) < 16) return
   cadreAuto.bas = h
-  cadrer(m, e.r, planDe(e), { marges: marges() })
+  cadrer(m, e.r, planDe(e), { marges: marges(), territoire: territoire.contour.value?.features || [] })
 })
 watch(basDeCarte, (el, avant) => { if (avant) suiviLegende.unobserve(avant); if (el) suiviLegende.observe(el) })
 onBeforeUnmount(() => suiviLegende.disconnect())
@@ -118,11 +118,14 @@ function dessinerReponse() {
   dessiner(m, r, plan, { focus: choisi })
   marquerRenvois(m, [props.survol, choisi].filter(Boolean))
   // Un trajet refait par la page (trajets.js) donne enfin son tracé : la carte se recadre dessus.
-  const cle = `${r.id}|${r.termine ? `fin|${r.composition ? 'composee' : ''}` : r.zones.length}|${r.trajetsFaits}|${r.cadrerSur || ''}`
+  // Une réponse terminée qui ne place rien se cadre sur le territoire, une fois son contour arrivé.
+  const territoireSeul = r.termine && !r.zones.length && !r.ov.length
+  const contour = territoire.contour.value?.features || []
+  const cle = `${r.id}|${r.termine ? `fin|${r.composition ? 'composee' : ''}` : r.zones.length}|${r.trajetsFaits}|${r.cadrerSur || ''}|${territoireSeul ? contour.length : ''}`
   if (cle !== cadre) {
     const meme = cadre.startsWith(`${r.id}|`)
     cadre = cle
-    if (r.zones.length || r.ov.length) { cadrer(m, r, plan, { anime: meme, marges: marges() }); cadreAuto = { r, bas: basDeCarte.value?.offsetHeight || 0 } }
+    if (r.zones.length || r.ov.length || territoireSeul) { cadrer(m, r, plan, { anime: meme, marges: marges(), territoire: contour }); cadreAuto = { r, bas: basDeCarte.value?.offsetHeight || 0 } }
   }
   traceAuDessus(m)
   jouerLeGeste(m, r)
@@ -169,7 +172,7 @@ watch(accueil, (a) => {
   traceur.montrer()
 })
 watch(() => props.echange?.r.id, () => { fiche.value = null })
-watch(() => [props.echange, props.echange?.vc, territoire.noms.value], () => { if (etat.value === 'prete') dessinerReponse() })
+watch(() => [props.echange, props.echange?.vc, territoire.noms.value, territoire.contour.value], () => { if (etat.value === 'prete') dessinerReponse() })
 watch(() => props.survol, () => { if (map.value) marquerRenvois(map.value, [props.survol, props.focus?.ref].filter(Boolean)) })
 // Le renvoi choisi dans le texte : la carte s'y rend une fois la réponse dessinée et cadrée.
 watch(() => props.focus, (f) => {
