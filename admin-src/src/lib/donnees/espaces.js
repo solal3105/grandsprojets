@@ -1,7 +1,6 @@
 import { store } from '../store.js'
 import { base, deposer, espace, lignes, slug } from './client.js'
 import { compressImage, formatDepose } from './images.js'
-import { fondsMapbox } from '../carte/fonds-mapbox.js'
 
 /* Les espaces : ceux que le compte administre, la marque de chacun
  * (city_branding), les fonds de carte et les boutons proposés, la gestion des
@@ -58,7 +57,7 @@ export async function uploadBrandingAsset(fichier, type) {
 export async function getBasemaps() {
   const { data, error } = await base().from('basemaps_v2').select('*').eq('active', true).order('sort_order')
   if (error) console.warn('[administration] fonds de carte', error)
-  return fondsMapbox(data || [])
+  return data || []
 }
 
 /** Le catalogue des boutons de la carte (ui_toggles). */
