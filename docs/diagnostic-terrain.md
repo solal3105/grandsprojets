@@ -101,7 +101,7 @@ Le relais et le moteur se reconnaissent par une clé partagée,
 `CLE_ADMINISTRATION` (au moins 32 caractères, la même des deux côtés, jamais
 envoyée au navigateur). Côté administration, `ASSISTANT_URL` donne l'adresse
 du moteur ; côté moteur, `ADMINISTRATION_URL` donne celle de l'administration,
-où il lit les flux de l'espace (`GET /api/diagnostic/couche`). Le moteur ne
+où il lit les flux de l'espace (`GET /api/diagnostic/couche`). Une variable de Netlify n'est lue qu'à la construction : pour qu'un aperçu de l'administration parle à l'aperçu d'une PR du moteur, on pose `ASSISTANT_URL` dans le seul contexte `deploy-preview` puis on reconstruit l'aperçu par un commit, et on remet l'adresse habituelle une fois la PR du moteur fusionnée. Le moteur ne
 reçoit jamais la clé de service de Supabase : le relais lui signe des liens de
 lecture de quinze minutes vers les fichiers de l'espace.
 
