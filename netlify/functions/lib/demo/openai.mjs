@@ -6,15 +6,13 @@
    structurée et le décompte des jetons d'une génération.
    ============================================================================ */
 
+import { OPENAI_KEY, OPENAI_RESPONSES_URL } from '../ai-common.mjs';
 import { fetchWithTimeout, sleep } from './reseau.mjs';
 
 // La demo a sa propre cle pour que son budget reste separe de celui du reste.
-// A defaut, elle suit la cle commune. Dans tous les cas l'appel part chez OpenAI
-// directement : `netlify dev` remplace OPENAI_API_KEY par un jeton a lui, et
-// OPENAI_DIRECT_KEY est le nom qu'il ne reecrit pas.
-const DEMO_OPENAI_KEY = process.env.DEMO_OPENAI_KEY || null;
-const OPENAI_RESPONSES_URL = 'https://api.openai.com/v1/responses';
-const openaiKey = () => DEMO_OPENAI_KEY || process.env.OPENAI_DIRECT_KEY || process.env.OPENAI_API_KEY;
+// A defaut, elle suit la cle commune, lue comme la lit la redaction assistee
+// (ai-common.mjs : toujours OpenAI en direct, jamais le jeton de `netlify dev`).
+const DEMO_OPENAI_KEY = process.env.DEMO_OPENAI_KEY || OPENAI_KEY;
 export const OPENAI_MODEL = process.env.DEMO_OPENAI_MODEL || 'gpt-4o';
 /* Modele des taches de vision. Contre-intuitivement, il ne faut PAS y mettre
    un modele leger : mesure faite, le juge d'image passe de 953 a 13 565 tokens
@@ -75,7 +73,7 @@ export async function postOpenAI(body, timeoutMs = 120000, tries = 5, echeance =
     try {
       const r = await fetchWithTimeout(OPENAI_RESPONSES_URL, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${openaiKey()}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${DEMO_OPENAI_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       }, Math.min(timeoutMs, reste()));
       /* Cadence depassee (429) ou panne passagere (5xx) : la reponse ARRIVE,
