@@ -743,6 +743,8 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(await visibilite('carte_2~fill')).toBe('visible');
     const remplissage = await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color'));
     expect(remplissage[0]).toBe('interpolate');
+    // Sans transition : Mapbox ne sait pas passer d'un dégradé à une couleur unique en fondu (la carte restait blanche)
+    expect(await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color-transition'))).toEqual({ duration: 0, delay: 0 });
     // Aucune marche de l'échelle n'a la teinte du violet de la zone étudiée (le plus foncé était violet)
     const teinte = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), d = M - Math.min(r, g, b); return d ? (60 * (M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) + 360) % 360 : 0; };
     for (const c of remplissage.filter((x) => /^#[0-9a-f]{6}$/i.test(x))) expect(Math.min(Math.abs(teinte(c) - teinte('#7546cc')), 360 - Math.abs(teinte(c) - teinte('#7546cc')))).toBeGreaterThan(40);

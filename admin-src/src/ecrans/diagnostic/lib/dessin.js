@@ -24,6 +24,18 @@ const collection = (features) => ({ type: 'FeatureCollection', features })
 const encres = (sombre) => ({ texte: encreDesLieux(sombre), ...(sombre ? { halo: '#0a0a0a', trait: '#0a0a0a', rues: '#d4d4d8', zone: '#d9ccf5' } : { halo: '#ffffff', trait: '#ffffff', rues: '#2b2b44', zone: '#4b2a8a' }) })
 // Les objets qui s'ouvrent d'un clic, en plus des couches de données : les renvois, les rues classées, les temps de trajet, le trafic.
 const CLIQUABLES = ['dg-renvois', 'dg-classe-point', 'dg-temps-point', 'dg-temps-fond', 'dg-trafic']
+// Les couleurs, tailles et opacités d'une réponse changent sans transition. Pendant celle de Mapbox, une
+// propriété qui passe d'une valeur par objet (un dégradé) à une valeur unique garde l'ancienne, quand les
+// objets redessinés attendent déjà la nouvelle : le dessin lève à chaque image et la carte reste blanche.
+const CHANGEANTES = {
+  fill: ['fill-color', 'fill-opacity'],
+  line: ['line-color', 'line-opacity', 'line-width'],
+  circle: ['circle-color', 'circle-radius', 'circle-opacity', 'circle-stroke-color', 'circle-stroke-width'],
+  symbol: ['text-color', 'text-halo-color', 'text-opacity'],
+  heatmap: ['heatmap-intensity', 'heatmap-radius', 'heatmap-opacity'],
+}
+const sansTransition = (calque) => ({ ...calque, paint: { ...Object.fromEntries((CHANGEANTES[calque.type] || []).map((p) => [`${p}-transition`, { duration: 0, delay: 0 }])), ...calque.paint } })
+const poser = (map, calque, avant) => poserCouche(map, sansTransition(calque), avant)
 
 /** Les calques interactifs d'une carte (renvois et objets), pour le clic et le pointeur. */
 export const calquesInteractifs = (map) => (stylePose(map)?.layers || []).map((l) => l.id).filter((id) => CLIQUABLES.includes(id) || /~(pt|line|fill)$/.test(id))
@@ -33,7 +45,7 @@ export function preparer(map, { sombre = false } = {}) {
   const E = encres(sombre)
   map.__sombre = sombre
   for (const s of ['dg-zone', 'dg-ov', 'dg-renvois', 'dg-renvois-liens', 'dg-etiquettes', 'dg-renvois-n']) if (!map.getSource(s)) map.addSource(s, { type: 'geojson', data: VIDE })
-  const ajouter = (calque) => poserCouche(map, calque)
+  const ajouter = (calque) => poser(map, calque)
   const eau = ['in', 'eau', ['coalesce', ['get', 'categorie'], '']]
   const surface = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
   ajouter({ id: 'dg-zone-fond', type: 'fill', source: 'dg-zone', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': VIOLET, 'fill-opacity': 0.06 } })
@@ -168,11 +180,11 @@ function dessinerCouches(map, r, plan, E) {
   for (const [k, m] of Object.entries(plan.couches)) {
     const s = st[k], c = plan.couleur(k), id = (x) => `${k}~${x}`, est = ['==', ['get', 'layer'], k]
     if (!map.getLayer(id('pt'))) {
-      poserCouche(map, { id: id('heat'), type: 'heatmap', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']], paint: { 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, rgba(c, 0), 0.2, rgba(c, 0.12), 0.5, rgba(c, 0.5), 0.8, rgba(c, 0.8), 1, c] } }, 'dg-classe')
-      poserCouche(map, { id: id('fill'), type: 'fill', source: 'dg-ov', filter: ['all', est, SURFACE] }, 'dg-classe')
-      poserCouche(map, { id: id('line'), type: 'line', source: 'dg-ov', filter: ['all', est, ['!=', ['geometry-type'], 'Point']], layout: { 'line-cap': 'round' } }, 'dg-classe-point')
-      poserCouche(map, { id: id('pt'), type: 'circle', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']] }, 'dg-classe-point')
-      poserCouche(map, { id: id('lab'), type: 'symbol', source: 'dg-ov', filter: est, layout: { 'text-font': POLICE, 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 0.8], 'text-padding': 4, 'text-max-width': 10, 'text-field': '' }, paint: { 'text-color': E.texte, 'text-halo-color': E.halo, 'text-halo-width': 2 } })
+      poser(map, { id: id('heat'), type: 'heatmap', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']], paint: { 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, rgba(c, 0), 0.2, rgba(c, 0.12), 0.5, rgba(c, 0.5), 0.8, rgba(c, 0.8), 1, c] } }, 'dg-classe')
+      poser(map, { id: id('fill'), type: 'fill', source: 'dg-ov', filter: ['all', est, SURFACE] }, 'dg-classe')
+      poser(map, { id: id('line'), type: 'line', source: 'dg-ov', filter: ['all', est, ['!=', ['geometry-type'], 'Point']], layout: { 'line-cap': 'round' } }, 'dg-classe-point')
+      poser(map, { id: id('pt'), type: 'circle', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']] }, 'dg-classe-point')
+      poser(map, { id: id('lab'), type: 'symbol', source: 'dg-ov', filter: est, layout: { 'text-font': POLICE, 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 0.8], 'text-padding': 4, 'text-max-width': 10, 'text-field': '' }, paint: { 'text-color': E.texte, 'text-halo-color': E.halo, 'text-halo-width': 2 } })
       map.__donnees.add(k)
     }
     map.setPaintProperty(id('heat'), 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], 0, rgba(c, 0), 0.2, rgba(c, 0.12), 0.5, rgba(c, 0.5), 0.8, rgba(c, 0.8), 1, c])
