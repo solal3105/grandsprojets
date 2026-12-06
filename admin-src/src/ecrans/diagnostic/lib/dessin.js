@@ -39,6 +39,9 @@ const poser = (map, calque, avant) => poserCouche(map, sansTransition(calque), a
 // Le voile de la zone étudiée s'efface de près : dans une rue, la zone couvre tout l'écran, et ses voiles superposés (la
 // commune, son arrondissement) teintaient toute la carte de violet.
 const voile = (opacite) => ['interpolate', ['linear'], ['zoom'], 12.5, opacite, 14.5, 0]
+// Le trait d'une rue ou d'un trajet étudié ; sous des lignes de données qui le suivent, une large bande pâle.
+const TRAIT = ['interpolate', ['linear'], ['zoom'], 11, ['case', ['==', ['get', 'route'], true], 4, 1.5], 17, ['case', ['==', ['get', 'route'], true], 7, 3.5]]
+const BANDE = ['interpolate', ['linear'], ['zoom'], 11, 9, 17, 18]
 
 /** Les calques interactifs d'une carte (renvois et objets), pour le clic et le pointeur. */
 export const calquesInteractifs = (map) => (stylePose(map)?.layers || []).map((l) => l.id).filter((id) => CLIQUABLES.includes(id) || /~(pt|line|fill)$/.test(id))
@@ -55,7 +58,7 @@ export function preparer(map, { sombre = false } = {}) {
   ajouter({ id: 'dg-zone-bord', type: 'line', source: 'dg-zone', filter: ['==', '$type', 'Polygon'], paint: { 'line-color': VIOLET, 'line-width': 2 } })
   ajouter({ id: 'dg-zone-bande', type: 'line', source: 'dg-zone', filter: ['==', '$type', 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': VIOLET, 'line-opacity': 0.08, 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 10, ['max', 4, ['*', ['coalesce', ['get', 'meters'], 30], 0.0185]], 20, ['max', 6, ['*', ['coalesce', ['get', 'meters'], 30], 18.94]]] } })
   // Un itinéraire tracé en couleurs de trafic garde sa marge violette, sans son trait.
-  ajouter({ id: 'dg-zone-trait', type: 'line', source: 'dg-zone', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!=', ['get', 'couverte'], true]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': VIOLET, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['==', ['get', 'route'], true], 4, 1.5], 17, ['case', ['==', ['get', 'route'], true], 7, 3.5]] } })
+  ajouter({ id: 'dg-zone-trait', type: 'line', source: 'dg-zone', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!=', ['get', 'couverte'], true]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': VIOLET, 'line-width': TRAIT } })
   // Le trafic d'un itinéraire en voiture, tronçon par tronçon, sur un liseré du fond pour se détacher des routes.
   const trafic = ['==', ['get', 'layer'], 'trafic']
   ajouter({ id: 'dg-trafic-bord', type: 'line', source: 'dg-ov', filter: trafic, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': E.trait, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 6.5, 17, 12] } })
@@ -146,6 +149,11 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   // Un tracé que ses lignes détaillées recouvrent (un réseau dessiné ligne par ligne) n'est pas redessiné en violet.
   const couvert = Object.values(r.pres).some((p) => p.couvre_la_zone)
   map.setLayoutProperty('dg-zone-trait', 'visibility', couvert ? 'none' : 'visible')
+  // Des lignes de données posées sur le trajet (les pistes qui le suivent) se perdaient dans son trait violet, plus large
+  // qu'elles : le trait devient une large bande pâle, et elles se lisent dedans.
+  const lignesDessus = Object.entries(plan.styles).some(([k, st]) => st.forme === 'lignes' && !st.fond && r.ov.some((f) => f.properties.layer === k))
+  map.setPaintProperty('dg-zone-trait', 'line-width', lignesDessus ? BANDE : TRAIT)
+  map.setPaintProperty('dg-zone-trait', 'line-opacity', lignesDessus ? 0.25 : 1)
   map.setLayoutProperty('dg-zone-bande', 'visibility', couvert || r.composition?.cadrage === 'cites' ? 'none' : 'visible')
   const cite = retenu.unitesCitees.length ? ['in', ['get', 'text'], ['literal', retenu.unitesCitees]] : true
   map.setPaintProperty('dg-aires-fond', 'fill-opacity', ['case', cite, ['interpolate', ['linear'], ['coalesce', ['get', 't'], 0], 0, 0.03, 1, 0.55], 0.02])

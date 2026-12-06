@@ -1054,4 +1054,20 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     // Le voile violet de la zone s'efface de près, où il teintait toute la carte
     expect((await etatCarte(page, (m) => m.getPaintProperty('dg-zone-fond', 'fill-opacity')))[0]).toBe('interpolate');
   });
+
+  test('20.10.45 - Des lignes posées sur un trajet se lisent dans une bande pâle, pas sous son trait violet', async ({ page }) => {
+    // L10 du banc : les pistes qui suivent l'itinéraire à vélo, plus fines que son trait violet, ne se voyaient pas.
+    const trajet = [[CX - 0.02, CY], [CX, CY + 0.004], [CX + 0.02, CY]];
+    const pistes = [0, 1].map((i) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: trajet.slice(i, i + 2) }, properties: { ref: `amenagements#${i}`, layer: 'carte_1', type: 'Piste cyclable' } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'zone', id: 'z1', label: 'Itinéraire à vélo', route: true, meters: 30, geojson: { type: 'LineString', coordinates: trajet } },
+        { type: 'overlay', layer: 'carte_1', label: 'Aménagements cyclables le long du trajet', carte: true, features: pistes },
+        { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'amenagements', titre: 'Aménagements cyclables le long du trajet', nombre: 2, forme: 'lignes', couleur: '#1677b8' }] },
+      ], 'Le trajet est aménagé aux trois quarts.'),
+    } });
+    await poserEtAttendre(page, 'Montre les pistes le long du trajet', 'Le trajet est aménagé');
+    await expect.poll(() => etatCarte(page, (m) => m.getPaintProperty('dg-zone-trait', 'line-opacity'))).toBe(0.25);
+    expect(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~line', 'visibility'))).toBe('visible');
+  });
 });
