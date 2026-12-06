@@ -429,7 +429,7 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
   ne disent presque rien du projet, la fiche gardant alors sa description),
   et chacune est enregistrée dans le brouillon dès qu'elle est finie. Le banc
   d'essai du 13/11/2026 qui a fondé ce choix (48 projets, notes à l'aveugle)
-  est décrit en tête de la rédaction dans `demo-generate.mjs`. Une étape ne part que si sa durée
+  est décrit en tête de `netlify/functions/lib/demo/articles.mjs`. Une étape ne part que si sa durée
   maximale (`DUREES_DES_ETAPES`) tient avant l'échéance de l'invocation, posée
   5 s avant le mur de 60 s de la plateforme (`lib/demo-tranches.mjs`). Le
   13/11/2026 à Villeurbanne, un article à huit sources prenait une minute d'un
@@ -671,6 +671,29 @@ Boulogne-Billancourt. Pour ces communes-là, le bon chemin est celui que la dém
 propose déjà en cas de sources insuffisantes : préparer la carte avec la
 collectivité, à partir de ses documents.
 
+## Où vit le code du générateur
+
+`netlify/functions/demo-generate.mjs` ne garde que la route : paramètres,
+quotas, idempotence et aiguillage vers la phase demandée. Le reste est dans
+`netlify/functions/lib/demo/`, un module par sujet, chacun sous 600 lignes et
+ouvert par un commentaire qui dit ce qu'il fait :
+
+- les phases, dans l'ordre : `phase-sources.mjs`, `exploration.mjs`,
+  `analyse.mjs` (avec `rapprochement.mjs` et `selection.mjs`),
+  `localisation.mjs`, `medias.mjs`, `articles.mjs`, `creation.mjs`, et leur
+  enchaînement par tranches dans `phases.mjs` ;
+- ce que les phases lisent : `site-mairie.mjs`, `liens.mjs`, `lecture.mjs`,
+  `pdf.mjs`, `presse.mjs`, `annonces.mjs` (presse locale et BOAMP),
+  `sources-projet.mjs`, `repertoire.mjs`, `donnees-ouvertes.mjs`,
+  `rattachement.mjs`, `geocodage.mjs`, `emprises.mjs`, `images.mjs`,
+  `illustrations.mjs`, `vue-aerienne.mjs`, `logo.mjs` ;
+- le socle : `openai.mjs` (modèles et appels), `base.mjs` (brouillon,
+  journal, quota, écritures), `reseau.mjs`, `texte.mjs`, `geometrie.mjs`,
+  `reglages.mjs` (bornes et messages partagés).
+
+Les essais `tests/unauth.demo-generate.spec.js` importent les fonctions de
+ces modules directement.
+
 ## Développer en local
 
 `netlify dev` injecte dans les fonctions la **passerelle IA de Netlify**
@@ -715,9 +738,11 @@ SUPABASE_SERVICE_ROLE_KEY=<la clé service>
    `src/entrees/demo.js`, `src/pages/PageDemo.vue`, les dossiers `demo` de
    `src/components`, `src/composables` et `src/lib`), son entrée de
    `vite.config.js` et ses règles `/demo` de `_redirects`
-2. Supprimer `netlify/functions/demo-generate.mjs`,
-   `netlify/functions/demo-lead.mjs`, `netlify/functions/demo-apercu.mjs`,
-   `netlify/functions/lib/demo-mail.mjs` et `netlify/functions/lib/demo-apercu.mjs`
+2. Supprimer `netlify/functions/demo-generate.mjs` et le dossier
+   `netlify/functions/lib/demo/`, `netlify/functions/demo-lead.mjs`,
+   `netlify/functions/demo-apercu.mjs`, `netlify/functions/lib/demo-mail.mjs`,
+   `netlify/functions/lib/demo-apercu.mjs`, `netlify/functions/lib/demo-exploration.mjs`
+   et `netlify/functions/lib/demo-tranches.mjs`
    (les routes `/api/demo-generate`, `/api/demo-lead` et `/api/demo-apercu` sont
    déclarées dans ces fichiers, rien dans netlify.toml)
 3. Retirer les 5 garde-fous marqués « essai- » : deux dans

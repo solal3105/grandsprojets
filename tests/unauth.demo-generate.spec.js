@@ -1,6 +1,44 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { _internals } from '../netlify/functions/demo-generate.mjs';
+import { slugify } from '../admin-src/src/lib/securite.js';
+import {
+  arbitrerMarches, DUREES_DE_L_ANALYSE, etapeDeLAnalyse, coreAi,
+} from '../netlify/functions/lib/demo/analyse.mjs';
+import { unescapeBoamp } from '../netlify/functions/lib/demo/annonces.mjs';
+import {
+  DUREES_DES_ETAPES, sourceEnregistrable, coreRedact, ecrireLArticle,
+} from '../netlify/functions/lib/demo/articles.mjs';
+import {
+  DUREES_DE_LA_CREATION, etapeDeLaCreation, preparerLaCreation,
+} from '../netlify/functions/lib/demo/creation.mjs';
+import { coreExplore } from '../netlify/functions/lib/demo/exploration.mjs';
+import {
+  odonymesDe, sansPrefixeGenerique, locationQueries, nomCoherent, communeDuResultat, adresseDeGuichet, AVEC_NUMERO_RE,
+} from '../netlify/functions/lib/demo/geocodage.mjs';
+import {
+  geometryExtentKm, extentAcceptable, geometryInBbox, centroidOf, haversineM, featuresDuProjet, tailleMinimaleVisible,
+} from '../netlify/functions/lib/demo/geometrie.mjs';
+import { INSEE_RE } from '../netlify/functions/demo-generate.mjs';
+import { coverKey } from '../netlify/functions/lib/demo/images.mjs';
+import { nomDeFichier } from '../netlify/functions/lib/demo/lecture.mjs';
+import {
+  looksLikeCode, estPageTremplin, collectPageLinks, collectPdfLinks,
+} from '../netlify/functions/lib/demo/liens.mjs';
+import { migrerEtatGeo, METHOD_LABELS } from '../netlify/functions/lib/demo/localisation.mjs';
+import { typeImageReel, couleurDepuisSvg, couleurUtilisable } from '../netlify/functions/lib/demo/logo.mjs';
+import { EcheanceAtteinte, postOpenAI } from '../netlify/functions/lib/demo/openai.mjs';
+import { MAIRIE_BUDGET_MS } from '../netlify/functions/lib/demo/phase-sources.mjs';
+import { oublierLesEchecs, pointDuRejeu } from '../netlify/functions/lib/demo/phases.mjs';
+import {
+  CARTE_COURTE, deLaCommune, messageSansProjet, messageCarteCourte,
+} from '../netlify/functions/lib/demo/reglages.mjs';
+import { isSafePublicUrl, lireFluxBorne, lireJson, corpsJson } from '../netlify/functions/lib/demo/reseau.mjs';
+import { nomDistinctifEpci, findSiteLogo, attributHtml } from '../netlify/functions/lib/demo/site-mairie.mjs';
+import { sourcesDuProjet } from '../netlify/functions/lib/demo/sources-projet.mjs';
+import {
+  stripHtml, hostOf, communeHost, unaccentLower, distinctiveWords, inChunks,
+} from '../netlify/functions/lib/demo/texte.mjs';
+import { vueAerienneUrl } from '../netlify/functions/lib/demo/vue-aerienne.mjs';
 import { promptArticle, retirerLesLiens, blocSources } from '../netlify/functions/lib/redaction.mjs';
 import {
   normaliserUrl, estUnePageExplorable, FileExploration,
@@ -22,18 +60,6 @@ import {
  * Aucun test ici n'appelle OpenAI ni ne parcourt le web.
  */
 
-const {
-  INSEE_RE, isSafePublicUrl, slugify, stripHtml, hostOf, communeHost, unaccentLower,
-  geometryExtentKm, extentAcceptable, geometryInBbox,
-  centroidOf, haversineM, typeImageReel, looksLikeCode, estPageTremplin,
-  collectPageLinks, collectPdfLinks, nomDeFichier, unescapeBoamp, odonymesDe, distinctiveWords,
-  inChunks, lireFluxBorne, lireJson, corpsJson, MAIRIE_BUDGET_MS,
-  sansPrefixeGenerique, locationQueries, nomCoherent,
-  migrerEtatGeo, METHOD_LABELS, communeDuResultat,
-  CARTE_COURTE, deLaCommune, messageSansProjet, messageCarteCourte,
-  arbitrerMarches, featuresDuProjet, tailleMinimaleVisible, nomDistinctifEpci,
-  vueAerienneUrl, coverKey, oublierLesEchecs, pointDuRejeu, adresseDeGuichet, AVEC_NUMERO_RE,
-} = _internals;
 
 test.describe('0.64 - Démo : garde contre les requêtes vers le réseau interne', () => {
 
@@ -1442,7 +1468,6 @@ test.describe('0.83 - Démo : le nom de l\'intercommunalité se retrouve dans l\
  * attributs HTML sont sans guillemets.
  */
 test.describe('0.84 - Démo : le logo de la commune', () => {
-  const { findSiteLogo, attributHtml, couleurDepuisSvg, couleurUtilisable } = _internals;
   const BASE = 'https://www.ville.fr/';
 
   test('0.84.1 - Les attributs se lisent avec ou sans guillemets', () => {
@@ -1660,9 +1685,6 @@ test.describe('0.86 - Démo : les emplacements faux relevés sur Mazamet', () =>
  * désormais par étapes bornées, enregistrées une à une.
  */
 test.describe('0.98 - Démo : la rédaction avance par étapes enregistrées', () => {
-  const {
-    DUREES_DES_ETAPES, sourceEnregistrable, coreRedact,
-  } = _internals;
 
   test('0.98.1 - Chaque étape tient avant l\'échéance d\'une invocation', () => {
     const debut = 1_000_000;
@@ -1786,7 +1808,6 @@ test.describe('0.98 - Démo : la rédaction avance par étapes enregistrées', (
  * `fetch` : aucun appel réel, aucun coût.
  */
 test.describe('0.99 - Démo : un article s\'écrit d\'un seul appel, depuis le texte des sources', () => {
-  const { ecrireLArticle, sourcesDuProjet } = _internals;
   const vraiFetch = globalThis.fetch;
   test.afterEach(() => { globalThis.fetch = vraiFetch; });
 
@@ -1890,10 +1911,6 @@ test.describe('0.99 - Démo : un article s\'écrit d\'un seul appel, depuis le t
  * coût.
  */
 test.describe('0.100 - Démo : l\'analyse et la création avancent par étapes enregistrées', () => {
-  const {
-    DUREES_DE_L_ANALYSE, etapeDeLAnalyse, coreAi, coreExplore,
-    DUREES_DE_LA_CREATION, etapeDeLaCreation, preparerLaCreation, EcheanceAtteinte, postOpenAI,
-  } = _internals;
   const vraiFetch = globalThis.fetch;
   test.afterEach(() => { globalThis.fetch = vraiFetch; });
 
