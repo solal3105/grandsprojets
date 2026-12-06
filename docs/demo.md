@@ -11,16 +11,49 @@ un par un), marchés publics de travaux (BOAMP, avis complet).
 La page est une page de l'application de la carte (`carte-src/demo.html`,
 servie sous `/demo/` par `_redirects`), en Vue avec shadcn-vue, Inspira UI et
 motion-v. Son fond est une **scène de carte** (`src/lib/demo/scene.js`,
-Mapbox, sur le plan Standard de la carte publique, `basemaps_v2`) : le globe tourne
-lentement à l'accueil avec les communes qui ont déjà leur carte allumées
-dessus ; au lancement la caméra plonge sur la commune et son contour se
-dessine ; un sonar part de la mairie pendant la lecture des sources et des
-arcs de collecte y convergent, d'une couleur par nature de source ; la caméra
-tourne pendant l'analyse ; chaque projet localisé sort de terre (emprise en
-volume ou faisceau au-dessus d'une adresse) sous sa punaise, et la caméra
-recadre ; les photos se posent comme des tirages ; à la fin, un survol des
-projets les plus parlants puis la vue d'ensemble. Sans WebGL, un fond calme
-remplace la carte et le récit continue.
+Mapbox, sur le plan Standard de la carte publique, `basemaps_v2`), qui se
+déroule ainsi :
+
+- **L'accueil** : le globe tourne lentement, avec les communes qui ont déjà
+  leur carte allumées dessus.
+- **La plongée** : un seul vol, doux, du globe jusqu'à la mairie, au niveau de
+  la rue, dans la vraie ville en volume du plan (bâtiments, arbres,
+  monuments). La mairie vient de l'annuaire des communes
+  (`geo.api.gouv.fr`, champ `mairie`, `mairieDe` de `communes.js`) dès la
+  saisie : la caméra n'a pas à se reprendre une fois posée. Le contour de la
+  commune se dessine au passage, hors de la commune le sol passe sous un
+  voile. Le relief est celui du plan (de l'échelle d'un département à celle
+  d'une commune).
+- **L'attente**, pendant la lecture des sources et l'analyse : la caméra
+  tourne autour de la mairie ; un sonar court dans les rues, sous les
+  bâtiments ; les arcs de collecte, des comètes d'une couleur par nature de
+  source, passent au-dessus des toits et retombent sur la mairie
+  (`signaux.js`). La ville vit des journées de vingt-quatre heures de
+  quarante secondes (`lumiere.js`, les lumières du plan Standard reliées par
+  leurs heures intermédiaires : soleil qui tourne, ombres, nuit), traversées
+  d'une averse l'après-midi et de neige la nuit, jamais deux fois la même de
+  suite (`meteo.js`). Les voiles du haut et du bas de la page suivent la
+  lumière de la scène : la nuit, ils ne la blanchissent plus.
+- **La localisation** : la lumière revient à celle du thème (le jour en
+  clair, le crépuscule en sombre, puis la main est rendue aux lumières du
+  plan), la caméra remonte au-dessus de la commune et chaque projet se pose :
+  sa punaise, son emprise au sol ou son tracé.
+- **La visite**, pendant les illustrations et la rédaction : la caméra
+  descend au niveau de la rue sur les projets un à un (`visite.js` : douze au
+  plus, en commençant par l'un de ceux qui se voient le mieux, puis de proche
+  en proche), le nom du projet s'affiche en grand, sa punaise bat et ses
+  bâtiments s'allument à la couleur de la commune, d'une onde qui part de son
+  centre (`batiments.js` : l'ensemble `buildings` du plan et ses états
+  `highlight` puis `select` ; une emprise jusqu'à deux hectares allume les
+  bâtiments qu'elle couvre, une adresse celui où elle tombe, un tracé
+  aucun).
+- **La fin** : la caméra remonte en vue d'ensemble, à côté du panneau de fin.
+  Sans visite (génération trop courte), un survol des projets les plus
+  parlants la précède.
+
+Sans WebGL, un fond calme remplace la carte et le récit continue. Sous
+« réduire les animations », la caméra va droit au but et rien ne tourne : ni
+orbite, ni journées, ni météo, ni visite.
 
 Trois moments sur cette scène :
 
@@ -63,8 +96,10 @@ illustration, puis un court survol mène à l'écran de fin. Rien d'autre n'est
 rejoué : les sources et citations ne sont plus conservées une fois l'espace
 publié, et on ne les invente pas.
 
-La durée suit le nombre de projets : 15 s jusqu'à 2 projets, 18 s pour 10,
-30 s à partir de 40 (`src/lib/demo/rejeu.js`). Le bouton « Passer l'animation »
+La durée suit le nombre de projets : 17 s jusqu'à 2 projets, 20 s pour 10,
+32 s à partir de 40 (`src/lib/demo/rejeu.js`), dont le survol final au niveau
+de la rue (près de cinq secondes par projet, le temps que ses bâtiments
+s'allument). Le bouton « Passer l'animation »
 passe directement à l'écran de fin. Sans événement `replay` (lecture en échec,
 espace vide), l'écran de fin s'ouvre comme avant.
 
@@ -671,5 +706,6 @@ SUPABASE_SERVICE_ROLE_KEY=<la clé service>
 
 Le QR code de l'écran final est rendu par `api.qrserver.com` (gratuit, sans
 clé). En cas d'indisponibilité, seul le QR manque : le bouton et la
-redirection automatique fonctionnent. Le relief de la scène vient des tuiles
-Terrarium publiques d'AWS : sans elles, la carte reste plate.
+redirection automatique fonctionnent. La scène ne dépend que de Mapbox (plan,
+relief, bâtiments, pluie et neige) et de l'annuaire des communes : sans la
+mairie de l'annuaire, la caméra se pose au centre de la commune.

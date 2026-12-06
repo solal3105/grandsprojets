@@ -1,29 +1,51 @@
-/* Les calculs de caméra de la scène, sans carte : ils ne dépendent pas de
- * la position de la caméra au moment de l'appel, ce que `fitBounds` ne sait
- * pas faire pendant une plongée en globe (centre décalé à Ambilly, zoom bien
- * trop large à Angers). */
+/* Les calculs de caméra et de distances de la scène, sans carte. Ils ne
+ * dépendent pas de la position de la caméra au moment de l'appel, ce que
+ * `fitBounds` ne sait pas faire pendant une plongée en globe (centre décalé à
+ * Ambilly, zoom bien trop large à Angers).
+ *
+ * La scène donne à la carte la marge occupée par l'interface (`padding`) : le
+ * centre de la caméra tombe au milieu de la zone libre, entre le bandeau et
+ * l'établi. Les cadrages ne comptent donc que la taille de cette zone. */
 
-/** Centre et zoom qui font tenir des points [lng, lat] dans un cadre de W x H pixels, marges déduites (tuiles de 512 px). */
-export function vueMercator(coords, largeur, hauteur, marges, zoomMax) {
+const M_PAR_DEGRE = 111320
+const rad = (deg) => (deg * Math.PI) / 180
+
+/** Les mètres que couvre un pixel au zoom `zoom` (tuiles de 512 px), à la latitude `lat`. */
+export const metresParPixel = (zoom, lat) => (78271.517 * Math.cos(rad(lat))) / 2 ** zoom
+
+/** La distance en mètres entre deux points [lng, lat] (assez juste à l'échelle d'une commune). */
+export function distanceM(a, b) {
+  const kx = M_PAR_DEGRE * Math.cos(rad((a[1] + b[1]) / 2))
+  return Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * M_PAR_DEGRE)
+}
+
+/** Le point à `metres` de `depuis` [lng, lat], dans la direction `angle` (radians, depuis l'est). */
+export function deplacer(depuis, metres, angle) {
+  const kx = M_PAR_DEGRE * Math.cos(rad(depuis[1]))
+  return [depuis[0] + (metres * Math.cos(angle)) / kx, depuis[1] + (metres * Math.sin(angle)) / M_PAR_DEGRE]
+}
+
+/** Le zoom auquel `metres` occupent `pixels` à l'écran, à la latitude `lat`. */
+export const zoomPour = (metres, pixels, lat) => Math.log2((78271.517 * Math.cos(rad(lat)) * pixels) / Math.max(1, metres))
+
+/** Centre et zoom qui font tenir des points [lng, lat] dans une zone libre de `largeur` x `hauteur` pixels (tuiles de 512 px). */
+export function vueMercator(coords, largeur, hauteur, zoomMax) {
   const mx = (lng) => (lng + 180) / 360
   const my = (lat) => {
-    const s = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180)
+    const s = Math.sin(rad(Math.max(-85, Math.min(85, lat))))
     return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)
   }
   const xs = coords.map((c) => mx(c[0]))
   const ys = coords.map((c) => my(c[1]))
   const x0 = Math.min(...xs), x1 = Math.max(...xs)
   const y0 = Math.min(...ys), y1 = Math.max(...ys)
-  const W = Math.max(200, largeur - marges.left - marges.right)
-  const H = Math.max(160, hauteur - marges.top - marges.bottom)
+  const W = Math.max(200, largeur)
+  const H = Math.max(160, hauteur)
   const etendue = Math.min(W / Math.max(1e-9, (x1 - x0) * 512), H / Math.max(1e-9, (y1 - y0) * 512))
-  const zoom = Math.min(zoomMax, Math.log2(etendue))
-  const monde = 512 * 2 ** zoom
-  const cx = (x0 + x1) / 2 + (marges.right - marges.left) / 2 / monde
-  const cy = (y0 + y1) / 2 + (marges.bottom - marges.top) / 2 / monde
+  const cy = (y0 + y1) / 2
   return {
-    center: [cx * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * cy))) * 180) / Math.PI],
-    zoom,
+    center: [((x0 + x1) / 2) * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * cy))) * 180) / Math.PI],
+    zoom: Math.min(zoomMax, Math.log2(etendue)),
   }
 }
 
@@ -37,7 +59,7 @@ export function coeurDesPoints(coords) {
   const med = (v) => v.slice().sort((a, b) => a - b)[Math.floor(v.length / 2)]
   const cx = med(coords.map((c) => c[0]))
   const cy = med(coords.map((c) => c[1]))
-  const d = coords.map((c) => Math.hypot((c[0] - cx) * Math.cos((cy * Math.PI) / 180), c[1] - cy))
+  const d = coords.map((c) => Math.hypot((c[0] - cx) * Math.cos(rad(cy)), c[1] - cy))
   const limite = Math.max(med(d) * 3, 0.012)
   const coeur = coords.filter((_, i) => d[i] <= limite)
   return coeur.length >= Math.max(2, Math.ceil(coords.length * 0.75)) ? coeur : coords
@@ -51,36 +73,33 @@ export function boiteDe(coords) {
   )
 }
 
-/** Un petit disque géodésique autour d'un point, pour lever un faisceau au-dessus d'un projet ponctuel. */
-export function disqueAutour(lng, lat, rayonM, cotes = 18) {
-  const dLat = rayonM / 111320
-  const dLng = dLat / Math.max(Math.cos((lat * Math.PI) / 180), 0.2)
-  const anneau = []
-  for (let i = 0; i <= cotes; i++) {
-    const a = (i / cotes) * 2 * Math.PI
-    anneau.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)])
+/** Tous les sommets d'une géométrie GeoJSON, en [lng, lat]. */
+export function sommets(geometrie) {
+  const sortie = []
+  const parcourir = (c) => {
+    if (typeof c?.[0] === 'number') sortie.push(c)
+    else if (Array.isArray(c)) c.forEach(parcourir)
   }
-  return { type: 'Polygon', coordinates: [anneau] }
+  parcourir(geometrie?.coordinates)
+  return sortie
 }
 
-/* Un arc de collecte : une courbe qui monte du lieu d'une source et retombe
- * sur sa cible (la mairie, ou la punaise du projet). Une ligne droite se
- * perdait dans les rues ; la courbe se lit comme un trajet. */
-export function arc(depart, arrivee, pas = 32) {
-  const [x0, y0] = depart
-  const [x1, y1] = arrivee
-  const dx = x1 - x0, dy = y1 - y0
-  // Le sommet de la courbe s'écarte du segment, perpendiculairement
-  const bombe = 0.28
-  const cx = (x0 + x1) / 2 - dy * bombe
-  const cy = (y0 + y1) / 2 + dx * bombe
-  const points = []
-  for (let i = 0; i <= pas; i++) {
-    const t = i / pas
-    const u = 1 - t
-    points.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1])
+/* Une courbe d'accélération à la manière de CSS (`cubic-bezier`) : les vols
+ * de la caméra partent sans à-coup et se posent lentement. */
+export function courbe(x1, y1, x2, y2) {
+  const bx = (t) => 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3
+  const by = (t) => 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3
+  return (x) => {
+    if (x <= 0) return 0
+    if (x >= 1) return 1
+    let bas = 0, haut = 1, t = x
+    for (let i = 0; i < 22; i++) {
+      t = (bas + haut) / 2
+      if (bx(t) < x) bas = t
+      else haut = t
+    }
+    return by(t)
   }
-  return points
 }
 
 /* Le monde moins la commune : un polygone qui couvre tout, percé du contour.

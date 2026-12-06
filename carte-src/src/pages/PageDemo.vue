@@ -17,7 +17,8 @@ import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import { useTheme } from '@admin/theme.js'
 import { useAdresse } from '@/composables/demo/adresse.js'
 import { useDemo } from '@/composables/demo/demo.js'
-import { centreDe, lireCommune } from '@/lib/demo/communes.js'
+import { centreDe, lireCommune, mairieDe } from '@/lib/demo/communes.js'
+import { VOILE_DE_NUIT } from '@/lib/demo/scene.js'
 import { DEMANDE, EN_COUCHE, KIOSQUE, RETOUR, SALON, revenir, urlDeRetour } from '@/lib/demo/stand.js'
 
 /* La démonstration (/demo/) : une commune tapée, sa carte des projets
@@ -50,6 +51,13 @@ const pret = ref(!DEMANDE.code)
 
 /* ─── La scène ─── */
 
+/* Les voiles du haut et du bas suivent la lumière de la scène : quand la nuit
+ * tombe sur la commune pendant l'attente, ils ne la blanchissent plus */
+const clarteScene = ref(null)
+const voileDeLaPage = computed(() => (clarteScene.value == null
+  ? 'var(--background)'
+  : `color-mix(in oklab, var(--background) ${Math.round(clarteScene.value * 100)}%, ${VOILE_DE_NUIT})`))
+
 function surScenePrete(s) {
   demo.scene.value = s
   placerZoneLibre()
@@ -58,7 +66,7 @@ function surScenePrete(s) {
   else {
     // La génération est partie avant la carte (?auto=1) : la caméra la rejoint
     const centre = centreDe(etat.commune)
-    if (centre) s.plonger({ ...centre, population: etat.commune.population || 0 })
+    if (centre) s.plonger({ ...centre, population: etat.commune.population || 0, mairie: mairieDe(etat.commune) })
   }
 }
 
@@ -90,6 +98,9 @@ watch(ecran, async (e) => {
 })
 
 /* ─── La fin : l'adresse, puis la carte ─── */
+
+// Le projet que montre la caméra : pendant la visite, puis au survol final
+const projetMontre = computed(() => etat.survol || etat.visite)
 
 const urlCarte = computed(() => (etat.fin?.url ? new URL(etat.fin.url, window.location.origin).toString() : ''))
 const nomFinal = computed(() => etat.fin?.communeNom || etat.commune?.nom || '')
@@ -239,8 +250,8 @@ const glisse = (y) => (sansAnimation.value ? {} : {
 </script>
 
 <template>
-  <div class="relative min-h-dvh overflow-x-hidden text-foreground">
-    <SceneDemo @prete="surScenePrete" />
+  <div class="relative min-h-dvh overflow-x-hidden text-foreground" :style="{ '--voile-page': voileDeLaPage }">
+    <SceneDemo @prete="surScenePrete" @clarte="(c) => (clarteScene = c)" />
 
     <!-- Le voile qui garde le texte lisible sur la carte : plein à l'accueil, aux bords ensuite -->
     <div
@@ -251,12 +262,12 @@ const glisse = (y) => (sansAnimation.value ? {} : {
       <div class="absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_50%_48%,color-mix(in_oklab,var(--background)_82%,transparent),color-mix(in_oklab,var(--background)_8%,transparent))]" />
     </div>
     <div
-      class="pointer-events-none fixed inset-x-0 top-0 h-40 bg-linear-to-b from-background/70 to-transparent transition-opacity duration-1000"
+      class="pointer-events-none fixed inset-x-0 top-0 h-40 bg-linear-to-b from-(--voile-page)/70 to-transparent transition-opacity duration-1000"
       :class="ecran === 'accueil' ? 'opacity-0' : 'opacity-100'"
       aria-hidden="true"
     />
     <div
-      class="pointer-events-none fixed inset-x-0 bottom-0 h-64 bg-linear-to-t from-background/80 to-transparent transition-opacity duration-1000"
+      class="pointer-events-none fixed inset-x-0 bottom-0 h-64 bg-linear-to-t from-(--voile-page)/80 to-transparent transition-opacity duration-1000"
       :class="ecran === 'accueil' ? 'opacity-0' : 'opacity-100'"
       aria-hidden="true"
     />
@@ -332,11 +343,11 @@ const glisse = (y) => (sansAnimation.value ? {} : {
         </Motion>
       </AnimatePresence>
 
-      <!-- Le titre du projet survolé, en grand -->
+      <!-- Le titre du projet que montre la caméra, en grand -->
       <AnimatePresence>
         <Motion
-          v-if="ecran === 'generation' && etat.survol"
-          :key="etat.survol.title"
+          v-if="ecran === 'generation' && projetMontre"
+          :key="projetMontre.title"
           as="p"
           class="pointer-events-none fixed inset-x-4 z-10 mx-auto max-w-3xl text-center text-3xl leading-tight font-semibold tracking-[-0.03em] text-balance [text-shadow:0_2px_24px_var(--background)] sm:text-5xl"
           :style="{ bottom: `${hEtabli + 40}px` }"
@@ -346,7 +357,7 @@ const glisse = (y) => (sansAnimation.value ? {} : {
           :exit="sansAnimation ? undefined : { opacity: 0, y: -12, filter: 'blur(10px)' }"
           :transition="{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }"
         >
-          {{ etat.survol.title }}
+          {{ projetMontre.title }}
         </Motion>
       </AnimatePresence>
 

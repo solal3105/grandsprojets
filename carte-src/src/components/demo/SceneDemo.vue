@@ -8,8 +8,9 @@ import { creerScene, webglDisponible } from '@/lib/demo/scene.js'
 /* Le fond de la démo : la scène de carte (lib/demo/scene.js), sur tout
  * l'écran, derrière le bandeau et l'établi. Sans WebGL (vieux navigateur,
  * écran de salon mal réglé), un fond calme la remplace et le récit continue
- * sans elle. La scène prête est rendue à la page par `prete`. */
-const emit = defineEmits(['prete'])
+ * sans elle. La scène prête est rendue à la page par `prete` ; la lumière du
+ * jour sur la scène, de 0 (la nuit) à 1, par `clarte` (`null` : celle du thème). */
+const emit = defineEmits(['prete', 'clarte'])
 
 const cadre = ref()
 const repli = ref(false)
@@ -21,7 +22,12 @@ let demonte = false
 onMounted(async () => {
   if (!webglDisponible()) { repli.value = true; return }
   try {
-    const s = await creerScene(cadre.value, { theme: theme.value, sansAnimation: () => sansAnimation.value })
+    let derniere
+    const surClarte = (c) => {
+      const arrondie = c == null ? null : Math.round(c * 50) / 50
+      if (arrondie !== derniere) emit('clarte', (derniere = arrondie))
+    }
+    const s = await creerScene(cadre.value, { theme: theme.value, sansAnimation: () => sansAnimation.value, surClarte })
     if (demonte) { s.detruire(); return }
     scene = s
     // En développement, la scène se laisse examiner depuis la console

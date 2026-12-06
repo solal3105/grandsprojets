@@ -1,11 +1,12 @@
 /* Les communes, lues dans l'annuaire officiel (geo.api.gouv.fr, sans clé) :
- * les propositions pendant la frappe, une commune par son code, son contour. */
+ * les propositions pendant la frappe, une commune par son code, son contour.
+ * L'annuaire situe aussi la mairie : la démonstration plonge droit dessus. */
 
 const ANNUAIRE = 'https://geo.api.gouv.fr/communes'
 
 /** Les communes dont le nom commence par `nom`, les plus peuplées d'abord. Lève si l'annuaire ne répond pas. */
 export async function chercherCommunes(nom, { signal } = {}) {
-  const q = new URLSearchParams({ nom, fields: 'departement,population,centre', boost: 'population', limit: '6' })
+  const q = new URLSearchParams({ nom, fields: 'departement,population,centre,mairie', boost: 'population', limit: '6' })
   const r = await fetch(`${ANNUAIRE}?${q}`, { signal })
   if (!r.ok) throw new Error(`annuaire ${r.status}`)
   return r.json()
@@ -13,7 +14,7 @@ export async function chercherCommunes(nom, { signal } = {}) {
 
 /** Une commune par son code INSEE, `null` si l'annuaire ne la connaît pas. */
 export async function lireCommune(code) {
-  const r = await fetch(`${ANNUAIRE}/${encodeURIComponent(code)}?fields=nom,code,population,centre`).catch(() => null)
+  const r = await fetch(`${ANNUAIRE}/${encodeURIComponent(code)}?fields=nom,code,population,centre,mairie`).catch(() => null)
   return r?.ok ? r.json() : null
 }
 
@@ -24,11 +25,15 @@ export async function lireContour(code) {
   return f?.geometry || null
 }
 
+const point = (p) => (Array.isArray(p?.coordinates) && Number.isFinite(p.coordinates[0]) && Number.isFinite(p.coordinates[1])
+  ? { lng: p.coordinates[0], lat: p.coordinates[1] }
+  : null)
+
 /** Le centre d'une commune de l'annuaire, en { lng, lat }. */
-export function centreDe(commune) {
-  const c = commune?.centre?.coordinates
-  return Array.isArray(c) ? { lng: c[0], lat: c[1] } : null
-}
+export const centreDe = (commune) => point(commune?.centre)
+
+/** La mairie d'une commune de l'annuaire, en { lng, lat }, `null` s'il ne la situe pas. */
+export const mairieDe = (commune) => point(commune?.mairie)
 
 export const habitants = (n) => `${(Number(n) || 0).toLocaleString('fr-FR')} hab.`
 

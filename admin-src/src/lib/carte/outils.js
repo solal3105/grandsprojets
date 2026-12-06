@@ -6,18 +6,21 @@ import { emprise } from '../geo.js'
  * passent sous les noms des lieux du fond, qui restent lisibles, mais
  * au-dessus des routes et des bâtiments. Celles marquées « contexte » (les
  * couches de l'espace, comme les transports) se rangent sous les nôtres :
- * au-dessus des routes, sous les projets. Les autres (repères) passent
- * au-dessus de tout. */
+ * au-dessus des routes, sous les projets. Celles marquées « sol » se posent
+ * dans la rue, sous les bâtiments en volume, qui les cachent comme ils
+ * cachent le trottoir (une emprise vue au niveau de la rue). Les autres
+ * (repères) passent au-dessus de tout. */
 export const SOUS_LES_NOMS = { 'op:place': 'sous' }
 export const CONTEXTE = { 'op:place': 'contexte' }
+export const AU_SOL = { 'op:place': 'sol' }
 
 const place = (c) => c.metadata?.['op:place']
-const rang = (c) => ({ contexte: 0, sous: 1 })[place(c)] ?? 2
+const rang = (c) => ({ contexte: 0, sol: 0, sous: 1 })[place(c)] ?? 2
 
 /* Sur un plan Mapbox, ces places sont des étages du style : « top » passe
  * sous les noms des lieux, « middle » sous les bâtiments. Sur une photo, sans
  * étages, une couche se pose sous la première des nôtres qui doit la couvrir. */
-const ETAGES = { sous: 'top', contexte: 'middle' }
+const ETAGES = { sous: 'top', contexte: 'middle', sol: 'middle' }
 // Un plan Mapbox a des étages ; une photo posée seule n'en a pas
 const surUnPlan = (map) => map.getSlots().length > 0
 
