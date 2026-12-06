@@ -66,7 +66,11 @@ quelles couches (celles du territoire, un fichier déposé, OpenStreetMap), quel
 objets selon n'importe quel champ (même grammaire `where` que ses calculs :
 valeurs, bornes, texte contenu), sur quelle zone, sous quelle forme (points,
 lignes, surfaces, chaleur), colorés par quel champ, à quelle taille, avec quelle
-étiquette. Un champ chiffré prend un dégradé, une surface un aplat. La page ne
+étiquette. Un champ chiffré prend un dégradé, une surface un aplat. Des objets proches
+d'une autre donnée (les accidents à moins de 200 m d'une école) se montrent avec
+leurs abords dessinés dessous. Un classement calculé par un outil (rues ou
+quartiers classés, à l'encre) ne s'affiche sur une carte composée que si
+l'assistant l'y met. La page ne
 reconnaît aucun mot : elle dessine ce qu'on lui dit (`lib/carte.js`,
 `lib/dessin.js`), et ne demande la composition au moteur (`compose.mjs`) que
 pour une réponse qui n'a pas composé sa carte. Tout se reprend dans les

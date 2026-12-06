@@ -755,6 +755,33 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(corps.carte_affichee.emprise).toHaveLength(4);
   });
 
+  test('20.10.39 - Un classement calculé par un outil ne se dessine pas sur la carte composée qui ne le nomme pas, et ses pastilles sont à l\'encre', async ({ page }) => {
+    const ecole = (i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [GARE[0] + 0.002 * i, GARE[1]] }, properties: { layer: 'hotspots_label', rang: i, text: `École ${i}` } })
+    const abords = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[GARE[0] - 0.002, GARE[1] - 0.002], [GARE[0] + 0.002, GARE[1] - 0.002], [GARE[0] + 0.002, GARE[1] + 0.002], [GARE[0] - 0.002, GARE[1] + 0.002], [GARE[0] - 0.002, GARE[1] - 0.002]]] }, properties: { ref: 'ecoles#1', layer: 'carte_1', text: 'École 1' } }
+    const accident = { type: 'Feature', geometry: { type: 'Point', coordinates: GARE }, properties: { ref: 'accidents#1', layer: 'carte_2', gravite: 'Tué', distance_au_plus_proche_m: 40 } }
+    let tour = 0
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => repondre([
+      { type: 'overlay', layer: 'hotspots', label: 'Écoles classées', features: [1, 2, 3, 4, 5].map(ecole) },
+      ...(++tour === 1 ? [
+        { type: 'overlay', layer: 'carte_1', label: 'À moins de 200 m d\'une école', carte: true, features: [abords] },
+        { type: 'overlay', layer: 'carte_2', label: 'Accidents près d\'une école', carte: true, features: [accident] },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'ecoles', titre: 'À moins de 200 m d\'une école', nombre: 1, forme: 'surfaces', fond: true },
+          { key: 'carte_2', source: 'accidents', titre: 'Accidents près d\'une école', nombre: 1 },
+        ] },
+      ] : []),
+    ], 'Un accident grave a eu lieu à 40 m d\'une école.')() } })
+    await poserEtAttendre(page, 'Ne garde que les accidents à moins de 200 m d\'une école', 'Un accident grave')
+    await expect(legende(page)).toContainText('À moins de 200 m d\'une école')
+    await expect(legende(page)).not.toContainText('numérotées comme la liste')
+    const classes = () => etatCarte(page, (m) => m.getSource('dg-ov')._data.features.filter((f) => f.properties.layer.startsWith('hotspots')).length)
+    expect(await classes()).toBe(0)
+    // Sans carte composée, le classement se voit, à l'encre et non plus en rouge sombre.
+    await poserEtAttendre(page, 'Et les écoles les plus exposées ?', 'Un accident grave')
+    await expect.poll(classes).toBe(5)
+    expect(await etatCarte(page, (m) => m.getPaintProperty('dg-classe-point', 'circle-color'))).not.toBe('#9b1c31')
+  })
+
   test('20.10.29 - L\'assistant règle la carte : relief, inclinaison et lumière valent pour toute la conversation, et se reprennent à la main', async ({ page }) => {
     await ecouterMesure(page);
     let tour = 0;

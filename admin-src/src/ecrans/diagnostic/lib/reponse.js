@@ -112,6 +112,11 @@ export function appliquer(r, e) {
       r.termine = true
       break
   }
+  // Une carte composée par l'assistant ne montre un classement calculé que s'il l'y a mis (couche hotspots ou area_rank).
+  if (r.carte?.length && ['overlay', 'carte_composee'].includes(e.type)) {
+    const gardees = new Set(r.carte.map((c) => c.key))
+    r.ov = r.ov.filter((f) => !CLASSEMENTS.includes(f.properties.layer) || gardees.has(f.properties.layer.replace(/_label$/, '')))
+  }
   if (['zone', 'zones_keep', 'overlay', 'carte_composee', 'zones_assign', 'vue', 'final'].includes(e.type)) r.versionCarte++
   r.version++
 }

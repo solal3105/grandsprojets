@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import Icone from '@/components/Icone.vue'
-import { RANG } from '../lib/carte.js'
 import { tableauCsv, valeur } from '../lib/texte.js'
 import MorceauxTexte from './MorceauxTexte.vue'
 
@@ -58,7 +57,7 @@ async function copier() {
       <TableBody>
         <TableRow v-for="(r, i) in tableau.rangees" :key="i">
           <TableCell v-for="(c, j) in r" :key="j" :class="['px-4 py-2 whitespace-normal', tableau.numeriques[j] && 'text-right tabular-nums']">
-            <span v-if="tableau.rangs[j]" class="inline-grid size-6 place-items-center rounded-full text-xs font-semibold text-white" :style="{ background: RANG }">{{ brut.rangees[i][j] }}</span>
+            <span v-if="tableau.rangs[j]" class="inline-grid size-6 place-items-center rounded-full bg-foreground text-xs font-semibold text-background">{{ brut.rangees[i][j] }}</span>
             <MorceauxTexte v-else :morceaux="c" :couleur="couleur" :echange="echange" />
           </TableCell>
         </TableRow>

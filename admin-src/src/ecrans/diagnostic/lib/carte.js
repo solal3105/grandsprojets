@@ -20,8 +20,7 @@ import { blocs } from './texte.js'
 import { enMinutes } from './trajets.js'
 
 export const VIOLET = '#7546cc' // la zone étudiée, et rien d'autre
-export const RANG = '#9b1c31' // les classements
-// Le violet et le rouge sombre sont pris : aucune couche ne les reçoit.
+// Le violet est pris (la zone étudiée) : aucune couche ne le reçoit.
 export const PALETTE = ['#0b7fa8', '#c2410c', '#0f766e', '#4d7c0f', '#b45309', '#1d4ed8', '#047857', '#a16207']
 const CATEGORIES = ['#2563eb', '#e11d48', '#059669', '#d97706', '#7c3aed', '#0891b2', '#be185d', '#65a30d']
 // Six teintes bien séparées pour des valeurs ordonnées (des années, une mesure) : cinq restent distinctes à l'œil.
@@ -31,7 +30,7 @@ export const GRIS_CONTEXTE = '#8c8c99'
 export const TRAFIC = { fluide: '#0aac23', ralenti: '#fbb315', dense: '#f18a59', bouche: '#dc3c3d', inconnu: GRIS_CONTEXTE }
 const NOMS_TRAFIC = { fluide: 'Fluide', ralenti: 'Ralenti', dense: 'Dense', bouche: 'Bouché', inconnu: 'Non mesuré' }
 // Les temps de trajet, du plus court au plus long, en un seul bleu : il fonce sur une carte claire et s'éclaircit sur une
-// carte sombre, pour que le plus long ressorte toujours le plus. Ni violet (la zone étudiée) ni rouge sombre (les classements).
+// carte sombre, pour que le plus long ressorte toujours le plus. Jamais violet (la zone étudiée).
 export const rampeTemps = (sombre) => (sombre ? ['#1757ac', '#2370cd', '#338ced', '#6aabf1', '#9dc8f7', '#cce3fd'] : ['#84b9f3', '#519ced', '#257de0', '#1b64be', '#0f4a96', '#0e3d7e'])
 // L'encre des lieux sans temps (l'arrivée commune, le départ commun), comme les étiquettes de la carte.
 export const encreDesLieux = (sombre) => (sombre ? '#e5e5e5' : '#1c2430')
@@ -186,7 +185,7 @@ export function planDeCarte(r, T) {
   const visibles = Object.keys(styles).filter((x) => styles[x].forme !== 'masquee').sort((a, b) => styles[a].fond - styles[b].fond)
   const aussi = (layer) => r.ov.some((f) => f.properties.layer === layer)
   // Les couleurs déjà portées par la carte : aucune couche de données n'en prend une voisine.
-  const prises = [VIOLET, ...(aussi('hotspots') ? [RANG] : []), ...(aussi('temps_trajet') ? [rampeTemps(false)[3]] : []), ...(aussi('trafic') ? Object.values(TRAFIC) : [])]
+  const prises = [VIOLET, ...(aussi('temps_trajet') ? [rampeTemps(false)[3]] : []), ...(aussi('trafic') ? Object.values(TRAFIC) : [])]
   for (const x of visibles) if (styles[x].couleur_par && styles[x].forme !== 'chaleur') prises.push(...echelle(x).map(([, c]) => c))
   const couleurs = {}
   for (const x of visibles) {
@@ -267,8 +266,10 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     const niveaux = new Set(troncons.map((f) => f.properties.niveau))
     for (const n of Object.keys(TRAFIC)) if (niveaux.has(n) || (traficDuMoment && n !== 'inconnu')) items.push({ texte: NOMS_TRAFIC[n], forme: 'ligne', couleur: TRAFIC[n] })
   }
-  if (cles.has('hotspots')) items.push({ texte: `${r.hotLabel || 'Rues classées'}, numérotées comme la liste`, forme: 'ligne', couleur: RANG })
-  if (cles.has('area_rank')) items.push({ texte: `${r.labels.area_rank || 'Quartiers classés'} : rang 1 le plus foncé`, forme: 'degrade', degrade: [RANG, rgba(RANG, 0.15)] })
+  // Un classement est à l'encre des lieux : ni une catégorie ni un état.
+  const encre = encreDesLieux(sombre)
+  if (cles.has('hotspots')) items.push({ texte: `${r.hotLabel || 'Rues classées'}, numérotées comme la liste`, forme: 'ligne', couleur: encre })
+  if (cles.has('area_rank')) items.push({ texte: `${r.labels.area_rank || 'Quartiers classés'} : rang 1 le plus foncé`, forme: 'degrade', degrade: [encre, rgba(encre, 0.15)] })
   if (cles.has('route_heat')) items.push({ texte: 'Remarques à améliorer par km', forme: 'degrade', degrade: ['#f3e79b', '#dc2626'] })
   if (cles.has('named')) items.push({ texte: T.nom('named') === 'named' ? 'Rues citées' : T.nom('named'), forme: 'ligne', couleur: '#8a8aa0' })
   if (cles.has('place_outline')) {
