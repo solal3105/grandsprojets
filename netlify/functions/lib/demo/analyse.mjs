@@ -82,7 +82,7 @@ export const DUREES_DE_L_ANALYSE = {
   avis: 30000,
   // Les lots de descriptions deux par deux, puis un second tour sur les operations
   rapprochement: 45000,
-  // Un appel sur toutes les operations, et un second sur celles qu'il aurait oubliees
+  // Un appel par lot de 12 operations, les lots ensemble, puis un second tour sur les oubliees
   selection: 45000,
 };
 // Les articles de presse ne commencent plus a etre lus passe ce delai dans l'etape

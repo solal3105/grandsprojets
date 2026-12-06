@@ -34,6 +34,7 @@ import {
 } from '../netlify/functions/lib/demo/reglages.mjs';
 import { isSafePublicUrl, lireFluxBorne, lireJson } from '../netlify/functions/lib/demo/reseau.mjs';
 import { nomDistinctifEpci, findSiteLogo } from '../netlify/functions/lib/demo/site-mairie.mjs';
+import { selectionnerLesProjets } from '../netlify/functions/lib/demo/selection.mjs';
 import { sourcesDuProjet } from '../netlify/functions/lib/demo/sources-projet.mjs';
 import {
   stripHtml, hostOf, communeHost, unaccentLower, distinctiveWords, inChunks, attributsDe,
@@ -2103,5 +2104,87 @@ test.describe('0.101 - Démo : une relance inaboutie rend la carte publiée', ()
     expect(flux).toContain('"type":"phase"');
     expect(flux).not.toContain('"existing":true');
     expect(journal.some((r) => r.methode === 'PATCH')).toBe(false);
+  });
+});
+
+test.describe('0.102 - Démo : la sélection d\'une grande ville tient dans son étape', () => {
+  const vraiFetch = globalThis.fetch;
+  test.afterEach(() => { globalThis.fetch = vraiFetch; });
+
+  const reponseIA = (sortie) => new Response(JSON.stringify({
+    status: 'completed', model: 'gpt-4.1', usage: { input_tokens: 10, output_tokens: 5 },
+    output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(sortie) }] }],
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+  const verdict = (index, meme = -1) => ({
+    index, meme_operation_que: meme, derniere_etape: 'Travaux en cours en octobre 2026', date_iso: '2026-10',
+    etat: 'en_travaux', achevement_constate: false, suite_annoncee: false, operation_d_ensemble: false,
+    ampleur: 'notable', precision: 'Chantier en cours.', verdict: 'garder',
+  });
+  const operations = (n) => Array.from({ length: n }, (_, i) => ({
+    title: `Opération ${i}`, place: `Rue ${i}`, description: `Opération ${i} en travaux.`, source_url: `https://ville.fr/op-${i}`,
+  }));
+
+  /* Faux service : chaque appel dure `duree` ms et juge ce qu'il reçoit à
+     juger. La première opération du dernier lot est le doublon de la toute
+     première, rangée dans un autre lot. */
+  function simuler({ duree = 200, panneUneFois = -1, doublon = null } = {}) {
+    const appels = [];
+    let enCours = 0;
+    let auPlus = 0;
+    let panneFaite = false;
+    globalThis.fetch = async (url, opts = {}) => {
+      const corps = JSON.parse(opts.body);
+      const recu = JSON.parse(corps.input[1].content);
+      const aJuger = Array.isArray(recu) ? recu : recu.a_juger;
+      appels.push({ indices: aJuger.map((f) => f.index), autres: Array.isArray(recu) ? [] : recu.autres_operations.map((o) => o.index), consigne: corps.input[0].content });
+      enCours++; auPlus = Math.max(auPlus, enCours);
+      await new Promise((r) => setTimeout(r, duree));
+      enCours--;
+      if (!panneFaite && aJuger.some((f) => f.index === panneUneFois)) {
+        panneFaite = true;
+        return new Response('{"error":"refus"}', { status: 400, headers: { 'content-type': 'application/json' } });
+      }
+      return reponseIA({ operations: aJuger.map((f) => verdict(f.index, doublon && f.index === doublon[0] ? doublon[1] : -1)) });
+    };
+    return { appels, auPlus: () => auPlus };
+  }
+
+  test('0.102.1 - Une petite commune reste jugée d\'un seul appel, sans consigne de lot', async () => {
+    const service = simuler();
+    const { gardees } = await selectionnerLesProjets({ nom: 'Thurins' }, operations(8));
+    expect(service.appels).toHaveLength(1);
+    expect(service.appels[0].indices).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(service.appels[0].consigne).not.toContain('a_juger');
+    expect(gardees).toHaveLength(8);
+  });
+
+  test('0.102.2 - Une grande ville est jugée par lots lancés ensemble : la durée est celle d\'un lot', async () => {
+    const service = simuler({ duree: 300 });
+    const t0 = Date.now();
+    const { gardees, ecartees } = await selectionnerLesProjets({ nom: 'Lyon' }, operations(54));
+    const duree = Date.now() - t0;
+    expect(service.appels.length).toBe(5);
+    expect(service.auPlus()).toBe(5);
+    expect(duree).toBeLessThan(900);
+    // Chaque opération est jugée une fois, par un seul lot, qui connaît les autres
+    expect(service.appels.flatMap((a) => a.indices).sort((a, b) => a - b)).toEqual([...Array(54).keys()]);
+    for (const a of service.appels) {
+      expect(a.indices.length).toBeLessThanOrEqual(12);
+      expect(a.autres).toHaveLength(54 - a.indices.length);
+      expect(a.consigne).toContain('a_juger');
+    }
+    expect(gardees.length + ecartees.length).toBe(54);
+    expect(gardees.every((p) => p.selection.precision === 'Chantier en cours.')).toBe(true);
+  });
+
+  test('0.102.3 - Un doublon rangé dans un autre lot est fondu, un lot en panne est rejugé', async () => {
+    const service = simuler({ panneUneFois: 30, doublon: [50, 0] });
+    const { gardees } = await selectionnerLesProjets({ nom: 'Lyon' }, operations(54));
+    // 5 lots, dont celui de l'opération 30 en panne, puis ce lot seul au second tour
+    expect(service.appels.length).toBe(6);
+    expect(service.appels[5].indices).toEqual([24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]);
+    expect(gardees).toHaveLength(53);
+    expect(gardees.find((p) => p.title === 'Opération 0').selection.fondue_avec).toEqual(['Opération 50']);
+    expect(gardees.every((p) => p.selection.precision === 'Chantier en cours.')).toBe(true);
   });
 });

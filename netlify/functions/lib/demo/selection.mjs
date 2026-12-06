@@ -9,7 +9,7 @@ import { fondre, normaliserUrl } from '../demo-exploration.mjs';
 import { nomDeFichier } from './lecture.mjs';
 import { EcheanceAtteinte, openAIStructured } from './openai.mjs';
 import { RAPPROCHEMENT_MODEL } from './rapprochement.mjs';
-import { dateIso, dateLisible } from './texte.mjs';
+import { dateIso, dateLisible, inChunks } from './texte.mjs';
 
 /* SÉLECTION DES PROJETS DE LA CARTE.
 
@@ -30,6 +30,19 @@ import { dateIso, dateLisible } from './texte.mjs';
    classe les gardées par ampleur. Pas de plafond : une ville qui mène trente
    projets réels les montre tous, un village qui en a trois les garde. */
 const SELECTION_MODEL = process.env.DEMO_SELECTION_MODEL || RAPPROCHEMENT_MODEL;
+
+/* UNE GRANDE VILLE SE JUGE PAR LOTS.
+
+   Le temps d'un appel croît avec le nombre de verdicts qu'il écrit : 41 s pour
+   les 45 opérations de Montbrison (17/11/2026), et la sélection de Lyon (54
+   opérations, 18/11/2026) a dépassé les 45 s de son étape, qui repartait
+   entière à chaque invocation sans jamais finir. Au-delà de SELECTION_LOT_MAX
+   opérations, la liste est donc jugée en lots lancés ensemble : l'étape dure
+   le temps d'un lot, quelle que soit la taille de la ville. Chaque lot reçoit
+   aussi le titre et le lieu des opérations des autres lots, pour signaler un
+   doublon qui serait tombé dans un autre lot. */
+const SELECTION_LOT_MAX = Number(process.env.DEMO_SELECTION_LOT_MAX) || 12;
+const SELECTION_LOTS_ENSEMBLE = 6;
 export const VERDICTS = {
   garder: 'projet de la commune',
   ancienne: 'opération achevée depuis longtemps',
@@ -74,7 +87,7 @@ const SELECTION_SCHEMA = {
   required: ['operations'],
 };
 
-function consigneSelection(commune, aujourdhui) {
+function consigneSelection(commune, aujourdhui, parLot = false) {
   const habitants = commune.population ? ` (${commune.population.toLocaleString('fr-FR')} habitants)` : '';
   /* Les bornes sont des dates calculées ici : comparer deux dates est sûr,
      compter des mois ne l'est pas (mesure sur Noyal : des travaux de novembre
@@ -83,7 +96,9 @@ function consigneSelection(commune, aujourdhui) {
   const [dixHuit, deux] = [ilYa(18), ilYa(24)];
   return `Nous sommes le ${aujourdhui}. Tu choisis les opérations qui figureront sur la carte des projets de ${commune.nom}${habitants}. Un élu qui ouvre cette carte doit y reconnaître les projets de sa commune : ce qu'un habitant appellerait un projet de sa commune, en préparation, en cours ou tout juste livré. Une carte encombrée d'opérations finies depuis longtemps, de présentations d'équipements ou de petits travaux de quelques jours cache les vrais projets.
 
-Chaque opération t'est donnée avec toutes les descriptions relevées à son sujet, chacune avec sa page et, quand on la connaît, la date de publication de cette page, la date de sa dernière modification, la date de parution de l'avis de marché, et les documents PDF que porte la page (intitulé et adresse). Rends un verdict pour CHACUNE des opérations, de l'index 0 au dernier, sans en sauter aucune. Juge chaque opération dans l'ordre des champs.
+Chaque opération t'est donnée avec toutes les descriptions relevées à son sujet, chacune avec sa page et, quand on la connaît, la date de publication de cette page, la date de sa dernière modification, la date de parution de l'avis de marché, et les documents PDF que porte la page (intitulé et adresse). Rends un verdict pour CHACUNE des opérations, de l'index 0 au dernier, sans en sauter aucune. Juge chaque opération dans l'ordre des champs.${parLot ? `
+
+La liste est longue : tu ne juges ici qu'une partie des opérations, celles de « a_juger », chacune sous son index. Rends un verdict pour chacune d'elles, et pour aucune autre. « autres_operations » donne seulement le titre et le lieu des opérations jugées à part : elles ne servent qu'à meme_operation_que.` : ''}
 
 meme_operation_que : le rapprochement qui a formé cette liste laisse parfois le même objet en deux opérations (un équipement nommé par son nom propre et « la construction d'un nouvel équipement » au même endroit). Si une autre opération de la liste désigne manifestement le même objet au même endroit, donne son index ; sinon -1. Deux objets voisins, ou une opération et la rue qui la dessert, restent distincts.
 
@@ -188,10 +203,31 @@ export async function selectionnerLesProjets(commune, operations, pdfs = [], ech
       ...(documentsDe.get(normaliserUrl(d.page || ''))?.length ? { documents_de_la_page: documentsDe.get(normaliserUrl(d.page || '')).slice(0, 10) } : {}),
     })),
   });
-  const juger = (indices) => openAIStructured(
-    [{ role: 'system', content: consigneSelection(commune, aujourdhui) }, { role: 'user', content: JSON.stringify(indices.map((i) => fiche(operations[i], i))) }],
-    'selection_projets', SELECTION_SCHEMA, 800 + 150 * indices.length, 150000, 0, SELECTION_MODEL, 3, {}, echeance
-  );
+  const parLot = operations.length > SELECTION_LOT_MAX;
+  const appel = (indices) => {
+    const fiches = indices.map((i) => fiche(operations[i], i));
+    const dedans = new Set(indices);
+    const contenu = parLot
+      ? { a_juger: fiches, autres_operations: operations.map((p, i) => ({ index: i, titre: p.title || '', lieu: p.place || p.geo_query || '' })).filter((o) => !dedans.has(o.index)) }
+      : fiches;
+    return openAIStructured(
+      [{ role: 'system', content: consigneSelection(commune, aujourdhui, parLot) }, { role: 'user', content: JSON.stringify(contenu) }],
+      'selection_projets', SELECTION_SCHEMA, 800 + 150 * indices.length, 150000, 0, SELECTION_MODEL, 3, {}, echeance
+    );
+  };
+  // Les lots partent ensemble ; ranger() ne retient de chacun que les verdicts attendus de lui
+  const juger = async (indices) => {
+    const lots = [];
+    for (let k = 0; k < indices.length; k += SELECTION_LOT_MAX) lots.push(indices.slice(k, k + SELECTION_LOT_MAX));
+    /* Un lot en panne ne fait pas perdre les autres : ses opérations restent
+       sans verdict et repassent avec les oubliées. */
+    const reponses = await inChunks(lots, SELECTION_LOTS_ENSEMBLE, (lot) => appel(lot).catch((e) => {
+      if (e instanceof EcheanceAtteinte || !parLot) throw e;
+      console.warn(`[demo-generate] selection : un lot de ${lot.length} operation(s) sans reponse :: ${e?.message}`);
+      return null;
+    }));
+    return reponses.map((out, k) => [out, new Set(lots[k])]);
+  };
   const verdicts = new Map();
   const ranger = (out, attendus) => {
     for (const v of out?.operations || []) {
@@ -200,12 +236,12 @@ export async function selectionnerLesProjets(commune, operations, pdfs = [], ech
   };
   const tous = operations.map((_, i) => i);
   try {
-    ranger(await juger(tous), new Set(tous));
+    for (const [out, attendus] of await juger(tous)) ranger(out, attendus);
     /* Une longue liste revient parfois incomplète (mesure sur Noyal : 37
        verdicts pour 46 opérations, les neuf dernières sautées). Les oubliées
        sont jugées une seconde fois, seules, plutôt que gardées d'office. */
     const oubliees = tous.filter((i) => !verdicts.has(i));
-    if (oubliees.length) ranger(await juger(oubliees), new Set(oubliees));
+    if (oubliees.length) for (const [out, attendus] of await juger(oubliees)) ranger(out, attendus);
   } catch (e) {
     if (e instanceof EcheanceAtteinte) throw e;
     // Sans jugement, ce qui n'en a pas reçu est gardé : une fiche de trop se voit, une fiche perdue ne se voit pas
