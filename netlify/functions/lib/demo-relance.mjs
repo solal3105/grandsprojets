@@ -12,6 +12,7 @@
    ============================================================================ */
 
 import { envoyerEmail } from './mail.mjs';
+import { deLaCommune } from '../../../admin-src/src/lib/texte.js';
 
 const ZONE = 'Europe/Paris';
 
@@ -116,12 +117,13 @@ export function motifDExclusion(lead, dejaEcrit = new Set()) {
 
 export function composerRelance({ communeNom, creeLe }) {
   const commune = String(communeNom).trim();
+  const deCommune = deLaCommune(commune).join('');
   return {
-    subject: `Votre carte de ${commune}`,
+    subject: `Votre carte ${deCommune}`,
     text: [
       'Bonjour,',
       '',
-      `J'ai vu que vous aviez fait la carte des projets de ${commune} sur Open Projets ${jourDeLaDemo(creeLe)}, et je suis curieux de savoir ce qui vous a amené à découvrir l'outil.`,
+      `J'ai vu que vous aviez fait la carte des projets ${deCommune} sur Open Projets ${jourDeLaDemo(creeLe)}, et je suis curieux de savoir ce qui vous a amené à découvrir l'outil.`,
       '',
       `C'était par simple curiosité, ou vous avez un projet en tête pour ${commune} ?`,
       '',

@@ -2,6 +2,7 @@
 import { Motion } from 'motion-v'
 import { computed } from 'vue'
 import { useSansAnimation } from '@/composables/ecran.js'
+import { deLaCommune } from '@admin/texte.js'
 
 /* Trois tirages photo des projets d'une commune, jetés sur la table : ils
  * arrivent l'un après l'autre et se posent chacun avec son angle. Toucher un
@@ -35,7 +36,7 @@ const arrivee = (i) => (sansAnimation.value ? { animate: { rotate: POSES[i].angl
       class="tirage absolute w-[60%] cursor-pointer rounded-[1.1rem] bg-white p-[2.2%] pb-0 text-left outline-none focus-visible:ring-4 focus-visible:ring-white/60"
       :class="POSES[i].classe"
       v-bind="arrivee(i)"
-      :aria-label="`${f.titre}, ouvrir la carte de ${ville.nom}`"
+      :aria-label="`${f.titre}, ouvrir la carte ${deLaCommune(ville.nom).join('')}`"
       @click="emit('ouvrir')"
     >
       <span class="block aspect-[1.6] overflow-hidden rounded-[0.8rem] bg-neutral-200">

@@ -16,6 +16,9 @@
  * WMTS de l'IGN ignorait les vues aériennes 1950-1980 le 04/12/2026 (400
  * « Layer unknown »), la même tuile est alors demandée au WMS. */
 
+// Chemin relatif, pas l'alias @admin : les essais lisent ce module dans Node
+import { deLaCommune } from '../../../../admin-src/src/lib/texte.js'
+
 const WMTS = 'https://data.geopf.fr/wmts'
 
 const tuiles = ({ couche, style = 'normal', grille = 'PM', format = 'image/jpeg' }) => [
@@ -104,7 +107,7 @@ export function inscription(commune, e, modele, anneeCourante, autre = null) {
   }
   const periode = moment(e)
   if (modele === 'ciel') return `${nom} vue du ciel${e.annee ? `, ${periode}` : ''}`
-  if (modele === 'souvenir') return `Souvenir de ${nom}, ${periode}`
+  if (modele === 'souvenir') return `Souvenir ${deLaCommune(nom).join('')}, ${periode}`
   if (modele === 'age' && e.annee) return `${nom}, il y a ${ans(age(e, anneeCourante))}`
   return `${nom}, ${periode}`
 }

@@ -6,6 +6,7 @@ import Icone from '@/components/Icone.vue'
 import { Button } from '@/components/ui/button'
 import { useEntree } from '@/composables/entree.js'
 import { estLyon, origineDe, phraseDe } from '@/lib/cartes/catalogue.js'
+import { deLaCommune } from '@admin/texte.js'
 import Tirages from './Tirages.vue'
 
 /* Une commune mise en scène sur le stand : sa vue du ciel derrière (posée par
@@ -44,7 +45,7 @@ const avecTirages = computed(() => props.ville.fiches.some((f) => f.image))
         {{ phraseDe(ville) }}
       </Motion>
       <Motion as="div" v-bind="entree(3, { flou: false })" class="mt-[3.2vh]">
-        <Button size="lg" class="h-[clamp(3.25rem,6.4vh,4.5rem)] rounded-full bas:h-12 px-[clamp(1.5rem,2vw,2.25rem)] text-[clamp(1.0625rem,1.35vw,1.5rem)] font-semibold" :aria-label="`Ouvrir la carte de ${estLyon(ville) ? 'la ' : ''}${nom}`" @click="emit('ouvrir')">
+        <Button size="lg" class="h-[clamp(3.25rem,6.4vh,4.5rem)] rounded-full bas:h-12 px-[clamp(1.5rem,2vw,2.25rem)] text-[clamp(1.0625rem,1.35vw,1.5rem)] font-semibold" :aria-label="`Ouvrir la carte ${estLyon(ville) ? `de la ${nom}` : deLaCommune(nom).join('')}`" @click="emit('ouvrir')">
           <!-- Le nom est juste au-dessus, en très grand : le bouton n'a pas à le répéter -->
           Ouvrir la carte
           <Icone :icone="ArrowRight01Icon" class="size-[1.2em]" />

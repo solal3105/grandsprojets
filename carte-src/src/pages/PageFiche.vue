@@ -20,6 +20,7 @@ import { lireEspace } from '@/lib/donnees/espace.js'
 import { adresseFiche, lireArticle, lireDossiers, lireProjet, lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
 import { dateLongue } from '@admin/dates.js'
+import { deLaCommune } from '@admin/texte.js'
 import { resumeTrace } from '@admin/geo.js'
 import { isGeneratedSpace } from '@projet-seo'
 import { titreFiche } from '@titres'
@@ -281,7 +282,7 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
       <footer class="border-t">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:px-6">
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <RouterLink :to="retourCarte" class="font-medium text-foreground hover:underline hover:underline-offset-4">La carte des projets de {{ espace.nom }}</RouterLink>
+            <RouterLink :to="retourCarte" class="font-medium text-foreground hover:underline hover:underline-offset-4">La carte des projets {{ deLaCommune(espace.nom).join('') }}</RouterLink>
             <a :href="`/ville/${espace.ville}`" class="hover:text-foreground hover:underline hover:underline-offset-4">Tous les projets en liste</a>
           </div>
           <a href="https://openprojets.com/?ref=fiche" target="_blank" rel="noopener" class="hover:text-foreground">Propulsé par Open Projets</a>

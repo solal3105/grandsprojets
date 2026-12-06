@@ -10,6 +10,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useAdresse } from '@/composables/demo/adresse.js'
 import { mesurer } from '@/lib/mesure.js'
+import { deLaCommune } from '@admin/texte.js'
 
 /* Emporter la carte ouverte sur le stand : un code à scanner, ou le lien par
  * e-mail (`/api/demo-lead`, qui n'accepte que les cartes d'essai : la
@@ -59,7 +60,7 @@ const envoyer = () => adresse.envoyer({ ville: props.ville.slug, communeNom: pro
         <Icone :icone="Cancel01Icon" class="size-5" />
       </button>
       <h2 id="emporter-titre" class="pr-12 text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl">
-        Emportez la carte de {{ ville.nom }}
+        Emportez la carte {{ deLaCommune(ville.nom).join('') }}
       </h2>
       <div class="mt-6 grid items-center gap-8 sm:grid-cols-[auto_1fr]">
         <figure class="flex items-center gap-4 sm:flex-col sm:items-start">

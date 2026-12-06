@@ -1,5 +1,6 @@
 // @ts-check
 import { test, expect } from './fixtures/mapbox-simule.js';
+import { deLaCommune } from '../admin-src/src/lib/texte.js';
 
 /**
  * L'écran des communes du stand (/cartes/?kiosk=1, carte-src : PageStand.vue).
@@ -90,7 +91,7 @@ const commeAnnuaire = (v) => ({ nom: v.nom, code: '00001', population: 30000, de
 
 const champ = (lieu) => lieu.getByRole('combobox', { name: 'Nom de votre commune' });
 const scene = (page) => page.locator('[data-scene]');
-const couche = (page) => page.locator('iframe[title^="La carte de"]');
+const couche = (page) => page.locator('iframe[title^="La carte "]');
 const generation = (page) => page.locator('iframe[title="La construction de la carte de la commune"]');
 const porte = (page) => page.getByRole('button', { name: /Tapez le nom de votre commune/ });
 const saisie = (page) => page.getByRole('dialog', { name: 'Tapez le nom de votre commune' });
@@ -194,7 +195,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
       if (i) await page.clock.runFor(12500);
       await expect(scene(page)).toHaveAttribute('data-scene', 'ville');
       const nom = await scene(page).getAttribute('aria-label');
-      await expect(scene(page).getByRole('button', { name: `Ouvrir la carte de ${nom}`, exact: true })).toBeVisible();
+      await expect(scene(page).getByRole('button', { name: `Ouvrir la carte ${deLaCommune(nom).join('')}`, exact: true })).toBeVisible();
     }
     expect(vitrine.length).toBeGreaterThan(3);
     // Puis comment la carte se construit, puis l'accueil de nouveau
@@ -233,13 +234,13 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     const nom = (await liste.locator('ul button').nth(1).locator('span.truncate').first().textContent())?.trim() || '';
     await liste.locator('ul button').nth(1).click();
     await expect(liste).toBeHidden();
-    await expect(couche(page)).toHaveAttribute('title', `La carte de ${nom}`);
+    await expect(couche(page)).toHaveAttribute('title', `La carte ${deLaCommune(nom).join('')}`);
     await expect(couche(page)).toHaveAttribute('src', /^\/ville\/essai-[a-z0-9-]+\/carte$/);
     expect(new URL(page.url()).pathname).toBe('/cartes/');
 
     // Un lien vers un autre site est neutralisé, et le visiteur sait pourquoi ;
     // un nouvel onglet est ramené dans le cadre
-    const cadre = page.frameLocator('iframe[title^="La carte de"]');
+    const cadre = page.frameLocator('iframe[title^="La carte "]');
     await expect(cadre.locator('h1')).toHaveText('Carte');
     await cadre.locator('#dehors').click();
     await expect(cadre.locator('h1')).toHaveText('Carte');
@@ -398,7 +399,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     const frame = await lancerGeneration(page);
     await decouvrir(frame, ville.slug, ville.nom);
     await expect(couche(page)).toHaveAttribute('src', `/ville/${ville.slug}/carte`);
-    const carte = page.frameLocator('iframe[title^="La carte de"]');
+    const carte = page.frameLocator('iframe[title^="La carte "]');
     await expect(carte.locator('script[src^="/carte-publique/assets/"]').first()).toBeAttached({ timeout: 20000 });
     expect(new URL(page.url()).pathname).toBe('/cartes/');
     expect(page.context().pages()).toHaveLength(1);

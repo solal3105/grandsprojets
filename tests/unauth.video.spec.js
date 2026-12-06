@@ -1,5 +1,6 @@
 // @ts-check
 import { test, expect } from './fixtures/mapbox-simule.js';
+import { deLaCommune } from '../admin-src/src/lib/texte.js';
 
 /**
  * L'écran de salon - /video
@@ -102,7 +103,7 @@ async function ouvrirUneCarte(cadre) {
   const nom = (await choisie.locator('span.font-medium').textContent())?.trim() || '';
   expect(nom.length).toBeGreaterThan(1);
   await choisie.click();
-  await expect(cadre.locator(`iframe[title="La carte de ${nom}"]`)).toBeVisible();
+  await expect(cadre.locator(`iframe[title="La carte ${deLaCommune(nom).join('')}"]`)).toBeVisible();
   return nom;
 }
 
@@ -285,14 +286,14 @@ test.describe("0.76 Écran de salon - la page /video", () => {
 
     // Une carte ouverte : sa barre cède la place à celle du salon
     const nom = await ouvrirUneCarte(cadre);
-    await expect(cadre.frameLocator('iframe[title^="La carte de"]').locator('h1')).toHaveText('Carte');
+    await expect(cadre.frameLocator('iframe[title^="La carte "]').locator('h1')).toHaveText('Carte');
     await expect(cadre.getByRole('button', { name: 'Revenir à l’accueil' })).toHaveCount(0);
     await expect(cadre.getByRole('button', { name: 'Emporter cette carte' })).toHaveCount(0);
     await expect(page.locator('#titre-vue')).toHaveText(nom);
     await expect(retour(page)).toHaveText('Revenir aux communes');
 
     await barre(page).getByRole('button', { name: 'Emporter cette carte' }).click();
-    const emport = cadre.getByRole('dialog', { name: `Emportez la carte de ${nom}` });
+    const emport = cadre.getByRole('dialog', { name: `Emportez la carte ${deLaCommune(nom).join('')}` });
     await expect(emport).toBeVisible();
     await expect(emport.getByRole('button', { name: 'Fermer' })).toHaveCount(0);
     await expect(retour(page)).toHaveText('Revenir à la carte');
@@ -302,7 +303,7 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect(emport).toBeHidden();
     await expect(retour(page)).toHaveText('Revenir aux communes');
     await retour(page).click();
-    await expect(cadre.locator('iframe[title^="La carte de"]')).toHaveCount(0);
+    await expect(cadre.locator('iframe[title^="La carte "]')).toHaveCount(0);
     await expect(page.locator('#titre-vue')).toHaveText('Voir la carte de votre commune');
     await expect(retour(page)).toHaveText('Revenir à la vidéo');
     await retour(page).click();

@@ -24,7 +24,7 @@ const DONE = {
 const SANS_PROJET = {
   type: 'error',
   kind: 'sans-projet',
-  message: "Les sources publiques ne documentent aujourd'hui aucun projet d'Oyonnax. Vos documents internes nous suffisent pour la construire en quelques jours.",
+  message: 'Les sources publiques ne documentent aujourd’hui aucun projet d’Oyonnax. Vos documents internes nous suffisent pour la construire en quelques jours.',
 };
 
 // Les animations courtes et sans poussière : le parcours se lit plus vite
@@ -252,7 +252,7 @@ test.describe('Démo salon - écran de fin et adresse', () => {
     });
     await lancer(page, page);
     await envoyer(page, DONE);
-    await expect(titreDeFin(page)).toHaveText('La carte de Oyonnax est prête');
+    await expect(titreDeFin(page)).toHaveText('La carte d’Oyonnax est prête');
     await expect(page.getByText('12 projets recensés, vérifiés et publiés en')).toBeVisible();
     // Ni accès ni QR code tant qu'aucune adresse n'est donnée
     await expect(page.getByRole('link', { name: 'Découvrir la carte' })).toHaveCount(0);
@@ -338,7 +338,7 @@ test.describe('Démo salon - écran de fin et adresse', () => {
     await preparer(page);
     await lancer(page, page);
     await envoyer(page, { ...DONE, projectsCount: 2, courte: true, stats: { sources: 38, verified: 2, precise: 2, illustrated: 1 } });
-    await expect(titreDeFin(page)).toHaveText('La carte de Oyonnax est prête');
+    await expect(titreDeFin(page)).toHaveText('La carte d’Oyonnax est prête');
     await expect(page.getByText('Nous avons trouvé 2 projets documentés dans les sources publiques')).toBeVisible();
     await expect(page.getByText('publiés en')).toHaveCount(0);
   });
@@ -349,8 +349,8 @@ test.describe('Démo salon - écran de fin et adresse', () => {
     await preparer(page);
     await lancer(page, page);
     await envoyer(page, SANS_PROJET);
-    await expect(titreDeFin(page)).toHaveText('Les projets de Oyonnax ne sont pas encore documentés en ligne');
-    await expect(page.getByText('ne documentent aujourd\'hui aucun projet')).toBeVisible();
+    await expect(titreDeFin(page)).toHaveText('Les projets d’Oyonnax ne sont pas encore documentés en ligne');
+    await expect(page.getByText('ne documentent aujourd’hui aucun projet')).toBeVisible();
     await expect(page.getByLabel('Votre adresse e-mail pour que nous préparions votre carte')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Essayer une autre commune' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Découvrir la carte' })).toHaveCount(0);
@@ -363,7 +363,7 @@ test.describe('Démo salon - écran de fin et adresse', () => {
     await preparer(page);
     await lancer(page, page);
     await envoyer(page, { type: 'error', message: 'Brouillon incomplet : relancez la génération.' });
-    await expect(titreDeFin(page)).toHaveText('Le recensement de Oyonnax s’est interrompu');
+    await expect(titreDeFin(page)).toHaveText('Le recensement d’Oyonnax s’est interrompu');
     await expect(page.getByText('Brouillon')).toHaveCount(0);
     await expect(page.getByText('Notre machine n’a pas pu terminer la carte')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Réessayer cette commune' })).toBeVisible();
@@ -374,7 +374,7 @@ test.describe('Démo salon - écran de fin et adresse', () => {
     await preparer(page);
     await lancer(page, page);
     await envoyer(page, { type: 'error', kind: 'quota', message: 'Le quota de démonstrations du jour est atteint.' });
-    await expect(titreDeFin(page)).toHaveText('Le recensement de Oyonnax attendra demain');
+    await expect(titreDeFin(page)).toHaveText('Le recensement d’Oyonnax attendra demain');
     await expect(page.getByText('demain matin')).toBeVisible();
   });
 
@@ -388,7 +388,7 @@ test.describe('Démo salon - écran de fin et adresse', () => {
     await lancer(page);
     await expect(page.getByText('Deux projets seulement.')).toHaveCount(0);
     await envoyer(page, DONE);
-    await expect(titreDeFin(page)).toHaveText('La carte de Oyonnax est prête');
+    await expect(titreDeFin(page)).toHaveText('La carte d’Oyonnax est prête');
     await expect(page.getByRole('button', { name: 'Ouvrir la carte' })).toBeVisible();
   });
 });
@@ -416,7 +416,7 @@ test.describe('Démo salon - rejeu d\'un espace déjà prêt', () => {
     await expect(page.getByRole('list', { name: 'Projets repérés' }).getByRole('listitem').first()).toBeVisible({ timeout: 5000 });
     await expect(page.getByRole('banner', { name: 'Construction de la carte' })).toContainText('Localisation des projets', { timeout: 10000 });
     // Sans geste, l'écran de fin arrive seul
-    await expect(titreDeFin(page)).toHaveText('La carte de Oyonnax est prête', { timeout: 25000 });
+    await expect(titreDeFin(page)).toHaveText('La carte d’Oyonnax est prête', { timeout: 25000 });
     await expect(page.getByText('Cette carte avait déjà été construite : la voici.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Passer l’animation' })).toHaveCount(0);
   });
@@ -456,7 +456,7 @@ test.describe('Démo salon - rejeu d\'un espace déjà prêt', () => {
       // Les projets se posent sur la scène, puis la caméra survole les plus parlants
       await expect(page.locator('.scene-punaise').first()).toBeAttached({ timeout: 20000 });
       await expect(page.getByRole('banner', { name: 'Construction de la carte' })).toContainText('Survol des projets', { timeout: 40000 });
-      await expect(titreDeFin(page)).toHaveText('La carte de Oyonnax est prête', { timeout: 40000 });
+      await expect(titreDeFin(page)).toHaveText('La carte d’Oyonnax est prête', { timeout: 40000 });
     });
   });
 });

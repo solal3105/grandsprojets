@@ -6,6 +6,8 @@
    et ce que l'écran dit d'une carte courte ou vide.
    ============================================================================ */
 
+import { deLaCommune } from '../../../../admin-src/src/lib/texte.js';
+
 // Texte conserve AVANT le retrait du gabarit : il faut voir la page entiere
 // pour reconnaitre ce qui s'y repete d'une page a l'autre. La repartition de la
 // place de lecture n'intervient qu'ensuite, sur du contenu reel.
@@ -72,23 +74,12 @@ export const CARTE_COURTE = 3;
 /* Une commune dont le web ne parle pas n'est pas un echec de la demonstration,
    c'est le constat qui justifie la carte. Le texte ne dit donc jamais que la
    commune manque de projets, mais que les SOURCES PUBLIQUES n'en documentent
-   pas, puis il enchaine sur ce que ses propres documents permettraient. */
-/* « de Angers », « de Le Havre » et « de Les Fins » sont fautifs : la
-   preposition se contracte avec l'article et s'elide devant une voyelle. Ces
-   textes portent un nom de commune choisi par le visiteur, la faute serait donc
-   sous ses yeux, sur son propre nom de commune. */
-export function deLaCommune(nom) {
-  const n = String(nom || '').trim();
-  if (!n) return '';
-  if (n.startsWith('Le ')) return `du ${n.slice(3)}`;
-  if (n.startsWith('Les ')) return `des ${n.slice(4)}`;
-  if (/^[aeiouyàâäéèêëîïôöùûü]/i.test(n)) return `d'${n}`;
-  return `de ${n}`;
-}
-
+   pas, puis il enchaine sur ce que ses propres documents permettraient. Le
+   nom est celui que le visiteur a choisi : « de Le Havre » serait sous ses
+   yeux, d'ou deLaCommune. */
 export function messageSansProjet(nom) {
-  return `Les sources publiques ne documentent aujourd'hui aucun projet ${deLaCommune(nom)}. `
-    + "Beaucoup de communes se trouvent dans cette situation, et c'est précisément ce qu'une carte vient corriger. "
+  return `Les sources publiques ne documentent aujourd’hui aucun projet ${deLaCommune(nom).join('')}. `
+    + 'Beaucoup de communes se trouvent dans cette situation, et c’est précisément ce qu’une carte vient corriger. '
     + 'Vos documents internes nous suffisent pour la construire en quelques jours.';
 }
 
@@ -97,8 +88,8 @@ export function messageSansProjet(nom) {
    il est calcule apres le geocodage, seule etape qui peut encore reduire la
    liste. Annoncer plus tot exposerait a se contredire d'un ecran a l'autre. */
 export function messageCarteCourte(nom, n) {
-  const trouve = n > 1 ? `que ${n} projets documentés` : "qu'un seul projet documenté";
-  return `Nous n'avons trouvé ${trouve} dans les sources publiques ${deLaCommune(nom)}. `
+  const trouve = n > 1 ? `que ${n} projets documentés` : 'qu’un seul projet documenté';
+  return `Nous n’avons trouvé ${trouve} dans les sources publiques ${deLaCommune(nom).join('')}. `
     + `Nous construisons la carte avec ${n > 1 ? 'ces projets' : 'ce projet'}, `
     + 'et vos propres documents nous permettront de la compléter.';
 }
