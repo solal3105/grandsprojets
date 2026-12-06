@@ -315,7 +315,7 @@ import { Copy01Icon, Delete02Icon, Download01Icon, Facebook01Icon, InstagramIcon
 import qrcode from 'qrcode-generator'
 import { SUPPORTS, NATURES } from '@/data/partages.js'
 import { analyserCible, construire, normaliser, codepropose, CODE_VALIDE } from '@/lib/utm.mjs'
-import { SITE_URL, CARTES_URL, MAP_LYON_URL } from '@/data/siteUrls.js'
+import { SITE_URL, MAP_LYON_URL, VILLES_URL } from '@/data/siteUrls.js'
 
 const ICONES = { Facebook: Facebook01Icon, Instagram: InstagramIcon, Linkedin: Linkedin01Icon, Mail: Mail01Icon, Newspaper: NewsIcon, PenLine: PencilEdit02Icon, Presentation: Presentation01Icon, Printer: PrinterIcon, Send: SentIcon, Users: UserGroupIcon }
 
@@ -331,7 +331,7 @@ const pagesCourantes = [
   { label: 'La page Diagnostic', url: `${SITE_URL}/diagnostic` },
   { label: "L'estimation de prix", url: `${SITE_URL}/tarification` },
   { label: 'La Métropole de Lyon', url: MAP_LYON_URL },
-  { label: 'Les cartes des communes', url: CARTES_URL },
+  { label: 'Les projets, ville par ville', url: VILLES_URL },
 ]
 
 const cible = ref('')

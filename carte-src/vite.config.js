@@ -13,7 +13,8 @@ import { RACINE_DU_DEPOT, exigerJetonMapbox } from '../admin-src/jeton-mapbox.mj
  * balises que son edge function remplace : carte-seo, fiche-ssr), /ville/ et
  * /ville/{ville} lisent ville.html (ville-hub), /login/
  * lit connexion.html, /logout/ deconnexion.html, /demo/ demo.html,
- * /cartes/ cartes.html (son edge function cartes y pose le catalogue) et
+ * /cartes/?kiosk=1 cartes.html (l'écran du stand, son edge function cartes y
+ * pose le catalogue) et
  * /carte-postale/ carte-postale.html. Les scripts partagés (/modules/*), les
  * fonctions (/api/*, /.netlify/functions/*) et les images (/img/*) sont ceux
  * du site ; en développement, ils sont demandés à la production. `@` désigne

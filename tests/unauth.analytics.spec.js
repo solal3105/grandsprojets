@@ -24,7 +24,7 @@ const SPACES = [
   { n: 6, path: '/carte-postale/', space: 'carte-postale' },
   { n: 7, path: '/ville/', space: 'ville' },
   { n: 8, path: '/', space: 'home' },
-  { n: 9, path: '/cartes/', space: 'cartes' },
+  { n: 9, path: '/cartes/?kiosk=1', space: 'cartes' },
 ];
 
 /** SPA : leurs pages vues sont émises par leur routeur, jamais automatiquement. */
