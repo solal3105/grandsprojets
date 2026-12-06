@@ -28,6 +28,15 @@ des lieux (matrices), et le trajet en voiture au trafic habituel d'un jour et
 d'une heure, comparé au même trajet la nuit pour dire où il ralentit. Le moteur
 appelle Mapbox avec sa variable `MAPBOX_TOKEN` (site du moteur sur Netlify).
 
+Le trafic habituel d'une heure ne vient pas avec un niveau par tronçon : Mapbox
+ne le donne que pour le trafic du moment. Chaque tronçon se compare donc au
+même tronçon la nuit, et le trajet de nuit suit le chemin de celui de l'heure
+voulue (`passagesDeNuit` : six de ses sommets en points de passage
+silencieux, avec leur sens de marche). Sans cela, Mapbox prend souvent la nuit
+un autre chemin, plus rapide sans trafic : de la place Bellecour à l'aéroport
+de Lyon, un mardi à 8 h, 96 % du trajet restait sans mesure. Pas plus de six
+points : au-delà de huit coordonnées, Mapbox calcule ses durées autrement.
+
 Les conditions de Mapbox interdisent d'en garder le résultat (Product Terms,
 2.10.1) : le moteur n'envoie que la recette de chaque calcul (`calcul` d'une
 zone ou d'une couche, décrit dans son contrat), et la page la refait avec le

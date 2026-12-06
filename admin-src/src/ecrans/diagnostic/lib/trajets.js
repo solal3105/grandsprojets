@@ -21,19 +21,71 @@ export const niveauDe = (r) => (r == null ? 'inconnu' : NIVEAUX.find(([, seuil])
 
 /**
  * Le ralentissement de chaque tronçon du trajet à l'heure voulue (`heure`) par
- * rapport au même trajet la nuit (`nuit`), comme le calcule le moteur : un
- * tronçon se reconnaît à ses deux extrémités ; celui que le trajet de nuit
- * n'emprunte pas reste inconnu (null).
+ * rapport au même trajet la nuit (`nuit`, qui suit le même chemin : voir
+ * passagesDeNuit), comme le calcule le moteur. Un sommet du tracé se retrouve
+ * dans celui de la nuit, en avançant : un tronçon de l'un peut y être coupé en
+ * plusieurs (Mapbox découpe le tracé là où sa vitesse change). Un tronçon dont
+ * la nuit ne passe pas par les deux bouts, ou pas sur la même longueur, reste
+ * inconnu (null).
  */
 export function ralentissements(heure, nuit) {
-  const cle = (c, i) => `${c[i][0]},${c[i][1]}|${c[i + 1][0]},${c[i + 1][1]}`
-  const libre = new Map()
-  nuit.distances.forEach((d, i) => { const t = nuit.durees[i]; if (d > 0 && t > 0) libre.set(cle(nuit.coords, i), d / t) })
-  return heure.distances.map((d, i) => {
-    const t = heure.durees[i], v0 = libre.get(cle(heure.coords, i))
-    if (!(d > 0 && t > 0) || !v0) return null
-    return Math.round(Math.min(100, Math.max(0, 100 * (1 - d / t / v0))))
+  const ou = new Map()
+  nuit.coords.forEach((c, j) => { const k = `${c[0]},${c[1]}`; if (ou.has(k)) ou.get(k).push(j); else ou.set(k, [j]) })
+  let dernier = -1
+  const rang = heure.coords.map((c) => {
+    const j = ou.get(`${c[0]},${c[1]}`)?.find((x) => x > dernier)
+    if (j == null) return null
+    dernier = j
+    return j
   })
+  return heure.distances.map((d, i) => {
+    const t = heure.durees[i], a = rang[i], b = rang[i + 1]
+    if (!(d > 0 && t > 0) || a == null || b == null) return null
+    let d0 = 0, t0 = 0
+    for (let j = a; j < b; j++) { d0 += nuit.distances[j] || 0; t0 += nuit.durees[j] || 0 }
+    if (!(t0 > 0) || Math.abs(d0 - d) > Math.max(5, d * 0.02)) return null
+    return Math.round(Math.min(100, Math.max(0, 100 * (1 - (d / t) / (d0 / t0)))))
+  })
+}
+
+// Points de passage du trajet de nuit, entre le départ et l'arrivée : au-delà de huit coordonnées, Mapbox calcule ses
+// durées autrement (un cinquième plus courtes sur un même chemin, mesuré le 6/12/2026), et la nuit ne se comparerait
+// plus à l'heure voulue.
+const PASSAGES = 6
+const cap = ([x1, y1], [x2, y2]) => {
+  const k = Math.PI / 180
+  const y = Math.sin((x2 - x1) * k) * Math.cos(y2 * k), x = Math.cos(y1 * k) * Math.sin(y2 * k) - Math.sin(y1 * k) * Math.cos(y2 * k) * Math.cos((x2 - x1) * k)
+  return Math.round((Math.atan2(y, x) / k + 360) % 360) % 360
+}
+
+/**
+ * La requête de nuit qui suit le chemin du trajet à l'heure voulue (`heure`) :
+ * sans trafic, Mapbox prendrait souvent un autre chemin (un autre pont, une
+ * autre autoroute), dont les tronçons ne se compareraient plus à ceux du
+ * trajet. Des sommets du tracé, à distance égale les uns des autres, en
+ * deviennent des points de passage silencieux (sans étape), chacun avec son
+ * sens de marche pour ne pas se poser sur l'autre chaussée. Les mêmes que le
+ * moteur (mapbox.mjs). Rend les points et les paramètres à ajouter, ou null
+ * pour un tracé trop court.
+ */
+export function passagesDeNuit(points, heure) {
+  const cumul = [0]
+  heure.distances.forEach((d, i) => cumul.push(cumul[i] + (d || 0)))
+  const total = cumul.at(-1), rangs = []
+  for (let k = 1; k <= PASSAGES; k++) {
+    let i = cumul.findIndex((c) => c >= (total * k) / (PASSAGES + 1))
+    while (i > 0 && i < heure.coords.length - 1 && !(heure.distances[i] > 0)) i++
+    if (i >= 1 && i <= heure.coords.length - 2 && heure.distances[i] > 0 && i > (rangs.at(-1) ?? 0)) rangs.push(i)
+  }
+  if (!rangs.length) return null
+  return {
+    points: [points[0], ...rangs.map((i) => heure.coords[i]), points.at(-1)],
+    params: {
+      waypoints: `0;${rangs.length + 1}`,
+      bearings: ['', ...rangs.map((i) => `${cap(heure.coords[i], heure.coords[i + 1])},45`), ''].join(';'),
+      radiuses: ['unlimited', ...rangs.map(() => '15'), 'unlimited'].join(';'),
+    },
+  }
 }
 
 /** Les tronçons qui se suivent au même niveau, réunis en une ligne chacun. */
@@ -103,10 +155,15 @@ export function creerTrajets({ jeton, fetch: f = (...a) => globalThis.fetch(...a
     return f.geometry
   }
 
-  /** Un trajet en voiture : son tracé, sa durée et, par tronçon, sa longueur et sa durée. */
-  async function itineraire(points, profil, depart) {
-    const j = await demander(`/directions/v5/mapbox/${profil}/${coords(points)}`, {
+  /**
+   * Un trajet en voiture : son tracé, sa durée et, par tronçon, sa longueur et
+   * sa durée. `suivre` : un trajet déjà calculé dont il prend le chemin.
+   */
+  async function itineraire(points, profil, depart, suivre = null) {
+    const chemin = suivre && passagesDeNuit(points, suivre)
+    const j = await demander(`/directions/v5/mapbox/${profil}/${coords(chemin ? chemin.points : points)}`, {
       geometries: 'geojson', overview: 'full', steps: 'false', alternatives: 'false', annotations: 'duration,distance', ...(depart ? { depart_at: depart } : {}),
+      ...(chemin ? chemin.params : {}),
     })
     const route = j.routes?.[0]
     if (!route) throw new Error('Mapbox ne trouve plus ce trajet.')
@@ -116,12 +173,14 @@ export function creerTrajets({ jeton, fetch: f = (...a) => globalThis.fetch(...a
 
   /**
    * Le trajet d'une zone en voiture : son tracé et, quand la recette donne une
-   * heure de nuit de référence, ses tronçons par niveau de ralentissement.
+   * heure de nuit de référence, ses tronçons par niveau de ralentissement. La
+   * nuit se calcule sur le chemin du trajet à l'heure voulue, donc après lui.
    */
   async function trajet(c) {
     const depart = departAVenir(c.depart)
-    if (!c.reference || !depart) return { coords: (await itineraire(c.points, c.profil, depart)).coords, troncons: null }
-    const [heure, nuit] = await Promise.all([itineraire(c.points, c.profil, depart), itineraire(c.points, c.profil, `${depart.slice(0, 11)}${c.reference}`)])
+    const heure = await itineraire(c.points, c.profil, depart)
+    if (!c.reference || !depart) return { coords: heure.coords, troncons: null }
+    const nuit = await itineraire(c.points, c.profil, `${depart.slice(0, 11)}${c.reference}`, heure)
     return { coords: heure.coords, troncons: tronconsParNiveau(heure.coords, ralentissements(heure, nuit)) }
   }
 

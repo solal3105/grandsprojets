@@ -25,7 +25,8 @@ const PHRASES = {
 const NATURES = {
   zone_overview: 'zone', locate: 'zone', make_zone: 'zone', union_zone: 'zone', widen_zone: 'zone', nearby_areas: 'zone', zone_part: 'zone',
   itinerary: 'trajet', route_section: 'trajet', transit: 'trajet', transit_line: 'trajet', transit_between: 'trajet', reseau_prevu: 'trajet',
-  list_features: 'liste', query_osm: 'carte', street_attributes: 'carte', axes: 'carte', lighting: 'carte', slope: 'carte',
+  zone_temps_de_trajet: 'trajet', temps_de_trajet: 'trajet',
+  list_features: 'liste', query_osm: 'carte', street_attributes: 'carte', axes: 'carte', lighting: 'carte', slope: 'carte', regler_carte: 'carte',
   hotspots: 'classement', rank_places: 'classement', junctions: 'classement', compare_zones: 'classement', communes_table: 'classement',
   read_texts: 'lecture', barometre_notes: 'lecture', releve_fichier: 'lecture', recherche_web: 'web',
   redaction: 'redaction', relecture: 'redaction', document_pdf: 'redaction', plan: 'redaction',

@@ -2,8 +2,9 @@
 import { test, expect } from '@playwright/test';
 import { calculSimule, POINTE } from './fixtures/mapbox-simule.js';
 import {
-  creerTrajets, departAVenir, enMinutes, momentDe, niveauDe, ralentissements, refaireLesTrajets, tempsDesLieux, tronconsParNiveau,
+  creerTrajets, departAVenir, enMinutes, momentDe, niveauDe, passagesDeNuit, ralentissements, refaireLesTrajets, tempsDesLieux, tronconsParNiveau,
 } from '../admin-src/src/ecrans/diagnostic/lib/trajets.js';
+import { etapesDe } from '../admin-src/src/ecrans/diagnostic/lib/etapes.js';
 
 /**
  * 0.107 - Diagnostic terrain : les calculs de Mapbox refaits dans la page
@@ -99,6 +100,12 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     expect(heure.pathname).toBe('/directions/v5/mapbox/driving-traffic/4.835,45.764;4.875,45.744');
     expect(parametres(heure)).toEqual({ geometries: 'geojson', overview: 'full', steps: 'false', alternatives: 'false', annotations: 'duration,distance', depart_at: depart, access_token: JETON });
     expect(parametres(nuit).depart_at).toBe(`${depart.slice(0, 10)}T03:00`);
+    // La nuit suit le chemin du trajet de l'heure voulue : six de ses sommets en points de passage silencieux, avec leur sens
+    const sommets = nuit.pathname.split('/').pop().split(';');
+    expect(sommets).toHaveLength(8);
+    expect(sommets.slice(1, -1).every((c) => t.coords.some((p) => `${p[0]},${p[1]}` === c))).toBe(true);
+    expect(parametres(nuit)).toMatchObject({ waypoints: '0;7', radiuses: 'unlimited;15;15;15;15;15;15;unlimited' });
+    expect(parametres(nuit).bearings.split(';').slice(1, -1).every((b) => /^12[0-9],45$/.test(b))).toBe(true);
     // Le simulé ralentit le milieu du trajet à l'heure de pointe : les tronçons se suivent par niveau, sans trou
     expect(t.troncons.map((x) => x.niveau)).toEqual(['fluide', 'ralenti', 'dense', 'bouche', 'dense', 'ralenti', 'fluide']);
     expect(t.troncons.map((x) => x.coords.length - 1)).toEqual([2, 1, 1, 2, 1, 1, 2]);
@@ -119,6 +126,12 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     // Le deuxième tronçon n'existe pas la nuit, le troisième n'a pas de durée
     expect(ralentissements(heure, nuit)).toEqual([0, null, null]);
     expect(tronconsParNiveau(c, [0, null, null])).toEqual([{ niveau: 'fluide', coords: [[0, 0], [1, 0]] }, { niveau: 'inconnu', coords: [[1, 0], [2, 0], [3, 0]] }]);
+    // Un tronçon coupé en deux la nuit (Mapbox découpe là où sa vitesse change) se compare à ses deux moitiés réunies
+    const coupee = { coords: [[0, 0], [0.5, 0], [1, 0], [2, 0]], distances: [50, 50, 100], durees: [5, 5, 10] };
+    expect(ralentissements({ coords: [[0, 0], [1, 0], [2, 0]], distances: [100, 100], durees: [20, 10] }, coupee)).toEqual([50, 0]);
+    // Le même bout de route seulement : entre les deux mêmes sommets, une nuit plus longue est un autre chemin
+    const detour = { coords: [[0, 0], [0.5, 1], [1, 0]], distances: [60, 60], durees: [6, 6] };
+    expect(ralentissements({ coords: [[0, 0], [1, 0]], distances: [100], durees: [20] }, detour)).toEqual([null]);
   });
 
   test('0.107.6 - Un tableau de temps se refait par ses matrices, en ne gardant que les paires que le moteur a retenues', async () => {
@@ -188,7 +201,8 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     refaireLesTrajets(r, trajets, () => changes.push('relance'));
     await expect.poll(() => r.trajetsFaits).toBe(4);
     expect(changes).toEqual(['pose', 'pose', 'pose', 'pose']);
-    expect(demandes.map((u) => u.pathname.split('/')[1])).toEqual(['isochrone', 'directions', 'directions', 'directions-matrix']);
+    // La nuit part après le trajet de l'heure voulue, dont elle suit le chemin : l'ordre des demandes n'est pas fixe
+    expect(demandes.map((u) => u.pathname.split('/')[1]).sort()).toEqual(['directions', 'directions', 'directions-matrix', 'isochrone']);
     expect(r.zones.map((z) => z.geometry.type)).toEqual(['Polygon', 'Polygon', 'LineString']);
     // Le trajet se dessine en couleurs de trafic : la zone garde sa marge sans son trait, la légende dit le moment
     expect(r.zones[2].properties.couverte).toBe(true);
@@ -230,5 +244,36 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     await attendre();
     expect(retiree.trajetsFaits).toBe(0);
     expect(changes).toEqual(['isochrone']);
+  });
+
+  test('0.107.11 - Les étapes des calculs de Mapbox : la phrase écrite par le moteur, sous l\'icône du trajet ou de la carte', () => {
+    const outil = (name, avancement) => ({ type: 'tool', step: 1, name, ms: 300, avancement });
+    const etapes = etapesDe([
+      { type: 'model', role: 'agent', step: 1, ms: 800 },
+      outil('zone_temps_de_trajet', 'Je calcule ce qu\'on atteint à pied en 5, 10 et 15 minutes depuis la gare'),
+      outil('temps_de_trajet', 'Je calcule les temps de trajet à vélo de 9 lieux de départ'),
+      outil('itinerary', 'Je calcule le trajet en voiture de la place Bellecour à l\'aéroport, mardi à 8 h'),
+      outil('regler_carte', 'Je mets la carte en relief'),
+    ]);
+    expect(etapes.map((e) => [e.nature, e.texte])).toEqual([
+      ['trajet', 'Je calcule ce qu\'on atteint à pied en 5, 10 et 15 minutes depuis la gare'],
+      ['trajet', 'Je calcule les temps de trajet à vélo de 9 lieux de départ'],
+      ['trajet', 'Je calcule le trajet en voiture de la place Bellecour à l\'aéroport, mardi à 8 h'],
+      ['carte', 'Je mets la carte en relief'],
+    ]);
+  });
+
+  test('0.107.12 - La nuit suit le chemin de l\'heure voulue : six points de passage silencieux, sur des sommets du tracé, avec leur sens', () => {
+    const sommets = Array.from({ length: 21 }, (_, i) => [5 + i / 1000, 45]);
+    const heure = { coords: sommets, distances: sommets.slice(1).map(() => 100), durees: sommets.slice(1).map(() => 10) };
+    const chemin = passagesDeNuit([[4.9999, 45], [5.0201, 45]], heure);
+    expect(chemin.points).toEqual([[4.9999, 45], ...[3, 6, 9, 12, 15, 18].map((i) => sommets[i]), [5.0201, 45]]);
+    // Vers l'est : cap de 90°, à 45° près ; le départ et l'arrivée gardent leur accroche habituelle
+    expect(chemin.params).toEqual({ waypoints: '0;7', bearings: ';90,45;90,45;90,45;90,45;90,45;90,45;', radiuses: 'unlimited;15;15;15;15;15;15;unlimited' });
+    // Un sommet d'où ne part aucun tronçon (deux points confondus) cède sa place au suivant
+    const confondus = { ...heure, distances: heure.distances.map((d, i) => (i === 3 ? 0 : d)) };
+    expect(passagesDeNuit([[4.9999, 45], [5.0201, 45]], confondus).points[1]).toEqual(sommets[4]);
+    // Un tracé sans sommet intérieur n'a pas de point de passage
+    expect(passagesDeNuit([[5, 45], [5.001, 45]], { coords: [[5, 45], [5.001, 45]], distances: [100], durees: [10] })).toBeNull();
   });
 });
