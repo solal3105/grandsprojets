@@ -6,13 +6,18 @@
  * ranger : le dessin (dessin.js) et le texte (texte.js) se calculent à part.
  *
  * Événements lus : loading, tool, model, zone, zones_keep, zones_assign,
- * overlay, delta, delta_reset, choices, document, couches_manquantes,
+ * overlay, carte_composee, vue, delta, delta_reset, choices, document, couches_manquantes,
  * warning, final, error.
+ *
+ * Un calcul de Mapbox (zone atteinte en N minutes, itinéraire en voiture,
+ * temps de trajet) n'arrive que par sa recette (`calcul`) : la zone ou la
+ * couche est rangée sans tracé, et la recette dans `r.calculs`, que la page
+ * refait (trajets.js) avant de poser le résultat à sa place.
  */
 import { ordreDesRenvois } from './texte.js'
 
-// Couches calculées par les outils (classements, lieux, lignes) : elles ont leur propre dessin.
-export const SPECIALES = ['hotspots', 'hotspots_label', 'named', 'named_label', 'route_heat', 'transit_line', 'place_outline', 'area_rank', 'area_rank_label']
+// Couches calculées par les outils (classements, lieux, lignes, temps de trajet, trafic d'un itinéraire) : elles ont leur propre dessin.
+export const SPECIALES = ['hotspots', 'hotspots_label', 'named', 'named_label', 'route_heat', 'transit_line', 'place_outline', 'area_rank', 'area_rank_label', 'temps_trajet', 'temps_trajet_label', 'trafic']
 // Une réponse n'a qu'une numérotation : un nouveau classement remplace le précédent.
 const CLASSEMENTS = ['hotspots', 'hotspots_label', 'area_rank', 'area_rank_label']
 
@@ -28,8 +33,15 @@ export function nouvelleReponse({ id, question, tour = 1, conversation = null, a
     document: null, choix: null, manquantes: [], instant: false, demandeChoix: false,
     // État
     cout: null, ms: 0, termine: false, arretee: false, erreur: null,
-    // Carte composée après la réponse (couches retenues, cadrage, phrase) et réglages de la personne
-    composition: null, reglages: {},
+    // Carte composée par l'assistant lui-même (couches montrées et leur réglage), sinon après la réponse (couches retenues,
+    // cadrage, phrase), et réglages de la personne
+    carte: null, composition: null, reglages: {},
+    // Calculs de Mapbox à refaire dans la page ({ calcul, zone } ou { calcul, couche }), et ce qu'ils ont donné : l'échelle
+    // des temps de trajet ({ min, max }), le nombre de calculs posés et manqués
+    calculs: [], echelleTemps: null, trajetsFaits: 0, trajetsManques: 0,
+    // Réglages de la carte demandés à l'assistant (fond, relief, volumes, lumière, trafic, inclinaison, orientation) et
+    // la zone sur laquelle la cadrer
+    vue: null, cadrerSur: null, geste: null,
     // Compteurs des changements, que l'écran suit : tout événement, et ceux qui changent la carte
     version: 0, versionCarte: 0,
   }
@@ -42,8 +54,18 @@ export function appliquer(r, e) {
   r.events.push(e)
   switch (e.type) {
     case 'zone': {
-      const { meters = 0, ...geometrie } = e.geojson || {}
-      r.zones.push({ type: 'Feature', geometry: geometrie, properties: { meters, route: Boolean(e.route), id: e.id, label: e.label } })
+      const proprietes = { route: Boolean(e.route), id: e.id, label: e.label }
+      // Ce que Mapbox calcule n'a pas encore de tracé : un objet par recette, que la page remplit une fois le calcul refait.
+      for (const calcul of e.calcul || []) {
+        const zone = { type: 'Feature', geometry: null, properties: { ...proprietes, meters: e.meters ?? 0, mapbox: true, ...(calcul.service === 'isochrone' ? { minutes: calcul.contour } : {}) } }
+        r.zones.push(zone)
+        r.calculs.push({ calcul, zone })
+      }
+      // Le tracé de la zone, ou de ce qui, dans une réunion, ne vient pas de Mapbox.
+      if (e.geojson) {
+        const { meters = 0, ...geometrie } = e.geojson
+        r.zones.push({ type: 'Feature', geometry: geometrie, properties: { ...proprietes, meters } })
+      }
       // Une même zone citée plusieurs fois n'est nommée qu'une fois.
       r.zoneLabel = [...new Set([...(r.zoneLabel ? r.zoneLabel.split(' ; ') : []), e.label].filter(Boolean))].join(' ; ')
       break
@@ -54,6 +76,24 @@ export function appliquer(r, e) {
       r.zoneLabel = [...new Set(r.zones.map((z) => z.properties.label).filter(Boolean))].join(' ; ')
       break
     case 'overlay': ajouterCouche(r, e); break
+    // La carte que l'assistant compose : ses couches remplacent celles qu'il avait déjà montrées, ou s'y ajoutent.
+    case 'carte_composee': {
+      const couches = Array.isArray(e.couches) ? e.couches : []
+      r.carte = e.remplacer || !r.carte ? couches : [...r.carte, ...couches]
+      const gardees = new Set(r.carte.map((c) => c.key))
+      r.ov = r.ov.filter((f) => !f.properties._carte || gardees.has(f.properties.layer))
+      break
+    }
+    // La carte réglée à la demande de la personne : ces réglages valent pour la suite de la conversation (useConversation).
+    // Un mouvement (tour, survol) et un rapprochement ne valent qu'une fois, sur la carte de cette réponse (CarteDiagnostic).
+    case 'vue': {
+      const { cadrer_sur: zone, mouvement, rapprocher, ...reglages } = e
+      delete reglages.type
+      r.vue = { ...r.vue, ...reglages }
+      if (zone) r.cadrerSur = zone
+      if (mouvement || rapprocher) r.geste = { mouvement: mouvement || null, rapprocher: rapprocher || 0, n: (r.geste?.n || 0) + 1 }
+      break
+    }
     // Plusieurs zones comparées : la zone de chaque objet déjà reçu, pour colorier la comparaison.
     case 'zones_assign':
       for (const f of r.ov) { const z = e.assign?.[f.properties.ref]; if (z) f.properties.zone = nomDeZone(z) }
@@ -72,7 +112,12 @@ export function appliquer(r, e) {
       r.termine = true
       break
   }
-  if (['zone', 'zones_keep', 'overlay', 'zones_assign', 'final'].includes(e.type)) r.versionCarte++
+  // Une carte composée par l'assistant ne montre un classement calculé que s'il l'y a mis (couche hotspots ou area_rank).
+  if (r.carte?.length && ['overlay', 'carte_composee'].includes(e.type)) {
+    const gardees = new Set(r.carte.map((c) => c.key))
+    r.ov = r.ov.filter((f) => !CLASSEMENTS.includes(f.properties.layer) || gardees.has(f.properties.layer.replace(/_label$/, '')))
+  }
+  if (['zone', 'zones_keep', 'overlay', 'carte_composee', 'zones_assign', 'vue', 'final'].includes(e.type)) r.versionCarte++
   r.version++
 }
 
@@ -85,7 +130,7 @@ function ajouterCouche(r, e) {
     fs = fs.filter((f) => !classees.has(f.properties.text) && !lignes.has(f.properties.text) && !r.zoneLabel.startsWith(f.properties.text))
   }
   if (e.layer === 'hotspots') r.hotLabel = e.label
-  if (e.label && (e.layer === 'area_rank' || !SPECIALES.includes(e.layer))) r.labels[e.layer] = e.label
+  if (e.label && (['area_rank', 'temps_trajet'].includes(e.layer) || !SPECIALES.includes(e.layer))) r.labels[e.layer] = e.label
   // L'outil qui a produit une couche peut dire comment elle se lit (une couleur par ligne d'un réseau).
   if (e.presentation && !e.context) r.pres[e.layer] = e.presentation
   // Le reste de la zone (contexte) : une couche à part quand la recherche a déjà posé des objets de la même couche.
@@ -96,10 +141,20 @@ function ajouterCouche(r, e) {
     fs = fs.map((f) => ({ ...f, properties: { ...f.properties, layer: cle, _ctx: true } }))
   }
   fs = fs.map((f) => (Array.isArray(f.properties?.zone) ? { ...f, properties: { ...f.properties, zone: nomDeZone(f.properties.zone) } } : f))
+  // Une couche composée par l'assistant : ses objets le disent, pour qu'une carte recomposée retire les précédents.
+  if (e.carte) fs = fs.map((f) => ({ ...f, properties: { ...f.properties, _carte: true } }))
   if (!e.context && CLASSEMENTS.includes(e.layer) && e.label) {
     const famille = e.layer.replace(/_label$/, '')
     r.ov = r.ov.filter((f) => !String(f.properties._src || '').startsWith(`${famille}|`) && !String(f.properties._src || '').startsWith(`${famille}_label|`))
     fs = fs.map((f) => ({ ...f, properties: { ...f.properties, _src: `${e.layer}|${e.label}` } }))
+  }
+  // Des temps de trajet remplacent les précédents de la réponse : la carte n'a qu'une échelle de temps.
+  if (e.layer === 'temps_trajet' && !e.context) {
+    r.ov = r.ov.filter((f) => !['temps_trajet', 'temps_trajet_label'].includes(f.properties.layer))
+    for (const c of r.calculs) if (c.couche) c.remplace = true
+    r.echelleTemps = null
+    fs = fs.map((f) => ({ ...f, properties: { ...f.properties, mapbox: true } }))
+    if (e.calcul) r.calculs.push({ calcul: e.calcul, couche: fs })
   }
   r.ov.push(...fs)
 }

@@ -75,7 +75,7 @@ export function reponseParDefaut() {
 
 const json = (corps, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(corps) });
 
-export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, apercu = null, contour = CONTOUR, reponse = reponseParDefaut, parLecture = 3, pannes = {}, module = true } = {}) {
+export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, apercu = null, contour = CONTOUR, reponse = reponseParDefaut, carte = null, parLecture = 3, pannes = {}, module = true } = {}) {
   const relais = { demandes: [] };
   const lues = new Map(); // question → événements déjà rendus
   const evenements = new Map(); // question → tous ses événements
@@ -140,7 +140,8 @@ export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, a
       return route.fulfill(json({ events, done: fini, next, status: fini ? 'complete' : 'running' }));
     }
     if (nom === 'arret') return route.fulfill({ status: 204, body: '' });
-    if (nom === 'carte') return route.fulfill(json({ carte: null }));
+    // La carte composée par le moteur (compose.mjs) : aucune, sauf celle que l'essai donne.
+    if (nom === 'carte') return route.fulfill(json({ carte }));
     if (nom === 'waze') {
       if (!isAllowedFeedUrl(corps?.feed || '')) return route.fulfill(json({ error: 'Ce lien n\'est pas un flux Waze for Cities : l\'adresse attendue est sur waze.com, dans la partie PartnerHub de votre compte partenaire.' }, 400));
       await dansLaPage((couches) => {

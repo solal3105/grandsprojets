@@ -28,7 +28,7 @@ import { svcSelect, svcInsert, svcUpdate, svcDelete, svcRpc, storageUpload, stor
 import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-feed.mjs';
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
 import {
-  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, ENVELOPPE_MICRO, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
+  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, enveloppeDuJour, CAPACITES_CARTE, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
   couchesDesModules, couchesDuTerritoire, legendeDeLespace, clesDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
 } from './lib/assistant-diagnostic.mjs';
 
@@ -188,15 +188,16 @@ const ROUTES = {
     if (tours.some((r) => r.ville !== ville)) return erreur(403, 'Cette conversation appartient à un autre espace.');
     const reserve = await svcRpc('reserve_diagnostic_question', {
       p_id: d.id, p_conversation: d.conversation, p_tour: d.tour, p_ville: ville, p_user: user.id,
-      p_question: d.question, p_territoire: t.ville, p_reserve: RESERVE_MICRO, p_limit: ENVELOPPE_MICRO,
+      p_question: d.question, p_territoire: t.ville, p_reserve: RESERVE_MICRO, p_limit: enveloppeDuJour(),
     });
     if (reserve.status === 'budget') return erreur(429, 'L\'espace a posé toutes les questions de la journée. Les questions reprennent demain.');
     const { history } = memoireDe(tours, d.tour);
     try {
       await moteur.lancer({
         job: d.id, territoire: t.ville, conversation: d.conversation, tour: d.tour,
-        question: d.question, history, plafond: PLAFOND_REPONSE,
+        question: d.question, history, plafond: PLAFOND_REPONSE, capacites: CAPACITES_CARTE,
         ...(d.lieu ? { place: d.lieu } : {}), ...(d.zone ? { zone_tracee: d.zone } : {}),
+        ...(d.carte ? { carte_affichee: d.carte } : {}),
         ...(d.fichiers.length ? { fichiers: d.fichiers } : {}), ...(d.note ? { document: 'pdf' } : {}), ...(d.web ? { web: true } : {}), ...(d.rapport ? { rapport: true } : {}),
         espace: { couches: await couchesPourMoteur(origine, ville) },
       });
@@ -243,7 +244,7 @@ const ROUTES = {
     };
     if (JSON.stringify(composer).length > 200_000) return erreur(413, 'Description de la carte trop longue.');
     // La carte réserve son coût dans l'enveloppe de l'espace avant de partir, une seule fois
-    const prise = await svcRpc('reserve_diagnostic_carte', { p_id: q.id, p_reserve: CARTE_MICRO, p_limit: ENVELOPPE_MICRO });
+    const prise = await svcRpc('reserve_diagnostic_carte', { p_id: q.id, p_reserve: CARTE_MICRO, p_limit: enveloppeDuJour() });
     if (prise === 'budget') return erreur(429, 'L\'espace a dépensé son budget de la journée : la carte de cette réponse ne sera pas dessinée.');
     if (prise === 'reserved') await moteur.lancer({ job: `${q.id}-carte`, composer });
     return json({ en_cours: true }, 202);

@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import {
-  CARTE_MICRO, ENVELOPPE_MICRO, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
+  CARTE_MICRO, ENVELOPPE_MICRO, enveloppeDuJour, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
   clesDeLespace, estLue, jobSigne, jobValide, legendeDeLespace, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
 } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 import { alertsToGeoJSON, isAllowedFeedUrl, jamsToGeoJSON } from '../netlify/functions/lib/waze-feed.mjs';
@@ -31,6 +31,10 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(CARTE_MICRO).toBeGreaterThan(0);
     // Plusieurs questions pleines, avec leur carte, tiennent dans l'enveloppe du jour
     expect(Math.floor(ENVELOPPE_MICRO / (RESERVE_MICRO + CARTE_MICRO))).toBeGreaterThanOrEqual(8);
+    // Un site peut régler son enveloppe (les aperçus des essais) ; sans réglage lisible, l'enveloppe ordinaire
+    expect(enveloppeDuJour({})).toBe(ENVELOPPE_MICRO);
+    expect(enveloppeDuJour({ DIAGNOSTIC_ENVELOPPE_DOLLARS: '30' })).toBe(30_000_000);
+    for (const v of ['', '0', '-4', 'beaucoup']) expect(enveloppeDuJour({ DIAGNOSTIC_ENVELOPPE_DOLLARS: v })).toBe(ENVELOPPE_MICRO);
   });
 
   test('0.101.2 - Une question est bornée avant tout appel', () => {
@@ -161,5 +165,14 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(appels[0].url).toMatch(/\/api\/administration\/apercu\?ville=territoire-exemple$/);
     expect(appels[0].init.method).toBe('POST');
     expect(JSON.parse(appels[0].init.body)).toEqual({ espace: 'ville-exemple', cles });
+  });
+  test('0.101.14 - La carte que voit la personne part avec la question, bornée, et rien d\'autre', () => {
+    const base = { id: '11111111-1111-4111-8111-111111111111', conversation: '22222222-2222-4222-8222-222222222222', tour: 2, question: 'Enlève les accidents légers' };
+    const carte = { question: 'Montre les accidents de nuit', couches: [{ titre: 'Accidents de nuit', objets_montres: 2, filtre: { lumiere: 'Nuit' } }], emprise: [4.8, 45.7, 4.9, 45.8] };
+    expect(lireDemande({ ...base, carte_affichee: carte }).carte).toEqual(carte);
+    expect(lireDemande(base).carte).toBeNull();
+    expect(lireDemande({ ...base, carte_affichee: { ...carte, emprise: [4.8, 'nord'] } }).carte).toBeNull();
+    expect(lireDemande({ ...base, carte_affichee: { couches: [{ titre: 'x'.repeat(30000) }] } }).carte).toBeNull();
+    expect(lireDemande({ ...base, carte_affichee: 'tout' }).carte).toBeNull();
   });
 });

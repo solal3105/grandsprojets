@@ -5,6 +5,7 @@ import { Cancel01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import Icone from '@/components/Icone.vue'
 import { planDeCarte } from './lib/carte.js'
+import { aUneCarte } from './lib/reponse.js'
 import { FICHIERS_MAX, envoyables, lireFichier } from './lib/fichiers.js'
 import * as mesure from './lib/mesure.js'
 import AccueilDiagnostic from './AccueilDiagnostic.vue'
@@ -60,7 +61,17 @@ provide('renvois', {
   },
 })
 
-const echangeActif = computed(() => echanges[actif.value] || null)
+// Une réponse qui ne fait que régler la carte (« mets la carte en relief ») montre la carte de la réponse d'avant, réglée.
+function rangDeCarte(i) {
+  const e = echanges[i]
+  if (!e) return i
+  void e.vc
+  if (!e.r.vue || aUneCarte(e.r)) return i
+  for (let k = i - 1; k >= 0; k--) { void echanges[k].vc; if (aUneCarte(echanges[k].r)) return k }
+  return i
+}
+const rangCarte = computed(() => rangDeCarte(actif.value))
+const echangeActif = computed(() => echanges[rangCarte.value] || null)
 const dernier = computed(() => echanges.at(-1) || null)
 // `v` est lu pour suivre la réponse : l'objet `r` n'est pas réactif.
 const occupe = computed(() => Boolean(dernier.value && dernier.value.v >= 0 && !dernier.value.r.termine))
@@ -86,7 +97,7 @@ function partir(q, demande, origine) {
   avis.value = ''
   conversation.poser(q, demande, origine)
   emit('posee')
-  nextTick(() => fil.value?.querySelector('[data-echange]:last-of-type')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  nextTick(() => [...(fil.value?.querySelectorAll('[data-echange]') || [])].at(-1)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
 }
 
 // Une question posée d'ici : elle part avec ce qui est ajouté à la zone de question, qui se vide ensuite.
@@ -128,14 +139,20 @@ function tracee({ geometry, label }) {
   if (!petit.value) focaliser()
 }
 
-// La carte suit l'échange dont le haut a passé le premier tiers du fil.
+// La carte suit l'échange dont le haut a passé le premier tiers du fil, une fois le fil arrêté : un défilement,
+// celui de la page vers la question posée ou celui de la personne à travers dix réponses, ne redessine pas
+// chaque carte croisée.
+let arret = 0
 function suivre() {
-  const els = fil.value?.querySelectorAll('[data-echange]') || []
-  if (!els.length) return
-  const repere = fil.value.getBoundingClientRect().top + fil.value.clientHeight * 0.35
-  let i = 0
-  els.forEach((el, k) => { if (el.getBoundingClientRect().top <= repere) i = k })
-  actif.value = i
+  clearTimeout(arret)
+  arret = setTimeout(() => {
+    const f = fil.value, els = f?.querySelectorAll('[data-echange]') || []
+    if (!els.length) return
+    const repere = f.getBoundingClientRect().top + f.clientHeight * 0.35
+    let i = 0
+    els.forEach((el, k) => { if (el.getBoundingClientRect().top <= repere) i = k })
+    actif.value = i
+  }, 120)
 }
 
 const agrandieEchange = computed(() => (typeof agrandie.value === 'number' ? echanges[agrandie.value] : null))
@@ -148,8 +165,8 @@ watch(agrandie, (a, avant) => { if (a !== null && avant === null) mesure.carteAg
       class="flex min-w-0 flex-1 flex-col lg:max-w-[40rem] lg:min-w-[28rem] lg:flex-none lg:basis-[44%]" aria-label="Conversation"
       @dragover.prevent @drop.prevent="joindre([...($event.dataTransfer?.files || [])])"
     >
-      <div ref="fil" :class="['min-h-0 flex-1 overflow-y-auto overscroll-contain', echanges.length && 'fil-fondu']" @scroll.passive="suivre">
-        <div :class="['mx-auto flex w-full max-w-2xl flex-col px-4 sm:px-8', echanges.length ? 'gap-12 py-8' : 'py-8 lg:py-14']">
+      <div ref="fil" :class="['min-h-0 flex-1 overflow-y-auto overscroll-contain [container-type:size]', echanges.length && 'fil-fondu']" @scroll.passive="suivre">
+        <div :class="['mx-auto flex w-full max-w-2xl flex-col px-4 sm:px-8', echanges.length ? 'gap-12 pt-8 pb-12' : 'py-8 lg:py-14']">
           <EtatTerritoire v-if="territoire.etat.value !== 'pret'" />
           <AccueilDiagnostic
             v-else-if="!echanges.length" v-model="question" v-model:note="options.note" v-model:web="options.web" :joints="joints" :lecture="lecture"
@@ -160,14 +177,14 @@ watch(agrandie, (a, avant) => { if (a !== null && avant === null) mesure.carteAg
               <CarteReduite :echange="null" :trace="trace" @agrandir="agrandie = 'territoire'" />
             </template>
           </AccueilDiagnostic>
-          <div v-for="(e, i) in echanges" :key="e.r.id" data-echange class="scroll-mt-6">
+          <!-- Le dernier échange tient au moins la hauteur du fil : une question posée y monte tout en haut, quel que soit l'écran, et la carte la suit -->
+          <div v-for="(e, i) in echanges" :key="e.r.id" data-echange :class="['scroll-mt-6', i === echanges.length - 1 && 'min-h-[calc(100cqh-4.5rem)]']">
             <EchangeDiagnostic :echange="e" :derniere="i === echanges.length - 1" @suite="(s) => poser(s, {}, 'follow_up')" @reposer="reposer">
               <template v-if="petit" #carte>
-                <CarteReduite :echange="e" @agrandir="agrandie = i" />
+                <CarteReduite :echange="echanges[rangDeCarte(i)]" @agrandir="agrandie = rangDeCarte(i)" />
               </template>
             </EchangeDiagnostic>
           </div>
-          <div v-if="echanges.length" class="h-[30vh] shrink-0" aria-hidden="true" />
         </div>
       </div>
 
@@ -194,14 +211,15 @@ watch(agrandie, (a, avant) => { if (a !== null && avant === null) mesure.carteAg
     <section v-if="!petit" class="flex min-w-0 flex-1 p-3 pl-0" aria-label="Carte">
       <div class="relative flex-1 overflow-hidden rounded-4xl ring-1 ring-foreground/8">
         <CarteDiagnostic
-          :echange="echangeActif" :rang="actif" :total="echanges.length" :survol="survol" :focus="focus" :trace="trace"
+          :echange="echangeActif" :rang="rangCarte" :total="echanges.length" :survol="survol" :focus="focus" :trace="trace"
           @tracer="outil" @tracee="tracee" @annuler-trace="trace = null" @question="depuisLaCarte"
         />
       </div>
     </section>
 
     <Sheet :open="agrandie !== null" @update:open="(o) => { if (!o) { agrandie = null; trace = null } }">
-      <SheetContent side="bottom" class="h-[92svh] gap-0 overflow-hidden rounded-t-3xl p-0" :show-close-button="false" @open-auto-focus.prevent>
+      <!-- La hauteur se pose sous la même variante que le `h-auto` du composant, sans quoi la feuille retombe à rien -->
+      <SheetContent side="bottom" class="gap-0 overflow-hidden rounded-t-3xl p-0 data-[side=bottom]:h-[92svh]" :show-close-button="false" @open-auto-focus.prevent>
         <SheetHeader class="sr-only">
           <SheetTitle>{{ agrandieEchange ? 'Carte de la réponse' : 'Carte du territoire' }}</SheetTitle>
           <SheetDescription>La carte en grand. Glissez pour la déplacer, pincez pour zoomer.</SheetDescription>

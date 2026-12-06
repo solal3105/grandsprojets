@@ -5,6 +5,7 @@
  * couleur) restent cachés. Fonctions pures.
  */
 import { nombre } from '@/lib/nombres.js'
+import { enMinutes } from './trajets.js'
 
 const CACHES = new Set(['ref', 'layer', 'cite', 'text', 'nom', 'name', 'etiquette', 'couleur', 'color', 'precision_localisation', 'rang', 'muet', 'id', 'zone', 't', 'o', 'w', 'n', 'focus'])
 // Une position approchée se dit, pour ne pas prendre le point pour un lieu exact.
@@ -17,13 +18,13 @@ const APPROCHEE = {
 const parties = (texte) => String(texte || '').split(' · ').map((x) => x.trim()).filter(Boolean)
 const couche = (nom) => String(nom || '').replace(/\s*\([^)]*\)$/, '')
 
-/** La fiche d'un objet cliqué : `p` ses propriétés, `T` les noms du territoire. */
-export function ficheDObjet(p, T, nomCouche) {
+/** La fiche d'un objet cliqué : `p` ses propriétés, `T` les noms du territoire, `noms` ceux que l'assistant a donnés aux champs de sa couche. */
+export function ficheDObjet(p, T, nomCouche, noms) {
   const [titre, ...details] = parties(p.text)
   const champs = Object.entries(p)
     .filter(([k, v]) => !k.startsWith('_') && !CACHES.has(k) && v !== '' && v != null && typeof v !== 'object' && String(v).length <= 80 && !/^\{|^\[/.test(String(v)))
     .slice(0, 8)
-    .map(([k, v]) => [T.champ(k), typeof v === 'number' ? nombre(v, 2) : T.valeur(k, v)])
+    .map(([k, v]) => [noms?.[k] || T.champ(k), typeof v === 'number' ? nombre(v, 2) : T.valeur(k, v)])
   return {
     couche: couche(nomCouche),
     titre: titre || p.nom || p.name || couche(nomCouche),
@@ -40,4 +41,23 @@ export function ficheDeRenvoi(o) {
   }
   const [titre, ...details] = parties(o.text)
   return { couche: couche(o.layer), titre: titre || couche(o.layer), details: details.filter((x) => !/^(non|oui)$/.test(x)).join(', '), champs: [], note: '' }
+}
+
+// Ce que dit chaque niveau de trafic d'un itinéraire, mesuré contre le même trajet la nuit (seuils de Mapbox).
+const NIVEAUX = {
+  fluide: ['Fluide', 'Moins de 40 % de vitesse perdue par rapport à la nuit.'],
+  ralenti: ['Ralenti', 'De 40 à 59 % de vitesse perdue par rapport à la nuit.'],
+  dense: ['Dense', 'De 60 à 79 % de vitesse perdue par rapport à la nuit.'],
+  bouche: ['Bouché', '80 % de vitesse perdue ou plus par rapport à la nuit.'],
+  inconnu: ['Non mesuré', 'Le trajet de nuit ne passe pas par ce tronçon.'],
+}
+
+/** La fiche d'un objet que Mapbox a calculé : un lieu d'un temps de trajet, ou un tronçon d'itinéraire et son trafic. */
+export function ficheDeCalcul(p, nomCouche) {
+  if (p.layer === 'trafic') {
+    const [titre, details] = NIVEAUX[p.niveau] || NIVEAUX.inconnu
+    return { couche: `Trafic habituel du ${p.moment}`, titre, details, champs: [], note: 'Selon Mapbox : le trafic habituel de ce jour de la semaine à cette heure, pas celui d\'une date précise.' }
+  }
+  const role = p.role === 'arrivee' ? 'Lieu d\'arrivée' : 'Lieu de départ'
+  return { couche: couche(nomCouche), titre: p.text || role, details: p.minutes != null ? enMinutes(p.minutes) : role, champs: [], note: '' }
 }

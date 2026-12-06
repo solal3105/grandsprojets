@@ -1,18 +1,23 @@
 <script setup>
-import { computed, inject, nextTick, ref, toRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import {
-  Add01Icon, Cancel01Icon, CircleIcon, FullScreenIcon, MinusSignIcon, Pentagon01Icon, SlidersHorizontalIcon, Target02Icon,
+  Add01Icon, Cancel01Icon, CircleIcon, DroneIcon, FullScreenIcon, MinusSignIcon, Pentagon01Icon, Rotate360Icon, SlidersHorizontalIcon, Target02Icon,
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import Icone from '@/components/Icone.vue'
+import { stylePose } from '@/lib/carte/outils.js'
 import { poserTrace, traceAuDessus } from '../lib/accueil.js'
 import { nomDeZoneAffiche } from '../lib/carte.js'
-import { allerAuRenvoi, cadrer, calquesInteractifs, dessiner, eventail, marquerRenvois, preparer, viderReponse } from '../lib/dessin.js'
-import { ficheDObjet, ficheDeRenvoi } from '../lib/fiche.js'
+import { descriptionDeCarte, inscrireCarte } from '../lib/carte-affichee.js'
+import { allerAuRenvoi, cadrer, calquesInteractifs, dessiner, eventail, marquerRenvois, preparer, sujetDuCadre, viderReponse } from '../lib/dessin.js'
+import { ficheDObjet, ficheDeCalcul, ficheDeRenvoi } from '../lib/fiche.js'
+import { carteSombre, fondDiagnostic } from '../lib/fond.js'
 import * as mesure from '../lib/mesure.js'
+import { arreter, cheminDe, faireLeTour, rapprocher, survoler } from '../lib/mouvements.js'
 import { aUneCarte } from '../lib/reponse.js'
+import { poserVue } from '../lib/vue-carte.js'
 import CadreChargement from './CadreChargement.vue'
 import FicheObjet from './FicheObjet.vue'
 import Flottant from './Flottant.vue'
@@ -29,7 +34,8 @@ import { useTrace } from './useTrace.js'
  * ses renvois numérotés, sa légende et ses réglages. Un clic sur un objet
  * ouvre sa fiche, un clic sur un renvoi le choisit dans le texte. En version
  * compacte (sur téléphone, dans le fil), elle ne fait que montrer, et un
- * toucher l'agrandit. */
+ * toucher l'agrandit. Toutes prennent la vue de la conversation (fond,
+ * relief, volumes, lumière, trafic du moment, inclinaison : useConversation). */
 const props = defineProps({
   echange: { type: Object, default: null },
   rang: { type: Number, default: -1 },
@@ -41,7 +47,7 @@ const props = defineProps({
   compacte: { type: Boolean, default: false },
 })
 const emit = defineEmits(['tracee', 'annuler-trace', 'tracer', 'question', 'fermer', 'agrandir'])
-const { territoire, zone, sombre } = inject('diagnostic')
+const { territoire, zone, sombre, conversation } = inject('diagnostic')
 const planDe = inject('planDe')
 const renvois = inject('renvois')
 
@@ -60,41 +66,105 @@ const vueDeDepart = () => {
   return Array.isArray(c) ? { center: c, zoom: 11.5 } : { center: [2.4, 46.6], zoom: 5 }
 }
 
-const { map, etat } = useCarte(conteneur, { sombre, vue: vueDeDepart, interactive: !props.compacte, poser })
-const ac = useAccueilCarte(map, { territoire, actif: accueil, sombre })
+// La vue de la conversation, le fond qu'elle donne, et les encres qui vont avec (claires sur un fond sombre).
+const vueCarte = computed(() => conversation?.vue.value || {})
+const sombreCarte = computed(() => carteSombre(sombre.value, vueCarte.value))
+const fond = computed(() => fondDiagnostic(sombre.value, vueCarte.value))
+const { map, etat } = useCarte(conteneur, { fond, sombre: sombreCarte, vue: vueDeDepart, interactive: !props.compacte, poser })
+const ac = useAccueilCarte(map, { territoire, actif: accueil, sombre: sombreCarte })
+// Ce que cette carte montre, dit à l'assistant avec la prochaine question (lib/carte-affichee.js) ; une carte miniature ne compte pas.
+if (!props.compacte) {
+  const retirer = inscrireCarte(() => {
+    const m = map.value, b = m && etat.value === 'prete' ? m.getBounds() : null
+    const e = props.echange
+    return descriptionDeCarte({ r: e?.r, plan: e ? planDe(e) : null, T: territoire.noms.value, emprise: b ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : null, vue: vueCarte.value })
+  })
+  onBeforeUnmount(retirer)
+}
 const traceur = useTrace(map, { mode: toRef(props, 'trace'), zone: zone.zone, finir: (z) => emit('tracee', z), annuler: () => emit('annuler-trace') })
 
 // Ce que la carte montre, posé à chaque style (ouverture, changement de thème).
 function poser(m) {
+  poserVue(m, vueCarte.value, { sombre: sombreCarte.value, anime: false })
   if (accueil.value) ac.poser(m)
-  else { preparer(m, { sombre: sombre.value }); dessinerReponse() }
+  else { preparer(m, { sombre: sombreCarte.value }); dessinerReponse() }
   poserTrace(m)
   traceur.montrer()
 }
+// Un réglage de la vue qui garde le fond et les encres (relief, trafic, inclinaison) se pose sans recharger la carte.
+watch(vueCarte, (v) => {
+  const m = map.value
+  if (m && etat.value === 'prete' && stylePose(m)) poserVue(m, v, { sombre: sombreCarte.value })
+})
 
 // La carte se cadre sur la réponse quand elle change de réponse, à chaque nouvelle zone pendant la recherche, à la fin, puis quand le moteur l'a composée.
 let cadre = ''
+// La légende prend souvent sa hauteur après ce cadrage (une conversation rouverte, une légende qui s'étoffe à la fin) :
+// tant que la personne n'a pas bougé la carte, la réponse se recadre au-dessus de la légende à sa vraie hauteur.
+let cadreAuto = null
+const suiviLegende = new ResizeObserver(() => {
+  const m = map.value, e = props.echange, h = basDeCarte.value?.offsetHeight || 0
+  if (!m || !e || cadreAuto?.r !== e.r || Math.abs(h - cadreAuto.bas) < 16) return
+  cadreAuto.bas = h
+  cadrer(m, e.r, planDe(e), { marges: marges() })
+})
+watch(basDeCarte, (el, avant) => { if (avant) suiviLegende.unobserve(avant); if (el) suiviLegende.observe(el) })
+onBeforeUnmount(() => suiviLegende.disconnect())
 function dessinerReponse() {
   const m = map.value, e = props.echange
   if (!m || !e || !m.getSource('dg-ov')) return
   const r = e.r, plan = planDe(e), choisi = props.focus?.ref ?? null
   dessiner(m, r, plan, { focus: choisi })
   marquerRenvois(m, [props.survol, choisi].filter(Boolean))
-  const cle = `${r.id}|${r.termine ? `fin|${r.composition ? 'composee' : ''}` : r.zones.length}`
+  // Un trajet refait par la page (trajets.js) donne enfin son tracé : la carte se recadre dessus.
+  const cle = `${r.id}|${r.termine ? `fin|${r.composition ? 'composee' : ''}` : r.zones.length}|${r.trajetsFaits}|${r.cadrerSur || ''}`
   if (cle !== cadre) {
     const meme = cadre.startsWith(`${r.id}|`)
     cadre = cle
-    if (r.zones.length || r.ov.length) cadrer(m, r, plan, { anime: meme, marges: marges() })
+    if (r.zones.length || r.ov.length) { cadrer(m, r, plan, { anime: meme, marges: marges() }); cadreAuto = { r, bas: basDeCarte.value?.offsetHeight || 0 } }
   }
   traceAuDessus(m)
+  jouerLeGeste(m, r)
 }
+
+// Le mouvement de caméra en cours (tour, survol), pour l'outil qui l'arrête.
+const mouvement = ref(null)
+function lancer(nom) {
+  const m = map.value, e = props.echange
+  if (!m || !e) return false
+  const fin = () => { mouvement.value = null }
+  cadreAuto = null
+  const joue = nom === 'survol' ? survoler(m, cheminDe(e.r), { fin }) || faireLeTour(m, { fin }) : faireLeTour(m, { fin })
+  mouvement.value = joue ? (nom === 'survol' && cheminDe(e.r) ? 'survol' : 'tour') : null
+  return joue
+}
+function arreterMouvement() {
+  if (map.value) arreter(map.value)
+  mouvement.value = null
+}
+// Un geste demandé à l'assistant dans la question qu'on vient de poser (tour, survol, rapprochement) se joue une
+// fois, sur la carte qui montre la réponse terminée, après son cadrage ; une conversation rouverte ne le rejoue pas.
+function jouerLeGeste(m, r) {
+  const g = r.geste
+  if (!g?.vivant || g.joue || !r.termine || props.compacte) return
+  g.joue = true
+  const jouer = () => {
+    if (props.echange?.r !== r || !map.value) return
+    if (g.mouvement === 'arret') return arreterMouvement()
+    rapprocher(m, g.rapprocher)
+    if (g.mouvement) setTimeout(() => { if (props.echange?.r === r) lancer(g.mouvement) }, g.rapprocher ? 750 : 0)
+  }
+  if (m.isMoving()) m.once('moveend', jouer)
+  else jouer()
+}
+watch(() => props.echange?.r.id, () => arreterMouvement())
 
 watch(accueil, (a) => {
   const m = map.value
   fiche.value = null
   if (!m || etat.value !== 'prete') return
   if (a) { viderReponse(m); cadre = ''; ac.poser(m) }
-  else { ac.retirer(m); preparer(m, { sombre: sombre.value }) }
+  else { ac.retirer(m); preparer(m, { sombre: sombreCarte.value }) }
   traceur.montrer()
 })
 watch(() => props.echange?.r.id, () => { fiche.value = null })
@@ -109,6 +179,7 @@ watch(() => props.focus, (f) => {
     if (!map.value || props.echange !== e) return
     dessinerReponse()
     allerAuRenvoi(map.value, e.r, objet)
+    cadreAuto = null
     if (objet && !props.compacte) fiche.value = ficheDeRenvoi(objet)
   })
 })
@@ -127,7 +198,8 @@ function cliquer(ev) {
   const f = touches(ev)[0]
   if (!f) { fiche.value = null; return }
   if (f.layer.id === 'dg-renvois') { renvois.choisir(props.echange, f.properties.ref, 'map'); return }
-  fiche.value = ficheDObjet(f.properties, territoire.noms.value, nomDeCouche(f.properties.layer))
+  const calcule = ['temps_trajet', 'trafic'].includes(f.properties.layer)
+  fiche.value = calcule ? ficheDeCalcul(f.properties, nomDeCouche(f.properties.layer)) : ficheDObjet(f.properties, territoire.noms.value, nomDeCouche(f.properties.layer), planDe(props.echange).styles[f.properties.layer]?.noms)
   mesure.objetOuvert(f.properties.layer)
 }
 let image = 0
@@ -143,6 +215,7 @@ watch(map, (m) => {
   m.on('click', cliquer)
   m.on('mousemove', pointer)
   m.on('zoomend', () => eventail(m))
+  m.on('movestart', (ev) => { if (ev.originalEvent) cadreAuto = null })
 }, { immediate: true })
 
 function basculer(k) {
@@ -150,6 +223,10 @@ function basculer(k) {
   mesure.coucheBasculee(k, !ac.masquees.value.has(k))
 }
 
+function geste(nom) {
+  if (mouvement.value === nom) return arreterMouvement()
+  if (lancer(nom)) mesure.vueReglee({ mouvement: nom }, 'panel', conversation?.conversation?.value)
+}
 const zoomer = (d) => map.value?.easeTo({ zoom: map.value.getZoom() + d, duration: 250 })
 function recadrer() {
   const m = map.value
@@ -162,18 +239,28 @@ const lecture = computed(() => {
   const e = props.echange
   if (!e) return null
   void e.vc
-  const r = e.r
+  const r = e.r, plan = planDe(e)
+  // Une zone bien plus grande que ce que la réponse montre reste hors du cadre : la carte se nomme alors comme sa
+  // première couche, plutôt que par tout un territoire qu'on ne voit pas.
+  const sujet = !sujetDuCadre(r, plan).zoneVue && plan.ordre.map((k) => plan.styles[k]).find((s) => !s.fond && s.forme !== 'masquee' && s.titre)?.titre
   return {
     surTitre: props.total > 1 ? `Réponse ${props.rang + 1} sur ${props.total}` : 'Réponse',
-    titre: nomDeZoneAffiche(r.zoneLabel) || r.question,
+    // Sans zone, des temps de trajet se nomment comme leur légende plutôt que par la question.
+    titre: sujet || nomDeZoneAffiche(r.zoneLabel) || r.labels.temps_trajet || r.question,
     sansCarte: r.termine && !aUneCarte(r),
     reglable: r.termine && !r.erreur && aUneCarte(r),
+    // Un calcul de Mapbox que la page n'a pas pu refaire : la carte le dit plutôt que de montrer une zone vide.
+    manques: r.trajetsManques > 0,
   }
 })
 const outils = computed(() => [
   { cle: 'zoomer', texte: 'Zoomer', icone: Add01Icon, faire: () => zoomer(1) },
   { cle: 'dezoomer', texte: 'Dézoomer', icone: MinusSignIcon, faire: () => zoomer(-1) },
   { cle: 'recadrer', texte: accueil.value ? 'Recadrer sur le territoire' : 'Recadrer sur la réponse', icone: Target02Icon, faire: recadrer },
+  ...(accueil.value || !props.echange ? [] : [
+    { cle: 'tour', texte: mouvement.value === 'tour' ? 'Arrêter le tour' : 'Faire le tour', icone: Rotate360Icon, actif: mouvement.value === 'tour', faire: () => geste('tour') },
+    ...(lecture.value && cheminDe(props.echange.r) ? [{ cle: 'survol', texte: mouvement.value === 'survol' ? 'Arrêter le survol' : 'Survoler le trajet', icone: DroneIcon, actif: mouvement.value === 'survol', faire: () => geste('survol') }] : []),
+  ]),
   { cle: 'contour', texte: 'Tracer une zone', icone: Pentagon01Icon, actif: props.trace === 'contour', faire: () => emit(props.trace === 'contour' ? 'annuler-trace' : 'tracer', 'contour'), separe: true },
   { cle: 'cercle', texte: 'Tracer un cercle', icone: CircleIcon, actif: props.trace === 'cercle', faire: () => emit(props.trace === 'cercle' ? 'annuler-trace' : 'tracer', 'cercle') },
 ])
@@ -197,6 +284,9 @@ const outils = computed(() => [
           <Flottant v-if="lecture && !trace" class="flex max-w-full flex-col px-4 py-2.5" data-titre-carte>
             <span class="text-xs text-muted-foreground">{{ lecture.surTitre }}</span>
             <span class="line-clamp-2 leading-snug font-medium text-balance">{{ lecture.titre }}</span>
+          </Flottant>
+          <Flottant v-if="lecture?.manques && !trace" class="max-w-full px-4 py-2.5 text-pretty text-muted-foreground" role="status" data-trajets-manques>
+            Certains trajets n'ont pas pu se dessiner sur la carte. Rechargez la page pour réessayer.
           </Flottant>
           <Flottant v-if="trace" class="flex max-w-full items-center gap-2 py-1.5 pr-1.5 pl-4" role="status" data-consigne>
             <span class="text-pretty">{{ traceur.consigne.value }}</span>
@@ -229,7 +319,7 @@ const outils = computed(() => [
               <TooltipContent side="left">Réglages de la carte</TooltipContent>
             </Tooltip>
             <PopoverContent side="left" align="start" class="w-96 max-w-[calc(100vw-2rem)] p-0">
-              <ReglagesCarte :echange="echange" />
+              <ReglagesCarte :echange="echange" :vue="vueCarte" />
             </PopoverContent>
           </Popover>
           <template v-if="fermable">
@@ -245,7 +335,7 @@ const outils = computed(() => [
             v-if="accueil" :territoire="territoire" :mode="ac.mode.value" :masquees="ac.masquees.value" :replie="Boolean(zone.zone.value) || fermable"
             @basculer="basculer"
           />
-          <LegendeCarte v-else :key="echange.r.id" :echange="echange" :ouverte="!fermable" />
+          <LegendeCarte v-else :key="echange.r.id" :echange="echange" :ouverte="!fermable" :sombre="sombreCarte" :trafic-du-moment="Boolean(vueCarte.trafic)" />
         </div>
         <Transition enter-from-class="opacity-0 translate-y-2" leave-to-class="opacity-0 translate-y-2" enter-active-class="transition duration-300 ease-out" leave-active-class="transition duration-150">
           <FicheObjet v-if="fiche" :fiche="fiche" class="pointer-events-auto" @fermer="fiche = null" />
