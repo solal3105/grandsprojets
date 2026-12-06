@@ -935,4 +935,22 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await feuille.getByRole('button', { name: 'Fermer la carte' }).click();
     await expect(feuille).toHaveCount(0);
   });
+  test('20.10.40 - Le graphique d\'une réponse : une baisse est une barre vers la gauche de zéro, avec son signe', async ({ page }) => {
+    const answer = 'Les prix montent près des stations et baissent ailleurs.';
+    const graphique = { titre: 'Évolution du prix médian des appartements', unite: '%', barres: [{ libelle: 'Près des nouvelles stations', valeur: 8.8, accent: true }, { libelle: 'Reste de la métropole', valeur: -8.2 }] };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => [...repondre([], answer)().slice(0, -1), { type: 'final', answer, graphique, refs: [], sources: [], suites: [], total: 0.02, steps: 1 }] } });
+    await poserEtAttendre(page, 'Le prix a-t-il augmenté plus vite près des nouvelles stations ?', answer);
+    const figure = echanges(page).last().locator('[data-graphique]');
+    // La valeur négative s'écrivait 0 % et sa barre était vide
+    await expect(figure).toContainText(/[−-]8,2 %/);
+    await expect(figure).toContainText('8,8 %');
+    const [hausse, baisse] = await figure.locator('div.grid').evaluateAll((lignes) => lignes.map((l) => {
+      const piste = l.children[1].getBoundingClientRect(), barre = l.children[1].children[1].getBoundingClientRect(), zero = l.children[1].children[0].getBoundingClientRect();
+      return { gauche: barre.left - piste.left, droite: barre.right - piste.left, largeur: barre.width, zero: zero.left - piste.left, piste: piste.width };
+    }));
+    expect(baisse.largeur).toBeGreaterThan(baisse.piste * 0.4);
+    expect(Math.abs(baisse.droite - baisse.zero)).toBeLessThan(2);
+    expect(Math.abs(hausse.gauche - hausse.zero)).toBeLessThan(2);
+    expect(hausse.largeur).toBeGreaterThan(baisse.largeur);
+  });
 });

@@ -8,33 +8,37 @@
  */
 import { ACCENT, GRIS, chargerPdf, enLigne, figure, nomDuFichier, pages, tableau, texteRiche } from './pdf.js'
 import { definitionRapport } from './rapport.js'
+import { geometrieDesBarres } from './graphique.js'
 import { nombre, pluriel } from '@/lib/nombres.js'
 
-// Graphique en barres horizontales, dessiné en vecteurs pour rester net à l'impression.
+// Graphique en barres horizontales, dessiné en vecteurs pour rester net à l'impression, sur la même géométrie que
+// l'écran (lib/graphique.js) : l'axe part de zéro, une valeur négative va vers la gauche.
 function barres(g) {
   const titre = g.titre ? [{ text: g.titre + (g.unite ? ` (${g.unite})` : ''), bold: true, fontSize: 10, margin: [0, 4, 0, 4] }] : []
   const bs = g.barres.slice(0, 12), L = 250
-  if (Array.isArray(g.series) && g.series.length >= 2) {
+  const empile = Array.isArray(g.series) && g.series.length >= 2
+  const geo = geometrieDesBarres({ ...g, barres: bs, reference: empile ? null : g.reference })
+  const zero = geo.negatif ? [{ type: 'line', x1: L * geo.zero, y1: 0, x2: L * geo.zero, y2: 13, lineWidth: 0.5, lineColor: GRIS }] : []
+  const rect = (debut, largeur, color) => ({ type: 'rect', x: L * debut, y: 2, w: Math.max(1, L * largeur), h: 9, color })
+  if (empile) {
     const SERIES = ['#5b33a8', '#2f9e6e', '#e9a23b', '#c9485b', '#8e9aaf']
-    const max = Math.max(...bs.map((b) => b.valeurs.reduce((a, v) => a + Math.abs(v), 0))) || 1
     return {
       stack: [...titre,
         { text: g.series.flatMap((n, i) => [{ text: '■ ', color: SERIES[i % SERIES.length] }, { text: `${n}   `, color: GRIS }]), fontSize: 8.5, margin: [0, 0, 0, 4] },
-        ...bs.map((b) => {
-          let x = 0
-          const rects = b.valeurs.map((v, i) => { const w = (L * Math.abs(v)) / max, r = { type: 'rect', x, y: 2, w: Math.max(0, w), h: 9, color: SERIES[i % SERIES.length] }; x += w; return r })
-          return { columns: [{ width: 150, text: b.libelle, fontSize: 9.5 }, { width: L + 6, canvas: rects }, { width: '*', text: b.valeurs.map(nf).join(' · '), fontSize: 8.5, color: GRIS }], margin: [0, 1.5, 0, 1.5] }
+        ...bs.map((b, k) => {
+          const x = geo.barres[k], rects = x.segments.map((s, i) => rect(x.debut + s.debut * x.largeur, s.largeur * x.largeur, SERIES[i % SERIES.length]))
+          return { columns: [{ width: 150, text: b.libelle, fontSize: 9.5 }, { width: L + 6, canvas: [...rects, ...zero] }, { width: '*', text: b.valeurs.map((v) => nombre(v, 1)).join(' · '), fontSize: 8.5, color: GRIS }], margin: [0, 1.5, 0, 1.5] }
         })],
       unbreakable: true, margin: [0, 2, 0, 12],
     }
   }
-  const max = Math.max(...bs.map((b) => Math.abs(b.valeur)), g.reference ? Math.abs(g.reference.valeur) : 0) || 1
-  const ligne = (libelle, v, couleur) => ({ columns: [{ width: 170, text: libelle, fontSize: 9.5 }, { width: L + 6, canvas: [{ type: 'rect', x: 0, y: 2, w: Math.max(1, (L * Math.abs(v)) / max), h: 9, color: couleur }] }, { width: '*', text: nombre(v, 1), fontSize: 9.5 }], margin: [0, 1.5, 0, 1.5] })
+  const ligne = (libelle, v, debut, largeur, couleur) => ({ columns: [{ width: 170, text: libelle, fontSize: 9.5 }, { width: L + 6, canvas: [rect(debut, largeur, couleur), ...zero] }, { width: '*', text: nombre(v, 1), fontSize: 9.5 }], margin: [0, 1.5, 0, 1.5] })
   const accent = bs.some((x) => x.accent)
+  const ref = g.reference && !bs.some((x) => x.valeur === g.reference.valeur) && geo.reference != null ? g.reference : null
   return {
     stack: [...titre,
-      ...bs.map((b) => ligne(b.libelle, b.valeur, accent && !b.accent ? '#c5cad3' : ACCENT)),
-      ...(g.reference && !bs.some((x) => x.valeur === g.reference.valeur) ? [ligne(`Pour comparer : ${g.reference.libelle}`, g.reference.valeur, '#b9a8e3')] : [])],
+      ...bs.map((b, k) => ligne(b.libelle, b.valeur, geo.barres[k].debut, geo.barres[k].largeur, accent && !b.accent ? '#c5cad3' : ACCENT)),
+      ...(ref ? [ligne(`Pour comparer : ${ref.libelle}`, ref.valeur, Math.min(geo.zero, geo.reference), Math.abs(geo.reference - geo.zero), '#b9a8e3')] : [])],
     unbreakable: true, margin: [0, 2, 0, 12],
   }
 }
