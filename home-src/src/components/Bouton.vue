@@ -8,16 +8,20 @@ import { cn } from '@/lib/utils.js'
 
 /* Le bouton du site : celui de shadcn-vue (charte de la gamme : à l'encre,
  * en pilule), à la taille d'une page de présentation, plus deux usages
- * propres au site, sur un fond d'encre (`clair`, `sombre`).
+ * propres au site, sur un fond d'encre (`clair`, `sombre`), et `danger` pour
+ * un geste qui efface. `icone` est un bouton rond qui ne montre que son icône
+ * (son nom va dans `aria-label` ou un texte `sr-only`).
  * `to` : lien interne ; `href` : sortie du site, ouverte dans un nouvel
  * onglet et signalée par une flèche oblique (sauf un courriel ou un appel,
- * qui ouvrent la messagerie ou le téléphone) ; sinon un vrai bouton. */
+ * qui ouvrent la messagerie ou le téléphone, et `surPlace` : un écran de
+ * stand ne s'ouvre jamais dans un autre onglet) ; sinon un vrai bouton. */
 const props = defineProps({
   to: { type: [String, Object], default: null },
   href: { type: String, default: null },
   variante: { type: String, default: 'plein' },
   taille: { type: String, default: 'md' },
   fleche: { type: Boolean, default: false },
+  surPlace: { type: Boolean, default: false },
   class: { type: String, default: '' },
   type: { type: String, default: 'button' },
 })
@@ -29,6 +33,7 @@ const VARIANTES = {
   clair: { variant: 'default', classe: 'bg-white text-ink hover:bg-white/90' },
   sombre: { variant: 'outline', classe: 'border-white/15 bg-white/4 text-white hover:bg-white/8 hover:text-white' },
   lien: { variant: 'link', classe: 'min-h-0 px-0 py-0 text-ink underline decoration-ink/25 hover:decoration-ink' },
+  danger: { variant: 'destructive' },
 }
 /* Une hauteur minimale plutôt qu'une hauteur fixe : un libellé long revient à
  * la ligne sur un téléphone au lieu de sortir du bouton (shadcn les garde sur
@@ -38,10 +43,11 @@ const TAILLES = {
   sm: 'h-auto min-h-9 gap-2 px-4 py-1.5 text-legende',
   md: 'h-auto min-h-11 gap-2 px-5 py-2 text-petit',
   lg: 'h-auto min-h-12 gap-2 px-6 py-2.5 text-corps',
+  icone: 'size-11 min-h-0 gap-0 p-0 [&_svg:not([class*=size-])]:size-5',
 }
 
 const balise = computed(() => (props.to ? RouterLink : props.href ? 'a' : 'button'))
-const sortie = computed(() => Boolean(props.href) && !/^(mailto|tel):/.test(props.href))
+const sortie = computed(() => Boolean(props.href) && !props.surPlace && !/^(mailto|tel):/.test(props.href))
 const attributs = computed(() => {
   if (props.to) return { to: props.to }
   if (sortie.value) return { href: props.href, target: '_blank', rel: 'noopener' }

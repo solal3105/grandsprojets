@@ -8,6 +8,7 @@ import ChampRecherche from '@/components/ville/ChampRecherche.vue'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { projets } from '@/lib/cartes/catalogue.js'
 import { comparable, initialesNom } from '@admin/texte.js'
+import { pluriel } from '@admin/nombres.js'
 
 /* Toutes les communes qui ont déjà leur carte, sur le stand : une recherche
  * qui filtre en direct, les régions en puces, et la liste. Une commune est un
@@ -63,7 +64,7 @@ const arrivee = (i) => (sansAnimation.value || i > 23 ? {} : {
     </div>
 
     <p class="mt-4 text-sm text-muted-foreground" aria-live="polite">
-      {{ montrees.length }} {{ montrees.length > 1 ? 'cartes' : 'carte' }}<template v-if="montrees.length !== villes.length"> sur {{ villes.length }}</template>
+      {{ pluriel(montrees.length, 'carte', 'cartes') }}<template v-if="montrees.length !== villes.length"> sur {{ villes.length }}</template>
     </p>
 
     <ul class="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

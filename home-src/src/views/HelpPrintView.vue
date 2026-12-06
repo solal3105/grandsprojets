@@ -1,7 +1,7 @@
 <template>
   <div class="guide mx-auto max-w-[780px] px-6 py-10 sm:px-8">
     <header class="flex items-center gap-4">
-      <img :src="`${base}img/logo-min-new.svg`" alt="Open Projets" class="size-12">
+      <LogoSvg variant="symbole" :width="48" :height="48" class="size-12" />
       <div>
         <h1 class="font-heading text-2xl font-semibold text-ink">{{ ROLES[role].titre }}</h1>
         <p class="text-legende text-ink-soft">Open Projets, édition du {{ aujourdhui }}</p>
@@ -36,13 +36,13 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { PrinterIcon } from '@hugeicons/core-free-icons'
 import Bouton from '@/components/Bouton.vue'
+import LogoSvg from '@/components/LogoSvg.vue'
 import SujetAide from '@/components/help/SujetAide.vue'
 import { ROLES, guide } from '@/data/aide.js'
 import { dateLongue } from '@admin/dates.js'
 
 /* Le guide imprimable d'un rôle (/aide/guide-admin, /aide/guide-contributeur) :
  * les sujets de l'aide qui le concernent, à la suite, avec leur sommaire. */
-const base = import.meta.env.BASE_URL
 const route = useRoute()
 const role = computed(() => (route.params.role === 'admin' ? 'administrateur' : 'contributeur'))
 const rubriques = computed(() => guide(role.value))

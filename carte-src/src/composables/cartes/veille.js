@@ -12,11 +12,11 @@
  * Deux garde-fous de plus : un script en erreur recharge l'accueil après une
  * minute de calme, et après trois heures la page se recharge au premier
  * moment calme de dix minutes (mémoire, corrections déployées). */
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount } from 'vue'
+import { useCalme } from '@admin/tablette.js'
 
 const VEILLE = { couche: 75, prevenir: 10, saisie: 45, liste: 45, reprise: 20, generation: 20 * 60 }
 const RECHARGE = { apresMs: 3 * 3600 * 1000, calmeMs: 10 * 60 * 1000 }
-const GESTES = ['pointerdown', 'keydown', 'wheel', 'touchstart']
 
 /**
  * @param {object} options
@@ -28,61 +28,46 @@ const GESTES = ['pointerdown', 'keydown', 'wheel', 'touchstart']
  * @param {boolean} [options.active] - faux dans le salon : c'est lui qui revient à la vidéo
  */
 export function useVeille({ ouvert, refermer, rotation, recharger, geste = () => {}, active = true }) {
-  // Secondes avant le retour à l'accueil, montrées dans le rappel (0 : pas de rappel)
-  const rappel = ref(0)
-  let dernierGeste = Date.now()
   const debut = Date.now()
   let erreur = false
 
-  function toucher() {
-    dernierGeste = Date.now()
-    rappel.value = 0
+  function surGeste() {
     geste()
     if (!ouvert()) rotation.suspendre()
   }
 
   function tic() {
     if (!active) return
-    const calme = (Date.now() - dernierGeste) / 1000
     const quoi = ouvert()
     if (quoi === 'generation') {
-      if (calme >= VEILLE.generation) refermer(quoi)
+      if (calme.ecoule(VEILLE.generation)) refermer(quoi)
       return
     }
     if (quoi === 'couche') {
-      const reste = VEILLE.couche - calme
-      if (reste <= 0) { rappel.value = 0; refermer(quoi) } else rappel.value = reste <= VEILLE.prevenir ? Math.ceil(reste) : 0
+      if (calme.ecoule(VEILLE.couche, VEILLE.prevenir)) refermer(quoi)
       return
     }
-    rappel.value = 0
     if (quoi) {
-      if (calme >= VEILLE[quoi]) refermer(quoi)
+      if (calme.ecoule(VEILLE[quoi])) refermer(quoi)
       return
     }
-    if (rotation.suspendue.value && calme >= VEILLE.reprise) rotation.reprendre()
+    calme.rappel.value = 0
+    const secondes = calme.calme()
+    if (rotation.suspendue.value && secondes >= VEILLE.reprise) rotation.reprendre()
     // Un script en erreur ne doit jamais laisser l'écran figé : on repart à neuf
-    if (erreur && calme >= 60) recharger()
-    if (Date.now() - debut >= RECHARGE.apresMs && calme * 1000 >= RECHARGE.calmeMs) recharger()
+    if (erreur && secondes >= 60) recharger()
+    if (Date.now() - debut >= RECHARGE.apresMs && secondes * 1000 >= RECHARGE.calmeMs) recharger()
   }
 
+  const calme = useCalme({ surGeste, chaqueSeconde: tic })
   const surErreur = () => { erreur = true }
-  GESTES.forEach((g) => window.addEventListener(g, toucher, { passive: true, capture: true }))
   window.addEventListener('error', surErreur)
-  const minuteur = setInterval(tic, 1000)
-  onBeforeUnmount(() => {
-    clearInterval(minuteur)
-    GESTES.forEach((g) => window.removeEventListener(g, toucher, { capture: true }))
-    window.removeEventListener('error', surErreur)
-  })
+  onBeforeUnmount(() => window.removeEventListener('error', surErreur))
 
   return {
-    rappel,
-    toucher,
+    rappel: calme.rappel,
+    toucher: calme.toucher,
     /** Les gestes faits dans un cadre de même origine (une carte, la génération) */
-    brancher(doc) {
-      try {
-        GESTES.forEach((g) => doc.addEventListener(g, toucher, { passive: true, capture: true }))
-      } catch { /* document inaccessible : la veille compte sans lui */ }
-    },
+    brancher: calme.brancher,
   }
 }
