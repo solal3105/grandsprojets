@@ -65,26 +65,52 @@ export const anneeAffichee = (e, anneeCourante) => e?.annee || anneeCourante
 /** L'âge de la carte, au moins un an ; `null` pour le présent. */
 export const age = (e, anneeCourante) => (e?.annee ? Math.max(1, anneeCourante - e.annee) : null)
 
-/** L'accroche du bandeau, en deux lignes. Le présent n'a pas d'âge : la formule bascule. */
-export function accroche(e, anneeCourante) {
-  const ans = age(e, anneeCourante)
+/** Les années qui séparent deux époques comparées. */
+export const ecart = (a, b, anneeCourante) => Math.abs(anneeAffichee(a, anneeCourante) - anneeAffichee(b, anneeCourante))
+
+/** Le nom court d'une époque comparée, dans la bascule des deux parties : sa période, ou « Aujourd'hui ». */
+export const etiquette = (e) => (e?.annee ? e.periode : "Aujourd'hui")
+
+/* Dans une inscription, qui passe à la ligne, une période ne se coupe jamais
+ * (« 1950 - » puis « 1965 ») ni un âge : leurs espaces sont insécables, et le
+ * trait d'union aussi (U+2011, le même dessin dans Geist), car le navigateur
+ * coupe volontiers après un trait. Les noms de la bascule, sur une ligne, n'en
+ * ont pas besoin, et les lecteurs d'écran les lisent tels quels. */
+const insecable = (texte) => texte.replaceAll(' ', '\u00a0').replaceAll('-', '\u2011')
+const ans = (n) => `${n}\u00a0an${n > 1 ? 's' : ''}`
+// Dans une phrase, le présent s'écrit sans majuscule
+const moment = (e) => (e.annee ? insecable(e.periode) : "aujourd'hui")
+// Deux époques se disent dans l'ordre du temps, quel que soit leur côté sur la carte
+const dansLOrdre = (a, b) => ((a.annee ?? Infinity) <= (b.annee ?? Infinity) ? [a, b] : [b, a])
+
+/** L'accroche du bandeau, en deux lignes. Le présent n'a pas d'âge : la formule bascule ;
+ * deux époques comparées comptent ce qui les sépare. */
+export function accroche(e, anneeCourante, autre = null) {
   if (!e) return "Votre commune a une histoire.\nÀ vous d'écrire la suite."
-  return ans ? `Cette carte a ${ans} ans.\nÀ vous d'écrire la suite.` : "Votre commune aujourd'hui.\nÀ vous d'écrire la suite."
+  if (autre) return `${ans(ecart(e, autre, anneeCourante))} entre ces deux vues.\nÀ vous d'écrire la suite.`
+  const n = age(e, anneeCourante)
+  return n ? `Cette carte a ${ans(n)}.\nÀ vous d'écrire la suite.` : "Votre commune aujourd'hui.\nÀ vous d'écrire la suite."
 }
 
-/** L'inscription du recto selon un modèle, qui reste le même quand l'époque change. */
-export function inscription(commune, e, modele, anneeCourante) {
+/** L'inscription du recto selon un modèle, qui reste le même quand l'époque change.
+ * Avec une seconde époque (`autre`), elle nomme les deux, ou ce qui les sépare. */
+export function inscription(commune, e, modele, anneeCourante, autre = null) {
   const nom = commune || 'Votre commune'
   if (!e || modele === 'nom') return nom
-  const periode = e.annee ? e.periode : "aujourd'hui"
+  if (autre) {
+    const [avant, apres] = dansLOrdre(e, autre)
+    if (modele === 'ecart') return `${nom}, ${ans(ecart(avant, apres, anneeCourante))} plus tard`
+    return `${nom}, ${moment(avant)} et ${moment(apres)}`
+  }
+  const periode = moment(e)
   if (modele === 'ciel') return `${nom} vue du ciel${e.annee ? `, ${periode}` : ''}`
   if (modele === 'souvenir') return `Souvenir de ${nom}, ${periode}`
-  if (modele === 'age' && e.annee) return `${nom}, il y a ${age(e, anneeCourante)} ans`
+  if (modele === 'age' && e.annee) return `${nom}, il y a ${ans(age(e, anneeCourante))}`
   return `${nom}, ${periode}`
 }
 
 /** Les inscriptions proposées, dans l'ordre d'utilité ; le présent n'a pas d'âge. */
-export function suggestions(commune, e, anneeCourante) {
-  const modeles = !e ? ['nom'] : e.annee ? ['periode', 'ciel', 'age', 'souvenir'] : ['periode', 'ciel', 'nom']
-  return modeles.map((id) => ({ id, texte: inscription(commune, e, id, anneeCourante) }))
+export function suggestions(commune, e, anneeCourante, autre = null) {
+  const modeles = !e ? ['nom'] : autre ? ['periode', 'ecart', 'nom'] : e.annee ? ['periode', 'ciel', 'age', 'souvenir'] : ['periode', 'ciel', 'nom']
+  return modeles.map((id) => ({ id, texte: inscription(commune, e, id, anneeCourante, autre) }))
 }

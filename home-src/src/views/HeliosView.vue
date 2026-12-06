@@ -90,8 +90,8 @@
             class="bg-white rounded-[22px] border border-line overflow-hidden shadow-pill"
           >
             <img
-              :src="`${base}img/features/${usage.image}`" :alt="usage.alt"
-              class="w-full h-48 object-cover" loading="lazy" width="1600" height="1000"
+              :src="`${base}img/helios/${usage.image}`" :alt="usage.alt"
+              class="w-full aspect-[16/10] object-cover object-left-top" loading="lazy" width="960" height="600"
             />
             <div class="p-7">
               <span class="w-10 h-10 rounded-xl flex items-center justify-center" :class="usage.tone.bg">
@@ -173,8 +173,8 @@ const usages = [
   {
     icon: HardHatIcon,
     tone: { text: 'text-mod-travaux', bg: 'bg-mod-travaux-soft' },
-    image: '2.jpeg',
-    alt: 'Un chantier localisé sur la carte, avec ses dates et sa progression.',
+    image: 'suivi.webp',
+    alt: "Un chantier ouvert sur la carte publique de l'espace de démonstration de la Métropole de Lyon : la création d'un trottoir avenue Lacassagne, en cours du 28 septembre au 7 décembre 2026, et sa zone dessinée en orange.",
     titre: 'Le suivi de chantier',
     texte: 'Chaque intervention est localisée sur la carte, avec ses dates, sa zone et sa progression. Les riverains sont informés et vos services suivent l’avancement.',
     points: [
@@ -186,8 +186,8 @@ const usages = [
   {
     icon: Building03Icon,
     tone: { text: 'text-mod-diagnostic', bg: 'bg-mod-diagnostic-soft' },
-    image: '5.jpeg',
-    alt: "L'interface de gestion des projets, avec les catégories d'une commune.",
+    image: 'services.webp',
+    alt: "La page Carte de l'administration, sur l'espace de démonstration de la Métropole de Lyon : les 45 projets rangés par catégorie (Vélo, Urbanisme, Mobilité) et, à gauche, les modules de l'espace.",
     titre: 'La coordination entre services',
     texte: 'Urbanisme, voirie, espaces verts : tous vos services publient et consultent les mêmes projets, sans doublon ni courriel perdu.',
     points: [
@@ -199,8 +199,8 @@ const usages = [
   {
     icon: UserGroupIcon,
     tone: { text: 'text-mod-participer', bg: 'bg-mod-participer-soft' },
-    image: 'feature-consultation.jpeg',
-    alt: 'La carte publique consultée sur un téléphone.',
+    image: 'habitants.webp',
+    alt: "La carte publique de l'espace de démonstration de la Métropole de Lyon : les 26 projets d'urbanisme en vignettes et sur la carte.",
     titre: "L'information des habitants",
     texte: 'La carte est publique, sans inscription, et se consulte sur mobile. Chaque habitant retrouve les projets de son quartier en quelques secondes.',
     points: [
