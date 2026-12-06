@@ -100,8 +100,9 @@ rejoués. Il n'y a donc pas d'ordre d'initialisation à respecter.
 | `cartes_adresse_laissee` | cartes | La conversion d'une carte déjà construite (lien envoyé ou non) |
 | `cartes_retour_veille` | cartes | Combien de cartes sont refermées par la veille, sans geste du visiteur |
 | `postcard_place_chosen` | carte-postale | Combien de visiteurs du stand cherchent leur commune, et quoi (`commune`, `insee`, `type` : adresse, rue, lieu ou commune) |
-| `postcard_era_chosen` | carte-postale | Quelles époques font réagir (`epoque`) |
-| `postcard_printed` | carte-postale | Combien de cartes partent de l'imprimante du stand (`commune`, `insee`, `epoque`, `bandeau`) |
+| `postcard_era_chosen` | carte-postale | Quelles époques font réagir (`epoque` ; `partie`, `premiere` ou `seconde`, quand deux époques sont comparées) |
+| `postcard_comparison_chosen` | carte-postale | Combien de visiteurs comparent deux époques, et comment (`comparaison` : `curseur`, `cercle` ou `aucune` quand on revient à une seule) |
+| `postcard_printed` | carte-postale | Combien de cartes partent de l'imprimante du stand (`commune`, `insee`, `epoque`, `bandeau` ; avec deux époques, `comparaison` et `epoque_comparee`) |
 | `postcard_downloaded` | carte-postale | Combien de cartes sont gardées en image plutôt qu'imprimées (mêmes propriétés) |
 | `contact_request_submitted` | home | La conversion du site vitrine, par `referrer` |
 | `contact_request_failed` | home | Les demandes perdues sur erreur technique |
