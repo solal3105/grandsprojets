@@ -23,6 +23,7 @@ import { useVeille } from '@/composables/cartes/veille.js'
 import { lireCatalogue, reconnaisseur } from '@/lib/cartes/catalogue.js'
 import { DEMANDE, ouvrable, SALON, urlAccueil, urlDemo } from '@/lib/cartes/stand.js'
 import { mesurer } from '@/lib/mesure.js'
+import { useEcranAllume, usePleinEcran } from '@admin/tablette.js'
 
 /* L'écran du stand (/cartes/?kiosk=1) : celui auquel tout revient. Une seule
  * règle, on ne sort jamais de la page. Les scènes se relaient toutes seules
@@ -185,26 +186,12 @@ const veille = useVeille({
 
 /* ─── L'écran : plein écran, et allumé ─── */
 
-const pleinEcranPossible = Boolean(document.fullscreenEnabled) && !SALON
-const pleinEcran = ref(Boolean(document.fullscreenElement))
-const suivrePleinEcran = () => { pleinEcran.value = Boolean(document.fullscreenElement) }
-function basculerPleinEcran() {
-  const action = document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
-  action?.catch?.(() => {})
-}
-
-let verrou = null
-async function garderAllume() {
-  try {
-    if (navigator.wakeLock && (!verrou || verrou.released)) verrou = await navigator.wakeLock.request('screen')
-  } catch { /* refusé : la tablette gère elle-même sa mise en veille */ }
-}
-const surVisibilite = () => { if (document.visibilityState === 'visible') garderAllume() }
+// Dans le salon, c'est la page de la vidéo qui porte le plein écran
+const ecran = usePleinEcran()
+const pleinEcranPossible = computed(() => ecran.possible.value && !SALON)
+useEcranAllume()
 
 onMounted(async () => {
-  document.addEventListener('fullscreenchange', suivrePleinEcran)
-  document.addEventListener('visibilitychange', surVisibilite)
-  garderAllume()
   // Retour de l'écran de génération par l'adresse : la carte construite s'ouvre
   // tout de suite, même si le catalogue ne la connaît pas encore
   if (DEMANDE) ouvrirCarte(DEMANDE, 'generation')
@@ -213,8 +200,6 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   rotation.arreter()
-  document.removeEventListener('fullscreenchange', suivrePleinEcran)
-  document.removeEventListener('visibilitychange', surVisibilite)
 })
 
 // Poignée des vérifications de mise en page : forcer une scène
@@ -258,11 +243,11 @@ const couvre = computed(() => (sansAnimation.value ? {} : {
             v-if="pleinEcranPossible"
             type="button"
             class="verre flex size-12 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
-            :aria-label="pleinEcran ? 'Quitter le plein écran' : 'Passer en plein écran'"
-            :aria-pressed="pleinEcran"
-            @click="basculerPleinEcran"
+            :aria-label="ecran.plein.value ? 'Quitter le plein écran' : 'Passer en plein écran'"
+            :aria-pressed="ecran.plein.value"
+            @click="ecran.basculer"
           >
-            <Icone :icone="pleinEcran ? MinimizeScreenIcon : FullScreenIcon" class="size-5" />
+            <Icone :icone="ecran.plein.value ? MinimizeScreenIcon : FullScreenIcon" class="size-5" />
           </button>
           <BoutonTheme class="verre size-12" />
         </div>
