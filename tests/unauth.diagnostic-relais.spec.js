@@ -162,4 +162,13 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(appels[0].init.method).toBe('POST');
     expect(JSON.parse(appels[0].init.body)).toEqual({ espace: 'ville-exemple', cles });
   });
+  test('0.101.14 - La carte que voit la personne part avec la question, bornée, et rien d\'autre', () => {
+    const base = { id: '11111111-1111-4111-8111-111111111111', conversation: '22222222-2222-4222-8222-222222222222', tour: 2, question: 'Enlève les accidents légers' };
+    const carte = { question: 'Montre les accidents de nuit', couches: [{ titre: 'Accidents de nuit', objets_montres: 2, filtre: { lumiere: 'Nuit' } }], emprise: [4.8, 45.7, 4.9, 45.8] };
+    expect(lireDemande({ ...base, carte_affichee: carte }).carte).toEqual(carte);
+    expect(lireDemande(base).carte).toBeNull();
+    expect(lireDemande({ ...base, carte_affichee: { ...carte, emprise: [4.8, 'nord'] } }).carte).toBeNull();
+    expect(lireDemande({ ...base, carte_affichee: { couches: [{ titre: 'x'.repeat(30000) }] } }).carte).toBeNull();
+    expect(lireDemande({ ...base, carte_affichee: 'tout' }).carte).toBeNull();
+  });
 });

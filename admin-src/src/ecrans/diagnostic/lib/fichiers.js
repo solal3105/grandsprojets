@@ -1,9 +1,10 @@
 /**
  * Les fichiers joints à une question : une couche géographique (GeoJSON,
- * shapefile zippé, KML, tableau avec latitude et longitude), un tableau sans
- * position, un PDF ou une image. Ils sont lus dans le navigateur et partent
- * avec la question : une couche en GeoJSON, que le moteur interroge comme les
- * autres ; un tableau en texte ; un PDF en texte (et tel quel s'il est court) ;
+ * shapefile zippé, KML), un tableau, un PDF ou une image. Ils sont lus dans le
+ * navigateur et partent avec la question : une couche en GeoJSON, que le moteur
+ * interroge comme les autres ; un tableau en texte (ses premières lignes à lire,
+ * et toutes ses lignes, dont l'assistant fait une couche s'il y lit des
+ * positions : aucun nom de colonne n'est reconnu ici) ; un PDF en texte (et tel quel s'il est court) ;
  * une image telle quelle. Rien n'est enregistré : les fichiers restent joints à
  * la conversation tant que la page est ouverte.
  */
@@ -13,7 +14,7 @@ import { nombre } from './texte.js'
 
 export const FICHIERS_MAX = 6
 export const ACCEPTES = '.geojson,.json,.zip,.kml,.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.png,.jpg,.jpeg,.webp'
-const OBJETS_MAX = 20000, OCTETS_MAX = 15e6, LIGNES_MAX = 400
+const OBJETS_MAX = 20000, OCTETS_MAX = 15e6, LIGNES_MAX = 400, COMPLET_MAX = 2.5e6
 // Une question part avec 4 Mo de fichiers au plus (le relais refuse au-delà) : un PDF ou une image joints tels quels restent sous 2,5 Mo.
 const JOINT_MAX = 2.5e6, ENVOI_MAX = 3.8e6
 
@@ -23,20 +24,6 @@ const enBase64 = (tampon) => {
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
   return btoa(s)
 }
-const colonne = (cols, motif) => cols.find((c) => motif.test(String(c).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()))
-
-// Un tableau avec des colonnes de latitude et de longitude devient une couche de points.
-function tableauEnCouche(lignes) {
-  const cols = Object.keys(lignes[0] || {})
-  const la = colonne(cols, /^(lat|latitude|y_?wgs84|lat_?wgs84|y)$/), lo = colonne(cols, /^(lon|lng|long|longitude|x_?wgs84|lon_?wgs84|x)$/)
-  if (!la || !lo) return null
-  const num = (v) => Number(String(v).replace(',', '.'))
-  const features = lignes
-    .map((r) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [num(r[lo]), num(r[la])] }, properties: Object.fromEntries(Object.entries(r).filter(([k]) => k !== la && k !== lo)) }))
-    .filter((f) => f.geometry.coordinates.every(Number.isFinite))
-  return features.length ? { type: 'FeatureCollection', features } : null
-}
-
 // Des coordonnées en degrés : un fichier en Lambert 93 sans projection déclarée ne se lit pas comme une carte.
 function enDegres(gj) {
   let n = 0, hors = 0
@@ -65,11 +52,13 @@ async function lireTableau(fichier) {
   const XLSX = await import('xlsx')
   const classeur = XLSX.read(await fichier.arrayBuffer(), { type: 'array' })
   const feuille = classeur.Sheets[classeur.SheetNames[0]]
-  const lignes = XLSX.utils.sheet_to_json(feuille, { defval: '' })
-  const couche = tableauEnCouche(lignes)
-  if (couche) return { couche }
-  const texte = XLSX.utils.sheet_to_csv(feuille, { FS: ';' }).split('\n').slice(0, LIGNES_MAX + 1).join('\n')
-  return { joint: { nom: fichier.name, type: 'tableau', texte, lignes: lignes.length }, resume: `Tableau, ${nombre(lignes.length)} ligne${lignes.length > 1 ? 's' : ''}${lignes.length > LIGNES_MAX ? `, ${LIGNES_MAX} lues` : ''}` }
+  const csv = XLSX.utils.sheet_to_csv(feuille, { FS: ';' }).split('\n').filter((l) => l.replace(/;/g, '').trim())
+  const lignes = Math.max(0, csv.length - 1)
+  const texte = csv.slice(0, LIGNES_MAX + 1).join('\n')
+  // Toutes les lignes, dans la limite d'un envoi : l'assistant en fait une couche quand il y lit des positions.
+  let complet = csv.slice(0, OBJETS_MAX + 1).join('\n')
+  if (complet.length > COMPLET_MAX) complet = null
+  return { joint: { nom: fichier.name, type: 'tableau', texte, lignes, ...(complet && lignes > LIGNES_MAX ? { complet } : {}) }, resume: `Tableau, ${nombre(lignes)} ligne${lignes > 1 ? 's' : ''}${lignes > LIGNES_MAX && !complet ? `, ${LIGNES_MAX} lues` : ''}` }
 }
 
 // Le texte du PDF est extrait dans la page : il sert de source vérifiable. Un PDF court part aussi tel quel, pour ses plans et ses tableaux.

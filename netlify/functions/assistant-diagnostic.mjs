@@ -197,6 +197,7 @@ const ROUTES = {
         job: d.id, territoire: t.ville, conversation: d.conversation, tour: d.tour,
         question: d.question, history, plafond: PLAFOND_REPONSE, capacites: CAPACITES_CARTE,
         ...(d.lieu ? { place: d.lieu } : {}), ...(d.zone ? { zone_tracee: d.zone } : {}),
+        ...(d.carte ? { carte_affichee: d.carte } : {}),
         ...(d.fichiers.length ? { fichiers: d.fichiers } : {}), ...(d.note ? { document: 'pdf' } : {}), ...(d.web ? { web: true } : {}), ...(d.rapport ? { rapport: true } : {}),
         espace: { couches: await couchesPourMoteur(origine, ville) },
       });

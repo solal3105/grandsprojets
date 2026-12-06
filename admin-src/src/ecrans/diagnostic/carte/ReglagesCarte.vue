@@ -66,8 +66,8 @@ const lecture = computed(() => {
     }
     const seuls = choix(s.seulement), avants = choix(s.mettre_en_avant)
     return {
-      k, s, n: m.n, nom: nomCourt(k, m.label, T), couleur: plan.couleur(k), seuls, avants,
-      formes: Object.entries(FORMES).filter(([f]) => f !== 'lignes' || m.ligne),
+      k, s, n: m.n, nom: s.titre || nomCourt(k, m.label, T), couleur: plan.couleur(k), seuls, avants,
+      formes: Object.entries(FORMES).filter(([f]) => (f !== 'lignes' || m.ligne || m.surface) && (f !== 'surfaces' || m.surface)),
       champs: Object.keys(m.champs).map((c) => [c, `Couleur par ${T.champ(c).toLowerCase()}`]),
     }
   }).sort((a, b) => rang(a.s) - rang(b.s))

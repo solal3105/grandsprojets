@@ -60,14 +60,28 @@ s'arrête dès que la personne touche la carte (`lib/mouvements.js`, boutons de
 la carte). Le style se règle par `lib/fond.js`, le relief, le trafic et la
 caméra par `lib/vue-carte.js`.
 
-Ce que la carte montre, couche par couche, vient du moteur une fois la réponse
-écrite (composition, `compose.mjs` du moteur) : pour chaque couche, sa forme,
-si elle passe en fond, les seuls objets qu'elle garde (`seulement` : « les
-accidents de nuit » ne dessine qu'eux, sans le reste de la zone), ce qu'elle
-met en avant parmi eux, et sa couleur par valeur. Tout se reprend dans les
-réglages de la carte (« Objets montrés »). Le moteur ne donne ces outils à l'assistant que si la page
-sait les refaire, ce que le relais lui annonce à chaque question
-(`CAPACITES_CARTE` : `navigation`, `vue`) : la version d'essai ne les a pas.
+Ce que la carte montre, l'assistant le compose lui-même avant d'écrire sa
+réponse (outil `afficher_sur_la_carte` du moteur, événement `carte_composee`) :
+quelles couches (celles du territoire, un fichier déposé, OpenStreetMap), quels
+objets selon n'importe quel champ (même grammaire `where` que ses calculs :
+valeurs, bornes, texte contenu), sur quelle zone, sous quelle forme (points,
+lignes, surfaces, chaleur), colorés par quel champ, à quelle taille, avec quelle
+étiquette. Un champ chiffré prend un dégradé, une surface un aplat. La page ne
+reconnaît aucun mot : elle dessine ce qu'on lui dit (`lib/carte.js`,
+`lib/dessin.js`), et ne demande la composition au moteur (`compose.mjs`) que
+pour une réponse qui n'a pas composé sa carte. Tout se reprend dans les
+réglages de la carte (« Objets montrés »).
+
+La carte qu'on regarde part avec la question suivante (`carte_affichee`,
+`lib/carte-affichee.js` : couches, filtres, objets montrés, emprise, vue) :
+l'assistant la relit (`lire_la_carte`) pour la reprendre ou s'en servir comme
+zone. Un tableau déposé part en entier (20 000 lignes au plus) et l'assistant
+en fait une couche en désignant ses colonnes de position (`tableau_en_couche`,
+degrés ou Lambert 93, la lecture qui tombe sur le territoire l'emporte).
+
+Le moteur ne donne ces outils à l'assistant que si la page sait les refaire, ce
+que le relais lui annonce à chaque question (`CAPACITES_CARTE` : `navigation`,
+`vue`) : la version d'essai ne les a pas.
 
 ## Où est le code
 

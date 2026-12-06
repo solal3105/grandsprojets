@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, nextTick, ref, toRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import {
   Add01Icon, Cancel01Icon, CircleIcon, DroneIcon, FullScreenIcon, MinusSignIcon, Pentagon01Icon, Rotate360Icon, SlidersHorizontalIcon, Target02Icon,
 } from '@hugeicons/core-free-icons'
@@ -10,6 +10,7 @@ import Icone from '@/components/Icone.vue'
 import { stylePose } from '@/lib/carte/outils.js'
 import { poserTrace, traceAuDessus } from '../lib/accueil.js'
 import { nomDeZoneAffiche } from '../lib/carte.js'
+import { descriptionDeCarte, inscrireCarte } from '../lib/carte-affichee.js'
 import { allerAuRenvoi, cadrer, calquesInteractifs, dessiner, eventail, marquerRenvois, preparer, viderReponse } from '../lib/dessin.js'
 import { ficheDObjet, ficheDeCalcul, ficheDeRenvoi } from '../lib/fiche.js'
 import { carteSombre, fondDiagnostic } from '../lib/fond.js'
@@ -71,6 +72,15 @@ const sombreCarte = computed(() => carteSombre(sombre.value, vueCarte.value))
 const fond = computed(() => fondDiagnostic(sombre.value, vueCarte.value))
 const { map, etat } = useCarte(conteneur, { fond, sombre: sombreCarte, vue: vueDeDepart, interactive: !props.compacte, poser })
 const ac = useAccueilCarte(map, { territoire, actif: accueil, sombre: sombreCarte })
+// Ce que cette carte montre, dit à l'assistant avec la prochaine question (lib/carte-affichee.js) ; une carte miniature ne compte pas.
+if (!props.compacte) {
+  const retirer = inscrireCarte(() => {
+    const m = map.value, b = m && etat.value === 'prete' ? m.getBounds() : null
+    const e = props.echange
+    return descriptionDeCarte({ r: e?.r, plan: e ? planDe(e) : null, T: territoire.noms.value, emprise: b ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : null, vue: vueCarte.value })
+  })
+  onBeforeUnmount(retirer)
+}
 const traceur = useTrace(map, { mode: toRef(props, 'trace'), zone: zone.zone, finir: (z) => emit('tracee', z), annuler: () => emit('annuler-trace') })
 
 // Ce que la carte montre, posé à chaque style (ouverture, changement de thème).

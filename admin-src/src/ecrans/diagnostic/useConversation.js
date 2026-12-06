@@ -11,8 +11,11 @@ import * as mesure from './lib/mesure.js'
  * paquets d'événements, rangés par reponse.js dans un objet brut (markRaw :
  * une réponse porte parfois des milliers d'objets, que Vue n'a pas à suivre).
  * L'échange, lui, est réactif par deux compteurs : `v` avance à chaque
- * paquet, `vc` quand la carte change. Une réponse terminée qui a une carte est
- * ensuite composée par le moteur (couches retenues, cadrage). Les calculs de
+ * paquet, `vc` quand la carte change. L'assistant compose lui-même la carte
+ * d'une réponse ; s'il ne l'a pas fait, une réponse terminée qui a une carte
+ * est composée ensuite par le moteur (couches retenues, cadrage). La carte que
+ * la personne voit part avec chaque question (`carteAffichee`), pour que
+ * l'assistant la lise et la reprenne. Les calculs de
  * Mapbox qu'elle porte (zones atteintes en N minutes, trajets en voiture, temps
  * de trajet) sont refaits dans la page à mesure qu'ils arrivent (lib/trajets.js).
  *
@@ -30,7 +33,7 @@ import * as mesure from './lib/mesure.js'
 
 const INTERROMPUE = 'La réponse s\'est interrompue avant la fin. Réessayez.'
 
-export function useConversation(api, { store, noms }) {
+export function useConversation(api, { store, noms, carteAffichee = () => null }) {
   const conversation = ref(crypto.randomUUID())
   const echanges = shallowReactive([])
   const controles = new Set()
@@ -111,7 +114,8 @@ export function useConversation(api, { store, noms }) {
         if (statut === 'stopped') { r.arretee = true; terminer(e, null) } else terminer(e, INTERROMPUE)
       }
       finie()
-      if (r.answer && !r.erreur && aUneCarte(r)) await composer(e, controle.signal, posee)
+      // Une carte que l'assistant a composée lui-même n'est pas recomposée après coup.
+      if (r.answer && !r.erreur && aUneCarte(r) && !r.carte?.length) await composer(e, controle.signal, posee)
     } catch (err) {
       if (err.name !== 'AbortError') terminer(e, err.statut === 404 ? 'Cette réponse n\'existe plus.' : err.message || INTERROMPUE)
       finie(r.termine ? null : 'abandoned')
@@ -140,6 +144,8 @@ export function useConversation(api, { store, noms }) {
         id: r.id, conversation: conversation.value, tour, question,
         ...(fichiers.length ? { fichiers: fichiers.map((f) => f.joint) } : {}),
         ...(zone ? { zone_tracee: { geometry: zone.geometry, label: zone.label } } : {}),
+        // La carte que la personne voit en posant la question, pour que l'assistant la lise et la reprenne.
+        ...(() => { const c = carteAffichee(); return c ? { carte_affichee: c } : {} })(),
         ...(lieu ? { place: lieu } : {}),
         ...(note ? { note: true } : {}), ...(web ? { web: true } : {}), ...(rapport && zone ? { rapport: true } : {}),
       })

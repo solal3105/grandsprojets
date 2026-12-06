@@ -6,7 +6,7 @@
  * ranger : le dessin (dessin.js) et le texte (texte.js) se calculent à part.
  *
  * Événements lus : loading, tool, model, zone, zones_keep, zones_assign,
- * overlay, vue, delta, delta_reset, choices, document, couches_manquantes,
+ * overlay, carte_composee, vue, delta, delta_reset, choices, document, couches_manquantes,
  * warning, final, error.
  *
  * Un calcul de Mapbox (zone atteinte en N minutes, itinéraire en voiture,
@@ -33,8 +33,9 @@ export function nouvelleReponse({ id, question, tour = 1, conversation = null, a
     document: null, choix: null, manquantes: [], instant: false, demandeChoix: false,
     // État
     cout: null, ms: 0, termine: false, arretee: false, erreur: null,
-    // Carte composée après la réponse (couches retenues, cadrage, phrase) et réglages de la personne
-    composition: null, reglages: {},
+    // Carte composée par l'assistant lui-même (couches montrées et leur réglage), sinon après la réponse (couches retenues,
+    // cadrage, phrase), et réglages de la personne
+    carte: null, composition: null, reglages: {},
     // Calculs de Mapbox à refaire dans la page ({ calcul, zone } ou { calcul, couche }), et ce qu'ils ont donné : l'échelle
     // des temps de trajet ({ min, max }), le nombre de calculs posés et manqués
     calculs: [], echelleTemps: null, trajetsFaits: 0, trajetsManques: 0,
@@ -75,6 +76,14 @@ export function appliquer(r, e) {
       r.zoneLabel = [...new Set(r.zones.map((z) => z.properties.label).filter(Boolean))].join(' ; ')
       break
     case 'overlay': ajouterCouche(r, e); break
+    // La carte que l'assistant compose : ses couches remplacent celles qu'il avait déjà montrées, ou s'y ajoutent.
+    case 'carte_composee': {
+      const couches = Array.isArray(e.couches) ? e.couches : []
+      r.carte = e.remplacer || !r.carte ? couches : [...r.carte, ...couches]
+      const gardees = new Set(r.carte.map((c) => c.key))
+      r.ov = r.ov.filter((f) => !f.properties._carte || gardees.has(f.properties.layer))
+      break
+    }
     // La carte réglée à la demande de la personne : ces réglages valent pour la suite de la conversation (useConversation).
     // Un mouvement (tour, survol) et un rapprochement ne valent qu'une fois, sur la carte de cette réponse (CarteDiagnostic).
     case 'vue': {
@@ -103,7 +112,7 @@ export function appliquer(r, e) {
       r.termine = true
       break
   }
-  if (['zone', 'zones_keep', 'overlay', 'zones_assign', 'vue', 'final'].includes(e.type)) r.versionCarte++
+  if (['zone', 'zones_keep', 'overlay', 'carte_composee', 'zones_assign', 'vue', 'final'].includes(e.type)) r.versionCarte++
   r.version++
 }
 
@@ -127,6 +136,8 @@ function ajouterCouche(r, e) {
     fs = fs.map((f) => ({ ...f, properties: { ...f.properties, layer: cle, _ctx: true } }))
   }
   fs = fs.map((f) => (Array.isArray(f.properties?.zone) ? { ...f, properties: { ...f.properties, zone: nomDeZone(f.properties.zone) } } : f))
+  // Une couche composée par l'assistant : ses objets le disent, pour qu'une carte recomposée retire les précédents.
+  if (e.carte) fs = fs.map((f) => ({ ...f, properties: { ...f.properties, _carte: true } }))
   if (!e.context && CLASSEMENTS.includes(e.layer) && e.label) {
     const famille = e.layer.replace(/_label$/, '')
     r.ov = r.ov.filter((f) => !String(f.properties._src || '').startsWith(`${famille}|`) && !String(f.properties._src || '').startsWith(`${famille}_label|`))

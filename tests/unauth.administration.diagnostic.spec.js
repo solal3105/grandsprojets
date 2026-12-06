@@ -714,6 +714,47 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await expect.poll(filtre).not.toContain('Nuit sans éclairage public');
   });
 
+  test('20.10.38 - L\'assistant compose la carte : seules ses couches se voient, à ses couleurs, et la carte vue part avec la question suivante', async ({ page }) => {
+    const accident = (i, lumiere, gravite) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [GARE[0] + 0.001 * i, GARE[1] + 0.0005 * (i % 3)] },
+      properties: { ref: `accidents#${i}`, layer: 'accidents', gravite, lumiere, annee: 2023 } });
+    const tous = [accident(1, 'Plein jour', 'Blessé léger'), accident(2, 'Nuit', 'Blessé hospitalisé'), accident(3, 'Nuit', 'Blessé léger'), accident(4, 'Plein jour', 'Tué')];
+    const nuit = tous.filter((f) => f.properties.lumiere === 'Nuit').map((f) => ({ ...f, properties: { ...f.properties, layer: 'carte_1' } }));
+    // Dix îlots chiffrés : une donnée que la page n'a jamais vue, coloriée en dégradé de son champ.
+    const ilots = Array.from({ length: 10 }, (_, i) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] },
+      properties: { ref: `fichier_1#${i}`, layer: 'carte_2', mesure_xyz: 10 + i } }));
+    const relais = await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'zone', id: 'z1', label: 'Abords de la gare', geojson: { type: 'Polygon', coordinates: [[[4.81, 45.74], [4.86, 45.74], [4.86, 45.78], [4.81, 45.78], [4.81, 45.74]]] } },
+        { type: 'overlay', layer: 'accidents', label: 'Accidents corporels', features: tous },
+        { type: 'overlay', layer: 'carte_1', label: 'Accidents de nuit, 2023', carte: true, features: nuit },
+        { type: 'overlay', layer: 'carte_2', label: 'Mesure par îlot', carte: true, features: ilots },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'accidents', titre: 'Accidents de nuit, 2023', zone: 'Abords de la gare', nombre: 2, filtre: { lumiere: 'Nuit' }, forme: 'pastilles', couleur_par: 'gravite', couleurs: { 'Blessé hospitalisé': '#c2410c', 'Blessé léger': '#f59e0b' } },
+          { key: 'carte_2', source: 'fichier_1', titre: 'Mesure par îlot', zone: 'Abords de la gare', nombre: 10, forme: 'surfaces', couleur_par: 'mesure_xyz' },
+        ] },
+      ], 'Deux accidents ont eu lieu de nuit autour de la gare.'),
+    } });
+    await poserEtAttendre(page, 'Montre les accidents de nuit et ma mesure par îlot', 'Deux accidents ont eu lieu de nuit');
+    const visibilite = (calque) => page.evaluate((c) => { try { const m = document.querySelector('[data-carte]').__carte; return m.getLayer(c) ? m.getLayoutProperty(c, 'visibility') : 'absent'; } catch { return null; } }, calque);
+    await expect.poll(() => visibilite('carte_1~pt')).toBe('visible');
+    // Les objets lus par les outils ne se dessinent pas : la carte ne montre que ce que l'assistant a composé
+    expect(await visibilite('accidents~pt')).toBe('none');
+    expect(JSON.stringify(await etatCarte(page, (m) => m.getPaintProperty('carte_1~pt', 'circle-color')))).toContain('#c2410c');
+    expect(await visibilite('carte_2~fill')).toBe('visible');
+    expect((await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color')))[0]).toBe('interpolate');
+    await expect(legende(page)).toContainText('Accidents de nuit, 2023');
+    await expect(legende(page)).toContainText('Blessé hospitalisé');
+    await expect(legende(page)).toContainText('Mesure par îlot, de 10 à 19');
+    // La carte est déjà composée : aucune mise en carte n'est demandée après la réponse
+    expect(relais.demandes.filter((d) => d.route === 'carte')).toHaveLength(0);
+    // La question suivante emporte la carte telle qu'on la voit
+    await poserEtAttendre(page, 'Enlève les accidents légers', 'Deux accidents ont eu lieu de nuit');
+    const { corps } = relais.demandes.filter((d) => d.route === 'question').at(-1);
+    expect(corps.carte_affichee.couches.map((c) => [c.titre, c.objets_montres])).toEqual([['Accidents de nuit, 2023', 2], ['Mesure par îlot', 10]]);
+    expect(corps.carte_affichee.couches[0].filtre).toEqual({ lumiere: 'Nuit' });
+    expect(corps.carte_affichee.emprise).toHaveLength(4);
+  });
+
   test('20.10.29 - L\'assistant règle la carte : relief, inclinaison et lumière valent pour toute la conversation, et se reprennent à la main', async ({ page }) => {
     await ecouterMesure(page);
     let tour = 0;

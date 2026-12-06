@@ -28,7 +28,7 @@ export const QUESTION_MAX = 2000;
 /** Tours précédents donnés au moteur pour comprendre une suite. */
 const MEMOIRE = 4;
 /** Fichiers joints à une question, et taille maximale de l'ensemble, en caractères de JSON. */
-const FICHIERS_MAX = 6, FICHIERS_TAILLE_MAX = 4_000_000;
+const FICHIERS_MAX = 6, FICHIERS_TAILLE_MAX = 4_000_000, CARTE_TAILLE_MAX = 20_000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const estUuid = (v) => typeof v === 'string' && UUID.test(v);
@@ -150,6 +150,22 @@ const couchesDecrites = (lignes, modules, ville) => [...lignes.filter(estLue).ma
  * La demande d'une question, bornée avant tout appel. Lève une erreur au
  * message lisible si elle est invalide.
  */
+/**
+ * La carte que la personne voit en posant la question (couches montrées,
+ * partie affichée, réglages de la vue), que l'assistant lit pour la reprendre :
+ * un objet de 20 000 caractères au plus, l'emprise faite de quatre nombres.
+ * Autre chose : rien.
+ */
+export function carteAffichee(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  let texte;
+  try { texte = JSON.stringify(c); } catch { return null; }
+  if (texte.length > CARTE_TAILLE_MAX) return null;
+  const e = c.emprise;
+  if (e !== undefined && !(Array.isArray(e) && e.length === 4 && e.every(Number.isFinite))) return null;
+  return JSON.parse(texte);
+}
+
 export function lireDemande(body) {
   const b = body && typeof body === 'object' ? body : {};
   const question = typeof b.question === 'string' ? b.question.trim() : '';
@@ -163,7 +179,7 @@ export function lireDemande(body) {
   const zone = b.zone_tracee?.geometry?.type === 'Polygon' ? { geometry: b.zone_tracee.geometry, label: String(b.zone_tracee.label || 'Zone tracée sur la carte').slice(0, 120) } : null;
   const lieu = b.place && typeof b.place === 'object' ? { place: String(b.place.place || '').slice(0, 200), commune: b.place.commune ? String(b.place.commune).slice(0, 120) : undefined, pres_de: b.place.pres_de ? String(b.place.pres_de).slice(0, 200) : undefined } : null;
   // Le rapport de diagnostic ne se rédige que sur une zone tracée.
-  return { id: b.id.toLowerCase(), conversation: b.conversation.toLowerCase(), tour, question, fichiers, zone, lieu, note: b.note === true, web: b.web === true, rapport: b.rapport === true && Boolean(zone) };
+  return { id: b.id.toLowerCase(), conversation: b.conversation.toLowerCase(), tour, question, fichiers, zone, lieu, carte: carteAffichee(b.carte_affichee), note: b.note === true, web: b.web === true, rapport: b.rapport === true && Boolean(zone) };
 }
 
 /** Résumé d'une réponse pour la mémoire de la conversation : sans renvois aux objets. */
