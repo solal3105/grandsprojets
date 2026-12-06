@@ -4,6 +4,7 @@ import { Alert02Icon, Calendar03Icon, CheckmarkCircle02Icon, Location01Icon, Map
 import { Skeleton } from '@/components/ui/skeleton'
 import Icone from '@/components/Icone.vue'
 import MiniCarte from '@/components/MiniCarte.vue'
+import { nombre, pluriel } from '@/lib/nombres.js'
 import { etatDe } from './etat.js'
 
 /* Ce que donne un flux avant qu'on l'enregistre : combien de chantiers, ce
@@ -19,7 +20,7 @@ const props = defineProps({
 })
 
 const total = computed(() => props.chantiers.length)
-const part = (n) => (total.value ? `${n.toLocaleString('fr-FR')} sur ${total.value.toLocaleString('fr-FR')}` : '0')
+const part = (n) => (total.value ? `${nombre(n)} sur ${nombre(total.value)}` : '0')
 const mesures = computed(() => {
   const l = props.chantiers
   return [
@@ -50,7 +51,7 @@ const exemples = computed(() => props.chantiers.slice(0, 3))
       <div class="grid gap-4 p-4 sm:p-5">
         <p class="flex items-center gap-2 text-sm font-medium">
           <Icone :icone="CheckmarkCircle02Icon" class="size-4.5 text-success" />
-          Le flux répond : {{ total.toLocaleString('fr-FR') }} {{ total > 1 ? 'chantiers' : 'chantier' }}.
+          Le flux répond : {{ pluriel(total, 'chantier', 'chantiers') }}.
         </p>
         <ul class="grid gap-2 sm:grid-cols-3">
           <li v-for="m in mesures" :key="m.cle" :data-mesure="m.cle" class="flex items-center gap-2.5 rounded-2xl bg-muted/60 px-3 py-2.5">

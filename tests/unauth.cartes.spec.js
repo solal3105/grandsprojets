@@ -2,14 +2,13 @@
 import { test, expect } from './fixtures/mapbox-simule.js';
 
 /**
- * Les cartes des communes (/cartes/, carte-src : PageCartes.vue et
- * PageStand.vue). Le pré-rendu de l'edge `cartes` (titre, JSON-LD, contenu
- * pour les robots, catalogue embarqué), la page du site (vitrine, toutes les
- * communes, recherche), et l'écran du stand en ?kiosk=1 : rotation des
- * scènes, veille, cartes ouvertes en couche, saisie plein écran, panneau pour
- * emporter la carte, génération d'une nouvelle carte par l'écran /demo/ ouvert
- * en couche (jamais à la place de la page : la tablette sortirait du plein
- * écran).
+ * L'écran des communes du stand (/cartes/?kiosk=1, carte-src : PageStand.vue).
+ * Les adresses (sans kiosk=1, /cartes/ mène à /ville/ : la page du site qui
+ * doublait l'index des villes est retirée), le catalogue embarqué par l'edge
+ * `cartes` hors des moteurs, puis l'écran : rotation des scènes, veille,
+ * cartes ouvertes en couche, saisie plein écran, panneau pour emporter la
+ * carte, génération d'une nouvelle carte par l'écran /demo/ ouvert en couche
+ * (jamais à la place de la page : la tablette sortirait du plein écran).
  *
  * Aucune vraie génération n'est lancée : le flux du serveur est un double
  * d'EventSource, l'annuaire des communes, le QR code et /api/demo-lead des
@@ -69,12 +68,19 @@ const annuaire = (page, communes) => page.route('**/geo.api.gouv.fr/**', (route)
   return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) });
 });
 
-/** Le catalogue tel que l'edge le pose dans la page */
+/** Le catalogue tel que l'edge le pose dans l'écran du stand */
 async function catalogueServi(request) {
-  const html = await (await request.get('/cartes/')).text();
+  const reponse = await request.get(STAND);
+  const html = await reponse.text();
   const brut = html.match(/<script type="application\/json" id="cartes-catalogue">([\s\S]*?)<\/script>/)?.[1] || '{}';
-  return { html, catalogue: JSON.parse(brut) };
+  return { reponse, html, catalogue: JSON.parse(brut) };
 }
+
+/** Le chemin et la requête d'une redirection */
+const cible = (reponse) => {
+  const u = new URL(reponse.headers().location || '', 'http://x');
+  return u.pathname + u.search;
+};
 
 /** Une commune du catalogue que l'annuaire rendrait sous le même nom, au même endroit */
 const slugDeCommune = (nom) => String(nom || '').replace(/[œŒ]/g, 'oe').replace(/[æÆ]/g, 'ae').normalize('NFD')
@@ -123,28 +129,29 @@ async function decouvrir(frame, slug, nom) {
 }
 
 // ═════════════════════════════════════════════════════════
-// 0.38 - Le pré-rendu
+// 0.38 - Les adresses et le catalogue
 // ═════════════════════════════════════════════════════════
-test.describe('0.38 - Les cartes des communes : pré-rendu', () => {
-  test('0.38.1 - la page est pré-rendue avec les vrais comptes et un lien par commune', async ({ request }) => {
-    const { html, catalogue } = await catalogueServi(request);
-    const titre = html.match(/<title>([^<]*)<\/title>/)?.[1] || '';
-    expect(titre).toMatch(/^Les cartes des projets de \d+ communes \| Open Projets$/);
-    expect(titre.length).toBeLessThanOrEqual(60);
-    expect(titre).toContain(String(catalogue.totaux.communes));
-    expect(html).toMatch(/<link rel="canonical" href="https:\/\/openprojets\.com\/cartes\/"/);
-    expect(html).toMatch(/<meta name="robots" content="index, follow/);
-    // Le contenu des robots : le titre, et chaque commune avec sa page ville
-    const ssr = html.match(/<div id="cartes-ssr">([\s\S]*?)<\/div>\s*<div id="app">/)?.[1] || '';
-    expect(ssr).toContain('<h1>Voyez la carte des projets de votre commune</h1>');
-    const liens = [...ssr.matchAll(/<li><a href="(\/ville\/[^"]+)">/g)].map((m) => m[1]);
-    expect(liens.length).toBe(catalogue.villes.length);
-    expect(liens[0]).toMatch(/^\/ville\/essai-/);
-    expect(ssr).toContain('href="/ville/metropole-lyon/carte"');
+test.describe('0.38 - Les cartes des communes : adresses et catalogue', () => {
+  test('0.38.1 - sans kiosk=1, /cartes/ mène à l\'index des villes', async ({ page, request }) => {
+    for (const adresse of ['/cartes/', '/cartes', '/cartes/?utm_source=flyer', '/cartes/?kiosk=0']) {
+      const reponse = await request.get(adresse, { maxRedirects: 0 });
+      expect(reponse.status(), adresse).toBe(301);
+      // Netlify garde la requête d'origine (les utm_* d'un lien imprimé voyagent avec)
+      expect(new URL(reponse.headers().location || '', 'http://x').pathname, adresse).toBe('/ville/');
+    }
+    // Dans un navigateur, l'ancienne adresse ouvre la page des villes
+    await page.goto('/cartes/', { waitUntil: 'domcontentloaded' });
+    await page.waitForURL((u) => u.pathname === '/ville/');
   });
 
-  test('0.38.2 - le catalogue embarqué et le JSON-LD décrivent les mêmes communes', async ({ request }) => {
-    const { html, catalogue } = await catalogueServi(request);
+  test('0.38.2 - l\'écran du stand embarque le catalogue, hors des moteurs', async ({ request }) => {
+    const { reponse, html, catalogue } = await catalogueServi(request);
+    expect(reponse.status()).toBe(200);
+    // Un aperçu de Netlify ajoute son propre noindex : on ne vérifie que le nôtre
+    expect(reponse.headers()['x-robots-tag']).toContain('nofollow');
+    expect(html).toMatch(/<meta name="robots" content="noindex, nofollow">/);
+    expect(html).not.toContain('rel="canonical"');
+    expect(html).not.toContain('application/ld+json');
     expect(catalogue.villes.length).toBeGreaterThan(10);
     expect(catalogue.totaux.communes).toBe(catalogue.villes.length);
     expect(catalogue.lyon?.nom).toBe('Métropole de Lyon');
@@ -153,94 +160,15 @@ test.describe('0.38 - Les cartes des communes : pré-rendu', () => {
     const images = [...catalogue.villes, catalogue.lyon].flatMap((v) => [v.logo, ...v.fiches.map((f) => f.image)]).filter((u) => u.includes('supabase.co'));
     expect(images.length).toBeGreaterThan(10);
     for (const u of images) expect(u).toMatch(/\/render\/image\/public\/.*width=\d+&resize=contain/);
-    const blocs = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
-    const collection = blocs.find((o) => o['@type'] === 'CollectionPage');
-    expect(collection.mainEntity.numberOfItems).toBe(catalogue.villes.length);
-    expect(collection.mainEntity.itemListElement[0].url).toMatch(/^https:\/\/openprojets\.com\/ville\/essai-/);
   });
 
-  test('0.38.3 - une seule adresse : /cartes et /kiosk y mènent', async ({ request }) => {
+  test('0.38.3 - une seule adresse pour le stand : /cartes et /kiosk y mènent', async ({ request }) => {
     const sansBarre = await request.get('/cartes?kiosk=1', { maxRedirects: 0 });
     expect(sansBarre.status()).toBe(301);
-    expect(new URL(sansBarre.headers().location, 'http://x').pathname + new URL(sansBarre.headers().location, 'http://x').search).toBe('/cartes/?kiosk=1');
+    expect(cible(sansBarre)).toBe('/cartes/?kiosk=1');
     const kiosque = await request.get('/kiosk', { maxRedirects: 0 });
     expect(kiosque.status()).toBe(301);
     expect(kiosque.headers().location).toMatch(/\/cartes\/\?kiosk=1$/);
-  });
-});
-
-// ═════════════════════════════════════════════════════════
-// 0.38 - La page du site
-// ═════════════════════════════════════════════════════════
-test.describe('0.38 - Les cartes des communes : la page du site', () => {
-  // Les animations courtes : `reducedMotion` n'est une option de test.use que dans contextOptions
-  test.use({ contextOptions: { reducedMotion: 'reduce' } });
-
-  test('0.38.4 - la vitrine, toutes les communes et la Métropole de Lyon', async ({ page }) => {
-    await preparer(page);
-    await page.goto('/cartes/', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { level: 1, name: 'Voyez la carte des projets de votre commune' })).toBeVisible();
-    // Le pré-rendu des robots s'efface, l'application le remplace
-    await expect(page.locator('#cartes-ssr')).toHaveCount(0);
-    // Le site n'a aucune commande du stand
-    await expect(page.getByRole('button', { name: 'Passer en plein écran' })).toHaveCount(0);
-
-    // La vitrine : six cartes construites, qu'un bouton renouvelle
-    const vitrine = page.getByRole('region', { name: 'Des cartes déjà construites' });
-    await expect(vitrine.locator('a[href^="/ville/essai-"][href$="/carte"]')).toHaveCount(6);
-    const avant = await vitrine.locator('a[href^="/ville/essai-"]').evaluateAll((a) => a.map((x) => x.getAttribute('href')).join());
-    await vitrine.getByRole('button', { name: 'Montrer d’autres communes' }).click();
-    await expect.poll(() => vitrine.locator('a[href^="/ville/essai-"]').evaluateAll((a) => a.map((x) => x.getAttribute('href')).join())).not.toBe(avant);
-
-    // Toutes les communes : une page ville par commune, les premières d'abord
-    const index = page.getByRole('region', { name: 'Les communes qui ont déjà leur carte' });
-    await expect(index.locator('a[href="/ville/metropole-lyon"]')).toBeVisible();
-    expect(await index.locator('ul a[href^="/ville/"]').count()).toBe(24);
-    await index.getByRole('button', { name: /Afficher les \d+ autres cartes/ }).click();
-    expect(await index.locator('ul a[href^="/ville/"]').count()).toBeGreaterThan(24);
-
-    // La Métropole de Lyon a sa place à part
-    await expect(page.getByRole('link', { name: 'Ouvrir la carte de la Métropole de Lyon' })).toHaveAttribute('href', '/ville/metropole-lyon/carte');
-  });
-
-  test('0.38.5 - la liste se filtre par nom et par région, et propose de construire une carte absente', async ({ page }) => {
-    await preparer(page);
-    await page.goto('/cartes/', { waitUntil: 'domcontentloaded' });
-    const index = page.getByRole('region', { name: 'Les communes qui ont déjà leur carte' });
-    const filtre = index.getByRole('searchbox', { name: 'Chercher une commune' });
-    await filtre.fill('metropole de lyon');
-    await expect(index.locator('ul a[href^="/ville/"]')).toHaveCount(1);
-    await expect(index.getByText(/^1 carte sur \d+$/)).toBeVisible();
-    await filtre.fill('');
-    const regions = index.getByRole('group', { name: 'Régions' });
-    await regions.getByRole('button', { name: 'Auvergne-Rhône-Alpes' }).click();
-    await expect(regions.getByRole('button', { name: 'Auvergne-Rhône-Alpes' })).toHaveAttribute('aria-pressed', 'true');
-    expect(await index.locator('ul a[href^="/ville/"]').count()).toBeGreaterThan(1);
-    await regions.getByRole('button', { name: 'Toutes les régions' }).click();
-    await filtre.fill('Zzyzx');
-    await expect(index.getByText('Aucune commune de la liste ne correspond à « Zzyzx ».')).toBeVisible();
-    await index.getByRole('button', { name: 'Construire la carte de « Zzyzx »' }).click();
-    await page.waitForURL((u) => u.pathname === '/demo/' && u.searchParams.get('q') === 'Zzyzx');
-  });
-
-  test('0.38.6 - le champ ouvre la carte d\'une commune qui l\'a, et fait construire les autres', async ({ page, request }) => {
-    const { catalogue } = await catalogueServi(request);
-    const connue = communeConnue(catalogue);
-    await preparer(page);
-    await coquilles(page);
-    await annuaire(page, [commeAnnuaire(connue), INCONNUE]);
-    await page.goto('/cartes/', { waitUntil: 'domcontentloaded' });
-    await champ(page).fill(connue.nom.slice(0, 4));
-    await expect(page.getByRole('option').nth(0)).toContainText('Sa carte existe');
-    // 12 000 habitants : la durée annoncée est celle des communes moyennes
-    await expect(page.getByRole('option').nth(1)).toContainText('3 à 4 minutes');
-    await page.getByRole('option').nth(0).click();
-    await page.waitForURL((u) => u.pathname === `/ville/${connue.slug}/carte`);
-
-    await page.goto('/cartes/', { waitUntil: 'domcontentloaded' });
-    await champ(page).fill('Trif');
-    await page.getByRole('option', { name: /Trifouillis-les-Oies/ }).click();
-    await page.waitForURL((u) => u.pathname === '/demo/' && u.searchParams.get('commune') === '00002' && u.searchParams.get('auto') === '1' && !u.searchParams.has('retour'));
   });
 });
 
@@ -251,7 +179,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
   // Les animations courtes : `reducedMotion` n'est une option de test.use que dans contextOptions
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-  test('0.38.7 - les scènes se relaient toutes seules et reviennent à l\'accueil', async ({ page }) => {
+  test('0.38.4 - les scènes se relaient toutes seules et reviennent à l\'accueil', async ({ page }) => {
     await page.clock.install();
     await preparer(page);
     await ouvrirStand(page);
@@ -277,7 +205,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     await expect(scene(page)).toHaveAttribute('data-scene', 'accueil');
   });
 
-  test('0.38.8 - un geste retient la scène, puis la rotation repart de l\'accueil', async ({ page }) => {
+  test('0.38.5 - un geste retient la scène, puis la rotation repart de l\'accueil', async ({ page }) => {
     await page.clock.install();
     await preparer(page);
     await ouvrirStand(page);
@@ -293,7 +221,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     await expect(scene(page)).toHaveAttribute('data-scene', 'ville');
   });
 
-  test('0.38.9 - une commune de la liste s\'ouvre en couche, rien n\'en sort, et elle se referme', async ({ page }) => {
+  test('0.38.6 - une commune de la liste s\'ouvre en couche, rien n\'en sort, et elle se referme', async ({ page }) => {
     await preparer(page);
     await coquilles(page);
     await ouvrirStand(page);
@@ -325,7 +253,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     await expect(scene(page)).toHaveAttribute('data-scene', 'accueil');
   });
 
-  test('0.38.10 - sans geste, une carte ouverte prévient puis rend l\'écran à l\'accueil', async ({ page }) => {
+  test('0.38.7 - sans geste, une carte ouverte prévient puis rend l\'écran à l\'accueil', async ({ page }) => {
     await page.clock.install();
     await preparer(page);
     await coquilles(page);
@@ -346,7 +274,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     await expect(scene(page)).toHaveAttribute('data-scene', 'accueil');
   });
 
-  test('0.38.11 - la saisie plein écran distingue une carte déjà construite d\'une carte à construire', async ({ page, request }) => {
+  test('0.38.8 - la saisie plein écran distingue une carte déjà construite d\'une carte à construire', async ({ page, request }) => {
     const { catalogue } = await catalogueServi(request);
     const connue = communeConnue(catalogue);
     await preparer(page);
@@ -369,7 +297,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     await expect(scene(page)).toHaveAttribute('data-scene', 'accueil');
   });
 
-  test('0.38.12 - une commune sans carte se construit en couche, la page reste en place, puis sa carte s\'ouvre', async ({ page }) => {
+  test('0.38.9 - une commune sans carte se construit en couche, la page reste en place, puis sa carte s\'ouvre', async ({ page }) => {
     await preparer(page);
     await coquilles(page);
     await ouvrirStand(page, `${STAND}&k=stand`);
@@ -394,7 +322,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     expect(page.context().pages()).toHaveLength(1);
   });
 
-  test('0.38.13 - pendant une construction, « Revenir aux cartes » referme la couche et la rotation repart', async ({ page }) => {
+  test('0.38.10 - pendant une construction, « Revenir aux cartes » referme la couche et la rotation repart', async ({ page }) => {
     await preparer(page);
     await ouvrirStand(page);
     const frame = await lancerGeneration(page);
@@ -405,7 +333,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     expect(new URL(page.url()).pathname).toBe('/cartes/');
   });
 
-  test('0.38.14 - emporter une carte : un code à scanner, et le lien par e-mail', async ({ page }) => {
+  test('0.38.11 - emporter une carte : un code à scanner, et le lien par e-mail', async ({ page }) => {
     await preparer(page);
     await coquilles(page);
     let recu = null;
@@ -432,7 +360,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     expect(recu.kiosk).toBe(true);
   });
 
-  test('0.38.15 - la Métropole de Lyon s\'emporte par le code seulement', async ({ page }) => {
+  test('0.38.12 - la Métropole de Lyon s\'emporte par le code seulement', async ({ page }) => {
     await preparer(page);
     await coquilles(page);
     await ouvrirStand(page, `${STAND}&ouvrir=metropole-lyon&nom=M%C3%A9tropole%20de%20Lyon`);
@@ -443,7 +371,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     await expect(panneau.getByLabel('Ou recevez le lien par e-mail')).toHaveCount(0);
   });
 
-  test('0.38.16 - au retour de l\'écran de génération, la carte demandée s\'ouvre, puis l\'adresse est nettoyée', async ({ page }) => {
+  test('0.38.13 - au retour de l\'écran de génération, la carte demandée s\'ouvre, puis l\'adresse est nettoyée', async ({ page }) => {
     await preparer(page);
     await coquilles(page);
     await ouvrirStand(page, `${STAND}&ouvrir=essai-trifouillis&nom=Trifouillis`);
@@ -457,13 +385,13 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     await expect(couche(page)).toHaveCount(0);
   });
 
-  test('0.38.17 - sur le stand, la marque n\'est pas un lien', async ({ page }) => {
+  test('0.38.14 - sur le stand, la marque n\'est pas un lien', async ({ page }) => {
     await preparer(page);
     await ouvrirStand(page);
     await expect(page.getByRole('link')).toHaveCount(0);
   });
 
-  test('0.38.18 - après génération, la destination sert la vraie application carte', async ({ page, request }) => {
+  test('0.38.15 - après génération, la destination sert la vraie application carte', async ({ page, request }) => {
     const ville = (await catalogueServi(request)).catalogue.villes[0];
     await preparer(page);
     await ouvrirStand(page);
@@ -476,7 +404,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     expect(page.context().pages()).toHaveLength(1);
   });
 
-  test('0.38.19 - changer de format conserve la saisie puis la génération en cours', async ({ page }) => {
+  test('0.38.16 - changer de format conserve la saisie puis la génération en cours', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 1280 });
     await preparer(page);
     await annuaire(page, [INCONNUE]);
@@ -493,7 +421,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     await expect(generation(page)).toBeVisible();
   });
 
-  test('0.38.20 - la recherche distingue une panne de l\'annuaire et permet de réessayer', async ({ page }) => {
+  test('0.38.17 - la recherche distingue une panne de l\'annuaire et permet de réessayer', async ({ page }) => {
     await preparer(page);
     await page.route('**/geo.api.gouv.fr/**', (route) => route.fulfill({ status: 503, body: '' }));
     await ouvrirStand(page);
@@ -506,7 +434,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
     await expect(page.getByRole('option', { name: /Trifouillis-les-Oies/ })).toBeVisible();
   });
 
-  test('0.38.21 - sans geste, la saisie et la liste rendent l\'écran à l\'accueil', async ({ page }) => {
+  test('0.38.18 - sans geste, la saisie et la liste rendent l\'écran à l\'accueil', async ({ page }) => {
     await page.clock.install();
     await preparer(page);
     await ouvrirStand(page);
@@ -523,7 +451,7 @@ test.describe('0.38 - Les cartes des communes : le stand', () => {
   });
 
   for (const [width, height] of [[800, 480], [600, 960]]) {
-    test(`0.38.22 - emporter la carte reste utilisable à ${width} x ${height}`, async ({ page }, testInfo) => {
+    test(`0.38.19 - emporter la carte reste utilisable à ${width} x ${height}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width, height });
       await preparer(page);
       await coquilles(page);

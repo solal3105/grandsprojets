@@ -11,6 +11,7 @@ import ZoneDepot from '@/components/ZoneDepot.vue'
 import { pickBasemap } from '@/lib/carte/fonds.js'
 import { changerFond, nouvelleCarte } from '@/lib/carte/nouvelle.js'
 import { poserCouche } from '@/lib/carte/outils.js'
+import { pluriel } from '@/lib/nombres.js'
 import { collection, emprise, entitesDe, resumeTrace } from '@/lib/geo.js'
 import { useTheme } from '@/lib/theme.js'
 import { toast } from '@/lib/messages.js'
@@ -53,7 +54,7 @@ const consigne = computed(() => {
   if (outil.value === 'marker') return OUTILS.marker.consigne
   const min = OUTILS[outil.value].minimum
   if (!points.value.length) return 'Cliquez sur la carte pour poser le premier point.'
-  if (points.value.length < min) return `${points.value.length} point${points.value.length > 1 ? 's' : ''} posé${points.value.length > 1 ? 's' : ''}, il en faut au moins ${min}.`
+  if (points.value.length < min) return `${pluriel(points.value.length, 'point posé', 'points posés')}, il en faut au moins ${min}.`
   return `${points.value.length} points posés. Double-cliquez sur le dernier, ou cliquez sur Terminer.`
 })
 

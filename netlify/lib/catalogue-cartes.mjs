@@ -4,9 +4,9 @@
    Toutes les cartes construites par la démo (les espaces `essai-*`) et
    l'espace de démonstration de la Métropole de Lyon : leur identité, leur
    département, leurs fiches illustrées. Une seule règle de sélection pour
-   l'edge function `cartes`, qui pré-rend /cartes/ pour les robots et y
-   embarque le catalogue, et pour la page elle-même (carte-src, alias
-   `@catalogue`), qui le relit si le pré-rendu a manqué. La démonstration le
+   l'edge function `cartes`, qui embarque le catalogue dans l'écran des
+   communes du stand (/cartes/?kiosk=1), et pour cet écran lui-même (carte-src,
+   alias `@catalogue`), qui le relit s'il manque. La démonstration le
    lit aussi, pour allumer ces communes sur le globe.
 
    Aucune dépendance et aucun accès au DOM : le fichier tourne tel quel sous

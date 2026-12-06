@@ -19,6 +19,7 @@ import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireEspace } from '@/lib/donnees/espace.js'
 import { adresseFiche, lireArticle, lireDossiers, lireProjet, lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
+import { dateLongue } from '@admin/dates.js'
 import { resumeTrace } from '@admin/geo.js'
 import { isGeneratedSpace } from '@projet-seo'
 import { titreFiche } from '@titres'
@@ -64,7 +65,7 @@ const couleur = computed(() => categorie.value?.couleur || couleurDuTheme('--mod
 const logo = computed(() => (theme.value === 'dark' ? espace.value?.logoSombre : espace.value?.logo))
 // Une carte d'essai est recensée par Open Projets sans la commune : la fiche le dit, comme celle que lit Google
 const genere = computed(() => isGeneratedSpace(route.params.ville))
-const misEnLigne = computed(() => (projet.value?.creeLe ? new Date(projet.value.creeLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''))
+const misEnLigne = computed(() => dateLongue(projet.value?.creeLe))
 const retourCarte = computed(() => ({ name: 'carte', params: { ville: route.params.ville, module: 'carte' }, query: projet.value ? { projet: projet.value.id } : {} }))
 // Sans espace, la carte des collectivités (une page du site, hors de l'application)
 const retourSansEspace = computed(() => (espace.value ? `/ville/${espace.value.ville}/carte` : '/ville/'))

@@ -9,6 +9,7 @@ import * as mesure from '../lib/mesure.js'
 import { resumeNote, telechargerNote } from '../lib/note.js'
 import { aUneCarte } from '../lib/reponse.js'
 import { toast } from '@/lib/messages.js'
+import { dateLongue } from '@/lib/dates.js'
 
 /* Le document PDF que l'assistant a rédigé (une note, ou le rapport d'une
  * zone tracée) : son titre, ce qu'il contient, et son téléchargement. Le PDF
@@ -36,7 +37,7 @@ async function telecharger() {
     return e && aUneCarte(e.r) ? imageDeCarte(e.r, planDe(e), T, { couches }) : null
   }
   try {
-    const date = new Date(props.echange.r.finiLe || Date.now()).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    const date = dateLongue(props.echange.r.finiLe || Date.now())
     await telechargerNote(doc.value, { territoire: territoire.territoire.value?.nom || doc.value.territoire || '', date, carteDe })
     mesure.reponseEmportee(props.echange.r, format)
   } catch (e) {

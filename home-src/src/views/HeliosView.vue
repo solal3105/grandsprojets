@@ -50,7 +50,7 @@
         <div class="mt-12 sm:mt-14 bg-white rounded-[22px] border border-line overflow-hidden">
           <div class="hidden md:grid grid-cols-2 bg-paper border-b border-line">
             <p class="px-8 py-4 text-xs font-semibold uppercase tracking-wider text-ink-muted">Ce que vous faites déjà</p>
-            <p class="px-8 py-4 text-[13px] font-medium text-mod-travaux border-l border-line">En plus avec Open Projets</p>
+            <p class="px-8 py-4 text-legende font-medium text-mod-travaux border-l border-line">En plus avec Open Projets</p>
           </div>
           <div
             v-for="(pair, i) in pairs" :key="i"
@@ -59,7 +59,7 @@
             <div class="px-6 sm:px-8 py-6 flex items-start gap-4">
               <Icone :icone="ArrowRight02Icon" class="w-3.5 h-3.5 text-gray-400 shrink-0 mt-1.5" />
               <div>
-                <p class="md:hidden text-[11px] font-semibold uppercase tracking-wider text-ink-muted mb-1.5">Ce que vous faites déjà</p>
+                <p class="md:hidden text-micro font-semibold uppercase tracking-wider text-ink-muted mb-1.5">Ce que vous faites déjà</p>
                 <p class="font-semibold text-base text-ink">{{ pair.avant.titre }}</p>
                 <p class="mt-1.5 text-sm text-ink-soft leading-relaxed">{{ pair.avant.texte }}</p>
               </div>
@@ -67,10 +67,10 @@
             <div class="px-6 sm:px-8 py-6 flex items-start gap-4 bg-paper/60 md:border-l border-line">
               <Icone :icone="Tick02Icon" class="w-4 h-4 text-mod-travaux shrink-0 mt-1" />
               <div>
-                <p class="md:hidden text-[13px] font-medium text-mod-travaux mb-1.5">En plus avec Open Projets</p>
+                <p class="md:hidden text-legende font-medium text-mod-travaux mb-1.5">En plus avec Open Projets</p>
                 <p class="font-semibold text-base text-ink">{{ pair.apres.titre }}</p>
                 <p class="mt-1.5 text-sm text-ink-soft leading-relaxed">{{ pair.apres.texte }}</p>
-                <span class="inline-flex items-center mt-3 text-[11px] font-medium text-ink-muted bg-white border border-line px-2.5 py-0.5 rounded-full">{{ pair.module }}</span>
+                <span class="inline-flex items-center mt-3 text-micro font-medium text-ink-muted bg-white border border-line px-2.5 py-0.5 rounded-full">{{ pair.module }}</span>
               </div>
             </div>
           </div>

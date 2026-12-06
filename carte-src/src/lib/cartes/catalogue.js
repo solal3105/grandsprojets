@@ -1,8 +1,9 @@
-/* Le catalogue des communes qui ont déjà leur carte, côté page : celui que
- * l'edge function `cartes` a embarqué dans la page (#cartes-catalogue), ou,
- * si le pré-rendu a manqué, le même relu dans la base. Et ce qu'on en dit :
+/* Le catalogue des communes qui ont déjà leur carte, côté écran du stand :
+ * celui que l'edge function `cartes` a embarqué dans la page
+ * (#cartes-catalogue), ou, s'il manque, le même relu dans la base. Et ce qu'on en dit :
  * la phrase d'une commune, la commune qui correspond à celle qu'on tape. */
 import { chargerCatalogue, PREFIXE_ESSAI, VILLE_LYON } from '@catalogue'
+import { accord, pluriel } from '@admin/nombres.js'
 
 function lireEmbarque() {
   try {
@@ -65,7 +66,7 @@ export function reconnaisseur(parSlug) {
 }
 
 export const estLyon = (v) => v?.slug === VILLE_LYON
-export const projets = (n) => `${Number(n || 0).toLocaleString('fr-FR')} ${n > 1 ? 'projets' : 'projet'}`
+export const projets = (n) => pluriel(n, 'projet', 'projets')
 
 /* Ce qu'on a trouvé dans une commune : un ou deux titres de projets en
  * exemple, tant que la phrase reste courte. Elle doit tenir en trois lignes et
@@ -74,7 +75,7 @@ export function phraseDe(v) {
   if (estLyon(v)) return `${projets(v.total)} renseignés à la main, avec leurs tracés et leurs documents : la carte complète, celle que nous construisons avec vous.`
   const phrase = (titres) => {
     const dont = titres.length ? `, dont ${titres.map((t) => `« ${t} »`).join(' et ')}` : ''
-    return `${projets(v.total)} ${v.total > 1 ? 'repérés' : 'repéré'} sur le web public${dont}.`
+    return `${projets(v.total)} ${accord(v.total, 'repéré', 'repérés')} sur le web public${dont}.`
   }
   let titres = v.fiches.slice(0, 2).map((f) => f.titre)
   while (titres.length && phrase(titres).length > 150) titres = titres.slice(0, -1)

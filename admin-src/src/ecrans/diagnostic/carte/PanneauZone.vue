@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import Icone from '@/components/Icone.vue'
 import { questionsDeZone } from '../lib/territoire.js'
-import { nombre } from '../lib/texte.js'
+import { nombre } from '@/lib/nombres.js'
 import Flottant from './Flottant.vue'
 
 /* La zone tracée sur la carte d'accueil : ce qu'elle couvre et ce qu'elle

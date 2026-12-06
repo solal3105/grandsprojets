@@ -12,6 +12,7 @@ import { CLE_STAND, KIOSQUE } from '@/lib/demo/stand.js'
 import { cleDe, useMain } from './main.js'
 import { usePlateau } from './plateau.js'
 import { planDuRejeu } from '@/lib/demo/rejeu.js'
+import { pluriel } from '@admin/nombres.js'
 
 // La nature d'une source lue, pour la couleur de son arc
 const NATURE = { page: 'mairie', logo: 'mairie', pdf: 'document', article: 'presse', annonce: 'presse', boamp: 'marche' }
@@ -123,7 +124,7 @@ export function useDemo({ mesure }) {
         const titres = (msg.items || []).map((p) => p.title)
         main.garderSeulement(titres)
         etat.compteurs.reperes = titres.length
-        plateau.activite('verification', `${titres.length} projet${titres.length > 1 ? 's' : ''} vérifié${titres.length > 1 ? 's' : ''}`, 'doublons fondus, contrôle des sources passé')
+        plateau.activite('verification', pluriel(titres.length, 'projet vérifié', 'projets vérifiés'), 'doublons fondus, contrôle des sources passé')
         break
       }
       case 'geo-item': return localiser(msg)
@@ -291,7 +292,7 @@ export function useDemo({ mesure }) {
     if (rejeu.logo) etat.logo = rejeu.logo
     const n = plan.items.length
     etat.libelle = 'Carte déjà prête'
-    etat.detail = `${n} projet${n > 1 ? 's' : ''} à replacer sur la carte`
+    etat.detail = `${pluriel(n, 'projet', 'projets')} à replacer sur la carte`
     plateau.activite('mairie', `La carte de ${nom} existe déjà`, 'reconstruction sous vos yeux', rejeu.logo)
     const a = (ms, fn) => minuteurs.push(setTimeout(fn, Math.max(0, Math.round(ms))))
 

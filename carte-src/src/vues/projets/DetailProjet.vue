@@ -7,6 +7,7 @@ import IconeDonnee from '@/components/IconeDonnee.vue'
 import BarreDetail from '@/components/vue/BarreDetail.vue'
 import { Button } from '@/components/ui/button'
 import { adresseFiche } from '@/lib/donnees/projets.js'
+import { dateLongue } from '@admin/dates.js'
 import { resumeTrace } from '@admin/geo.js'
 
 /* La présentation d'un projet dans le panneau : son image, sa catégorie, son
@@ -20,9 +21,7 @@ const props = defineProps({
 defineEmits(['fermer'])
 
 const trace = computed(() => resumeTrace(props.entites))
-const misEnLigne = computed(() => (props.projet.creeLe
-  ? new Date(props.projet.creeLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-  : ''))
+const misEnLigne = computed(() => dateLongue(props.projet.creeLe))
 const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { delay: 0.08 + i * 0.06, duration: 0.45, ease: [0.16, 1, 0.3, 1] } })
 </script>
 

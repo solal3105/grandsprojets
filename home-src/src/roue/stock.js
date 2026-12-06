@@ -5,6 +5,8 @@
  * quand même, avec les réglages d'origine. */
 
 const CLE = 'op-roue-v1'
+// Le plus de cases qu'un lot peut prendre sur la roue
+export const PARTS_MAX = 6
 
 export function lireStock(lotsDOrigine) {
   let enregistre = null
@@ -48,6 +50,19 @@ export function enregistrerGain(etat, cle) {
   etat.gagnes[cle] = (etat.gagnes[cle] || 0) + 1
   const r = etat.reglages[cle]
   if (r && r.stock !== null) r.stock = Math.max(0, r.stock - 1)
+  ecrireStock(etat)
+}
+
+export function changerParts(etat, cle, delta) {
+  const r = etat.reglages[cle]
+  r.parts = Math.min(PARTS_MAX, Math.max(0, r.parts + delta))
+  ecrireStock(etat)
+}
+
+/* Un stock vide ou illisible veut dire « sans limite ». */
+export function changerStock(etat, cle, valeur) {
+  const n = parseInt(valeur, 10)
+  etat.reglages[cle].stock = Number.isFinite(n) && n >= 0 ? n : null
   ecrireStock(etat)
 }
 

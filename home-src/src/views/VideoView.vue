@@ -21,20 +21,19 @@
     <div class="scene" :inert="ouverte ? '' : null">
       <header class="entete">
         <span class="inline-flex items-center gap-2.5">
-          <img :src="SYMBOLE" alt="" width="34" height="32" class="h-8 w-auto">
-          <span class="text-[1.0625rem] font-semibold tracking-tight">Open Projets</span>
+          <LogoSvg variant="symbole" alt="" :width="34" :height="32" class="h-8 w-auto" />
+          <span class="text-accroche font-semibold tracking-tight">Open Projets</span>
         </span>
         <!-- Le seul plein écran du salon : il vise la page entière, et tient
              donc pour tous les écrans qu'on ouvre ensuite. -->
-        <button
-          type="button"
-          class="bouton-rond"
-          :aria-label="plein ? 'Quitter le plein écran' : 'Passer en plein écran'"
+        <Bouton
+          variante="sombre"
+          taille="icone"
+          :aria-label="ecran.plein.value ? 'Quitter le plein écran' : 'Passer en plein écran'"
           @click="basculerPleinEcran"
         >
-          <Icone v-if="plein" :icone="MinimizeScreenIcon" class="w-5 h-5" />
-          <Icone v-else :icone="FullScreenIcon" class="w-5 h-5" />
-        </button>
+          <Icone :icone="ecran.plein.value ? MinimizeScreenIcon : FullScreenIcon" />
+        </Bouton>
       </header>
 
       <LecteurSalon
@@ -85,17 +84,17 @@
       aria-labelledby="titre-vue"
     >
       <div class="barre flex items-center gap-3 sm:gap-4 px-3 sm:px-4 py-2.5 border-b border-white/10">
-        <button ref="boutonRetour" type="button" class="bouton" @click="reculer">
-          <Icone :icone="ArrowLeft02Icon" class="w-4 h-4" />
+        <Bouton ref="boutonRetour" variante="sombre" class="shrink-0 whitespace-nowrap" @click="reculer">
+          <Icone :icone="ArrowLeft02Icon" />
           {{ libelleRetour }}
-        </button>
+        </Bouton>
         <div class="flex-1 min-w-0">
-          <h2 id="titre-vue" class="truncate font-heading font-semibold text-[15px] sm:text-base">{{ titreVue }}</h2>
-          <p v-if="consigneVue" class="mt-0.5 text-[13px] leading-snug text-white/70 line-clamp-2">{{ consigneVue }}</p>
+          <h2 id="titre-vue" class="truncate font-heading font-semibold text-corps sm:text-base">{{ titreVue }}</h2>
+          <p v-if="consigneVue" class="mt-0.5 text-legende leading-snug text-white/70 line-clamp-2">{{ consigneVue }}</p>
         </div>
-        <button v-if="actionVue" type="button" class="bouton bouton--plein" @click="agir">
+        <Bouton v-if="actionVue" variante="clair" class="shrink-0 whitespace-nowrap" @click="agir">
           {{ actionVue }}
-        </button>
+        </Bouton>
       </div>
 
       <div class="vue__corps" :class="ouverte.fond === 'sombre' ? 'bg-ink' : 'bg-white'">
@@ -151,11 +150,9 @@
         >
           <div class="max-w-sm rounded-2xl bg-white px-6 py-5 text-center text-ink" role="alert">
             <p class="font-heading font-semibold text-lg leading-snug">
-              Nous revenons à la vidéo dans {{ rappel }} {{ rappel > 1 ? 'secondes' : 'seconde' }}.
+              Nous revenons à la vidéo dans {{ pluriel(rappel, 'seconde', 'secondes') }}.
             </p>
-            <button type="button" class="mt-4 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white" @click="toucher">
-              Rester sur cet écran
-            </button>
+            <Bouton class="mt-4" @click="toucher">Rester sur cet écran</Bouton>
           </div>
         </div>
       </div>
@@ -166,6 +163,10 @@
 <script setup>
 import Icone from '@/components/Icone.vue'
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import Bouton from '@/components/Bouton.vue'
+import LogoSvg from '@/components/LogoSvg.vue'
+import { pluriel } from '@admin/nombres.js'
+import { useCalme, useEcranAllume, usePleinEcran } from '@admin/tablette.js'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft02Icon, CalculatorIcon, FullScreenIcon, Loading03Icon, Location01Icon, MinimizeScreenIcon, StampIcon, Video01Icon } from '@hugeicons/core-free-icons'
 import { modules, ARRETE_URL, ARRETE_STAND_URL, DIAGNOSTIC_ASSISTANT_URL } from '../data/modules.js'
@@ -175,9 +176,6 @@ import { KIOSK_URL, SALON_COMMUNES_PATH, SITE_URL, spaceUrl } from '@/data/siteU
 import SalonFilms from '../components/SalonFilms.vue'
 import LecteurSalon from '../components/LecteurSalon.vue'
 import SalonModules from '../components/SalonModules.vue'
-
-// Le symbole d'Open Projets, le même que sur l'écran des communes
-const SYMBOLE = `${import.meta.env.BASE_URL}img/logo-min-new.svg`
 
 /* ---- Les écrans ----
  *
@@ -260,10 +258,11 @@ const boutonRetour = ref(null)
 // Au retour sur l'onglet, la vidéo repart si le navigateur l'a mise en pause
 // pendant qu'elle était cachée, jamais si on l'a arrêtée exprès.
 function reprendre() {
-  if (document.visibilityState !== 'visible') return
-  garderAllume()
-  if (!ouverte.value) lecteur.value?.relancer()
+  if (document.visibilityState === 'visible' && !ouverte.value) lecteur.value?.relancer()
 }
+
+// L'écran reste allumé : sur un stand, une tablette en veille ne montre rien.
+useEcranAllume()
 
 /* ---- Le plein écran ----
  *
@@ -275,8 +274,7 @@ function reprendre() {
  * plein écran que la vidéo, avec son propre lecteur : c'est ce qu'il obtient. */
 
 const CLE_PLEIN = 'op-salon-plein-ecran'
-const pleinPossible = ref(false)
-const plein = ref(false)
+const ecran = usePleinEcran()
 let pleinVoulu = false
 
 function vouloirPlein(oui) {
@@ -286,43 +284,26 @@ function vouloirPlein(oui) {
     else sessionStorage.removeItem(CLE_PLEIN)
   } catch { /* stockage indisponible : la demande vaut pour la page ouverte */ }
 }
-function entrerPleinEcran() {
-  const el = document.documentElement
-  if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {})
-  else el.webkitRequestFullscreen?.()
-}
 function basculerPleinEcran() {
-  if (plein.value) {
+  if (ecran.plein.value) {
     vouloirPlein(false)
-    if (document.exitFullscreen) document.exitFullscreen().catch(() => {})
-    else document.webkitExitFullscreen?.()
-  } else if (!pleinPossible.value) {
+    ecran.sortir()
+  } else if (!ecran.possible.value) {
     lecteur.value?.video?.webkitEnterFullscreen?.()
   } else {
     vouloirPlein(true)
-    entrerPleinEcran()
+    ecran.entrer()
     armerGarde()
   }
 }
 // Le navigateur n'accorde le plein écran que dans un geste du visiteur : c'est
 // là qu'on le rétablit.
 function retablirPleinEcran() {
-  if (pleinVoulu && !plein.value && pleinPossible.value) entrerPleinEcran()
+  if (pleinVoulu && !ecran.plein.value && ecran.possible.value) ecran.entrer()
 }
-function suivrePleinEcran() {
-  plein.value = !!(document.fullscreenElement || document.webkitFullscreenElement)
-  // Sur un clavier, Échap remonte alors d'un cran au lieu de sortir du plein
-  // écran ; le tenir appuyé en sort toujours (Chrome et Edge sur ordinateur).
-  if (plein.value) navigator.keyboard?.lock?.(['Escape']).catch(() => {})
-}
-
-// L'écran reste allumé : sur un stand, une tablette en veille ne montre rien.
-let verrou = null
-async function garderAllume() {
-  try {
-    if (navigator.wakeLock && (!verrou || verrou.released)) verrou = await navigator.wakeLock.request('screen')
-  } catch { /* refusé : la tablette gère elle-même sa mise en veille */ }
-}
+// Sur un clavier, Échap remonte alors d'un cran au lieu de sortir du plein
+// écran ; le tenir appuyé en sort toujours (Chrome et Edge sur ordinateur).
+watch(ecran.plein, (oui) => { if (oui) navigator.keyboard?.lock?.(['Escape']).catch(() => {}) })
 
 /* ---- L'écran ouvert ---- */
 
@@ -362,7 +343,7 @@ function afficher(vue) {
   marquerEcran(vue)
   toucher()
   document.documentElement.classList.add('overflow-hidden')
-  nextTick(() => boutonRetour.value?.focus())
+  nextTick(() => boutonRetour.value?.$el?.focus())
 }
 
 function fermer(motif) {
@@ -568,26 +549,17 @@ const VEILLE = {
   // rien : le même filet que l'écran du stand, au cas où elle ne finirait pas
   attente: 20 * 60,
 }
-const GESTES = ['pointerdown', 'keydown', 'wheel', 'touchstart']
-const rappel = ref(0)
-let dernierGeste = Date.now()
 let cadreDistant = false
-let minuteurVeille = null
 
-function toucher() {
-  dernierGeste = Date.now()
-  rappel.value = 0
-}
 function tic() {
   // Un geste fait dans un cadre d'un autre site ne nous parvient pas, mais il
   // active aussi cette page : c'est à ce signe qu'on y rétablit le plein écran
   if (navigator.userActivation?.isActive) retablirPleinEcran()
   if (!ouverte.value) return
   const delai = etape.value.attente ? VEILLE.attente : cadreDistant ? VEILLE.distant : VEILLE.calme
-  const reste = delai - (Date.now() - dernierGeste) / 1000
-  if (reste <= 0) fermer('veille')
-  else rappel.value = reste <= VEILLE.prevenir ? Math.ceil(reste) : 0
+  if (ecoule(delai, VEILLE.prevenir)) fermer('veille')
 }
+const { rappel, toucher, ecoule, brancher } = useCalme({ chaqueSeconde: tic })
 // Le premier appui dans un cadre d'un autre site lui donne le focus : c'est
 // le seul geste que nous en voyons.
 function focusCadre() {
@@ -607,7 +579,7 @@ function cadreCharge() {
   }
   cadreDistant = !doc
   if (!doc) return
-  GESTES.forEach((ev) => doc.addEventListener(ev, toucher, { passive: true, capture: true }))
+  brancher(doc)
   doc.addEventListener('click', retablirPleinEcran, true)
   // L'écran des communes tient ses liens et sa touche Échap lui-même
   if (vue.liens === 'communes') return
@@ -616,39 +588,28 @@ function cadreCharge() {
 }
 
 onMounted(() => {
-  pleinPossible.value = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled)
   try {
     pleinVoulu = sessionStorage.getItem(CLE_PLEIN) === '1'
   } catch { /* stockage indisponible */ }
   // Rechargée avec un écran dans son adresse, la page repart de l'accueil
   demarquerEcran()
   document.addEventListener('visibilitychange', reprendre)
-  document.addEventListener('fullscreenchange', suivrePleinEcran)
-  document.addEventListener('webkitfullscreenchange', suivrePleinEcran)
   document.addEventListener('keydown', toucheClavier)
-  GESTES.forEach((ev) => window.addEventListener(ev, toucher, { passive: true, capture: true }))
   window.addEventListener('click', retablirPleinEcran, true)
   window.addEventListener('keydown', retablirPleinEcran, true)
   window.addEventListener('blur', focusCadre)
   window.addEventListener('message', recevoir)
-  minuteurVeille = setInterval(tic, 1000)
-  garderAllume()
   // Le fond de la fenêtre suit aussi, pour les rebonds de défilement.
   document.documentElement.classList.add('bg-ink')
 })
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', reprendre)
-  document.removeEventListener('fullscreenchange', suivrePleinEcran)
-  document.removeEventListener('webkitfullscreenchange', suivrePleinEcran)
   document.removeEventListener('keydown', toucheClavier)
-  GESTES.forEach((ev) => window.removeEventListener(ev, toucher, { capture: true }))
   window.removeEventListener('click', retablirPleinEcran, true)
   window.removeEventListener('keydown', retablirPleinEcran, true)
   window.removeEventListener('blur', focusCadre)
   window.removeEventListener('message', recevoir)
-  clearInterval(minuteurVeille)
   clearTimeout(minuteurLien)
-  verrou?.release?.().catch(() => {})
   document.documentElement.classList.remove('bg-ink', 'overflow-hidden')
 })
 </script>
@@ -774,38 +735,6 @@ onBeforeUnmount(() => {
   .stand__lien {
     font-size: 17px;
   }
-}
-
-/* Les boutons de l'en-tête et de la barre. */
-.bouton,
-.bouton-rond {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: background-color 0.3s ease-in-out;
-}
-.bouton {
-  padding: 10px 16px;
-}
-.bouton-rond {
-  width: 44px;
-  height: 44px;
-}
-.bouton:hover,
-.bouton-rond:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-.bouton--plein,
-.bouton--plein:hover {
-  background: #fff;
-  color: #111;
 }
 
 /* L'écran ouvert : la barre, puis ce qu'il montre sur toute la hauteur. */

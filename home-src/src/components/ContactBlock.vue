@@ -7,7 +7,7 @@
         <p class="texte-intro mt-6 max-w-[480px]">{{ texte }}</p>
 
 
-        <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-[13px] text-ink-muted">
+        <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-legende text-ink-muted">
           <li v-for="r in reassurance" :key="r.label" class="flex items-center gap-2">
             <Icone :icone="r.icon" class="h-4 w-4" />
             {{ r.label }}

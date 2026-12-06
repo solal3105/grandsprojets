@@ -7,22 +7,19 @@
     <!-- Le texte : la consigne et les lots, puis le lot gagné à la place -->
     <section class="texte" aria-live="polite">
       <div v-if="etat === 'resultat' && gagnant" class="resultat">
-        <span class="pastille" :style="{ backgroundColor: gagnant.lot.teinte }" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path :d="gagnant.lot.picto.join(' ')" /></svg>
-        </span>
+        <PastilleLot :lot="gagnant.lot" class="pastille-gain" />
         <h2 class="font-heading font-bold tracking-tight leading-[1.08] text-[clamp(30px,4vw,52px)]">
           Vous avez gagné {{ gagnant.lot.gain }}.
         </h2>
         <p class="mt-4 text-lg leading-relaxed text-white/80">{{ gagnant.lot.remise }}</p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <a v-if="gagnant.lot.action" :href="KIOSK_URL" class="bouton bouton--plein">
+          <Bouton v-if="gagnant.lot.action" :href="KIOSK_URL" sur-place variante="clair" taille="lg" fleche>
             {{ gagnant.lot.action }}
-            <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
-          </a>
-          <button ref="boutonRevenir" type="button" class="bouton" @click="fermerResultat">
-            <Icone :icone="RotateLeft01Icon" class="w-4 h-4" />
+          </Bouton>
+          <Bouton ref="boutonRevenir" variante="sombre" taille="lg" @click="fermerResultat">
+            <Icone :icone="RotateLeft01Icon" class="size-4" />
             Revenir à la roue
-          </button>
+          </Bouton>
         </div>
       </div>
 
@@ -37,14 +34,12 @@
           <p class="mt-4 text-lg leading-relaxed text-white/80">
             Lancez la roue d'un geste du doigt, ou touchez le bouton au centre. Chaque case fait gagner le lot qu'elle porte.
           </p>
-          <h2 class="mt-8 font-heading font-semibold text-[15px] text-white/70">
+          <h2 class="mt-8 font-heading font-semibold text-corps text-white/70">
             {{ enJeu.length > 1 ? `La roue fait gagner ces ${enJeu.length} lots.` : 'La roue fait gagner ce lot.' }}
           </h2>
           <ul class="lots mt-3">
             <li v-for="lot in enJeu" :key="lot.key">
-              <span class="pastille pastille--petite" :style="{ backgroundColor: lot.teinte }" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path :d="lot.picto.join(' ')" /></svg>
-              </span>
+              <PastilleLot :lot="lot" petite />
               <span>{{ lot.nom }}</span>
             </li>
           </ul>
@@ -83,12 +78,7 @@
           aria-label="Lancer la roue"
           @click="lancerAuBouton"
         >
-          <svg class="moyeu__logo" viewBox="0 0 568 531" aria-hidden="true">
-            <path d="M409.02 346.761L398.849 349.951L440.009 322.511C464.501 306.183 481.174 280.477 486.095 251.457C491.965 216.845 480.492 181.516 456.469 155.917C453.155 152.385 449.85 148.846 446.603 145.355C419.139 115.827 380.226 99.5343 339.935 101.192C304.184 102.663 259.736 104.311 224.142 105.054C202.426 105.508 180.822 108.158 159.768 113.498L108.708 126.45C84.1024 132.692 62.3533 147.121 47.0379 167.366C29.3519 190.744 21.5556 220.133 25.3281 249.203L29.4571 281.021L9.20524 222.695C3.11145 205.145 0 186.699 0 168.121C0 110.806 29.4997 57.5262 78.0761 27.1071L79.9055 25.9615C106.996 8.99688 138.315 0 170.279 0H364.244C376.671 0 389.06 1.37949 401.183 4.11313C463.597 18.1868 512.591 66.5031 527.533 128.715L529.04 134.989C550.936 226.156 498.484 318.706 409.02 346.761Z" fill="#FF0037" />
-            <path d="M146.881 530.713L146.045 527.266C134.524 479.813 134.811 430.259 146.881 382.942L227 359.5L381 352.5L334.425 370.276C255.258 400.49 188.991 457.179 146.881 530.713Z" fill="#489C56" />
-            <path d="M163.268 394.465L141.394 408.865L147.566 370.757C152.373 341.08 166.011 313.54 186.7 291.728C214.947 261.948 254.189 245.083 295.234 245.083H323.477C333.937 245.083 344.277 242.861 353.814 238.563L361.599 235.055C424.283 206.805 414.293 114.87 347.005 100.743L365.337 99.402C423.844 95.121 476.37 135.112 487.81 192.65C506.768 274.294 446.728 353.026 362.977 356.344L270.499 360.008C232.286 361.522 195.21 373.436 163.268 394.465Z" fill="#F2A12B" />
-            <path d="M76.5882 358.198L39.059 299.963C30.0056 285.915 23.9487 270.15 21.267 253.654C12.2504 198.188 42.4556 143.778 94.299 122.098L109.219 115.858C126.568 108.603 145.186 104.867 163.992 104.867H230.354L211.17 106.296C187.453 108.062 164.612 116.003 144.915 129.331C102.912 157.752 80.1645 207.146 85.871 257.539L100.5 386.725L76.5882 358.198Z" fill="#5D3FF3" />
-          </svg>
+          <LogoSvg variant="symbole" alt="" :width="568" :height="531" class="moyeu__logo" />
           <span class="moyeu__texte font-heading font-bold">Lancer</span>
         </button>
         <svg ref="languetteEl" class="languette" viewBox="0 0 60 100" aria-hidden="true">
@@ -106,88 +96,40 @@
 
     <!-- Les outils de celui qui tient le stand -->
     <div class="outils">
-      <button type="button" class="outil" :aria-pressed="sonActif" @click="basculerSon">
-        <Icone v-if="sonActif" :icone="VolumeHighIcon" class="w-5 h-5" />
-        <Icone v-else :icone="VolumeOffIcon" class="w-5 h-5" />
+      <Bouton variante="sombre" taille="icone" :aria-pressed="sonActif" @click="basculerSon">
+        <Icone :icone="sonActif ? VolumeHighIcon : VolumeOffIcon" />
         <span class="sr-only">{{ sonActif ? 'Couper le son' : 'Activer le son' }}</span>
-      </button>
-      <button v-if="pleinPossible" type="button" class="outil" @click="basculerPleinEcran">
-        <Icone v-if="plein" :icone="MinimizeScreenIcon" class="w-5 h-5" />
-        <Icone v-else :icone="FullScreenIcon" class="w-5 h-5" />
-        <span class="sr-only">{{ plein ? 'Quitter le plein écran' : 'Passer en plein écran' }}</span>
-      </button>
-      <button type="button" class="outil" @click="ouvrirReglages">
-        <Icone :icone="Settings02Icon" class="w-5 h-5" />
+      </Bouton>
+      <Bouton v-if="pleinPossible" variante="sombre" taille="icone" @click="ecran.basculer">
+        <Icone :icone="ecran.plein.value ? MinimizeScreenIcon : FullScreenIcon" />
+        <span class="sr-only">{{ ecran.plein.value ? 'Quitter le plein écran' : 'Passer en plein écran' }}</span>
+      </Bouton>
+      <Bouton variante="sombre" taille="icone" @click="reglagesOuverts = true">
+        <Icone :icone="Settings02Icon" />
         <span class="sr-only">Ouvrir les réglages des lots</span>
-      </button>
+      </Bouton>
     </div>
 
-    <!-- Les réglages des lots -->
-    <div v-if="reglagesOuverts" class="voile-reglages" @click.self="fermerReglages">
-      <div class="reglages bg-white text-ink" role="dialog" aria-modal="true" aria-labelledby="titre-reglages">
-        <h2 id="titre-reglages" class="font-heading font-bold text-2xl tracking-tight">Réglez les lots de la roue.</h2>
-        <p class="mt-2 text-sm leading-relaxed text-ink-soft">
-          Ces réglages et ces compteurs restent sur cette tablette. Un lot dont le stock tombe à zéro quitte la roue, et une case de plus augmente sa chance d'être gagné.
-        </p>
-        <ul class="mt-5 divide-y divide-line border-y border-line">
-          <li v-for="lot in lotsRoue" :key="lot.key" class="py-4">
-            <div class="flex items-center gap-3">
-              <span class="pastille pastille--petite" :style="{ backgroundColor: lot.teinte }" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path :d="lot.picto.join(' ')" /></svg>
-              </span>
-              <span class="font-semibold">{{ lot.nom }}</span>
-            </div>
-            <div class="mt-3 grid grid-cols-2 gap-4">
-              <div>
-                <span :id="`cases-${lot.key}`" class="block text-sm text-ink-soft">Cases sur la roue</span>
-                <div class="mt-1 flex items-center gap-2" role="group" :aria-labelledby="`cases-${lot.key}`">
-                  <button type="button" class="pas" :disabled="reglages[lot.key].parts <= 0" :aria-label="`Retirer une case à ${lot.nom.toLowerCase()}`" @click="changerParts(lot.key, -1)">
-                    <Icone :icone="MinusSignIcon" class="w-4 h-4" />
-                  </button>
-                  <span class="w-6 text-center font-semibold tabular-nums">{{ reglages[lot.key].parts }}</span>
-                  <button type="button" class="pas" :disabled="reglages[lot.key].parts >= 6" :aria-label="`Ajouter une case à ${lot.nom.toLowerCase()}`" @click="changerParts(lot.key, 1)">
-                    <Icone :icone="Add01Icon" class="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-              <label class="block">
-                <span class="block text-sm text-ink-soft">Stock restant</span>
-                <input
-                  class="champ mt-1"
-                  type="number"
-                  min="0"
-                  inputmode="numeric"
-                  placeholder="Sans limite"
-                  :value="reglages[lot.key].stock ?? ''"
-                  @change="changerStock(lot.key, $event.target.value)"
-                >
-              </label>
-            </div>
-            <p class="mt-2 text-sm text-ink-soft">
-              {{ !gagnes[lot.key] ? "Ce lot n'a pas encore été gagné sur cette tablette." : gagnes[lot.key] === 1 ? 'Ce lot a été gagné une fois sur cette tablette.' : `Ce lot a été gagné ${gagnes[lot.key]} fois sur cette tablette.` }}
-            </p>
-          </li>
-        </ul>
-        <p class="mt-4 text-sm text-ink-soft">
-          {{ parties > 1 ? `${parties} parties ont été jouées sur cette tablette.` : parties === 1 ? 'Une partie a été jouée sur cette tablette.' : "Aucune partie n'a encore été jouée sur cette tablette." }}
-        </p>
-        <div class="mt-6 flex flex-wrap justify-between gap-3">
-          <button type="button" class="bouton-clair" :class="{ 'is-danger': confirmerRemise }" @click="remettre">
-            {{ confirmerRemise ? 'Oui, tout effacer' : 'Effacer les compteurs et les réglages' }}
-          </button>
-          <button ref="boutonFermerReglages" type="button" class="bouton-clair bouton-clair--plein" @click="fermerReglages">
-            Fermer les réglages
-          </button>
-        </div>
-      </div>
-    </div>
+    <ReglagesRoue
+      v-model:open="reglagesOuverts"
+      :lots="lotsRoue"
+      :stock="stock"
+      @changer-parts="(cle, delta) => regler(changerParts, cle, delta)"
+      @changer-stock="(cle, valeur) => regler(changerStock, cle, valeur)"
+      @remettre="remettre"
+    />
   </div>
 </template>
 
 <script setup>
 import Icone from '@/components/Icone.vue'
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { Add01Icon, ArrowRight02Icon, FullScreenIcon, MinimizeScreenIcon, MinusSignIcon, RotateLeft01Icon, Settings02Icon, VolumeHighIcon, VolumeOffIcon } from '@hugeicons/core-free-icons'
+import { FullScreenIcon, MinimizeScreenIcon, RotateLeft01Icon, Settings02Icon, VolumeHighIcon, VolumeOffIcon } from '@hugeicons/core-free-icons'
+import Bouton from '@/components/Bouton.vue'
+import LogoSvg from '@/components/LogoSvg.vue'
+import PastilleLot from '@/components/roue/PastilleLot.vue'
+import ReglagesRoue from '@/components/roue/ReglagesRoue.vue'
+import { useCalme, useEcranAllume, usePleinEcran } from '@admin/tablette.js'
 import { lotsRoue } from '../data/roue.js'
 import { KIOSK_URL } from '@/data/siteUrls.js'
 import {
@@ -197,14 +139,11 @@ import {
 import { DISQUE, dessinerDisque, dessinerFlou, dessinerCadre, dessinerAmpoules, cheminsCase } from '../roue/dessin.js'
 import { creerSon } from '../roue/son.js'
 import { creerConfettis } from '../roue/confettis.js'
-import { lireStock, ecrireStock, lotsEnJeu, enregistrerGain, remettreAZero } from '../roue/stock.js'
+import { lireStock, lotsEnJeu, enregistrerGain, changerParts, changerStock, remettreAZero } from '../roue/stock.js'
 
 /* ---- Les lots et leurs compteurs ---- */
 
 const stock = ref(lireStock(lotsRoue))
-const reglages = computed(() => stock.value.reglages)
-const gagnes = computed(() => stock.value.gagnes)
-const parties = computed(() => stock.value.parties)
 const enJeu = computed(() => lotsEnJeu(lotsRoue, stock.value))
 
 /* ---- L'état de la partie ---- */
@@ -349,7 +288,6 @@ function demarrer(vitesse) {
   etat.value = 'course'
   indice.value = ''
   son.elan(Math.abs(roue.vitesse))
-  garderEveille()
 }
 
 function lancerAuBouton() {
@@ -417,8 +355,9 @@ function lacher(e) {
 
 /* ---- Le gain ---- */
 
+const RETOUR = 90 // secondes sans geste avant que le lot gagné laisse la place à la roue
+
 let tirage = 0
-let minuteurRetour = 0
 function terminer() {
   const i = caseSousLanguette(roue.angle, cases.length)
   const lot = cases[i]
@@ -434,14 +373,15 @@ function terminer() {
     const couleurs = [lot.teinte, lot.teinte, '#FFD166', '#FFFFFF', '#FF0037', ...enJeu.value.map((x) => x.teinte)]
     confettis.lancer({ x: l.left + l.width / 2, y: l.bottom }, couleurs)
   }
-  clearTimeout(minuteurRetour)
   // Sans geste pendant une minute et demie, la roue revient d'elle-même.
-  minuteurRetour = setTimeout(fermerResultat, 90000)
-  nextTick(() => boutonRevenir.value?.focus({ preventScroll: true }))
+  toucher()
+  nextTick(() => boutonRevenir.value?.$el?.focus({ preventScroll: true }))
 }
+const { toucher, ecoule } = useCalme({
+  chaqueSeconde: () => { if (etat.value === 'resultat' && ecoule(RETOUR)) fermerResultat() },
+})
 
 function fermerResultat() {
-  clearTimeout(minuteurRetour)
   if (etat.value !== 'resultat') return
   gagnant.value = null
   confettis?.arreter()
@@ -467,74 +407,23 @@ function basculerSon() {
   try { localStorage.setItem('op-roue-son', sonActif.value ? '1' : '0') } catch { /* rien */ }
 }
 
-// Dans le panneau de la page vidéo, c'est le panneau qui porte le plein écran.
-const pleinPossible = ref(false)
-const plein = ref(false)
-function basculerPleinEcran() {
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-  else document.documentElement.requestFullscreen?.().catch(() => {})
-}
-function suivrePleinEcran() {
-  plein.value = !!document.fullscreenElement
-}
-
-// L'écran de la tablette ne doit pas s'éteindre pendant le salon.
-let verrou = null
-async function garderEveille() {
-  try {
-    if (document.visibilityState === 'visible' && navigator.wakeLock && !verrou) {
-      verrou = await navigator.wakeLock.request('screen')
-      verrou.addEventListener?.('release', () => { verrou = null })
-    }
-  } catch {
-    verrou = null
-  }
-}
-function auRetour() {
-  if (document.visibilityState === 'visible') garderEveille()
-}
+// L'écran de la tablette ne s'éteint pas pendant le salon. Dans l'écran de la
+// vidéo, c'est la page de la vidéo qui porte le plein écran.
+useEcranAllume()
+const ecran = usePleinEcran()
+const pleinPossible = computed(() => ecran.possible.value && window.self === window.top)
 
 /* ---- Les réglages ---- */
 
 const reglagesOuverts = ref(false)
-const confirmerRemise = ref(false)
-const boutonFermerReglages = ref(null)
-function ouvrirReglages() {
-  reglagesOuverts.value = true
-  confirmerRemise.value = false
-  // Le bouton de fermeture est en bas du panneau : le focus y va sans le faire
-  // défiler, pour que les réglages s'ouvrent sur le premier lot.
-  nextTick(() => boutonFermerReglages.value?.focus({ preventScroll: true }))
-}
-function fermerReglages() {
-  reglagesOuverts.value = false
-}
-function appliquerReglages() {
-  ecrireStock(stock.value)
+function regler(changer, cle, valeur) {
+  changer(stock.value, cle, valeur)
   stock.value = { ...stock.value }
   if (etat.value === 'repos' || etat.value === 'vide') composer()
 }
-function changerParts(cle, delta) {
-  const r = stock.value.reglages[cle]
-  r.parts = Math.min(6, Math.max(0, r.parts + delta))
-  appliquerReglages()
-}
-function changerStock(cle, valeur) {
-  const n = parseInt(valeur, 10)
-  stock.value.reglages[cle].stock = Number.isFinite(n) && n >= 0 ? n : null
-  appliquerReglages()
-}
 function remettre() {
-  if (!confirmerRemise.value) {
-    confirmerRemise.value = true
-    return
-  }
   stock.value = remettreAZero(lotsRoue)
-  confirmerRemise.value = false
   if (etat.value === 'repos' || etat.value === 'vide') composer()
-}
-function toucheClavier(e) {
-  if (e.key === 'Escape' && reglagesOuverts.value) fermerReglages()
 }
 
 onMounted(() => {
@@ -542,28 +431,18 @@ onMounted(() => {
   confettis = creerConfettis(confettisEl.value)
   try { sonActif.value = localStorage.getItem('op-roue-son') !== '0' } catch { /* rien */ }
   son.actif = sonActif.value
-  pleinPossible.value = window.self === window.top && !!document.fullscreenEnabled
-  document.addEventListener('fullscreenchange', suivrePleinEcran)
-  document.addEventListener('visibilitychange', auRetour)
-  document.addEventListener('keydown', toucheClavier)
   observateur = new ResizeObserver(mesurer)
   observateur.observe(theatre.value)
   mesurer()
   composer()
-  garderEveille()
   boucle = requestAnimationFrame(image)
 })
 onBeforeUnmount(() => {
   document.documentElement.classList.remove('bg-ink')
-  document.removeEventListener('fullscreenchange', suivrePleinEcran)
-  document.removeEventListener('visibilitychange', auRetour)
-  document.removeEventListener('keydown', toucheClavier)
   observateur?.disconnect()
   cancelAnimationFrame(boucle)
   clearTimeout(minuteurTaille)
-  clearTimeout(minuteurRetour)
   confettis?.arreter()
-  verrou?.release?.().catch(() => {})
 })
 </script>
 
@@ -616,29 +495,7 @@ onBeforeUnmount(() => {
   font-size: 17px;
   font-weight: 500;
 }
-.pastille {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 72px;
-  height: 72px;
-  border-radius: 999px;
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.35);
-}
-.pastille svg {
-  width: 55%;
-  height: 55%;
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.pastille--petite {
-  width: 36px;
-  height: 36px;
-}
-.resultat .pastille {
+.pastille-gain {
   margin-bottom: 20px;
   animation: surgir 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -650,29 +507,6 @@ onBeforeUnmount(() => {
 }
 @keyframes surgir {
   from { opacity: 0; transform: scale(0.4); }
-}
-
-/* Les boutons */
-.bouton {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 22px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: 16px;
-  font-weight: 600;
-  transition: background-color 0.3s ease-in-out;
-}
-.bouton:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-.bouton--plein {
-  background: #fff;
-  color: #111;
-}
-.bouton--plein:hover {
-  background: #e9e9ee;
 }
 
 /* Le théâtre de la roue */
@@ -892,90 +726,8 @@ onBeforeUnmount(() => {
   gap: 8px;
   z-index: 20;
 }
-.outil {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.7);
-  transition: background-color 0.3s ease-in-out;
-}
-.outil:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-/* Les réglages, dans un panneau clair */
-.voile-reglages {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  justify-content: flex-end;
-  background: rgba(0, 0, 0, 0.55);
-}
-.reglages {
-  width: min(100%, 460px);
-  height: 100%;
-  overflow-y: auto;
-  padding: 28px 24px;
-  user-select: text;
-  -webkit-user-select: text;
-  animation: glisser 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@keyframes glisser {
-  from { transform: translateX(40px); opacity: 0; }
-}
-.pas {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  border: 1px solid rgba(0, 0, 0, 0.15);
-  transition: background-color 0.3s ease-in-out;
-}
-.pas:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.05);
-}
-.pas:disabled {
-  opacity: 0.35;
-}
-.champ {
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(0, 0, 0, 0.18);
-  font-variant-numeric: tabular-nums;
-}
-.bouton-clair {
-  padding: 11px 18px;
-  border-radius: 999px;
-  border: 1px solid rgba(0, 0, 0, 0.15);
-  font-size: 14px;
-  font-weight: 600;
-  transition: background-color 0.3s ease-in-out;
-}
-.bouton-clair:hover {
-  background: rgba(0, 0, 0, 0.05);
-}
-.bouton-clair.is-danger {
-  border-color: #c4002a;
-  color: #c4002a;
-}
-.bouton-clair--plein {
-  background: #111;
-  border-color: #111;
-  color: #fff;
-}
-.bouton-clair--plein:hover {
-  background: #333;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .rayons { animation: none; }
-  .resultat, .resultat .pastille, .reglages { animation: none; }
+  .resultat, .pastille-gain { animation: none; }
 }
 </style>

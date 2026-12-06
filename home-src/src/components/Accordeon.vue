@@ -16,7 +16,7 @@ defineProps({
   <Accordion type="single" collapsible class="rounded-none border-0 divide-y" :class="sombre ? 'divide-white/10' : 'divide-line'">
     <AccordionItem v-for="(q, i) in questions" :key="q.question" :value="`q${i}`" class="border-0 data-[state=open]:bg-transparent">
       <AccordionTrigger
-        class="items-center px-0 py-5 font-heading text-[17px] font-medium tracking-[-0.01em] hover:no-underline sm:text-lg"
+        class="items-center px-0 py-5 font-heading text-accroche font-medium tracking-[-0.01em] hover:no-underline sm:text-lg"
         :class="sombre ? 'text-white' : 'text-ink'"
       >
         {{ q.question }}
@@ -25,7 +25,7 @@ defineProps({
         </template>
       </AccordionTrigger>
       <AccordionContent class="px-0 pb-0">
-        <p class="max-w-[680px] pb-6 text-[15px] leading-relaxed" :class="sombre ? 'text-white/60' : 'text-ink-soft'">{{ q.reponse }}</p>
+        <p class="max-w-[680px] pb-6 text-corps leading-relaxed" :class="sombre ? 'text-white/60' : 'text-ink-soft'">{{ q.reponse }}</p>
       </AccordionContent>
     </AccordionItem>
   </Accordion>

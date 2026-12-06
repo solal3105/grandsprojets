@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { FORMES, conditions, nomCourt } from '../lib/carte.js'
 import * as mesure from '../lib/mesure.js'
-import { nombre } from '../lib/texte.js'
+import { nombre } from '@/lib/nombres.js'
 
 /* Les réglages de la carte d'une réponse : pour chaque couche, sa forme
  * (pastilles, chaleur, lignes ou masquée), sa couleur par valeur, ce qu'elle

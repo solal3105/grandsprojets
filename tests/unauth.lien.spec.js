@@ -104,7 +104,9 @@ test.describe('0.74 Fabrique de liens - la page /lien', () => {
     await page.fill('#lien-cible', 'https://openprojets.com/');
     await page.click('[data-support="autre"]');
     await page.fill('#lien-autre-nom', 'Annuaire des Solutions');
-    await page.selectOption('#lien-autre-nature', 'referral');
+    // La liste commune de la gamme (Select de shadcn-vue) : on l'ouvre, puis on choisit
+    await page.click('#lien-autre-nature');
+    await page.getByRole('option', { name: "Le site d'un partenaire" }).click();
     await page.fill('#lien-campagne', 'Référencement partenaires');
     const url = new URL((await page.locator('#lien-resultat').innerText()).trim());
     expect(url.searchParams.get('utm_source')).toBe('annuaire-des-solutions');

@@ -24,7 +24,7 @@
       <slot name="avant" />
       <span
         v-if="tag"
-        class="inline-block mb-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/75"
+        class="inline-block mb-4 text-micro font-semibold uppercase tracking-[0.16em] text-white/75"
       >{{ tag }}</span>
       <component
         :is="niveau"

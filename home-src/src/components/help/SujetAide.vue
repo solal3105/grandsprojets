@@ -19,7 +19,7 @@ const image = computed(() => props.sujet.image && `${import.meta.env.BASE_URL}im
     <ol v-if="sujet.etapes" class="etapes mt-4">
       <li v-for="e in sujet.etapes" :key="e" class="texte">{{ e }}</li>
     </ol>
-    <p v-if="sujet.note" class="mt-4 rounded-xl bg-paper px-4 py-3 text-[14px] leading-relaxed text-ink-soft">{{ sujet.note }}</p>
+    <p v-if="sujet.note" class="mt-4 rounded-xl bg-paper px-4 py-3 text-petit leading-relaxed text-ink-soft">{{ sujet.note }}</p>
     <img
       v-if="image"
       :src="image"

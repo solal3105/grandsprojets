@@ -142,5 +142,3 @@ export function valeur(cellule) {
   return m ? Number(m[0].replace(',', '.')) : null
 }
 
-/** Un nombre écrit à la française. */
-export const nombre = (n, decimales = 0) => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: decimales })

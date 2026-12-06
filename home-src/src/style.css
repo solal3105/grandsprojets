@@ -14,6 +14,18 @@
 
   --container-page: 1200px;
 
+  /* L'échelle des textes courants du site, une taille par usage. Sans
+     interligne imposé : chaque bloc garde le sien (leading-*), ou celui de
+     son parent. Les titres ont leurs classes (titre-*, plus bas). */
+  --text-micro: 0.6875rem;   /* 11 px : graduations, petites étiquettes */
+  --text-mention: 0.75rem;   /* 12 px : dates, compteurs, mentions */
+  --text-legende: 0.8125rem; /* 13 px : chapeaux, libellés, petits boutons */
+  --text-petit: 0.875rem;    /* 14 px : boutons, listes, textes d'appoint */
+  --text-corps: 0.9375rem;   /* 15 px : le texte courant des blocs */
+  --text-lecture: 1rem;      /* 16 px : petits titres de cartes, textes posés */
+  --text-accroche: 1.0625rem; /* 17 px : textes d'introduction */
+  --text-grand: 1.125rem;    /* 18 px : citations et introductions larges */
+
   /* Les titres : serrés en proportion de leur taille, pas d'une valeur fixe */
   --tracking-display: -0.035em;
   --tracking-titre: -0.025em;
@@ -70,6 +82,14 @@
   text-wrap: balance;
 }
 
+@utility titre-carte {
+  /* Le titre d'une carte ou d'un encart, sous un titre de section */
+  @apply font-heading font-medium text-ink;
+  font-size: 1.25rem;
+  line-height: 1.375;
+  letter-spacing: -0.015em;
+}
+
 @utility titre-suite {
   /* La seconde moitié d'un titre, en gris : le titre dit la chose, puis
    * ce qu'elle change. */
@@ -77,16 +97,16 @@
 }
 
 @utility chapeau {
-  @apply text-[13px] font-medium text-ink-muted;
+  @apply text-legende font-medium text-ink-muted;
 }
 
 @utility texte-intro {
-  @apply text-[17px] leading-[1.6] text-ink-soft sm:text-lg sm:leading-7;
+  @apply text-accroche leading-[1.6] text-ink-soft sm:text-lg sm:leading-7;
   text-wrap: pretty;
 }
 
 @utility texte {
-  @apply text-[15px] leading-relaxed text-ink-soft;
+  @apply text-corps leading-relaxed text-ink-soft;
   text-wrap: pretty;
 }
 

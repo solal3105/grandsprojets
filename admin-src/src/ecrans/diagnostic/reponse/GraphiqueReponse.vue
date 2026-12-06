@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { PALETTE } from '../lib/carte.js'
-import { nombre } from '../lib/texte.js'
+import { nombre } from '@/lib/nombres.js'
 
 /* Le graphique d'une réponse, en barres horizontales : une barre par lieu,
  * année ou catégorie, dans l'ordre donné, la valeur au bout. Les barres mises

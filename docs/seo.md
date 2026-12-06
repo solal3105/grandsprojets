@@ -15,7 +15,7 @@ base de données, pages servies en production).
 | `/ville/` | edge `ville-hub` (index) sur la page `ville.html` de `carte-src` | toutes les villes qui ont une fiche, rangées par région (un `h2` par région, la plus fournie en tête), avec leur département et leur nombre de projets, et des liens vers chaque page de ville. La région vient de `city_branding.insee` croisé avec la table de référence `fr_departements` ; sans elle la page retombe sur une liste unique. La même liste rangée part en JSON (`#vh-villes`) : l'application (`PageVilles.vue`) en fait la liste, sa recherche, ses régions et la carte de France (Mapbox) |
 | `/ville/{ville}` | edge `ville-hub` sur la page `ville.html` de `carte-src` | titre, lien vers la carte et liste des projets de la ville (200 au plus) vers leurs fiches, JSON-LD CollectionPage + ItemList ; l'application (`PageVille.vue`) remplace ce contenu par la liste filtrable et la carte de la ville. Une ville sans projet est servie en 200 hors index |
 | `/fiche/{ville}/{catégorie}/{slug}` | edge `fiche-ssr` (sur la page `fiche.html` de `carte-src`) | fil d'Ariane, titre, article markdown rendu en HTML, description, image, projets liés du même espace, lien vers le hub |
-| `/cartes/` | edge `cartes` | la liste des communes qui ont une carte d'essai |
+| `/cartes/` | edge `cartes` | 301 vers `/ville/` : la page du site qui listait les cartes d'essai doublait l'index des villes, retirée le 06/12/2026. Seul l'écran du stand vit à cette adresse (`?kiosk=1`), hors des moteurs (`noindex`) |
 | `/demo/` | statique | l'écran de démonstration |
 | `/sitemap.xml` | fonction `sitemap` | index des trois sous-plans ci-dessous |
 | `/sitemap-pages.xml` | fonction `sitemap-pages` | site vitrine, guides Ressources, catalogue et démo |
@@ -176,7 +176,7 @@ collectivités conservent leur attribution.
 
 ## Maillage interne
 
-- La carte (`/ville/{ville}/{module}`) n'a aucun lien HTML : une navigation masquée (`visually-hidden`) et le bloc `noscript` relient `/ville/`, `/cartes/` et l'accueil.
+- La carte (`/ville/{ville}/{module}`) n'a aucun lien HTML hors de l'application : son bloc `noscript` relie `/ville/`.
 - Le pied de page du site vitrine relie la carte de la Métropole de Lyon, `/demo/`, le centre d'aide, la confidentialité et les trois pages de comparaison.
 - Chaque page de ville relie sa carte (et ses travaux quand le module est activé) ; chaque fiche relie son hub, les projets de la même catégorie dans le même espace, et l'accueil.
 - `/ville/` relie tous les hubs ; chaque hub relie toutes ses fiches.

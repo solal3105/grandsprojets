@@ -99,13 +99,17 @@ export default defineConfig({
   base: '/',
   plugins: [vue(), tailwindcss(), sharedAnalytics(), rootVideos()],
   resolve: {
-    alias: {
+    alias: [
       // Les composants shadcn-vue de la gamme : un seul jeu, celui de l'administration
-      '@/components/ui': resolve(__dirname, '../admin-src/src/components/ui'),
+      { find: '@/components/ui', replacement: resolve(__dirname, '../admin-src/src/components/ui') },
       // L'icône Hugeicons au trait du preset, la même que celle de l'administration
-      '@/components/Icone.vue': resolve(__dirname, '../admin-src/src/components/Icone.vue'),
-      '@': resolve(__dirname, 'src'),
-    },
+      { find: '@/components/Icone.vue', replacement: resolve(__dirname, '../admin-src/src/components/Icone.vue') },
+      // La fusion de classes de ces composants connaît l'échelle de textes du site
+      { find: /^cn$/, replacement: resolve(__dirname, 'src/lib/utils.js') },
+      // Les aides que l'administration et la carte partagent déjà (dates, nombres) : prises, pas recopiées
+      { find: '@admin', replacement: resolve(__dirname, '../admin-src/src/lib') },
+      { find: '@', replacement: resolve(__dirname, 'src') },
+    ],
   },
   build: {
     outDir: resolve(__dirname, '../home'),

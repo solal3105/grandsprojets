@@ -48,13 +48,15 @@ test.describe('0.66 - sitemap.xml : plan du site', () => {
   test('0.66.2 - Les pages d\'entrée du site sont présentes, sans date inventée', async () => {
     const urls = parseUrls(sitemapXml);
     const byLoc = new Map(urls.map((u) => [u.loc, u]));
-    for (const path of ['/', '/carte', '/travaux', '/participer', '/tarification', '/ressources', '/aide', '/ville/', '/cartes/', '/demo/', '/ville/metropole-lyon/carte']) {
+    for (const path of ['/', '/carte', '/travaux', '/participer', '/tarification', '/ressources', '/aide', '/ville/', '/demo/', '/ville/metropole-lyon/carte']) {
       const entry = byLoc.get(`https://openprojets.com${path}`);
       expect(entry, path).toBeTruthy();
       // Une page statique n'a pas de <lastmod> : Google ignore les dates qu'il
       // constate fausses, puis toutes celles du site
       expect(entry?.lastmod, `lastmod sur ${path}`).toBe('');
     }
+    // /cartes/ n'est plus qu'une redirection vers /ville/ (l'écran du stand est hors index)
+    expect(byLoc.has('https://openprojets.com/cartes/')).toBe(false);
   });
 
   test('0.66.3 - Les fiches ne s\'arrêtent pas au premier millier de lignes de la base', async () => {

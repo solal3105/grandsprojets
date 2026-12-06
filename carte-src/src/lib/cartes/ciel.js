@@ -1,9 +1,9 @@
-/* Le ciel de la page des cartes : la France, puis chaque commune, vues d'en
- * haut. Des images aériennes réelles de l'IGN (Géoplateforme, sans clé), une
- * seule image par vue à la taille de l'écran plutôt qu'une mosaïque de tuiles :
- * une requête, un décodage, et le navigateur la garde 21 jours. Le service
- * limite à une requête par seconde et quarante par minute : la rotation du
- * stand en fait une toutes les douze secondes.
+/* Le ciel de l'écran des communes du stand : la France, puis chaque commune,
+ * vues d'en haut. Des images aériennes réelles de l'IGN (Géoplateforme, sans
+ * clé), une seule image par vue à la taille de l'écran plutôt qu'une mosaïque
+ * de tuiles : une requête, un décodage, et le navigateur la garde 21 jours.
+ * Le service limite à une requête par seconde et quarante par minute : la
+ * rotation du stand en fait une toutes les douze secondes.
  *
  * Tout est en Web Mercator (EPSG:3857), le repère des images : les points des
  * communes et le contour de la France (france.js) s'y posent sans calcul. */
@@ -11,7 +11,6 @@
 const IGN_WMS = 'https://data.geopf.fr/wms-r/wms'
 const COUCHE_FRANCE = 'ORTHOIMAGERY.ORTHOPHOTOS'
 const COUCHE_COMMUNE = 'HR.ORTHOIMAGERY.ORTHOPHOTOS'
-export const CREDIT_IGN = 'Vues aériennes IGN, BD ORTHO (Géoplateforme)'
 
 const RAYON_TERRE = 6378137
 

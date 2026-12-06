@@ -33,6 +33,8 @@
  *
  * Tous les montants sont hors taxes. */
 
+import { nombre } from '../../../admin-src/src/lib/nombres.js'
+
 /* La courbe : prix mensuel HT d'une unité de poids à l'ancre, et l'exposant
  * qui dit à quelle vitesse il monte avec la population. Ce sont LES deux
  * chiffres à régler pour déplacer toute la grille. */
@@ -214,14 +216,8 @@ export function estimer({ population, modules, annees, prix = {} }) {
   }
 }
 
-const formatEntier = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
-
 export function euros(montant) {
-  return `${formatEntier.format(Math.round(Number(montant) || 0))} €`
-}
-
-export function nombre(n) {
-  return formatEntier.format(Math.round(Number(n) || 0))
+  return `${nombre(montant)} €`
 }
 
 export function pourcent(taux) {
