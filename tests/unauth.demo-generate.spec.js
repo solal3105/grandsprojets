@@ -33,10 +33,10 @@ import {
   CARTE_COURTE, deLaCommune, messageSansProjet, messageCarteCourte,
 } from '../netlify/functions/lib/demo/reglages.mjs';
 import { isSafePublicUrl, lireFluxBorne, lireJson } from '../netlify/functions/lib/demo/reseau.mjs';
-import { nomDistinctifEpci, findSiteLogo, attributHtml } from '../netlify/functions/lib/demo/site-mairie.mjs';
+import { nomDistinctifEpci, findSiteLogo } from '../netlify/functions/lib/demo/site-mairie.mjs';
 import { sourcesDuProjet } from '../netlify/functions/lib/demo/sources-projet.mjs';
 import {
-  stripHtml, hostOf, communeHost, unaccentLower, distinctiveWords, inChunks,
+  stripHtml, hostOf, communeHost, unaccentLower, distinctiveWords, inChunks, attributsDe,
 } from '../netlify/functions/lib/demo/texte.mjs';
 import { vueAerienneUrl } from '../netlify/functions/lib/demo/vue-aerienne.mjs';
 import { promptArticle, retirerLesLiens, blocSources } from '../netlify/functions/lib/redaction.mjs';
@@ -1472,13 +1472,13 @@ test.describe('0.84 - Démo : le logo de la commune', () => {
   const BASE = 'https://www.ville.fr/';
 
   test('0.84.1 - Les attributs se lisent avec ou sans guillemets', () => {
-    expect(attributHtml('<img src="/a.png" class=\'logo x\' width=178>', 'src')).toBe('/a.png');
-    expect(attributHtml('<img src="/a.png" class=\'logo x\' width=178>', 'class')).toBe('logo x');
-    expect(attributHtml('<img src=/assets/logo.svg alt="Ville" width=178>', 'src')).toBe('/assets/logo.svg');
-    expect(attributHtml('<img src=/assets/logo.svg alt="Ville" width=178>', 'width')).toBe('178');
-    // data-src n'est pas src : le nom d'attribut est borné par un espace
-    expect(attributHtml('<img data-src="/lazy.png">', 'src')).toBe('');
-    expect(attributHtml('<img data-src="/lazy.png">', 'data-src')).toBe('/lazy.png');
+    expect(attributsDe('<img src="/a.png" class=\'logo x\' width=178>')).toEqual({ src: '/a.png', class: 'logo x', width: '178' });
+    expect(attributsDe('<img src=/assets/logo.svg alt="Ville" width=178>').src).toBe('/assets/logo.svg');
+    // data-src n'est pas src : chaque nom d'attribut se lit en entier
+    expect(attributsDe('<img data-src="/lazy.png">').src).toBeUndefined();
+    expect(attributsDe('<img data-src="/lazy.png">')['data-src']).toBe('/lazy.png');
+    // Le nom est lu sans casse et la valeur décodée
+    expect(attributsDe('<IMG SRC="/a.png?l=1&amp;h=2">').src).toBe('/a.png?l=1&h=2');
   });
 
   test('0.84.2 - Un logo en attributs sans guillemets, nommé par le lien qui l\'entoure, est trouvé (Rennes)', () => {

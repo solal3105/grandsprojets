@@ -16,7 +16,7 @@ import {
 import { couleurUtilisable } from './logo.mjs';
 import { PAGE_TEXT_BRUT_CHARS } from './reglages.mjs';
 import { FETCH_TIMEOUT_MS, fetchCapped, fetchWithTimeout, isSafePublicUrl, lireJson, UA } from './reseau.mjs';
-import { stripHtml, unaccentLower } from './texte.mjs';
+import { attributsDe, stripHtml, unaccentLower } from './texte.mjs';
 
 /* Fenetre de lecture de l'accueil. A 500 Ko, on ne lisait que le cinquieme de
    l'accueil de lyon.fr, qui pese 2,45 Mo : les liens s'y trouvaient, on ne les
@@ -163,15 +163,6 @@ const LOGO_MAUVAISE_VARIANTE = /blanc|white|negatif|negative|inverse|dark|footer
 // Active et Sportive » sur Tassin, le magazine « Vannes & vous » sur Vannes).
 const LOGO_PARASITE = /thumbnail|vignette|csm_|label|partenaire|sponsor|certifi|magazine|journal|active|sportive|fleuri|handicap|qualite|charte|prix|trophee/i;
 
-/* Valeur d'un attribut HTML, entre guillemets doubles, simples, ou SANS
-   guillemets : les sites minifiés les retirent (« <a class=logo> »,
-   « <img src=/assets/logo.svg> », relevé sur Rennes), et une lecture limitée
-   aux valeurs entre guillemets ne voyait ni la classe ni l'adresse. */
-export function attributHtml(tag, nom) {
-  const m = new RegExp(`(?:^|\\s)${nom}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>"']+))`, 'i').exec(tag);
-  return m ? (m[1] ?? m[2] ?? m[3] ?? '') : '';
-}
-
 export function findSiteLogo(html, baseUrl) {
   /* La fenetre de lecture commence au CORPS de la page, pas a son premier
      caractere. Un site qui ecrit ses feuilles de style dans l'en-tete
@@ -186,14 +177,15 @@ export function findSiteLogo(html, baseUrl) {
     // La position prime : le logo d'identite est dans l'en-tete, les logos de
     // labels et de partenaires arrivent plus bas dans la page.
     const at = zone.indexOf(tag);
-    const alt = attributHtml(tag, 'alt');
-    const cls = attributHtml(tag, 'class');
+    const attributs = attributsDe(tag);
+    const alt = attributs.alt || '';
+    const cls = attributs.class || '';
     // srcset : on prend la plus grande definition proposee
-    const srcset = attributHtml(tag, 'srcset');
+    const srcset = attributs.srcset || '';
     const fromSet = srcset
       ? srcset.split(',').map((s) => s.trim().split(/\s+/)).sort((a, b) => (parseInt(b[1], 10) || 0) - (parseInt(a[1], 10) || 0))[0]?.[0]
       : null;
-    const src = fromSet || attributHtml(tag, 'data-src') || attributHtml(tag, 'src');
+    const src = fromSet || attributs['data-src'] || attributs.src;
     if (!src || /^data:/i.test(src)) continue;
     /* Le mot « logo » est souvent porté par le lien ou le bloc qui ENTOURE
        l'image (« <a class="logo"><img src="marque.png"> »), pas par l'image
@@ -204,8 +196,8 @@ export function findSiteLogo(html, baseUrl) {
     const hay = `${src} ${alt} ${cls}${parent}`;
     if (!/logo|blason|armoirie/i.test(hay)) continue;
 
-    const w = parseInt(attributHtml(tag, 'width') || '0', 10);
-    const h = parseInt(attributHtml(tag, 'height') || '0', 10);
+    const w = parseInt(attributs.width || '0', 10);
+    const h = parseInt(attributs.height || '0', 10);
     let score = 100;
     // Decroissance douce avec la position : elle doit departager deux logos
     // credibles, pas eliminer un logo legitime place tard dans le HTML (mesure :

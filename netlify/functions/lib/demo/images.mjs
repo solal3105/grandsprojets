@@ -12,7 +12,7 @@ import { typeImageReel } from './logo.mjs';
 import { enFilePdf, pdfjs } from './pdf.mjs';
 import { PDF_OCTETS_MAX } from './reglages.mjs';
 import { FETCH_TIMEOUT_MS, fetchCapped, UA } from './reseau.mjs';
-import { unaccentLower } from './texte.mjs';
+import { attributsDe, decoderAttribut, unaccentLower } from './texte.mjs';
 import { IGN_HAUTEUR_PX, IGN_LARGEUR_PX } from './vue-aerienne.mjs';
 
 // Contenu d'une meta-balise (og:image, twitter:image, og:description...), quel
@@ -122,26 +122,6 @@ export const estSecondaire = (img) => img.w < ILLUS_LARGEUR_MIN || partVisible(i
    du fichier par ses dimensions (`photo-400x267.jpg`). La clé les confond. */
 export function cleImage(u) {
   return coverKey(u).replace(/-\d{2,5}x\d{2,5}(?=\.[a-z0-9]+$)/, '');
-}
-
-function decoderAttribut(v) {
-  return String(v || '')
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
-    .replace(/&quot;/gi, '"').replace(/&apos;/gi, "'").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
-    .replace(/&amp;/gi, '&');
-}
-
-// Attributs d'une balise, dans l'ordre où ils sont écrits
-function attributsDe(balise) {
-  const a = {};
-  const re = /([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
-  let m;
-  while ((m = re.exec(balise)) !== null) {
-    const nom = m[1].toLowerCase();
-    if (!(nom in a)) a[nom] = decoderAttribut(m[2] ?? m[3] ?? m[4] ?? '');
-  }
-  return a;
 }
 
 /* Variante d'un `srcset` : la plus petite qui atteint la largeur visée, sinon

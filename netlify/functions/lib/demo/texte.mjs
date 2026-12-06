@@ -142,3 +142,28 @@ export function distinctiveWords(titre) {
     unaccentLower(titre).split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !GENERIC_PROJECT_WORDS.test(w))
   )];
 }
+
+/* Les entités d'une valeur d'attribut HTML (« &amp; » dans une adresse). */
+export function decoderAttribut(v) {
+  return String(v || '')
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&quot;/gi, '"').replace(/&apos;/gi, "'").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&');
+}
+
+/* Les attributs d'une balise, nom en minuscules, valeur décodée ; le premier
+   écrit l'emporte. La valeur se lit entre guillemets doubles, simples, ou SANS
+   guillemets : les sites minifiés les retirent (« <a class=logo> »,
+   « <img src=/assets/logo.svg> », relevé sur Rennes), et une lecture limitée
+   aux valeurs entre guillemets ne voyait ni la classe ni l'adresse. */
+export function attributsDe(balise) {
+  const a = {};
+  const re = /([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
+  let m;
+  while ((m = re.exec(balise)) !== null) {
+    const nom = m[1].toLowerCase();
+    if (!(nom in a)) a[nom] = decoderAttribut(m[2] ?? m[3] ?? m[4] ?? '');
+  }
+  return a;
+}
