@@ -113,7 +113,7 @@ export function montre(r, plan, f) {
 const formeDe = (m) => (m.surface ? 'surfaces' : m.ligne ? 'lignes' : 'pastilles')
 const depuisLaCarte = (c, m) => ({
   forme: c.forme || formeDe(m), fond: Boolean(c.fond), seulement: null, mettre_en_avant: null, titre: c.titre,
-  ...Object.fromEntries(['couleur', 'couleur_par', 'couleurs', 'taille_par', 'etiquette_par'].filter((x) => c[x]).map((x) => [x, c[x]])),
+  ...Object.fromEntries(['couleur', 'couleur_par', 'couleurs', 'taille_par', 'etiquette_par', 'noms'].filter((x) => c[x]).map((x) => [x, c[x]])),
 })
 
 /**
@@ -224,7 +224,8 @@ export function texteCondition(c, T) {
   if (c.valeurs.every((v) => /^\d+$/.test(v)) && c.champ !== 'annee') return `${enMinuscule(nomChamp)} : ${c.valeurs.join(', ')}`
   return c.valeurs.map((v) => T.valeur(c.champ, v)).join(' ou ')
 }
-export const nomDeChamp = (c, T) => (c === 'cite' ? 'cité dans la réponse' : T.champ(c))
+// Le nom d'un champ : celui que l'assistant a donné pour sa couche (`noms`), sinon celui du territoire.
+export const nomDeChamp = (c, T, noms) => (c === 'cite' ? 'cité dans la réponse' : noms?.[c] || T.champ(c))
 
 /** Le nom d'une couche dans la légende : sans sa source ni ses années. */
 export function nomCourt(k, label, T) {
@@ -292,10 +293,10 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     const gardes = r.ov.filter((f) => f.properties.layer === k && remplit(f, seules))
     // Le titre que l'assistant a donné à sa couche se lit tel quel ; il dit déjà ce qui est montré.
     const nom = s.titre || nomCourt(k, m.label, T), c = plan.couleur(k)
-    const taille = s.taille_par && m.nombres[s.taille_par] ? `, taille selon ${enMinuscule(nomDeChamp(s.taille_par, T))}` : ''
+    const taille = s.taille_par && m.nombres[s.taille_par] ? `, taille selon ${enMinuscule(nomDeChamp(s.taille_par, T, s.noms))}` : ''
     const dg = !s.fond && s.forme !== 'chaleur' && plan.degrade(k)
     if (dg) {
-      items.push({ texte: `${s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(dg.champ, T))}`}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${taille}`, forme: 'degrade', degrade: dg.couleurs })
+      items.push({ texte: `${s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(dg.champ, T, s.noms))}`}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${taille}`, forme: 'degrade', degrade: dg.couleurs })
       continue
     }
     const champ = s.couleur_par && m.champs[s.couleur_par] && s.forme !== 'chaleur' && !s.fond ? s.couleur_par : null
@@ -304,10 +305,10 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       // Un champ chiffré se lit sur un dégradé, pas sur une ligne par valeur.
       if (valeurs.length > 3 && valeurs.every((v) => /^-?\d+(\.\d+)?$/.test(v))) {
         const ech = plan.echelle(k), vs = ech.map(([v]) => Number(v))
-        items.push({ texte: `${s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T))}`}, de ${nombreCourt(Math.min(...vs))} à ${nombreCourt(Math.max(...vs))}${taille}`, forme: 'degrade', degrade: ech.map(([, x]) => x) })
+        items.push({ texte: `${s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}, de ${nombreCourt(Math.min(...vs))} à ${nombreCourt(Math.max(...vs))}${taille}`, forme: 'degrade', degrade: ech.map(([, x]) => x) })
         continue
       }
-      items.push({ texte: `${r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille}`, forme: 'titre' })
+      items.push({ texte: `${r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille}`, forme: 'titre' })
       plan.echelle(k).forEach(([v, x]) => items.push({ texte: texteCondition({ champ, valeurs: [v] }, T), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x }))
       continue
     }

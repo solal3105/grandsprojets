@@ -729,7 +729,7 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
         { type: 'overlay', layer: 'carte_1', label: 'Accidents de nuit, 2023', carte: true, features: nuit },
         { type: 'overlay', layer: 'carte_2', label: 'Mesure par îlot', carte: true, features: ilots },
         { type: 'carte_composee', remplacer: true, couches: [
-          { key: 'carte_1', source: 'accidents', titre: 'Accidents de nuit, 2023', zone: 'Abords de la gare', nombre: 2, filtre: { lumiere: 'Nuit' }, forme: 'pastilles', couleur_par: 'gravite', couleurs: { 'Blessé hospitalisé': '#c2410c', 'Blessé léger': '#f59e0b' } },
+          { key: 'carte_1', source: 'accidents', titre: 'Accidents de nuit, 2023', zone: 'Abords de la gare', nombre: 2, filtre: { lumiere: 'Nuit' }, forme: 'pastilles', couleur_par: 'gravite', couleurs: { 'Blessé hospitalisé': '#c2410c', 'Blessé léger': '#f59e0b' }, taille_par: 'annee', noms: { annee: 'année de l’accident' } },
           { key: 'carte_2', source: 'fichier_1', titre: 'Mesure par îlot', zone: 'Abords de la gare', nombre: 10, forme: 'surfaces', couleur_par: 'mesure_xyz' },
         ] },
       ], 'Deux accidents ont eu lieu de nuit autour de la gare.'),
@@ -744,6 +744,8 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect((await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color')))[0]).toBe('interpolate');
     await expect(legende(page)).toContainText('Accidents de nuit, 2023');
     await expect(legende(page)).toContainText('Blessé hospitalisé');
+    // Un champ se lit sous le nom que l'assistant lui a donné, pas sous son nom technique
+    await expect(legende(page)).toContainText('taille selon année de l’accident');
     await expect(legende(page)).toContainText('Mesure par îlot, de 10 à 19');
     // La carte est déjà composée : aucune mise en carte n'est demandée après la réponse
     expect(relais.demandes.filter((d) => d.route === 'carte')).toHaveLength(0);

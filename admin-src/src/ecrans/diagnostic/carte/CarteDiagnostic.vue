@@ -199,7 +199,7 @@ function cliquer(ev) {
   if (!f) { fiche.value = null; return }
   if (f.layer.id === 'dg-renvois') { renvois.choisir(props.echange, f.properties.ref, 'map'); return }
   const calcule = ['temps_trajet', 'trafic'].includes(f.properties.layer)
-  fiche.value = calcule ? ficheDeCalcul(f.properties, nomDeCouche(f.properties.layer)) : ficheDObjet(f.properties, territoire.noms.value, nomDeCouche(f.properties.layer))
+  fiche.value = calcule ? ficheDeCalcul(f.properties, nomDeCouche(f.properties.layer)) : ficheDObjet(f.properties, territoire.noms.value, nomDeCouche(f.properties.layer), planDe(props.echange).styles[f.properties.layer]?.noms)
   mesure.objetOuvert(f.properties.layer)
 }
 let image = 0
