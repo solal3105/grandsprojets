@@ -24,6 +24,7 @@ import { EXPLO_BRUTS_MAX, PAGE_TEXT_BRUT_CHARS, PDF_PAR_PAGE_MAX, PHASE_BUDGET_M
 import { fetchCapped, UA } from './reseau.mjs';
 import { dateDeMiseAJour, dateDePublication } from './sources-projet.mjs';
 import { hostOf, stripHtml, unaccentLower } from './texte.mjs';
+import { signalerSource } from './trouvailles.mjs';
 
 const PDF_TOTAL_MAX = 40;
 const DOCS_VUS_MAX = 240;
@@ -160,7 +161,7 @@ export async function coreExplore(send, step, state, ctx = {}) {
        versait au corpus. Le gabarit ne s'y applique pas, il en est la source. */
     try {
       const luAccueil = await lirePage(commune, { url: `https://${mairie.host}/`, title: 'Accueil du site de la mairie', text: mairie.accueilTexte || '' }, []);
-      send({ type: 'finding', kind: 'page', title: 'Accueil du site de la mairie', domain: mairie.host });
+      signalerSource(send, state.stats, { kind: 'page', title: 'Accueil du site de la mairie', domain: mairie.host });
       for (const pr of luAccueil.projets) {
         explo.bruts.push(pr);
         send({ type: 'ai-item', phase: 'ai1', title: pr.title, quote: (pr.evidence_quote || '').slice(0, 220), domain: hostOf(pr.source_url) });
@@ -355,7 +356,7 @@ export async function coreExplore(send, step, state, ctx = {}) {
     /* Une trouvaille PAR page lue : le compteur de sources de l'ecran dit
        le vrai compte (il comptait une vague de cinq pour une), et le fil
        montre chaque page ouverte au lieu d'un cumul. */
-    send({ type: 'finding', kind: 'page', title: r.candidate.label || r.page.url, domain: hostOf(r.page.url) });
+    signalerSource(send, state.stats, { kind: 'page', title: r.candidate.label || r.page.url, domain: hostOf(r.page.url) });
     // Un document n'a pas d'echantillon : il ne porte pas le gabarit du site
     if (r.echantillon && (explo.echantillons = explo.echantillons || []).length < GABARIT_ECHANTILLONS) {
       explo.echantillons.push(r.echantillon);
@@ -387,7 +388,7 @@ export async function coreExplore(send, step, state, ctx = {}) {
       if (state.mairie.pdfs.length >= PDF_TOTAL_MAX) break;
       if (state.mairie.pdfs.some((p) => p.url === d.url)) continue;
       state.mairie.pdfs.push(d);
-      send({ type: 'finding', kind: 'pdf', title: d.label, domain: 'document officiel' });
+      signalerSource(send, state.stats, { kind: 'pdf', title: d.label, domain: 'document officiel' });
     }
     /* Les liens que cette page recommande. La priorite ne decide plus de ce
        qu'on lira - la file est destinee a etre videe - seulement de l'ordre :
