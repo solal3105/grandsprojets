@@ -6,7 +6,7 @@
       <BlurReveal ouverture class="mx-auto flex max-w-[1040px] flex-col items-center text-center" :delay="0.1">
         <a
           href="#achat-public"
-          class="group inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-4 py-2 text-[13px] text-ink-soft shadow-xs backdrop-blur-sm transition-colors hover:border-black/15 hover:text-ink"
+          class="group inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-4 py-2 text-legende text-ink-soft shadow-xs backdrop-blur-sm transition-colors hover:border-black/15 hover:text-ink"
         >
           <span class="font-medium text-ink">Au catalogue de l'UGAP</span>
           <span class="hidden h-3 w-px bg-black/15 sm:block" aria-hidden="true" />
@@ -32,7 +32,7 @@
         <!-- Les cinq modules, nommés dès l'ouverture : chacun mène à sa page. -->
         <ul class="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2" aria-label="Les cinq modules">
           <li v-for="m in modules" :key="m.key">
-            <router-link :to="`/${m.key}`" class="inline-flex items-center gap-2 text-[13px] text-ink-muted transition-colors hover:text-ink">
+            <router-link :to="`/${m.key}`" class="inline-flex items-center gap-2 text-legende text-ink-muted transition-colors hover:text-ink">
               <span class="h-1.5 w-1.5 rounded-full" :class="m.tone.socle" />
               {{ m.name }}
             </router-link>

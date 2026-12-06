@@ -19,6 +19,7 @@
 
 import { POPULATION, POIDS, MISE_EN_SERVICE, prixUnitaire } from './tarification.mjs'
 import { GRILLE_ARRETES } from './tarification-chantiers.mjs'
+import { nombre } from '../../../admin-src/src/lib/nombres.js'
 
 export const SITE = 'https://openprojets.com'
 export const MARQUE = 'Open Projets'
@@ -45,7 +46,6 @@ export const OPENARRETE = {
 }
 
 const deuxDecimales = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const entier = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
 
 /* Le montant au format du schéma : point décimal, deux chiffres, code ISO */
 export const montant = (euros) => `${(Math.round(euros * 100) / 100).toFixed(2)} ${DEVISE}`
@@ -62,10 +62,10 @@ function phrasePrix(cle, annuel) {
   const prix = `${deuxDecimales.format(annuel)} € HT par an`
   const reste = `Une mise en service unique s'ajoute, égale à ${MISE_EN_SERVICE.mois} mois d'abonnement. Simulez le prix de votre collectivité sur ${SITE}/tarification.`
   if (cle === 'chantiers') {
-    const sous = entier.format(GRILLE_ARRETES[0].sous)
+    const sous = nombre(GRILLE_ARRETES[0].sous)
     return `À partir de ${prix} : les arrêtés d'une commune de moins de ${sous} habitants. Le prix d'un espace de travail suit les kilomètres de routes du gestionnaire et la population de chaque commune. ${reste}`
   }
-  const habitants = entier.format(POPULATION.min)
+  const habitants = nombre(POPULATION.min)
   return `À partir de ${prix} pour une commune de ${habitants} habitants : le prix suit la population, et prendre plusieurs modules fait baisser le plus cher. ${reste}`
 }
 

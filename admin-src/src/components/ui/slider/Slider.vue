@@ -1,6 +1,7 @@
 <script setup>
 import { reactiveOmit } from "@vueuse/core";
 import { cn } from "cn";
+import { useAttrs } from "vue";
 import {
   SliderRange,
   SliderRoot,
@@ -36,6 +37,10 @@ const emits = defineEmits(["update:modelValue", "valueCommit"]);
 const delegatedProps = reactiveOmit(props, "class");
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
+// Le nom du curseur (aria-label posé sur le composant) va aussi au bouton, le
+// seul élément que lit un lecteur d'écran (role="slider") : reka-ui ne le lui
+// donne pas quand le curseur n'a qu'une valeur.
+const attrs = useAttrs();
 </script>
 
 <template>
@@ -68,6 +73,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
     <SliderThumb
       v-for="(_, key) in modelValue"
       :key="key"
+      :aria-label="attrs['aria-label']"
       data-slot="slider-thumb"
       :data-vertical="props.orientation === 'vertical' ? '' : undefined"
       class="ring-black/10 not-dark:bg-clip-padding ring-1 h-4 w-6 rounded-full bg-white shadow-md transition-[color,box-shadow,background-color] hover:ring-4 hover:ring-ring/30 focus-visible:ring-4 focus-visible:ring-ring/30 focus-visible:outline-hidden data-vertical:h-6 data-vertical:w-4 block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"

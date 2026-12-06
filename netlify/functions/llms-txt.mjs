@@ -73,8 +73,7 @@ export default async (_request, _context) => {
       `- [À propos](${BASE_ORIGIN}/a-propos) : qui est derrière Open Projets`,
       `- [Aide](${BASE_ORIGIN}/aide) : centre d'aide et guides d'utilisation`,
       `- [Carte de la Métropole de Lyon](${BASE_ORIGIN}/ville/metropole-lyon/carte) : l'application, sur l'espace de démonstration`,
-      `- [Projets urbains par ville](${BASE_ORIGIN}/ville/) : toutes les villes qui ont une page de projets`,
-      `- [Les cartes des communes](${BASE_ORIGIN}/cartes/) : cartes construites depuis le web public pour des dizaines de communes`,
+      `- [Projets urbains par ville](${BASE_ORIGIN}/ville/) : toutes les villes qui ont une page de projets, dont les cartes construites depuis le web public pour des dizaines de communes`,
     ];
 
     if (guides.length) {

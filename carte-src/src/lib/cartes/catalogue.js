@@ -1,6 +1,6 @@
-/* Le catalogue des communes qui ont déjà leur carte, côté page : celui que
- * l'edge function `cartes` a embarqué dans la page (#cartes-catalogue), ou,
- * si le pré-rendu a manqué, le même relu dans la base. Et ce qu'on en dit :
+/* Le catalogue des communes qui ont déjà leur carte, côté écran du stand :
+ * celui que l'edge function `cartes` a embarqué dans la page
+ * (#cartes-catalogue), ou, s'il manque, le même relu dans la base. Et ce qu'on en dit :
  * la phrase d'une commune, la commune qui correspond à celle qu'on tape. */
 import { chargerCatalogue, PREFIXE_ESSAI, VILLE_LYON } from '@catalogue'
 

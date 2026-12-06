@@ -9,6 +9,7 @@
 import { chargerShapefile } from '../../lib/shapefile.js'
 import { applyJoin, buildJoinIndex, csvDistinct, csvHead, parseCsv, readTextFile, toNumber } from './csv.js'
 import { colonne, recetteDe } from './recettes.js'
+import { nombre } from '../../../../lib/nombres.js'
 
 const extension = (f) => (f.name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase()
 const racine = (f) => f.name.replace(/\.[^.]+$/, '')
@@ -176,7 +177,7 @@ export async function lireDepot(fichiers) {
     const reprises = recette ? recette.jointure.colonnes.map((c) => colonne(headers, c)).filter(Boolean) : null
     const { index, rows } = await buildJoinIndex(table, { keyColumn: cleTableau, keepColumns: reprises, filterColumn: filtre, filterValue: annee })
     const j = applyJoin(features, index, cleCarte)
-    if (!j.features.length) throw new Error(`Aucun objet du fichier cartographique ne correspond aux ${rows.toLocaleString('fr-FR')} lignes du tableau par la colonne « ${cleCarte} ». Vérifiez que les deux fichiers viennent du même export.`)
+    if (!j.features.length) throw new Error(`Aucun objet du fichier cartographique ne correspond aux ${nombre(rows)} lignes du tableau par la colonne « ${cleCarte} ». Vérifiez que les deux fichiers viennent du même export.`)
     features = j.features
     rattache = { tableau: table.name, colonne: cleCarte, rattaches: j.matched, ecartes: j.unmatched, annee }
   }

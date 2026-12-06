@@ -2,6 +2,7 @@
  * les propositions pendant la frappe, une commune par son code, son contour.
  * La mairie, où la démonstration plonge, vient de l'annuaire de
  * l'administration, celui que lit aussi le serveur (lib/mairie.mjs). */
+import { nombre } from '@admin/nombres.js'
 import { adresseDeLaMairie, boiteDeLaCommune, positionDeLaMairie } from '@mairie'
 
 const ANNUAIRE = 'https://geo.api.gouv.fr/communes'
@@ -69,7 +70,7 @@ async function lireMairie(commune) {
   return repliDe(commune)
 }
 
-export const habitants = (n) => `${(Number(n) || 0).toLocaleString('fr-FR')} hab.`
+export const habitants = (n) => `${nombre(n)} hab.`
 
 /* La durée d'une génération selon la taille de la commune : mesures relevées
  * sur les générations réelles (docs/demo.md), une petite commune en trois à

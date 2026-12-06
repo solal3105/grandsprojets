@@ -3,6 +3,7 @@ import { useElementSize } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, ref } from 'vue'
 import { useSansAnimation } from '@/composables/ecran.js'
+import { pluriel } from '@admin/nombres.js'
 
 /* Les projets repérés, en rangée : les plus récents, le plus neuf à gauche,
  * chacun lisible en entier. La rangée n'en recouvre jamais un : elle en
@@ -82,7 +83,7 @@ const favicon = (domaine) => (domaine ? `https://www.google.com/s2/favicons?doma
       class="absolute top-1/2 right-0 flex h-10 -translate-y-1/2 items-center rounded-full bg-foreground/6 px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground tabular-nums"
       :style="{ width: `${RESTE - ECART}px` }"
     >
-      et {{ caches }} {{ caches > 1 ? 'autres' : 'autre' }}
+      et {{ pluriel(caches, 'autre', 'autres') }}
     </p>
 
     <!-- Les cartes en vol vers leur point, hors de l'établi (son flou fixerait leur repère) -->

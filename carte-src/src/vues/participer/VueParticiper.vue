@@ -22,7 +22,8 @@ import { useTheme } from '@admin/theme.js'
 import { attendrePoliceIcones } from '@admin/carte/pictos.js'
 import { lireReglage, lireSignalements, lireSuiviPersonnel } from '@/lib/donnees/participer.js'
 import { mesurer } from '@/lib/mesure.js'
-import { ilYA } from '@admin/dates.js'
+import { dateLongue, ilYA } from '@admin/dates.js'
+import { accord } from '@admin/nombres.js'
 import DetailSignalement from './DetailSignalement.vue'
 import Signaler from './Signaler.vue'
 import { INTERACTIVES, SOURCE, mettreEnAvant, ouvrirGroupe, poserSignalements, teinterGroupes } from '@admin/carte/signalements.js'
@@ -168,7 +169,6 @@ watch([choisi, () => map.value, donnees], ([s, m]) => {
 }, { flush: 'post' })
 onBeforeUnmount(() => repere?.remove())
 
-const dateLongue = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
 </script>
 
@@ -180,7 +180,7 @@ const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
       :inert="Boolean(choisi || signaler)"
     >
       <div class="space-y-4 pt-2">
-        <EnTeteVue titre="Signalements" :nombre="donnees ? retenus.length : null" :unite="retenus.length > 1 ? 'publiés' : 'publié'" />
+        <EnTeteVue titre="Signalements" :nombre="donnees ? retenus.length : null" :unite="accord(retenus.length, 'publié', 'publiés')" />
         <template v-if="reglage">
           <Button v-if="!enPause" size="lg" class="h-12 w-full text-[0.9375rem]" @click="flux.ouvrir(1)">
             <Icone :icone="PlusSignIcon" data-icon="inline-start" />

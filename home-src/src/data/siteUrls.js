@@ -10,10 +10,10 @@ export const SITE_URL = 'https://openprojets.com'
 // Démo salon : le visiteur tape sa commune, la carte se construit sous ses yeux.
 export const DEMO_KIOSK_URL = `${SITE_URL}/demo/`
 
-// Les cartes des communes construites par la démo (pré-rendu edge cartes).
-export const CARTES_URL = `${SITE_URL}/cartes/`
+// Toutes les villes qui ont une carte, rangées par région (pré-rendu edge ville-hub).
+export const VILLES_URL = `${SITE_URL}/ville/`
 
-// Le même écran en mode stand : /kiosk redirige vers /cartes/?kiosk=1 (_redirects).
+// L'écran des communes du stand : /kiosk redirige vers /cartes/?kiosk=1 (_redirects).
 export const KIOSK_URL = `${SITE_URL}/kiosk`
 
 /* Le même écran ouvert dans l'écran du salon (/video) : la barre du salon y

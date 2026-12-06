@@ -28,11 +28,16 @@ const VARIANTES = {
   fantome: { variant: 'ghost', classe: 'text-ink/70 hover:text-ink' },
   clair: { variant: 'default', classe: 'bg-white text-ink hover:bg-white/90' },
   sombre: { variant: 'outline', classe: 'border-white/15 bg-white/4 text-white hover:bg-white/8 hover:text-white' },
+  lien: { variant: 'link', classe: 'min-h-0 px-0 py-0 text-ink underline decoration-ink/25 hover:decoration-ink' },
 }
+/* Une hauteur minimale plutôt qu'une hauteur fixe : un libellé long revient à
+ * la ligne sur un téléphone au lieu de sortir du bouton (shadcn les garde sur
+ * une ligne). Sur une ligne, la hauteur reste celle de la taille. */
 const TAILLES = {
-  sm: 'h-9 gap-2 px-4 text-[13px]',
-  md: 'h-11 gap-2 px-5 text-[14px]',
-  lg: 'h-12 gap-2 px-6 text-[15px]',
+  xs: 'h-auto min-h-8 gap-1.5 px-3 py-1 text-mention',
+  sm: 'h-auto min-h-9 gap-2 px-4 py-1.5 text-legende',
+  md: 'h-auto min-h-11 gap-2 px-5 py-2 text-petit',
+  lg: 'h-auto min-h-12 gap-2 px-6 py-2.5 text-corps',
 }
 
 const balise = computed(() => (props.to ? RouterLink : props.href ? 'a' : 'button'))
@@ -47,7 +52,7 @@ const style = computed(() => VARIANTES[props.variante])
 </script>
 
 <template>
-  <Button :as="balise" v-bind="attributs" :variant="style.variant" :class="cn(TAILLES[taille], style.classe, props.class)">
+  <Button :as="balise" v-bind="attributs" :variant="style.variant" :class="cn('whitespace-normal text-balance text-center', TAILLES[taille], style.classe, props.class)">
     <slot />
     <Icone v-if="sortie" :icone="ArrowUpRight01Icon" class="size-3.5 opacity-60 transition-transform duration-200 group-hover/button:-translate-y-px group-hover/button:translate-x-px" />
     <Icone v-else-if="fleche" :icone="ArrowRight02Icon" class="size-4 transition-transform duration-200 group-hover/button:translate-x-0.5" />

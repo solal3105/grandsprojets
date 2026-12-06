@@ -9,6 +9,7 @@ import { faireEntrer } from '@admin/carte/animer.js'
 import { cadrer, poserCouche, poserSource, replierAttribution } from '@admin/carte/outils.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
+import { pluriel } from '@admin/nombres.js'
 
 /* Les villes sur la carte de France : un point par ville, d'autant plus
  * grand qu'elle a de projets. La carte suit la liste : elle ne garde que les
@@ -105,7 +106,7 @@ function montrerApercu(f, point) {
   apercu.value = {
     x: point.x,
     y: point.y,
-    contenu: { cle: f.properties.slug, titre: f.properties.label, precision: `${n} ${n > 1 ? 'projets' : 'projet'}`, action: 'Voir ses projets' },
+    contenu: { cle: f.properties.slug, titre: f.properties.label, precision: pluriel(n, 'projet', 'projets'), action: 'Voir ses projets' },
   }
 }
 

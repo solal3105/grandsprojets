@@ -21,13 +21,13 @@
             <span class="etape">1</span>
             <h2 id="lien-cible-titre" class="font-heading font-bold text-lg tracking-tight">Quelle page voulez-vous partager ?</h2>
           </div>
-          <input
+          <Champ
             id="lien-cible"
             v-model="cible"
             type="url"
             inputmode="url"
             autocomplete="off"
-            class="form-input mt-4"
+            class="mt-4"
             placeholder="https://openprojets.com/ville/metropole-lyon/carte"
             aria-labelledby="lien-cible-titre"
             aria-describedby="lien-cible-aide"
@@ -35,13 +35,7 @@
           <p v-if="erreurCible" id="lien-cible-erreur" class="mt-2 text-sm text-destructive">{{ erreurCible }}</p>
           <p id="lien-cible-aide" class="mt-3 text-sm text-ink-soft">Ou prenez une page que vous partagez souvent :</p>
           <div class="mt-2 flex flex-wrap gap-2">
-            <button
-              v-for="p in pagesCourantes"
-              :key="p.url"
-              type="button"
-              class="rounded-full border border-line bg-paper px-3.5 py-2 text-sm text-ink hover:border-gray-300 transition-colors"
-              @click="cible = p.url"
-            >{{ p.label }}</button>
+            <Bouton v-for="p in pagesCourantes" :key="p.url" variante="contour" taille="sm" @click="cible = p.url">{{ p.label }}</Bouton>
           </div>
         </div>
 
@@ -90,18 +84,23 @@
           </div>
 
           <!-- Le support saisi à la main -->
-          <div v-if="support === 'autre'" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="lien-autre-nom" class="block text-sm text-ink-soft mb-1.5">Comment s'appelle ce support ?</label>
-              <input id="lien-autre-nom" v-model="autreNom" type="text" class="form-input" placeholder="Annuaire des solutions" />
-              <p v-if="autreNom" class="mt-1.5 text-xs text-ink-muted">Enregistré sous le nom {{ normaliser(autreNom) }}.</p>
-            </div>
-            <div>
-              <label for="lien-autre-nature" class="block text-sm text-ink-soft mb-1.5">De quelle nature est-il ?</label>
-              <select id="lien-autre-nature" v-model="autreNature" class="form-input">
-                <option v-for="n in NATURES" :key="n.value" :value="n.value">{{ n.label }}</option>
-              </select>
-            </div>
+          <div v-if="support === 'autre'" class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Field>
+              <FieldLabel for="lien-autre-nom">Comment s'appelle ce support ?</FieldLabel>
+              <Champ id="lien-autre-nom" v-model="autreNom" type="text" placeholder="Annuaire des solutions" />
+              <FieldDescription v-if="autreNom">Enregistré sous le nom {{ normaliser(autreNom) }}.</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel for="lien-autre-nature">De quelle nature est-il ?</FieldLabel>
+              <Select v-model="autreNature">
+                <SelectTrigger id="lien-autre-nature" class="h-11! w-full px-4 text-corps">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="n in NATURES" :key="n.value" :value="n.value">{{ n.label }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
           </div>
         </div>
 
@@ -111,11 +110,11 @@
             <span class="etape">3</span>
             <h2 id="lien-campagne-titre" class="font-heading font-bold text-lg tracking-tight">De quelle opération s'agit-il ?</h2>
           </div>
-          <input
+          <Champ
             id="lien-campagne"
             v-model="campagne"
             type="text"
-            class="form-input mt-4"
+            class="mt-4"
             placeholder="Salon des maires 2026"
             aria-labelledby="lien-campagne-titre"
             aria-describedby="lien-campagne-aide"
@@ -126,13 +125,7 @@
             entre eux.
           </p>
           <div v-if="operationsConnues.length" class="mt-3 flex flex-wrap gap-2">
-            <button
-              v-for="o in operationsConnues"
-              :key="o"
-              type="button"
-              class="rounded-full border border-line bg-paper px-3 py-1.5 text-xs text-ink hover:border-gray-300 transition-colors"
-              @click="campagne = o"
-            >{{ o }}</button>
+            <Bouton v-for="o in operationsConnues" :key="o" variante="contour" taille="xs" @click="campagne = o">{{ o }}</Bouton>
           </div>
         </div>
 
@@ -142,11 +135,11 @@
             <span class="etape">4</span>
             <h2 id="lien-auteur-titre" class="font-heading font-bold text-lg tracking-tight">Qui partage ce lien ?</h2>
           </div>
-          <input
+          <Champ
             id="lien-auteur"
             v-model="auteur"
             type="text"
-            class="form-input mt-4 sm:max-w-xs"
+            class="mt-4 sm:max-w-xs"
             placeholder="Votre prénom"
             aria-labelledby="lien-auteur-titre"
             aria-describedby="lien-auteur-aide"
@@ -168,16 +161,11 @@
           </p>
 
           <template v-else>
-            <p id="lien-resultat" class="mt-3 rounded-2xl bg-white/10 p-3 text-[13px] leading-relaxed break-all font-mono">{{ lien }}</p>
-            <button
-              id="lien-copier"
-              type="button"
-              class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-white text-ink text-sm font-medium px-5 py-3.5 rounded-full hover:bg-white/90 transition-colors"
-              @click="copier(lien, 'long')"
-            >
-              <Icone :icone="copie === 'long' ? Tick02Icon : Copy01Icon" class="w-4 h-4" />
+            <p id="lien-resultat" class="mt-3 rounded-2xl bg-white/10 p-3 text-legende leading-relaxed break-all font-mono">{{ lien }}</p>
+            <Bouton id="lien-copier" variante="clair" class="mt-4 w-full" @click="copier(lien, 'long')">
+              <Icone :icone="copie === 'long' ? Tick02Icon : Copy01Icon" class="size-4" />
               {{ copie === 'long' ? 'Lien copié' : 'Copier le lien' }}
-            </button>
+            </Bouton>
 
             <dl class="mt-5 text-xs text-white/70 leading-relaxed">
               <div v-for="m in marqueurs" :key="m.cle" class="flex justify-between gap-4 py-1 border-t border-white/10">
@@ -196,41 +184,31 @@
           </p>
 
           <template v-if="!lienCourt">
-            <div class="mt-4 flex items-center gap-1 rounded-xl border border-gray-200 bg-paper px-3 py-2.5 text-sm">
-              <span class="text-ink-muted shrink-0">openprojets.com/l/</span>
-              <input
+            <InputGroup class="mt-4 h-11">
+              <InputGroupAddon class="pl-4 text-muted-foreground">openprojets.com/l/</InputGroupAddon>
+              <InputGroupInput
                 id="lien-court-code"
                 v-model="code"
                 type="text"
-                class="min-w-0 flex-1 bg-transparent text-ink focus:outline-hidden"
+                autocomplete="off"
+                spellcheck="false"
                 aria-label="La fin de l'adresse courte"
                 :placeholder="codeSuggere || 'salon-2026'"
               />
-            </div>
+            </InputGroup>
             <p v-if="erreurCourt" class="mt-2 text-sm text-destructive">{{ erreurCourt }}</p>
-            <button
-              id="lien-court-creer"
-              type="button"
-              class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-ink text-white text-sm font-medium px-5 py-3.5 rounded-full hover:bg-ink-hover transition-colors disabled:opacity-50"
-              :disabled="creation"
-              @click="creerCourt"
-            >
-              <Icone :icone="Link01Icon" class="w-4 h-4" />
+            <Bouton id="lien-court-creer" class="mt-3 w-full" :disabled="creation" @click="creerCourt">
+              <Icone :icone="Link01Icon" class="size-4" />
               {{ creation ? 'Enregistrement en cours' : 'Créer cette adresse courte' }}
-            </button>
+            </Bouton>
           </template>
 
           <template v-else>
             <p id="lien-court-url" class="mt-4 rounded-xl bg-paper p-3 text-sm break-all font-mono">{{ lienCourt }}</p>
-            <button
-              id="lien-court-copier"
-              type="button"
-              class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-ink text-white text-sm font-medium px-5 py-3.5 rounded-full hover:bg-black transition-colors"
-              @click="copier(lienCourt, 'court')"
-            >
-              <Icone :icone="copie === 'court' ? Tick02Icon : Copy01Icon" class="w-4 h-4" />
+            <Bouton id="lien-court-copier" class="mt-3 w-full" @click="copier(lienCourt, 'court')">
+              <Icone :icone="copie === 'court' ? Tick02Icon : Copy01Icon" class="size-4" />
               {{ copie === 'court' ? 'Adresse copiée' : 'Copier l\'adresse courte' }}
-            </button>
+            </Bouton>
           </template>
         </div>
 
@@ -243,15 +221,10 @@
           </p>
           <div class="mt-4 flex items-center gap-4">
             <div class="w-28 h-28 rounded-xl border border-line p-2 bg-white shrink-0" v-html="qrSvg" />
-            <button
-              id="lien-qr"
-              type="button"
-              class="flex-1 inline-flex items-center justify-center gap-2 border border-line text-ink text-sm font-medium px-4 py-3 rounded-full hover:border-gray-300 transition-colors"
-              @click="telechargerQr"
-            >
-              <Icone :icone="Download01Icon" class="w-4 h-4" />
+            <Bouton id="lien-qr" variante="contour" class="flex-1 px-4" @click="telechargerQr">
+              <Icone :icone="Download01Icon" class="size-4" />
               Télécharger le QR code
-            </button>
+            </Bouton>
           </div>
         </div>
       </aside>
@@ -262,14 +235,10 @@
       <div class="rounded-3xl border border-line bg-white p-6 sm:p-7 shadow-pill">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="font-heading font-bold text-lg tracking-tight">Vos derniers liens</h2>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink transition-colors"
-            @click="viderHistorique"
-          >
-            <Icone :icone="Delete02Icon" class="w-4 h-4" />
+          <Bouton variante="fantome" taille="sm" @click="viderHistorique">
+            <Icone :icone="Delete02Icon" class="size-4" />
             Vider cette liste
-          </button>
+          </Bouton>
         </div>
         <p class="mt-2 text-sm text-ink-soft">
           Cette liste reste dans ce navigateur : elle n'est envoyée nulle part et vos collègues ne la voient pas.
@@ -280,18 +249,12 @@
               <span class="block text-sm font-medium text-ink">{{ h.campagne || 'Sans nom d\'opération' }}</span>
               <span class="block text-xs text-ink-muted break-all">{{ h.court || h.url }}</span>
             </span>
-            <button
-              type="button"
-              class="rounded-full border border-line px-3 py-1.5 text-xs text-ink hover:border-gray-300 transition-colors"
-              :aria-label="`Copier le lien ${h.campagne || 'sans nom'}`"
-              @click="copier(h.court || h.url, `h${i}`)"
-            >{{ copie === `h${i}` ? 'Copié' : 'Copier' }}</button>
-            <button
-              type="button"
-              class="rounded-full border border-line px-3 py-1.5 text-xs text-ink hover:border-gray-300 transition-colors"
-              :aria-label="`Reprendre les réglages du lien ${h.campagne || 'sans nom'}`"
-              @click="reprendre(h)"
-            >Reprendre ces réglages</button>
+            <Bouton variante="contour" taille="xs" :aria-label="`Copier le lien ${h.campagne || 'sans nom'}`" @click="copier(h.court || h.url, `h${i}`)">
+              {{ copie === `h${i}` ? 'Copié' : 'Copier' }}
+            </Bouton>
+            <Bouton variante="contour" taille="xs" :aria-label="`Reprendre les réglages du lien ${h.campagne || 'sans nom'}`" @click="reprendre(h)">
+              Reprendre ces réglages
+            </Bouton>
           </li>
         </ul>
       </div>
@@ -301,6 +264,11 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
+import Bouton from '@/components/Bouton.vue'
+import Champ from '@/components/Champ.vue'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 /* La fabrique de liens de l'équipe commerciale : /lien.
  *
  * Hors du menu et des moteurs, sans compte à créer : ce qu'on y fabrique n'a
@@ -315,7 +283,7 @@ import { Copy01Icon, Delete02Icon, Download01Icon, Facebook01Icon, InstagramIcon
 import qrcode from 'qrcode-generator'
 import { SUPPORTS, NATURES } from '@/data/partages.js'
 import { analyserCible, construire, normaliser, codepropose, CODE_VALIDE } from '@/lib/utm.mjs'
-import { SITE_URL, CARTES_URL, MAP_LYON_URL } from '@/data/siteUrls.js'
+import { SITE_URL, MAP_LYON_URL, VILLES_URL } from '@/data/siteUrls.js'
 
 const ICONES = { Facebook: Facebook01Icon, Instagram: InstagramIcon, Linkedin: Linkedin01Icon, Mail: Mail01Icon, Newspaper: NewsIcon, PenLine: PencilEdit02Icon, Presentation: Presentation01Icon, Printer: PrinterIcon, Send: SentIcon, Users: UserGroupIcon }
 
@@ -331,7 +299,7 @@ const pagesCourantes = [
   { label: 'La page Diagnostic', url: `${SITE_URL}/diagnostic` },
   { label: "L'estimation de prix", url: `${SITE_URL}/tarification` },
   { label: 'La Métropole de Lyon', url: MAP_LYON_URL },
-  { label: 'Les cartes des communes', url: CARTES_URL },
+  { label: 'Les projets, ville par ville', url: VILLES_URL },
 ]
 
 const cible = ref('')
@@ -568,10 +536,6 @@ onMounted(() => {
 
 <style scoped>
 @reference "@/style.css";
-.form-input {
-  @apply w-full px-4 py-3.5 bg-paper border border-gray-200 rounded-xl text-sm text-ink placeholder:text-ink-muted focus:outline-hidden focus:ring-2 focus:ring-ink/20 focus:border-ink transition-colors;
-}
-
 .etape {
   @apply w-8 h-8 rounded-full bg-ink text-white font-heading font-bold text-sm flex items-center justify-center shrink-0;
 }

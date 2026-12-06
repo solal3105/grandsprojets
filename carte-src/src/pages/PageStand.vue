@@ -355,7 +355,7 @@ const couvre = computed(() => (sansAnimation.value ? {} : {
           </Button>
         </div>
         <div class="defilement min-h-0 flex-1 overflow-y-auto px-[5vw] pb-10">
-          <IndexCommunes :villes="toutes" stand @ouvrir="ouvrirCarte($event, 'liste')" @construire="ouvrirSaisie" />
+          <IndexCommunes :villes="toutes" @ouvrir="ouvrirCarte($event, 'liste')" @construire="ouvrirSaisie" />
         </div>
       </Motion>
     </AnimatePresence>

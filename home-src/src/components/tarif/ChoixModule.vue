@@ -52,7 +52,7 @@ defineEmits(['basculer'])
     <slot v-else name="sans-prix" />
     <span
       v-if="remise"
-      class="absolute -top-2.5 right-4 inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold text-white"
+      class="absolute -top-2.5 right-4 inline-flex items-center rounded-full px-2.5 py-1 text-micro font-semibold text-white"
       :class="module.tone.socle"
     >
       -{{ pourcent(remise) }} sur le plus cher

@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
+import { pluriel } from '@/lib/nombres.js'
 import FormulaireCategorie from './FormulaireCategorie.vue'
 import PanneauPublic from './PanneauPublic.vue'
 import * as api from '@/lib/api.js'
@@ -46,7 +47,7 @@ function nouvelle() { formulaire.categorie = null; formulaire.ouvert = true }
 function modifier(c) { formulaire.categorie = c; formulaire.ouvert = true }
 defineExpose({ nouvelle })
 
-const projets = (n) => (n == null ? '' : n === 0 ? 'Aucun projet' : `${n} projet${n > 1 ? 's' : ''}`)
+const projets = (n) => (n == null ? '' : n === 0 ? 'Aucun projet' : pluriel(n, 'projet', 'projets'))
 const nomsCouches = (c) => (Array.isArray(c.layers_to_display) ? c.layers_to_display.join(', ') : '')
 const total = computed(() => categories.value.length)
 // La part de la catégorie, rapportée à la plus fournie : une barre pleine pour celle-ci

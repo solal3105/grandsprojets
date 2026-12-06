@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { demanderRetrait, lireSuivi } from '@/lib/donnees/participer.js'
-import { ilYA } from '@admin/dates.js'
+import { dateLongue, ilYA } from '@admin/dates.js'
 
 /* Un signalement ouvert : sa photo (qu'on agrandit), sa catégorie, son
  * statut, son adresse, ce qu'en dit son auteur, puis son suivi, chaque étape
@@ -32,7 +32,6 @@ defineEmits(['fermer'])
 
 const categorie = computed(() => props.reglage.categories.find((c) => c.cle === props.signalement.categorie))
 const statut = computed(() => props.reglage.statuts.find((s) => s.cle === props.signalement.statut))
-const dateLongue = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 const etapes = ref(props.perso?.etapes ?? null)
 watch(() => props.signalement.id, async (id) => {
@@ -46,7 +45,7 @@ const etape = (e) => {
   return {
     nom: e.type === 'statut' ? (e.statut_label || s?.nom || e.new_statut) : (NOMS[e.type] || e.type),
     couleur: s?.couleur || 'var(--muted-foreground)',
-    date: e.created_at ? dateLongue(e.created_at) : '',
+    date: dateLongue(e.created_at),
     message: e.message_public || '',
   }
 }

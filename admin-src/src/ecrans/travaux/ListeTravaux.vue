@@ -12,6 +12,7 @@ import ChampRecherche from '@/components/ChampRecherche.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import PaginationListe from '@/components/PaginationListe.vue'
+import { pluriel } from '@/lib/nombres.js'
 import { couleurDonnee } from '@/lib/presentation.js'
 import { comparable } from '@/lib/texte.js'
 import { adresses } from './adresses.js'
@@ -95,7 +96,6 @@ const FILTRES = {
   saisis: () => true,
 }
 const nombre = (liste, filtre) => liste.filter(FILTRES[filtre]).length
-const pluriel = (n, un, plusieurs) => `${n.toLocaleString('fr-FR')} ${n > 1 ? plusieurs : un}`
 // « 2 finissent sous 7 jours », ou la phrase pour zéro
 const bientot = (n, un, plusieurs, quand, aucun) => (n ? `${pluriel(n, un, plusieurs)} ${quand}` : aucun)
 

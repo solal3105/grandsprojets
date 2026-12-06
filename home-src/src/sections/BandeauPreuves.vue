@@ -11,11 +11,11 @@
               <img :src="`${base}${p.logo}`" :alt="p.logoAlt" loading="lazy" class="w-auto max-w-[150px] object-contain object-left" :class="p.hauteurLogo" />
             </span>
             <span>
-              <span class="flex items-center gap-1.5 font-heading text-[16px] font-medium tracking-[-0.01em] text-ink">
+              <span class="flex items-center gap-1.5 font-heading text-lecture font-medium tracking-[-0.01em] text-ink">
                 {{ p.titre }}
                 <Icone :icone="ArrowUpRight01Icon" class="h-3.5 w-3.5 text-ink-muted transition-transform duration-200 group-hover:-translate-y-px group-hover:translate-x-px" />
               </span>
-              <span class="mt-1.5 block text-[14px] leading-relaxed text-ink-muted">{{ p.texte }}</span>
+              <span class="mt-1.5 block text-petit leading-relaxed text-ink-muted">{{ p.texte }}</span>
             </span>
           </a>
         </li>

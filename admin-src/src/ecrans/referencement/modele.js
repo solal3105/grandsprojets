@@ -8,6 +8,7 @@
  * Une ligne : { ville, brand_name, indexable, fiches_publiques,
  *               last_changed_at, last_changed_by_email }
  */
+import { pluriel } from '../../lib/nombres.js'
 
 export const FILTERS = Object.freeze({ all: 'all', on: 'on', off: 'off' })
 
@@ -49,8 +50,7 @@ export function changeLabel(indexable) {
 export function fichesLabel(n) {
   const count = Number(n) || 0
   if (count === 0) return 'Aucune fiche publique'
-  if (count === 1) return '1 fiche publique'
-  return `${count.toLocaleString('fr-FR')} fiches publiques`
+  return pluriel(count, 'fiche publique', 'fiches publiques')
 }
 
 /** Qui a fait le changement : une adresse, sinon la base elle-même. */

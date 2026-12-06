@@ -33,11 +33,11 @@
           <p class="mt-6 max-w-[680px] text-white/80 text-base sm:text-lg leading-relaxed sm:leading-7">
             {{ article.description }}
           </p>
-          <p class="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-white/65">
-            <span>Publié le {{ formatDateFr(article.date) }}</span>
+          <p class="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-legende text-white/65">
+            <span>Publié le {{ dateLongue(article.date) }}</span>
             <span v-if="article.updated && article.updated !== article.date" aria-hidden="true">·</span>
             <span v-if="article.updated && article.updated !== article.date">
-              mis à jour le {{ formatDateFr(article.updated) }}
+              mis à jour le {{ dateLongue(article.updated) }}
             </span>
             <span v-if="article.readingTime" aria-hidden="true">·</span>
             <span v-if="article.readingTime">{{ article.readingTime }} min de lecture</span>
@@ -60,7 +60,7 @@
                 <li v-for="s in article.sommaire" :key="s.id">
                   <a
                     :href="`#${s.id}`"
-                    class="block -ml-px border-l-2 py-2 pl-4 text-[13px] leading-snug transition-colors duration-200"
+                    class="block -ml-px border-l-2 py-2 pl-4 text-legende leading-snug transition-colors duration-200"
                     :class="s.id === actif
                       ? 'border-ink text-ink font-medium'
                       : 'border-transparent text-ink-muted hover:text-ink'"
@@ -110,7 +110,7 @@
               niveau="h3"
               class="min-h-[190px]"
             />
-            <span class="flex items-center gap-1.5 p-6 text-[14px] font-medium text-ink">
+            <span class="flex items-center gap-1.5 p-6 text-petit font-medium text-ink">
               Lire le guide
               <Icone :icone="ArrowRight02Icon" class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </span>
@@ -133,7 +133,8 @@ import { ArrowDown01Icon, ArrowLeft02Icon, ArrowRight02Icon } from '@hugeicons/c
 import RessourceCouverture from '@/components/RessourceCouverture.vue'
 import SuiteOutils from '@/components/SuiteOutils.vue'
 import DemoChoice from '@/components/DemoChoice.vue'
-import { articleBySlug, articlesLies, teintePourArticle, formatDateFr } from '@/data/ressources.js'
+import { articleBySlug, articlesLies, teintePourArticle } from '@/data/ressources.js'
+import { dateLongue } from '@admin/dates.js'
 import { setMeta, setCanonical } from '@/lib/head.js'
 import { resourceSeo } from '@/lib/resource-seo.mjs'
 
@@ -269,7 +270,7 @@ summary::-webkit-details-marker { display: none; }
   scroll-margin-top: 7rem;
 }
 .prose-op :deep(p) {
-  @apply text-ink-soft text-[17px] sm:text-[18px] leading-[1.75] mb-6;
+  @apply text-ink-soft text-accroche sm:text-grand leading-[1.75] mb-6;
 }
 /* Le premier paragraphe fait office de chapeau. */
 .prose-op :deep(> p:first-child) {
@@ -298,7 +299,7 @@ summary::-webkit-details-marker { display: none; }
   @apply list-decimal;
 }
 .prose-op :deep(li) {
-  @apply text-ink-soft text-[17px] sm:text-[18px] leading-[1.75] pl-1.5;
+  @apply text-ink-soft text-accroche sm:text-grand leading-[1.75] pl-1.5;
 }
 .prose-op :deep(li::marker) {
   @apply text-ink-muted;
@@ -311,7 +312,7 @@ summary::-webkit-details-marker { display: none; }
   @apply border-l-[3px] border-ink bg-paper rounded-r-2xl px-7 py-6 my-10;
 }
 .prose-op :deep(blockquote p) {
-  @apply text-ink text-[18px] leading-[1.7] mb-0;
+  @apply text-ink text-grand leading-[1.7] mb-0;
 }
 .prose-op :deep(hr) {
   @apply border-line my-14;
@@ -321,7 +322,7 @@ summary::-webkit-details-marker { display: none; }
 }
 /* Le tableau defile dans sa boite : sur telephone, il debordait la page. */
 .prose-op :deep(table) {
-  @apply block overflow-x-auto w-full text-[15px] text-left my-10 border-collapse;
+  @apply block overflow-x-auto w-full text-corps text-left my-10 border-collapse;
 }
 .prose-op :deep(th) {
   @apply font-heading font-semibold text-ink border-b border-line px-4 py-3 whitespace-nowrap;

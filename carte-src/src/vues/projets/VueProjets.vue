@@ -11,6 +11,7 @@ import { useInteraction } from '@/composables/interaction.js'
 import { useChoix, usePage } from '@/composables/page.js'
 import { dessinerLigne } from '@admin/carte/animer.js'
 import { cadrer } from '@admin/carte/outils.js'
+import { accord } from '@admin/nombres.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
@@ -130,7 +131,7 @@ const delai = (i) => (sansAnimation.value || i > 14 ? 0 : 0.05 + i * 0.03)
       :inert="Boolean(choisi)"
     >
       <div class="space-y-4 pt-2">
-        <EnTeteVue titre="Projets" :nombre="projets ? visibles.length : null" :unite="visibles.length > 1 ? 'projets' : 'projet'" />
+        <EnTeteVue titre="Projets" :nombre="projets ? visibles.length : null" :unite="accord(visibles.length, 'projet', 'projets')" />
         <Puces v-if="options.length > 1" v-model="actives" :options="options" libelle="Catégories de projets" />
       </div>
 

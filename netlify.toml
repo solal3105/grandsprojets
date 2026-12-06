@@ -213,7 +213,8 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 
-# Même règle pour la page des cartes, qui tourne sur le même écran de salon
+# L'écran des communes du stand (/cartes/?kiosk=1) se relit à chaque
+# chargement : une tablette de salon ne garde jamais une ancienne version
 [[headers]]
   for = "/cartes/*"
   [headers.values]

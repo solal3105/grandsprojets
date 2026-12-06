@@ -4,13 +4,13 @@
       <img :src="`${base}img/logo-min-new.svg`" alt="Open Projets" class="size-12">
       <div>
         <h1 class="font-heading text-2xl font-semibold text-ink">{{ ROLES[role].titre }}</h1>
-        <p class="text-[13px] text-ink-soft">Open Projets, édition du {{ aujourdhui }}</p>
+        <p class="text-legende text-ink-soft">Open Projets, édition du {{ aujourdhui }}</p>
       </div>
     </header>
 
     <nav aria-label="Sommaire" class="mt-8 border-y border-line py-6">
-      <h2 class="text-[15px] font-semibold text-ink">Sommaire</h2>
-      <ol class="mt-3 list-decimal space-y-1 pl-5 text-[14px] text-ink-soft">
+      <h2 class="text-corps font-semibold text-ink">Sommaire</h2>
+      <ol class="mt-3 list-decimal space-y-1 pl-5 text-petit text-ink-soft">
         <li v-for="r in rubriques" :key="r.id"><a :href="'#' + r.id" class="hover:text-ink">{{ r.titre }}</a></li>
       </ol>
     </nav>
@@ -38,6 +38,7 @@ import { PrinterIcon } from '@hugeicons/core-free-icons'
 import Bouton from '@/components/Bouton.vue'
 import SujetAide from '@/components/help/SujetAide.vue'
 import { ROLES, guide } from '@/data/aide.js'
+import { dateLongue } from '@admin/dates.js'
 
 /* Le guide imprimable d'un rôle (/aide/guide-admin, /aide/guide-contributeur) :
  * les sujets de l'aide qui le concernent, à la suite, avec leur sommaire. */
@@ -45,7 +46,7 @@ const base = import.meta.env.BASE_URL
 const route = useRoute()
 const role = computed(() => (route.params.role === 'admin' ? 'administrateur' : 'contributeur'))
 const rubriques = computed(() => guide(role.value))
-const aujourdhui = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+const aujourdhui = dateLongue(new Date())
 
 const imprimer = () => window.print()
 </script>

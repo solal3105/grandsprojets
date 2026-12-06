@@ -9,16 +9,12 @@ import { useSansAnimation } from '@/composables/ecran.js'
 import { projets } from '@/lib/cartes/catalogue.js'
 import { comparable, initialesNom } from '@admin/texte.js'
 
-/* Toutes les communes qui ont déjà leur carte : une recherche qui filtre en
- * direct, les régions en puces, et la liste. Sur le site, chaque commune mène
- * à sa page (`/ville/<slug>`) ; sur le stand, elle ouvre sa carte en couche.
- * Une commune absente se propose à la construction. */
+/* Toutes les communes qui ont déjà leur carte, sur le stand : une recherche
+ * qui filtre en direct, les régions en puces, et la liste. Une commune est un
+ * bouton qui ouvre sa carte en couche (aucun lien ne quitte l'écran) ; une
+ * commune absente se propose à la construction. */
 const props = defineProps({
   villes: { type: Array, required: true },
-  // Sur le stand, une commune est un bouton qui ouvre sa carte, en plus grand
-  stand: { type: Boolean, default: false },
-  // Sans recherche, la liste s'ouvre sur ce nombre de communes (0 : toutes)
-  limite: { type: Number, default: 0 },
 })
 const emit = defineEmits(['ouvrir', 'construire'])
 const sansAnimation = useSansAnimation()
@@ -32,9 +28,6 @@ const montrees = computed(() => {
   return indexees.value.filter((v) => (!region.value || v.region === region.value) && (!q || v.cle.includes(q)))
 })
 const tape = computed(() => recherche.value.trim())
-const depliee = ref(false)
-const coupee = computed(() => props.limite > 0 && !depliee.value && !tape.value && !region.value && montrees.value.length > props.limite)
-const affichees = computed(() => (coupee.value ? montrees.value.slice(0, props.limite) : montrees.value))
 
 const PUCE = 'relative inline-flex shrink-0 items-center rounded-full font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
 // Les premières communes entrent en cascade, les suivantes sans attendre
@@ -54,13 +47,13 @@ const arrivee = (i) => (sansAnimation.value || i > 23 ? {} : {
           v-for="r in ['', ...regions]"
           :key="r || 'toutes'"
           type="button"
-          :class="[PUCE, stand ? 'h-11 px-4 text-base' : 'h-8 px-3.5 text-[0.8125rem]', region === r ? 'text-background' : 'text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground']"
+          :class="[PUCE, 'h-11 px-4 text-base', region === r ? 'text-background' : 'text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground']"
           :aria-pressed="region === r"
           @click="region = r"
         >
           <Motion
             v-if="region === r"
-            :layout-id="`region-${stand ? 'stand' : 'site'}`"
+            layout-id="region"
             class="absolute inset-0 rounded-full bg-foreground"
             :transition="sansAnimation ? { duration: 0 } : { type: 'spring', bounce: 0.2, duration: 0.5 }"
           />
@@ -73,33 +66,27 @@ const arrivee = (i) => (sansAnimation.value || i > 23 ? {} : {
       {{ montrees.length }} {{ montrees.length > 1 ? 'cartes' : 'carte' }}<template v-if="montrees.length !== villes.length"> sur {{ villes.length }}</template>
     </p>
 
-    <ul class="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3" :class="stand && 'xl:grid-cols-4'">
-      <Motion v-for="(v, i) in affichees" :key="v.slug" as="li" v-bind="arrivee(i)">
-        <component
-          :is="stand ? 'button' : 'a'"
-          :type="stand ? 'button' : undefined"
-          :href="stand ? undefined : `/ville/${encodeURIComponent(v.slug)}`"
-          class="group flex w-full items-center gap-3.5 rounded-2xl p-2 text-left outline-none transition-colors hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05] focus-visible:ring-3 focus-visible:ring-ring/30"
-          :class="stand && 'min-h-16'"
-          @click="stand && emit('ouvrir', v)"
+    <ul class="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <Motion v-for="(v, i) in montrees" :key="v.slug" as="li" v-bind="arrivee(i)">
+        <button
+          type="button"
+          class="group flex min-h-16 w-full items-center gap-3.5 rounded-2xl p-2 text-left outline-none transition-colors hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05] focus-visible:ring-3 focus-visible:ring-ring/30"
+          @click="emit('ouvrir', v)"
         >
           <span class="flex h-11 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5 ring-1 ring-black/[0.06]">
             <img v-if="v.logo" :src="v.logo" alt="" loading="lazy" decoding="async" class="size-full object-contain">
             <span v-else class="text-xs font-semibold text-neutral-500" aria-hidden="true">{{ initialesNom(v.nom) }}</span>
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-medium" :class="stand && 'text-lg'">{{ v.nom }}</span>
-            <span class="block truncate text-xs text-muted-foreground" :class="stand && 'text-sm'">
+            <span class="block truncate text-lg font-medium">{{ v.nom }}</span>
+            <span class="block truncate text-xs text-muted-foreground">
               {{ [v.departement, projets(v.total)].filter(Boolean).join(' · ') }}
             </span>
           </span>
           <Icone :icone="ArrowRight01Icon" class="size-4 shrink-0 text-muted-foreground opacity-0 transition-[opacity,translate] duration-300 ease-sortie group-hover:translate-x-0.5 group-hover:opacity-100" />
-        </component>
+        </button>
       </Motion>
     </ul>
-    <Button v-if="coupee" variant="outline" class="mt-4 rounded-full" @click="depliee = true">
-      Afficher les {{ montrees.length - limite }} autres cartes
-    </Button>
 
     <AnimatePresence>
       <Motion
@@ -114,7 +101,7 @@ const arrivee = (i) => (sansAnimation.value || i > 23 ? {} : {
         <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
           Nous pouvons construire sa carte à partir du site de la commune et de la presse locale, en quelques minutes.
         </p>
-        <Button class="mt-4 rounded-full" :size="stand ? 'lg' : 'default'" @click="emit('construire', tape)">
+        <Button class="mt-4 rounded-full" size="lg" @click="emit('construire', tape)">
           Construire la carte de {{ tape ? `« ${tape} »` : 'ma commune' }}
         </Button>
       </Motion>

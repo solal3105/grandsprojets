@@ -491,7 +491,7 @@ test.describe('Démo salon - marque', () => {
 });
 
 /**
- * Confié par la page des cartes (/cartes/, écran de salon), l'écran reçoit
+ * Confié par l'écran des communes du stand (/cartes/?kiosk=1), l'écran reçoit
  * une adresse de retour : revenir à l'accueil du stand, c'est y retourner, et
  * la carte générée s'y ouvre. Une adresse hors du site est ignorée.
  *

@@ -39,8 +39,8 @@
                         <Icone :icone="m.icon" class="h-4 w-4" :class="m.tone.text" />
                       </span>
                       <span class="min-w-0">
-                        <span class="block font-heading text-[15px] font-medium tracking-[-0.01em] text-ink">{{ m.name }}</span>
-                        <span class="mt-0.5 block text-[13px] leading-snug text-ink-muted">{{ m.tagline }}</span>
+                        <span class="block font-heading text-corps font-medium tracking-[-0.01em] text-ink">{{ m.name }}</span>
+                        <span class="mt-0.5 block text-legende leading-snug text-ink-muted">{{ m.tagline }}</span>
                       </span>
                     </router-link>
                   </li>
@@ -55,7 +55,7 @@
                     :class="apercu === m.key ? 'opacity-100' : 'opacity-0'"
                   />
                   <span class="absolute inset-0 bg-linear-to-t from-white via-white/70 to-transparent" />
-                  <p class="relative text-[13px] leading-snug text-ink-soft">
+                  <p class="relative text-legende leading-snug text-ink-soft">
                     Chaque module s'active séparément et rejoint la même carte que les autres.
                   </p>
                 </div>
@@ -75,17 +75,17 @@
         <Bouton :to="CONTACT_URL" taille="sm">Demander une démo</Bouton>
       </div>
 
-      <button
-        type="button"
-        class="-mr-2 flex h-10 w-10 items-center justify-center rounded-full lg:hidden"
+      <Button
+        variant="ghost" size="icon-lg"
+        class="-mr-2 lg:hidden"
         :aria-expanded="mobile"
         aria-controls="menu-mobile"
         :aria-label="mobile ? 'Fermer le menu' : 'Ouvrir le menu'"
         @click="mobile = !mobile"
       >
-        <Icone v-if="mobile" :icone="Cancel01Icon" class="h-5 w-5" />
-        <Icone v-else :icone="Menu01Icon" class="h-5 w-5" />
-      </button>
+        <Icone v-if="mobile" :icone="Cancel01Icon" class="size-5" />
+        <Icone v-else :icone="Menu01Icon" class="size-5" />
+      </Button>
     </div>
 
     <Transition name="menu">
@@ -98,13 +98,13 @@
                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" :class="m.tone.bg">
                   <Icone :icone="m.icon" class="h-4 w-4" :class="m.tone.text" />
                 </span>
-                <span class="font-heading text-[17px] font-medium text-ink">{{ m.name }}</span>
+                <span class="font-heading text-accroche font-medium text-ink">{{ m.name }}</span>
               </router-link>
             </li>
           </ul>
           <ul class="mt-6 border-t border-line pt-4">
             <li v-for="l in flatLinks" :key="l.label">
-              <router-link :to="l.to" class="block py-2.5 text-[17px] text-ink">{{ l.label }}</router-link>
+              <router-link :to="l.to" class="block py-2.5 text-accroche text-ink">{{ l.label }}</router-link>
             </li>
           </ul>
           <div class="mt-8 flex flex-col gap-2.5">
@@ -118,6 +118,7 @@
 </template>
 
 <script setup>
+import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -162,7 +163,7 @@ onUnmounted(() => {
 <style scoped>
 @reference "@/style.css";
 .lien-nav {
-  @apply rounded-full px-3.5 py-2 text-[14px] text-ink-soft transition-colors duration-200;
+  @apply rounded-full px-3.5 py-2 text-petit text-ink-soft transition-colors duration-200;
 }
 .lien-nav:hover { @apply bg-black/4 text-ink; }
 .lien-nav--actif { @apply text-ink; }
