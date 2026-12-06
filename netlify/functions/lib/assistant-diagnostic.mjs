@@ -18,6 +18,14 @@ export const CARTE_MICRO = 100_000;
 /** Enveloppe d'un espace pour une journée (heure de Paris), toutes ses questions comprises. */
 export const ENVELOPPE_MICRO = 5_000_000;
 /**
+ * L'enveloppe que tient ce déploiement : ENVELOPPE_MICRO, sauf quand le site règle DIAGNOSTIC_ENVELOPPE_DOLLARS pour
+ * son contexte (les aperçus des essais, jamais la production). Une valeur illisible garde l'enveloppe ordinaire.
+ */
+export function enveloppeDuJour(env = process.env) {
+  const dollars = Number(env.DIAGNOSTIC_ENVELOPPE_DOLLARS);
+  return Number.isFinite(dollars) && dollars > 0 ? Math.round(dollars * 1e6) : ENVELOPPE_MICRO;
+}
+/**
  * Ce que la page de l'administration sait montrer en plus d'une réponse : les trajets calculés par Mapbox, refaits sur
  * sa carte depuis leur recette (navigation), et la vue de sa carte réglée par l'assistant (vue). Le moteur ne branche
  * ses outils de trajet et de réglage que pour une page qui les annonce (contrat du moteur, docs/contrat-administration.md).

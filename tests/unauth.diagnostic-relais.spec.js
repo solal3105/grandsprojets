@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import {
-  CARTE_MICRO, ENVELOPPE_MICRO, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
+  CARTE_MICRO, ENVELOPPE_MICRO, enveloppeDuJour, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
   clesDeLespace, estLue, jobSigne, jobValide, legendeDeLespace, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
 } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 import { alertsToGeoJSON, isAllowedFeedUrl, jamsToGeoJSON } from '../netlify/functions/lib/waze-feed.mjs';
@@ -31,6 +31,10 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(CARTE_MICRO).toBeGreaterThan(0);
     // Plusieurs questions pleines, avec leur carte, tiennent dans l'enveloppe du jour
     expect(Math.floor(ENVELOPPE_MICRO / (RESERVE_MICRO + CARTE_MICRO))).toBeGreaterThanOrEqual(8);
+    // Un site peut régler son enveloppe (les aperçus des essais) ; sans réglage lisible, l'enveloppe ordinaire
+    expect(enveloppeDuJour({})).toBe(ENVELOPPE_MICRO);
+    expect(enveloppeDuJour({ DIAGNOSTIC_ENVELOPPE_DOLLARS: '30' })).toBe(30_000_000);
+    for (const v of ['', '0', '-4', 'beaucoup']) expect(enveloppeDuJour({ DIAGNOSTIC_ENVELOPPE_DOLLARS: v })).toBe(ENVELOPPE_MICRO);
   });
 
   test('0.101.2 - Une question est bornée avant tout appel', () => {

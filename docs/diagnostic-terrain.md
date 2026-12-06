@@ -122,6 +122,10 @@ simultanées ne dépassent jamais l'enveloppe. Une question restée en cours plu
 de vingt minutes passe « expirée » et compte sa réserve entière, jusqu'à un
 règlement tardif ; une carte dont le coût n'arrive pas garde sa réserve.
 
+Un site peut régler l'enveloppe de son contexte par la variable
+`DIAGNOSTIC_ENVELOPPE_DOLLARS` (`enveloppeDuJour`) : les aperçus des essais la
+relèvent, la production n'en a pas et garde les 5 $.
+
 ## Les données de l'assistant
 
 L'onglet Données montre trois familles.
