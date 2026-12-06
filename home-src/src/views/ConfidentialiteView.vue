@@ -23,7 +23,7 @@
     <section class="py-20 bg-white">
       <div class="conteneur">
         <div class="max-w-[768px] rounded-2xl border border-line p-8 sm:p-10">
-          <h2 class="font-heading font-semibold text-2xl sm:text-3xl text-ink">
+          <h2 class="titre-bloc">
             Vous pouvez refuser la mesure d'audience
           </h2>
           <p class="mt-4 text-ink-soft leading-relaxed max-w-[65ch]">
@@ -60,7 +60,7 @@
     <!-- Ce qui est mesuré, ce qui ne l'est pas -->
     <section class="py-24 bg-paper">
       <div class="conteneur">
-        <h2 class="font-heading font-semibold text-3xl sm:text-4xl lg:text-[48px] leading-tight sm:leading-10 tracking-tight text-ink max-w-[768px]">
+        <h2 class="titre-section max-w-[768px]">
           Voici ce que nous regardons
         </h2>
 
@@ -92,7 +92,7 @@
     <section class="py-24 bg-white">
       <div class="conteneur">
         <div class="max-w-[768px]">
-        <h2 class="font-heading font-semibold text-3xl sm:text-4xl leading-tight sm:leading-10 tracking-tight text-ink">
+        <h2 class="titre-section">
           Le cadre technique tient en cinq points
         </h2>
 
@@ -116,7 +116,7 @@
     <section class="py-24 bg-paper">
       <div class="conteneur">
         <div class="max-w-[768px]">
-          <h2 class="font-heading font-semibold text-3xl sm:text-4xl leading-tight sm:leading-10 tracking-tight text-ink">
+          <h2 class="titre-section">
             Si vous déposez un signalement sur une carte
           </h2>
           <p class="mt-6 text-ink-soft leading-relaxed max-w-[65ch]">

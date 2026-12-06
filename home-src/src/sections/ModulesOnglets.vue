@@ -33,7 +33,7 @@
         >
           <!-- Le constat, une phrase par ligne : une phrase ne commence jamais
                en bout de ligne. -->
-          <h3 class="font-heading text-[20px] font-medium leading-[1.3] tracking-[-0.015em] text-ink sm:text-[24px]">
+          <h3 class="titre-carte leading-[1.3] sm:text-[24px]">
             <span v-for="p in phrases(m.problem)" :key="p" class="block text-pretty">{{ p }}</span>
           </h3>
 

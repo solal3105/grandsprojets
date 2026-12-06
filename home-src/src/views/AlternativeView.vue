@@ -94,7 +94,7 @@
                 <span class="h-1.5 w-1.5 rounded-full" :class="f.module.tone.socle" />
                 {{ f.module.name }}
               </router-link>
-              <h3 class="mt-3 font-heading text-[20px] font-medium leading-snug tracking-[-0.015em] text-ink">{{ f.titre }}</h3>
+              <h3 class="mt-3 titre-carte">{{ f.titre }}</h3>
               <p class="texte mt-3">{{ f.texte }}</p>
             </div>
           </article>

@@ -74,7 +74,7 @@
             <span class="text-legende text-ink-muted">{{ gazette.type }}, {{ gazette.date }}</span>
           </div>
           <div>
-            <h3 class="font-heading text-[20px] font-medium leading-snug tracking-[-0.015em] text-ink">{{ gazette.titre }}</h3>
+            <h3 class="titre-carte">{{ gazette.titre }}</h3>
             <p class="mt-3 text-corps leading-relaxed text-ink-soft">« {{ gazette.citation }} »</p>
             <span class="lien-carte mt-6">{{ gazette.cta }} <Icone :icone="ArrowUpRight01Icon" class="h-4 w-4" /></span>
           </div>

@@ -82,6 +82,14 @@
   text-wrap: balance;
 }
 
+@utility titre-carte {
+  /* Le titre d'une carte ou d'un encart, sous un titre de section */
+  @apply font-heading font-medium text-ink;
+  font-size: 1.25rem;
+  line-height: 1.375;
+  letter-spacing: -0.015em;
+}
+
 @utility titre-suite {
   /* La seconde moitié d'un titre, en gris : le titre dit la chose, puis
    * ce qu'elle change. */

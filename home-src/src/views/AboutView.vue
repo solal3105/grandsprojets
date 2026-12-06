@@ -87,7 +87,7 @@
         <ul class="mt-14 grid gap-px overflow-hidden rounded-[22px] border border-line bg-line md:grid-cols-2">
           <li v-for="e in verifications" :key="e.titre" class="bg-white p-8 sm:p-10">
             <Icone :icone="e.icon" class="h-5 w-5 text-ink" />
-            <h3 class="mt-6 font-heading text-[20px] font-medium tracking-[-0.015em] text-ink">{{ e.titre }}</h3>
+            <h3 class="mt-6 titre-carte">{{ e.titre }}</h3>
             <p class="texte mt-3">{{ e.texte }}</p>
           </li>
         </ul>
