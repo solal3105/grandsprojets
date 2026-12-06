@@ -185,7 +185,8 @@ import { ref, reactive, computed, watch, nextTick, onUnmounted } from 'vue'
 import { ArrowLeft02Icon, Cancel01Icon, CraneIcon, InformationCircleIcon, Loading03Icon, Search01Icon, SparklesIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import TerritoireRecherche from './TerritoireRecherche.vue'
 import ChantiersCalcul from './ChantiersCalcul.vue'
-import { nombre, euros } from '../data/tarification.mjs'
+import { euros } from '../data/tarification.mjs'
+import { nombre } from '@admin/nombres.js'
 import { chiffrerChantiers } from '../data/tarification-chantiers.mjs'
 import {
   nomADemander, nomCorrigeable, nomPresume, choixNom, organisation, gestionnaireDesRoutes, resumeVoirie,

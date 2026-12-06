@@ -7,6 +7,7 @@ import PanneauLateral from '@/components/PanneauLateral.vue'
 import * as mesure from '../lib/mesure.js'
 import * as api from '@/lib/api.js'
 import { toast } from '@/lib/messages.js'
+import { pluriel } from '@/lib/nombres.js'
 
 /* Le flux Waze for Cities de la collectivité : on colle le lien que donne
  * PartnerHub, le relais le lit une fois pour le vérifier, puis l'assistant le
@@ -23,15 +24,13 @@ const envoi = ref(false)
 watch(ouvert, (o) => { if (o) { lien.value = ''; erreur.value = '' } })
 watch(lien, () => { erreur.value = '' })
 
-const nombre = (n, un, plusieurs) => `${n.toLocaleString('fr-FR')} ${n > 1 ? plusieurs : un}`
-
 async function relier() {
   if (!lien.value.trim()) { erreur.value = 'Collez le lien de votre flux Waze for Cities.'; return }
   envoi.value = true
   try {
     const r = await api.linkWazeFeed(lien.value.trim())
     mesure.wazeRelie(r.alertes, r.ralentissements, props.remplace)
-    toast(`Flux Waze relié : ${nombre(r.alertes, 'alerte', 'alertes')} et ${nombre(r.ralentissements, 'ralentissement', 'ralentissements')} en ce moment.`, 'success')
+    toast(`Flux Waze relié : ${pluriel(r.alertes, 'alerte', 'alertes')} et ${pluriel(r.ralentissements, 'ralentissement', 'ralentissements')} en ce moment.`, 'success')
     ouvert.value = false
     emit('relie')
   } catch (e) {

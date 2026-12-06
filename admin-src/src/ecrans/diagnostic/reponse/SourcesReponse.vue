@@ -4,7 +4,8 @@ import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import Icone from '@/components/Icone.vue'
 import { couleurRenvoi } from '../lib/carte.js'
-import { nombre, renvoisDe } from '../lib/texte.js'
+import { nombre, pluriel } from '@/lib/nombres.js'
+import { renvoisDe } from '../lib/texte.js'
 
 /* D'où vient la réponse : les jeux de données que l'assistant a lus, et la
  * liste des objets qu'elle cite, chacun avec son repère. Un objet de la
@@ -21,7 +22,7 @@ const lecture = computed(() => {
 const ouvert = ref(false)
 const titre = computed(() => {
   const n = lecture.value.cites.length
-  return n ? `${n} objet${n > 1 ? 's' : ''} cité${n > 1 ? 's' : ''}` : 'Sources'
+  return n ? pluriel(n, 'objet cité', 'objets cités') : 'Sources'
 })
 const libelle = (o) => (o.group ? `${o.label || o.layer} : ${nombre(o.count ?? (o.members || []).length)}` : o.text)
 </script>

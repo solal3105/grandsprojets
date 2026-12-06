@@ -8,7 +8,7 @@ import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import { TEINTES, pageDuModule } from '@/cadre/sections.js'
 import * as mesure from '../lib/mesure.js'
-import { nombre } from '../lib/texte.js'
+import { accord, nombre } from '@/lib/nombres.js'
 import { couchesDeDonnees } from '../lib/territoire.js'
 import EtatTerritoire from '../EtatTerritoire.vue'
 import AjoutDonnees from './AjoutDonnees.vue'
@@ -156,7 +156,7 @@ async function retirer(c) {
                 <ItemDescription class="text-[0.8rem]">{{ [l.source, l.periode].filter(Boolean).join(', ') }}</ItemDescription>
               </ItemContent>
               <ItemActions class="shrink-0 text-right text-sm tabular-nums">
-                <template v-if="l.count"><span class="font-medium">{{ nombre(l.count) }}</span>&nbsp;<span class="text-muted-foreground">{{ l.count > 1 ? 'éléments' : 'élément' }}</span></template>
+                <template v-if="l.count"><span class="font-medium">{{ nombre(l.count) }}</span>&nbsp;<span class="text-muted-foreground">{{ accord(l.count, 'élément', 'éléments') }}</span></template>
                 <span v-else class="text-muted-foreground">Lu à la demande</span>
               </ItemActions>
             </Item>

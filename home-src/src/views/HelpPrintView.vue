@@ -38,6 +38,7 @@ import { PrinterIcon } from '@hugeicons/core-free-icons'
 import Bouton from '@/components/Bouton.vue'
 import SujetAide from '@/components/help/SujetAide.vue'
 import { ROLES, guide } from '@/data/aide.js'
+import { dateLongue } from '@admin/dates.js'
 
 /* Le guide imprimable d'un rôle (/aide/guide-admin, /aide/guide-contributeur) :
  * les sujets de l'aide qui le concernent, à la suite, avec leur sommaire. */
@@ -45,7 +46,7 @@ const base = import.meta.env.BASE_URL
 const route = useRoute()
 const role = computed(() => (route.params.role === 'admin' ? 'administrateur' : 'contributeur'))
 const rubriques = computed(() => guide(role.value))
-const aujourdhui = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+const aujourdhui = dateLongue(new Date())
 
 const imprimer = () => window.print()
 </script>

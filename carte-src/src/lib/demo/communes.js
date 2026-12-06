@@ -1,5 +1,6 @@
 /* Les communes, lues dans l'annuaire officiel (geo.api.gouv.fr, sans clé) :
  * les propositions pendant la frappe, une commune par son code, son contour. */
+import { nombre } from '@admin/nombres.js'
 
 const ANNUAIRE = 'https://geo.api.gouv.fr/communes'
 
@@ -30,7 +31,7 @@ export function centreDe(commune) {
   return Array.isArray(c) ? { lng: c[0], lat: c[1] } : null
 }
 
-export const habitants = (n) => `${(Number(n) || 0).toLocaleString('fr-FR')} hab.`
+export const habitants = (n) => `${nombre(n)} hab.`
 
 /* La durée d'une génération selon la taille de la commune : mesures relevées
  * sur les générations réelles (docs/demo.md), une petite commune en trois à

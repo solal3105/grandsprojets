@@ -112,7 +112,7 @@
                   </Button>
                 </div>
                 <span class="text-sm text-ink-soft">
-                  {{ joursFormation === 0 ? 'Aucune journée en plus' : `${joursFormation} ${joursFormation > 1 ? 'journées' : 'journée'} en plus, ${euros(estimation.formation.montant)} HT` }}
+                  {{ joursFormation === 0 ? 'Aucune journée en plus' : `${pluriel(joursFormation, 'journée', 'journées')} en plus, ${euros(estimation.formation.montant)} HT` }}
                 </span>
               </div>
             </EtapeTarif>
@@ -129,7 +129,7 @@
               </p>
               <p class="mt-2 text-sm text-white/60">
                 <template v-if="retenus.length">
-                  Sur {{ annees }} {{ annees > 1 ? 'ans' : 'an' }}, mise en service et formation comprises, soit
+                  Sur {{ pluriel(annees, 'an', 'ans') }}, mise en service et formation comprises, soit
                   {{ partDuMarche }} d'un marché de {{ euros(montant) }}.
                 </template>
                 <template v-else>Choisissez au moins un module.</template>
@@ -162,7 +162,7 @@
                   <dd class="whitespace-nowrap text-success">Comprise</dd>
                 </div>
                 <div v-if="estimation.formation.jours > 0" class="flex items-baseline justify-between gap-4 py-2.5 border-b border-white/10">
-                  <dt class="text-white/80">{{ estimation.formation.jours }} {{ estimation.formation.jours > 1 ? 'journées' : 'journée' }} de formation en plus, à {{ euros(FORMATION.prixJour) }}</dt>
+                  <dt class="text-white/80">{{ pluriel(estimation.formation.jours, 'journée', 'journées') }} de formation en plus, à {{ euros(FORMATION.prixJour) }}</dt>
                   <dd id="marche-formation" class="tabular-nums whitespace-nowrap">{{ euros(estimation.formation.montant) }}</dd>
                 </div>
               </dl>
@@ -226,9 +226,10 @@ import { modules, moduleByKey } from '../data/modules.js'
 import {
   ENGAGEMENTS, MARCHE, POIDS, FORMATION,
   estimerMarche, bornerJours, prixUnitaire, poidsDe, populationEquivalente, curseurVersMarche, marcheVersCurseur, bornerMarche,
-  euros, nombre, pourcent,
+  euros, pourcent,
 } from '../data/tarification.mjs'
 import { useChiffreAnime } from '../composables/useChiffreAnime.js'
+import { nombre, pluriel } from '@admin/nombres.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -299,7 +300,7 @@ const total = computed(() => estimation.value.total)
 const totalAnime = useChiffreAnime(total)
 const partDuMarche = computed(() => {
   const p = (total.value / montant.value) * 100
-  return `${p.toLocaleString('fr-FR', { maximumFractionDigits: p < 1 ? 2 : 1 })} %`
+  return `${nombre(p, p < 1 ? 2 : 1)} %`
 })
 
 /* L'adresse suit les réglages, sans empiler d'historique */

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
-import { nombre } from '../lib/texte.js'
+import { nombre } from '@/lib/nombres.js'
 
 /* Un renvoi de la réponse : le repère d'un objet que l'assistant a lu (un
  * numéro, ou une lettre quand la réponse classe des lieux), à la couleur que

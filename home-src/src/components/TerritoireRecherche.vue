@@ -63,7 +63,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { ref, watch, onUnmounted } from 'vue'
 import { Loading03Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import { chercherTerritoires } from '../data/territoires.mjs'
-import { nombre } from '../data/tarification.mjs'
+import { nombre } from '@admin/nombres.js'
 
 const props = defineProps({
   id: { type: String, required: true },

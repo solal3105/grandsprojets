@@ -59,7 +59,7 @@
         <p class="mt-2 text-sm text-ink-soft leading-relaxed">
           Cette estimation porte sur un espace Open Projets pour {{ collectivite || 'votre collectivité' }}, avec
           {{ retenus.length > 1 ? `les ${retenus.length} modules ci-dessous` : 'le module ci-dessous' }},
-          sur un engagement de {{ estimation.annees }} {{ estimation.annees > 1 ? 'ans' : 'an' }}.
+          sur un engagement de {{ pluriel(estimation.annees, 'an', 'ans') }}.
           La mise en service comprend la configuration de l'espace, vos catégories et votre identité
           visuelle, vos premières fiches et la formation de votre équipe.
         </p>
@@ -117,7 +117,7 @@
 
         <div class="mt-5 rounded-2xl bg-ink text-white p-5 flex items-center justify-between gap-6 encre">
           <div>
-            <p class="font-heading font-bold text-base leading-tight">Total sur {{ estimation.annees }} {{ estimation.annees > 1 ? 'ans' : 'an' }}, mise en service comprise</p>
+            <p class="font-heading font-bold text-base leading-tight">Total sur {{ pluriel(estimation.annees, 'an', 'ans') }}, mise en service comprise</p>
             <p class="mt-1 text-xs text-white/70">Hors taxes. La TVA de 20 % s'ajoute à ces montants.</p>
           </div>
           <p id="estimation-total" class="font-heading font-bold tabular-nums whitespace-nowrap text-3xl">{{ euros(estimation.total) }} <span class="text-sm font-normal text-white/70">HT</span></p>
@@ -153,7 +153,7 @@
       <footer class="mt-10 pt-5 border-t border-line text-micro text-ink-muted leading-relaxed">
         <p>
           Cette estimation est établie à partir des éléments connus à ce jour : {{ nombre(estimation.population) }} habitants,
-          {{ retenus.map((m) => m.name).join(', ') }}, engagement de {{ estimation.annees }} {{ estimation.annees > 1 ? 'ans' : 'an' }}.
+          {{ retenus.map((m) => m.name).join(', ') }}, engagement de {{ pluriel(estimation.annees, 'an', 'ans') }}.
           Elle ne vaut pas offre ferme : un devis définitif vous sera adressé après un échange sur votre besoin.
           Montants hors taxes, valables jusqu'au {{ dateLongue(validite) }}.
         </p>
@@ -173,14 +173,16 @@ import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft02Icon, PrinterIcon } from '@hugeicons/core-free-icons'
 import LogoSvg from '@/components/LogoSvg.vue'
+import { dateLongue } from '@admin/dates.js'
 import ChantiersCalcul from '../components/ChantiersCalcul.vue'
 import { chargerTerritoire, cleValide } from '../data/territoires.mjs'
 import { chiffrerTerritoire, resumeVoirie } from '../data/voirie.mjs'
 import { modules, moduleByKey } from '../data/modules.js'
 import {
   POPULATION, ENGAGEMENTS, SOUS_LES_SEUILS, MISE_EN_SERVICE,
-  estimer, estTarife, borner, euros, nombre, pourcent,
+  estimer, estTarife, borner, euros, pourcent,
 } from '../data/tarification.mjs'
+import { nombre, pluriel } from '@admin/nombres.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -234,7 +236,6 @@ const validite = computed(() => {
   v.setDate(v.getDate() + 60)
   return v
 })
-const dateLongue = (d) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d)
 
 function imprimer() {
   window.print()

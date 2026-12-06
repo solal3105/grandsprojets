@@ -14,7 +14,8 @@
    ============================================================================ */
 
 import { envoyerEmail, EXPEDITEUR_DEFAUT, EQUIPE } from './mail.mjs';
-import { estimer, euros, nombre } from '../../../home-src/src/data/tarification.mjs';
+import { estimer, euros } from '../../../home-src/src/data/tarification.mjs';
+import { nombre } from '../../../admin-src/src/lib/nombres.js';
 import { SITE, courriel, texte, bouton, lien, encart, releve, intertitre, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
 
 /* Les noms des modules, tels que la vitrine les écrit (home-src/src/data/

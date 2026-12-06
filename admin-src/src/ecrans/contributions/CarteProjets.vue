@@ -3,6 +3,7 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import { MapsOffIcon } from '@hugeicons/core-free-icons'
 import EtatVide from '@/components/EtatVide.vue'
 import { couleurCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
+import { pluriel } from '@/lib/nombres.js'
 import { useCarteEspace } from '@/lib/carte-espace.js'
 import { dessinerLigne, faireEntrer } from '@/lib/carte/animer.js'
 import { mapboxgl, sansAnimation } from '@/lib/carte/nouvelle.js'
@@ -149,7 +150,7 @@ onBeforeUnmount(() => { jeton++; arreterDessin(); bulle?.remove() })
       <div class="absolute inset-0"><div ref="conteneur" class="size-full" role="region" aria-label="Carte des projets de la liste" /></div>
       <!-- Combien de projets la carte montre, et comment se reconnaissent ceux qui attendent leur validation -->
       <div class="pointer-events-none absolute top-4 left-4 flex items-center gap-3 rounded-full bg-background/85 px-3.5 py-2 text-xs font-medium shadow-sm ring-1 ring-foreground/5 backdrop-blur-md">
-        <span id="contrib-carte-nombre" class="tabular-nums">{{ projets.length }} {{ projets.length > 1 ? 'projets' : 'projet' }}</span>
+        <span id="contrib-carte-nombre" class="tabular-nums">{{ pluriel(projets.length, 'projet', 'projets') }}</span>
         <span v-if="projets.some((p) => !p.publie)" class="inline-flex items-center gap-1.5 text-muted-foreground"><span class="size-3 rounded-full bg-background ring-[2.5px] ring-foreground/60 ring-inset" /> À valider</span>
       </div>
     </template>

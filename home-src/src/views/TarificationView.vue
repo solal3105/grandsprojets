@@ -209,7 +209,7 @@
               </p>
               <p class="mt-2 text-sm text-white/60">
                 <template v-if="retenus.length">
-                  {{ retenus.length }} {{ retenus.length > 1 ? 'modules' : 'module' }}, engagement {{ annees }} {{ annees > 1 ? 'ans' : 'an' }},
+                  {{ pluriel(retenus.length, 'module', 'modules') }}, engagement {{ pluriel(annees, 'an', 'ans') }},
                   {{ territoire ? `${territoire.nom}, ` : '' }}{{ nombre(population) }} habitants.
                 </template>
                 <template v-else>Choisissez au moins un module.</template>
@@ -243,7 +243,7 @@
               <!-- Le total sur la durée, face aux seuils des marchés publics -->
               <div class="mt-6">
                 <div class="flex items-baseline justify-between gap-4">
-                  <span class="text-sm text-white/80">Total sur {{ annees }} {{ annees > 1 ? 'ans' : 'an' }}, mise en service comprise<br /><span class="text-xs text-white/50">C'est ce montant que la commande publique regarde</span></span>
+                  <span class="text-sm text-white/80">Total sur {{ pluriel(annees, 'an', 'ans') }}, mise en service comprise<br /><span class="text-xs text-white/50">C'est ce montant que la commande publique regarde</span></span>
                   <span id="tarif-total" class="font-heading font-semibold tabular-nums whitespace-nowrap text-2xl">{{ euros(totalAnime) }} <span class="text-sm font-normal text-white/60">HT</span></span>
                 </div>
 
@@ -472,8 +472,9 @@ import { UGAP_FICHE_URL } from '@/data/siteUrls.js'
 import {
   POPULATION, REPERES, ENGAGEMENTS, SEUILS, SOUS_LES_SEUILS, MISE_EN_SERVICE,
   estimer, estTarife, prixUnitaire, poidsDe, curseurVersPopulation, populationVersCurseur, borner,
-  euros, nombre, pourcent,
+  euros, pourcent,
 } from '../data/tarification.mjs'
+import { nombre, pluriel } from '@admin/nombres.js'
 import { useChiffreAnime } from '../composables/useChiffreAnime.js'
 import { useModeCommercial } from '../composables/useModeCommercial.js'
 

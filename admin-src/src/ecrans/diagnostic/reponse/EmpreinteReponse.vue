@@ -4,7 +4,7 @@ import { Leaf01Icon } from '@hugeicons/core-free-icons'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import Icone from '@/components/Icone.vue'
 import { empreinte } from '../lib/empreinte.js'
-import { nombre } from '../lib/texte.js'
+import { accord, nombre } from '@/lib/nombres.js'
 
 /* L'empreinte estimée de la réponse (carbone et eau), avec son équivalent
  * de tous les jours et la façon dont elle est calculée. */
@@ -15,7 +15,7 @@ const grammes = computed(() => `${nombre(e.value.grammes, e.value.grammes < 1 ? 
 const voiture = computed(() => (e.value.metres < 1000 ? `${nombre(e.value.metres)} m` : `${nombre(e.value.metres / 1000, 1)} km`))
 const douche = computed(() => {
   const s = e.value.secondes
-  return `${nombre(s, s < 10 ? 1 : 0)} seconde${s >= 2 ? 's' : ''}`
+  return `${nombre(s, s < 10 ? 1 : 0)} ${accord(s, 'seconde', 'secondes')}`
 })
 </script>
 

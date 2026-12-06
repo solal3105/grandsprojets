@@ -8,6 +8,7 @@ import Icone from '@/components/Icone.vue'
 import { adresses } from './adresses.js'
 import { heure, hoteDe } from './flux.js'
 import { store } from '@/lib/store.js'
+import { pluriel } from '@/lib/nombres.js'
 
 /* La source des chantiers quand la carte publique lit un flux open data, en
  * une bande : de quel service il vient, combien de chantiers il donne à
@@ -46,7 +47,7 @@ const hote = computed(() => hoteDe(props.url) || 'Adresse du flux')
         <Skeleton v-if="chargement" class="mt-1.5 h-4 w-56" />
         <p v-else-if="erreur" class="mt-0.5 text-sm text-pretty">Le flux ne s'est pas lu : {{ erreur }}. Tant qu'il ne répond pas, la carte publique n'affiche aucun chantier.</p>
         <p v-else-if="lu" id="tw-flux-compte" class="mt-0.5 text-sm text-pretty text-muted-foreground">
-          <span class="font-medium text-foreground tabular-nums">{{ nombre.toLocaleString('fr-FR') }} {{ nombre > 1 ? 'chantiers lus' : 'chantier lu' }}</span> à {{ heure(lu) }}. La carte publique le relit à chaque visite, sans saisie de votre part.
+          <span class="font-medium text-foreground tabular-nums">{{ pluriel(nombre, 'chantier lu', 'chantiers lus') }}</span> à {{ heure(lu) }}. La carte publique le relit à chaque visite, sans saisie de votre part.
         </p>
       </div>
     </div>

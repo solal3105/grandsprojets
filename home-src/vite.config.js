@@ -106,6 +106,8 @@ export default defineConfig({
       { find: '@/components/Icone.vue', replacement: resolve(__dirname, '../admin-src/src/components/Icone.vue') },
       // La fusion de classes de ces composants connaît l'échelle de textes du site
       { find: /^cn$/, replacement: resolve(__dirname, 'src/lib/utils.js') },
+      // Les aides que l'administration et la carte partagent déjà (dates, nombres) : prises, pas recopiées
+      { find: '@admin', replacement: resolve(__dirname, '../admin-src/src/lib') },
       { find: '@', replacement: resolve(__dirname, 'src') },
     ],
   },

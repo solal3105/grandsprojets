@@ -34,10 +34,10 @@
             {{ article.description }}
           </p>
           <p class="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-legende text-white/65">
-            <span>Publié le {{ formatDateFr(article.date) }}</span>
+            <span>Publié le {{ dateLongue(article.date) }}</span>
             <span v-if="article.updated && article.updated !== article.date" aria-hidden="true">·</span>
             <span v-if="article.updated && article.updated !== article.date">
-              mis à jour le {{ formatDateFr(article.updated) }}
+              mis à jour le {{ dateLongue(article.updated) }}
             </span>
             <span v-if="article.readingTime" aria-hidden="true">·</span>
             <span v-if="article.readingTime">{{ article.readingTime }} min de lecture</span>
@@ -133,7 +133,8 @@ import { ArrowDown01Icon, ArrowLeft02Icon, ArrowRight02Icon } from '@hugeicons/c
 import RessourceCouverture from '@/components/RessourceCouverture.vue'
 import SuiteOutils from '@/components/SuiteOutils.vue'
 import DemoChoice from '@/components/DemoChoice.vue'
-import { articleBySlug, articlesLies, teintePourArticle, formatDateFr } from '@/data/ressources.js'
+import { articleBySlug, articlesLies, teintePourArticle } from '@/data/ressources.js'
+import { dateLongue } from '@admin/dates.js'
 import { setMeta, setCanonical } from '@/lib/head.js'
 import { resourceSeo } from '@/lib/resource-seo.mjs'
 

@@ -8,7 +8,7 @@ import Icone from '@/components/Icone.vue'
 import { couleurDeCle } from '../lib/carte.js'
 import { bilanChargement, duree, objetsDe, texteChargement } from '../lib/chargement.js'
 import { couchesDeDonnees } from '../lib/territoire.js'
-import { nombre } from '../lib/texte.js'
+import { nombre } from '@/lib/nombres.js'
 import Flottant from './Flottant.vue'
 
 /* Le cadre de la carte d'accueil. Pendant que le moteur lit le territoire :

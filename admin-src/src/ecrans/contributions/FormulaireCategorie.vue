@@ -10,6 +10,7 @@ import ChoixCouleur from '@/components/ChoixCouleur.vue'
 import ChoixPastilles from '@/components/ChoixPastilles.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import { iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
+import { pluriel } from '@/lib/nombres.js'
 import ChoixIcone from '@/components/ChoixIcone.vue'
 import * as api from '@/lib/api.js'
 import { toast } from '@/lib/messages.js'
@@ -94,7 +95,7 @@ async function enregistrer() {
       await api.createCategory({ ...donnees, display_order: dernier + 10 })
     }
     toast(edition.value
-      ? (suivis ? `Catégorie renommée : ${suivis} projet${suivis > 1 ? 's la suivent' : ' la suit'}` : 'Catégorie enregistrée')
+      ? (suivis ? `Catégorie renommée : ${pluriel(suivis, 'projet la suit', 'projets la suivent')}` : 'Catégorie enregistrée')
       : 'Catégorie créée', 'success')
     ouvert.value = false
     emit('enregistre')

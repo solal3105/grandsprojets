@@ -1,10 +1,9 @@
 /* L'état d'un chantier, lu de ses dates : à venir, en cours ou terminé.
  * L'orange et le vert ne disent ici qu'un état réel. */
+import { dateCourte, dateLongue } from '@admin/dates.js'
 import { JOUR, avancement } from '@/lib/donnees/travaux.js'
 
 const jours = (ms) => Math.round(ms / JOUR)
-const date = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-const dateCourte = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 
 export function etatChantier(c, maintenant = Date.now()) {
   if (c.debut != null && c.debut > maintenant) {
@@ -12,7 +11,7 @@ export function etatChantier(c, maintenant = Date.now()) {
     return { cle: 'avenir', nom: 'À venir', teinte: 'var(--muted-foreground)', phrase: n <= 1 ? 'Commence demain' : `Commence dans ${n} jours` }
   }
   if (c.fin != null && c.fin < maintenant) {
-    return { cle: 'termine', nom: 'Terminé', teinte: 'var(--success)', phrase: `Terminé le ${date(c.fin)}` }
+    return { cle: 'termine', nom: 'Terminé', teinte: 'var(--success)', phrase: `Terminé le ${dateLongue(c.fin)}` }
   }
   const reste = c.fin == null ? null : jours(c.fin - maintenant)
   return {
@@ -35,10 +34,10 @@ export function periodeCourte(c) {
 export const lieuChantier = (c) => [c.adresse, c.commune].filter((v, j, t) => v && t.indexOf(v) === j).join(' · ')
 
 export const periodeLongue = (c) => {
-  if (c.debut != null && c.fin != null) return `Du ${date(c.debut)} au ${date(c.fin)}`
-  if (c.debut != null) return `Depuis le ${date(c.debut)}`
-  if (c.fin != null) return `Jusqu'au ${date(c.fin)}`
+  if (c.debut != null && c.fin != null) return `Du ${dateLongue(c.debut)} au ${dateLongue(c.fin)}`
+  if (c.debut != null) return `Depuis le ${dateLongue(c.debut)}`
+  if (c.fin != null) return `Jusqu'au ${dateLongue(c.fin)}`
   return 'Dates non communiquées'
 }
 
-export { avancement, date }
+export { avancement }
