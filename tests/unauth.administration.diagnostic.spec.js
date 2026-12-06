@@ -1090,4 +1090,20 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     const formes = () => etatCarte(page, (m) => ['carte_1~pt', 'carte_2~pt', 'carte_1~heat', 'carte_2~heat'].map((c) => (m.getLayer(c) ? m.getLayoutProperty(c, 'visibility') : 'absent')).join(' '));
     await expect.poll(formes).toBe('visible visible none none');
   });
+
+  test('20.10.47 - Une valeur fondée sur trop peu d\'observations est estompée, et la légende dit sous quel nombre', async ({ page }) => {
+    // B10 du banc : le prix médian d'un quartier calculé sur une ou deux ventes se lisait comme les autres.
+    const quartiers = Array.from({ length: 10 }, (_, i) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] }, properties: { ref: `quartiers#${i}`, layer: 'carte_1', prix: 1800 + 120 * i, ventes: i < 2 ? 1 + i : 20 + i } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Prix médian des appartements en 2024', carte: true, features: quartiers },
+        { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'analyse_1', titre: 'Prix médian des appartements en 2024', nombre: 10, forme: 'surfaces', couleur_par: 'prix', effectif_par: 'ventes', noms: { prix: 'Prix médian (€/m²)', ventes: 'nombre de ventes' } }] },
+      ], 'Les prix vont du simple au double.'),
+    } });
+    await poserEtAttendre(page, 'Prix médian par quartier', 'Les prix vont du simple au double');
+    const opacite = await etatCarte(page, (m) => m.getPaintProperty('carte_1~fill', 'fill-opacity'));
+    expect(opacite[0]).toBe('case');
+    expect(JSON.stringify(opacite)).toContain('"ventes"');
+    await expect(legende(page)).toContainText('Estompé, peu sûr : nombre de ventes sous 5');
+  });
 });

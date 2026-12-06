@@ -13,7 +13,7 @@
 import { POLICE } from '@/lib/carte/nouvelle.js'
 import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
-import { GRIS_CONTEXTE, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba } from './carte.js'
+import { EFFECTIF_MIN, GRIS_CONTEXTE, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba } from './carte.js'
 import { repere } from './texte.js'
 import { cameraVoulue } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
@@ -233,7 +233,10 @@ function dessinerCouches(map, r, plan, E) {
       : zoom(selon(6, 2, s.fond ? 2 : peu ? 6 : 4), selon(10, 4, s.fond ? 3.5 : peu ? 10 : 7)))
     // Position approchée (seule la rue ou la commune de l'adresse est connue) : un cercle vide, pour ne pas la prendre pour un lieu exact.
     const approchee = ['all', ['has', 'precision_localisation'], ['!=', ['get', 'precision_localisation'], 'adresse']]
-    map.setPaintProperty(id('pt'), 'circle-opacity', ['case', approchee, 0, selon(0.95, 0.2, s.fond ? 0.35 : 0.9)])
+    // Une valeur fondée sur trop peu d'observations (le champ qui les compte vient de l'assistant) est estompée.
+    const champEffectif = !s.fond && s.effectif_par && m.nombres[s.effectif_par] ? s.effectif_par : null
+    const estompe = (o) => (champEffectif ? ['case', ['<', ['to-number', ['coalesce', ['get', champEffectif], 0], 0], EFFECTIF_MIN], 0.22, o] : o)
+    map.setPaintProperty(id('pt'), 'circle-opacity', ['case', approchee, 0, estompe(selon(0.95, 0.2, s.fond ? 0.35 : 0.9))])
     map.setPaintProperty(id('pt'), 'circle-stroke-color', ['case', approchee, couleurPoint, E.trait])
     map.setPaintProperty(id('pt'), 'circle-stroke-width', H ? ['case', approchee, 2, H, 1.5, 0] : s.fond ? ['case', approchee, 2, 0] : zoom(['case', approchee, 2, 0], ['case', approchee, 2, 1]))
     // Des aires de repère (les abords d'un lieu) se lisent à leur contour, à la couleur de la couche, sur un aplat très pâle.
@@ -246,7 +249,7 @@ function dessinerCouches(map, r, plan, E) {
     map.setFilter(id('fill'), ['all', est, SURFACE, ...(seul ? [seul] : [])])
     map.setPaintProperty(id('fill'), 'fill-color', parValeur || c)
     // Des aires coloriées par une valeur couvrent davantage : à 55 %, le fond de carte délavait l'échelle de couleur.
-    map.setPaintProperty(id('fill'), 'fill-opacity', H ? ['case', H, 0.7, 0.12] : s.fond ? 0.12 : parValeur ? 0.72 : 0.55)
+    map.setPaintProperty(id('fill'), 'fill-opacity', H ? ['case', H, 0.7, 0.12] : s.fond ? 0.12 : estompe(parValeur ? 0.72 : 0.55))
     if (s.forme === 'surfaces') map.setPaintProperty(id('line'), 'line-width', repere ? 1.5 : 0.8)
     // Un champ écrit à côté de chaque objet, choisi par l'assistant : un nombre en écriture française.
     const ecrit = s.etiquette_par && s.forme !== 'masquee' ? s.etiquette_par : null

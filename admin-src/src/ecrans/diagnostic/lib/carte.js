@@ -52,6 +52,9 @@ export const encreDesLieux = (sombre) => (sombre ? '#e5e5e5' : '#1c2430')
 
 // Au-delà de ce nombre de pastilles au premier plan, elles se recouvrent : la couche passe en chaleur.
 export const DENSE = 150
+// Une valeur fondée sur moins d'observations que cela (un prix médian sur une ou deux ventes) est estompée, quand
+// l'assistant nomme le champ qui les compte (effectif_par).
+export const EFFECTIF_MIN = 5
 export const FORMES = { pastilles: 'Pastilles', chaleur: 'Carte de chaleur', lignes: 'Lignes', surfaces: 'Surfaces', masquee: 'Masquée' }
 
 // Les propriétés que posent le moteur et la page pour dessiner (référence, couche, texte, rang, couleur propre) : ce ne
@@ -153,7 +156,7 @@ export function montre(r, plan, f) {
 const formeDe = (m) => (m.surface ? 'surfaces' : m.ligne ? 'lignes' : 'pastilles')
 const depuisLaCarte = (c, m) => ({
   forme: c.forme || formeDe(m), fond: Boolean(c.fond), seulement: null, mettre_en_avant: null, titre: c.titre,
-  ...Object.fromEntries(['couleur', 'couleur_par', 'couleurs', 'taille_par', 'etiquette_par', 'noms'].filter((x) => c[x]).map((x) => [x, c[x]])),
+  ...Object.fromEntries(['couleur', 'couleur_par', 'couleurs', 'taille_par', 'etiquette_par', 'effectif_par', 'noms'].filter((x) => c[x]).map((x) => [x, c[x]])),
 })
 
 /**
@@ -162,7 +165,7 @@ const depuisLaCarte = (c, m) => ({
  */
 export function planDeCarte(r, T) {
   const composee = r.carte?.length ? Object.fromEntries(r.carte.map((c) => [c.key, c])) : null
-  const voulus = composee ? Object.fromEntries(r.carte.map((c) => [c.key, [c.couleur_par, c.taille_par, c.etiquette_par].filter(Boolean)])) : {}
+  const voulus = composee ? Object.fromEntries(r.carte.map((c) => [c.key, [c.couleur_par, c.taille_par, c.etiquette_par, c.effectif_par].filter(Boolean)])) : {}
   const couches = couchesDe(r, T, voulus)
   const composees = composee ? null : r.composition?.couches
   const styles = {}
@@ -385,10 +388,16 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       if (!n) return ''
       return titreDitDeja(s.titre, n) ? (uniteDe(n) ? ` (${uniteDe(n)})` : '') : ` : ${enMinuscule(n)}`
     }
+    // Des valeurs fondées sur trop peu d'observations sont estompées : la légende dit sous quel nombre.
+    const estompees = (teinte) => {
+      const e = s.effectif_par && m.nombres[s.effectif_par] ? s.effectif_par : null
+      if (e && gardes.some((f) => Number(f.properties[e]) < EFFECTIF_MIN)) items.push({ texte: `Estompé, peu sûr : ${enMinuscule(nomDeChamp(e, T, s.noms))} sous ${EFFECTIF_MIN}`, forme: m.surface && s.forme === 'surfaces' ? 'surface' : 'point', couleur: rgba(teinte, 0.3) })
+    }
     if (dg) {
       // Les teintes suivent le rang des valeurs : la médiane dit où tombe la teinte du milieu.
       const milieu = dg.mediane != null && dg.mediane > dg.min && dg.mediane < dg.max ? `, médiane ${nombreCourt(dg.mediane)}` : ''
       items.push({ texte: `${nom}${mesure(dg.champ)}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${milieu}${taille(dg.champ)}`, forme: 'degrade', degrade: dg.couleurs })
+      estompees(dg.couleurs[Math.floor(dg.couleurs.length / 2)])
       continue
     }
     const champ = s.couleur_par && m.champs[s.couleur_par] && s.forme !== 'chaleur' && !s.fond ? s.couleur_par : null
@@ -398,6 +407,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       if (valeurs.length > 3 && valeurs.every((v) => /^-?\d+(\.\d+)?$/.test(v))) {
         const ech = plan.echelle(k), vs = ech.map(([v]) => Number(v))
         items.push({ texte: `${nom}${mesure(champ)}, de ${nombreCourt(Math.min(...vs))} à ${nombreCourt(Math.max(...vs))}${taille(champ)}`, forme: 'degrade', degrade: ech.map(([, x]) => x) })
+        estompees(ech[Math.floor(ech.length / 2)][1])
         continue
       }
       items.push({ texte: `${r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre' })
