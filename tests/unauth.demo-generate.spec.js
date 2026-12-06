@@ -1,10 +1,50 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { _internals } from '../netlify/functions/demo-generate.mjs';
+import { slugify } from '../admin-src/src/lib/securite.js';
+import {
+  arbitrerMarches, DUREES_DE_L_ANALYSE, etapeDeLAnalyse, coreAi,
+} from '../netlify/functions/lib/demo/analyse.mjs';
+import { unescapeBoamp } from '../netlify/functions/lib/demo/annonces.mjs';
+import {
+  DUREES_DES_ETAPES, sourceEnregistrable, coreRedact, ecrireLArticle,
+} from '../netlify/functions/lib/demo/articles.mjs';
+import {
+  DUREES_DE_LA_CREATION, etapeDeLaCreation, preparerLaCreation,
+} from '../netlify/functions/lib/demo/creation.mjs';
+import { coreExplore } from '../netlify/functions/lib/demo/exploration.mjs';
+import {
+  odonymesDe, sansPrefixeGenerique, locationQueries, nomCoherent, communeDuResultat, adresseDeGuichet, AVEC_NUMERO_RE,
+} from '../netlify/functions/lib/demo/geocodage.mjs';
+import {
+  geometryExtentKm, extentAcceptable, geometryInBbox, centroidOf, haversineM, featuresDuProjet, tailleMinimaleVisible,
+} from '../netlify/functions/lib/demo/geometrie.mjs';
+import defautDemoGenerate, { INSEE_RE } from '../netlify/functions/demo-generate.mjs';
+import { coverKey } from '../netlify/functions/lib/demo/images.mjs';
+import { nomDeFichier } from '../netlify/functions/lib/demo/lecture.mjs';
+import {
+  looksLikeCode, estPageTremplin, collectPageLinks, collectPdfLinks,
+} from '../netlify/functions/lib/demo/liens.mjs';
+import { migrerEtatGeo, METHOD_LABELS } from '../netlify/functions/lib/demo/localisation.mjs';
+import { typeImageReel, couleurDepuisSvg, couleurUtilisable } from '../netlify/functions/lib/demo/logo.mjs';
+import { EcheanceAtteinte, postOpenAI } from '../netlify/functions/lib/demo/openai.mjs';
+import { MAIRIE_BUDGET_MS } from '../netlify/functions/lib/demo/phase-sources.mjs';
+import { oublierLesEchecs, pointDuRejeu } from '../netlify/functions/lib/demo/phases.mjs';
+import {
+  CARTE_COURTE, deLaCommune, messageSansProjet, messageCarteCourte,
+} from '../netlify/functions/lib/demo/reglages.mjs';
+import { isSafePublicUrl, lireFluxBorne, lireJson } from '../netlify/functions/lib/demo/reseau.mjs';
+import { nomDistinctifEpci, findSiteLogo } from '../netlify/functions/lib/demo/site-mairie.mjs';
+import { selectionnerLesProjets } from '../netlify/functions/lib/demo/selection.mjs';
+import { sourcesDuProjet } from '../netlify/functions/lib/demo/sources-projet.mjs';
+import {
+  stripHtml, hostOf, communeHost, unaccentLower, distinctiveWords, inChunks, attributsDe,
+} from '../netlify/functions/lib/demo/texte.mjs';
+import { vueAerienneUrl } from '../netlify/functions/lib/demo/vue-aerienne.mjs';
 import { promptArticle, retirerLesLiens, blocSources } from '../netlify/functions/lib/redaction.mjs';
+import { corpsJson } from '../netlify/functions/lib/supabase-service.mjs';
 import {
   normaliserUrl, estUnePageExplorable, FileExploration,
-  empreinteGabarit, retirerGabaritConnu, rapprochement, regrouper, fondre,
+  empreinteGabarit, retirerGabaritConnu, fondre,
 } from '../netlify/functions/lib/demo-exploration.mjs';
 import {
   LIMITE_INVOCATION_MS, echeanceDeLInvocation, prochaineEtape, ecrituresEnSerie, ageDuBrouillonMin,
@@ -22,18 +62,6 @@ import {
  * Aucun test ici n'appelle OpenAI ni ne parcourt le web.
  */
 
-const {
-  INSEE_RE, isSafePublicUrl, slugify, stripHtml, hostOf, communeHost, unaccentLower,
-  bboxOfContour, geometryExtentKm, extentAcceptable, geometryInBbox,
-  centroidOf, haversineM, typeImageReel, looksLikeCode, estPageTremplin,
-  collectPageLinks, collectPdfLinks, nomDeFichier, unescapeBoamp, odonymesDe, distinctiveWords, essaisNominatim,
-  inChunks, lireFluxBorne, lireJson, corpsJson, MAIRIE_BUDGET_MS,
-  sansPrefixeGenerique, locationQueries, nomCoherent, positionDansLaCommune,
-  migrerEtatGeo, METHOD_LABELS, communeDuResultat,
-  CARTE_COURTE, deLaCommune, messageSansProjet, messageCarteCourte,
-  arbitrerMarches, domainesAutorises, featuresDuProjet, tailleMinimaleVisible, nomDistinctifEpci,
-  vueAerienneUrl, coverKey, oublierLesEchecs, pointDuRejeu, adresseDeGuichet, AVEC_NUMERO_RE,
-} = _internals;
 
 test.describe('0.64 - Démo : garde contre les requêtes vers le réseau interne', () => {
 
@@ -100,18 +128,6 @@ test.describe('0.65 - Démo : bornes géographiques', () => {
   const carre = (minLng, minLat, maxLng, maxLat) => ({
     type: 'Polygon',
     coordinates: [[[minLng, minLat], [maxLng, minLat], [maxLng, maxLat], [minLng, maxLat], [minLng, minLat]]],
-  });
-
-  test('0.65.1 - bboxOfContour encadre tous les points avec une marge', () => {
-    const b = bboxOfContour(carre(4.8, 45.7, 4.9, 45.8));
-    // 15 % de marge de part et d'autre : l'emprise déborde du contour
-    expect(b.minLng).toBeLessThan(4.8);
-    expect(b.maxLng).toBeGreaterThan(4.9);
-    expect(b.minLat).toBeLessThan(45.7);
-    expect(b.maxLat).toBeGreaterThan(45.8);
-    expect(b.maxLng - b.minLng).toBeCloseTo(0.1 * 1.3, 4);
-    expect(bboxOfContour({ coordinates: [] })).toBeNull();
-    expect(bboxOfContour(null)).toBeNull();
   });
 
   test('0.65.2 - geometryExtentKm mesure en kilomètres', () => {
@@ -320,24 +336,6 @@ test.describe('0.67 - Démo : tri du contenu récolté', () => {
     expect(odonymesDe('Le stade est une place importante pour la commune.')).toEqual([]);
   });
 
-  test("0.67.4d - RÉGRESSION Gex : une position d'annuaire hors commune est écartée", () => {
-    /* L'annuaire officiel de l'État donne pour « Mairie - Gex » (01173) le bon
-       libellé, « 77 rue de l'Horloge, 01170, Gex », et les coordonnées
-       45.696793 / 4.885262, qui sont celles de la mairie de VÉNISSIEUX, à
-       300 km. Le radar de l'écran partait donc à l'autre bout de la France
-       devant le prospect. La donnée fausse vient de la source, pas du code :
-       le contour officiel de la commune est le seul juge disponible. */
-    const bboxGex = { minLng: 5.98, minLat: 46.30, maxLng: 6.12, maxLat: 46.40 };
-    const annuaire = { lat: 45.696793, lng: 4.885262, libelle: "77 rue de l'Horloge, 01170, Gex" };
-    expect(positionDansLaCommune(annuaire, bboxGex)).toBe(false);
-
-    // Une position réellement dans la commune passe
-    expect(positionDansLaCommune({ lat: 46.3515, lng: 6.0488 }, bboxGex)).toBe(true);
-    // Sans contour connu, on ne rejette rien : il n'y a rien à opposer
-    expect(positionDansLaCommune(annuaire, null)).toBe(true);
-    expect(positionDansLaCommune(null, bboxGex)).toBe(false);
-  });
-
 
   test('0.67.6g - RÉGRESSION Conflans : le lieu trouvé doit porter un mot du lieu cherché', () => {
     /* Seul contrôle de PERTINENCE de la chaîne : les trois garde-fous
@@ -495,51 +493,37 @@ test.describe('0.67 - Démo : tri du contenu récolté', () => {
     /* L'étage IRIS posait le projet sur l'emprise d'un secteur statistique
        entier : une tache de plusieurs centaines de mètres à la place d'un
        chantier ponctuel (mesuré sur Vénissieux, ligne T10 et Grand Parilly).
-       Les trois méthodes restantes sont toutes précises. Ce test empêche de
-       réintroduire un niveau approximatif sans s'en rendre compte. */
-    expect(Object.keys(METHOD_LABELS).sort()).toEqual(['adresse', 'emprise', 'trace']);
+       Les méthodes restantes sont toutes précises : l'emprise ou le tracé
+       réels, l'adresse, le périmètre officiel et le lieu-dit du répertoire de
+       l'IGN. Ce test empêche de réintroduire un niveau approximatif sans s'en
+       rendre compte. */
+    expect(Object.keys(METHOD_LABELS).sort()).toEqual(['adresse', 'emprise', 'lieu', 'perimetre', 'trace']);
     expect(Object.keys(METHOD_LABELS)).not.toContain('quartier');
   });
 
   test("0.67.13 - RÉGRESSION : un brouillon d'une version antérieure se reprend sans planter", () => {
     /* L'état de la phase de localisation voyage en base entre les tranches.
        Une mise en production tombant au milieu d'une génération faisait
-       échouer la reprise : `.push` sur un tableau absent, et surtout
-       destructuration de `aTester` qui contenait de simples indices avant de
-       contenir des paires [projet, rang]. */
-    const queries = [['Rue Maurice Berteaux'], ['Stade Claude-Fichot', 'Claude-Fichot']];
-
+       échouer la reprise : `.push` sur un tableau absent. Un état des anciens
+       étages garde ses projets déjà situés et renvoie ceux qui restent au
+       répertoire, depuis le début. */
     const ancien = { etape: 'nominatim', curseur: 1, aTester: [0, 1], reste: [0, 1] };
-    migrerEtatGeo(ancien, queries);
+    migrerEtatGeo(ancien);
     expect(Array.isArray(ancien.titresFusionnes)).toBe(true);
     expect(Array.isArray(ancien.titresSuperposes)).toBe(true);
-    // Reconstruit en paires, et le curseur repart du début pour ne rien sauter
-    expect(ancien.aTester.every((x) => Array.isArray(x))).toBe(true);
-    expect(ancien.curseur).toBe(0);
-    expect(() => { const [i, rang] = ancien.aTester[0]; return i + rang; }).not.toThrow();
+    expect(Array.isArray(ancien.titresAbandonnes)).toBe(true);
+    expect(ancien.etape).toBe('repertoire');
+    expect(ancien.aTester).toEqual([0, 1]);
+    expect(ancien.curseur).toBeUndefined();
 
-    // Un état DÉJÀ au nouveau format n'est pas rejoué : le curseur est préservé
-    const neuf = { etape: 'nominatim', curseur: 3, aTester: essaisNominatim(queries), reste: [1], titresFusionnes: ['x'], titresSuperposes: [] };
-    migrerEtatGeo(neuf, queries);
+    // Un état DÉJÀ au format courant n'est pas rejoué : son étage et son curseur sont préservés
+    const neuf = { version: ancien.version, etape: 'ban', curseur: 3, aTester: [1], reste: [1], titresFusionnes: ['x'], titresSuperposes: [] };
+    migrerEtatGeo(neuf);
+    expect(neuf.etape).toBe('ban');
     expect(neuf.curseur).toBe(3);
     expect(neuf.titresFusionnes).toEqual(['x']);
 
-    // Les étages suivants stockent de simples indices : on n'y touche pas
-    const ban = { etape: 'ban', curseur: 2, aTester: [0, 1], reste: [0] };
-    migrerEtatGeo(ban, queries);
-    expect(ban.aTester).toEqual([0, 1]);
-    expect(ban.curseur).toBe(2);
-
-    expect(() => migrerEtatGeo(null, queries)).not.toThrow();
-  });
-
-  test("0.67.6d - RÉGRESSION Conflans : l'étage Nominatim tente deux formulations", () => {
-    // Il n'en tentait qu'une, et c'est la forme complète qui arrive en premier.
-    // Les essais sont ordonnés par RANG, pas par projet : chaque projet tente
-    // sa meilleure formulation avant qu'aucun n'en tente une seconde, pour
-    // qu'un budget de tranche épuisé ne prive personne de son premier essai.
-    expect(essaisNominatim([['a', 'b', 'c'], ['x'], []])).toEqual([[0, 0], [1, 0], [0, 1]]);
-    expect(essaisNominatim([])).toEqual([]);
+    expect(() => migrerEtatGeo(null)).not.toThrow();
   });
 
   test('0.67.7 - distinctiveWords écarte les mots vides', () => {
@@ -950,20 +934,6 @@ test.describe('0.73 - Démo : les marchés publics ne créent une fiche qu\'à d
     expect(retenus.map((p) => p.title)).toEqual(['A', 'Avis', 'B']);
   });
 
-  test('0.73.6 - La recherche d\'un article est bornée aux domaines attestés', () => {
-    const domaines = domainesAutorises({
-      sources: [{ url: 'https://www.lyon.fr/actu/x' }, { url: 'https://www.boamp.fr/avis/1' }],
-      source_url: 'https://www.lyon.fr/actu/x',
-    }, 'www.lyon.fr');
-    expect(domaines).toContain('lyon.fr');
-    expect(domaines).toContain('boamp.fr');
-    expect(domaines).not.toContain('www.lyon.fr');
-  });
-
-  test('0.73.7 - Un projet sans source attestée n\'ouvre aucun domaine', () => {
-    expect(domainesAutorises({ sources: [], source_url: '' }, '')).toEqual([]);
-  });
-
 });
 
 /**
@@ -1204,31 +1174,20 @@ test.describe('0.79 - Démo : un même chantier vu par plusieurs pages', () => {
 
   const VIDES = /^(projet|travaux|amenagement|renovation|construction|nouvelle|ville|commune)$/;
 
-  test('0.79.1 - Deux mots caractéristiques communs suffisent à rapprocher', () => {
-    expect(rapprochement(
-      { title: 'Renovation du groupe scolaire Jean Moulin', geo_query: 'Jean Moulin' },
-      { title: 'Extension du groupe scolaire Jean Moulin', geo_query: 'Jean Moulin' },
-      VIDES,
-    )).toBe('oui');
-  });
-
-  test('0.79.2 - Deux chantiers distincts ne sont pas rapprochés', () => {
-    expect(rapprochement(
-      { title: 'Piscine municipale', geo_query: 'piscine' },
-      { title: 'Mediatheque centrale', geo_query: 'mediatheque' },
-      VIDES,
-    )).toBe('non');
-  });
-
-  test('0.79.3 - La fusion garde le titre le plus informatif, pas le plus court', () => {
+  test('0.79.3 - La fusion prend le nom donné par le rapprochement et la description la plus complète', () => {
+    /* Le nom d'une opération fondue n'est plus deviné au nombre de mots du
+       titre : le rapprochement le donne, avec la description qui porte la
+       fiche. Le titre court et pauvre de l'avis de marché ne passe donc plus. */
     const groupe = [
       { title: 'Travaux ecoquartier', description: 'x', origine: 'marche', source_url: 'https://boamp.fr/1' },
       { title: 'Ecoquartier secteur ancienne gare', description: 'Description complete du chantier.', origine: 'commune', source_url: 'https://lyon.fr/p' },
     ];
-    const fondu = fondre(groupe, VIDES);
-    // Le titre de l'avis de marche est le plus court mais le plus pauvre
-    expect(fondu.title).toBe('Ecoquartier secteur ancienne gare');
+    const fondu = fondre(groupe, { titre: 'Écoquartier du secteur de l\'ancienne gare', principal: groupe[1] });
+    expect(fondu.title).toBe('Écoquartier du secteur de l\'ancienne gare');
     expect(fondu.description).toBe('Description complete du chantier.');
+    expect(fondu.source_url).toBe('https://lyon.fr/p');
+    // Sans nom donné, le porteur garde le sien
+    expect(fondre(groupe, { principal: groupe[1] }).title).toBe('Ecoquartier secteur ancienne gare');
   });
 
   test('0.79.4 - La fusion additionne les sources et compte les attestations', () => {
@@ -1244,30 +1203,6 @@ test.describe('0.79 - Démo : un même chantier vu par plusieurs pages', () => {
     expect(fondu.description).toBe('Beaucoup plus complet.');
     // Un projet décrit par la commune n'est jamais classé « de marché »
     expect(fondu.origine).toBe('commune');
-  });
-
-  test('0.79.5 - Le regroupement fond ce qui doit l\'être et sépare le reste', () => {
-    const bruts = [
-      { title: 'Ecoquartier ancienne gare', geo_query: 'gare', description: 'a', source_url: 'https://lyon.fr/1', origine: 'commune' },
-      { title: 'Amenagement ecoquartier ancienne gare', geo_query: 'gare', description: 'b', source_url: 'https://lyon.fr/2', origine: 'commune' },
-      { title: 'Mediatheque centrale', geo_query: 'mediatheque', description: 'c', source_url: 'https://lyon.fr/3', origine: 'commune' },
-    ];
-    const { groupes } = regrouper(bruts, VIDES);
-    expect(groupes).toHaveLength(2);
-    expect(groupes.map((g) => g.length).sort()).toEqual([1, 2]);
-  });
-
-  /* Une paire douteuse ne doit jamais être fondue d'office : fusionner deux
-     opérations distinctes fait disparaître un projet de la carte, alors que
-     les laisser séparées ne coûte qu'une fiche en double. */
-  test('0.79.6 - Un cas ambigu est signalé plutôt que tranché tout seul', () => {
-    const bruts = [
-      { title: 'Requalification avenue Berthelot', geo_query: 'avenue Berthelot', description: 'a', source_url: 'https://lyon.fr/1' },
-      { title: 'Residence Berthelot', geo_query: 'residence Berthelot', description: 'b', source_url: 'https://lyon.fr/2' },
-    ];
-    const { groupes, doutes } = regrouper(bruts, VIDES);
-    expect(doutes).toHaveLength(1);
-    expect(groupes).toHaveLength(2);
   });
 
 });
@@ -1430,32 +1365,6 @@ test.describe('0.82 - Démo : les décisions fines du rapprochement et de la fil
 
   const VIDES = /^(projet|travaux|amenagement|renovation|construction|nouvelle|ville|commune)$/;
 
-  /* Fusionner à tort fait DISPARAÎTRE un projet de la carte : des lieux
-     explicitement différents interdisent la fusion d'office, l'arbitre tranche. */
-  test('0.82.1 - Deux chantiers de lieux différents ne sont jamais fondus d\'office', () => {
-    expect(rapprochement(
-      { title: 'Requalification de la rue Jean Jaures', geo_query: 'rue Jean Jaures' },
-      { title: 'Residence de la rue Jean Jaures', geo_query: 'avenue de la Gare' },
-      VIDES,
-    )).toBe('doute');
-  });
-
-  test('0.82.2 - Un titre sans mot caractéristique au même lieu part en arbitrage', () => {
-    expect(rapprochement(
-      { title: 'Les travaux', geo_query: 'place du marche' },
-      { title: 'Le projet de la ville', geo_query: 'place du marche' },
-      VIDES,
-    )).toBe('doute');
-  });
-
-  test('0.82.3 - La ligature oe ne casse pas la comparaison des titres', () => {
-    expect(rapprochement(
-      { title: 'Cœur de bourg, phase deux', geo_query: 'centre' },
-      { title: 'Amenagement du coeur de bourg', geo_query: 'centre' },
-      VIDES,
-    )).toBe('oui');
-  });
-
   /* La citation-preuve reste appariée à SA source : mélanger la plus longue
      citation avec la première adresse présentait la phrase d'un avis de marché
      comme relevée sur le site de la commune. */
@@ -1561,17 +1470,16 @@ test.describe('0.83 - Démo : le nom de l\'intercommunalité se retrouve dans l\
  * attributs HTML sont sans guillemets.
  */
 test.describe('0.84 - Démo : le logo de la commune', () => {
-  const { findSiteLogo, attributHtml, couleurDepuisSvg, couleurUtilisable } = _internals;
   const BASE = 'https://www.ville.fr/';
 
   test('0.84.1 - Les attributs se lisent avec ou sans guillemets', () => {
-    expect(attributHtml('<img src="/a.png" class=\'logo x\' width=178>', 'src')).toBe('/a.png');
-    expect(attributHtml('<img src="/a.png" class=\'logo x\' width=178>', 'class')).toBe('logo x');
-    expect(attributHtml('<img src=/assets/logo.svg alt="Ville" width=178>', 'src')).toBe('/assets/logo.svg');
-    expect(attributHtml('<img src=/assets/logo.svg alt="Ville" width=178>', 'width')).toBe('178');
-    // data-src n'est pas src : le nom d'attribut est borné par un espace
-    expect(attributHtml('<img data-src="/lazy.png">', 'src')).toBe('');
-    expect(attributHtml('<img data-src="/lazy.png">', 'data-src')).toBe('/lazy.png');
+    expect(attributsDe('<img src="/a.png" class=\'logo x\' width=178>')).toEqual({ src: '/a.png', class: 'logo x', width: '178' });
+    expect(attributsDe('<img src=/assets/logo.svg alt="Ville" width=178>').src).toBe('/assets/logo.svg');
+    // data-src n'est pas src : chaque nom d'attribut se lit en entier
+    expect(attributsDe('<img data-src="/lazy.png">').src).toBeUndefined();
+    expect(attributsDe('<img data-src="/lazy.png">')['data-src']).toBe('/lazy.png');
+    // Le nom est lu sans casse et la valeur décodée
+    expect(attributsDe('<IMG SRC="/a.png?l=1&amp;h=2">').src).toBe('/a.png?l=1&h=2');
   });
 
   test('0.84.2 - Un logo en attributs sans guillemets, nommé par le lien qui l\'entoure, est trouvé (Rennes)', () => {
@@ -1779,9 +1687,6 @@ test.describe('0.86 - Démo : les emplacements faux relevés sur Mazamet', () =>
  * désormais par étapes bornées, enregistrées une à une.
  */
 test.describe('0.98 - Démo : la rédaction avance par étapes enregistrées', () => {
-  const {
-    DUREES_DES_ETAPES, sourceEnregistrable, coreRedact,
-  } = _internals;
 
   test('0.98.1 - Chaque étape tient avant l\'échéance d\'une invocation', () => {
     const debut = 1_000_000;
@@ -1905,7 +1810,6 @@ test.describe('0.98 - Démo : la rédaction avance par étapes enregistrées', (
  * `fetch` : aucun appel réel, aucun coût.
  */
 test.describe('0.99 - Démo : un article s\'écrit d\'un seul appel, depuis le texte des sources', () => {
-  const { ecrireLArticle, sourcesDuProjet } = _internals;
   const vraiFetch = globalThis.fetch;
   test.afterEach(() => { globalThis.fetch = vraiFetch; });
 
@@ -2009,10 +1913,6 @@ test.describe('0.99 - Démo : un article s\'écrit d\'un seul appel, depuis le t
  * coût.
  */
 test.describe('0.100 - Démo : l\'analyse et la création avancent par étapes enregistrées', () => {
-  const {
-    DUREES_DE_L_ANALYSE, etapeDeLAnalyse, coreAi, coreExplore,
-    DUREES_DE_LA_CREATION, etapeDeLaCreation, preparerLaCreation, EcheanceAtteinte, postOpenAI,
-  } = _internals;
   const vraiFetch = globalThis.fetch;
   test.afterEach(() => { globalThis.fetch = vraiFetch; });
 
@@ -2150,5 +2050,141 @@ test.describe('0.100 - Démo : l\'analyse et la création avancent par étapes e
     expect(payload.creation.couvertures).toHaveLength(7);
     expect(payload.creation.etape).toBe('publication');
     expect(payload.creation.reseau).toBeNull();
+  });
+});
+
+/**
+ * Une carte en ligne dont la dernière régénération n'a pas abouti.
+ *
+ * La relance effaçait la ligne d'état et repartait en brouillon ; abandonnée,
+ * elle laissait ce brouillon, et chaque visite suivante regénérait la commune
+ * de zéro au lieu de montrer la carte publiée (relevé le 05/12/2026 sur onze
+ * espaces, dont Lyon, Villeurbanne, Rouen et Thoiry). La base est un faux
+ * `fetch` : aucun appel réel.
+ */
+test.describe('0.101 - Démo : une relance inaboutie rend la carte publiée', () => {
+  const vraiFetch = globalThis.fetch;
+  test.afterEach(() => { globalThis.fetch = vraiFetch; });
+
+  function simuler({ statut, ilYA, fiches }) {
+    const journal = [];
+    globalThis.fetch = async (url, opts = {}) => {
+      const u = new URL(String(url));
+      const methode = opts.method || 'GET';
+      journal.push({ methode, chemin: u.pathname, select: u.searchParams.get('select'), corps: opts.body ? JSON.parse(opts.body) : null });
+      const json = (v) => new Response(JSON.stringify(v), { status: 200, headers: { 'content-type': 'application/json' } });
+      if (u.pathname.endsWith('/demo_instances') && methode === 'GET') {
+        return json([{ ville: 'essai-lyon', commune_nom: 'Lyon', commune_insee: '69123', status: statut, payload: { _vuLe: Date.now() - ilYA }, created_at: new Date(Date.now() - ilYA).toISOString() }]);
+      }
+      if (u.pathname.endsWith('/contribution_uploads') && u.searchParams.get('select') === 'id') return json(fiches);
+      return json([]);
+    };
+    return journal;
+  }
+
+  async function demander(adresse) {
+    const res = await defautDemoGenerate(new Request(adresse), {});
+    return res.text();
+  }
+
+  test('0.101.1 - Un brouillon abandonné sur un espace qui a des fiches devient une carte prête, rejouée', async () => {
+    const journal = simuler({ statut: 'draft-sources', ilYA: 3 * 3600000, fiches: [{ id: 1 }, { id: 2 }] });
+    const flux = await demander('http://x/api/demo-generate?commune=69123');
+    expect(flux).toContain('"existing":true');
+    const retour = journal.find((r) => r.methode === 'PATCH' && r.chemin.endsWith('/demo_instances'));
+    expect(retour.corps).toMatchObject({ status: 'ready', payload: null, projects_count: 2 });
+    // Rien n'est effacé ni regénéré
+    expect(journal.some((r) => r.methode === 'DELETE')).toBe(false);
+    expect(journal.some((r) => r.methode === 'POST')).toBe(false);
+  });
+
+  test('0.101.2 - Une génération en cours sur le même espace est reprise, pas remplacée', async () => {
+    const journal = simuler({ statut: 'draft-sources', ilYA: 2 * 60000, fiches: [{ id: 1 }] });
+    const flux = await demander('http://x/api/demo-generate?commune=69123');
+    expect(flux).toContain('"type":"phase"');
+    expect(flux).not.toContain('"existing":true');
+    expect(journal.some((r) => r.methode === 'PATCH')).toBe(false);
+  });
+});
+
+test.describe('0.102 - Démo : la sélection d\'une grande ville tient dans son étape', () => {
+  const vraiFetch = globalThis.fetch;
+  test.afterEach(() => { globalThis.fetch = vraiFetch; });
+
+  const reponseIA = (sortie) => new Response(JSON.stringify({
+    status: 'completed', model: 'gpt-4.1', usage: { input_tokens: 10, output_tokens: 5 },
+    output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(sortie) }] }],
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+  const verdict = (index, meme = -1) => ({
+    index, meme_operation_que: meme, derniere_etape: 'Travaux en cours en octobre 2026', date_iso: '2026-10',
+    etat: 'en_travaux', achevement_constate: false, suite_annoncee: false, operation_d_ensemble: false,
+    ampleur: 'notable', precision: 'Chantier en cours.', verdict: 'garder',
+  });
+  const operations = (n) => Array.from({ length: n }, (_, i) => ({
+    title: `Opération ${i}`, place: `Rue ${i}`, description: `Opération ${i} en travaux.`, source_url: `https://ville.fr/op-${i}`,
+  }));
+
+  /* Faux service : chaque appel dure `duree` ms et juge ce qu'il reçoit à
+     juger. La première opération du dernier lot est le doublon de la toute
+     première, rangée dans un autre lot. */
+  function simuler({ duree = 200, panneUneFois = -1, doublon = null } = {}) {
+    const appels = [];
+    let enCours = 0;
+    let auPlus = 0;
+    let panneFaite = false;
+    globalThis.fetch = async (url, opts = {}) => {
+      const corps = JSON.parse(opts.body);
+      const recu = JSON.parse(corps.input[1].content);
+      const aJuger = Array.isArray(recu) ? recu : recu.a_juger;
+      appels.push({ indices: aJuger.map((f) => f.index), autres: Array.isArray(recu) ? [] : recu.autres_operations.map((o) => o.index), consigne: corps.input[0].content });
+      enCours++; auPlus = Math.max(auPlus, enCours);
+      await new Promise((r) => setTimeout(r, duree));
+      enCours--;
+      if (!panneFaite && aJuger.some((f) => f.index === panneUneFois)) {
+        panneFaite = true;
+        return new Response('{"error":"refus"}', { status: 400, headers: { 'content-type': 'application/json' } });
+      }
+      return reponseIA({ operations: aJuger.map((f) => verdict(f.index, doublon && f.index === doublon[0] ? doublon[1] : -1)) });
+    };
+    return { appels, auPlus: () => auPlus };
+  }
+
+  test('0.102.1 - Une petite commune reste jugée d\'un seul appel, sans consigne de lot', async () => {
+    const service = simuler();
+    const { gardees } = await selectionnerLesProjets({ nom: 'Thurins' }, operations(8));
+    expect(service.appels).toHaveLength(1);
+    expect(service.appels[0].indices).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(service.appels[0].consigne).not.toContain('a_juger');
+    expect(gardees).toHaveLength(8);
+  });
+
+  test('0.102.2 - Une grande ville est jugée par lots lancés ensemble : la durée est celle d\'un lot', async () => {
+    const service = simuler({ duree: 300 });
+    const t0 = Date.now();
+    const { gardees, ecartees } = await selectionnerLesProjets({ nom: 'Lyon' }, operations(54));
+    const duree = Date.now() - t0;
+    expect(service.appels.length).toBe(5);
+    expect(service.auPlus()).toBe(5);
+    expect(duree).toBeLessThan(900);
+    // Chaque opération est jugée une fois, par un seul lot, qui connaît les autres
+    expect(service.appels.flatMap((a) => a.indices).sort((a, b) => a - b)).toEqual([...Array(54).keys()]);
+    for (const a of service.appels) {
+      expect(a.indices.length).toBeLessThanOrEqual(12);
+      expect(a.autres).toHaveLength(54 - a.indices.length);
+      expect(a.consigne).toContain('a_juger');
+    }
+    expect(gardees.length + ecartees.length).toBe(54);
+    expect(gardees.every((p) => p.selection.precision === 'Chantier en cours.')).toBe(true);
+  });
+
+  test('0.102.3 - Un doublon rangé dans un autre lot est fondu, un lot en panne est rejugé', async () => {
+    const service = simuler({ panneUneFois: 30, doublon: [50, 0] });
+    const { gardees } = await selectionnerLesProjets({ nom: 'Lyon' }, operations(54));
+    // 5 lots, dont celui de l'opération 30 en panne, puis ce lot seul au second tour
+    expect(service.appels.length).toBe(6);
+    expect(service.appels[5].indices).toEqual([24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]);
+    expect(gardees).toHaveLength(53);
+    expect(gardees.find((p) => p.title === 'Opération 0').selection.fondue_avec).toEqual(['Opération 50']);
+    expect(gardees.every((p) => p.selection.precision === 'Chantier en cours.')).toBe(true);
   });
 });

@@ -17,68 +17,111 @@ export function serviceHeaders(extra = {}) {
   return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...extra };
 }
 
+/* L'erreur porte le statut de la réponse : un appelant distingue ainsi un
+   refus de la base (statut présent) d'une panne du réseau ou d'un délai
+   dépassé (aucun statut). */
 async function pgError(r, contexte) {
   const txt = await r.text().catch(() => '');
-  throw new Error(`[supabase] ${contexte} ${r.status} :: ${txt.slice(0, 200)}`);
+  const erreur = new Error(`[supabase] ${contexte} ${r.status} :: ${txt.slice(0, 200)}`);
+  erreur.status = r.status;
+  throw erreur;
 }
 
+/* Corps JSON destiné à PostgreSQL, débarrassé de l'octet NUL.
+
+   PostgreSQL refuse U+0000 dans `text` comme dans `jsonb` : SQLSTATE 22P05,
+   « cannot be converted to text ». Or une page de mairie en ramène : relevé
+   sur www.villeurbanne.fr, un seul NUL dans le texte collecté faisait rejeter
+   TOUT l'insert du brouillon en 400. La collecte était bonne, les 32 pages
+   étaient lues, et la génération mourait à l'écriture, sans rien laisser.
+
+   Le nettoyage se fait sur la chaîne SERIALISEE : JSON.stringify échappe le
+   NUL en six caracteres ASCII, donc un seul remplacement couvre tous les
+   champs, a toutes les profondeurs, pour toutes les tables, sans parcourir
+   l'objet. Le faire champ par champ laisserait passer le prochain.
+
+   Ne jamais ecrire d'octet NUL litteral dans ce commentaire : il rendrait le
+   fichier binaire pour grep et les outils de diff. */
+/* Meme logique pour les caracteres COUPES EN DEUX. Un emoji occupe deux
+   unites UTF-16 ; une troncature au caractere pres (extrait de 1 800 signes
+   autour d'une citation, echantillon de gabarit, index des visuels) peut n'en
+   garder qu'une moitie. JSON.stringify l'ecrit alors \\udXXX, que PostgreSQL
+   refuse en jsonb (22P02, « Unicode low surrogate must follow a high
+   surrogate ») : c'est un 400 sur l'ecriture du brouillon, identique a chaque
+   reprise puisque l'etat est le meme. Constate le 10/11/2026 sur
+   Noyal-Chatillon-sur-Seiche : deux echecs de suite a la meme tranche de
+   lecture, puis abandon de la generation. Chaque moitie orpheline devient le
+   caractere de remplacement, avant la serialisation. */
+const MOITIE_ORPHELINE_RE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+const sansMoitieOrpheline = (cle, v) => (typeof v === 'string' ? v.replace(MOITIE_ORPHELINE_RE, '\uFFFD') : v);
+export const corpsJson = (valeur) => JSON.stringify(valeur, sansMoitieOrpheline).replace(/\\u0000/g, '');
+
+/* Options communes : `delai` (ms) abandonne la requête au-delà, en-têtes et
+   corps compris. Sans lui, la requête attend autant que le réseau. */
+const avecDelai = (delai) => (delai ? { signal: AbortSignal.timeout(delai) } : {});
+
 /** SELECT PostgREST. `params` = { select, ville: 'eq.x', ... } passés tels quels. */
-export async function svcSelect(table, params) {
+export async function svcSelect(table, params, { delai } = {}) {
   const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const r = await fetch(url.toString(), { headers: serviceHeaders() });
+  const r = await fetch(url.toString(), { headers: serviceHeaders(), ...avecDelai(delai) });
   if (!r.ok) await pgError(r, `select ${table}`);
   return r.json();
 }
 
 /**
  * INSERT PostgREST. Rend les lignes créées, sauf avec `{ returning: false }`.
- * `onConflict` (colonne unique) fait de l'insertion une mise à jour de la ligne existante.
+ * `fusion` fait de l'insertion une mise à jour de la ligne existante, repérée
+ * par la clé primaire ou par `onConflict` (colonne unique), qui l'implique.
  */
-export async function svcInsert(table, rows, { returning = true, onConflict } = {}) {
-  const prefer = [returning ? 'return=representation' : 'return=minimal', ...(onConflict ? ['resolution=merge-duplicates'] : [])];
+export async function svcInsert(table, rows, { returning = true, onConflict, fusion = Boolean(onConflict), delai } = {}) {
+  const prefer = [returning ? 'return=representation' : 'return=minimal', ...(fusion ? ['resolution=merge-duplicates'] : [])];
   const conflit = onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : '';
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}${conflit}`, {
     method: 'POST',
     headers: serviceHeaders({ Prefer: prefer.join(',') }),
-    body: JSON.stringify(Array.isArray(rows) ? rows : [rows]),
+    body: corpsJson(Array.isArray(rows) ? rows : [rows]),
+    ...avecDelai(delai),
   });
   if (!r.ok) await pgError(r, `insert ${table}`);
   return returning ? r.json() : null;
 }
 
 /**
- * UPDATE PostgREST filtré. Rend les lignes modifiées.
+ * UPDATE PostgREST filtré. Rend les lignes modifiées, sauf avec
+ * `{ returning: false }` (un gros document écrit n'est pas relu).
  * `filters.select` projette la représentation renvoyée : sans lui, PostgREST
  * rend TOUTES les colonnes vues par la clé de service, jetons compris.
  */
-export async function svcUpdate(table, filters, patch) {
+export async function svcUpdate(table, filters, patch, { returning = true, delai } = {}) {
   const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
   for (const [k, v] of Object.entries(filters)) url.searchParams.set(k, v);
   const r = await fetch(url.toString(), {
     method: 'PATCH',
-    headers: serviceHeaders({ Prefer: 'return=representation' }),
-    body: JSON.stringify(patch),
+    headers: serviceHeaders({ Prefer: returning ? 'return=representation' : 'return=minimal' }),
+    body: corpsJson(patch),
+    ...avecDelai(delai),
   });
   if (!r.ok) await pgError(r, `update ${table}`);
-  return r.json();
+  return returning ? r.json() : null;
 }
 
 /** DELETE PostgREST filtré. */
-export async function svcDelete(table, filters) {
+export async function svcDelete(table, filters, { delai } = {}) {
   const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
   for (const [k, v] of Object.entries(filters)) url.searchParams.set(k, v);
-  const r = await fetch(url.toString(), { method: 'DELETE', headers: serviceHeaders() });
+  const r = await fetch(url.toString(), { method: 'DELETE', headers: serviceHeaders(), ...avecDelai(delai) });
   if (!r.ok) await pgError(r, `delete ${table}`);
 }
 
 /** COUNT exact sans rapatrier les lignes. */
-export async function svcCount(table, filters) {
+export async function svcCount(table, filters, { delai } = {}) {
   const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
   url.searchParams.set('select', 'id');
   for (const [k, v] of Object.entries(filters)) url.searchParams.set(k, v);
   const r = await fetch(url.toString(), {
     headers: serviceHeaders({ Prefer: 'count=exact', Range: '0-0' }),
+    ...avecDelai(delai),
   });
   if (!r.ok) await pgError(r, `count ${table}`);
   return parseInt((r.headers.get('content-range') || '0/0').split('/')[1] || '0', 10);
@@ -89,7 +132,7 @@ export async function svcRpc(fn, args) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: serviceHeaders(),
-    body: JSON.stringify(args),
+    body: corpsJson(args),
   });
   if (!r.ok) await pgError(r, `rpc ${fn}`);
   return r.json();
@@ -121,11 +164,12 @@ export async function authSupprimer(id) {
 
 /* ─── Storage ─── */
 
-export async function storageUpload(bucket, path, bytes, contentType) {
+export async function storageUpload(bucket, path, bytes, contentType, { delai } = {}) {
   const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
     method: 'POST',
     headers: { ...serviceHeaders(), 'Content-Type': contentType, 'x-upsert': 'true' },
     body: bytes,
+    ...avecDelai(delai),
   });
   if (!r.ok) await pgError(r, `storage upload ${bucket}/${path}`);
 }
