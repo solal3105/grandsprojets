@@ -741,7 +741,11 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(await visibilite('accidents~pt')).toBe('none');
     expect(JSON.stringify(await etatCarte(page, (m) => m.getPaintProperty('carte_1~pt', 'circle-color')))).toContain('#c2410c');
     expect(await visibilite('carte_2~fill')).toBe('visible');
-    expect((await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color')))[0]).toBe('interpolate');
+    const remplissage = await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color'));
+    expect(remplissage[0]).toBe('interpolate');
+    // Aucune marche de l'échelle n'a la teinte du violet de la zone étudiée (le plus foncé était violet)
+    const teinte = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), d = M - Math.min(r, g, b); return d ? (60 * (M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) + 360) % 360 : 0; };
+    for (const c of remplissage.filter((x) => /^#[0-9a-f]{6}$/i.test(x))) expect(Math.min(Math.abs(teinte(c) - teinte('#7546cc')), 360 - Math.abs(teinte(c) - teinte('#7546cc')))).toBeGreaterThan(40);
     await expect(legende(page)).toContainText('Accidents de nuit, 2023');
     await expect(legende(page)).toContainText('Blessé hospitalisé');
     // Un champ se lit sous le nom que l'assistant lui a donné, pas sous son nom technique

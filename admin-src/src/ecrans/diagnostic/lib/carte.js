@@ -22,9 +22,10 @@ import { enMinutes } from './trajets.js'
 export const VIOLET = '#7546cc' // la zone étudiée, et rien d'autre
 // Le violet est pris (la zone étudiée) : aucune couche ne le reçoit.
 export const PALETTE = ['#0b7fa8', '#c2410c', '#0f766e', '#4d7c0f', '#b45309', '#1d4ed8', '#047857', '#a16207']
-const CATEGORIES = ['#2563eb', '#e11d48', '#059669', '#d97706', '#7c3aed', '#0891b2', '#be185d', '#65a30d']
-// Six teintes bien séparées pour des valeurs ordonnées (des années, une mesure) : cinq restent distinctes à l'œil.
-export const SEQUENCE = ['#eab308', '#f97316', '#ef4444', '#b91c1c', '#6b1d1d', '#2e1065']
+const CATEGORIES = ['#2563eb', '#e11d48', '#059669', '#d97706', '#854d0e', '#0891b2', '#be185d', '#65a30d']
+// Six teintes bien séparées pour des valeurs ordonnées (des années, une mesure), du clair au foncé : cinq restent
+// distinctes à l'œil. Le plus foncé est un brun, jamais un violet : en aplat translucide, il se confondait avec la zone étudiée.
+export const SEQUENCE = ['#eab308', '#f97316', '#ef4444', '#b91c1c', '#7c2d12', '#431407']
 export const GRIS_CONTEXTE = '#8c8c99'
 // Le trafic, aux niveaux de Mapbox, et ce qui n'est pas mesuré : sur un itinéraire comme sur les routes en direct.
 export const TRAFIC = { fluide: '#0aac23', ralenti: '#fbb315', dense: '#f18a59', bouche: '#dc3c3d', inconnu: GRIS_CONTEXTE }
