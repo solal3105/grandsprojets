@@ -201,6 +201,11 @@ export function planDeCarte(r, T) {
     if (!reglage.forme && !choix && !composee?.[k]?.forme && s.forme === 'pastilles' && !s.fond && !m.ligne && m.n > DENSE) s.forme = 'chaleur'
     styles[k] = s
   }
+  // Deux cartes de chaleur à la fois se fondent l'une dans l'autre (L6 du banc : la nuit et le jour, en deux bleus) :
+  // quand plusieurs couches du premier plan seraient en chaleur, elles passent en pastilles, que leur couleur distingue.
+  // Une forme que la personne a choisie reste.
+  const chaleurs = Object.keys(styles).filter((k) => styles[k].forme === 'chaleur' && !styles[k].fond && !r.reglages[k]?.forme)
+  if (chaleurs.length > 1) for (const k of chaleurs) styles[k] = { ...styles[k], forme: 'pastilles' }
   const retenues = composee ? Object.keys(composee) : (composees || []).map((c) => c.key)
   const rangOrdre = (k) => (retenues.includes(k) ? retenues.indexOf(k) : retenues.length)
   const ordre = Object.keys(couches).sort((a, b) => rangOrdre(a) - rangOrdre(b))

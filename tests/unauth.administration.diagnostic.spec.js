@@ -1070,4 +1070,22 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await expect.poll(() => etatCarte(page, (m) => m.getPaintProperty('dg-zone-trait', 'line-opacity'))).toBe(0.25);
     expect(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~line', 'visibility'))).toBe('visible');
   });
+
+  test('20.10.46 - Deux cartes de chaleur demandées à la fois passent en pastilles, que leur couleur distingue', async ({ page }) => {
+    // L6 du banc : la nuit et le jour en deux cartes de chaleur bleues superposées, qu'on ne séparait pas.
+    const points = (k, n, d) => Array.from({ length: n }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [CX + d + 0.0003 * (i % 20), CY + 0.0003 * Math.floor(i / 20)] }, properties: { ref: `accidents#${k}${i}`, layer: k } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Accidents la nuit', carte: true, features: points('carte_1', 200, 0) },
+        { type: 'overlay', layer: 'carte_2', label: 'Accidents le jour', carte: true, features: points('carte_2', 200, 0.002) },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'accidents', titre: 'Accidents la nuit', nombre: 200, forme: 'chaleur', couleur: '#2563eb' },
+          { key: 'carte_2', source: 'accidents', titre: 'Accidents le jour', nombre: 200, forme: 'chaleur', couleur: '#64748b' },
+        ] },
+      ], 'La gravité ne diffère pas.'),
+    } });
+    await poserEtAttendre(page, 'Montre la nuit et le jour', 'La gravité ne diffère pas');
+    const formes = () => etatCarte(page, (m) => ['carte_1~pt', 'carte_2~pt', 'carte_1~heat', 'carte_2~heat'].map((c) => (m.getLayer(c) ? m.getLayoutProperty(c, 'visibility') : 'absent')).join(' '));
+    await expect.poll(formes).toBe('visible visible none none');
+  });
 });
