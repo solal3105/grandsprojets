@@ -73,6 +73,10 @@ export const VUES = Object.freeze({
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms))
 
+/* Les dessins anciens gagnent en présence avec un léger contraste ; les
+ * photographies restent fidèles. */
+const peinture = (e) => (e.nature === 'dessin' ? { 'raster-contrast': 0.06, 'raster-saturation': -0.08 } : {})
+
 /* Le reflet : le plus grand côté de son canvas, en points, et son rythme. Le
  * flou de la page n'en demande pas plus ; plus petit, un canvas risque d'être
  * tenu par le processeur, qui relirait toute la carte à chaque copie. Quinze
@@ -222,15 +226,13 @@ export class Scene {
     }, this.calme ? 0 : FONDU + 100)
   }
 
-  /* Remplace l'époque d'une carte par une autre en fondu (aucune avec `null`).
-   * Les dessins anciens gagnent en présence avec un léger contraste ; les
-   * photographies restent fidèles. */
+  /** Remplace l'époque d'une carte par une autre en fondu (aucune avec `null`). */
   #remplacer(map, e) {
     const ancienne = this.couches.get(map)
     const id = e ? `ign-${this.compteur++}` : null
     this.couches.set(map, id)
     this.poses.set(map, performance.now())
-    if (id) this.#ajouter(map, id, e, e.nature === 'dessin' ? { 'raster-contrast': 0.06, 'raster-saturation': -0.08 } : {})
+    if (id) this.#ajouter(map, id, e, peinture(e))
     if (ancienne) this.#retirer(map, ancienne)
   }
 
@@ -386,29 +388,55 @@ export class Scene {
     if (Math.abs(zoom - this.map.getZoom()) > 0.05) this.map.easeTo({ zoom, duration: this.calme ? 0 : 1400, essential: true }, SCENE)
   }
 
+  /* Le détail du papier. Une tuile de l'écran, agrandie à la densité de
+   * l'impression, n'aurait que le détail de l'écran : trois fois moins de
+   * points qu'il n'en faut sur un ordinateur. Le temps de la capture, la carte
+   * reçoit par-dessus la même époque en tuiles plus petites, donc d'un zoom
+   * plus fin, chacune à peu près au point près sur le papier. Une tuile fine
+   * qui manque laisse voir celle de l'écran, jamais un trou. */
+  #affiner(map, e, densite) {
+    const finesse = Math.min(3, Math.round(Math.log2(densite)))
+    if (!e || finesse < 1) return null
+    const id = `ign-${this.compteur++}`
+    map.addSource(id, sourceIgn(id, e, 256 >> finesse))
+    map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-fade-duration': 0, ...peinture(e) } })
+    return id
+  }
+
   /* Seule la densité de pixels monte pour l'impression : agrandir le conteneur
    * à zoom constant élargirait le territoire visible, surtout en vue rasante.
    * Mapbox dessine à la densité de l'écran (`devicePixelRatio`) : elle est
-   * relevée le temps de la capture, puis rendue, même en cas d'échec. Rend
-   * l'image de chaque époque montrée : la première, puis la seconde quand on
-   * compare, prises au même instant, au même cadrage. */
+   * relevée le temps de la capture, puis rendue, même en cas d'échec, comme
+   * les couches fines sont retirées. Rend l'image de chaque époque montrée :
+   * la première, puis la seconde quand on compare, prises au même instant,
+   * au même cadrage. */
   async capturer({ largeur, hauteur }) {
     const el = this.map.getContainer()
     if (!el.clientWidth || !el.clientHeight) return []
     this.#arriver()
     this.map.stop()
     const cartes = this.epoqueDessus ? [this.map, this.dessus] : [this.map]
+    const epoques = [this.epoque, this.epoqueDessus]
+    const fines = []
     const ecran = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio')
     const densite = Math.max(window.devicePixelRatio || 1, largeur / el.clientWidth, hauteur / el.clientHeight)
     try {
       Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => densite })
       for (const map of cartes) redimensionner(map)
+      cartes.forEach((map, i) => fines.push(this.#affiner(map, epoques[i], densite)))
       this.#suivre()
-      await Promise.all(cartes.map((map) => this.#reposee(map, 9000)))
+      await Promise.all(cartes.map((map) => this.#reposee(map, 15000)))
       const images = []
       for (const map of cartes) images.push(await this.#lire(map, (canvas) => canvas.toDataURL('image/png')))
       return images
     } finally {
+      cartes.forEach((map, i) => {
+        if (!fines[i]) return
+        try {
+          map.removeLayer(fines[i])
+          map.removeSource(fines[i])
+        } catch { /* carte retirée */ }
+      })
       if (ecran) Object.defineProperty(window, 'devicePixelRatio', ecran)
       else delete window.devicePixelRatio
       for (const map of cartes) redimensionner(map)

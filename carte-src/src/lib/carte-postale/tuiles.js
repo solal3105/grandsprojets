@@ -172,13 +172,14 @@ export const adresseTuile = (modele, { z, x, y }) => modele.replace('{z}', z).re
 /**
  * La source d'une époque pour la carte : chaque tuile passe par chargerTuile.
  * Une tuile absente rend `undefined`, et la carte agrandit alors sa voisine
- * du niveau au-dessus.
+ * du niveau au-dessus. Une tuile affichée plus petite (`taille`) se demande à
+ * un zoom plus fin : c'est le détail de l'impression (scene.js).
  */
-export function sourceIgn(id, e) {
+export function sourceIgn(id, e, taille = 256) {
   return {
     id,
     type: 'custom',
-    tileSize: 256,
+    tileSize: taille,
     maxzoom: e.zoomMax,
     async loadTile(tuile, { signal }) {
       try {

@@ -424,6 +424,40 @@ test.describe('0.42 - Carte postale : atelier et sortie', () => {
     await expect(vues.getByRole('button')).toHaveText(['À plat', 'Rasant']);
     await expect(vues.getByRole('button', { name: 'À plat' })).toHaveAttribute('aria-pressed', 'true');
   });
+
+  test("0.42.8 - L'image prend les tuiles d'un zoom plus fin que l'écran, puis la carte revient aux siennes", async ({ page }) => {
+    await ouvrir(page);
+    const zooms = [];
+    const tuile = tuileDamier([120, 130, 110]);
+    await page.route('**/data.geopf.fr/wmts?*', (route) => {
+      zooms.push(Number(new URL(route.request().url()).searchParams.get('TILEMATRIX')));
+      return route.fulfill({ contentType: 'image/png', body: tuile });
+    });
+    // Une rue (zoom 16) vue aujourd'hui : l'IGN a des tuiles jusqu'au zoom 19, deux crans sous l'écran
+    await choisir(page, '12 rue de la Liberté', 1);
+    zooms.length = 0;
+    await page.locator('[data-epoque="aujourdhui"]').click();
+    // L'écran a ses tuiles : plus aucune demande pendant une seconde
+    await expect.poll(async () => {
+      const avant = zooms.length;
+      await page.waitForTimeout(1000);
+      return zooms.length > 0 && zooms.length === avant;
+    }, { timeout: 20000 }).toBe(true);
+    const ecran = Math.max(...zooms);
+
+    zooms.length = 0;
+    expect(await telecharger(page)).toMatchObject({ largeur: 1181, hauteur: 1748 });
+    // Une tuile de l'écran couvrirait trois fois plus de points du papier : l'image prend celles de deux zooms plus loin
+    expect(Math.max(...zooms)).toBeGreaterThanOrEqual(ecran + 2);
+
+    // La capture finie, la carte déplacée ne demande plus que les tuiles de l'écran
+    zooms.length = 0;
+    await page.locator('[data-carte-postale] .mapboxgl-canvas').first().focus();
+    for (let pas = 0; pas < 3; pas++) await page.keyboard.press('ArrowRight');
+    await expect.poll(() => zooms.length, { timeout: 10000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(1000);
+    expect(Math.max(...zooms)).toBeLessThanOrEqual(ecran);
+  });
 });
 
 test.describe('0.43 - Carte postale : mouvement', () => {
