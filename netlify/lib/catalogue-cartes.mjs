@@ -31,8 +31,8 @@ export const VITRINE_MIN_ILLUSTREES = 6;
 // Fiches embarquées par commune pour la mise en scène
 export const FICHES_PAR_VILLE = 4;
 // Couleur posée par défaut sur un espace dont le site n'a livré aucune couleur :
-// elle n'identifie pas la commune, la page ne la montre pas.
-const COULEUR_PAR_DEFAUT = '#14ae5c';
+// elle n'identifie pas la commune, la page ne la montre pas (ni l'image du message de la démo).
+export const COULEUR_PAR_DEFAUT = '#14ae5c';
 // Le logo d'Open Projets, posé par défaut sur un espace sans logo : ce n'est pas celui de la commune
 const LOGO_PAR_DEFAUT = /classic_color\.png$/i;
 // Largeurs demandées au service d'images de Supabase (redimensionnement à la

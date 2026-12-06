@@ -47,6 +47,8 @@ export default defineConfig(({ command, mode }) => {
         '@projet-seo': fileURLToPath(new URL('../netlify/lib/project-seo.mjs', import.meta.url)),
         // Le catalogue des communes qui ont leur carte, partagé avec l'edge function cartes
         '@catalogue': fileURLToPath(new URL('../netlify/lib/catalogue-cartes.mjs', import.meta.url)),
+        // La mairie d'une commune dans l'annuaire de l'administration, lue comme la lit le serveur de la démo
+        '@mairie': fileURLToPath(new URL('../netlify/lib/mairie.mjs', import.meta.url)),
       },
     },
     esbuild: { legalComments: 'none' },

@@ -7,7 +7,7 @@
    ============================================================================ */
 
 import { envoyerEmail, EXPEDITEUR_DEFAUT, EQUIPE } from './mail.mjs';
-import { courriel, texte, bouton, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
+import { courriel, texte, bouton, echapper, COULEURS } from '../../../supabase/functions/_shared/courriel.mjs';
 
 const from = () => process.env.DEMO_MAIL_FROM || EXPEDITEUR_DEFAUT;
 
@@ -99,7 +99,16 @@ function corpsTexte({ communeNom, spaceUrl, projectsCount }) {
   ].join('\n');
 }
 
-function corpsHtml({ communeNom, spaceUrl, projectsCount }) {
+/* L'image de la carte (`imageCarte`, servie par demo-apercu.mjs), quand elle
+   a pu être rendue avant l'envoi : un lien vers la carte, puis le crédit de
+   son fond, le Plan IGN, que sa licence demande. */
+function imageDeLaCarte(imageCarte, spaceUrl, nom) {
+  const c = COULEURS.clair;
+  return `<a href="${echapper(spaceUrl)}" style="display:block;margin:4px 0 8px;text-decoration:none;"><img src="${echapper(imageCarte)}" width="480" alt="${echapper(`La carte des projets de ${nom}`)}" class="op-filet" style="display:block;width:100%;max-width:480px;height:auto;border:1px solid ${c.filet};border-radius:12px;"></a>
+${texte(`<span class="op-muet" style="font-size:12px;line-height:1.4;color:${c.encreMuette};">Fond de carte : IGN, Plan IGN</span>`)}`;
+}
+
+function corpsHtml({ communeNom, spaceUrl, projectsCount, imageCarte }) {
   const nom = communeNom || 'votre commune';
   return courriel({
     module: 'carte',
@@ -108,6 +117,7 @@ function corpsHtml({ communeNom, spaceUrl, projectsCount }) {
     corps: [
       texte('Bonjour,'),
       texte(`Voici la carte des projets de <strong>${echapper(nom)}</strong>, générée tout à l'heure sur notre site.${phraseCompte(projectsCount)}`),
+      ...(imageCarte ? [imageDeLaCarte(imageCarte, spaceUrl, nom)] : []),
       bouton(spaceUrl, 'Ouvrir la carte'),
       texte(echapper(SOURCES)),
       texte(echapper(OFFRE)),
@@ -121,12 +131,13 @@ function corpsHtml({ communeNom, spaceUrl, projectsCount }) {
 
 /**
  * Expédie le message au visiteur. Ne lève jamais : rend l'état à consigner.
+ * `imageCarte` : l'adresse de l'image de la carte, quand elle existe.
  * @returns {Promise<{ status: 'envoye'|'echec'|'non_configure', error?: string }>}
  */
-export async function envoyerMessageDemo({ email, communeNom, spaceUrl, projectsCount }) {
+export async function envoyerMessageDemo({ email, communeNom, spaceUrl, projectsCount, imageCarte = null }) {
   if (!spaceUrl) return { status: 'echec', error: 'aucune adresse d espace a envoyer' };
 
-  const donnees = { communeNom, spaceUrl, projectsCount };
+  const donnees = { communeNom, spaceUrl, projectsCount, imageCarte };
   const resultat = await envoyerEmail({
     to: email,
     subject: sujet(communeNom),

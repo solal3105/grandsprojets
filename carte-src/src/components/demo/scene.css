@@ -6,25 +6,31 @@
  * largeur d'écran sur la gauche, une photo traînait derrière la caméra).
  * Tout ce qui bouge vit dans ses enfants. */
 
-/* Le sonar de la mairie : des ondes qui partent pendant la lecture des sources */
-.scene-sonar { width: 22px; height: 22px; pointer-events: none; }
-.scene-sonar i {
-  position: absolute; inset: 5px; border-radius: 9999px;
-  background: var(--foreground); box-shadow: 0 0 0 3px var(--background), 0 4px 14px rgb(0 0 0 / 0.35);
-}
-.scene-sonar span {
+/* Le point de la mairie, d'où partent le sonar (dessiné au sol par la carte) et les arcs */
+.scene-mairie { width: 14px; height: 14px; pointer-events: none; }
+.scene-mairie i {
   position: absolute; inset: 0; border-radius: 9999px;
-  border: 2px solid var(--foreground);
-  animation: scene-onde 2.7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  background: var(--foreground); box-shadow: 0 0 0 3px var(--background), 0 4px 14px rgb(0 0 0 / 0.35);
+  transform: scale(0.3); opacity: 0;
+  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
 }
-.scene-sonar span:nth-child(2) { animation-delay: 0.9s; }
-.scene-sonar span:nth-child(3) { animation-delay: 1.8s; }
-@keyframes scene-onde { from { transform: scale(1); opacity: 0.7; } to { transform: scale(14); opacity: 0; } }
+.scene-mairie span {
+  position: absolute; left: 22px; top: 50%;
+  padding: 4px 10px; border-radius: 9999px;
+  background: var(--verre); backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: var(--shadow-flottant), inset 0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent);
+  color: var(--foreground); font: 600 12px/1.3 var(--font-sans); white-space: nowrap;
+  transform: translate(-6px, -50%); opacity: 0;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.2s, opacity 0.4s ease 0.2s;
+}
+.scene-mairie.est-pose i { transform: none; opacity: 1; }
+.scene-mairie.est-pose span { transform: translate(0, -50%); opacity: 1; }
 
 /* La punaise d'un projet : elle tombe, rebondit, puis son étiquette se replie */
 .scene-punaise { width: 16px; height: 16px; pointer-events: none; }
+/* Un `span` reste en ligne, sans largeur ni transformation : il faut le mettre en bloc */
 .scene-punaise__point {
-  position: relative; width: 16px; height: 16px; border-radius: 9999px;
+  position: relative; display: block; width: 16px; height: 16px; border-radius: 9999px;
   background: var(--teinte); box-shadow: 0 0 0 3px #fff, 0 6px 16px rgb(0 0 0 / 0.35);
   transform: translateY(-40px) scale(0.4); opacity: 0;
   transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
@@ -48,6 +54,9 @@
 }
 .scene-punaise.est-pose .scene-punaise__etiquette { transform: translate(0, -50%); opacity: 1; }
 .scene-punaise.est-replie .scene-punaise__etiquette { opacity: 0; transform: translate(-8px, -50%); transition-delay: 0s; }
+/* Le projet que la visite regarde : sa punaise grossit et bat */
+.scene-punaise.est-pose.est-visite .scene-punaise__point { transform: scale(1.3); }
+.scene-punaise.est-pose.est-visite .scene-punaise__point::after { animation: scene-impact 1.8s ease-out infinite; }
 
 /* Une photo de projet, posée comme un tirage */
 .scene-photo { pointer-events: none; }
@@ -63,6 +72,6 @@
 .scene-photo.est-pose.est-reduite .scene-photo__tirage { transform: rotate(var(--angle)) scale(0.5); }
 
 @media (prefers-reduced-motion: reduce) {
-  .scene-sonar span, .scene-punaise.est-pose .scene-punaise__point::after { animation: none; }
-  .scene-punaise__point, .scene-punaise__etiquette, .scene-photo__tirage { transition: none; }
+  .scene-punaise.est-pose .scene-punaise__point::after, .scene-punaise.est-pose.est-visite .scene-punaise__point::after { animation: none; }
+  .scene-mairie i, .scene-mairie span, .scene-punaise__point, .scene-punaise__etiquette, .scene-photo__tirage { transition: none; }
 }

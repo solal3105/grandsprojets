@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { CONTEXTE, SOUS_LES_NOMS, poserCouche } from '../admin-src/src/lib/carte/outils.js';
+import { AU_SOL, CONTEXTE, SOUS_LES_NOMS, poserCouche } from '../admin-src/src/lib/carte/outils.js';
 
 /**
  * La place de nos couches sur un fond, essayée en pur JS sur une carte
@@ -60,5 +60,18 @@ test.describe('0.106 - Carte : place des couches', () => {
     expect(ids(carte)).toEqual(['fond', 'dg-chaleur', 'dg-classe', 'op-volume']);
     expect(carte.getLayer('op-volume').paint).toEqual({ 'fill-extrusion-emissive-strength': 0.6 });
     expect(carte.getLayer('dg-classe').type).toBe('line');
+  });
+
+  /* La démonstration pose l'emprise d'un projet et le sonar de la mairie dans
+     la rue : au niveau de la rue, les bâtiments en volume les cachent comme ils
+     cachent le trottoir, au lieu de les voir flotter par-dessus les toits. */
+  test('0.106.4 - Une couche au sol se pose sous les bâtiments, et sous nos tracés sur une photo', () => {
+    const plan = carteSimulee(['bottom', 'middle', 'top']);
+    poserCouche(plan, { id: 'op-emprise-sol', type: 'fill', metadata: AU_SOL });
+    expect(plan.getLayer('op-emprise-sol').slot).toBe('middle');
+    const photo = carteSimulee([]);
+    poserCouche(photo, { id: 'op-projets-ligne', type: 'line', metadata: SOUS_LES_NOMS });
+    poserCouche(photo, { id: 'op-emprise-sol', type: 'fill', metadata: AU_SOL });
+    expect(ids(photo)).toEqual(['fond', 'op-emprise-sol', 'op-projets-ligne']);
   });
 });
