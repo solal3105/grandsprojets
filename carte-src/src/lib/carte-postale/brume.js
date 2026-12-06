@@ -11,21 +11,19 @@
  * sol reste hors de l'écran (à plat, ou à peine incliné), rien n'est voilé. */
 
 // Où le voile commence, entre le centre de la carte (0) et le bout du sol (1), sur l'échelle des profondeurs
-const DEBUT = 0.08
+const DEBUT = '0.08'
 // La part de la hauteur de l'écran sur laquelle la brume paraît, quand le bout du sol y entre
 const ENTREE = 0.1
 
+// Un seul triangle, qui déborde l'écran pour le couvrir : ses sommets se déduisent de leur rang
 const SOMMETS = `#version 300 es
-in vec2 a_position;
-void main() { gl_Position = vec4(a_position, 0.0, 1.0); }`
+void main() {
+  gl_Position = vec4(float(gl_VertexID % 2) * 4.0 - 1.0, float(gl_VertexID / 2) * 4.0 - 1.0, 0.0, 1.0);
+}`
 
 const PIXELS = `#version 300 es
 precision highp float;
-uniform float u_hauteur;
-uniform float u_tangente;
-uniform float u_pente;
-uniform float u_loin;
-uniform float u_entree;
+uniform float u_hauteur, u_tangente, u_pente, u_loin, u_entree;
 uniform vec3 u_couleur;
 out vec4 couleur;
 void main() {
@@ -36,8 +34,8 @@ void main() {
   // Au-delà du bout du sol, le ciel de la carte ; en deçà du début, le sol net
   if (d <= 0.0 || c > u_loin * d) discard;
   float etage = log(c / d) / log(u_loin);
-  if (etage <= ${DEBUT.toFixed(2)}) discard;
-  couleur = vec4(u_couleur, 1.0) * (u_entree * smoothstep(${DEBUT.toFixed(2)}, 1.0, etage));
+  if (etage <= ${DEBUT}) discard;
+  couleur = vec4(u_couleur, 1.0) * (u_entree * smoothstep(${DEBUT}, 1.0, etage));
 }`
 
 const UNIFORMES = ['u_hauteur', 'u_tangente', 'u_pente', 'u_loin', 'u_entree', 'u_couleur']
@@ -54,10 +52,11 @@ function programme(gl) {
   return p
 }
 
-/** La couche de brume d'une carte, à la couleur de l'horizon de son ciel (#rrggbb). */
+/** La couche de brume d'une carte, à la couleur de l'horizon de son ciel (#rrggbb). MapLibre lui
+ * rend la main sans tableau de sommets lié et rétablit son propre état après elle. */
 export function brume(id, couleur) {
   const rgb = [1, 3, 5].map((i) => parseInt(couleur.slice(i, i + 2), 16) / 255)
-  let carte, p, lieux, sommets, tampon
+  let carte, p, lieux
   return {
     id,
     type: 'custom',
@@ -65,16 +64,6 @@ export function brume(id, couleur) {
       carte = map
       p = programme(gl)
       lieux = Object.fromEntries(UNIFORMES.map((nom) => [nom, gl.getUniformLocation(p, nom)]))
-      sommets = gl.createVertexArray()
-      tampon = gl.createBuffer()
-      gl.bindVertexArray(sommets)
-      gl.bindBuffer(gl.ARRAY_BUFFER, tampon)
-      // Un seul triangle, qui déborde l'écran pour le couvrir
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-      const position = gl.getAttribLocation(p, 'a_position')
-      gl.enableVertexAttribArray(position)
-      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
-      gl.bindVertexArray(null)
     },
     render(gl, { fov, farZ }) {
       const pente = (carte.getPitch() * Math.PI) / 180
@@ -83,24 +72,19 @@ export function brume(id, couleur) {
       const loin = farZ / (carte.getContainer().clientHeight / 2 / tangente)
       const bout = pente > 0 ? (Math.cos(pente) * (1 - 1 / loin)) / Math.sin(pente) / tangente : Infinity
       const t = Math.min(1, Math.max(0, (1 - bout) / (2 * ENTREE)))
-      const entree = t * t * (3 - 2 * t)
-      if (!entree) return
+      if (!t) return
       gl.useProgram(p)
-      gl.bindVertexArray(sommets)
       gl.uniform1f(lieux.u_hauteur, gl.drawingBufferHeight)
       gl.uniform1f(lieux.u_tangente, tangente)
       gl.uniform1f(lieux.u_pente, pente)
       gl.uniform1f(lieux.u_loin, loin)
-      gl.uniform1f(lieux.u_entree, entree)
+      gl.uniform1f(lieux.u_entree, t * t * (3 - 2 * t))
       gl.uniform3fv(lieux.u_couleur, rgb)
       gl.disable(gl.DEPTH_TEST)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
-      gl.bindVertexArray(null)
     },
     onRemove(map, gl) {
       gl.deleteProgram(p)
-      gl.deleteBuffer(tampon)
-      gl.deleteVertexArray(sommets)
     },
   }
 }
