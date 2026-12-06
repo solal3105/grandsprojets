@@ -10,35 +10,6 @@ import { hostOf } from './texte.mjs';
 export const FETCH_TIMEOUT_MS = 8000;
 export const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; OpenProjetsDemo/1.0; +https://openprojets.com/demo/)' };
 
-/* Corps JSON destiné à PostgreSQL, débarrassé de l'octet NUL.
-
-   PostgreSQL refuse U+0000 dans `text` comme dans `jsonb` : SQLSTATE 22P05,
-   « cannot be converted to text ». Or une page de mairie en ramène : relevé
-   sur www.villeurbanne.fr, un seul NUL dans le texte collecté faisait rejeter
-   TOUT l'insert du brouillon en 400. La collecte était bonne, les 32 pages
-   étaient lues, et la génération mourait à l'écriture, sans rien laisser.
-
-   Le nettoyage se fait sur la chaîne SERIALISEE : JSON.stringify échappe le
-   NUL en six caracteres ASCII, donc un seul remplacement couvre tous les
-   champs, a toutes les profondeurs, pour toutes les tables, sans parcourir
-   l'objet. Le faire champ par champ laisserait passer le prochain.
-
-   Ne jamais ecrire d'octet NUL litteral dans ce commentaire : il rendrait le
-   fichier binaire pour grep et les outils de diff. */
-/* Meme logique pour les caracteres COUPES EN DEUX. Un emoji occupe deux
-   unites UTF-16 ; une troncature au caractere pres (extrait de 1 800 signes
-   autour d'une citation, echantillon de gabarit, index des visuels) peut n'en
-   garder qu'une moitie. JSON.stringify l'ecrit alors \\udXXX, que PostgreSQL
-   refuse en jsonb (22P02, « Unicode low surrogate must follow a high
-   surrogate ») : c'est un 400 sur l'ecriture du brouillon, identique a chaque
-   reprise puisque l'etat est le meme. Constate le 10/11/2026 sur
-   Noyal-Chatillon-sur-Seiche : deux echecs de suite a la meme tranche de
-   lecture, puis abandon de la generation. Chaque moitie orpheline devient le
-   caractere de remplacement, avant la serialisation. */
-const MOITIE_ORPHELINE_RE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
-const sansMoitieOrpheline = (cle, v) => (typeof v === 'string' ? v.replace(MOITIE_ORPHELINE_RE, '\uFFFD') : v);
-export const corpsJson = (valeur) => JSON.stringify(valeur, sansMoitieOrpheline).replace(/\\u0000/g, '');
-
 export async function fetchWithTimeout(url, opts = {}, ms = FETCH_TIMEOUT_MS) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms);

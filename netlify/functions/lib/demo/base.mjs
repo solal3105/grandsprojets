@@ -6,56 +6,41 @@
    ============================================================================ */
 
 import { SUPABASE_URL } from '../http.mjs';
-import { serviceHeaders } from '../supabase-service.mjs';
-import { corpsJson, fetchWithTimeout, lireJson } from './reseau.mjs';
+import {
+  storageUpload, svcCount, svcDelete, svcInsert, svcSelect, svcUpdate,
+} from '../supabase-service.mjs';
+import { FETCH_TIMEOUT_MS } from './reseau.mjs';
+
+/* Chaque appel à la base est borné comme les autres lectures du générateur :
+   une base qui ne répond plus ne fige pas l'invocation. */
+const BORNE = { delai: FETCH_TIMEOUT_MS };
+
+/* Une réponse en erreur de la base rend `valeur` ; une panne du réseau ou un
+   délai dépassé lève toujours. */
+const siLaBaseRefuse = (valeur) => (e) => { if (e.status) return valeur; throw e; };
 
 /* ─── Écriture Supabase ─── */
 
 export async function uploadToStorage(path, body, contentType) {
-  const r = await fetchWithTimeout(`${SUPABASE_URL}/storage/v1/object/uploads/${path}`, {
-    method: 'POST',
-    headers: { ...serviceHeaders(), 'Content-Type': contentType, 'x-upsert': 'true' },
-    body,
-  });
-  if (!r.ok) throw new Error(`Storage ${r.status} sur ${path}`);
+  await storageUpload('uploads', path, body, contentType, BORNE);
   return `${SUPABASE_URL}/storage/v1/object/public/uploads/${path}`;
 }
 
+// Toujours en fusion : une reprise réécrit la ligne existante, repérée par la
+// clé primaire, ou par `onConflict` quand la cible du conflit n'est pas la
+// clé primaire (city_modules, consultation_dossiers)
 export async function insertRows(table, rows, { returning = false, onConflict = null } = {}) {
-  // onConflict : indispensable pour l'idempotence quand la cible du conflit
-  // n'est pas la PK (city_modules, consultation_dossiers)
-  const url = `${SUPABASE_URL}/rest/v1/${table}${onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : ''}`;
-  const r = await fetchWithTimeout(url, {
-    method: 'POST',
-    headers: {
-      ...serviceHeaders(),
-      Prefer: `resolution=merge-duplicates${returning ? ',return=representation' : ''}`,
-    },
-    body: corpsJson(rows),
-  });
-  if (!r.ok) {
-    const t = await r.text().catch(() => '');
-    throw new Error(`Insertion ${table} : ${r.status} ${t.slice(0, 200)}`);
-  }
-  return returning ? lireJson(r) : null;
+  return svcInsert(table, rows, { returning, onConflict: onConflict || undefined, fusion: true, ...BORNE });
 }
 
 export async function deleteWhere(table, params) {
-  const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const r = await fetchWithTimeout(url.toString(), { method: 'DELETE', headers: serviceHeaders() });
-  if (!r.ok) throw new Error(`Suppression ${table} : ${r.status}`);
+  await svcDelete(table, params, BORNE);
 }
 
 export async function updateInstance(ville, patch) {
   // Toute écriture du brouillon date son activité : voir ageDuBrouillonMin
   const corps = patch.payload ? { ...patch, payload: { ...patch.payload, _vuLe: Date.now() } } : patch;
-  const r = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/demo_instances?ville=eq.${encodeURIComponent(ville)}`, {
-    method: 'PATCH',
-    headers: serviceHeaders(),
-    body: corpsJson(corps),
-  });
-  if (!r.ok) throw new Error(`Mise à jour demo_instances : ${r.status}`);
+  await svcUpdate('demo_instances', { ville: `eq.${ville}` }, corps, { returning: false, ...BORNE });
 }
 
 /* Compte le TRAVAIL du jour, pas les communes.
@@ -67,29 +52,31 @@ export async function updateInstance(ville, patch) {
    qu'elle aboutisse ou non. */
 export async function countToday(filterCol, filterVal) {
   const today = new Date().toISOString().slice(0, 10);
-  const url = new URL(`${SUPABASE_URL}/rest/v1/demo_runs`);
-  url.searchParams.set('select', 'id');
-  url.searchParams.set('started_at', `gte.${today}`);
-  // Les runs que la plateforme a interrompus ne sont pas des tentatives du
-  // visiteur : voir RUN_PHASE_INTERROMPU. Le `is.null` est indispensable, un
-  // `neq` seul ecarterait aussi toutes les lignes sans phase.
-  url.searchParams.set('or', `(phase.is.null,phase.neq.${RUN_PHASE_INTERROMPU})`);
-  if (filterCol) url.searchParams.set(filterCol, `eq.${filterVal}`);
-  const r = await fetchWithTimeout(url.toString(), {
-    headers: { ...serviceHeaders(), Prefer: 'count=exact', Range: '0-0' },
-  });
-  const range = r.headers.get('content-range') || '0/0';
-  return parseInt(range.split('/')[1] || '0', 10);
+  const filtres = {
+    started_at: `gte.${today}`,
+    // Les runs que la plateforme a interrompus ne sont pas des tentatives du
+    // visiteur : voir RUN_PHASE_INTERROMPU. Le `is.null` est indispensable, un
+    // `neq` seul ecarterait aussi toutes les lignes sans phase.
+    or: `(phase.is.null,phase.neq.${RUN_PHASE_INTERROMPU})`,
+    ...(filterCol ? { [filterCol]: `eq.${filterVal}` } : {}),
+  };
+  return svcCount('demo_runs', filtres, BORNE).catch(siLaBaseRefuse(0));
 }
 
 export async function getInstance(where) {
-  const url = new URL(`${SUPABASE_URL}/rest/v1/demo_instances`);
-  url.searchParams.set('select', 'ville,commune_nom,commune_insee,status,payload,created_at');
-  for (const [k, v] of Object.entries(where)) url.searchParams.set(k, `eq.${v}`);
-  const r = await fetchWithTimeout(url.toString(), { headers: serviceHeaders() });
-  if (!r.ok) return null;
-  const rows = await lireJson(r);
+  const filtres = { select: 'ville,commune_nom,commune_insee,status,payload,created_at' };
+  for (const [k, v] of Object.entries(where)) filtres[k] = `eq.${v}`;
+  const rows = await svcSelect('demo_instances', filtres, BORNE).catch(siLaBaseRefuse([]));
   return rows[0] || null;
+}
+
+/* Les fiches déjà créées d'un espace (rejeu d'une carte, reprise de la
+   création) et ce qui le marque : son logo et sa couleur. */
+export function fichesDeLEspace(ville, select, delai = FETCH_TIMEOUT_MS) {
+  return svcSelect('contribution_uploads', { select, ville: `eq.${ville}`, order: 'id.asc' }, { delai });
+}
+export function marqueDeLEspace(ville, delai = FETCH_TIMEOUT_MS) {
+  return svcSelect('city_branding', { select: 'logo_url,primary_color', ville: `eq.${ville}` }, { delai });
 }
 
 /* ─── Journal des générations (demo_runs) ───────────────────────────────────
@@ -125,22 +112,13 @@ const RUN_PHASE_INTERROMPU = 'interrompu';
 export async function sweepStaleRuns() {
   try {
     const limite = new Date(Date.now() - RUN_PERIME_MIN * 60000).toISOString();
-    const url = new URL(`${SUPABASE_URL}/rest/v1/demo_runs`);
-    url.searchParams.set('status', 'eq.running');
-    url.searchParams.set('started_at', `lt.${limite}`);
-    const r = await fetchWithTimeout(url.toString(), {
-      method: 'PATCH',
-      headers: { ...serviceHeaders(), Prefer: 'return=representation' },
-      body: corpsJson({
-        status: 'failed',
-        phase: RUN_PHASE_INTERROMPU,
-        error_message: 'generation interrompue : invocation terminee avant la fin de la phase',
-        ended_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }),
-    });
-    if (!r.ok) return;
-    const rows = await lireJson(r).catch(() => []);
+    const rows = await svcUpdate('demo_runs', { status: 'eq.running', started_at: `lt.${limite}`, select: 'id' }, {
+      status: 'failed',
+      phase: RUN_PHASE_INTERROMPU,
+      error_message: 'generation interrompue : invocation terminee avant la fin de la phase',
+      ended_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }, BORNE).catch(siLaBaseRefuse([]));
     if (rows.length) console.log(`[demo-generate] journal: ${rows.length} run(s) perime(s) clos en echec`);
   } catch (e) {
     console.warn('[demo-generate] journal: balayage impossible ::', e?.message);
@@ -160,12 +138,8 @@ export async function createRun(fields) {
 export async function patchRun(runId, patch) {
   if (!runId) return;
   try {
-    const r = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/demo_runs?id=eq.${encodeURIComponent(runId)}`, {
-      method: 'PATCH',
-      headers: serviceHeaders(),
-      body: corpsJson({ ...patch, updated_at: new Date().toISOString() }),
-    });
-    if (!r.ok) console.warn(`[demo-generate] journal: mise à jour ${r.status}`);
+    await svcUpdate('demo_runs', { id: `eq.${runId}` }, { ...patch, updated_at: new Date().toISOString() }, { returning: false, ...BORNE })
+      .catch((e) => { if (!e.status) throw e; console.warn(`[demo-generate] journal: mise à jour ${e.status}`); });
   } catch (e) {
     console.warn('[demo-generate] journal: mise à jour impossible ::', e?.message);
   }

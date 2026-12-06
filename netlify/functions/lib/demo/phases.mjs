@@ -8,16 +8,18 @@
 import { slugify } from '../../../../admin-src/src/lib/securite.js';
 import { ageDuBrouillonMin, echeanceDeLInvocation, ecrituresEnSerie } from '../demo-tranches.mjs';
 import { SUPABASE_URL } from '../http.mjs';
-import { serviceHeaders } from '../supabase-service.mjs';
+import { corpsJson } from '../supabase-service.mjs';
 import { coreRedact } from './articles.mjs';
-import { closeRun, getInstance, insertRows, patchRun, updateInstance } from './base.mjs';
+import {
+  closeRun, fichesDeLEspace, getInstance, insertRows, marqueDeLEspace, patchRun, updateInstance,
+} from './base.mjs';
 import { coreExplore } from './exploration.mjs';
 import { pointDeRepere } from './geometrie.mjs';
 import { coreGeo } from './localisation.mjs';
 import { coreMedia } from './medias.mjs';
 import { _tokens, avecLesTokensEnCours, cumulerTokens } from './openai.mjs';
 import { coreSources } from './phase-sources.mjs';
-import { corpsJson, fetchWithTimeout, lireJson } from './reseau.mjs';
+import { fetchWithTimeout, lireJson } from './reseau.mjs';
 import { inChunks } from './texte.mjs';
 
 const VILLE_PREFIX = 'essai-';
@@ -351,20 +353,12 @@ export function pointDuRejeu(fc) {
 
 export async function lireRejeu(ville) {
   const echeance = Date.now() + REJEU_BUDGET_MS;
-  const fiches = new URL(`${SUPABASE_URL}/rest/v1/contribution_uploads`);
-  fiches.searchParams.set('select', 'project_name,geojson_url,cover_url');
-  fiches.searchParams.set('ville', `eq.${ville}`);
-  fiches.searchParams.set('order', 'id.asc');
-  const marque = new URL(`${SUPABASE_URL}/rest/v1/city_branding`);
-  marque.searchParams.set('select', 'logo_url,primary_color');
-  marque.searchParams.set('ville', `eq.${ville}`);
-  const [rf, rb] = await Promise.all([
-    fetchWithTimeout(fiches.toString(), { headers: serviceHeaders() }, 4000),
-    fetchWithTimeout(marque.toString(), { headers: serviceHeaders() }, 4000).catch(() => null),
+  const [lignes, marques] = await Promise.all([
+    fichesDeLEspace(ville, 'project_name,geojson_url,cover_url', 4000).catch((e) => { if (e.status) return null; throw e; }),
+    marqueDeLEspace(ville, 4000).catch(() => null),
   ]);
-  if (!rf.ok) return null;
-  const lignes = await lireJson(rf);
-  const branding = rb?.ok ? ((await lireJson(rb))[0] || null) : null;
+  if (!lignes) return null;
+  const branding = marques?.[0] || null;
 
   // Les tracés sont des fichiers de notre propre stockage, rien d'autre n'est lu
   const items = await inChunks(lignes, 8, async (l) => {

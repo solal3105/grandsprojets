@@ -32,7 +32,7 @@ import { oublierLesEchecs, pointDuRejeu } from '../netlify/functions/lib/demo/ph
 import {
   CARTE_COURTE, deLaCommune, messageSansProjet, messageCarteCourte,
 } from '../netlify/functions/lib/demo/reglages.mjs';
-import { isSafePublicUrl, lireFluxBorne, lireJson, corpsJson } from '../netlify/functions/lib/demo/reseau.mjs';
+import { isSafePublicUrl, lireFluxBorne, lireJson } from '../netlify/functions/lib/demo/reseau.mjs';
 import { nomDistinctifEpci, findSiteLogo, attributHtml } from '../netlify/functions/lib/demo/site-mairie.mjs';
 import { sourcesDuProjet } from '../netlify/functions/lib/demo/sources-projet.mjs';
 import {
@@ -40,6 +40,7 @@ import {
 } from '../netlify/functions/lib/demo/texte.mjs';
 import { vueAerienneUrl } from '../netlify/functions/lib/demo/vue-aerienne.mjs';
 import { promptArticle, retirerLesLiens, blocSources } from '../netlify/functions/lib/redaction.mjs';
+import { corpsJson } from '../netlify/functions/lib/supabase-service.mjs';
 import {
   normaliserUrl, estUnePageExplorable, FileExploration,
   empreinteGabarit, retirerGabaritConnu, fondre,

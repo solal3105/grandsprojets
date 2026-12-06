@@ -7,19 +7,17 @@
 
 import { slugify } from '../../../../admin-src/src/lib/securite.js';
 import { echeanceDeLInvocation } from '../demo-tranches.mjs';
-import { SUPABASE_URL } from '../http.mjs';
-import { serviceHeaders } from '../supabase-service.mjs';
 import {
   CATEGORIE_TRANSPORTS, chargerReseau, NOM_COUCHE_TRANSPORTS, reseauEnGeojson,
   STYLE_COUCHE_TRANSPORTS, zoneParInsee,
 } from '../transit-osm.mjs';
 import {
-  closeRun, deleteWhere, getInstance, insertRows, patchRun, updateInstance, uploadToStorage,
+  closeRun, deleteWhere, fichesDeLEspace, getInstance, insertRows, patchRun, updateInstance, uploadToStorage,
 } from './base.mjs';
 import { featuresDuProjet } from './geometrie.mjs';
 import { couleurDepuisSvg, typeImageReel } from './logo.mjs';
 import { CARTE_COURTE, CATEGORIES, CATEGORY_META } from './reglages.mjs';
-import { FETCH_TIMEOUT_MS, fetchCapped, fetchWithTimeout, UA } from './reseau.mjs';
+import { FETCH_TIMEOUT_MS, fetchCapped, UA } from './reseau.mjs';
 import { inChunks } from './texte.mjs';
 import { AERIEN_OCTETS_MIN, estVueAerienne } from './vue-aerienne.mjs';
 
@@ -251,13 +249,7 @@ export async function runCreate(send, step, ville, runState) {
 
   // Rejouabilité : une reprise après échec partiel repart d'une base propre
   // (les anciens dossiers d'abord, ils référencent les fiches par FK)
-  const previous = await (async () => {
-    const url = new URL(`${SUPABASE_URL}/rest/v1/contribution_uploads`);
-    url.searchParams.set('select', 'id');
-    url.searchParams.set('ville', `eq.${ville}`);
-    const r = await fetchWithTimeout(url.toString(), { headers: serviceHeaders() });
-    return r.ok ? r.json() : [];
-  })();
+  const previous = await fichesDeLEspace(ville, 'id').catch((e) => { if (e.status) return []; throw e; });
   if (previous.length) {
     await deleteWhere('consultation_dossiers', { contribution_id: `in.(${previous.map((p) => p.id).join(',')})` });
     await deleteWhere('contribution_uploads', { ville: `eq.${ville}` });
