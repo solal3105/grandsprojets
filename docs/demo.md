@@ -397,7 +397,9 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
 ## Garde-fous
 
 - Idempotence : une commune déjà générée rejoue la construction de l'espace
-  existant puis y mène, sauf `regen=1` qui refait le recensement
+  existant puis y mène, sauf `regen=1` qui refait le recensement. Une relance
+  abandonnée ou en échec ne cache plus la carte publiée : sans génération en
+  cours, un espace qui a des fiches redevient une carte prête
 - Quotas : 80 générations/jour au global, 15 par IP (constantes en tête de
   `netlify/functions/demo-generate.mjs`). Pour le salon : définir la variable
   d'env `DEMO_KIOSK_KEY` et ouvrir `/demo/?kiosk=1&k=<clé>` : le quota par IP

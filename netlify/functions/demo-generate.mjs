@@ -23,7 +23,7 @@
 
 import { ageDuBrouillonMin } from './lib/demo-tranches.mjs';
 import {
-  closeRun, countToday, createRun, deleteWhere, getInstance, patchRun, sweepStaleRuns,
+  closeRun, countToday, createRun, deleteWhere, fichesDeLEspace, getInstance, patchRun, sweepStaleRuns,
   updateInstance,
 } from './lib/demo/base.mjs';
 import { runCreate } from './lib/demo/creation.mjs';
@@ -145,6 +145,25 @@ export default async (req, context) => {
             already.status = etat;
           }
 
+          /* Une carte EN LIGNE dont la dernière régénération n'a pas abouti.
+             La relance efface la ligne d'état et repart en brouillon, mais
+             l'espace existant reste publié jusqu'à la création qui le
+             remplace. Quand la relance échoue ou que le visiteur ferme
+             l'onglet, la ligne restait en brouillon et chaque visite suivante
+             regénérait de zéro au lieu de montrer la carte publiée : relevé le
+             05/12/2026 sur onze espaces, dont Lyon, Villeurbanne, Rouen et
+             Thoiry. Une commune dont l'espace a des fiches, sans génération en
+             cours, redevient donc une carte prête. `regen=1` relance toujours. */
+          const enCours = already && RESUME[already.status] && ageMin < 15;
+          if (already && already.status !== 'ready' && !enCours && !regen) {
+            const enLigne = await fichesDeLEspace(already.ville, 'id').catch(() => []);
+            if (enLigne.length) {
+              console.log(`[demo-generate] ${already.ville} : relance inaboutie (statut ${already.status}), la carte publiée est rendue (${enLigne.length} fiches)`);
+              await updateInstance(already.ville, { status: 'ready', payload: null, projects_count: enLigne.length });
+              already.status = 'ready';
+            }
+          }
+
           if (already?.status === 'ready' && !regen) {
             step('resolve', 'done', 'Commune reconnue', already.commune_nom);
             step('exists', 'done', 'Espace déjà généré', 'Reconstruction sous vos yeux');
@@ -161,7 +180,7 @@ export default async (req, context) => {
               communeInsee: already.commune_insee,
               existing: true,
             });
-          } else if (already && RESUME[already.status] && ageMin < 15 && !regen) {
+          } else if (enCours && !regen) {
             step('resolve', 'done', 'Commune reconnue', already.commune_nom);
             step('exists', 'done', 'Analyse déjà engagée', 'Reprise là où elle s\'était arrêtée');
             send({ type: 'phase', next: RESUME[already.status], ville: already.ville });

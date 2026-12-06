@@ -18,7 +18,7 @@ import {
 import {
   geometryExtentKm, extentAcceptable, geometryInBbox, centroidOf, haversineM, featuresDuProjet, tailleMinimaleVisible,
 } from '../netlify/functions/lib/demo/geometrie.mjs';
-import { INSEE_RE } from '../netlify/functions/demo-generate.mjs';
+import defautDemoGenerate, { INSEE_RE } from '../netlify/functions/demo-generate.mjs';
 import { coverKey } from '../netlify/functions/lib/demo/images.mjs';
 import { nomDeFichier } from '../netlify/functions/lib/demo/lecture.mjs';
 import {
@@ -2049,5 +2049,59 @@ test.describe('0.100 - Démo : l\'analyse et la création avancent par étapes e
     expect(payload.creation.couvertures).toHaveLength(7);
     expect(payload.creation.etape).toBe('publication');
     expect(payload.creation.reseau).toBeNull();
+  });
+});
+
+/**
+ * Une carte en ligne dont la dernière régénération n'a pas abouti.
+ *
+ * La relance effaçait la ligne d'état et repartait en brouillon ; abandonnée,
+ * elle laissait ce brouillon, et chaque visite suivante regénérait la commune
+ * de zéro au lieu de montrer la carte publiée (relevé le 05/12/2026 sur onze
+ * espaces, dont Lyon, Villeurbanne, Rouen et Thoiry). La base est un faux
+ * `fetch` : aucun appel réel.
+ */
+test.describe('0.101 - Démo : une relance inaboutie rend la carte publiée', () => {
+  const vraiFetch = globalThis.fetch;
+  test.afterEach(() => { globalThis.fetch = vraiFetch; });
+
+  function simuler({ statut, ilYA, fiches }) {
+    const journal = [];
+    globalThis.fetch = async (url, opts = {}) => {
+      const u = new URL(String(url));
+      const methode = opts.method || 'GET';
+      journal.push({ methode, chemin: u.pathname, select: u.searchParams.get('select'), corps: opts.body ? JSON.parse(opts.body) : null });
+      const json = (v) => new Response(JSON.stringify(v), { status: 200, headers: { 'content-type': 'application/json' } });
+      if (u.pathname.endsWith('/demo_instances') && methode === 'GET') {
+        return json([{ ville: 'essai-lyon', commune_nom: 'Lyon', commune_insee: '69123', status: statut, payload: { _vuLe: Date.now() - ilYA }, created_at: new Date(Date.now() - ilYA).toISOString() }]);
+      }
+      if (u.pathname.endsWith('/contribution_uploads') && u.searchParams.get('select') === 'id') return json(fiches);
+      return json([]);
+    };
+    return journal;
+  }
+
+  async function demander(adresse) {
+    const res = await defautDemoGenerate(new Request(adresse), {});
+    return res.text();
+  }
+
+  test('0.101.1 - Un brouillon abandonné sur un espace qui a des fiches devient une carte prête, rejouée', async () => {
+    const journal = simuler({ statut: 'draft-sources', ilYA: 3 * 3600000, fiches: [{ id: 1 }, { id: 2 }] });
+    const flux = await demander('http://x/api/demo-generate?commune=69123');
+    expect(flux).toContain('"existing":true');
+    const retour = journal.find((r) => r.methode === 'PATCH' && r.chemin.endsWith('/demo_instances'));
+    expect(retour.corps).toMatchObject({ status: 'ready', payload: null, projects_count: 2 });
+    // Rien n'est effacé ni regénéré
+    expect(journal.some((r) => r.methode === 'DELETE')).toBe(false);
+    expect(journal.some((r) => r.methode === 'POST')).toBe(false);
+  });
+
+  test('0.101.2 - Une génération en cours sur le même espace est reprise, pas remplacée', async () => {
+    const journal = simuler({ statut: 'draft-sources', ilYA: 2 * 60000, fiches: [{ id: 1 }] });
+    const flux = await demander('http://x/api/demo-generate?commune=69123');
+    expect(flux).toContain('"type":"phase"');
+    expect(flux).not.toContain('"existing":true');
+    expect(journal.some((r) => r.methode === 'PATCH')).toBe(false);
   });
 });
