@@ -1,10 +1,10 @@
 // @ts-check
-import { test, expect } from './fixtures/mapbox-simule.js';
+import { test, expect, simulerMapbox } from './fixtures/mapbox-simule.js';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { EPOQUES, EPOQUE_DE_DEPART, accroche, epoque, etiquette, inscription, suggestions } from '../carte-src/src/lib/carte-postale/epoques.js';
 import { lireResultats, zoomDuLieu } from '../carte-src/src/lib/carte-postale/adresse.js';
-import { adresseTuile, adresseWms, chargerTuile, sourceIgn } from '../carte-src/src/lib/carte-postale/tuiles.js';
+import { PROTOCOLE, adresseWms, chargerTuile, demanderAuProtocole, sourceIgn } from '../carte-src/src/lib/carte-postale/tuiles.js';
 import { BORNES, PARTS, borner, decoupe } from '../carte-src/src/lib/carte-postale/comparaison.js';
 import { FORMAT } from '../carte-src/src/lib/carte-postale/format.js';
 
@@ -200,16 +200,28 @@ test.describe('0.40 - Carte postale : calculs', () => {
     ]);
   });
 
-  test("0.40.7 - La source d'une époque donne chaque tuile à la carte, et laisse une tuile absente à sa voisine", async () => {
+  test("0.40.7 - La source d'une époque passe par le protocole des tuiles de l'IGN, et laisse une tuile absente à sa voisine", async () => {
     const e = epoque(EPOQUE_DE_DEPART);
-    const source = sourceIgn('ign-0', e);
-    expect(source).toMatchObject({ id: 'ign-0', type: 'custom', tileSize: 256, maxzoom: e.zoomMax });
-    expect(adresseTuile(e.tiles[0], { z: 17, x: 67460, y: 46844 })).toMatch(/^https:\/\/data\.geopf\.fr\/wmts\?.*TILEMATRIX=17&TILEROW=46844&TILECOL=67460$/);
-    // Une tuile que l'IGN n'a pas (404) : `undefined`, la carte agrandit celle du niveau au-dessus
+    const source = sourceIgn(e);
+    expect(source).toEqual({ type: 'raster', tiles: [e.tiles[0].replace('https:', `${PROTOCOLE}:`)], tileSize: 256, maxzoom: e.zoomMax });
+    // Le détail de l'impression : des tuiles affichées plus petites, donc d'un zoom plus fin
+    expect(sourceIgn(e, 64).tileSize).toBe(64);
+    // MapLibre remplit le modèle et demande la tuile au protocole, qui la demande à l'IGN à son adresse réelle
+    const tuile = { url: source.tiles[0].replace('{z}', '17').replace('{x}', '67460').replace('{y}', '46844') };
     const reseau = globalThis.fetch;
-    globalThis.fetch = async () => new Response('', { status: 404 });
+    const demandees = [];
     try {
-      expect(await source.loadTile({ z: 17, x: 67460, y: 46844 }, { signal: new AbortController().signal })).toBeUndefined();
+      globalThis.fetch = async (adresse) => {
+        demandees.push(adresse);
+        return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } });
+      };
+      expect((await demanderAuProtocole(tuile, new AbortController())).data.byteLength).toBe(3);
+      expect(demandees).toHaveLength(1);
+      expect(demandees[0]).toMatch(/^https:\/\/data\.geopf\.fr\/wmts\?.*TILEMATRIX=17&TILEROW=46844&TILECOL=67460$/);
+      // Une tuile que l'IGN n'a pas : un échec 404, que MapLibre ne tient pas pour une panne
+      // (il agrandit alors celle du niveau au-dessus)
+      globalThis.fetch = async () => new Response('', { status: 404 });
+      await expect(demanderAuProtocole(tuile, new AbortController())).rejects.toMatchObject({ status: 404 });
     } finally {
       globalThis.fetch = reseau;
     }
@@ -451,7 +463,7 @@ test.describe('0.42 - Carte postale : atelier et sortie', () => {
 
     // La capture finie, la carte déplacée ne demande plus que les tuiles de l'écran
     zooms.length = 0;
-    await page.locator('[data-carte-postale] .mapboxgl-canvas').first().focus();
+    await page.locator('[data-carte-postale] .maplibregl-canvas').first().focus();
     for (let pas = 0; pas < 3; pas++) await page.keyboard.press('ArrowRight');
     await expect.poll(() => zooms.length, { timeout: 10000 }).toBeGreaterThan(0);
     await page.waitForTimeout(1000);
@@ -466,7 +478,7 @@ test.describe('0.43 - Carte postale : mouvement', () => {
   test('0.43.1 - Dès le choix du lieu, pendant la plongée, la molette va à la carte', async ({ page }) => {
     await ouvrir(page, undefined, { mouvement: true });
     await choisir(page);
-    const toile = page.locator('[data-carte-postale] canvas.mapboxgl-canvas');
+    const toile = page.locator('[data-carte-postale] canvas.maplibregl-canvas');
     await toile.evaluate((el) => {
       window.__molettes = 0;
       el.addEventListener('wheel', () => { window.__molettes++; });
@@ -476,7 +488,7 @@ test.describe('0.43 - Carte postale : mouvement', () => {
     const x = boite.x + boite.width * 0.7;
     const y = boite.y + boite.height * 0.25;
     await page.mouse.move(x, y, { steps: 4 });
-    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.classList.contains('mapboxgl-canvas'), [x, y])).toBe(true);
+    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.classList.contains('maplibregl-canvas'), [x, y])).toBe(true);
     await page.mouse.wheel(0, -300);
     await expect.poll(() => page.evaluate(() => window.__molettes)).toBeGreaterThan(0);
   });
@@ -676,12 +688,12 @@ test.describe('0.44 - Carte postale : deux époques', () => {
   });
 
   /* Les poignées prennent le pointeur au-dessus de la carte : une molette
-   * tournée sur l'une d'elles doit zoomer la carte comme ailleurs, et Mapbox,
+   * tournée sur l'une d'elles doit zoomer la carte comme ailleurs, et la carte,
    * en la prenant, empêche la page de défiler en plus. */
   test('0.44.8 - Une molette tournée sur une poignée zoome la carte', async ({ page }) => {
     await ouvrir(page);
     await choisir(page);
-    await page.locator('[data-carte-postale] canvas.mapboxgl-canvas').first().evaluate((el) => {
+    await page.locator('[data-carte-postale] canvas.maplibregl-canvas').first().evaluate((el) => {
       window.__molettes = [];
       el.addEventListener('wheel', () => window.__molettes.push('carte'));
       // La molette de la personne, une fois passée par la poignée : prise par la carte, ou laissée à la page
@@ -698,5 +710,19 @@ test.describe('0.44 - Carte postale : deux époques', () => {
       await page.mouse.wheel(0, -200);
       await expect.poll(() => page.evaluate(() => window.__molettes)).toEqual(['carte', 'prise']);
     }
+  });
+
+  /* Le 06/12/2026, Solal : « retire le logo mapbox partout c'est pour une carte
+   * postale ». Mapbox exige son logo sur toute carte que dessine son logiciel :
+   * la carte postale, faite des seules tuiles de l'IGN, est dessinée par
+   * MapLibre, sans logo ni chargement facturé, comparaison comprise. */
+  test('0.44.9 - La carte postale ne demande rien à Mapbox et ne porte aucun logo, même en comparant', async ({ page }) => {
+    const mapbox = await simulerMapbox(page);
+    await ouvrir(page);
+    await choisir(page);
+    await comparer(page, 'Cercle');
+    await expect(page.locator('[data-carte-postale] canvas.maplibregl-canvas')).toHaveCount(2);
+    await expect(page.locator('[class*="ctrl-logo"], [class*="ctrl-attrib"]')).toHaveCount(0);
+    expect(mapbox).toEqual([]);
   });
 });

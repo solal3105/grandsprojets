@@ -1,19 +1,22 @@
-/* La scène de la carte postale : une carte Mapbox, deux quand on compare
+/* La scène de la carte postale : une carte MapLibre, deux quand on compare
  * deux époques. La première vit dans la carte postale et porte le fond IGN
  * d'une époque.
+ *
+ * MapLibre, et pas Mapbox qui dessine toutes les autres cartes : une carte
+ * postale ne porte pas de logo, et Mapbox exige le sien sur toute carte que
+ * dessine son logiciel, même faite des seules tuiles de l'IGN, et facture
+ * chaque carte créée. Ici, il n'apporterait rien.
  *
  * La seconde porte la seconde époque d'une comparaison. Posée exactement sur
  * la première, à la même taille, elle la suit par saut instantané et la page
  * n'en montre que la part voulue (à droite du curseur, dans le cercle) : une
  * seule carte à cadrer, deux époques au pixel près. Elle n'est créée qu'à la
- * première comparaison, chaque carte créée étant un chargement facturé.
+ * première comparaison : un second rendu ne se paie que si l'on compare.
  *
  * Le paysage flou derrière la carte postale n'est pas une carte de plus : c'est
  * son reflet, recopié image par image dans un petit canvas que la page agrandit
- * et floute. Une carte de plus serait un chargement de plus, et Mapbox veut son
- * logo lisible sur toute carte qu'il dessine, ce qu'un paysage flou et débordant
- * ne permet pas. Le reflet suit la plongée, le tour et les fondus sans rien
- * charger, et ne raconte jamais une autre histoire que la fenêtre.
+ * et floute. Il suit la plongée, le tour et les fondus sans rien charger, et ne
+ * raconte jamais une autre histoire que la fenêtre.
  *
  * Avant le choix d'un lieu, Paris dessiné par Cassini tourne lentement ; le
  * choix d'un lieu plonge de là jusqu'à la commune. Une époque se pose en fondu
@@ -22,10 +25,20 @@
  * Pas de relief, et c'est une décision : l'aperçu doit être exactement ce qui
  * sort de l'imprimante, fait des seules cartes de l'IGN. La vue rasante
  * suffit à donner la profondeur. */
-import { LOCALE, mapboxgl } from '@admin/carte/nouvelle.js'
+import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import travailleur from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import { MOTS_DES_GESTES } from '@admin/carte/outils.js'
+import { brume } from './brume.js'
 import { PAPIER } from './format.js'
 import { epoque } from './epoques.js'
-import { sourceIgn } from './tuiles.js'
+import { PROTOCOLE, demanderAuProtocole, sourceIgn } from './tuiles.js'
+
+/* MapLibre cherche son travailleur à côté de son propre fichier, que Vite fond
+ * dans celui de la page : il reçoit l'adresse du fichier que Vite publie. Les
+ * tuiles de l'IGN passent par le protocole de tuiles.js. */
+maplibregl.setWorkerUrl(travailleur)
+maplibregl.addProtocol(PROTOCOLE, demanderAuProtocole)
 
 /* En attente d'un lieu, la carte tourne lentement au-dessus de Paris dessiné
  * par Cassini : à ce zoom, on lit à la plume les forêts, les rivières et la
@@ -44,25 +57,29 @@ const TOUR = 360 / 600 // degrés par seconde avant le choix d'un lieu : un tour
 const SCENE = Object.freeze({ scene: true })
 
 /* Le ciel des vues rasantes : un blanc voilé, comme sur les cartes postales
- * aériennes d'autrefois, où l'horizon se perd dans la brume. Aucun fond
- * Mapbox : la carte n'est faite que des tuiles de l'IGN. */
+ * aériennes d'autrefois, où l'horizon se perd dans la brume (brume.js), qui
+ * voile le sol au-dessus des époques. */
+const HORIZON = '#eef0ee'
+const BRUME = 'brume'
 const STYLE = {
   version: 8,
-  projection: { name: 'mercator' },
   sources: {},
-  fog: {
-    range: [0.8, 8],
-    color: '#e7e9e6',
-    'high-color': '#c9d3dc',
-    'space-color': '#c9d3dc',
-    'horizon-blend': 0.12,
-    'star-intensity': 0,
-  },
+  sky: { 'sky-color': '#c9d3dc', 'horizon-color': HORIZON, 'sky-horizon-blend': 0.6 },
   layers: [{ id: 'fond', type: 'background', paint: { 'background-color': PAPIER.nuit } }],
 }
-// Mapbox réclame son logo sur toute carte qu'il dessine, même sans ses données :
-// en haut, sur le paysage, loin de l'inscription du recto
-const CARTE = { style: STYLE, ...ATTENTE, attributionControl: false, logoPosition: 'top-right', locale: LOCALE }
+// Les mots du geste à deux doigts quand la page défile (gestesDansLaPage), ceux des autres cartes
+const LOCALE = {
+  'CooperativeGesturesHandler.WindowsHelpText': MOTS_DES_GESTES.ctrl,
+  'CooperativeGesturesHandler.MacHelpText': MOTS_DES_GESTES.cmd,
+  'CooperativeGesturesHandler.MobileHelpText': MOTS_DES_GESTES.doigts,
+}
+const CARTE = { style: STYLE, ...ATTENTE, attributionControl: false, locale: LOCALE }
+
+/** La promesse d'une carte prête : son style posé, et la brume au-dessus des époques à venir. */
+const preparer = (map) => new Promise((ok) => map.once('load', () => {
+  map.addLayer(brume(BRUME, HORIZON))
+  ok()
+}))
 
 /** Les points de vue proposés : à plat (celui de départ, la carte telle
  * qu'on la lit) et rasant, la vue d'avion des cartes postales anciennes. */
@@ -84,24 +101,11 @@ const peinture = (e) => (e.nature === 'dessin' ? { 'raster-contrast': 0.06, 'ras
 const REFLET = 256
 const REFLET_PAUSE = 66
 
-/* Mapbox ne refait son canvas que si son conteneur change de taille, jamais
- * pour une autre densité de pixels (mesuré le 05/12/2026 : l'image imprimée
- * sortait à la définition de l'écran, 376 points de large agrandis à 1181).
- * Le conteneur gagne donc un point le temps d'un premier redimensionnement,
- * puis reprend sa taille : le canvas suit la densité du moment. */
-function redimensionner(map) {
-  const el = map.getContainer()
-  el.style.width = `${el.offsetWidth + 1}px`
-  map.resize()
-  el.style.width = ''
-  map.resize()
-}
-
 /* Safari montre une trame vide après un changement de taille de la carte
  * quand plus rien ne bouge ensuite, et nos cartes, faites de tuiles déjà
  * arrivées, ne redessinent rien d'elles-mêmes (mesuré le 06/12/2026 dans
- * WebKit : bandeau retiré, comparaison ouverte ou refermée). Une image de
- * plus, à la trame suivante, la rend. */
+ * WebKit, sous Mapbox puis sous MapLibre : bandeau retiré, comparaison
+ * ouverte ou refermée). Une image de plus, à la trame suivante, la rend. */
 function redessinerApresTaille(map) {
   map.on('resize', () => requestAnimationFrame(() => map.triggerRepaint()))
 }
@@ -122,7 +126,7 @@ export class Scene {
     // le temps qu'on la regarde, et la suivante plus fine y revient
     this.zoomVoulu = null
 
-    this.map = new mapboxgl.Map({
+    this.map = new maplibregl.Map({
       ...CARTE,
       container: conteneur,
       pitch: calme ? 0 : 40,
@@ -133,6 +137,7 @@ export class Scene {
     })
     this.map.touchZoomRotate.disableRotation()
     redessinerApresTaille(this.map)
+    this.prete = preparer(this.map)
     this.map.on('zoomend', (ev) => {
       if (!ev.scene) this.zoomVoulu = this.map.getZoom()
     })
@@ -147,7 +152,6 @@ export class Scene {
       this.arrivee = null
       this.#caler()
     })
-    this.prete = new Promise((ok) => this.map.once('load', ok))
 
     // Le canvas se relit pendant son rendu (voir #lire) : à chaque image au
     // plus quinze fois par seconde, et toujours à la dernière, celle du repos
@@ -159,14 +163,8 @@ export class Scene {
       })
       this.map.on('idle', () => this.#refleter())
     }
+    // La seconde époque suit chaque mouvement de la première ; une taille qui change, chaque carte la suit d'elle-même
     this.map.on('move', () => this.#suivre())
-    // La carte postale change de taille (fenêtre, bandeau) : les deux canvas suivent
-    this.observateur = new ResizeObserver(() => {
-      for (const map of this.#cartes()) {
-        try { map.resize() } catch { /* retirée */ }
-      }
-    })
-    this.observateur.observe(conteneur)
   }
 
   /** Recopie la carte postale dans le paysage : sa part centrale, à la forme de la page. */
@@ -223,8 +221,8 @@ export class Scene {
   }
 
   #ajouter(map, id, e, peinture = {}) {
-    map.addSource(id, sourceIgn(id, e))
-    map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: this.calme ? 0 : FONDU, delay: 0 }, ...peinture } })
+    map.addSource(id, sourceIgn(e))
+    map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: this.calme ? 0 : FONDU, delay: 0 }, ...peinture } }, BRUME)
     // La trame monte, l'ancienne descend puis disparaît
     requestAnimationFrame(() => { try { map.setPaintProperty(id, 'raster-opacity', 1) } catch { /* retirée */ } })
   }
@@ -262,10 +260,9 @@ export class Scene {
    * et demie : la page peut alors ouvrir sa part sur une image, pas sur un aplat. */
   async comparer(conteneur, e) {
     if (e && !this.dessus) {
-      this.dessus = new mapboxgl.Map({ ...CARTE, container: conteneur, interactive: false, maxPitch: 80 })
+      this.dessus = new maplibregl.Map({ ...CARTE, container: conteneur, interactive: false, maxPitch: 80 })
       redessinerApresTaille(this.dessus)
-      this.dessusPrete = new Promise((ok) => this.dessus.once('load', ok))
-      this.observateur.observe(conteneur)
+      this.dessusPrete = preparer(this.dessus)
       this.#suivre()
     }
     if (!this.dessus || e === this.epoqueDessus) return
@@ -283,7 +280,7 @@ export class Scene {
   }
 
   /** Attend la fin du chargement d'une carte, avec une borne : sur un réseau de salon, `idle` peut ne jamais venir.
-   * Rend `true` quand la carte est au repos, `false` à la borne. Mapbox ne dit `idle` qu'au bout d'un
+   * Rend `true` quand la carte est au repos, `false` à la borne. La carte ne dit `idle` qu'au bout d'un
    * rendu : on en demande un, pour qu'une carte déjà au repos le dise tout de suite. */
   #reposee(map, borne) {
     return new Promise((ok) => {
@@ -362,7 +359,8 @@ export class Scene {
 
   /** Dans une page qui défile (écran étroit), un doigt fait défiler la page, deux déplacent la carte. */
   gestesDansLaPage(oui) {
-    this.map.setCooperativeGestures(oui)
+    if (oui) this.map.cooperativeGestures.enable()
+    else this.map.cooperativeGestures.disable()
   }
 
   /** Le point de vue : à plat ou rasant. */
@@ -409,18 +407,17 @@ export class Scene {
     const finesse = Math.min(3, Math.round(Math.log2(densite)))
     if (!e || finesse < 1) return null
     const id = `ign-${this.compteur++}`
-    map.addSource(id, sourceIgn(id, e, 256 >> finesse))
-    map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-fade-duration': 0, ...peinture(e) } })
+    map.addSource(id, sourceIgn(e, 256 >> finesse))
+    map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-fade-duration': 0, ...peinture(e) } }, BRUME)
     return id
   }
 
   /* Seule la densité de pixels monte pour l'impression : agrandir le conteneur
    * à zoom constant élargirait le territoire visible, surtout en vue rasante.
-   * Mapbox dessine à la densité de l'écran (`devicePixelRatio`) : elle est
-   * relevée le temps de la capture, puis rendue, même en cas d'échec, comme
-   * les couches fines sont retirées. Rend l'image de chaque époque montrée :
-   * la première, puis la seconde quand on compare, prises au même instant,
-   * au même cadrage. */
+   * Elle est relevée le temps de la capture, puis rendue à l'écran, même en
+   * cas d'échec, comme les couches fines sont retirées. Rend l'image de chaque
+   * époque montrée : la première, puis la seconde quand on compare, prises au
+   * même instant, au même cadrage. */
   async capturer({ largeur, hauteur }) {
     const el = this.map.getContainer()
     if (!el.clientWidth || !el.clientHeight) return []
@@ -429,11 +426,9 @@ export class Scene {
     const cartes = this.epoqueDessus ? [this.map, this.dessus] : [this.map]
     const epoques = [this.epoque, this.epoqueDessus]
     const fines = []
-    const ecran = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio')
-    const densite = Math.max(window.devicePixelRatio || 1, largeur / el.clientWidth, hauteur / el.clientHeight)
+    const densite = Math.max(this.map.getPixelRatio(), largeur / el.clientWidth, hauteur / el.clientHeight)
     try {
-      Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => densite })
-      for (const map of cartes) redimensionner(map)
+      for (const map of cartes) map.setPixelRatio(densite)
       cartes.forEach((map, i) => fines.push(this.#affiner(map, epoques[i], densite)))
       this.#suivre()
       await Promise.all(cartes.map((map) => this.#reposee(map, 15000)))
@@ -442,30 +437,29 @@ export class Scene {
       return images
     } finally {
       cartes.forEach((map, i) => {
-        if (!fines[i]) return
         try {
-          map.removeLayer(fines[i])
-          map.removeSource(fines[i])
+          if (fines[i]) {
+            map.removeLayer(fines[i])
+            map.removeSource(fines[i])
+          }
+          // La densité de l'écran, que la carte suit de nouveau ; le canvas, vidé, se redessine
+          map.setPixelRatio(null)
+          map.triggerRepaint()
         } catch { /* carte retirée */ }
       })
-      if (ecran) Object.defineProperty(window, 'devicePixelRatio', ecran)
-      else delete window.devicePixelRatio
-      for (const map of cartes) redimensionner(map)
     }
   }
 
   detruire() {
     cancelAnimationFrame(this.image)
-    this.observateur.disconnect()
     for (const map of this.#cartes()) map.remove()
   }
 }
 
-/** Le navigateur sait-il dessiner une carte ? Sans WebGL, l'outil le dit. */
+/** Le navigateur sait-il dessiner une carte ? MapLibre demande WebGL 2 ; sans lui, l'outil le dit. */
 export function webglDisponible() {
   try {
-    const c = document.createElement('canvas')
-    return Boolean(c.getContext('webgl2') || c.getContext('webgl'))
+    return Boolean(document.createElement('canvas').getContext('webgl2'))
   } catch {
     return false
   }

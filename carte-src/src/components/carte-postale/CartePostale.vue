@@ -189,10 +189,3 @@ const LIGNES = (texte) => String(texte || '').split('\n')
     <span class="pointer-events-none absolute inset-x-[8%] -bottom-6 -z-10 h-10 rounded-[50%] bg-black/70 blur-xl" aria-hidden="true" />
   </div>
 </template>
-
-<style scoped>
-/* Le message des gestes à deux doigts passe au-dessus de la seconde époque */
-.photo :deep(:is(.mapboxgl-touch-pan-blocker, .mapboxgl-scroll-zoom-blocker)) {
-  z-index: 3;
-}
-</style>

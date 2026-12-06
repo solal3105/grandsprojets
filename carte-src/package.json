@@ -17,6 +17,7 @@
     "cn": "^0.5.2",
     "dompurify": "^3.5.1",
     "mapbox-gl": "^3.36.1",
+    "maplibre-gl": "^6.21.0",
     "marked": "^18.4.0",
     "motion-v": "^2.13.0",
     "reka-ui": "^2.12.0",

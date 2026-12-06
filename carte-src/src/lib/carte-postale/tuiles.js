@@ -9,9 +9,10 @@
  * au pixel près, depuis d'autres serveurs, sans un seul refus sur la même
  * mesure, mais deux fois plus lentement.
  *
- * La source d'une époque (sourceIgn) demande donc la tuile au WMTS, rapide ;
+ * Les tuiles d'une époque passent donc par le protocole `ign://`, que la
+ * scène inscrit auprès de MapLibre : il demande la tuile au WMTS, rapide ;
  * si la réponse est une erreur autre qu'une absence (404), ou si le réseau a
- * flanché, elle demande la même emprise au WMS, jusqu'à trois fois, sans le
+ * flanché, il demande la même emprise au WMS, jusqu'à trois fois, sans le
  * cache après la première. Une tuile absente reste absente, sans bruit : la
  * carte passe alors au niveau voisin, comme pour toute tuile manquante.
  *
@@ -166,29 +167,24 @@ export async function chargerTuile(adresse, signal, demander = fetch) {
   }
 }
 
-/** L'adresse d'une tuile d'après le modèle de l'époque ({z}, {x}, {y}). */
-export const adresseTuile = (modele, { z, x, y }) => modele.replace('{z}', z).replace('{x}', x).replace('{y}', y)
+/** Le protocole des tuiles de l'IGN dans les sources de la carte (scene.js l'inscrit auprès de MapLibre). */
+export const PROTOCOLE = 'ign'
+
+/** Ce que le protocole rend à MapLibre : la tuile, demandée à l'IGN par chargerTuile. Une tuile
+ * absente échoue en 404, que MapLibre ne tient pas pour une panne : il agrandit alors sa voisine
+ * du niveau au-dessus. */
+export const demanderAuProtocole = async (demande, abandon) => ({
+  data: await chargerTuile(demande.url.replace(`${PROTOCOLE}:`, 'https:'), abandon.signal),
+})
 
 /**
- * La source d'une époque pour la carte : chaque tuile passe par chargerTuile.
- * Une tuile absente rend `undefined`, et la carte agrandit alors sa voisine
- * du niveau au-dessus. Une tuile affichée plus petite (`taille`) se demande à
- * un zoom plus fin : c'est le détail de l'impression (scene.js).
+ * La source d'une époque pour la carte, par le protocole. Une tuile affichée
+ * plus petite (`taille`) se demande à un zoom plus fin : c'est le détail de
+ * l'impression (scene.js).
  */
-export function sourceIgn(id, e, taille = 256) {
-  return {
-    id,
-    type: 'custom',
-    tileSize: taille,
-    maxzoom: e.zoomMax,
-    async loadTile(tuile, { signal }) {
-      try {
-        const donnees = await chargerTuile(adresseTuile(e.tiles[0], tuile), signal)
-        return await createImageBitmap(new Blob([donnees]))
-      } catch (erreurTuile) {
-        if (erreurTuile.status === 404) return undefined
-        throw erreurTuile
-      }
-    },
-  }
-}
+export const sourceIgn = (e, taille = 256) => ({
+  type: 'raster',
+  tiles: e.tiles.map((modele) => modele.replace('https:', `${PROTOCOLE}:`)),
+  tileSize: taille,
+  maxzoom: e.zoomMax,
+})

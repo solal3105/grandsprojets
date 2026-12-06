@@ -160,7 +160,7 @@ const POIGNEE = 'pointer-events-auto absolute z-1 touch-none outline-none focus-
 <template>
   <div ref="racine" class="pointer-events-none absolute inset-0">
     <!-- La seconde époque : sa carte entière, dont la découpe ne montre que la part
-         (Mapbox impose `position: relative` à son conteneur : il prend la taille de son cadre) -->
+         (MapLibre impose `position: relative` à son conteneur : il prend la taille de son cadre) -->
     <div data-seconde-epoque class="absolute inset-0" :style="decoupee">
       <div ref="conteneur" class="size-full" />
     </div>

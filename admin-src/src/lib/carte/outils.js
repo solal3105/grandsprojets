@@ -1,6 +1,15 @@
 /* Petits gestes sur la carte, communs aux trois modules. */
 import { emprise } from '../geo.js'
 
+/** Ce que dit une carte posée dans une page qui défile à qui la touche d'un doigt ou tourne la
+ * molette sans touche (GESTES_DANS_LA_PAGE, nouvelle.js) : les mêmes mots sous Mapbox et sous
+ * MapLibre, qui dessine la carte postale. */
+export const MOTS_DES_GESTES = {
+  ctrl: 'Ctrl et la molette pour zoomer sur la carte',
+  cmd: '⌘ et la molette pour zoomer sur la carte',
+  doigts: 'Deux doigts pour déplacer la carte',
+}
+
 /* Nos sources et couches portent le préfixe « op- » : elles survivent au
  * changement de fond (changerFond, nouvelle.js). Celles marquées « sous »
  * passent sous les noms des lieux du fond, qui restent lisibles, mais
