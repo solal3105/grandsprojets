@@ -142,6 +142,24 @@
 /ph/array/*         https://eu-assets.i.posthog.com/array/:splat    200!
 /ph/*               https://eu.i.posthog.com/:splat                 200!
 
-# Fallback : toute autre adresse est une page du site vitrine (routeur Vue),
-# qui renvoie lui-même à l'accueil ce qu'il ne connaît pas
-/*                  /home/index.html      200
+# Les pages du site vitrine hors du prérendu (hors des moteurs) : le routeur
+# Vue les rend depuis l'index du build
+/helios                       /home/index.html      200
+/video                        /home/index.html      200
+/roue                         /home/index.html      200
+/lien                         /home/index.html      200
+/tarification/estimation      /home/index.html      200
+/tarification/appel-offres    /home/index.html      200
+/aide/guide-admin             /home/index.html      200
+/aide/guide-contributeur      /home/index.html      200
+
+# Les anciennes adresses du site
+/fonctionnalites    /                     301
+/contact            /#contact             301
+/tarifs             /tarification         301
+/modules            /                     301
+/modules/*          /:splat               301
+
+# Toute autre adresse n'existe pas : la page introuvable du site, avec le
+# vrai code 404 (prérendue par home-src/scripts/prerender.mjs)
+/*                  /home/404.html        404

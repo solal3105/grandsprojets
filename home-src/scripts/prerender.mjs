@@ -47,6 +47,10 @@ const STATIC_ROUTES = [
   '/ressources',
 ]
 
+// La page d'une adresse inconnue, écrite dans /home/404.html : la dernière
+// règle de _redirects la sert avec le code 404 (hors des moteurs).
+const PAGE_INTROUVABLE = '/404'
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
@@ -159,7 +163,7 @@ await mkdir(join(HOME_DIR, 'ressources'), { recursive: true })
 await writeFile(join(HOME_DIR, 'ressources', 'manifest.json'), JSON.stringify(articles, null, 2))
 console.log(`[prerender] manifest.json : ${articles.length} guide(s)`)
 
-const routes = [...STATIC_ROUTES, ...articles.map((a) => `/ressources/${a.slug}`)]
+const routes = [...STATIC_ROUTES, ...articles.map((a) => `/ressources/${a.slug}`), PAGE_INTROUVABLE]
 
 const server = await startServer()
 const origin = `http://127.0.0.1:${server.address().port}`

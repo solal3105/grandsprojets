@@ -155,13 +155,25 @@ test.describe('0.39 - Routes du site vitrine', () => {
     expect(new URL(page.url()).pathname).toBe('/carte');
   });
 
-  test('0.39.4 - Une route inconnue ne rend pas une page vide', async ({ page }) => {
-    await page.goto('/route-qui-nexiste-pas', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#app', { timeout: 15000 });
+  test('0.39.4 - Une adresse inconnue répond 404 avec la page introuvable', async ({ page }) => {
+    const { res, erreurs } = await visiter(page, '/route-qui-nexiste-pas');
+    expect(res?.status()).toBe(404);
+    await expect(page).toHaveTitle('Page introuvable | Open Projets');
+    await expect(page.getByRole('heading', { level: 1, name: "Cette page n'existe pas" })).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+    // L'adresse reste celle qu'on a tapée, et le bouton ramène à l'accueil
+    expect(new URL(page.url()).pathname).toBe('/route-qui-nexiste-pas');
+    await page.getByRole('link', { name: "Retour à l'accueil" }).click();
     await page.waitForFunction(() => location.pathname === '/', null, { timeout: 10000 });
-    const texte = await page.locator('#app').innerText();
-    expect(texte.trim().length).toBeGreaterThan(50);
+    expect(erreurs, 'erreurs console sur la page introuvable').toEqual([]);
   });
+
+  // Les pages hors du prérendu ne tombent pas dans la page introuvable
+  for (const path of ['/video', '/roue', '/lien', '/tarification/appel-offres']) {
+    test(`0.39.12 - ${path} répond 200, pas 404`, async ({ request }) => {
+      expect((await request.get(path)).status()).toBe(200);
+    });
+  }
 
   // Non-régression : les pages modules partagent la même vue, Vue réutilisait
   // le bloc en direct et le cadre gardait l'outil du premier module visité.

@@ -224,7 +224,19 @@ const routes = [
   // Les pages de l'ancien site absorbées par l'accueil, et les liens déjà partagés
   { path: '/fonctionnalites', redirect: '/' },
   { path: '/contact', redirect: { path: '/', hash: '#contact' } },
-  { path: '/:pathMatch(.*)*', redirect: '/' },
+  {
+    /* Une adresse inconnue : servie avec le code 404 par la dernière règle de
+       _redirects (page prérendue /home/404.html), et affichée par le routeur
+       pour un lien interne cassé. Hors des moteurs, sans adresse canonique. */
+    path: '/:pathMatch(.*)*',
+    name: 'introuvable',
+    component: () => import('./views/IntrouvableView.vue'),
+    meta: {
+      title: 'Page introuvable | Open Projets',
+      description: "Cette page n'existe pas. L'adresse est peut-être mal tapée, ou la page a changé de place.",
+      robots: 'noindex, nofollow',
+    },
+  },
 ]
 
 const router = createRouter({
