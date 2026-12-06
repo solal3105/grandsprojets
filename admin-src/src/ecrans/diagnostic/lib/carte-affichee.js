@@ -45,7 +45,7 @@ export function descriptionDeCarte({ r, plan, T, emprise = null, vue = {} }) {
       forme: s.forme, ...(s.fond ? { fond: true } : {}),
       ...(spec?.filtre ? { filtre: spec.filtre } : {}), ...(spec?.zone ? { zone: spec.zone } : {}),
       ...(seulement.length ? { seulement } : {}), ...(avant.length ? { en_avant: avant } : {}),
-      ...Object.fromEntries(['couleur_par', 'taille_par', 'etiquette_par', 'effectif_par'].filter((x) => s[x]).map((x) => [x, s[x]])),
+      ...Object.fromEntries(['couleur_par', 'taille_par', 'etiquette_par', 'effectif_par', 'degrade_inverse'].filter((x) => s[x]).map((x) => [x, s[x]])),
       // Les couleurs telles que la carte les dessine : l'assistant les reprend au tour suivant pour les mêmes objets.
       ...(!s.couleur_par ? { couleur: plan.couleur(k) } : plan.echelle(k).length ? { couleurs: Object.fromEntries(plan.echelle(k)) } : {}),
     }

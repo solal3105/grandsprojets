@@ -156,7 +156,7 @@ export function montre(r, plan, f) {
 const formeDe = (m) => (m.surface ? 'surfaces' : m.ligne ? 'lignes' : 'pastilles')
 const depuisLaCarte = (c, m) => ({
   forme: c.forme || formeDe(m), fond: Boolean(c.fond), seulement: null, mettre_en_avant: null, titre: c.titre,
-  ...Object.fromEntries(['couleur', 'couleur_par', 'couleurs', 'taille_par', 'etiquette_par', 'effectif_par', 'noms'].filter((x) => c[x]).map((x) => [x, c[x]])),
+  ...Object.fromEntries(['couleur', 'couleur_par', 'couleurs', 'taille_par', 'etiquette_par', 'effectif_par', 'noms', 'degrade_inverse'].filter((x) => c[x]).map((x) => [x, c[x]])),
 })
 
 /**
@@ -233,8 +233,11 @@ export function planDeCarte(r, T) {
     if (!e || !(m.distinctes[champ] > 8)) return null
     const vs = r.ov.filter((f) => f.properties.layer === k).map((f) => Number(f.properties[champ])).filter(Number.isFinite).sort((a, b) => a - b)
     // Des valeurs toutes négatives (une baisse) foncent avec leur ampleur : la plus forte baisse est la plus foncée. Des
-    // valeurs des deux signes divergent depuis un gris à zéro, en bleu sous zéro et du jaune au rouge au-dessus.
-    const couleurs = e.max <= 0 && e.min < 0 ? [...SEQUENCE].reverse() : e.min < 0 && e.max > 0 ? [...BAISSE, ZERO, ...SEQUENCE] : SEQUENCE
+    // valeurs des deux signes divergent depuis un gris à zéro, en bleu sous zéro et du jaune au rouge au-dessus. Quand
+    // l'assistant dit que les petites valeurs sont les défavorables (un équipement, une note : degrade_inverse), le rouge
+    // va aux plus petites.
+    const inverse = styles[k]?.degrade_inverse === true
+    const couleurs = e.min < 0 && e.max > 0 ? [...BAISSE, ZERO, ...SEQUENCE] : (e.max <= 0 && e.min < 0) !== inverse ? [...SEQUENCE].reverse() : SEQUENCE
     const paliers = couleurs.length > SEQUENCE.length
       ? [...enPaliers(vs.filter((v) => v < 0), BAISSE), [0, ZERO], ...enPaliers(vs.filter((v) => v > 0), SEQUENCE)]
       : enPaliers(vs, couleurs)

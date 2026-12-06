@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { SEQUENCE, confondues, lisibles, titreDitDeja } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { SEQUENCE, confondues, lisibles, titreDitDeja, planDeCarte } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 
 /**
  * 0.111 - Diagnostic terrain : la légende et l'échelle de couleur de la carte d'une réponse
@@ -42,6 +42,16 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     // Le plus foncé reste un rouge franc : ni le brun presque noir d'avant, ni le bordeaux des anciens classements
     expect(ls.at(-1)).toBeGreaterThanOrEqual(clarte('#b91c1c') - 0.001);
     expect(SEQUENCE).not.toContain('#9b1c31');
+  });
+
+  test('0.111.4 - Quand les petites valeurs sont les défavorables, le rouge va aux plus petites', () => {
+    // Banc B2, L8 : les communes « les moins bien équipées » en bornes de recharge étaient en jaune pâle, les mieux
+    // équipées en rouge.
+    const ov = Array.from({ length: 12 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[i, 0], [i + 1, 0], [i + 1, 1], [i, 0]]] }, properties: { layer: 'carte_1', v: i + 1 } }));
+    const degrade = (inverse) => planDeCarte({ ov, labels: {}, carte: [{ key: 'carte_1', titre: 'Équipement', couleur_par: 'v', ...(inverse ? { degrade_inverse: true } : {}) }], pres: {}, reglages: {} }, { nom: (k) => k }).degrade('carte_1');
+    expect(degrade(false).paliers[0]).toEqual([1, SEQUENCE[0]]);
+    expect(degrade(true).paliers[0]).toEqual([1, SEQUENCE.at(-1)]);
+    expect(degrade(true).paliers.at(-1)).toEqual([12, SEQUENCE[0]]);
   });
 
   test('0.111.3 - Une couleur imposée qu\'on confondrait avec la zone étudiée ou avec une autre valeur est remplacée', () => {
