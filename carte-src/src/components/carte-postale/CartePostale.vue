@@ -1,7 +1,8 @@
 <script setup>
 import { AnimatePresence, Motion, useAnimate } from 'motion-v'
 import { computed, ref } from 'vue'
-import { CONTACT, FORMAT, LOGOS, MENTION_IGN, PAPIER } from '@/lib/carte-postale/composer.js'
+import { CONTACT, LOGOS, MENTION_IGN } from '@/lib/carte-postale/composer.js'
+import { FORMAT, PAPIER } from '@/lib/carte-postale/format.js'
 
 /* La carte postale à l'écran, au format du papier (100 x 148 mm) : ce n'est
  * pas un aperçu posé à côté d'un éditeur, c'est l'éditeur. On glisse sur sa
@@ -14,7 +15,10 @@ import { CONTACT, FORMAT, LOGOS, MENTION_IGN, PAPIER } from '@/lib/carte-postale
  * même pendant la plongée ou le changement d'époque. Une inclinaison au survol
  * a été essayée puis retirée (04/12/2026) : dans un plan 3D (`preserve-3d`),
  * Chromium donnait le pointeur au cadre et non à la carte, et la molette ne
- * zoomait plus pendant plusieurs secondes. */
+ * zoomait plus pendant plusieurs secondes.
+ *
+ * Deux époques comparées se posent dans la fente `comparaison`, entre la
+ * carte et le voile : seules leurs poignées prennent le pointeur. */
 const props = defineProps({
   largeur: { type: Number, required: true },
   attente: { type: Boolean, default: true },
@@ -23,6 +27,8 @@ const props = defineProps({
   accroche: { type: String, default: '' },
   // Change à chaque époque posée : la lumière balaie la photo
   balayage: { type: String, default: '' },
+  // La forme de la comparaison montrée (curseur ou cercle), `null` sans comparaison
+  comparaison: { type: String, default: null },
   sansAnimation: { type: Boolean, default: false },
 })
 
@@ -47,6 +53,8 @@ const papier = computed(() => ({
   '--encre': PAPIER.encre,
   '--gris': PAPIER.gris,
   '--nuit': PAPIER.nuit,
+  '--etiquette': PAPIER.etiquette,
+  '--filet': PAPIER.filet,
   height: `${props.largeur * FORMAT.rapport}px`,
 }))
 // La part de la photo : 70 % avec le bandeau, toute la carte sans
@@ -72,10 +80,11 @@ const LIGNES = (texte) => String(texte || '').split('\n')
         :style="papier"
       >
         <!-- La photo : la carte de l'époque, et ce qu'on écrit dessus -->
-        <div class="relative overflow-hidden bg-(--nuit)" :style="{ height: hauteurImage }">
+        <div class="photo relative overflow-hidden bg-(--nuit)" :data-comparaison="comparaison || undefined" :style="{ height: hauteurImage }">
           <div class="absolute inset-0">
             <div ref="carte" class="size-full" aria-label="Carte à cadrer : glissez pour déplacer, molette pour zoomer" role="application" />
           </div>
+          <slot name="comparaison" />
           <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-linear-to-t from-[rgb(6_10_18/0.86)] to-transparent" />
 
           <!-- La lumière balaie la photo à chaque époque posée -->
@@ -181,3 +190,23 @@ const LIGNES = (texte) => String(texte || '').split('\n')
     <span class="pointer-events-none absolute inset-x-[8%] -bottom-6 -z-10 h-10 rounded-[50%] bg-black/70 blur-xl" aria-hidden="true" />
   </div>
 </template>
+
+<style scoped>
+/* Au curseur, l'étiquette de la seconde époque prend le coin en haut à droite,
+ * comme sur le papier : le logo de Mapbox, que ses conditions veulent visible,
+ * descend juste sous elle, dans le même coin et sur la même marge. */
+.photo :deep(.mapboxgl-ctrl-top-right) {
+  transition: top 400ms cubic-bezier(0.16, 1, 0.3, 1), right 400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.photo[data-comparaison='curseur'] :deep(.mapboxgl-ctrl-top-right) {
+  top: calc(var(--cp-l) * 0.066 + max(11px, var(--cp-l) * 0.028) * 1.9 - 4px);
+  right: calc(var(--cp-l) * 0.066 - 10px);
+}
+/* Le message des gestes à deux doigts passe au-dessus de la seconde époque */
+.photo :deep(:is(.mapboxgl-touch-pan-blocker, .mapboxgl-scroll-zoom-blocker)) {
+  z-index: 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo :deep(.mapboxgl-ctrl-top-right) { transition: none; }
+}
+</style>

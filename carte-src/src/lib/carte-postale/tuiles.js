@@ -15,12 +15,32 @@
  * cache après la première. Une tuile absente reste absente, sans bruit : la
  * carte passe alors au niveau voisin, comme pour toute tuile manquante.
  *
+ * Une couche dont le WMTS a refusé ainsi la moitié des dix dernières tuiles
+ * passe directement au WMS (le 05/12/2026, il refusait encore huit tuiles sur
+ * dix de 1950-1965) : chaque tuile y gagne un aller-retour, et l'IGN la
+ * moitié des demandes. Une tuile sur dix retente le WMTS, qui reprend la main
+ * quand il répond de nouveau.
+ *
+ * Le débit, mesuré le 05/12/2026 : une plongée vers une commune envoyait
+ * plus de cent demandes par seconde, davantage quand deux époques se
+ * comparent, et le WMS en refusait une partie (429) en demandant d'attendre
+ * quatre secondes (Retry-After) : autant de trous dans la photo. Toutes les
+ * demandes passent donc par une file commune, huit à la fois au plus ; une
+ * tuile que la carte abandonne (elle a bougé) quitte la file sans avoir été
+ * demandée. Un refus pour débit suspend la file le temps demandé, puis la
+ * même tuile est redemandée.
+ *
  * Les réponses sont lues par fetch, en CORS (l'IGN l'autorise) : le canvas de
  * la carte reste relisible pour composer l'image d'impression. Le module ne
  * charge pas la carte elle-même : ses calculs se vérifient sans navigateur. */
 
 const ESSAIS_WMS = 3
 const PAUSES = [250, 700]
+const EN_MEME_TEMPS = 8
+// Les refus pour débit qu'une tuile attend avant de passer outre, et l'attente la plus longue (en secondes)
+const ESSAIS_DEBIT = 3
+const ATTENTE_MAX = 10
+const REFUS_AVANT_WMS = 5
 // Demi-tour de la Terre en mètres, dans la projection des tuiles (EPSG:3857)
 const DEMI_TOUR = 20037508.342789244
 
@@ -33,6 +53,68 @@ const pause = (ms, signal) => new Promise((ok, refus) => {
 })
 
 const erreur = (message, status) => Object.assign(new Error(message), { status })
+const abandon = () => new DOMException('Tuile abandonnée', 'AbortError')
+
+// La file commune : les demandes en cours, celles qui attendent leur tour, et l'heure de reprise après un refus pour débit
+let enCours = 0
+const attente = []
+let reprise = 0
+let reveil = 0
+
+function liberer() {
+  const reste = reprise - Date.now()
+  if (reste > 0) {
+    if (!reveil) reveil = setTimeout(() => { reveil = 0; liberer() }, reste)
+    return
+  }
+  while (enCours < EN_MEME_TEMPS && attente.length) attente.shift()()
+}
+
+/** La demande part à son tour ; abandonnée avant, elle ne part pas. */
+function enFile(demander, adresse, options) {
+  if (options.signal.aborted) return Promise.reject(abandon())
+  return new Promise((ok, ko) => {
+    const partir = () => {
+      enCours++
+      demander(adresse, options).then(ok, ko).finally(() => {
+        enCours--
+        liberer()
+      })
+    }
+    attente.push(partir)
+    options.signal.addEventListener('abort', () => {
+      const rang = attente.indexOf(partir)
+      if (rang < 0) return
+      attente.splice(rang, 1)
+      ko(abandon())
+    }, { once: true })
+    liberer()
+  })
+}
+
+/** Un refus pour débit suspend toute la file le temps que l'IGN demande (Retry-After, en secondes). */
+function suspendre(reponse) {
+  const secondes = Number(reponse.headers.get('retry-after'))
+  const attendre = Number.isFinite(secondes) && secondes >= 0 ? Math.min(secondes, ATTENTE_MAX) : 2
+  reprise = Math.max(reprise, Date.now() + attendre * 1000)
+}
+
+// La santé du WMTS, couche par couche : ses dix dernières réponses (une image ou un refus à tort),
+// et les tuiles passées au WMS depuis son dernier essai
+const sante = new Map()
+function parLeWmts(couche) {
+  const s = sante.get(couche)
+  if (!s || s.reponses.filter((image) => !image).length < REFUS_AVANT_WMS) return true
+  s.sautees = (s.sautees + 1) % 10
+  return s.sautees === 0
+}
+function noterLeWmts(couche, reponse) {
+  // Une absence, un refus pour débit ou une panne du réseau ne disent rien de la couche
+  if (!reponse || reponse.status === 404 || reponse.status === 429) return
+  const s = sante.get(couche) || { reponses: [], sautees: 0 }
+  s.reponses = [...s.reponses.slice(-9), estImage(reponse)]
+  sante.set(couche, s)
+}
 
 /** L'adresse WMS de la tuile qu'une adresse WMTS désigne : même couche, même emprise, même format. */
 export function adresseWms(adresseWmts) {
@@ -50,20 +132,31 @@ export function adresseWms(adresseWmts) {
 // Une réponse d'erreur du WMS peut arriver en 200, avec un texte XML au lieu d'une image
 const estImage = (reponse) => Boolean(reponse?.ok && reponse.headers.get('content-type')?.startsWith('image/'))
 
+/** Une demande passée par la file, redemandée après un refus pour débit ; `null` si le réseau a flanché. */
 async function demanderUneFois(demander, adresse, options) {
-  try {
-    return await demander(adresse, options)
-  } catch (e) {
-    if (options.signal.aborted) throw e
-    return null
+  for (let refus = 1; ; refus++) {
+    let reponse
+    try {
+      reponse = await enFile(demander, adresse, options)
+    } catch (e) {
+      if (options.signal.aborted) throw e
+      return null
+    }
+    if (reponse.status !== 429 || refus >= ESSAIS_DEBIT) return reponse
+    suspendre(reponse)
   }
 }
 
-/** La tuile : au WMTS d'abord, puis au WMS jusqu'à trois fois ; une absence (404) ne se redemande pas. */
+/** La tuile : au WMTS d'abord (sauf pour une couche qu'il refuse à tort), puis au WMS jusqu'à trois
+ * fois ; une absence (404) ne se redemande pas. */
 export async function chargerTuile(adresse, signal, demander = fetch) {
-  const premiere = await demanderUneFois(demander, adresse, { signal })
-  if (estImage(premiere)) return premiere.arrayBuffer()
-  if (premiere?.status === 404) throw erreur('Tuile absente', 404)
+  const couche = new URL(adresse).searchParams.get('LAYER')
+  if (parLeWmts(couche)) {
+    const premiere = await demanderUneFois(demander, adresse, { signal })
+    noterLeWmts(couche, premiere)
+    if (estImage(premiere)) return premiere.arrayBuffer()
+    if (premiere?.status === 404) throw erreur('Tuile absente', 404)
+  }
   const secours = adresseWms(adresse)
   for (let essai = 1; ; essai++) {
     const reponse = await demanderUneFois(demander, secours, essai === 1 ? { signal } : { signal, cache: 'reload' })
