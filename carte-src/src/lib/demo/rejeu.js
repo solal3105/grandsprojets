@@ -1,13 +1,15 @@
 /* Le calendrier du rejeu d'une carte déjà prête. Sa durée suit le nombre de
- * projets : 15 s jusqu'à 2, 18 s pour 10, 30 s à partir de 40. Le survol a
+ * projets : 17 s jusqu'à 2, 20 s pour 10, 32 s à partir de 40. Le survol a
  * une longueur fixe ; le reste est un DÉFILÉ : chaque carte tombe dans la
  * main puis s'envole un peu plus tard vers son point. La main ne tient ainsi
  * que trois ou quatre cartes à la fois, dont les titres restent lisibles,
  * même pour cinquante projets. */
 
-export const dureeDuRejeu = (n) => Math.min(30000, Math.max(15000, 14000 + n * 400))
+export const dureeDuRejeu = (n) => Math.min(32000, Math.max(17000, 16000 + n * 400))
 
-const RYTHME = { pas: 3200, vol: 2600, fin: 1800, zoom: 15.6, pitch: 52 }
+/* Le survol descend dans la rue : le vol, puis deux secondes sur place, le
+ * temps que les bâtiments du projet s'allument */
+const RYTHME = { pas: 4600, vol: 2600, fin: 1800 }
 const INTRO = 1800
 // Le temps passé par une carte dans la main
 const SEJOUR = 1400

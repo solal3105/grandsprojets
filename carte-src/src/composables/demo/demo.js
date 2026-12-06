@@ -5,7 +5,7 @@
  * les compteurs). Chaque événement du serveur a ici son geste, et un seul. */
 import { reactive, ref, shallowRef } from 'vue'
 import { couleurSure } from '@catalogue'
-import { centreDe, lireContour } from '@/lib/demo/communes.js'
+import { lireContour, situerMairie } from '@/lib/demo/communes.js'
 import { creerGeneration } from '@/lib/demo/flux.js'
 import { AVANCEMENT, ETAPE_DE, ORIGINE_ILLUSTRATION } from '@/lib/demo/recit.js'
 import { CLE_STAND, KIOSQUE } from '@/lib/demo/stand.js'
@@ -25,6 +25,8 @@ export function useDemo({ mesure }) {
 
   const etat = reactive({
     commune: null,
+    // Le point où la plongée se pose, lu dans l'annuaire juste après le choix de la commune
+    mairie: null,
     etape: -1,
     avancement: 0,
     libelle: '',
@@ -33,6 +35,8 @@ export function useDemo({ mesure }) {
     logo: '',
     couleur: '',
     avertissement: '',
+    // Le projet que montre la caméra : pendant la visite (la machine travaille encore), puis au survol final
+    visite: null,
     survol: null,
     rejeu: false,
     compteurs: { sources: 0, reperes: 0, places: 0, illustres: 0 },
@@ -41,10 +45,12 @@ export function useDemo({ mesure }) {
   })
 
   let debut = 0
+  let lancements = 0
   let phares = []
   let articles = 0
   let rejeuEnAttente = null
-  const minuteursRejeu = []
+  // Les gestes programmés de la fin : le rejeu d'une carte déjà prête, la remontée après la visite
+  const minuteurs = []
   let finDuRejeu = null
 
   const generation = creerGeneration({
@@ -59,8 +65,10 @@ export function useDemo({ mesure }) {
         reason: motif,
         resume_attempts: reprises,
       })
+      scene.value?.arreterVisite()
       scene.value?.sonar(false)
-      scene.value?.orbite(false)
+      scene.value?.finirAttente()
+      etat.visite = null
       etat.etape = 99
       etat.avancement = 100
       etat.fin = { motif, message }
@@ -90,10 +98,14 @@ export function useDemo({ mesure }) {
         // Une nouvelle étape : ce qui attendait au plateau parle d'un temps révolu
         plateau.oublierAttente()
         if (msg.id === 'mairie') s?.sonar(true)
-        if (msg.id === 'ai1') s?.orbite(true)
-        if (msg.id === 'geo') { s?.sonar(false); s?.orbite(false) }
-        // La localisation est finie : ce qui reste dans la main n'a pas d'emplacement fiable
-        if (msg.id === 'media') main.jeterLeReste()
+        // Les projets vont se poser : fin de l'attente, la caméra remonte au-dessus de la commune
+        if (msg.id === 'geo') { s?.sonar(false); s?.finirAttente() }
+        if (msg.id === 'media') {
+          // La localisation est finie : ce qui reste dans la main n'a pas d'emplacement fiable
+          main.jeterLeReste()
+          // La machine cherche les illustrations puis rédige : la caméra visite les projets
+          s?.visiter({ surProjet: (p) => { etat.visite = p } })
+        }
         break
       }
       case 'finding': return trouver(msg)
@@ -135,8 +147,6 @@ export function useDemo({ mesure }) {
 
   function trouver(f) {
     const s = scene.value
-    // La mairie arrive avant les autres trouvailles : le sonar et les arcs en partiront
-    if (f.kind === 'mairie-position') { s?.poserMairie({ lat: f.lat, lng: f.lng }); return }
     s?.source(NATURE[f.kind])
     if (f.kind === 'logo') {
       const couleur = couleurSure(f.color)
@@ -158,7 +168,7 @@ export function useDemo({ mesure }) {
     envolerVers(g.title, g)
     if (!s || !Number.isFinite(g.lat)) return
     s.poserProjet({ lat: g.lat, lng: g.lng, geometry: g.geometry, title: g.title })
-    phares.push({ lat: g.lat, lng: g.lng, title: g.title, surface: g.geometry ? 2 : 1 })
+    phares.push({ lat: g.lat, lng: g.lng, title: g.title, geometry: g.geometry, surface: g.geometry ? 2 : 1 })
     // Un arc par source qui atteste le projet : ils convergent sur sa punaise
     ;(g.sources || []).forEach((nature, i) => setTimeout(() => scene.value?.source(nature, { lat: g.lat, lng: g.lng }), i * 220))
   }
@@ -173,15 +183,27 @@ export function useDemo({ mesure }) {
 
   /* ─── Lancer ─── */
 
+  /* La commune vient d'être choisie : l'annuaire de la mairie est interrogé
+   * tout de suite, pendant que le nom tapé part en poussière */
+  const retenir = (commune) => { situerMairie(commune) }
+
+  /* La caméra plonge quand la scène et la mairie sont là toutes les deux,
+   * dans l'ordre où elles arrivent. Une carte déjà prête qui se rejoue a pris
+   * la caméra entre-temps : elle la garde. */
+  function plonger() {
+    if (!etat.mairie || etat.rejeu) return
+    scene.value?.plonger({ ...etat.mairie, population: etat.commune?.population || 0 })
+  }
+
   function lancer(commune, { regen = false } = {}) {
     annulerRejeu()
     generation.arreter()
     plateau.vider()
     main.vider()
-    scene.value?.remettre()
+    scene.value?.vider()
     Object.assign(etat, {
-      commune, etape: -1, avancement: 2, libelle: 'Préparation…', detail: '', etapeFaite: false,
-      logo: '', couleur: '', avertissement: '', survol: null, rejeu: false, fin: null,
+      commune, mairie: null, etape: -1, avancement: 2, libelle: 'Préparation…', detail: '', etapeFaite: false,
+      logo: '', couleur: '', avertissement: '', visite: null, survol: null, rejeu: false, fin: null,
       compteurs: { sources: 0, reperes: 0, places: 0, illustres: 0 },
     })
     debut = Date.now()
@@ -196,11 +218,13 @@ export function useDemo({ mesure }) {
     })
     plateau.annoncer('espace', `Recensement de ${commune.nom} en cours…`)
     ecran.value = 'generation'
-    const centre = centreDe(commune)
-    if (centre) {
-      scene.value?.plonger({ ...centre, population: commune.population || 0 })
-      lireContour(commune.code).then((g) => g && etat.commune === commune && scene.value?.dessinerContour(g))
-    }
+    const n = ++lancements
+    situerMairie(commune).then((mairie) => {
+      if (n !== lancements) return
+      etat.mairie = mairie
+      plonger()
+    })
+    lireContour(commune.code).then((g) => g && n === lancements && scene.value?.dessinerContour(g))
     generation.lancer(commune, { regen })
   }
 
@@ -218,22 +242,32 @@ export function useDemo({ mesure }) {
     })
     window.OPAnalytics?.setCity?.(fin.ville)
     etat.fin = { carte: true, ...fin, secondes }
+    // L'image de la carte que montrera le message se prépare pendant la lecture de l'écran de fin
+    if (fin.ville) fetch(`/api/demo-apercu/${encodeURIComponent(fin.ville)}.jpg`).catch(() => {})
     const montrerFin = () => {
       etat.survol = null
       etat.etape = 99
       etat.avancement = 100
       ecran.value = 'fin'
     }
+    const s = scene.value
     const rejeu = fin.existing ? rejeuEnAttente : null
     rejeuEnAttente = null
     if (rejeu?.items?.length) { rejouer(rejeu, fin.communeNom || etat.commune?.nom || '', montrerFin); return }
     etat.etape = 99
     etat.avancement = 100
+    // La visite a déjà montré les projets dans la rue : la caméra remonte, puis la fin
+    const visite = s?.etapesVues >= 2
+    s?.arreterVisite()
+    etat.visite = null
     const plusParlants = phares.slice().sort((a, b) => b.surface - a.surface).slice(0, 3)
-    if (scene.value && plusParlants.length && !fin.existing) {
-      scene.value.survol(plusParlants, { surProjet: (p) => { etat.survol = p }, surFin: montrerFin })
+    if (s && plusParlants.length && !fin.existing && !visite) {
+      s.survol(plusParlants, { surProjet: (p) => { etat.survol = p }, surFin: montrerFin })
+    } else if (s && visite) {
+      s.ensemble()
+      minuteurs.push(setTimeout(montrerFin, 2400))
     } else {
-      scene.value?.ensemble()
+      s?.ensemble()
       montrerFin()
     }
   }
@@ -246,6 +280,8 @@ export function useDemo({ mesure }) {
     const plan = planDuRejeu(rejeu.items, { avecScene: Boolean(scene.value) })
     if (!plan) { suite(); return }
     const s = scene.value
+    // La carte existe déjà : pas d'attente, la lumière revient à celle du thème
+    s?.finirAttente({ camera: false })
     finDuRejeu = suite
     etat.rejeu = true
     etat.etape = 0
@@ -257,7 +293,7 @@ export function useDemo({ mesure }) {
     etat.libelle = 'Carte déjà prête'
     etat.detail = `${n} projet${n > 1 ? 's' : ''} à replacer sur la carte`
     plateau.activite('mairie', `La carte de ${nom} existe déjà`, 'reconstruction sous vos yeux', rejeu.logo)
-    const a = (ms, fn) => minuteursRejeu.push(setTimeout(fn, Math.max(0, Math.round(ms))))
+    const a = (ms, fn) => minuteurs.push(setTimeout(fn, Math.max(0, Math.round(ms))))
 
     a(plan.cadrage, () => s?.cadrer(plan.items, plan.dureeCadrage))
     a(plan.intro, () => { etat.etape = 2; etat.avancement = 20; etat.libelle = 'Localisation des projets'; etat.detail = `0 sur ${n}` })
@@ -285,8 +321,8 @@ export function useDemo({ mesure }) {
   }
 
   function annulerRejeu() {
-    minuteursRejeu.forEach(clearTimeout)
-    minuteursRejeu.length = 0
+    minuteurs.forEach(clearTimeout)
+    minuteurs.length = 0
     finDuRejeu = null
     etat.rejeu = false
     scene.value?.arreterSurvol()
@@ -304,19 +340,22 @@ export function useDemo({ mesure }) {
   /* ─── Retour à l'accueil ─── */
 
   function remettre() {
+    lancements++
     annulerRejeu()
     generation.arreter()
     plateau.vider()
     main.vider()
     phares = []
-    Object.assign(etat, { commune: null, etape: -1, avancement: 0, logo: '', couleur: '', avertissement: '', survol: null, fin: null })
+    Object.assign(etat, { commune: null, mairie: null, etape: -1, avancement: 0, logo: '', couleur: '', avertissement: '', visite: null, survol: null, fin: null })
     scene.value?.remettre()
     ecran.value = 'accueil'
   }
 
   return {
     ecran, etat, scene, plateau, main,
+    retenir,
     lancer,
+    plonger,
     remettre,
     passerRejeu: () => { etat.survol = null; finirRejeu(true) },
     kiosque: KIOSQUE,

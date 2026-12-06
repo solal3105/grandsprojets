@@ -13,7 +13,7 @@ const props = defineProps({
   initial: { type: String, default: '' },
   focusAuDepart: { type: Boolean, default: true },
 })
-defineEmits(['choisir'])
+defineEmits(['retenir', 'choisir'])
 
 const entree = useEntree({ pas: 0.1, depart: 0.15 })
 
@@ -46,7 +46,7 @@ const totaux = computed(() => props.catalogue?.totaux)
       Tapez son nom. En quelques minutes, nous recensons ses projets sur le web public et sa carte se construit sous vos yeux.
     </Motion>
     <Motion as="div" v-bind="entree(2, { flou: false })" class="relative z-20 mt-10 w-full max-w-2xl text-left">
-      <ChampCommune :exemples="exemples" :initial="initial" :focus-au-depart="focusAuDepart" @choisir="$emit('choisir', $event)" />
+      <ChampCommune :exemples="exemples" :initial="initial" :focus-au-depart="focusAuDepart" @retenir="$emit('retenir', $event)" @choisir="$emit('choisir', $event)" />
     </Motion>
     <Motion
       v-if="totaux?.communes"

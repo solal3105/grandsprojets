@@ -8,8 +8,8 @@ import { test, expect } from './fixtures/mapbox-simule.js';
  * retour vers la page des cartes quand le stand tient l'écran.
  *
  * Aucune vraie génération n'est lancée : le flux du serveur est remplacé par
- * un double d'EventSource, l'annuaire des communes, le QR code et
- * /api/demo-lead par des réponses écrites ici. Rien ne part vers la vraie
+ * un double d'EventSource, les annuaires des communes et de l'administration,
+ * le QR code et /api/demo-lead par des réponses écrites ici. Rien ne part vers la vraie
  * base. La scène de carte (WebGL) est coupée : le récit ne dépend pas d'elle.
  *
  * Sections : 0.32 à 0.37 et 0.89 - Démo salon
@@ -56,7 +56,11 @@ async function preparer(page, { webgl = false } = {}) {
     const corps = url.includes('geometry=contour') ? { type: 'Feature', properties: {}, geometry: null } : url.includes('communes?nom=') ? [COMMUNE] : COMMUNE;
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) });
   });
+  // L'annuaire de l'administration, où l'écran lit la mairie : sans fiche, la plongée prend le repli
+  await page.route('**/api-lannuaire.service-public.fr/**', (route) => route.fulfill({ json: { total_count: 0, results: [] } }));
   await page.route('**/api.qrserver.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: '' }));
+  // L'image de la carte du message, que l'écran de fin fait préparer
+  await page.route('**/api/demo-apercu/**', (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', body: '' }));
 }
 
 const champ = (lieu) => lieu.getByRole('combobox', { name: 'Nom de votre commune' });
@@ -183,6 +187,20 @@ test.describe('Démo salon - le récit de la génération', () => {
     await expect(main.getByRole('listitem')).toHaveAttribute('title', 'Nouvelle médiathèque');
   });
 
+  /* La plongée se pose sur la mairie de l'annuaire de l'administration, celle
+     que lit aussi le serveur : l'écran la demande dès le geste du visiteur,
+     pendant que le nom tapé part en poussière. Un annuaire en panne ne
+     retient rien : la génération part, la plongée prend le repli. */
+  test('0.32.16 - la mairie est demandée à l\'annuaire dès le choix de la commune, sans retenir la génération', async ({ page }) => {
+    await preparer(page);
+    const demandes = [];
+    await page.route('**/api-lannuaire.service-public.fr/**', (route) => { demandes.push(route.request().url()); return route.abort(); });
+    await lancer(page, page);
+    expect(demandes).toHaveLength(1);
+    expect(new URL(demandes[0]).searchParams.get('where')).toBe('pivot LIKE "mairie" AND code_insee_commune = "01283"');
+    await expect(page.getByRole('banner', { name: 'Construction de la carte' })).toBeVisible();
+  });
+
   /* L'avertissement prévient AVANT l'arrivée : le dire seulement à l'écran de
      fin, où l'adresse est demandée, ferait payer une surprise. */
   test('0.34.1 - l\'avertissement de carte courte n\'interrompt pas la génération', async ({ page }) => {
@@ -240,6 +258,15 @@ test.describe('Démo salon - écran de fin et adresse', () => {
       email: 'maire@oyonnax.fr', ville: 'essai-oyonnax', communeNom: 'Oyonnax',
       communeInsee: '01283', projectsCount: 12, kiosk: false,
     }]);
+  });
+
+  test('0.33.6 - l\'écran de fin fait préparer l\'image de la carte que montrera le message', async ({ page }) => {
+    await preparer(page);
+    await lancer(page, page);
+    const demande = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/demo-apercu/essai-oyonnax.jpg');
+    await envoyer(page, DONE);
+    await expect(titreDeFin(page)).toBeVisible();
+    expect((await demande).method()).toBe('GET');
   });
 
   test('0.33.4 - le code de service ouvre la carte sans enregistrer d\'adresse', async ({ page }) => {
@@ -388,6 +415,25 @@ test.describe('Démo salon - rejeu d\'un espace déjà prêt', () => {
     await envoyer(page, EXISTANT);
     await expect(titreDeFin(page)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Passer l’animation' })).toHaveCount(0);
+  });
+
+  // Avec la scène et ses mouvements : le survol final des projets, qui lance
+  // ses propres vols de caméra, rend bien la main à l'écran de fin
+  test.describe('avec la scène de carte', () => {
+    test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+    test('0.89.4 - le survol de la scène se termine sur l\'écran de fin', async ({ page }) => {
+      test.setTimeout(120000);
+      await preparer(page, { webgl: true });
+      await page.goto('/demo/', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene', 'prete', { timeout: 30000 });
+      await lancer(page);
+      await envoyer(page, REJEU, EXISTANT);
+      // Les projets se posent sur la scène, puis la caméra survole les plus parlants
+      await expect(page.locator('.scene-punaise').first()).toBeAttached({ timeout: 20000 });
+      await expect(page.getByRole('banner', { name: 'Construction de la carte' })).toContainText('Survol des projets', { timeout: 40000 });
+      await expect(titreDeFin(page)).toHaveText('La carte de Oyonnax est prête', { timeout: 40000 });
+    });
   });
 });
 

@@ -128,9 +128,11 @@ test.describe('0.96 - Envois sans compte : les formulaires', () => {
   let mails;
   let lignes;
   let baseEnPanne;
+  let imageCarte;
 
   test.beforeEach(() => {
     mails = [];
+    imageCarte = { status: 200, type: 'image/jpeg' };
     lignes = { demo_leads: [], contact_requests: [] };
     baseEnPanne = false;
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'cle-de-service-factice';
@@ -140,6 +142,10 @@ test.describe('0.96 - Envois sans compte : les formulaires', () => {
       const adresse = String(url);
       const corps = init.body ? JSON.parse(init.body) : null;
       if (adresse === 'https://api.resend.com/emails') { mails.push(corps); return new Response('{}', { status: 200 }); }
+      // L'image de la carte que montre le message de la démo (demo-apercu.mjs)
+      if (adresse === 'https://openprojets.com/api/demo-apercu/essai-trifouillis.jpg') {
+        return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), { status: imageCarte.status, headers: { 'Content-Type': imageCarte.type } });
+      }
       if (!adresse.startsWith(BASE)) throw new Error(`appel inattendu : ${adresse}`);
       if (baseEnPanne) return new Response('panne', { status: 503 });
       const chemin = new URL(adresse).pathname;
@@ -278,6 +284,17 @@ test.describe('0.96 - Envois sans compte : les formulaires', () => {
     baseEnPanne = true;
     expect((await contact('dgs@mairie.fr')).status).toBe(200);
     expect(mails).toHaveLength(1);
+  });
+
+  test('0.96.14 - Le lien d’une démonstration montre l’image de la carte quand elle répond, et s’en passe sinon', async () => {
+    expect((await demo('elue@mairie.fr')).json.mailed).toBe(true);
+    expect(mails[0].html).toContain('src="https://openprojets.com/api/demo-apercu/essai-trifouillis.jpg"');
+    // Une réponse qui n'est pas l'image ne met rien de cassé dans le message
+    imageCarte = { status: 200, type: 'text/html' };
+    expect((await demo('elu@mairie.fr', '198.51.100.3')).json.mailed).toBe(true);
+    imageCarte = { status: 502, type: 'text/plain' };
+    expect((await demo('dgs@mairie.fr', '198.51.100.4')).json.mailed).toBe(true);
+    expect(mails.slice(1).map((m) => m.html.includes('demo-apercu'))).toEqual([false, false]);
   });
 
   test('0.96.13 - Ni ligne ni message : l’écran apprend que la demande est perdue', async () => {

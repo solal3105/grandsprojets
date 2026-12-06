@@ -43,6 +43,8 @@ import {
 } from './lib/demo-exploration.mjs';
 // La règle de la colonne `slug` de la base, la même que celle de la carte et de l'administration
 import { slugify } from '../../admin-src/src/lib/securite.js';
+// La mairie dans l'annuaire de l'administration, lue comme la lit l'écran de génération
+import { adresseDeLaMairie, boiteDeLaCommune, positionDeLAdresse, positionDeLaMairie } from '../lib/mairie.mjs';
 
 // La demo a sa propre cle pour que son budget reste separe de celui du reste.
 // A defaut, elle suit la cle commune. Dans tous les cas l'appel part chez OpenAI
@@ -473,20 +475,6 @@ async function resolveCommune(insee) {
   return lireJson(r);
 }
 
-function bboxOfContour(contour) {
-  let minLng = Infinity, minLat = Infinity, maxLng = -Infinity, maxLat = -Infinity;
-  const walk = (coords) => {
-    if (typeof coords[0] === 'number') {
-      minLng = Math.min(minLng, coords[0]); maxLng = Math.max(maxLng, coords[0]);
-      minLat = Math.min(minLat, coords[1]); maxLat = Math.max(maxLat, coords[1]);
-    } else coords.forEach(walk);
-  };
-  if (contour?.coordinates) walk(contour.coordinates);
-  if (!isFinite(minLng)) return null;
-  const dLng = (maxLng - minLng) * 0.15, dLat = (maxLat - minLat) * 0.15;
-  return { minLng: minLng - dLng, minLat: minLat - dLat, maxLng: maxLng + dLng, maxLat: maxLat + dLat };
-}
-
 /* Etendue d'une geometrie, en kilometres (largeur, hauteur).
    Sert a refuser une emprise trop vaste pour designer un projet : la requete
    « Vannes, Vannes » rend a Nominatim le CONTOUR ADMINISTRATIF de la commune,
@@ -536,32 +524,6 @@ function geometryInBbox(geometry, bbox) {
   };
   walk(geometry.coordinates);
   return ok;
-}
-
-// Adresse postale de la mairie dans l'annuaire officiel : le champ `adresse`
-// porte ses coordonnees, seule position VRAIE de l'hotel de ville dont on
-// dispose sans geocodage supplementaire.
-function positionDeLAdresse(rec) {
-  let bloc = rec?.adresse;
-  if (typeof bloc === 'string') { try { bloc = JSON.parse(bloc); } catch { return null; } }
-  const a = Array.isArray(bloc) ? bloc[0] : bloc;
-  const lat = Number(a?.latitude);
-  const lng = Number(a?.longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  return { lat, lng, libelle: [a.numero_voie, a.code_postal, a.nom_commune].filter(Boolean).join(', ') };
-}
-
-/* L'annuaire officiel se trompe parfois de coordonnees.
-   Mesure sur Gex (01173) : le champ `adresse` porte le bon libelle, « 77 rue
-   de l'Horloge, 01170, Gex », et la position 45.696793 / 4.885262, qui est
-   celle de la mairie de VENISSIEUX, a 300 km de la. Le radar de l'ecran
-   partait donc a l'autre bout de la France devant le prospect.
-   La commune a un contour officiel : une position hors de ce contour n'est pas
-   celle de sa mairie, quel que soit ce qu'affirme la fiche. */
-function positionDansLaCommune(position, bbox) {
-  if (!position) return false;
-  if (!bbox) return true;
-  return geometryInBbox({ type: 'Point', coordinates: [position.lng, position.lat] }, bbox);
 }
 
 /* ─── L'ETAGE INTERCOMMUNAL ───
@@ -640,29 +602,26 @@ async function amorcerEpci(nomEpci, communeNom) {
 }
 
 /* Site ET position de la mairie, en une seule interrogation de l'annuaire.
-   La position sert au radar de l'ecran : il pulsait jusqu'ici sur le centre
-   GEOMETRIQUE de la commune, qui tombe reguliairement dans un champ ou une
-   foret. Un elu qui voit le balayage partir de sa mairie comprend tout de
-   suite d'ou on part ; un point au milieu de nulle part ne dit rien. */
+   La position cadre la carte publiee : le centre GEOMETRIQUE de la commune
+   tombe regulierement dans un champ ou une foret. L'ecran de generation lit
+   la meme fiche de son cote, des le choix de la commune, pour y poser la
+   plongee. */
 async function findMairie(insee, bbox = null) {
   const vide = { site: null, position: null };
   try {
-    const url = new URL('https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/records');
-    url.searchParams.set('where', `pivot LIKE "mairie" AND code_insee_commune = "${insee}"`);
-    url.searchParams.set('limit', '3');
-    const r = await fetchWithTimeout(url.toString());
+    const r = await fetchWithTimeout(adresseDeLaMairie(insee, ['adresse', 'site_internet']));
     if (!r.ok) return vide;
     const data = await lireJson(r);
     const records = data.results || [];
-    /* La position est prise sur le PREMIER enregistrement qui en porte une ET
-       qui tombe dans la commune, meme si c'est un autre que celui qui porte le
-       site internet. Une fiche dont les coordonnees designent une autre commune
-       est ecartee : mieux vaut aucun ancrage, le radar reste alors sur le
-       centre communal, qu'un radar qui balaye a 300 km. */
-    const positions = records.map(positionDeLAdresse).filter(Boolean);
-    const position = positions.find((p) => positionDansLaCommune(p, bbox)) || null;
-    if (!position && positions.length) {
-      console.warn(`[demo-generate] annuaire ${insee} : position hors commune ecartee (${positions[0].lat}, ${positions[0].lng}) pour « ${positions[0].libelle} »`);
+    /* La position est prise sur la PREMIERE fiche qui en porte une ET qui tombe
+       dans la commune, meme si c'est une autre que celle qui porte le site
+       internet (regle de lib/mairie.mjs, la meme que celle de l'ecran). Mieux
+       vaut aucun ancrage, la carte publiee s'ouvre alors sur le centre
+       communal, qu'une carte ouverte a 300 km. */
+    const position = positionDeLaMairie(records, bbox);
+    const ecartee = position ? null : records.map(positionDeLAdresse).find(Boolean);
+    if (ecartee) {
+      console.warn(`[demo-generate] annuaire ${insee} : position hors commune ecartee (${ecartee.lat}, ${ecartee.lng}) pour « ${ecartee.libelle} »`);
     }
     for (const rec of records) {
       const raw = rec.site_internet;
@@ -4935,7 +4894,7 @@ async function coreSources(send, step, insee, runState) {
      les tentatives interrompues en route : le journal accumulait des lignes a
      commune vide, impossibles a rattacher a quoi que ce soit. */
   if (runState?.id) await patchRun(runState.id, { commune_nom: commune.nom });
-  const bbox = bboxOfContour(commune.contour);
+  const bbox = boiteDeLaCommune(commune.contour);
   step('resolve', 'done', 'Commune reconnue',
     `${commune.nom} · ${commune.departement?.nom || ''} · ${(commune.population || 0).toLocaleString('fr-FR')} habitants`);
 
@@ -4954,11 +4913,6 @@ async function coreSources(send, step, insee, runState) {
   const [mairie, news, boamp] = await Promise.all([
     (async () => {
       const { site, position } = await findMairie(insee, bbox);
-      /* La position de la mairie part IMMEDIATEMENT, avant même la visite du
-         site : c'est elle qui ancre le radar à l'écran, et le radar démarre dès
-         cette étape. Envoyée plus tard, il aurait balayé plusieurs secondes
-         depuis le centre géométrique de la commune. */
-      if (position) finding({ kind: 'mairie-position', lat: position.lat, lng: position.lng, title: position.libelle });
       if (!site) {
         step('mairie', 'skip', 'Site officiel de la mairie', "non renseigné dans l'annuaire officiel");
         return { pages: [], logoUrl: null, themeColor: null, host: null, urls: [], pdfs: [], images: [], position };
@@ -8771,7 +8725,6 @@ export const _internals = {
   hostOf,
   communeHost,
   unaccentLower,
-  bboxOfContour,
   geometryExtentKm,
   extentAcceptable,
   geometryInBbox,
@@ -8811,7 +8764,6 @@ export const _internals = {
   METHOD_LABELS,
   sansPrefixeGenerique,
   nomCoherent,
-  positionDansLaCommune,
   locationQueries,
   adresseDeGuichet,
   AVEC_NUMERO_RE,
