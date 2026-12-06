@@ -198,8 +198,10 @@ export const resumeDe = (answer, max = 600) => String(answer || '').replace(/\s*
  * la base : les derniers tours terminés avant celui-ci.
  */
 export function memoireDe(lignes, tour) {
-  const faits = lignes.filter((l) => l.tour < tour && l.status === 'complete').sort((a, b) => a.tour - b.tour).slice(-MEMOIRE);
-  return { history: faits.map((l) => ({ question: l.question, zone: l.zone || undefined, answer_summary: resumeDe(l.answer) })) };
+  // Un tour resté sans réponse garde sa question : « cette part », au tour suivant, renvoie à elle.
+  const sansReponse = { failed: 'Sans réponse : le calcul a échoué.', stopped: 'Sans réponse : la personne a arrêté la réponse.' }
+  const faits = lignes.filter((l) => l.tour < tour && (l.status === 'complete' || sansReponse[l.status])).sort((a, b) => a.tour - b.tour).slice(-MEMOIRE);
+  return { history: faits.map((l) => ({ question: l.question, zone: l.zone || undefined, answer_summary: l.status === 'complete' ? resumeDe(l.answer) : sansReponse[l.status] })) };
 }
 
 /** Bilan d'une réponse à partir de ses événements : état, coût, lieu étudié, texte. */

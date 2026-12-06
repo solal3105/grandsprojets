@@ -129,11 +129,13 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(legende.travaux).toMatchObject({ origine: 'espace', module: 'travaux' });
   });
 
-  test('0.101.10 - La mémoire d\'une conversation : les quatre derniers tours terminés, sans renvois', () => {
-    const lignes = [1, 2, 3, 4, 5, 6].map((tour) => ({ tour, status: tour === 5 ? 'failed' : 'complete', question: `Q${tour}`, zone: tour === 6 ? 'Gare' : null, answer: `Réponse ${tour} [[accidents#${tour}]] suite.` }));
+  test('0.101.10 - La mémoire d\'une conversation : les quatre derniers tours, sans renvois ; un tour échoué garde sa question', () => {
+    const lignes = [1, 2, 3, 4, 5, 6].map((tour) => ({ tour, status: tour === 5 ? 'failed' : 'complete', question: `Q${tour}`, zone: tour === 6 ? 'Gare' : null, answer: tour === 5 ? null : `Réponse ${tour} [[accidents#${tour}]] suite.` }));
     const m = memoireDe(lignes, 7);
-    expect(m.history.map((h) => h.question)).toEqual(['Q2', 'Q3', 'Q4', 'Q6']);
-    expect(m.history[0].answer_summary).toBe('Réponse 2 suite.');
+    expect(m.history.map((h) => h.question)).toEqual(['Q3', 'Q4', 'Q5', 'Q6']);
+    expect(m.history[0].answer_summary).toBe('Réponse 3 suite.');
+    // « Dans quelles rues cette part… » au tour suivant renvoie à la question restée sans réponse
+    expect(m.history[2]).toEqual({ question: 'Q5', zone: undefined, answer_summary: 'Sans réponse : le calcul a échoué.' });
     expect(m.history.at(-1).zone).toBe('Gare');
     expect(memoireDe(lignes, 1)).toEqual({ history: [] });
   });
