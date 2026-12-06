@@ -776,4 +776,19 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(await place()).toBeLessThan(0.05);
     await expect(page.locator('[data-titre-carte]')).toContainText('Réponse 3 sur 3');
   });
+
+  test('20.10.34 - Sur un téléphone, la carte d\'une réponse s\'agrandit sur presque tout l\'écran, avec sa légende', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre(isochrones([10])) } });
+    await poserEtAttendre(page, 'Qu\'est-ce qui est accessible à pied en 10 minutes depuis la gare ?');
+    await echanges(page).last().locator('[data-action="agrandir"]').click();
+    const feuille = page.getByRole('dialog', { name: 'Carte de la réponse' });
+    await expect(feuille).toBeVisible();
+    // La feuille prenait la hauteur de son contenu, une carte qui remplit son cadre : elle retombait à rien sous un voile
+    await expect.poll(async () => (await feuille.boundingBox())?.height ?? 0).toBeGreaterThan(844 * 0.85);
+    await feuille.getByRole('button', { name: 'Légende' }).click();
+    await expect(feuille.locator('[data-legende]')).toContainText(`À 10 min à pied de ${NOM_GARE}`);
+    await feuille.getByRole('button', { name: 'Fermer la carte' }).click();
+    await expect(feuille).toHaveCount(0);
+  });
 });

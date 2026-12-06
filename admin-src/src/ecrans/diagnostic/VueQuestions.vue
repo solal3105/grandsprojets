@@ -218,7 +218,8 @@ watch(agrandie, (a, avant) => { if (a !== null && avant === null) mesure.carteAg
     </section>
 
     <Sheet :open="agrandie !== null" @update:open="(o) => { if (!o) { agrandie = null; trace = null } }">
-      <SheetContent side="bottom" class="h-[92svh] gap-0 overflow-hidden rounded-t-3xl p-0" :show-close-button="false" @open-auto-focus.prevent>
+      <!-- La hauteur se pose sous la même variante que le `h-auto` du composant, sans quoi la feuille retombe à rien -->
+      <SheetContent side="bottom" class="gap-0 overflow-hidden rounded-t-3xl p-0 data-[side=bottom]:h-[92svh]" :show-close-button="false" @open-auto-focus.prevent>
         <SheetHeader class="sr-only">
           <SheetTitle>{{ agrandieEchange ? 'Carte de la réponse' : 'Carte du territoire' }}</SheetTitle>
           <SheetDescription>La carte en grand. Glissez pour la déplacer, pincez pour zoomer.</SheetDescription>
