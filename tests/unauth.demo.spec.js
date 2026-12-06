@@ -389,6 +389,25 @@ test.describe('Démo salon - rejeu d\'un espace déjà prêt', () => {
     await expect(titreDeFin(page)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Passer l’animation' })).toHaveCount(0);
   });
+
+  // Avec la scène et ses mouvements : le survol final des projets, qui lance
+  // ses propres vols de caméra, rend bien la main à l'écran de fin
+  test.describe('avec la scène de carte', () => {
+    test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+    test('0.89.4 - le survol de la scène se termine sur l\'écran de fin', async ({ page }) => {
+      test.setTimeout(120000);
+      await preparer(page, { webgl: true });
+      await page.goto('/demo/', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene', 'prete', { timeout: 30000 });
+      await lancer(page);
+      await envoyer(page, REJEU, EXISTANT);
+      // Les projets se posent sur la scène, puis la caméra survole les plus parlants
+      await expect(page.locator('.scene-punaise').first()).toBeAttached({ timeout: 20000 });
+      await expect(page.getByRole('banner', { name: 'Construction de la carte' })).toContainText('Survol des projets', { timeout: 40000 });
+      await expect(titreDeFin(page)).toHaveText('La carte de Oyonnax est prête', { timeout: 40000 });
+    });
+  });
 });
 
 /**

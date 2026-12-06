@@ -150,6 +150,8 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
   let origine = null // la mairie, [lng, lat]
   let population = 0
   let jeton = 0
+  // Le survol en cours : sa fin ne regarde que lui, pas les vols de caméra qu'il lance
+  let survols = 0
   let compteur = 0
   let communes = []
   let arreterContour = () => {}
@@ -604,14 +606,17 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
       if (!points?.length || !doux()) { this.ensemble(); surFin?.(); return }
       mode = 'survol'
       const j = ++jeton
+      const n = ++survols
       const etapes = points.slice(0, 3)
       let i = 0
       const suivant = () => {
         if (j !== jeton) return
         if (i >= etapes.length) {
           surProjet?.(null)
+          // La vue d'ensemble prend son propre jeton de caméra : la fin du
+          // survol ne dépend plus que de son arrêt
           this.ensemble()
-          plus(fin, () => { if (j === jeton) surFin?.() })
+          plus(fin, () => { if (n === survols) surFin?.() })
           return
         }
         const p = etapes[i]
@@ -630,6 +635,7 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
 
     arreterSurvol() {
       jeton++
+      survols++
       sejour = false
     },
 
