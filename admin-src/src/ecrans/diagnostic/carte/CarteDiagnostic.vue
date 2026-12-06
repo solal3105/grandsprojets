@@ -11,7 +11,7 @@ import { stylePose } from '@/lib/carte/outils.js'
 import { poserTrace, traceAuDessus } from '../lib/accueil.js'
 import { nomDeZoneAffiche } from '../lib/carte.js'
 import { descriptionDeCarte, inscrireCarte } from '../lib/carte-affichee.js'
-import { allerAuRenvoi, cadrer, calquesInteractifs, dessiner, eventail, marquerRenvois, preparer, viderReponse } from '../lib/dessin.js'
+import { allerAuRenvoi, cadrer, calquesInteractifs, dessiner, eventail, marquerRenvois, preparer, sujetDuCadre, viderReponse } from '../lib/dessin.js'
 import { ficheDObjet, ficheDeCalcul, ficheDeRenvoi } from '../lib/fiche.js'
 import { carteSombre, fondDiagnostic } from '../lib/fond.js'
 import * as mesure from '../lib/mesure.js'
@@ -239,11 +239,14 @@ const lecture = computed(() => {
   const e = props.echange
   if (!e) return null
   void e.vc
-  const r = e.r
+  const r = e.r, plan = planDe(e)
+  // Une zone bien plus grande que ce que la réponse montre reste hors du cadre : la carte se nomme alors comme sa
+  // première couche, plutôt que par tout un territoire qu'on ne voit pas.
+  const sujet = !sujetDuCadre(r, plan).zoneVue && plan.ordre.map((k) => plan.styles[k]).find((s) => !s.fond && s.forme !== 'masquee' && s.titre)?.titre
   return {
     surTitre: props.total > 1 ? `Réponse ${props.rang + 1} sur ${props.total}` : 'Réponse',
     // Sans zone, des temps de trajet se nomment comme leur légende plutôt que par la question.
-    titre: nomDeZoneAffiche(r.zoneLabel) || r.labels.temps_trajet || r.question,
+    titre: sujet || nomDeZoneAffiche(r.zoneLabel) || r.labels.temps_trajet || r.question,
     sansCarte: r.termine && !aUneCarte(r),
     reglable: r.termine && !r.erreur && aUneCarte(r),
     // Un calcul de Mapbox que la page n'a pas pu refaire : la carte le dit plutôt que de montrer une zone vide.

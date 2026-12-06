@@ -298,13 +298,21 @@ export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom
     })
     if (ajuster([...r.pins, ...cites], 16)) return
   }
-  // Le sujet : un classement, sinon ce que la réponse montre au premier plan, avec les lieux d'un temps de trajet et un
-  // itinéraire en trafic. La zone étudiée n'entre dans le cadre que si elle n'est pas beaucoup plus grande que lui.
+  const { objets } = sujetDuCadre(r, plan)
+  ajuster(objets.length ? objets : r.ov)
+}
+
+/**
+ * Ce que contient le cadre d'une réponse, sans choix de la composition : son sujet (un classement, sinon ce qu'elle
+ * montre au premier plan, avec les lieux d'un temps de trajet et un itinéraire en trafic), ses lieux, et la zone étudiée
+ * si elle n'est pas beaucoup plus grande que le sujet (cadrage.js). zoneVue dit si la zone y entre.
+ */
+export function sujetDuCadre(r, plan) {
   const classement = r.ov.filter((f) => ['hotspots', 'route_heat', 'area_rank'].includes(f.properties.layer))
   const devant = r.ov.filter((f) => montre(r, plan, f) && !plan.styles[f.properties.layer].fond)
   const calcules = r.ov.filter((f) => ['temps_trajet', 'trafic'].includes(f.properties.layer))
-  const objets = [...objetsDuCadre({ zones: r.zones, sujet: classement.length ? classement : [...devant, ...calcules] }), ...r.pins]
-  ajuster(objets.length ? objets : r.ov)
+  const objets = objetsDuCadre({ zones: r.zones, sujet: classement.length ? classement : [...devant, ...calcules] })
+  return { objets: [...objets, ...r.pins], zoneVue: r.zones.some((z) => objets.includes(z)) }
 }
 
 /** Emmène la carte vers un renvoi : vers l'objet, ou sur l'ensemble des membres d'un groupe. */
