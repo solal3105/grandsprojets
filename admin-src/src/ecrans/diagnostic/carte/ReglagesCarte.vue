@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { FORMES, conditions, nomCourt, remplit } from '../lib/carte.js'
 import * as mesure from '../lib/mesure.js'
-import { nombre } from '../lib/texte.js'
+import { nombre } from '@/lib/nombres.js'
 
 /* Les réglages de la carte d'une réponse. D'abord la vue, commune à toute la
  * conversation (useConversation) : le fond (plan ou satellite), la lumière, les

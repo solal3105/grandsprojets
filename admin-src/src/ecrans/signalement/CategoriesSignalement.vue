@@ -17,6 +17,7 @@ import { ICONE_CATEGORIE, couleurCategorieSignalement } from './referentiel.js'
 import FormulaireCategorieSignalement from './FormulaireCategorieSignalement.vue'
 import * as api from '@/lib/api.js'
 import { toast, confirm } from '@/lib/messages.js'
+import { accord } from '@/lib/nombres.js'
 
 /* Ce que les habitants peuvent signaler (onglet des administrateurs) : une
  * carte par catégorie, telle que l'habitant la voit (icône, couleur, phrase
@@ -136,7 +137,7 @@ async function restaurer() {
 
         <div class="mt-5 space-y-2">
           <div class="flex items-baseline justify-between gap-2 text-sm">
-            <span><span class="font-heading text-xl font-semibold tabular-nums">{{ poids[c.category_key]?.total || 0 }}</span> <span class="text-muted-foreground">{{ (poids[c.category_key]?.total || 0) > 1 ? 'signalements' : 'signalement' }}</span></span>
+            <span><span class="font-heading text-xl font-semibold tabular-nums">{{ poids[c.category_key]?.total || 0 }}</span> <span class="text-muted-foreground">{{ accord(poids[c.category_key]?.total, 'signalement', 'signalements') }}</span></span>
             <span v-if="poids[c.category_key]?.aTraiter" class="text-xs font-medium text-foreground">{{ poids[c.category_key].aTraiter }} à traiter</span>
           </div>
           <div class="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">

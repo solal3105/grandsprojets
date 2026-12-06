@@ -10,7 +10,7 @@
  */
 import { poidsFichier } from '@/lib/fichiers.js'
 import { chargerShapefile } from './shapefile.js'
-import { nombre } from './texte.js'
+import { accord, nombre, pluriel } from '@/lib/nombres.js'
 
 export const FICHIERS_MAX = 6
 export const ACCEPTES = '.geojson,.json,.zip,.kml,.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.png,.jpg,.jpeg,.webp'
@@ -58,7 +58,7 @@ async function lireTableau(fichier) {
   // Toutes les lignes, dans la limite d'un envoi : l'assistant en fait une couche quand il y lit des positions.
   let complet = csv.slice(0, OBJETS_MAX + 1).join('\n')
   if (complet.length > COMPLET_MAX) complet = null
-  return { joint: { nom: fichier.name, type: 'tableau', texte, lignes, ...(complet && lignes > LIGNES_MAX ? { complet } : {}) }, resume: `Tableau, ${nombre(lignes)} ligne${lignes > 1 ? 's' : ''}${lignes > LIGNES_MAX && !complet ? `, ${LIGNES_MAX} lues` : ''}` }
+  return { joint: { nom: fichier.name, type: 'tableau', texte, lignes, ...(complet && lignes > LIGNES_MAX ? { complet } : {}) }, resume: `Tableau, ${pluriel(lignes, 'ligne', 'lignes')}${lignes > LIGNES_MAX && !complet ? `, ${LIGNES_MAX} lues` : ''}` }
 }
 
 // Le texte du PDF est extrait dans la page : il sert de source vérifiable. Un PDF court part aussi tel quel, pour ses plans et ses tableaux.
@@ -76,7 +76,7 @@ async function lirePdf(fichier) {
   const illisible = texte.replace(/\[page \d+\]/g, '').trim().length < 50
   return {
     joint: { nom: fichier.name, type: 'pdf', texte, pages: pdf.numPages, ...(court ? { data: `data:application/pdf;base64,${enBase64(tampon)}` } : {}) },
-    resume: `PDF, ${pdf.numPages} page${pdf.numPages > 1 ? 's' : ''}${illisible ? ', sans texte lisible' : ''}`,
+    resume: `PDF, ${pluriel(pdf.numPages, 'page', 'pages')}${illisible ? ', sans texte lisible' : ''}`,
   }
 }
 
@@ -102,8 +102,7 @@ export async function lireFichier(fichier) {
     if (!gj.features.length) throw new Error(`${nom} ne contient aucun objet géographique.`)
     if (!enDegres(gj)) throw new Error(`${nom} n'est pas en coordonnées GPS (WGS84). Pour un shapefile, joignez le fichier .prj dans le zip.`)
     if (gj.features.length > OBJETS_MAX) throw new Error(`${nom} contient ${nombre(gj.features.length)} objets : la limite est de ${nombre(OBJETS_MAX)}.`)
-    const pluriel = gj.features.length > 1 ? 's' : ''
-    const formes = [...new Set(gj.features.map((x) => (/Point/.test(x.geometry.type) ? 'point' : /Line/.test(x.geometry.type) ? 'ligne' : 'surface')))].map((f) => f + pluriel).join(' et ')
+    const formes = [...new Set(gj.features.map((x) => (/Point/.test(x.geometry.type) ? 'point' : /Line/.test(x.geometry.type) ? 'ligne' : 'surface')))].map((f) => accord(gj.features.length, f, `${f}s`)).join(' et ')
     lu = { joint: { nom, type: 'couche', geojson: gj }, resume: `Couche, ${nombre(gj.features.length)} ${formes}` }
   }
   if (JSON.stringify(lu.joint).length > ENVOI_MAX) throw new Error(`${nom} est trop lourd pour partir avec une question. Allégez-le ou ajoutez-le aux données de l'espace.`)

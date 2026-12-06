@@ -23,7 +23,7 @@
     <section class="py-20 bg-white">
       <div class="conteneur">
         <div class="max-w-[768px] rounded-2xl border border-line p-8 sm:p-10">
-          <h2 class="font-heading font-semibold text-2xl sm:text-3xl text-ink">
+          <h2 class="titre-bloc">
             Vous pouvez refuser la mesure d'audience
           </h2>
           <p class="mt-4 text-ink-soft leading-relaxed max-w-[65ch]">
@@ -36,17 +36,10 @@
           </p>
 
           <div class="mt-8 flex flex-col sm:flex-row sm:items-center gap-4">
-            <button
-              type="button"
-              class="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-7 py-3.5 font-medium text-sm transition-colors duration-200"
-              :class="optedOut
-                ? 'bg-paper text-ink border border-line hover:bg-white'
-                : 'bg-ink text-white hover:bg-ink/85'"
-              @click="toggle"
-            >
-              <Icone :icone="optedOut ? Tick02Icon : UnavailableIcon" class="w-4 h-4" />
+            <Bouton :variante="optedOut ? 'contour' : 'plein'" taille="lg" class="shrink-0" @click="toggle">
+              <Icone :icone="optedOut ? Tick02Icon : UnavailableIcon" class="size-4" />
               {{ optedOut ? 'Réactiver la mesure d\'audience' : 'Refuser la mesure d\'audience' }}
-            </button>
+            </Bouton>
 
             <p class="text-sm font-medium" :class="optedOut ? 'text-ink font-semibold' : 'text-ink-soft'">
               {{ etat }}
@@ -67,7 +60,7 @@
     <!-- Ce qui est mesuré, ce qui ne l'est pas -->
     <section class="py-24 bg-paper">
       <div class="conteneur">
-        <h2 class="font-heading font-semibold text-3xl sm:text-4xl lg:text-[48px] leading-tight sm:leading-10 tracking-tight text-ink max-w-[768px]">
+        <h2 class="titre-section max-w-[768px]">
           Voici ce que nous regardons
         </h2>
 
@@ -99,7 +92,7 @@
     <section class="py-24 bg-white">
       <div class="conteneur">
         <div class="max-w-[768px]">
-        <h2 class="font-heading font-semibold text-3xl sm:text-4xl leading-tight sm:leading-10 tracking-tight text-ink">
+        <h2 class="titre-section">
           Le cadre technique tient en cinq points
         </h2>
 
@@ -123,7 +116,7 @@
     <section class="py-24 bg-paper">
       <div class="conteneur">
         <div class="max-w-[768px]">
-          <h2 class="font-heading font-semibold text-3xl sm:text-4xl leading-tight sm:leading-10 tracking-tight text-ink">
+          <h2 class="titre-section">
             Si vous déposez un signalement sur une carte
           </h2>
           <p class="mt-6 text-ink-soft leading-relaxed max-w-[65ch]">
@@ -146,6 +139,7 @@
 </template>
 
 <script setup>
+import Bouton from '@/components/Bouton.vue'
 import Icone from '@/components/Icone.vue'
 import { ref, computed, onMounted } from 'vue'
 import { ChartColumnIcon, ShieldBanIcon, Tick02Icon, UnavailableIcon } from '@hugeicons/core-free-icons'

@@ -4,7 +4,7 @@
     <section class="relative overflow-hidden pt-28 sm:pt-36">
       <div class="halo pointer-events-none absolute inset-x-0 top-0 h-[760px]" aria-hidden="true" />
       <div class="conteneur relative">
-        <router-link to="/#modules" class="inline-flex items-center gap-1.5 text-[13px] text-ink-muted transition-colors hover:text-ink">
+        <router-link to="/#modules" class="inline-flex items-center gap-1.5 text-legende text-ink-muted transition-colors hover:text-ink">
           <Icone :icone="ArrowLeft02Icon" class="h-3.5 w-3.5" />
           Les cinq modules
         </router-link>
@@ -14,7 +14,7 @@
             <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="mod.tone.bg">
               <Icone :icone="mod.icon" class="h-4 w-4" :class="mod.tone.text" />
             </span>
-            <span class="font-heading text-[16px] font-medium leading-snug" :class="mod.tone.text">{{ mod.name }}</span>
+            <span class="font-heading text-lecture font-medium leading-snug" :class="mod.tone.text">{{ mod.name }}</span>
           </p>
           <h1 class="titre-page mt-7">{{ mod.h1 }}</h1>
           <p class="texte-intro mt-7 max-w-[640px]">{{ mod.tagline }}</p>
@@ -23,7 +23,7 @@
             <Bouton v-if="mod.live" :href="mod.live.url" variante="contour" taille="lg">{{ mod.live.label }}</Bouton>
             <Bouton v-if="mod.aussi" :href="mod.aussi.url" variante="contour" taille="lg">{{ mod.aussi.label }}</Bouton>
           </div>
-          <p v-if="mod.note" class="mt-5 max-w-[560px] text-[13px] leading-relaxed text-ink-muted">{{ mod.note }}</p>
+          <p v-if="mod.note" class="mt-5 max-w-[560px] text-legende leading-relaxed text-ink-muted">{{ mod.note }}</p>
         </BlurReveal>
 
         <ContainerScroll class="relative mx-auto mt-16 sm:mt-20" :angle="12">
@@ -94,11 +94,11 @@
                    autres restent lisibles, leur titre passe seulement en gris. -->
               <div class="relative lg:pl-7">
                 <span class="absolute inset-y-0 left-0 hidden w-0.5 rounded-full transition-colors duration-500 lg:block" :class="i === actif ? mod.tone.socle : 'bg-line'" aria-hidden="true" />
-                <span class="font-heading text-[13px] font-medium tabular-nums" :class="mod.tone.text">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span class="font-heading text-legende font-medium tabular-nums" :class="mod.tone.text">{{ String(i + 1).padStart(2, '0') }}</span>
                 <h3 class="mt-3 text-balance font-heading text-[24px] font-medium leading-[1.2] tracking-[-0.02em] transition-colors duration-500" :class="i === actif ? 'text-ink' : 'text-ink lg:text-ink-muted'">{{ f.titre }}</h3>
                 <p class="texte mt-4">{{ f.texte }}</p>
                 <ul v-if="f.points.length" class="mt-5 space-y-2.5">
-                  <li v-for="p in f.points" :key="p" class="flex gap-3 text-[14px] leading-relaxed text-ink-muted">
+                  <li v-for="p in f.points" :key="p" class="flex gap-3 text-petit leading-relaxed text-ink-muted">
                     <span class="mt-2 h-1 w-1 shrink-0 rounded-full" :class="mod.tone.socle" />
                     {{ p }}
                   </li>
@@ -166,10 +166,10 @@
               <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="autre.tone.bg">
                 <Icone :icone="autre.icon" class="h-4 w-4" :class="autre.tone.text" />
               </span>
-              <span class="font-heading text-[16px] font-medium" :class="autre.tone.text">{{ autre.name }}</span>
+              <span class="font-heading text-lecture font-medium" :class="autre.tone.text">{{ autre.name }}</span>
               <Icone :icone="ArrowRight02Icon" class="ml-auto h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" />
             </span>
-            <p class="text-[15px] leading-relaxed text-ink-soft">{{ autre.lien }}</p>
+            <p class="text-corps leading-relaxed text-ink-soft">{{ autre.lien }}</p>
           </CardSpotlight>
         </div>
       </div>

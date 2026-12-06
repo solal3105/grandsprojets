@@ -95,6 +95,8 @@ test.describe('0.39 - L\'estimateur de prix', () => {
     await expect(page.locator('[data-module="carte"]')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('[data-module="travaux"]')).toHaveAttribute('aria-checked', 'false');
     await expect(page.locator('[data-annees="1"]')).toHaveAttribute('aria-checked', 'true');
+    // Le curseur commun de la gamme porte son nom jusqu'au bouton que lit un lecteur d'écran
+    await expect(page.getByRole('slider', { name: 'Population, au curseur' })).toBeVisible();
     // Un seul module : aucune remise multi-modules annoncée
     await expect(page.locator('[data-module="carte"]')).not.toContainText('sur le plus cher');
     const { mensuel } = attendu({ population: 12000, poids: [1], annees: 1 });
@@ -116,8 +118,11 @@ test.describe('0.39 - L\'estimateur de prix', () => {
     await expect.poll(() => page.locator('#tarif-setup').textContent().then(nombreDe)).toBe(Math.round(a.setup));
     await expect.poll(() => page.locator('#tarif-total').textContent().then(nombreDe)).toBe(Math.round(a.total));
 
-    // Par an : l'abonnement affiché est douze fois le mensuel
-    await page.getByRole('radio', { name: 'Par an', exact: true }).click();
+    // Par an : l'abonnement affiché est douze fois le mensuel (la bascule commune
+    // de la gamme, un groupe de boutons dont un seul est enfoncé)
+    const parAn = page.getByRole('group', { name: 'Période d\'affichage' }).getByRole('button', { name: 'Par an', exact: true });
+    await parAn.click();
+    await expect(parAn).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => page.locator('#tarif-abonnement').textContent().then(nombreDe)).toBe(Math.round(a.annuel));
 
     // Retirer un module et raccourcir l'engagement : l'adresse suit, le prix aussi

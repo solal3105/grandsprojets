@@ -1,5 +1,6 @@
 <script setup>
 import { ENGAGEMENTS, pourcent } from '@/data/tarification.mjs'
+import { pluriel } from '@admin/nombres.js'
 
 /* La durée d'un engagement ou d'un marché, et la remise de chaque durée */
 const annees = defineModel({ type: Number, required: true })
@@ -20,7 +21,7 @@ defineProps({ libelle: { type: String, required: true } })
         : 'border-line bg-paper text-ink hover:border-gray-300'"
       @click="annees = e.annees"
     >
-      <span class="block font-heading font-semibold text-lg leading-none">{{ e.annees }} {{ e.annees > 1 ? 'ans' : 'an' }}</span>
+      <span class="block font-heading font-semibold text-lg leading-none">{{ pluriel(e.annees, 'an', 'ans') }}</span>
       <span class="mt-2 block text-xs" :class="annees === e.annees ? 'text-white/70' : 'text-ink-muted'">
         {{ e.remise ? `-${pourcent(e.remise)} par an` : 'Plein tarif' }}
       </span>

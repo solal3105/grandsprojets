@@ -7,7 +7,8 @@ import IconeDonnee from '@/components/IconeDonnee.vue'
 import PastilleStatut from '@/components/PastilleStatut.vue'
 import BarreDetail from '@/components/vue/BarreDetail.vue'
 import { Button } from '@/components/ui/button'
-import { avancement, date, etatChantier, periodeLongue } from './etat.js'
+import { avancement, etatChantier, periodeLongue } from './etat.js'
+import { dateLongue } from '@admin/dates.js'
 
 /* Un chantier ouvert dans le panneau : sa nature, son adresse, sa période et
  * où il en est, ce qu'il change pour la circulation, et qui le mène. */
@@ -80,7 +81,7 @@ const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, an
         Contacter le service
         <Icone :icone="ArrowUpRight01Icon" data-icon="inline-end" />
       </Button>
-      <p v-if="chantier.majLe" class="text-xs text-muted-foreground">Informations mises à jour le {{ date(chantier.majLe) }}</p>
+      <p v-if="chantier.majLe" class="text-xs text-muted-foreground">Informations mises à jour le {{ dateLongue(chantier.majLe) }}</p>
     </Motion>
   </article>
 </template>

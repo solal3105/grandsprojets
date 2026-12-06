@@ -2,7 +2,6 @@ User-agent: *
 Allow: /
 Allow: /fiche/
 Allow: /ville/
-Allow: /cartes/
 Allow: /img/
 Allow: /styles/
 # Le flux produits lu par ChatGPT : sans cette ligne, « /*.json » l'écarte aussi

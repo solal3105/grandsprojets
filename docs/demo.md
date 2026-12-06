@@ -11,16 +11,58 @@ un par un), marchés publics de travaux (BOAMP, avis complet).
 La page est une page de l'application de la carte (`carte-src/demo.html`,
 servie sous `/demo/` par `_redirects`), en Vue avec shadcn-vue, Inspira UI et
 motion-v. Son fond est une **scène de carte** (`src/lib/demo/scene.js`,
-Mapbox, sur le plan Standard de la carte publique, `basemaps_v2`) : le globe tourne
-lentement à l'accueil avec les communes qui ont déjà leur carte allumées
-dessus ; au lancement la caméra plonge sur la commune et son contour se
-dessine ; un sonar part de la mairie pendant la lecture des sources et des
-arcs de collecte y convergent, d'une couleur par nature de source ; la caméra
-tourne pendant l'analyse ; chaque projet localisé sort de terre (emprise en
-volume ou faisceau au-dessus d'une adresse) sous sa punaise, et la caméra
-recadre ; les photos se posent comme des tirages ; à la fin, un survol des
-projets les plus parlants puis la vue d'ensemble. Sans WebGL, un fond calme
-remplace la carte et le récit continue.
+Mapbox, sur le plan Standard de la carte publique, `basemaps_v2`), qui se
+déroule ainsi :
+
+- **L'accueil** : le globe tourne lentement, avec les communes qui ont déjà
+  leur carte allumées dessus.
+- **La plongée** : un seul vol, doux, du globe jusqu'à la mairie, au niveau de
+  la rue, dans la vraie ville en volume du plan (bâtiments, arbres,
+  monuments). La mairie vient de l'annuaire de l'administration
+  (service-public.fr), la fiche que lit aussi le serveur et avec la même
+  règle (`netlify/lib/mairie.mjs`, alias `@mairie`) : l'écran la demande dès
+  le geste du visiteur, pendant que le nom tapé part en poussière
+  (`situerMairie` de `communes.js`, 1,5 s au plus), et la caméra part
+  dessus ; elle ne se reprend jamais une fois posée. L'annuaire des communes
+  (`geo.api.gouv.fr`, champ `mairie`) n'est que le repli, puis le centre :
+  son adresse est parfois périmée (Toulouges : boulevard de Clairfont, quand
+  la mairie est avenue Jules-Ferry, à 900 m). Le contour de la
+  commune se dessine au passage, hors de la commune le sol passe sous un
+  voile. Le relief est celui du plan (de l'échelle d'un département à celle
+  d'une commune).
+- **L'attente**, pendant la lecture des sources et l'analyse : la caméra
+  tourne autour de la mairie ; un sonar court dans les rues, sous les
+  bâtiments ; les arcs de collecte, des comètes d'une couleur par nature de
+  source, passent au-dessus des toits et retombent sur la mairie
+  (`signaux.js`). La ville vit des journées de vingt-quatre heures de
+  quarante secondes (`lumiere.js`, les lumières du plan Standard reliées par
+  leurs heures intermédiaires : soleil qui tourne, ombres, nuit), traversées
+  d'une averse l'après-midi et de neige la nuit jusqu'au point du jour,
+  jamais deux fois la même de suite (`meteo.js`). La première nuit a sa
+  neige : une dizaine de secondes après l'arrivée en sombre, un quart de
+  minute en clair, puis l'averse du lendemain. Les voiles du haut et du bas
+  de la page suivent la lumière de la scène : la nuit, ils ne la blanchissent
+  plus.
+- **La localisation** : la lumière revient à celle du thème (le jour en
+  clair, le crépuscule en sombre, puis la main est rendue aux lumières du
+  plan), la caméra remonte au-dessus de la commune et chaque projet se pose :
+  sa punaise, son emprise au sol ou son tracé.
+- **La visite**, pendant les illustrations et la rédaction : la caméra
+  descend au niveau de la rue sur les projets un à un (`visite.js` : douze au
+  plus, en commençant par l'un de ceux qui se voient le mieux, puis de proche
+  en proche), le nom du projet s'affiche en grand, sa punaise bat et ses
+  bâtiments s'allument à la couleur de la commune, d'une onde qui part de son
+  centre (`batiments.js` : l'ensemble `buildings` du plan et ses états
+  `highlight` puis `select` ; une emprise jusqu'à deux hectares allume les
+  bâtiments qu'elle couvre, une adresse celui où elle tombe, un tracé
+  aucun).
+- **La fin** : la caméra remonte en vue d'ensemble, à côté du panneau de fin.
+  Sans visite (génération trop courte), un survol des projets les plus
+  parlants la précède.
+
+Sans WebGL, un fond calme remplace la carte et le récit continue. Sous
+« réduire les animations », la caméra va droit au but et rien ne tourne : ni
+orbite, ni journées, ni météo, ni visite.
 
 Trois moments sur cette scène :
 
@@ -36,10 +78,15 @@ Trois moments sur cette scène :
    - **L'établi** (`Etabli.vue`), en bas : le PLATEAU, seule voix de l'écran,
      montre une information à la fois, cadencée pour être lue (l'activité de
      l'instant, ou la PREUVE, la phrase exacte relevée dans la source,
-     prioritaire et affichée plus longtemps) ; la MAIN de cartes
-     (`MainDeCartes.vue`) : chaque projet repéré tombe en carte, les doublons
-     sont jetés à la vérification, chaque carte s'envole vers son point à la
-     localisation, les sans-adresse partent au rebut ; les quatre compteurs.
+     prioritaire et affichée plus longtemps), dans la place de ses deux
+     lignes ; la RANGÉE des projets repérés (`MainDeCartes.vue`) : chaque
+     projet repéré tombe en carte à gauche, la rangée n'en montre que les
+     plus récents, chacun lisible en entier (autant que la largeur en tient,
+     deux sur un téléphone), les plus anciens se rangent dans « et N
+     autres » ; les doublons sont jetés à la vérification, chaque carte
+     s'envole vers son point à la localisation, les sans-adresse partent au
+     rebut ; les quatre compteurs. La hauteur de l'établi ne change qu'avec
+     la rangée, qui s'ouvre à la première carte et se referme à la dernière.
 3. **La fin** (`EcranFin.vue`), sur le côté (la carte reste visible) ou en bas
    sur téléphone : les chiffres, puis l'adresse demandée, puis l'accès à la
    carte et son QR code.
@@ -63,8 +110,10 @@ illustration, puis un court survol mène à l'écran de fin. Rien d'autre n'est
 rejoué : les sources et citations ne sont plus conservées une fois l'espace
 publié, et on ne les invente pas.
 
-La durée suit le nombre de projets : 15 s jusqu'à 2 projets, 18 s pour 10,
-30 s à partir de 40 (`src/lib/demo/rejeu.js`). Le bouton « Passer l'animation »
+La durée suit le nombre de projets : 17 s jusqu'à 2 projets, 20 s pour 10,
+32 s à partir de 40 (`src/lib/demo/rejeu.js`), dont le survol final au niveau
+de la rue (près de cinq secondes par projet, le temps que ses bâtiments
+s'allument). Le bouton « Passer l'animation »
 passe directement à l'écran de fin. Sans événement `replay` (lecture en échec,
 espace vide), l'écran de fin s'ouvre comme avant.
 
@@ -304,6 +353,27 @@ ne plus être contacté.
 
 Suivi : `select mail_status, count(*) from demo_leads group by 1;`
 
+**L'image de la carte.** Entre la première phrase et le bouton, le message
+montre la carte de la commune en image, qui mène à la carte : ses projets à la
+couleur de la commune (celle du module Carte si son site n'en a livré aucune,
+assombrie si elle est trop pâle pour le fond), le contour de la commune, sur le
+Plan IGN adouci, crédité sous l'image (« Fond de carte : IGN, Plan IGN »,
+Licence Ouverte). Jamais le plan de Mapbox : ses conditions interdisent d'en
+diffuser une copie figée (Product Terms 1.7 et 2.8.1), et son service d'images
+statiques ne connaît pas le style Standard. C'est la règle des cartes figées du
+Diagnostic terrain.
+
+L'image est servie par `netlify/functions/demo-apercu.mjs`
+(`GET /api/demo-apercu/{espace}.jpg`, espaces `essai-` seulement, aucun
+paramètre accepté), dessinée par `lib/demo-apercu.mjs` (`@napi-rs/canvas`) :
+480 x 300 points à deux pixels par point, le fond demandé une fois et demie plus
+fin pour que ses noms restent lisibles, le cadre de la vue d'ensemble de la démo
+(`coeurDesPoints`, `vueMercator`). Le CDN la garde une semaine. L'écran de fin
+la fait préparer dès qu'il s'ouvre, et `demo-lead` la redemande avant l'envoi
+(cinq secondes au plus) : le message ne la montre que si elle a répondu, jamais
+une image cassée. Essais `unauth.demo-apercu.spec.js` (section 0.107),
+`unauth.demo-mail.spec.js` et `unauth.envois-publics.spec.js`.
+
 ### La relance personnelle, deux jours ouvrés plus tard
 
 `netlify/functions/demo-relance-scheduled.mjs` (tâche planifiée chaque heure,
@@ -327,7 +397,9 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
 ## Garde-fous
 
 - Idempotence : une commune déjà générée rejoue la construction de l'espace
-  existant puis y mène, sauf `regen=1` qui refait le recensement
+  existant puis y mène, sauf `regen=1` qui refait le recensement. Une relance
+  abandonnée ou en échec ne cache plus la carte publiée : sans génération en
+  cours, un espace qui a des fiches redevient une carte prête
 - Quotas : 80 générations/jour au global, 15 par IP (constantes en tête de
   `netlify/functions/demo-generate.mjs`). Pour le salon : définir la variable
   d'env `DEMO_KIOSK_KEY` et ouvrir `/demo/?kiosk=1&k=<clé>` : le quota par IP
@@ -359,7 +431,7 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
   ne disent presque rien du projet, la fiche gardant alors sa description),
   et chacune est enregistrée dans le brouillon dès qu'elle est finie. Le banc
   d'essai du 13/11/2026 qui a fondé ce choix (48 projets, notes à l'aveugle)
-  est décrit en tête de la rédaction dans `demo-generate.mjs`. Une étape ne part que si sa durée
+  est décrit en tête de `netlify/functions/lib/demo/articles.mjs`. Une étape ne part que si sa durée
   maximale (`DUREES_DES_ETAPES`) tient avant l'échéance de l'invocation, posée
   5 s avant le mur de 60 s de la plateforme (`lib/demo-tranches.mjs`). Le
   13/11/2026 à Villeurbanne, un article à huit sources prenait une minute d'un
@@ -601,6 +673,29 @@ Boulogne-Billancourt. Pour ces communes-là, le bon chemin est celui que la dém
 propose déjà en cas de sources insuffisantes : préparer la carte avec la
 collectivité, à partir de ses documents.
 
+## Où vit le code du générateur
+
+`netlify/functions/demo-generate.mjs` ne garde que la route : paramètres,
+quotas, idempotence et aiguillage vers la phase demandée. Le reste est dans
+`netlify/functions/lib/demo/`, un module par sujet, chacun sous 600 lignes et
+ouvert par un commentaire qui dit ce qu'il fait :
+
+- les phases, dans l'ordre : `phase-sources.mjs`, `exploration.mjs`,
+  `analyse.mjs` (avec `rapprochement.mjs` et `selection.mjs`),
+  `localisation.mjs`, `medias.mjs`, `articles.mjs`, `creation.mjs`, et leur
+  enchaînement par tranches dans `phases.mjs` ;
+- ce que les phases lisent : `site-mairie.mjs`, `liens.mjs`, `lecture.mjs`,
+  `pdf.mjs`, `presse.mjs`, `annonces.mjs` (presse locale et BOAMP),
+  `sources-projet.mjs`, `repertoire.mjs`, `donnees-ouvertes.mjs`,
+  `rattachement.mjs`, `geocodage.mjs`, `emprises.mjs`, `images.mjs`,
+  `illustrations.mjs`, `vue-aerienne.mjs`, `logo.mjs` ;
+- le socle : `openai.mjs` (modèles et appels), `base.mjs` (brouillon,
+  journal, quota, écritures), `reseau.mjs`, `texte.mjs`, `geometrie.mjs`,
+  `reglages.mjs` (bornes et messages partagés).
+
+Les essais `tests/unauth.demo-generate.spec.js` importent les fonctions de
+ces modules directement.
+
 ## Développer en local
 
 `netlify dev` injecte dans les fonctions la **passerelle IA de Netlify**
@@ -645,10 +740,13 @@ SUPABASE_SERVICE_ROLE_KEY=<la clé service>
    `src/entrees/demo.js`, `src/pages/PageDemo.vue`, les dossiers `demo` de
    `src/components`, `src/composables` et `src/lib`), son entrée de
    `vite.config.js` et ses règles `/demo` de `_redirects`
-2. Supprimer `netlify/functions/demo-generate.mjs`,
-   `netlify/functions/demo-lead.mjs` et `netlify/functions/lib/demo-mail.mjs`
-   (les routes `/api/demo-generate` et `/api/demo-lead` sont déclarées dans ces
-   fichiers, rien dans netlify.toml)
+2. Supprimer `netlify/functions/demo-generate.mjs` et le dossier
+   `netlify/functions/lib/demo/`, `netlify/functions/demo-lead.mjs`,
+   `netlify/functions/demo-apercu.mjs`, `netlify/functions/lib/demo-mail.mjs`,
+   `netlify/functions/lib/demo-apercu.mjs`, `netlify/functions/lib/demo-exploration.mjs`
+   et `netlify/functions/lib/demo-tranches.mjs`
+   (les routes `/api/demo-generate`, `/api/demo-lead` et `/api/demo-apercu` sont
+   déclarées dans ces fichiers, rien dans netlify.toml)
 3. Retirer les 5 garde-fous marqués « essai- » : deux dans
    `netlify/functions/sitemap.mjs`, un dans `netlify/functions/llms-txt.mjs`,
    un dans `netlify/edge-functions/ville-hub.js`, un dans
@@ -671,5 +769,6 @@ SUPABASE_SERVICE_ROLE_KEY=<la clé service>
 
 Le QR code de l'écran final est rendu par `api.qrserver.com` (gratuit, sans
 clé). En cas d'indisponibilité, seul le QR manque : le bouton et la
-redirection automatique fonctionnent. Le relief de la scène vient des tuiles
-Terrarium publiques d'AWS : sans elles, la carte reste plate.
+redirection automatique fonctionnent. La scène ne dépend que de Mapbox (plan,
+relief, bâtiments, pluie et neige) et de l'annuaire des communes : sans la
+mairie de l'annuaire, la caméra se pose au centre de la commune.

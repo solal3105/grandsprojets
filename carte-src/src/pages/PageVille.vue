@@ -24,6 +24,7 @@ import { lireEspace } from '@/lib/donnees/espace.js'
 import { adresseFiche, lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
 import { comparable } from '@admin/texte.js'
+import { accord, pluriel } from '@admin/nombres.js'
 import { isGeneratedSpace } from '@projet-seo'
 
 /* La page d'une ville (/ville/{ville}) : ses projets en liste, et à côté la
@@ -135,7 +136,7 @@ const entreeLigne = (i) => (i < 12 ? entree(i + 4) : {})
         </Motion>
         <Motion v-bind="entree(3)" as="p" class="mt-4 max-w-[34rem] text-[1.0625rem] leading-relaxed text-pretty text-muted-foreground">
           <template v-if="projets?.length">
-            <strong class="font-semibold text-foreground"><NumberTicker :value="projets.length" :decimal-places="0" :duration="900" class="tabular-nums" /> {{ projets.length > 1 ? 'projets' : 'projet' }}</strong>
+            <strong class="font-semibold text-foreground"><NumberTicker :value="projets.length" :decimal-places="0" :duration="900" class="tabular-nums" /> {{ accord(projets.length, 'projet', 'projets') }}</strong>
             sur le territoire, chacun avec sa description, son avancement et sa place sur la carte.
           </template>
           <template v-else-if="projets">Aucun projet n'est encore publié ici.</template>
@@ -209,7 +210,7 @@ const entreeLigne = (i) => (i < 12 ? entree(i + 4) : {})
       </div>
       <template v-else>
         <p class="mt-3 text-sm text-muted-foreground" role="status">
-          {{ visibles.length }} {{ visibles.length > 1 ? 'projets' : 'projet' }}{{ visibles.length < projets.length ? ` sur ${projets.length}` : '' }}
+          {{ pluriel(visibles.length, 'projet', 'projets') }}{{ visibles.length < projets.length ? ` sur ${projets.length}` : '' }}
         </p>
         <AnimatePresence mode="wait">
           <Motion

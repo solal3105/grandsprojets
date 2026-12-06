@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { RangeCalendar } from '@/components/ui/range-calendar'
 import Icone from '@/components/Icone.vue'
+import { dateLongue } from '@/lib/dates.js'
+import { pluriel } from '@/lib/nombres.js'
 import { jourDe } from './etat.js'
 
 /* La période d'un chantier, choisie sur un calendrier de deux mois (un sur
@@ -30,22 +32,20 @@ function choisir(v) {
 }
 function effacer() { choisir({ start: undefined, end: undefined }) }
 
-const FORMAT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-const dire = (v) => FORMAT.format(jourDe(v))
 const libelle = computed(() => {
-  if (debut.value && fin.value) return `Du ${dire(debut.value)} au ${dire(fin.value)}`
-  if (debut.value) return `À partir du ${dire(debut.value)}`
-  if (fin.value) return `Jusqu'au ${dire(fin.value)}`
+  if (debut.value && fin.value) return `Du ${dateLongue(debut.value)} au ${dateLongue(fin.value)}`
+  if (debut.value) return `À partir du ${dateLongue(debut.value)}`
+  if (fin.value) return `Jusqu'au ${dateLongue(fin.value)}`
   return ''
 })
 // « 3 semaines et 2 jours » : la durée, du premier au dernier jour compris
 const duree = computed(() => {
   if (!debut.value || !fin.value) return ''
   const jours = Math.round((jourDe(fin.value) - jourDe(debut.value)) / 86400000) + 1
-  if (jours < 14) return `${jours} jour${jours > 1 ? 's' : ''}`
+  if (jours < 14) return pluriel(jours, 'jour', 'jours')
   const semaines = Math.floor(jours / 7)
   const reste = jours % 7
-  return `${semaines} semaines${reste ? ` et ${reste} jour${reste > 1 ? 's' : ''}` : ''}`
+  return `${semaines} semaines${reste ? ` et ${pluriel(reste, 'jour', 'jours')}` : ''}`
 })
 </script>
 

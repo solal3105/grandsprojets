@@ -6,7 +6,7 @@
 // La version classique : son travailleur est fabriqué dans la page, ce que tous
 // les navigateurs savent faire, Safari compris
 import mapboxgl from 'mapbox-gl'
-import { poserCouche, stylePose } from './outils.js'
+import { MOTS_DES_GESTES, poserCouche, stylePose } from './outils.js'
 import { brancherPictos } from './pictos.js'
 
 // Le jeton public du compte Mapbox d'Open Projets, posé à la construction
@@ -28,9 +28,9 @@ export const LOCALE = {
   'AttributionControl.ToggleAttribution': 'Sources de la carte',
   'AttributionControl.MapFeedback': 'Signaler une erreur de la carte',
   'LogoControl.Title': 'Mapbox',
-  'ScrollZoomBlocker.CtrlMessage': 'Ctrl et la molette pour zoomer sur la carte',
-  'ScrollZoomBlocker.CmdMessage': '⌘ et la molette pour zoomer sur la carte',
-  'TouchPanBlocker.Message': 'Deux doigts pour déplacer la carte',
+  'ScrollZoomBlocker.CtrlMessage': MOTS_DES_GESTES.ctrl,
+  'ScrollZoomBlocker.CmdMessage': MOTS_DES_GESTES.cmd,
+  'TouchPanBlocker.Message': MOTS_DES_GESTES.doigts,
 }
 
 /* Une carte posée dans une page qui défile : un doigt fait défiler la page,

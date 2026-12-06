@@ -10,7 +10,7 @@
  * qu'elle a duré au chargement précédent (prevu), sinon une durée estimée
  * d'après son nombre d'objets. Fonctions pures, sans Vue ni carte.
  */
-import { nombre } from './texte.js'
+import { nombre, pluriel } from '@/lib/nombres.js'
 
 /** L'état d'un chargement, avant toute nouvelle du moteur. */
 export const nouveauChargement = (ville, nom) => ({ ville, nom, phase: 'attente', debut: Date.now(), t0: null, plan: null, prevu: null, max: {}, duree: null, deja: false })
@@ -103,7 +103,7 @@ export function texteChargement(et, av, { apercu = null, layers = null } = {}) {
   if (s.k === 'territoire') return `Je situe les communes de ${et.nom}`
   if (s.cle) {
     const n = objetsDe(s, apercu, layers)
-    return `Je lis « ${layers?.[s.cle]?.short || s.nom || s.cle} »${n ? `, ${nombre(n)} objet${n > 1 ? 's' : ''}` : ''}`
+    return `Je lis « ${layers?.[s.cle]?.short || s.nom || s.cle} »${n ? `, ${pluriel(n, 'objet', 'objets')}` : ''}`
   }
   if (s.k === 'voies') return 'Je lis les voies d\'OpenStreetMap'
   if (s.k === 'calculs') return 'Je prépare les itinéraires et les lieux connus'

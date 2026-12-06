@@ -33,6 +33,25 @@ const INSEE_RE = /^(?:\d{2}|2[AB])\d{3}$/i;
 
 const json = (status, body) => jsonResp(status, body, FORMULAIRE_CORS);
 
+/* L'image de la carte que montre le message (demo-apercu.mjs). L'écran de fin
+   la fait préparer dès qu'il s'ouvre : quand l'adresse arrive, elle est
+   d'ordinaire déjà en cache. Le message ne la montre que si elle a répondu,
+   jamais une image cassée. Elle est servie par le déploiement qui envoie (la
+   production, ou l'aperçu d'une PR qu'on essaie). */
+const ATTENTE_IMAGE_MS = 5000;
+
+async function imageDeLaCarte(ville, site) {
+  const adresse = `${new URL(site).origin}/api/demo-apercu/${ville}.jpg`;
+  try {
+    const r = await fetch(adresse, { signal: AbortSignal.timeout(ATTENTE_IMAGE_MS) });
+    const prete = r.ok && (r.headers.get('content-type') || '').startsWith('image/jpeg');
+    await r.body?.cancel().catch(() => {});
+    return prete ? adresse : null;
+  } catch {
+    return null;
+  }
+}
+
 // Rattache l'adresse à la génération correspondante : sans ce lien, on sait
 // qu'un élu a laissé son mail, mais pas ce qu'il a vu à l'écran.
 async function findRunId(ville) {
@@ -73,6 +92,9 @@ export default async (req, context) => {
     ? Math.max(0, Math.min(999, Math.trunc(Number(body.projectsCount))))
     : null;
 
+  // L'image se prépare pendant que la base répond
+  const image = ville ? imageDeLaCarte(ville, req.url) : Promise.resolve(null);
+
   if (!hasServiceKey()) {
     console.warn('[demo-lead] SUPABASE_SERVICE_ROLE_KEY absente : enregistrement impossible');
     return json(503, { error: 'Enregistrement indisponible' });
@@ -99,7 +121,7 @@ export default async (req, context) => {
        l'adresse est gardée sans message : l'écran dit alors qu'on l'a bien
        reçue, sans promettre un lien, et aucune relance ne suit. */
     const mail = maySend(reservation)
-      ? await envoyerMessageDemo({ email, communeNom, spaceUrl, projectsCount })
+      ? await envoyerMessageDemo({ email, communeNom, spaceUrl, projectsCount, imageCarte: await image })
       : heldMail(reservation);
     if (!maySend(reservation)) console.warn(`[demo-lead] adresse gardée sans message : plafond ${reservation}`);
 

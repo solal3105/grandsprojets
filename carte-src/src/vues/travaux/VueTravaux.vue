@@ -14,6 +14,7 @@ import { useChoix, usePage } from '@/composables/page.js'
 import { dessinerLigne } from '@admin/carte/animer.js'
 import { cadrer } from '@admin/carte/outils.js'
 import { attendrePoliceIcones } from '@admin/carte/pictos.js'
+import { accord } from '@admin/nombres.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { JOUR, lireChantiers, ouvertLe } from '@/lib/donnees/travaux.js'
 import DetailChantier from './DetailChantier.vue'
@@ -150,7 +151,7 @@ const toutVoir = () => { if (map.value && ouverts.value.length) cadrer(map.value
       :inert="Boolean(choisi)"
     >
       <div class="space-y-4 pt-2">
-        <EnTeteVue titre="Chantiers" :nombre="donnees ? ouverts.length : null" :unite="ouverts.length > 1 ? 'ouverts ce jour-là' : 'ouvert ce jour-là'" />
+        <EnTeteVue titre="Chantiers" :nombre="donnees ? ouverts.length : null" :unite="accord(ouverts.length, 'ouvert ce jour-là', 'ouverts ce jour-là')" />
         <Frise v-if="donnees" v-model="jour" :chantiers="donnees.chantiers" />
         <Skeleton v-else-if="!erreur" class="h-36 rounded-3xl" />
         <Puces v-if="options.length > 1" v-model="familles" :options="options" libelle="Familles de travaux" />

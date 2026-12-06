@@ -1,20 +1,24 @@
 <script setup>
 import { AnimatePresence, Motion, useAnimate } from 'motion-v'
 import { computed, ref } from 'vue'
-import { CONTACT, FORMAT, LOGOS, MENTION_IGN, PAPIER } from '@/lib/carte-postale/composer.js'
+import { CONTACT, LOGOS, MENTION_IGN } from '@/lib/carte-postale/composer.js'
+import { FORMAT, PAPIER } from '@/lib/carte-postale/format.js'
 
 /* La carte postale à l'écran, au format du papier (100 x 148 mm) : ce n'est
  * pas un aperçu posé à côté d'un éditeur, c'est l'éditeur. On glisse sur sa
  * photo pour cadrer, la molette zoome. Toutes ses mesures sont des fractions
  * de sa largeur (`--cp-l`), les mêmes que celles de l'image imprimée
- * (FORMAT de composer.js) : l'écran et le papier cadrent et s'écrivent pareil.
+ * (FORMAT de format.js) : l'écran et le papier cadrent et s'écrivent pareil.
  *
  * Elle ne bouge pas sous le pointeur, et rien ne se pose sur sa photo qui
  * prenne les gestes : la molette et le glissé vont à la carte à tout moment,
  * même pendant la plongée ou le changement d'époque. Une inclinaison au survol
  * a été essayée puis retirée (04/12/2026) : dans un plan 3D (`preserve-3d`),
  * Chromium donnait le pointeur au cadre et non à la carte, et la molette ne
- * zoomait plus pendant plusieurs secondes. */
+ * zoomait plus pendant plusieurs secondes.
+ *
+ * Deux époques comparées se posent dans la fente `comparaison`, entre la
+ * carte et le voile : seules leurs poignées prennent le pointeur. */
 const props = defineProps({
   largeur: { type: Number, required: true },
   attente: { type: Boolean, default: true },
@@ -47,6 +51,9 @@ const papier = computed(() => ({
   '--encre': PAPIER.encre,
   '--gris': PAPIER.gris,
   '--nuit': PAPIER.nuit,
+  '--filet': PAPIER.filet,
+  // Deux époques comparées : le trait et l'anneau, ceux du papier (jamais sous 1,5 px à l'écran)
+  '--cp-trait': `${Math.max(1.5, props.largeur * FORMAT.trait)}px`,
   height: `${props.largeur * FORMAT.rapport}px`,
 }))
 // La part de la photo : 70 % avec le bandeau, toute la carte sans
@@ -72,10 +79,11 @@ const LIGNES = (texte) => String(texte || '').split('\n')
         :style="papier"
       >
         <!-- La photo : la carte de l'époque, et ce qu'on écrit dessus -->
-        <div class="relative overflow-hidden bg-(--nuit)" :style="{ height: hauteurImage }">
+        <div class="photo relative overflow-hidden bg-(--nuit)" :style="{ height: hauteurImage }">
           <div class="absolute inset-0">
             <div ref="carte" class="size-full" aria-label="Carte à cadrer : glissez pour déplacer, molette pour zoomer" role="application" />
           </div>
+          <slot name="comparaison" />
           <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-linear-to-t from-[rgb(6_10_18/0.86)] to-transparent" />
 
           <!-- La lumière balaie la photo à chaque époque posée -->

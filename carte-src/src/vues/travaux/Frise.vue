@@ -5,6 +5,7 @@ import { PauseIcon, PlayIcon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import { Slider } from '@/components/ui/slider'
 import { JOUR } from '@/lib/donnees/travaux.js'
+import { moisCourt } from '@admin/dates.js'
 
 /* La frise des chantiers : combien sont ouverts chaque semaine, de trois mois
  * en arrière à neuf mois devant, et le jour que montre la carte. On le
@@ -39,7 +40,7 @@ const mois = computed(() => {
   d.setMonth(d.getMonth() + 1)
   // Un mois sur deux : la frise tient dans la largeur du panneau
   while (d.getTime() < FIN * JOUR) {
-    const nom = d.getMonth() === 0 ? String(d.getFullYear()) : d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')
+    const nom = d.getMonth() === 0 ? String(d.getFullYear()) : moisCourt(d)
     liste.push({ cle: d.getTime(), x: ((d.getTime() / JOUR - DEBUT) / (FIN - DEBUT)) * 100, nom })
     d.setMonth(d.getMonth() + 2)
   }

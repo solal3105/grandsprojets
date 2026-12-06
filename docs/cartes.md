@@ -1,17 +1,18 @@
-# Les cartes des communes : la page du site, et l'écran du stand
+# L'écran des communes du stand
 
-`/cartes/` montre toutes les cartes construites par la démo (les espaces
-`essai-*`) et l'espace de démonstration de la Métropole de Lyon. C'est la page
-`cartes.html` de `carte-src` (Vue, shadcn-vue, motion-v, Inspira UI), servie
-par la réécriture `/cartes/` de `_redirects`. La même adresse vit deux vies :
+`/cartes/?kiosk=1` montre sur la tablette du stand toutes les cartes
+construites par la démo (les espaces `essai-*`) et l'espace de démonstration
+de la Métropole de Lyon. C'est la page `cartes.html` de `carte-src` (Vue,
+shadcn-vue, motion-v, Inspira UI), servie par la réécriture `/cartes/` de
+`_redirects`, et l'écran auquel tout revient (`src/pages/PageStand.vue`) : les
+scènes se relaient toutes seules, tout ce qu'un visiteur ouvre se pose en
+couche par-dessus, et une veille referme chaque couche sans geste. **On ne
+sort jamais de la page.**
 
-- sur le site, une page qui se lit et se référence (`src/pages/PageCartes.vue`) ;
-- sur le stand, en `?kiosk=1`, l'écran auquel tout revient
-  (`src/pages/PageStand.vue`) : les scènes se relaient toutes seules, tout ce
-  qu'un visiteur ouvre se pose en couche par-dessus, et une veille referme
-  chaque couche sans geste. **On ne sort jamais de la page.**
-
-L'entrée `src/entrees/cartes.js` choisit l'une ou l'autre selon `kiosk=1`.
+Sans `kiosk=1`, `/cartes/` mène à `/ville/` en 301 : la page du site qui y
+vivait doublait l'index des villes (recherche, régions, carte de France, lien
+vers `/demo/` pour une commune absente) et a été retirée le 06/12/2026.
+L'écran est hors des moteurs (`noindex`).
 
 ## Le parti pris : la commune vue du ciel
 
@@ -41,17 +42,6 @@ Mercator (EPSG:3857), le même repère que les images : les deux cadres
 (`VUES_FRANCE` dans `lib/cartes/ciel.js`) ne changent que le viewBox. Changer
 un cadre sans refaire le tracé placerait les points à côté des côtes.
 
-## La page du site
-
-De haut en bas : la France vue du ciel avec le champ « Voir la carte de cette
-commune » (une commune qui a sa carte est reconnue dans les propositions,
-« Sa carte existe », et s'ouvre ; une autre se construit sur `/demo/`), les
-trois comptes ; six cartes de la vitrine tirées parmi les plus illustrées,
-« Montrer d'autres communes » en tire six autres ; comment la carte se
-construit ; toutes les communes, filtrables par nom, département et région
-(`components/cartes/IndexCommunes.vue`, un lien vers la page de chaque ville
-`/ville/<slug>`) ; la Métropole de Lyon, la carte alimentée pour de vrai.
-
 ## Ce que montre le stand
 
 La rotation (`composables/cartes/rotation.js`) : l'accueil (15 s), puis trois
@@ -69,7 +59,8 @@ au plus et trois tirages de ses fiches.
 En bas, toujours à la même place : « Tapez le nom de votre commune », qui ouvre
 la saisie plein écran (le champ en haut, le clavier de la tablette en bas, les
 propositions entre les deux ; le focus est donné dans le geste, Android n'ouvre
-son clavier qu'ainsi), et « Les N cartes », la liste de toutes les communes.
+son clavier qu'ainsi), et « Les N cartes », la liste de toutes les communes,
+filtrable par nom, département et région (`components/cartes/IndexCommunes.vue`).
 
 Une commune qui a sa carte l'ouvre **en couche** (`CoucheCarte.vue`) : une
 barre (revenir à l'accueil, l'identité de la commune, « Emporter cette
@@ -89,7 +80,7 @@ page referme la couche et ouvre la carte construite.
 
 Le thème par défaut du stand est le sombre : c'est lui qui laisse les vues
 aériennes porter l'écran. Le réglage est celui de l'écran de génération (même
-clé `demo-theme`, lue par `modules/theme-init.js` grâce à `data-stand-cle`).
+clé `demo-theme`, lue par `modules/theme-init.js` grâce à `data-cle`).
 
 ## Les filets de la veille
 
@@ -134,7 +125,8 @@ Dans ce mode, la veille de la page ne referme rien : le salon revient lui-même
 
 ## Paramètres d'adresse
 
-- `/cartes/` : la page du site ; `/cartes` y mène en 301
+- `/cartes/` et `/cartes` sans `kiosk=1` : 301 vers `/ville/` ; `/cartes?kiosk=1`
+  mène à `/cartes/?kiosk=1` en 301
 - `/kiosk` : adresse courte, redirigée vers `/cartes/?kiosk=1`
 - `/cartes/?kiosk=1` : le stand ; `&k=<clé>` transmet la clé de stand à
   l'écran de génération (voir `docs/demo.md`)
@@ -149,13 +141,10 @@ Dans ce mode, la veille de la page ne referme rien : le salon revient lui-même
 règle de vitrine, images réduites par le service de Supabase
 (`render/image`, `resize=contain`, sans quoi il recadre), département et
 région. L'edge function `netlify/edge-functions/cartes.js` l'importe pour
-poser dans la coquille le titre et la description avec les vrais comptes, le
-JSON-LD (une collection dont chaque commune est un élément), le contenu pour
-les robots (`#cartes-ssr`, retiré par l'application au démarrage) et le
-catalogue en JSON (`#cartes-catalogue`). La page l'importe aussi (alias
-`@catalogue`) pour se reconstruire seule si le catalogue manque ; la coquille
-est alors servie sans cache. Ce que Google lit et ce que la tablette montre
-sont le même objet.
+poser le catalogue en JSON dans la coquille (`#cartes-catalogue`), gardée
+cinq minutes par le CDN (la requête fait partie de la clé du cache). L'écran
+l'importe aussi (alias `@catalogue`) pour se reconstruire seul si le
+catalogue manque ; la coquille est alors servie sans cache.
 
 La page expose `window.__cartes` (`montrer(type, slug)`, `vitrine()`,
 `arreter()`) pour poser une scène à la main.
@@ -168,8 +157,9 @@ Espace `cartes` (PostHog, voir `docs/analytics.md`) : `cartes_ville_ouverte`
 
 ## Tests
 
-`tests/unauth.cartes.spec.js` (section 0.38) : pré-rendu, catalogue et JSON-LD,
-la page du site, la rotation et la veille à l'horloge simulée, la couche et la
+`tests/unauth.cartes.spec.js` (section 0.38) : les adresses (301 vers `/ville/`,
+`/kiosk`), le catalogue embarqué hors des moteurs, la rotation et la veille à
+l'horloge simulée, la couche et la
 neutralisation des liens, la saisie, l'envoi par e-mail, la génération en
 couche et son retour. Les cartes ouvertes en couche sont remplacées par des
 coquilles, sauf dans le test qui vérifie que la destination sert la vraie

@@ -4,33 +4,15 @@
  * pilote ; une image, non. Ce qui est téléchargé et ce qui sort de
  * l'imprimante sont le même objet.
  *
- * L'aperçu à l'écran (CartePostale.vue) lit les mêmes proportions (FORMAT) et
- * les mêmes couleurs (PAPIER) : il cadre et s'écrit comme le papier. */
+ * Ses proportions et ses couleurs sont celles de format.js, que lit aussi
+ * l'aperçu à l'écran : il cadre et s'écrit comme le papier. */
 import qr from '@/assets/carte-postale/qr.svg'
+import { FORMAT, PAPIER } from './format.js'
 
 const DPI = 300
 const MM = DPI / 25.4
 const L = Math.round(100 * MM) // 1181
 const H = Math.round(148 * MM) // 1748
-
-/** Les proportions communes à l'aperçu et au papier, en fractions de la largeur
- * (100 mm), sauf `image`, part de la hauteur que prend la photo avec le bandeau. */
-export const FORMAT = Object.freeze({
-  rapport: 1.48,
-  image: 0.7,
-  marge: 0.066,
-  // La mention IGN et la signature restent à 5 mm du bord, lettres descendantes comprises
-  securite: 0.05,
-  // Sans bandeau, l'inscription remonte à 12 mm et laisse libre la colonne de la signature (16 mm, 3 mm d'écart)
-  inscriptionPleine: 0.12,
-  signatureColonne: 0.16,
-  signatureLogo: 0.14,
-  signatureEcart: 0.03,
-  qr: 0.24,
-})
-
-/** Les couleurs du papier, communes à l'aperçu et à l'image. */
-export const PAPIER = Object.freeze({ fond: '#f7f5f1', encre: '#12121a', gris: '#5d5d6b', nuit: '#0d1420' })
 
 const IMAGE_H = Math.round(H * FORMAT.image)
 const MARGE = Math.round(L * FORMAT.marge)
@@ -161,12 +143,47 @@ async function peindreBandeau(ctx, accroche) {
   ctx.textAlign = 'left'
 }
 
+// La part de la seconde époque, à droite du curseur ou dans le cercle ; puis sa limite
+function tracerPart(ctx, { forme, part }, h) {
+  ctx.beginPath()
+  if (forme === 'curseur') ctx.rect(part.x * L, 0, L - part.x * L, h)
+  else ctx.arc(part.x * L, part.y * h, part.r * L, 0, 2 * Math.PI)
+}
+function tracerLimite(ctx, comparaison, h) {
+  const { forme, part } = comparaison
+  if (forme !== 'curseur') return tracerPart(ctx, comparaison, h)
+  ctx.beginPath()
+  ctx.moveTo(part.x * L, 0)
+  ctx.lineTo(part.x * L, h)
+}
+
+/* La seconde époque dans sa part, puis sa limite : un trait blanc bordé d'un
+ * filet sombre, lisible sur un toit clair comme sur un champ sombre, sans
+ * ombre portée. */
+function peindreSeconde(ctx, comparaison, seconde, h) {
+  ctx.save()
+  tracerPart(ctx, comparaison, h)
+  ctx.clip()
+  couvrir(ctx, seconde, 0, 0, L, h)
+  ctx.restore()
+
+  const trait = Math.round(L * FORMAT.trait)
+  for (const [couleur, epaisseur] of [[PAPIER.filet, trait + 4], ['#ffffff', trait]]) {
+    tracerLimite(ctx, comparaison, h)
+    ctx.strokeStyle = couleur
+    ctx.lineWidth = epaisseur
+    ctx.stroke()
+  }
+}
+
 /** La taille de la photo sur le papier, pour que la capture de la carte ait le bon cadrage. */
 export const tailleImage = (bandeau) => ({ largeur: L, hauteur: bandeau ? IMAGE_H : H })
 
 /** La carte postale peinte. Sans bandeau, la photo couvre les 148 mm, avec la
- * mention IGN (obligatoire) en bas à gauche et la signature en bas à droite. */
-export async function composer({ image, inscription, accroche, bandeau = true }) {
+ * mention IGN (obligatoire) en bas à gauche et la signature en bas à droite.
+ * `comparaison` pose une seconde époque dans sa part : `forme` (curseur ou
+ * cercle), `part` (en fractions de la photo) et son `image`. */
+export async function composer({ image, comparaison = null, inscription, accroche, bandeau = true }) {
   await policesPretes()
   const c = document.createElement('canvas')
   c.width = L
@@ -181,6 +198,12 @@ export async function composer({ image, inscription, accroche, bandeau = true })
   else {
     ctx.fillStyle = PAPIER.nuit
     ctx.fillRect(0, 0, L, hImage)
+  }
+  if (comparaison) {
+    // Une moitié de comparaison ne s'imprime pas : sans la seconde image, on s'arrête
+    const seconde = await charger(comparaison.image)
+    if (!seconde) throw new Error("L'image de la seconde époque est illisible.")
+    peindreSeconde(ctx, comparaison, seconde, hImage)
   }
 
   // Le voile du bas détache l'inscription, quelle que soit la photo
@@ -260,5 +283,5 @@ export async function imprimer(canvas, boite) {
   window.print()
 }
 
-/** Le nom du fichier téléchargé : la commune et l'année, sans accent ni espace. */
-export const nomDuFichier = (commune, annee) => `carte-postale-${String(commune || 'commune').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${annee || 'aujourdhui'}`
+/** Le nom du fichier téléchargé : la commune et l'année de chaque époque, sans accent ni espace. */
+export const nomDuFichier = (commune, ...annees) => `carte-postale-${String(commune || 'commune').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${annees.map((a) => a || 'aujourdhui').join('-')}`

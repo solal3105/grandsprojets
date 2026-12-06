@@ -13,6 +13,7 @@ import { chercherAdresses } from '@/lib/donnees/adresses.js'
 import { lireReglage, lireSignalements } from '@/lib/donnees/participer.js'
 import { lireProjets } from '@/lib/donnees/projets.js'
 import { lireChantiers } from '@/lib/donnees/travaux.js'
+import { dateCourte } from '@admin/dates.js'
 import { comparable } from '@admin/texte.js'
 
 /* Une seule recherche pour toute la carte : un projet, un chantier, un
@@ -90,7 +91,7 @@ function choisirAdresse(a) {
 
 const rien = computed(() => cherche.value.trim().length >= 3 && !enCours.value
   && !projets.value.length && !chantiers.value.length && !signalements.value.length && !adresses.value.length)
-const dates = (c) => [c.debut, c.fin].map((t) => (t ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '…')).join(' → ')
+const dates = (c) => [c.debut, c.fin].map((t) => dateCourte(t) || '…').join(' → ')
 </script>
 
 <template>

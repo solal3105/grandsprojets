@@ -1,9 +1,12 @@
 // @ts-check
-import { test, expect } from './fixtures/mapbox-simule.js';
+import { test, expect, simulerMapbox } from './fixtures/mapbox-simule.js';
 import fs from 'node:fs';
-import { EPOQUES, EPOQUE_DE_DEPART, accroche, epoque, inscription, suggestions } from '../carte-src/src/lib/carte-postale/epoques.js';
+import zlib from 'node:zlib';
+import { EPOQUES, EPOQUE_DE_DEPART, accroche, epoque, etiquette, inscription, suggestions } from '../carte-src/src/lib/carte-postale/epoques.js';
 import { lireResultats, zoomDuLieu } from '../carte-src/src/lib/carte-postale/adresse.js';
-import { adresseTuile, adresseWms, chargerTuile, sourceIgn } from '../carte-src/src/lib/carte-postale/tuiles.js';
+import { PROTOCOLE, adresseWms, chargerTuile, demanderAuProtocole, sourceIgn } from '../carte-src/src/lib/carte-postale/tuiles.js';
+import { BORNES, PARTS, borner, decoupe } from '../carte-src/src/lib/carte-postale/comparaison.js';
+import { FORMAT } from '../carte-src/src/lib/carte-postale/format.js';
 
 /**
  * La carte postale (/carte-postale/, page carte-postale.html de carte-src).
@@ -57,6 +60,74 @@ async function choisir(page, saisie = '12 rue de la Liberté', rang = 0) {
   await expect(page.locator('header')).toContainText(CITY.nom);
 }
 
+/** L'image téléchargée : son nom, sa taille lue dans l'en-tête du PNG, ses octets. */
+async function telecharger(page) {
+  const [fichier] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: "Télécharger l'image" }).click()]);
+  const png = fs.readFileSync(/** @type {string} */ (await fichier.path()));
+  return { nom: fichier.suggestedFilename(), largeur: png.readUInt32BE(16), hauteur: png.readUInt32BE(20), png };
+}
+
+/** La couleur de quelques points d'une image PNG, lue par le navigateur. */
+const couleurs = (page, png, points) => page.evaluate(async ({ octets, points }) => {
+  const image = await createImageBitmap(new Blob([Uint8Array.from(atob(octets), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+  const toile = new OffscreenCanvas(image.width, image.height);
+  const ctx = /** @type {OffscreenCanvasRenderingContext2D} */ (toile.getContext('2d'));
+  ctx.drawImage(image, 0, 0);
+  return points.map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data.subarray(0, 3)));
+}, { octets: png.toString('base64'), points });
+const teinte = ([r, , b]) => (r > b + 60 ? 'rouge' : b > r + 60 ? 'bleu' : 'autre');
+// La teinte d'un point de la photo, s'il n'est assombri par rien de posé dessus (l'ombre la plus forte du damier en garde 70 %)
+const vive = (c) => (Math.max(...c) >= 140 ? teinte(c) : 'assombri');
+
+/* Une tuile PNG de 256 x 256 points en damier d'une couleur et de sa version
+ * plus sombre : une époque reconnaissable sur l'image composée, qui ne passe
+ * pas pour une tuile vide (un aplat est lu comme « pas d'image ici »). */
+const CRC = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc32 = (octets) => {
+  let c = 0xffffffff;
+  for (const o of octets) c = CRC[(c ^ o) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+function tuileDamier([r, g, b]) {
+  const bloc = (type, donnees) => {
+    const corps = Buffer.concat([Buffer.from(type, 'ascii'), donnees]);
+    const bord = Buffer.alloc(8);
+    bord.writeUInt32BE(donnees.length, 0);
+    bord.writeUInt32BE(crc32(corps), 4);
+    return Buffer.concat([bord.subarray(0, 4), corps, bord.subarray(4)]);
+  };
+  const entete = Buffer.alloc(13);
+  entete.writeUInt32BE(256, 0);
+  entete.writeUInt32BE(256, 4);
+  entete[8] = 8; // 8 bits par canal
+  entete[9] = 2; // RVB
+  const lignes = [];
+  for (let y = 0; y < 256; y++) {
+    const ligne = Buffer.alloc(1 + 256 * 3);
+    for (let x = 0; x < 256; x++) {
+      const f = ((x >> 4) + (y >> 4)) % 2 ? 0.7 : 1;
+      ligne.set([r * f, g * f, b * f].map(Math.round), 1 + x * 3);
+    }
+    lignes.push(ligne);
+  }
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    bloc('IHDR', entete),
+    bloc('IDAT', zlib.deflateSync(Buffer.concat(lignes))),
+    bloc('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+const comparer = (page, forme) => page.getByRole('group', { name: 'Comparer deux époques' }).getByRole('button', { name: forme }).click();
+const seconde = (page) => page.locator('[data-seconde-epoque]');
+const bascule = (page) => page.getByRole('group', { name: 'Partie de la carte que change la frise' });
+/** L'époque que la bascule montre pour chaque partie : la première, puis la seconde. */
+const epoquesDesParties = (page) => bascule(page).locator('[data-cote]').evaluateAll((parties) => parties.map((p) => p.lastElementChild?.textContent?.trim()));
+
 test.describe('0.40 - Carte postale : calculs', () => {
   test('0.40.1 - Chaque époque a son identifiant, sa période et ses tuiles au WMTS de l\'IGN', () => {
     expect(new Set(EPOQUES.map((e) => e.id)).size).toBe(EPOQUES.length);
@@ -68,16 +139,16 @@ test.describe('0.40 - Carte postale : calculs', () => {
   });
 
   test("0.40.2 - L'accroche compte les années, et le présent a la sienne", () => {
-    expect(accroche(epoque('photo-1950'), 2026)).toBe("Cette carte a 69 ans.\nÀ vous d'écrire la suite.");
+    expect(accroche(epoque('photo-1950'), 2026)).toBe("Cette carte a 69\u00a0ans.\nÀ vous d'écrire la suite.");
     expect(accroche(epoque('aujourdhui'), 2026)).toMatch(/^Votre commune aujourd'hui\./);
     expect(accroche(null, 2026)).toMatch(/^Votre commune a une histoire\./);
   });
 
   test("0.40.3 - Les inscriptions proposées reprennent la commune et l'époque", () => {
     const e = epoque('cassini');
-    expect(inscription('Annecy', e, 'periode', 2026)).toBe('Annecy, XVIIIe siècle');
-    for (const modele of suggestions('Annecy', e, 2026)) expect(inscription('Annecy', e, modele, 2026)).toContain('Annecy');
-    expect(suggestions('Annecy', epoque('aujourdhui'), 2026)).not.toContain('age');
+    expect(inscription('Annecy', e, 'periode', 2026)).toBe('Annecy, XVIIIe\u00a0siècle');
+    for (const { texte } of suggestions('Annecy', e, 2026)) expect(texte).toContain('Annecy');
+    expect(suggestions('Annecy', epoque('aujourdhui'), 2026).map((p) => p.id)).not.toContain('age');
   });
 
   test('0.40.4 - Le zoom dépend du lieu : un numéro de près, une grande ville de loin', () => {
@@ -129,19 +200,87 @@ test.describe('0.40 - Carte postale : calculs', () => {
     ]);
   });
 
-  test("0.40.7 - La source d'une époque donne chaque tuile à la carte, et laisse une tuile absente à sa voisine", async () => {
+  test("0.40.7 - La source d'une époque passe par le protocole des tuiles de l'IGN, et laisse une tuile absente à sa voisine", async () => {
     const e = epoque(EPOQUE_DE_DEPART);
-    const source = sourceIgn('ign-0', e);
-    expect(source).toMatchObject({ id: 'ign-0', type: 'custom', tileSize: 256, maxzoom: e.zoomMax });
-    expect(adresseTuile(e.tiles[0], { z: 17, x: 67460, y: 46844 })).toMatch(/^https:\/\/data\.geopf\.fr\/wmts\?.*TILEMATRIX=17&TILEROW=46844&TILECOL=67460$/);
-    // Une tuile que l'IGN n'a pas (404) : `undefined`, la carte agrandit celle du niveau au-dessus
+    const source = sourceIgn(e);
+    expect(source).toEqual({ type: 'raster', tiles: [e.tiles[0].replace('https:', `${PROTOCOLE}:`)], tileSize: 256, maxzoom: e.zoomMax });
+    // Le détail de l'impression : des tuiles affichées plus petites, donc d'un zoom plus fin
+    expect(sourceIgn(e, 64).tileSize).toBe(64);
+    // MapLibre remplit le modèle et demande la tuile au protocole, qui la demande à l'IGN à son adresse réelle
+    const tuile = { url: source.tiles[0].replace('{z}', '17').replace('{x}', '67460').replace('{y}', '46844') };
     const reseau = globalThis.fetch;
-    globalThis.fetch = async () => new Response('', { status: 404 });
+    const demandees = [];
     try {
-      expect(await source.loadTile({ z: 17, x: 67460, y: 46844 }, { signal: new AbortController().signal })).toBeUndefined();
+      globalThis.fetch = async (adresse) => {
+        demandees.push(adresse);
+        return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } });
+      };
+      expect((await demanderAuProtocole(tuile, new AbortController())).data.byteLength).toBe(3);
+      expect(demandees).toHaveLength(1);
+      expect(demandees[0]).toMatch(/^https:\/\/data\.geopf\.fr\/wmts\?.*TILEMATRIX=17&TILEROW=46844&TILECOL=67460$/);
+      // Une tuile que l'IGN n'a pas : un échec 404, que MapLibre ne tient pas pour une panne
+      // (il agrandit alors celle du niveau au-dessus)
+      globalThis.fetch = async () => new Response('', { status: 404 });
+      await expect(demanderAuProtocole(tuile, new AbortController())).rejects.toMatchObject({ status: 404 });
     } finally {
       globalThis.fetch = reseau;
     }
+  });
+
+  test("0.40.8 - Deux époques comparées se disent dans l'ordre du temps, sans se couper en fin de ligne", () => {
+    const [cassini, photo, present] = ['cassini', 'photo-1950', 'aujourdhui'].map(epoque);
+    expect([etiquette(photo), etiquette(present)]).toEqual(['1950 - 1965', "Aujourd'hui"]);
+    // Dans l'inscription, la période garde ses espaces et son trait d'union insécables
+    const periode = '1950\u00a0\u2011\u00a01965';
+    expect(inscription('Annecy', present, 'periode', 2026, photo)).toBe(`Annecy, ${periode} et aujourd'hui`);
+    expect(inscription('Annecy', photo, 'periode', 2026, present)).toBe(`Annecy, ${periode} et aujourd'hui`);
+    expect(inscription('Annecy', photo, 'ecart', 2026, cassini)).toBe('Annecy, 197\u00a0ans plus tard');
+    expect(accroche(present, 2026, photo)).toBe("69\u00a0ans entre ces deux vues.\nÀ vous d'écrire la suite.");
+    expect(suggestions('Annecy', photo, 2026, present).map((p) => p.id)).toEqual(['periode', 'ecart', 'nom']);
+  });
+
+  test("0.40.9 - La part de la seconde époque reste dans ses bornes, à l'écran comme sur le papier", () => {
+    expect(borner('curseur', { x: 0.05 }, 1)).toEqual({ x: BORNES.curseur[0] });
+    expect(borner('curseur', { x: 0.95 }, 1)).toEqual({ x: BORNES.curseur[1] });
+    // Le cercle reste entier dans la photo, à une marge du bord
+    const rapport = 1224 / 1181;
+    const cercle = borner('cercle', { x: 0, y: 2, r: 1 }, rapport);
+    expect(cercle.r).toBe(BORNES.rayon[1]);
+    expect(cercle.x - cercle.r).toBeGreaterThanOrEqual(FORMAT.marge - 1e-9);
+    expect((1 - cercle.y) * rapport - cercle.r).toBeGreaterThanOrEqual(FORMAT.marge - 1e-9);
+    expect(borner('cercle', { ...PARTS.cercle, r: 0 }, rapport).r).toBe(BORNES.rayon[0]);
+    // La découpe reste fermée tant que la seconde époque n'est pas arrivée
+    expect(decoupe('curseur', { x: 0.25 }, 400, true)).toBe('inset(0 0 0 25%)');
+    expect(decoupe('curseur', { x: 0.25 }, 400, false)).toBe('inset(0 0 0 100%)');
+    expect(decoupe('cercle', { x: 0.5, y: 0.5, r: 0.25 }, 400, true)).toBe('circle(100px at 50% 50%)');
+  });
+
+  test("0.40.10 - Les tuiles attendent quand l'IGN freine, et une couche que le WMTS refuse passe au WMS", async () => {
+    const tuile = (couche, x) => 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0'
+      + `&LAYER=${couche}&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image%2Fpng&TILEMATRIX=17&TILEROW=46844&TILECOL=${x}`;
+    const image = () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } });
+    const signal = new AbortController().signal;
+    const appels = [];
+    const reseau = (...reponses) => async (adresse) => {
+      appels.push(adresse.includes('wms-r') ? 'wms' : 'wmts');
+      return reponses.shift()();
+    };
+
+    // Trop de demandes (429) : la même tuile repart après l'attente demandée
+    const freine = () => new Response('', { status: 429, headers: { 'retry-after': '0' } });
+    expect((await chargerTuile(tuile('ESSAI.DEBIT', 0), signal, reseau(freine, image))).byteLength).toBe(3);
+    expect(appels).toEqual(['wmts', 'wmts']);
+
+    // Le WMTS a refusé à tort la moitié des dix dernières tuiles : la couche passe au WMS...
+    const refus = () => new Response('Layer unknown', { status: 400 });
+    for (let x = 0; x < 5; x++) await chargerTuile(tuile('ESSAI.REFUS', x), signal, reseau(refus, image));
+    appels.length = 0;
+    await chargerTuile(tuile('ESSAI.REFUS', 5), signal, reseau(image));
+    expect(appels).toEqual(['wms']);
+    // ... et une tuile sur dix retente le WMTS
+    appels.length = 0;
+    for (let x = 6; x < 15; x++) await chargerTuile(tuile('ESSAI.REFUS', x), signal, reseau(image));
+    expect(appels.filter((service) => service === 'wmts')).toHaveLength(1);
   });
 });
 
@@ -202,7 +341,7 @@ test.describe('0.41 - Carte postale : recherche', () => {
     const sansCommune = lieu([5.28, 45.59], { name: ['Étang de Saint-Bonnet'], toponym: 'Étang de Saint-Bonnet', _type: 'poi' });
     await ouvrir(page, (route) => route.fulfill({ json: { type: 'FeatureCollection', features: [sansCommune] } }));
     await choisir(page, 'Étang');
-    await expect(page.locator('#inscription')).toHaveValue(`${CITY.nom}, 1950 - 1965`);
+    await expect(page.locator('#inscription')).toHaveValue(inscription(CITY.nom, epoque('photo-1950'), 'periode', ANNEE));
   });
 });
 
@@ -213,13 +352,13 @@ test.describe('0.42 - Carte postale : atelier et sortie', () => {
     await choisir(page);
     await expect(page.locator('[data-epoque]')).toHaveCount(EPOQUES.length);
     await expect(page.locator('[data-epoque="photo-1950"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-inscription]')).toHaveText(`${CITY.nom}, 1950 - 1965`);
+    await expect(page.locator('[data-inscription]')).toHaveText(inscription(CITY.nom, epoque('photo-1950'), 'periode', ANNEE));
     await expect(page.locator('[data-carte-postale]')).toContainText(`Cette carte a ${ANNEE - 1957} ans.`);
 
     await page.locator('[data-epoque="photo-1950"]').focus();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('[data-epoque="photo-1965"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-inscription]')).toHaveText(`${CITY.nom}, 1965 - 1980`);
+    await expect(page.locator('[data-inscription]')).toHaveText(inscription(CITY.nom, epoque('photo-1965'), 'periode', ANNEE));
     // Dans un champ, les flèches gardent leur rôle
     await page.locator('#inscription').focus();
     await page.keyboard.press('ArrowLeft');
@@ -241,17 +380,12 @@ test.describe('0.42 - Carte postale : atelier et sortie', () => {
   test("0.42.3 - L'image téléchargée fait 1181 x 1748 pixels (100 x 148 mm à 300 dpi), avec ou sans bandeau", async ({ page }) => {
     await ouvrir(page);
     await choisir(page);
-    const telecharger = async () => {
-      const [fichier] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: "Télécharger l'image" }).click()]);
-      const png = fs.readFileSync(/** @type {string} */ (await fichier.path()));
-      return { nom: fichier.suggestedFilename(), largeur: png.readUInt32BE(16), hauteur: png.readUInt32BE(20) };
-    };
-    expect(await telecharger()).toEqual({ nom: 'carte-postale-bourgoin-jallieu-1957.png', largeur: 1181, hauteur: 1748 });
+    expect(await telecharger(page)).toMatchObject({ nom: 'carte-postale-bourgoin-jallieu-1957.png', largeur: 1181, hauteur: 1748 });
 
     await page.getByRole('switch').click();
     await expect(page.locator('[data-carte-postale]')).toHaveAttribute('data-bandeau', 'non');
     await expect(page.locator('[data-carte-postale]')).toContainText('openprojets.com');
-    expect(await telecharger()).toMatchObject({ largeur: 1181, hauteur: 1748 });
+    expect(await telecharger(page)).toMatchObject({ largeur: 1181, hauteur: 1748 });
 
     const mesures = await page.evaluate(() => window.__mesures.map(([e]) => e));
     expect(mesures).toEqual(['postcard_place_chosen', 'postcard_downloaded', 'postcard_downloaded']);
@@ -287,8 +421,9 @@ test.describe('0.42 - Carte postale : atelier et sortie', () => {
 
   test("0.42.6 - Une époque sans image à cet endroit est signalée sur la frise", async ({ page }) => {
     await ouvrir(page);
+    // L'IGN n'a aucune tuile ici (404) : la photo reste sur son fond uni
+    await page.route('**/data.geopf.fr/wmts?*', (route) => route.fulfill({ status: 404, body: '' }));
     await choisir(page);
-    // Toutes les tuiles sont refusées : la photo reste sur son fond uni
     await expect(page.getByText("L'IGN n'a pas d'image de cette époque à cet endroit.")).toBeVisible({ timeout: 20000 });
     await expect(page.locator('[data-epoque="photo-1950"]')).toHaveAttribute('aria-label', /sans image ici/);
   });
@@ -300,6 +435,40 @@ test.describe('0.42 - Carte postale : atelier et sortie', () => {
     await expect(vues.getByRole('button')).toHaveText(['À plat', 'Rasant']);
     await expect(vues.getByRole('button', { name: 'À plat' })).toHaveAttribute('aria-pressed', 'true');
   });
+
+  test("0.42.8 - L'image prend les tuiles d'un zoom plus fin que l'écran, puis la carte revient aux siennes", async ({ page }) => {
+    await ouvrir(page);
+    const zooms = [];
+    const tuile = tuileDamier([120, 130, 110]);
+    await page.route('**/data.geopf.fr/wmts?*', (route) => {
+      zooms.push(Number(new URL(route.request().url()).searchParams.get('TILEMATRIX')));
+      return route.fulfill({ contentType: 'image/png', body: tuile });
+    });
+    // Une rue (zoom 16) vue aujourd'hui : l'IGN a des tuiles jusqu'au zoom 19, deux crans sous l'écran
+    await choisir(page, '12 rue de la Liberté', 1);
+    zooms.length = 0;
+    await page.locator('[data-epoque="aujourdhui"]').click();
+    // L'écran a ses tuiles : plus aucune demande pendant une seconde
+    await expect.poll(async () => {
+      const avant = zooms.length;
+      await page.waitForTimeout(1000);
+      return zooms.length > 0 && zooms.length === avant;
+    }, { timeout: 20000 }).toBe(true);
+    const ecran = Math.max(...zooms);
+
+    zooms.length = 0;
+    expect(await telecharger(page)).toMatchObject({ largeur: 1181, hauteur: 1748 });
+    // Une tuile de l'écran couvrirait trois fois plus de points du papier : l'image prend celles de deux zooms plus loin
+    expect(Math.max(...zooms)).toBeGreaterThanOrEqual(ecran + 2);
+
+    // La capture finie, la carte déplacée ne demande plus que les tuiles de l'écran
+    zooms.length = 0;
+    await page.locator('[data-carte-postale] .maplibregl-canvas').first().focus();
+    for (let pas = 0; pas < 3; pas++) await page.keyboard.press('ArrowRight');
+    await expect.poll(() => zooms.length, { timeout: 10000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(1000);
+    expect(Math.max(...zooms)).toBeLessThanOrEqual(ecran);
+  });
 });
 
 test.describe('0.43 - Carte postale : mouvement', () => {
@@ -309,7 +478,7 @@ test.describe('0.43 - Carte postale : mouvement', () => {
   test('0.43.1 - Dès le choix du lieu, pendant la plongée, la molette va à la carte', async ({ page }) => {
     await ouvrir(page, undefined, { mouvement: true });
     await choisir(page);
-    const toile = page.locator('[data-carte-postale] canvas.mapboxgl-canvas');
+    const toile = page.locator('[data-carte-postale] canvas.maplibregl-canvas');
     await toile.evaluate((el) => {
       window.__molettes = 0;
       el.addEventListener('wheel', () => { window.__molettes++; });
@@ -319,7 +488,7 @@ test.describe('0.43 - Carte postale : mouvement', () => {
     const x = boite.x + boite.width * 0.7;
     const y = boite.y + boite.height * 0.25;
     await page.mouse.move(x, y, { steps: 4 });
-    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.classList.contains('mapboxgl-canvas'), [x, y])).toBe(true);
+    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.classList.contains('maplibregl-canvas'), [x, y])).toBe(true);
     await page.mouse.wheel(0, -300);
     await expect.poll(() => page.evaluate(() => window.__molettes)).toBeGreaterThan(0);
   });
@@ -335,5 +504,225 @@ test.describe('0.43 - Carte postale : mouvement', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
       await expect(page.locator('header').getByText('Carte postale')).toBeHidden();
     });
+  });
+});
+
+test.describe('0.44 - Carte postale : deux époques', () => {
+  const [PHOTO, PRESENT, CASSINI] = ['photo-1950', 'aujourdhui', 'cassini'].map(epoque);
+
+  test("0.44.1 - Le curseur partage la carte : la vue d'aujourd'hui à droite, l'inscription et l'accroche nomment les deux", async ({ page }) => {
+    await ouvrir(page);
+    await choisir(page);
+    await comparer(page, 'Curseur');
+    await expect(seconde(page)).toHaveCSS('clip-path', 'inset(0px 0px 0px 50%)');
+    // Sur la photo, rien que l'inscription : aucune étiquette de date (choix de Solal, 06/12/2026)
+    await expect(page.locator('[data-carte-postale] .photo')).toHaveText(inscription(CITY.nom, PHOTO, 'periode', ANNEE, PRESENT));
+    // La frise change la partie de droite ; l'époque de gauche y garde sa marque
+    await expect(bascule(page).getByRole('button', { name: `À gauche : ${etiquette(PHOTO)}` })).toHaveAttribute('aria-pressed', 'false');
+    await expect(bascule(page).getByRole('button', { name: `À droite : ${etiquette(PRESENT)}` })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-epoque="aujourdhui"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-epoque="photo-1950"]')).toHaveAttribute('aria-label', /époque de l'autre partie/);
+
+    await expect(page.locator('[data-inscription]')).toHaveText(inscription(CITY.nom, PHOTO, 'periode', ANNEE, PRESENT));
+    await expect(page.locator('[data-carte-postale]')).toContainText(`${ANNEE - 1957} ans entre ces deux vues.`);
+    await expect(page.getByRole('group', { name: 'Inscriptions proposées' }).getByRole('button'))
+      .toHaveText(suggestions(CITY.nom, PHOTO, ANNEE, PRESENT).map((p) => p.texte));
+    const [evenement, proprietes] = await page.evaluate(() => window.__mesures.at(-1));
+    expect([evenement, proprietes]).toEqual(['postcard_comparison_chosen', { comparaison: 'curseur' }]);
+  });
+
+  test("0.44.2 - La frise change la partie choisie ; l'époque de l'autre partie, ou le bouton, échange les deux", async ({ page }) => {
+    await ouvrir(page);
+    await choisir(page);
+    await comparer(page, 'Curseur');
+    const montrees = () => epoquesDesParties(page);
+    await page.locator('[data-epoque="cassini"]').click();
+    await expect.poll(montrees).toEqual([etiquette(PHOTO), etiquette(CASSINI)]);
+    expect(await page.evaluate(() => window.__mesures.at(-1))).toEqual(['postcard_era_chosen', { epoque: 'cassini', partie: 'seconde' }]);
+
+    // L'époque de l'autre partie, choisie : les deux changent de côté
+    await page.locator('[data-epoque="photo-1950"]').click();
+    await expect.poll(montrees).toEqual([etiquette(CASSINI), etiquette(PHOTO)]);
+    await page.getByRole('button', { name: 'Échanger les deux époques' }).click();
+    await expect.poll(montrees).toEqual([etiquette(PHOTO), etiquette(CASSINI)]);
+
+    // La partie de gauche choisie, les flèches font avancer son époque
+    await bascule(page).getByRole('button', { name: /^À gauche/ }).click();
+    await expect(page.locator('[data-epoque="photo-1950"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[data-epoque="photo-1950"]').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(montrees).toEqual([etiquette(epoque('photo-1965')), etiquette(CASSINI)]);
+  });
+
+  test('0.44.3 - Le curseur se règle au clavier et à la souris, entre 30 et 70 % de la largeur', async ({ page }) => {
+    await ouvrir(page);
+    await choisir(page);
+    await comparer(page, 'Curseur');
+    const poignee = page.locator('[data-poignee="curseur"]');
+    await expect(poignee).toHaveAttribute('aria-valuenow', '50');
+    await poignee.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(poignee).toHaveAttribute('aria-valuenow', '48');
+    await page.keyboard.press('End');
+    await expect(poignee).toHaveAttribute('aria-valuenow', '70');
+    await page.keyboard.press('Home');
+    await expect(poignee).toHaveAttribute('aria-valuenow', '30');
+    // Les flèches du curseur ne changent pas d'époque
+    await expect(page.locator('[data-epoque="aujourdhui"]')).toHaveAttribute('aria-pressed', 'true');
+
+    // À la souris, la découpe suit le trait
+    const photo = await seconde(page).boundingBox();
+    const boite = await poignee.boundingBox();
+    if (!photo || !boite) throw new Error('curseur absent');
+    const y = boite.y + boite.height / 2;
+    await page.mouse.move(boite.x + boite.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(photo.x + photo.width * 0.6, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(poignee).toHaveAttribute('aria-valuenow', '60');
+    await expect(seconde(page)).toHaveCSS('clip-path', /^inset\(0px 0px 0px 60(\.\d+)?%\)$/);
+  });
+
+  test('0.44.4 - Le cercle se déplace et change de taille sans sortir de la photo', async ({ page }) => {
+    await ouvrir(page);
+    await choisir(page);
+    await comparer(page, 'Cercle');
+    const cercle = page.locator('[data-poignee="cercle"]');
+    await expect(seconde(page)).toHaveCSS('clip-path', /^circle\(\d/);
+    const glisser = async (poignee, dx, dy) => {
+      const b = await poignee.boundingBox();
+      if (!b) throw new Error('poignée absente');
+      const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy, { steps: 6 });
+      await page.mouse.up();
+    };
+    const avant = await cercle.boundingBox();
+    await glisser(cercle, 20, 15);
+    const apres = await cercle.boundingBox();
+    if (!avant || !apres) throw new Error('cercle absent');
+    expect(apres.x - avant.x).toBeCloseTo(20, 0);
+    expect(apres.y - avant.y).toBeCloseTo(15, 0);
+
+    // Tiré loin, le point de la taille plafonne le cercle, qui reste entier dans la photo
+    await glisser(page.locator('[data-poignee="taille"]'), 120, 120);
+    const photo = await seconde(page).boundingBox();
+    const grand = await cercle.boundingBox();
+    if (!photo || !grand) throw new Error('cercle absent');
+    expect(grand.width).toBeCloseTo(photo.width * 2 * BORNES.rayon[1], 0);
+    expect(grand.x).toBeGreaterThanOrEqual(photo.x);
+    expect(grand.y + grand.height).toBeLessThanOrEqual(photo.y + photo.height);
+
+    // Au clavier, les flèches le déplacent
+    await cercle.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => (await cercle.boundingBox())?.x ?? Infinity).toBeLessThan(grand.x);
+  });
+
+  test("0.44.5 - L'image téléchargée montre chaque époque dans sa part, et son nom porte les deux années", async ({ page }) => {
+    await ouvrir(page);
+    // Deux époques reconnaissables : la vue de 1950-1965 en rouge, celle d'aujourd'hui en bleu
+    const TUILES = { 'ORTHOIMAGERY.ORTHOPHOTOS.1950-1965': tuileDamier([210, 40, 40]), 'ORTHOIMAGERY.ORTHOPHOTOS': tuileDamier([40, 60, 210]) };
+    await page.route('**/data.geopf.fr/wmts?*', (route) => {
+      const tuile = TUILES[new URL(route.request().url()).searchParams.get('LAYER') || ''];
+      return tuile ? route.fulfill({ contentType: 'image/png', body: tuile }) : route.abort();
+    });
+    await choisir(page);
+    await comparer(page, 'Curseur');
+    await expect(seconde(page)).toHaveCSS('clip-path', 'inset(0px 0px 0px 50%)');
+
+    const curseur = await telecharger(page);
+    expect(curseur).toMatchObject({ nom: 'carte-postale-bourgoin-jallieu-1957-aujourdhui.png', largeur: 1181, hauteur: 1748 });
+    // La photo fait 1181 x 1224 au-dessus du bandeau : à gauche du trait la première époque, à droite la seconde,
+    // jusque dans les coins du haut, où se posaient les étiquettes des dates
+    expect((await couleurs(page, curseur.png, [[200, 420], [980, 420], [110, 105], [1070, 105]])).map(vive))
+      .toEqual(['rouge', 'bleu', 'rouge', 'bleu']);
+    expect(await page.evaluate(() => window.__mesures.at(-1))).toEqual(['postcard_downloaded', {
+      commune: CITY.nom, insee: CITY.code, epoque: 'photo-1950', bandeau: true, comparaison: 'curseur', epoque_comparee: 'aujourdhui',
+    }]);
+
+    // Dans le cercle, la seconde ; autour, la première
+    await comparer(page, 'Cercle');
+    await expect(seconde(page)).toHaveCSS('clip-path', /^circle\(\d/);
+    const cercle = await telecharger(page);
+    // Le haut du cercle, où se posait l'étiquette de la seconde époque, montre la seconde
+    expect((await couleurs(page, cercle.png, [[590, 551], [150, 300], [590, 265]])).map(vive)).toEqual(['bleu', 'rouge', 'bleu']);
+  });
+
+  test('0.44.6 - Revenir à une seule époque referme la part de la seconde', async ({ page }) => {
+    await ouvrir(page);
+    await choisir(page);
+    await comparer(page, 'Cercle');
+    await expect(seconde(page)).toHaveCSS('clip-path', /^circle\(\d/);
+    await comparer(page, 'Non');
+    await expect(seconde(page)).toHaveCSS('clip-path', /^circle\(0px/);
+    await expect(bascule(page)).toHaveCount(0);
+    await expect(page.locator('[data-inscription]')).toHaveText(inscription(CITY.nom, PHOTO, 'periode', ANNEE));
+    expect(await page.evaluate(() => window.__mesures.at(-1))).toEqual(['postcard_comparison_chosen', { comparaison: 'aucune' }]);
+  });
+
+  test.describe('Téléphone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    test('0.44.7 -Choisir une comparaison ramène à la carte, et le doigt glisse le curseur sans faire défiler la page', async ({ page, context }) => {
+      await ouvrir(page);
+      await choisir(page);
+      const bouton = page.getByRole('group', { name: 'Comparer deux époques' }).getByRole('button', { name: 'Curseur' });
+      await bouton.scrollIntoViewIfNeeded();
+      await bouton.tap();
+      const poignee = page.locator('[data-poignee="curseur"]');
+      await expect(poignee).toBeInViewport();
+      const defilement = await page.evaluate(() => scrollY);
+
+      const boite = await poignee.boundingBox();
+      if (!boite) throw new Error('curseur absent');
+      const cdp = await context.newCDPSession(page);
+      const doigt = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+      const [x, y] = [boite.x + boite.width / 2, boite.y + boite.height / 2];
+      await doigt('touchStart', [{ x, y }]);
+      for (let i = 1; i <= 6; i++) await doigt('touchMove', [{ x: x - 10 * i, y: y + 5 * i }]);
+      await doigt('touchEnd', []);
+      await expect(poignee).not.toHaveAttribute('aria-valuenow', '50');
+      expect(await page.evaluate(() => scrollY)).toBe(defilement);
+    });
+  });
+
+  /* Les poignées prennent le pointeur au-dessus de la carte : une molette
+   * tournée sur l'une d'elles doit zoomer la carte comme ailleurs, et la carte,
+   * en la prenant, empêche la page de défiler en plus. */
+  test('0.44.8 - Une molette tournée sur une poignée zoome la carte', async ({ page }) => {
+    await ouvrir(page);
+    await choisir(page);
+    await page.locator('[data-carte-postale] canvas.maplibregl-canvas').first().evaluate((el) => {
+      window.__molettes = [];
+      el.addEventListener('wheel', () => window.__molettes.push('carte'));
+      // La molette de la personne, une fois passée par la poignée : prise par la carte, ou laissée à la page
+      window.addEventListener('wheel', (e) => { if (e.isTrusted) window.__molettes.push(e.defaultPrevented ? 'prise' : 'libre'); });
+    });
+    for (const [forme, poignee] of [['Cercle', 'cercle'], ['Curseur', 'curseur']]) {
+      await comparer(page, forme);
+      const prise = page.locator(`[data-poignee="${poignee}"]`);
+      await expect(prise).toBeVisible();
+      const boite = await prise.boundingBox();
+      if (!boite) throw new Error(`poignée ${poignee} absente`);
+      await page.evaluate(() => { window.__molettes = []; });
+      await page.mouse.move(boite.x + boite.width / 2, boite.y + boite.height / 2);
+      await page.mouse.wheel(0, -200);
+      await expect.poll(() => page.evaluate(() => window.__molettes)).toEqual(['carte', 'prise']);
+    }
+  });
+
+  /* Le 06/12/2026, Solal : « retire le logo mapbox partout c'est pour une carte
+   * postale ». Mapbox exige son logo sur toute carte que dessine son logiciel :
+   * la carte postale, faite des seules tuiles de l'IGN, est dessinée par
+   * MapLibre, sans logo ni chargement facturé, comparaison comprise. */
+  test('0.44.9 - La carte postale ne demande rien à Mapbox et ne porte aucun logo, même en comparant', async ({ page }) => {
+    const mapbox = await simulerMapbox(page);
+    await ouvrir(page);
+    await choisir(page);
+    await comparer(page, 'Cercle');
+    await expect(page.locator('[data-carte-postale] canvas.maplibregl-canvas')).toHaveCount(2);
+    await expect(page.locator('[class*="ctrl-logo"], [class*="ctrl-attrib"]')).toHaveCount(0);
+    expect(mapbox).toEqual([]);
   });
 });

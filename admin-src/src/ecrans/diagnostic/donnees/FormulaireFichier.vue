@@ -14,7 +14,7 @@ import Icone from '@/components/Icone.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import ZoneDepot from '@/components/ZoneDepot.vue'
 import * as mesure from '../lib/mesure.js'
-import { nombre } from '../lib/texte.js'
+import { nombre, pluriel } from '@/lib/nombres.js'
 import { lireDepot } from './lib/depot.js'
 import { AGREGATS, CHAMPS_MAX, coucheDuReglage, reglageInitial } from './lib/couche.js'
 import { store } from '@/lib/store.js'
@@ -87,7 +87,7 @@ const resume = computed(() => {
   const l = lecture.value
   if (!l) return []
   const n = l.features.length
-  const lignes = [`${nombre(n)} ${n > 1 ? 'objets lus' : 'objet lu'} dans « ${l.nom} ».`]
+  const lignes = [`${pluriel(n, 'objet lu', 'objets lus')} dans « ${l.nom} ».`]
   if (l.recette) lignes.push(`Nous avons reconnu un export ${l.recette.nom}${l.rattache?.annee ? ` : l'année ${l.rattache.annee} est retenue` : ''}, et le réglage qui lui convient est déjà fait.`)
   if (l.rattache) lignes.push(`${nombre(l.rattache.rattaches)} rattachés au tableau « ${l.rattache.tableau} » par la colonne « ${l.rattache.colonne} »${l.rattache.ecartes ? `, ${nombre(l.rattache.ecartes)} sans ligne dans le tableau écartés` : ''}.`)
   return lignes

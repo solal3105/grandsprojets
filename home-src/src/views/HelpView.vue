@@ -24,8 +24,8 @@
               <Icone :icone="r.icone" class="size-5" />
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block text-[15px] font-semibold text-ink">{{ r.titre }}</span>
-              <span class="mt-0.5 block text-[14px] leading-snug text-ink-soft">{{ r.resume }}</span>
+              <span class="block text-corps font-semibold text-ink">{{ r.titre }}</span>
+              <span class="mt-0.5 block text-petit leading-snug text-ink-soft">{{ r.resume }}</span>
             </span>
             <Icone :icone="ArrowRight01Icon" class="size-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink" />
           </RouterLink>
@@ -44,7 +44,7 @@
 
       <!-- Une rubrique ouverte -->
       <article v-else :id="ouverte.id" :key="ouverte.id" class="scroll-mt-28">
-        <nav aria-label="Fil d'Ariane" class="mb-8 flex items-center gap-2 text-[13px]">
+        <nav aria-label="Fil d'Ariane" class="mb-8 flex items-center gap-2 text-legende">
           <RouterLink :to="{ hash: '' }" class="text-ink-soft transition-colors hover:text-ink">Centre d'aide</RouterLink>
           <Icone :icone="ArrowRight01Icon" class="size-3 shrink-0 text-ink-muted" />
           <span class="truncate font-medium text-ink">{{ ouverte.titre }}</span>
@@ -71,7 +71,7 @@
         >
           <span>
             <span class="chapeau block">Rubrique suivante</span>
-            <span class="mt-1 block text-[15px] font-semibold text-ink">{{ suivante.titre }}</span>
+            <span class="mt-1 block text-corps font-semibold text-ink">{{ suivante.titre }}</span>
           </span>
           <Icone :icone="ArrowRight02Icon" class="size-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink" />
         </RouterLink>

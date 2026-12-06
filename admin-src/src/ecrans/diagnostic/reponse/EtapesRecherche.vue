@@ -9,6 +9,7 @@ import { Spinner } from '@/components/ui/spinner'
 import Icone from '@/components/Icone.vue'
 import { etapeEnCours, etapesDe } from '../lib/etapes.js'
 import { duree } from '../lib/chargement.js'
+import { pluriel } from '@/lib/nombres.js'
 
 /* Ce que fait l'assistant avant de répondre, une ligne par geste, dite à la
  * première personne. Ouvert pendant la recherche, avec l'étape en cours et le
@@ -30,7 +31,7 @@ const enCours = computed(() => (termine.value || ecrit.value ? null : etapeEnCou
 const maintenant = useNow({ interval: 1000 })
 const ecoule = computed(() => (r().finiLe ?? (termine.value ? r().creeLe : maintenant.value.getTime())) - r().creeLe)
 const resume = computed(() => {
-  const n = etapes.value.length, etapesTexte = `${n} étape${n > 1 ? 's' : ''}`
+  const n = etapes.value.length, etapesTexte = pluriel(n, 'étape', 'étapes')
   if (r().arretee) return n ? `Recherche arrêtée après ${etapesTexte}` : 'Recherche arrêtée'
   if (r().erreur) return n ? `Recherche interrompue après ${etapesTexte}` : 'Recherche interrompue'
   if (termine.value) return r().finiLe ? `Recherche en ${etapesTexte}, ${duree(ecoule.value)}` : `Recherche en ${etapesTexte}`

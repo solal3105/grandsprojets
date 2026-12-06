@@ -4,7 +4,7 @@ import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import Icone from '@/components/Icone.vue'
 import { aujourdhui, avancementDe, etatDe, jourDe, periode } from './etat.js'
-import { formatDate } from '@/lib/dates.js'
+import { formatDate, moisCourt } from '@/lib/dates.js'
 
 /* La frise des chantiers : chacun est une barre entre ses dates, sur neuf
  * mois autour d'aujourd'hui (deux mois passés, six à venir), à la couleur de
@@ -24,10 +24,9 @@ const finFenetre = new Date(ajd.getFullYear(), ajd.getMonth() + 7, 1, 12)
 const duree = finFenetre - debutFenetre
 const position = (d) => Math.min(100, Math.max(0, ((d - debutFenetre) / duree) * 100))
 
-const MOIS = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
 const mois = Array.from({ length: 9 }, (_, i) => {
   const d = new Date(debutFenetre.getFullYear(), debutFenetre.getMonth() + i, 1, 12)
-  const nom = MOIS.format(d).replace('.', '')
+  const nom = moisCourt(d)
   return { cle: i, libelle: nom[0].toUpperCase() + nom.slice(1), annee: d.getMonth() === 0 ? d.getFullYear() : null, gauche: position(d) }
 })
 const aujourdhuiA = position(ajd)

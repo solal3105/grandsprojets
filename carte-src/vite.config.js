@@ -13,7 +13,8 @@ import { RACINE_DU_DEPOT, exigerJetonMapbox } from '../admin-src/jeton-mapbox.mj
  * balises que son edge function remplace : carte-seo, fiche-ssr), /ville/ et
  * /ville/{ville} lisent ville.html (ville-hub), /login/
  * lit connexion.html, /logout/ deconnexion.html, /demo/ demo.html,
- * /cartes/ cartes.html (son edge function cartes y pose le catalogue) et
+ * /cartes/?kiosk=1 cartes.html (l'écran du stand, son edge function cartes y
+ * pose le catalogue) et
  * /carte-postale/ carte-postale.html. Les scripts partagés (/modules/*), les
  * fonctions (/api/*, /.netlify/functions/*) et les images (/img/*) sont ceux
  * du site ; en développement, ils sont demandés à la production. `@` désigne
@@ -46,6 +47,8 @@ export default defineConfig(({ command, mode }) => {
         '@projet-seo': fileURLToPath(new URL('../netlify/lib/project-seo.mjs', import.meta.url)),
         // Le catalogue des communes qui ont leur carte, partagé avec l'edge function cartes
         '@catalogue': fileURLToPath(new URL('../netlify/lib/catalogue-cartes.mjs', import.meta.url)),
+        // La mairie d'une commune dans l'annuaire de l'administration, lue comme la lit le serveur de la démo
+        '@mairie': fileURLToPath(new URL('../netlify/lib/mairie.mjs', import.meta.url)),
       },
     },
     esbuild: { legalComments: 'none' },
@@ -64,8 +67,11 @@ export default defineConfig(({ command, mode }) => {
           lienInconnu: fileURLToPath(new URL('./lien-inconnu.html', import.meta.url)),
           'carte-postale': fileURLToPath(new URL('./carte-postale.html', import.meta.url)),
         },
-        // Mapbox à part : le plus gros morceau, qui change rarement, reste en cache
-        output: { manualChunks: (id) => (id.includes('node_modules/mapbox-gl/') ? 'mapbox' : undefined) },
+        // Les moteurs de carte à part (Mapbox, et MapLibre pour la carte postale) : les plus gros
+        // morceaux, qui changent rarement, restent en cache
+        output: {
+          manualChunks: (id) => (id.includes('node_modules/mapbox-gl/') ? 'mapbox' : id.includes('node_modules/maplibre-gl/') ? 'maplibre' : undefined),
+        },
       },
       chunkSizeWarningLimit: 1800,
     },

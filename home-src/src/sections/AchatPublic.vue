@@ -14,7 +14,7 @@
           <h3 class="mt-10 font-heading text-[26px] font-medium leading-[1.15] tracking-[-0.02em] sm:text-[30px]">
             Commandez Open Projets à l'UGAP, sans appel d'offres
           </h3>
-          <p class="mt-4 max-w-[480px] text-[15px] leading-relaxed text-white/60">
+          <p class="mt-4 max-w-[480px] text-corps leading-relaxed text-white/60">
             La centrale d'achat public de l'État a déjà mis son catalogue en concurrence. Votre
             collectivité commande sans lancer de consultation, quel que soit le montant.
           </p>
@@ -27,8 +27,8 @@
         <ul class="grid gap-px overflow-hidden rounded-[22px] border border-line bg-line sm:grid-cols-2">
           <li v-for="(g, i) in garanties" :key="g.titre" class="flex flex-col bg-white p-7">
             <Icone :icone="icones[i]" class="h-5 w-5 text-ink" />
-            <h3 class="mt-6 text-balance font-heading text-[16px] font-medium leading-snug tracking-[-0.01em] text-ink">{{ g.titre }}</h3>
-            <p class="mt-2 text-pretty text-[14px] leading-relaxed text-ink-muted">{{ g.texte }}</p>
+            <h3 class="mt-6 text-balance font-heading text-lecture font-medium leading-snug tracking-[-0.01em] text-ink">{{ g.titre }}</h3>
+            <p class="mt-2 text-pretty text-petit leading-relaxed text-ink-muted">{{ g.texte }}</p>
           </li>
         </ul>
       </div>

@@ -13,6 +13,7 @@ import { useEntree } from '@/composables/entree.js'
 import { mesurer } from '@/lib/mesure.js'
 import { lienSur } from '@admin/securite.js'
 import { comparable, initialesNom } from '@admin/texte.js'
+import { pluriel } from '@admin/nombres.js'
 
 /* Toutes les villes (/ville/) : la liste rangée par région, et à côté les
  * mêmes villes sur la carte de France. Chercher ou choisir une région filtre
@@ -50,7 +51,6 @@ function ouvrir(slug, depuis) {
   mesurer('city_index_clicked', { depuis })
   window.location.assign(`/ville/${encodeURIComponent(slug)}`)
 }
-const projetsMot = (n) => `${n} ${n > 1 ? 'projets' : 'projet'}`
 const demo = computed(() => `/demo/${recherche.value.trim() ? `?q=${encodeURIComponent(recherche.value.trim())}` : ''}`)
 
 const PUCE = 'relative inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-[0.8125rem] font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
@@ -149,7 +149,7 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
                 <span class="block truncate font-medium">{{ v.label }}</span>
                 <span v-if="v.departement" class="block truncate text-xs text-muted-foreground">{{ v.departement }}</span>
               </span>
-              <span class="shrink-0 text-sm text-muted-foreground tabular-nums">{{ projetsMot(v.count) }}</span>
+              <span class="shrink-0 text-sm text-muted-foreground tabular-nums">{{ pluriel(v.count, 'projet', 'projets') }}</span>
               <Icone :icone="ArrowRight01Icon" class="size-4 shrink-0 text-muted-foreground opacity-0 transition-[opacity,translate] duration-300 ease-sortie group-hover:translate-x-0.5 group-hover:opacity-100" />
             </a>
           </Motion>

@@ -7,7 +7,7 @@
       <div class="grid grid-cols-2 gap-x-8 gap-y-12 lg:grid-cols-12">
         <div class="col-span-2 lg:col-span-4">
           <LogoSvg :width="108" :height="42" />
-          <p class="mt-6 max-w-[340px] text-pretty text-[14px] leading-relaxed text-ink-muted">
+          <p class="mt-6 max-w-[340px] text-pretty text-petit leading-relaxed text-ink-muted">
             La plateforme cartographique des collectivités. Vous activez les modules dont vous avez
             besoin, vos habitants consultent sans compte ni application.
           </p>
@@ -62,7 +62,7 @@
 
       <!-- Les pages de comparaison n'ont pas d'autre porte d'entrée : une
            phrase, elles s'adressent à qui a déjà un outil. -->
-      <p class="mt-14 text-[14px] text-ink-muted">
+      <p class="mt-14 text-petit text-ink-muted">
         Vous utilisez déjà
         <template v-for="(alt, i) in comparaisons" :key="alt.slug">
           <router-link
@@ -77,12 +77,12 @@
       <div class="mt-8 flex flex-col gap-6 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-5">
           <img :src="`${base}img/partners/ugap-editeur-reference.png`" alt="Éditeur référencé UGAP-SCC" width="720" height="265" class="h-8 w-auto" loading="lazy" />
-          <p class="text-[13px] leading-snug text-ink-muted">
+          <p class="text-legende leading-snug text-ink-muted">
             © {{ year }} Open Projets, édité par VAZY,<br class="sm:hidden" />
             société à mission inscrite au RCS de Lyon.
           </p>
         </div>
-        <p class="text-[13px] text-ink-muted">Conçu et développé à Villeurbanne.</p>
+        <p class="text-legende text-ink-muted">Conçu et développé à Villeurbanne.</p>
       </div>
     </div>
   </footer>
@@ -124,6 +124,6 @@ const dernierMot = (texte) => texte.slice(texte.lastIndexOf(' ') + 1)
 
 <style scoped>
 @reference "@/style.css";
-.titre-colonne { @apply mb-4 text-[13px] font-medium text-ink; }
-.lien-pied { @apply text-[14px] text-ink-muted transition-colors duration-200 hover:text-ink; }
+.titre-colonne { @apply mb-4 text-legende font-medium text-ink; }
+.lien-pied { @apply text-petit text-ink-muted transition-colors duration-200 hover:text-ink; }
 </style>

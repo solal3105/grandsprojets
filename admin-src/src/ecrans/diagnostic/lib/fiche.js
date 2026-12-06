@@ -4,7 +4,7 @@
  * territoire les nomme. Les champs de fabrication (référence, couche, rang,
  * couleur) restent cachés. Fonctions pures.
  */
-import { nombre } from './texte.js'
+import { nombre } from '@/lib/nombres.js'
 import { enMinutes } from './trajets.js'
 
 const CACHES = new Set(['ref', 'layer', 'cite', 'text', 'nom', 'name', 'etiquette', 'couleur', 'color', 'precision_localisation', 'rang', 'muet', 'id', 'zone', 't', 'o', 'w', 'n', 'focus'])

@@ -8,10 +8,10 @@
  */
 import { ACCENT, GRIS, chargerPdf, enLigne, figure, nomDuFichier, pages, tableau, texteRiche } from './pdf.js'
 import { definitionRapport } from './rapport.js'
+import { nombre, pluriel } from '@/lib/nombres.js'
 
 // Graphique en barres horizontales, dessiné en vecteurs pour rester net à l'impression.
 function barres(g) {
-  const nf = (v) => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
   const titre = g.titre ? [{ text: g.titre + (g.unite ? ` (${g.unite})` : ''), bold: true, fontSize: 10, margin: [0, 4, 0, 4] }] : []
   const bs = g.barres.slice(0, 12), L = 250
   if (Array.isArray(g.series) && g.series.length >= 2) {
@@ -29,7 +29,7 @@ function barres(g) {
     }
   }
   const max = Math.max(...bs.map((b) => Math.abs(b.valeur)), g.reference ? Math.abs(g.reference.valeur) : 0) || 1
-  const ligne = (libelle, v, couleur) => ({ columns: [{ width: 170, text: libelle, fontSize: 9.5 }, { width: L + 6, canvas: [{ type: 'rect', x: 0, y: 2, w: Math.max(1, (L * Math.abs(v)) / max), h: 9, color: couleur }] }, { width: '*', text: nf(v), fontSize: 9.5 }], margin: [0, 1.5, 0, 1.5] })
+  const ligne = (libelle, v, couleur) => ({ columns: [{ width: 170, text: libelle, fontSize: 9.5 }, { width: L + 6, canvas: [{ type: 'rect', x: 0, y: 2, w: Math.max(1, (L * Math.abs(v)) / max), h: 9, color: couleur }] }, { width: '*', text: nombre(v, 1), fontSize: 9.5 }], margin: [0, 1.5, 0, 1.5] })
   const accent = bs.some((x) => x.accent)
   return {
     stack: [...titre,
@@ -86,12 +86,12 @@ export async function telechargerNote(doc, options) {
 export function resumeNote(doc) {
   if (doc.rapport) {
     const n = doc.sections.length, e = doc.enjeux?.length || 0
-    return [`${n} partie${n > 1 ? 's' : ''} avec leurs cartes`, e ? `${e} enjeu${e > 1 ? 'x' : ''} et leurs pistes d'action` : null].filter(Boolean).join(', ')
+    return [`${pluriel(n, 'partie', 'parties')} avec leurs cartes`, e ? `${pluriel(e, 'enjeu', 'enjeux')} et leurs pistes d'action` : null].filter(Boolean).join(', ')
   }
   const cartes = doc.sections.filter((s) => s.carte != null).length
   return [
-    `${doc.sections.length} partie${doc.sections.length > 1 ? 's' : ''}`,
-    cartes ? `${cartes} carte${cartes > 1 ? 's' : ''}` : null,
-    doc.refs?.length ? `${doc.refs.length} source${doc.refs.length > 1 ? 's' : ''} citée${doc.refs.length > 1 ? 's' : ''}` : null,
+    pluriel(doc.sections.length, 'partie', 'parties'),
+    cartes ? pluriel(cartes, 'carte', 'cartes') : null,
+    doc.refs?.length ? pluriel(doc.refs.length, 'source citée', 'sources citées') : null,
   ].filter(Boolean).join(', ')
 }

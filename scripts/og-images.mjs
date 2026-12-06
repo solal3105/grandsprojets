@@ -2,7 +2,10 @@
 // module, en 1200 x 630, à partir des vraies captures du produit.
 //   node scripts/og-images.mjs
 // Sortie : home-src/public/img/og/*.jpg (servies sous /img/og/ après le build
-// du site). Rendu par le Chromium de Playwright, polices Google Fonts.
+// du site). Rendu par le Chromium de Playwright, dans la police et les couleurs
+// de la charte (charte/), lues dans ses fichiers : rien n'est chargé en ligne.
+// L'image d'OpenArrêté (openarrete.jpg) suit la marque du générateur et ne se
+// refait pas ici.
 import { chromium } from '@playwright/test'
 import { readFileSync, mkdirSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
@@ -18,113 +21,114 @@ const dataUrl = (rel) => {
   return `data:${type};base64,${buf.toString('base64')}`
 }
 
+// Les titres reprennent ceux des pages de modules ; la couleur de chaque
+// module vient de la charte (--mod-<clé>).
 const MODULES = [
   {
-    key: 'carte', name: 'Carte des projets urbains', teinte: '#C4002A',
-    side: 'Pour vos habitants',
+    key: 'carte', name: 'Carte des projets urbains',
     titre: 'Chaque projet de votre commune a sa fiche sur la carte',
     texte: 'Une carte à vos couleurs, consultée sans compte ni application.',
     capture: 'img/modules/carte.webp',
   },
   {
-    key: 'travaux', name: 'Travaux du quotidien', teinte: '#B45309',
-    side: 'Pour vos habitants',
+    key: 'travaux', name: 'Travaux du quotidien',
     titre: 'Les chantiers du quotidien, avec leurs dates',
     texte: "Sur une carte : les riverains savent ce qui se passe sans appeler la mairie.",
     capture: 'img/modules/travaux.webp',
   },
   {
-    key: 'participer', name: 'Signalement', teinte: '#1B5FA8',
-    side: 'Pour vos habitants',
+    key: 'participer', name: 'Signalement',
     titre: 'Vos habitants vous signalent un problème',
     texte: 'En deux minutes et sans compte. Vous décidez de ce qui devient public.',
     capture: 'img/modules/participer.webp',
   },
   {
-    key: 'chantiers', name: 'Chantiers et arrêtés', teinte: '#0B7A4A',
-    side: 'Pour vos services',
+    key: 'chantiers', name: 'Chantiers et arrêtés',
     titre: 'Les permissions de voirie et les arrêtés instruits en ligne',
     texte: "Les entreprises déposent, vos services instruisent dans un fil daté.",
     capture: 'img/chantiers/instruction.webp',
   },
   {
-    key: 'diagnostic', name: 'Diagnostic terrain', teinte: '#7546CC',
-    side: 'Pour vos services',
+    key: 'diagnostic', name: 'Diagnostic terrain',
     titre: 'Une question sur un lieu, une réponse sourcée',
     texte: "L'assistant répond avec la carte, chaque phrase citant sa source.",
-    capture: 'img/assistant/reponse.webp', zoom: 'scale(1.3)', origine: '62% 30%',
+    // La réponse et sa carte, lisibles à cette taille : la capture entière y
+    // serait illisible
+    capture: 'img/assistant/reponse.webp', zoom: 'scale(1.45)', origine: '62% 22%',
   },
 ]
 
 const LOGO = dataUrl('img/logos/classic_color.png')
 
-const BASE_CSS = `
+// La charte telle quelle : ses variables (encre, papier, modules) et Geist, dont
+// les fichiers passent dans la page
+const CHARTE = readFileSync(resolve(ROOT, 'charte/charte.css'), 'utf8')
+const POLICES = readFileSync(resolve(ROOT, 'charte/polices.css'), 'utf8').replace(
+  /url\(\.\/([^)]+)\)/g,
+  (_, fichier) => `url(data:font/woff2;base64,${readFileSync(resolve(ROOT, 'charte', fichier)).toString('base64')})`,
+)
+
+const BASE_CSS = `${POLICES}${CHARTE}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:1200px;height:630px;overflow:hidden}
-body{font-family:Inter,sans-serif;color:#111;position:relative;
-  background:
-    radial-gradient(ellipse 70% 60% at 84% 10%, color-mix(in srgb, var(--t) 9%, transparent) 0%, transparent 62%),
-    radial-gradient(ellipse 60% 55% at 8% 88%, color-mix(in srgb, var(--t) 6%, transparent) 0%, transparent 58%),
-    linear-gradient(160deg,#FBFBFC 0%,#F6F7F9 45%,#FAF8F9 100%)}
-h1{font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-0.02em;line-height:1.06;color:#111}
-.logo{height:62px;width:auto;display:block;align-self:flex-start}
-.url{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:22px;color:#111}
+body{font-family:'Geist Variable',sans-serif;color:var(--ink);background:var(--paper);position:relative;
+  -webkit-font-smoothing:antialiased}
+h1{font-weight:600;letter-spacing:-0.035em;line-height:1.06;color:var(--ink);text-wrap:balance}
+.logo{height:52px;width:auto;display:block;align-self:flex-start}
+.url{font-weight:600;font-size:22px;letter-spacing:-0.01em;color:var(--ink)}
 .url span{color:var(--t)}
+.doux{background:color-mix(in srgb,var(--t) 10%,#fff)}
+.cadre{border-radius:14px;overflow:hidden;box-shadow:0 24px 48px -16px rgb(0 0 0 / 30%),0 0 0 1px rgb(0 0 0 / 6%)}
 `
 
 function moduleHtml(m) {
   return `<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=block" rel="stylesheet">
 <style>${BASE_CSS}
-body{--t:${m.teinte}}
-.gauche{position:absolute;left:64px;top:56px;bottom:52px;width:500px;display:flex;flex-direction:column}
-h1{margin-top:56px;font-size:64px;color:var(--t)}
-.phrase{margin-top:22px;font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:31px;line-height:1.2;letter-spacing:-0.01em;color:#111}
-p{margin-top:16px;font-size:21px;line-height:1.4;color:#4A4A4A}
+body{--t:var(--mod-${m.key})}
+.gauche{position:absolute;left:64px;top:60px;bottom:56px;width:492px;display:flex;flex-direction:column}
+.module{margin-top:60px;font-size:24px;font-weight:500;letter-spacing:-0.01em;color:var(--t)}
+h1{margin-top:14px;font-size:50px}
+p{margin-top:20px;font-size:22px;line-height:1.4;color:var(--ink-soft);text-wrap:pretty}
 .url{margin-top:auto}
-.socle{position:absolute;left:620px;top:70px;width:640px;height:500px;border-radius:32px;background:var(--t);overflow:hidden}
-.ecran{position:absolute;left:660px;top:128px;width:620px;border-radius:16px;overflow:hidden;
-  box-shadow:0 30px 60px rgba(0,0,0,.28),0 0 0 6px rgba(255,255,255,.9)}
-.ecran{height:388px}
+.socle{position:absolute;left:612px;top:56px;right:-48px;bottom:56px;border-radius:32px}
+.ecran{position:absolute;left:652px;top:115px;width:640px;height:400px}
 .ecran img{display:block;width:100%;height:100%;object-fit:cover;object-position:left top}
 </style></head><body>
 <div class="gauche">
   <img class="logo" src="${LOGO}" alt="">
-  <h1>${m.name}</h1>
-  <div class="phrase">${m.titre}</div>
+  <div class="module">${m.name}</div>
+  <h1>${m.titre}</h1>
   <p>${m.texte}</p>
   <div class="url">openprojets.com<span>/${m.key}</span></div>
 </div>
-<div class="socle"></div>
-<div class="ecran"><img src="${dataUrl(m.capture)}" alt="" style="transform:${m.zoom || 'none'};transform-origin:${m.origine || '0 0'}"></div>
+<div class="socle doux"></div>
+<div class="ecran cadre"><img src="${dataUrl(m.capture)}" alt="" style="transform:${m.zoom || 'none'};transform-origin:${m.origine || '0 0'}"></div>
 </body></html>`
 }
 
 function generalHtml() {
   const tuiles = MODULES.map((m) => `
-  <div class="tuile" style="--t:${m.teinte}">
-    <div class="vignette"><img src="${dataUrl(m.capture)}" alt=""></div>
+  <div class="tuile" style="--t:var(--mod-${m.key})">
+    <div class="vignette doux"><img class="cadre" src="${dataUrl(m.capture)}" alt=""></div>
     <div class="nom">${m.name}</div>
   </div>`).join('')
+  // Le titre de l'accueil du site, mot pour mot
   return `<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=block" rel="stylesheet">
 <style>${BASE_CSS}
-body{--t:#C4002A}
-.haut{position:absolute;left:64px;right:64px;top:52px;display:flex;align-items:flex-start;justify-content:space-between}
-h1{font-size:50px;max-width:820px}
-.logo{height:56px;margin-top:6px}
-.sous{position:absolute;left:64px;top:188px;font-size:22px;color:#4A4A4A}
-.tuiles{position:absolute;left:64px;right:64px;top:252px;display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
-.vignette{position:relative;height:240px;border-radius:20px;background:var(--t);overflow:hidden}
-.vignette img{position:absolute;left:18px;top:26px;height:230px;width:auto;border-radius:10px;
-  box-shadow:0 14px 30px rgba(0,0,0,.28),0 0 0 4px rgba(255,255,255,.9)}
-.nom{margin-top:14px;display:flex;align-items:center;gap:8px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:19px;line-height:1.15;color:#111}
-.url{position:absolute;left:64px;bottom:40px}
+h1{position:absolute;left:64px;top:54px;font-size:52px}
+h1 span{display:block;color:var(--ink-muted)}
+.sous{position:absolute;left:64px;top:196px;font-size:22px;color:var(--ink-soft)}
+.tuiles{position:absolute;left:64px;right:64px;top:256px;display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.vignette{position:relative;height:216px;border-radius:20px;overflow:hidden}
+.vignette img{position:absolute;left:16px;top:20px;height:230px;width:auto;border-radius:10px}
+.nom{margin-top:14px;font-size:19px;font-weight:600;line-height:1.15;letter-spacing:-0.01em}
+.pied{position:absolute;left:64px;right:64px;bottom:44px;display:flex;align-items:flex-end;justify-content:space-between}
+.pied .logo{height:44px}
 </style></head><body>
-<div class="haut"><h1>Tout ce qui se passe sur votre territoire tient sur une seule carte</h1><img class="logo" src="${LOGO}" alt=""></div>
+<h1>Projets, chantiers, signalements.<span>Une seule carte pour votre territoire.</span></h1>
 <div class="sous">Cinq modules, vous n'activez que ce qui vous sert.</div>
 <div class="tuiles">${tuiles}</div>
-<div class="url">openprojets.com</div>
+<div class="pied"><div class="url">openprojets.com</div><img class="logo" src="${LOGO}" alt=""></div>
 </body></html>`
 }
 
@@ -132,7 +136,7 @@ mkdirSync(OUT, { recursive: true })
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })
 const render = async (html, name) => {
-  await page.setContent(html, { waitUntil: 'networkidle' })
+  await page.setContent(html, { waitUntil: 'load' })
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: resolve(OUT, `${name}.jpg`), type: 'jpeg', quality: 88 })
   console.log('img/og/' + name + '.jpg')

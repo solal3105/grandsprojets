@@ -1,7 +1,7 @@
 <template>
   <!-- Le calcul du prix de Chantiers, ligne à ligne, par mois comme le reste
        de l'estimation : la grille est annuelle, chaque montant est divisé par douze -->
-  <div class="text-sm" :class="compact ? 'text-[13px]' : ''">
+  <div class="text-sm" :class="compact ? 'text-legende' : ''">
     <template v-if="chiffrage.espaces.length === 1">
       <dl class="divide-y divide-line">
         <!-- Les routes. Un territoire peu dense a sa réduction, sur sa propre
@@ -70,7 +70,8 @@
 
 <script setup>
 import { computed } from 'vue'
-import { euros, nombre } from '../data/tarification.mjs'
+import { euros } from '../data/tarification.mjs'
+import { accord, nombre } from '@admin/nombres.js'
 import { GRILLE_ARRETES, DENSITE_REFERENCE } from '../data/tarification-chantiers.mjs'
 
 const props = defineProps({
@@ -101,10 +102,10 @@ const tranches = computed(() => {
     const i = GRILLE_ARRETES.indexOf(t)
     const bas = i ? GRILLE_ARRETES[i - 1].sous : 0
     const n = groupes.get(t.prix)
-    const pluriel = n > 1 ? 'communes' : 'commune'
-    const libelle = i === 0 ? `${pluriel} de moins de ${nombre(t.sous)} habitants`
-      : t.sous === Infinity ? `${pluriel} de plus de ${nombre(bas)} habitants`
-      : `${pluriel} de ${nombre(bas)} à ${nombre(t.sous)} habitants`
+    const communes = accord(n, 'commune', 'communes')
+    const libelle = i === 0 ? `${communes} de moins de ${nombre(t.sous)} habitants`
+      : t.sous === Infinity ? `${communes} de plus de ${nombre(bas)} habitants`
+      : `${communes} de ${nombre(bas)} à ${nombre(t.sous)} habitants`
     return { prix: t.prix, n, libelle }
   })
 })

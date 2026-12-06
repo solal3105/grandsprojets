@@ -91,12 +91,6 @@ export function articlesLies(slug, nombre = 3) {
   return [...memeTag, ...autres.filter((a) => !memeTag.includes(a))].slice(0, nombre)
 }
 
-export function formatDateFr(iso) {
-  if (!iso) return ''
-  const d = new Date(`${iso}T12:00:00`)
-  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d)
-}
-
 /* Les couvertures d'articles : chaque guide s'illustre de son propre titre,
  * pose sur un aplat de couleur. Rien a dessiner, rien a choisir quand on ecrit,
  * il suffit de deposer le markdown.
