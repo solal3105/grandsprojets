@@ -79,8 +79,9 @@ seuls changent qui demande et ce que la page montre autour.
   limité à `/api/diagnostic/`, quatre-vingt-dix jours). Ce n'est pas
   l'inscription anonyme de Supabase : elle se règle pour tout le projet, que
   Chantiers partage, et donnerait au visiteur le rôle `authenticated` de
-  toutes les tables. Un réseau n'ouvre que dix essais par jour (empreinte de
-  son adresse, effacée au bout de trente jours).
+  toutes les tables. Un réseau n'ouvre que cinquante essais par jour, assez
+  pour le Wi-Fi d'un salon ou d'une mairie (empreinte de son adresse, effacée
+  au bout de trente jours).
 - Le crédit, tenu par la base (`ESSAI` dans `lib/essai-diagnostic.mjs`) :
   0,20 $ sans adresse, 2 $ une fois l'adresse e-mail confirmée. Une question
   part tant que le crédit n'est pas épuisé, et sa réponse s'affiche en entier
@@ -89,8 +90,9 @@ seuls changent qui demande et ce que la page montre autour.
   adresse. Chaque question reste bornée par sa réserve de 0,50 $ : le moteur
   vise 0,40 $, et le relais l'arrête net s'il atteint la réserve
   (`depasseSaReserve`). Toutes les questions d'essai sont celles d'un espace à
-  part, `essai-diagnostic`, dont l'enveloppe du jour (20 $) plafonne l'essai
-  entier.
+  part, `essai-diagnostic`, dont l'enveloppe du jour (100 $) plafonne l'essai
+  entier : une sécurité contre qui recommence sans fin en effaçant son témoin
+  ou en changeant de réseau, qu'aucun jour normal n'atteint.
 - L'adresse se confirme par un lien signé de quarante-huit heures, envoyé par
   Resend sur le gabarit commun, qui ne fait rien avant le clic sur
   « Confirmer et continuer » (les antivirus de messagerie visitent les liens).

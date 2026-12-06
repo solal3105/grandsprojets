@@ -19,13 +19,17 @@ import { courriel, texte, bouton } from '../../../supabase/functions/_shared/cou
  * si elle le dépasse, bornée par sa réserve (RESERVE_MICRO, arrêtée net au-delà).
  */
 export const ESSAI = {
-  /** L'espace des questions d'essai : son enveloppe du jour plafonne l'essai entier. */
+  /**
+   * L'espace des questions d'essai. Son enveloppe du jour plafonne l'essai
+   * entier : une sécurité contre qui recommence sans fin en effaçant son témoin
+   * ou en changeant de réseau, qu'aucun jour normal (salon, publication) n'atteint.
+   */
   espace: 'essai-diagnostic',
   credit: 200_000,
   creditConfirme: 2_000_000,
-  enveloppe: 20_000_000,
-  /** Essais ouverts depuis un même réseau en vingt-quatre heures. */
-  parOrigine: 10,
+  enveloppe: 100_000_000,
+  /** Essais ouverts depuis un même réseau en vingt-quatre heures : assez pour le Wi-Fi d'un salon ou d'une mairie. */
+  parOrigine: 50,
 };
 
 /** Les liens de confirmation demandés : par réseau et par adresse, sur vingt-quatre heures (reserve_public_mail). */
