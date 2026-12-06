@@ -247,9 +247,13 @@ export function planDeCarte(r, T) {
   const aussi = (layer) => r.ov.some((f) => f.properties.layer === layer)
   // Les couleurs déjà portées par la carte : aucune couche de données n'en prend une voisine.
   const prises = [VIOLET, ...(aussi('temps_trajet') ? [rampeTemps(false)[3]] : []), ...(aussi('trafic') ? Object.values(TRAFIC) : [])]
-  for (const x of visibles) if (styles[x].couleur_par && styles[x].forme !== 'chaleur') prises.push(...echelle(x).map(([, c]) => c))
+  // Une couche coloriée par un de ses champs porte les couleurs de son échelle ou de son dégradé, pas une couleur de la
+  // palette : elle n'en prend pas (les écoles en dégradé prenaient le bleu, et les accidents comptés tombaient en vert).
+  const parChamp = (x) => styles[x].couleur_par && styles[x].forme !== 'chaleur' && (echelle(x).length > 0 || Boolean(degrade(x)))
+  for (const x of visibles) if (parChamp(x)) prises.push(...(degrade(x)?.couleurs || echelle(x).map(([, c]) => c)))
   const couleurs = {}
   for (const x of visibles) {
+    if (parChamp(x) && !/^#[0-9a-f]{6}$/i.test(styles[x].couleur || '')) continue
     // Une couleur choisie par l'assistant ou la personne est gardée telle quelle.
     if (/^#[0-9a-f]{6}$/i.test(styles[x].couleur || '')) { couleurs[x] = styles[x].couleur; prises.push(styles[x].couleur); continue }
     // Une couche que la réponse compose prend la première couleur libre de la palette, dans son ordre : tirée de son nom,
