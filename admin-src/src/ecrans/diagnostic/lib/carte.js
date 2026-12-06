@@ -28,6 +28,18 @@ const CATEGORIES = ['#2563eb', '#e11d48', '#059669', '#d97706', '#854d0e', '#089
 // zone étudiée), ni brun presque noir (en aplat translucide, il salissait les couleurs en bruns mauves), ni rouge
 // plus sombre que #b91c1c (il rejoindrait le bordeaux des anciens classements).
 export const SEQUENCE = ['#fde047', '#eab308', '#f97316', '#ef4444', '#b91c1c']
+// Sous zéro, quand des valeurs ont les deux signes : un bleu qui fonce avec l'écart à zéro, puis le gris de zéro.
+const BAISSE = ['#1d4ed8', '#3b82f6', '#93c5fd']
+const ZERO = '#d4d4d4'
+// Les marches d'un dégradé au rang des valeurs (quantiles) : une valeur extrême ne tasse pas les autres dans une teinte.
+// Chaque marche est plus haute que la précédente, et la dernière valeur garde la dernière teinte même quand des valeurs
+// égales ont sauté des marches.
+const enPaliers = (vs, teintes) => {
+  const paliers = []
+  teintes.forEach((c, i) => { const v = vs[Math.round((i * (vs.length - 1)) / Math.max(1, teintes.length - 1))]; if (v != null && !(paliers.length && v <= paliers.at(-1)[0])) paliers.push([v, c]) })
+  if (paliers.length > 1) paliers.at(-1)[1] = teintes.at(-1)
+  return paliers
+}
 export const GRIS_CONTEXTE = '#8c8c99'
 // Le trafic, aux niveaux de Mapbox, et ce qui n'est pas mesuré : sur un itinéraire comme sur les routes en direct.
 export const TRAFIC = { fluide: '#0aac23', ralenti: '#fbb315', dense: '#f18a59', bouche: '#dc3c3d', inconnu: GRIS_CONTEXTE }
@@ -56,6 +68,31 @@ const teinte = (h) => {
   return (x * 60 + 360) % 360
 }
 export const voisines = (a, b) => { const d = Math.abs(teinte(a) - teinte(b)); return Math.min(d, 360 - d) < 28 }
+// Une couleur dans OKLab, où l'écart entre deux couleurs suit ce que voit l'œil.
+const lineaire = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+const oklab = (h) => {
+  const [r, g, b] = [1, 3, 5].map((i) => lineaire(parseInt(h.slice(i, i + 2), 16) / 255))
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
+}
+const HEX = /^#[0-9a-f]{6}$/i
+// Deux pastilles qu'on ne sépare pas d'un coup d'œil : des teintes trop proches, ou deux gris (un gris et un presque noir
+// se lisent tous deux « sombre » en petit sur la carte).
+export const confondues = (a, b) => {
+  if (!HEX.test(a) || !HEX.test(b)) return false
+  const x = oklab(a), y = oklab(b)
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 0.08 || (Math.hypot(x[1], x[2]) < 0.04 && Math.hypot(y[1], y[2]) < 0.04)
+}
+// Les couleurs que l'assistant impose à des valeurs : celle qu'on confondrait avec la zone étudiée ou avec la couleur
+// d'une valeur déjà servie prend la première couleur de catégorie encore libre.
+export const lisibles = (imposees) => {
+  const prises = [VIOLET], sortie = {}
+  for (const [v, c] of Object.entries(imposees)) {
+    sortie[v] = prises.some((u) => confondues(u, c)) ? CATEGORIES.find((p) => !prises.some((u) => confondues(u, p))) || c : c
+    prises.push(sortie[v])
+  }
+  return sortie
+}
 export const couleurDeCle = (k) => PALETTE[[...k].reduce((a, c) => a + c.charCodeAt(0), 0) % PALETTE.length]
 export const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})` }
 
@@ -142,6 +179,9 @@ export function planDeCarte(r, T) {
     if (choix && !('seulement' in choix) && choix.fond && conditions(choix.mettre_en_avant).length) s = { ...s, seulement: choix.mettre_en_avant, mettre_en_avant: null }
     if (pres?.couleur_par && !s.couleur_par && m.champs[pres.couleur_par]) s = { ...s, couleur_par: pres.couleur_par }
     if (pres?.couleurs && s.couleur_par === pres.couleur_par && !s.couleurs) s = { ...s, couleurs: pres.couleurs }
+    // Une couleur de l'assistant qu'on prendrait pour la zone étudiée n'est pas gardée, ni deux couleurs de valeurs confondues.
+    if (s.couleur && confondues(s.couleur, VIOLET)) s = { ...s, couleur: null }
+    if (s.couleurs) s = { ...s, couleurs: lisibles(s.couleurs) }
     // Des objets qui portent leur propre couleur (une ligne de transport) la gardent quand on les colorie par valeur.
     if (s.couleur_par) {
       const propres = {}
@@ -184,11 +224,13 @@ export function planDeCarte(r, T) {
     const m = couches[k], champ = styles[k]?.couleur_par, e = champ && m?.nombres[champ]
     if (!e || !(m.distinctes[champ] > 8)) return null
     const vs = r.ov.filter((f) => f.properties.layer === k).map((f) => Number(f.properties[champ])).filter(Number.isFinite).sort((a, b) => a - b)
-    const paliers = []
-    SEQUENCE.forEach((c, i) => { const v = vs[Math.round((i * (vs.length - 1)) / (SEQUENCE.length - 1))]; if (v != null && !(paliers.length && v <= paliers.at(-1)[0])) paliers.push([v, c]) })
-    // La plus forte valeur garde la teinte la plus foncée, même quand des valeurs égales ont sauté des marches.
-    if (paliers.length > 1) paliers.at(-1)[1] = SEQUENCE.at(-1)
-    return { champ, min: e.min, max: e.max, mediane: vs.length ? vs[Math.floor(vs.length / 2)] : null, couleurs: SEQUENCE, paliers: paliers.length > 1 ? paliers : [[e.min, SEQUENCE[0]], [e.max > e.min ? e.max : e.min + 1, SEQUENCE.at(-1)]] }
+    // Des valeurs toutes négatives (une baisse) foncent avec leur ampleur : la plus forte baisse est la plus foncée. Des
+    // valeurs des deux signes divergent depuis un gris à zéro, en bleu sous zéro et du jaune au rouge au-dessus.
+    const couleurs = e.max <= 0 && e.min < 0 ? [...SEQUENCE].reverse() : e.min < 0 && e.max > 0 ? [...BAISSE, ZERO, ...SEQUENCE] : SEQUENCE
+    const paliers = couleurs.length > SEQUENCE.length
+      ? [...enPaliers(vs.filter((v) => v < 0), BAISSE), [0, ZERO], ...enPaliers(vs.filter((v) => v > 0), SEQUENCE)]
+      : enPaliers(vs, couleurs)
+    return { champ, min: e.min, max: e.max, mediane: vs.length ? vs[Math.floor(vs.length / 2)] : null, couleurs, paliers: paliers.length > 1 ? paliers : [[e.min, couleurs[0]], [e.max > e.min ? e.max : e.min + 1, couleurs.at(-1)]] }
   }
   const echelle = (k, champ = styles[k]?.couleur_par) => (champ && couches[k]?.champs[champ] && !(champ === styles[k]?.couleur_par && degrade(k)) ? echelleDe(couches[k].champs[champ], champ, champ === styles[k]?.couleur_par ? styles[k].couleurs : null) : [])
 

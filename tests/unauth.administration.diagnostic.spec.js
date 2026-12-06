@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import { DG_CONVERSATION, ouvrirAdministration, ecrits, depose, journal, messages } from './fixtures/administration-simulee.js';
 import { reponseParDefaut, simulerRelaisDiagnostic } from './fixtures/diagnostic-simule.js';
 import { cleDeCouche } from '../netlify/functions/lib/assistant-diagnostic.mjs';
+import { SEQUENCE } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 import * as XLSX from 'xlsx';
 import { readFileSync } from 'node:fs';
 
@@ -1009,5 +1010,48 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     // Avant : « Arrêts, passages de 7 h à 9 h : passages entre 7 h et 9 h (nombre), de 1 à 10, taille selon passages entre 7 h et 9 h (nombre) »
     await expect(legende(page)).toContainText('Arrêts, passages de 7 h à 9 h (nombre), de 1 à 10, médiane 6, en couleur et en taille');
     expect(await legende(page).innerText()).not.toMatch(/entre 7 h|taille selon/);
+  });
+
+  test('20.10.44 - Les couleurs de l\'assistant ne se confondent ni avec la zone ni entre elles, une baisse fonce avec son ampleur, des valeurs des deux signes divergent depuis zéro', async ({ page }) => {
+    // L6 du banc : l'assistant avait donné un violet (la couleur de la zone étudiée) et deux gris presque pareils.
+    const lumieres = ['Plein jour', 'Nuit avec éclairage', 'Nuit sans éclairage', 'Nuit, éclairage non allumé'];
+    const accidents = lumieres.map((lumiere, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [CX + 0.002 * i, CY] }, properties: { ref: `accidents#${i}`, layer: 'carte_1', lumiere } }));
+    // L7 : la baisse du prix médian par commune, de -22,5 à -1,2 ; puis une évolution qui change de signe.
+    const ilot = (k, i, v) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] }, properties: { ref: `fichier_1#${k}${i}`, layer: k, evolution: v } });
+    const baisses = Array.from({ length: 10 }, (_, i) => ilot('carte_2', i, -22.5 + 2.3 * i));
+    const signees = Array.from({ length: 10 }, (_, i) => ilot('carte_3', i, -8 + 2 * i));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Accidents selon la lumière', carte: true, features: accidents },
+        { type: 'overlay', layer: 'carte_2', label: 'Baisse du prix médian', carte: true, features: baisses },
+        { type: 'overlay', layer: 'carte_3', label: 'Évolution du prix médian', carte: true, features: signees },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'accidents', titre: 'Accidents selon la lumière', nombre: 4, forme: 'pastilles', couleur_par: 'lumiere', couleurs: { 'Plein jour': '#4b5563', 'Nuit avec éclairage': '#1d4ed8', 'Nuit sans éclairage': '#0f172a', 'Nuit, éclairage non allumé': '#7c3aed' } },
+          { key: 'carte_2', source: 'fichier_1', titre: 'Baisse du prix médian', nombre: 10, forme: 'surfaces', couleur_par: 'evolution' },
+          { key: 'carte_3', source: 'fichier_1', titre: 'Évolution du prix médian', nombre: 10, forme: 'surfaces', couleur_par: 'evolution' },
+        ] },
+      ], 'Le prix a baissé partout.'),
+    } });
+    await poserEtAttendre(page, 'Montre les accidents selon la lumière et l\'évolution du prix', 'Le prix a baissé partout');
+    const pastilles = JSON.stringify(await etatCarte(page, (m) => m.getPaintProperty('carte_1~pt', 'circle-color')));
+    // Les deux premières couleurs de l'assistant restent, le presque noir et le violet sont remplacés
+    expect(pastilles).toContain('#4b5563');
+    expect(pastilles).toContain('#1d4ed8');
+    expect(pastilles).not.toContain('#0f172a');
+    expect(pastilles).not.toContain('#7c3aed');
+    // Une baisse : la plus forte (la plus petite valeur) prend le rouge le plus franc, la plus faible le jaune clair
+    const baisse = await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color'));
+    expect(baisse[3]).toBeCloseTo(-22.5, 5);
+    expect(baisse[4]).toBe(SEQUENCE.at(-1));
+    expect(baisse.at(-1)).toBe(SEQUENCE[0]);
+    // Des deux signes : du bleu sous zéro au gris de zéro, puis du jaune au rouge
+    const signe = await etatCarte(page, (m) => m.getPaintProperty('carte_3~fill', 'fill-color'));
+    const marches = [];
+    for (let i = 3; i < signe.length; i += 2) marches.push([signe[i], signe[i + 1]]);
+    expect(marches.find(([v]) => v === 0)?.[1]).toBe('#d4d4d4');
+    expect(marches[0][1]).toBe('#1d4ed8');
+    expect(marches.at(-1)[1]).toBe(SEQUENCE.at(-1));
+    // Le voile violet de la zone s'efface de près, où il teintait toute la carte
+    expect((await etatCarte(page, (m) => m.getPaintProperty('dg-zone-fond', 'fill-opacity')))[0]).toBe('interpolate');
   });
 });

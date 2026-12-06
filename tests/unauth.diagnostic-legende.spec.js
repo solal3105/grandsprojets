@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { SEQUENCE, titreDitDeja } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { SEQUENCE, confondues, lisibles, titreDitDeja } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 
 /**
  * 0.111 - Diagnostic terrain : la légende et l'échelle de couleur de la carte d'une réponse
@@ -42,5 +42,23 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     // Le plus foncé reste un rouge franc : ni le brun presque noir d'avant, ni le bordeaux des anciens classements
     expect(ls.at(-1)).toBeGreaterThanOrEqual(clarte('#b91c1c') - 0.001);
     expect(SEQUENCE).not.toContain('#9b1c31');
+  });
+
+  test('0.111.3 - Une couleur imposée qu\'on confondrait avec la zone étudiée ou avec une autre valeur est remplacée', () => {
+    // L6 : un violet voisin de celui de la zone, et un presque noir à côté d'un gris foncé
+    expect(confondues('#7c3aed', '#7546cc')).toBe(true);
+    expect(confondues('#4b5563', '#0f172a')).toBe(true);
+    expect(confondues('#2563eb', '#7546cc')).toBe(false);
+    expect(confondues('#4b5563', '#1d4ed8')).toBe(false);
+    const c = lisibles({ 'Plein jour': '#4b5563', 'Nuit avec éclairage': '#1d4ed8', 'Nuit sans éclairage': '#0f172a', 'Nuit, éclairage non allumé': '#7c3aed' });
+    expect(c['Plein jour']).toBe('#4b5563');
+    expect(c['Nuit avec éclairage']).toBe('#1d4ed8');
+    const toutes = Object.values(c);
+    for (let i = 0; i < toutes.length; i++) {
+      expect(confondues(toutes[i], '#7546cc')).toBe(false);
+      for (let j = i + 1; j < toutes.length; j++) expect(confondues(toutes[i], toutes[j])).toBe(false);
+    }
+    // Une couleur nommée n'est pas jugée : elle reste
+    expect(lisibles({ a: 'red' }).a).toBe('red');
   });
 });

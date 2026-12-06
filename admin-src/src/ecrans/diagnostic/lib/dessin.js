@@ -36,6 +36,9 @@ const CHANGEANTES = {
 }
 const sansTransition = (calque) => ({ ...calque, paint: { ...Object.fromEntries((CHANGEANTES[calque.type] || []).map((p) => [`${p}-transition`, { duration: 0, delay: 0 }])), ...calque.paint } })
 const poser = (map, calque, avant) => poserCouche(map, sansTransition(calque), avant)
+// Le voile de la zone étudiée s'efface de près : dans une rue, la zone couvre tout l'écran, et ses voiles superposés (la
+// commune, son arrondissement) teintaient toute la carte de violet.
+const voile = (opacite) => ['interpolate', ['linear'], ['zoom'], 12.5, opacite, 14.5, 0]
 
 /** Les calques interactifs d'une carte (renvois et objets), pour le clic et le pointeur. */
 export const calquesInteractifs = (map) => (stylePose(map)?.layers || []).map((l) => l.id).filter((id) => CLIQUABLES.includes(id) || /~(pt|line|fill)$/.test(id))
@@ -48,7 +51,7 @@ export function preparer(map, { sombre = false } = {}) {
   const ajouter = (calque) => poser(map, calque)
   const eau = ['in', 'eau', ['coalesce', ['get', 'categorie'], '']]
   const surface = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
-  ajouter({ id: 'dg-zone-fond', type: 'fill', source: 'dg-zone', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': VIOLET, 'fill-opacity': 0.06 } })
+  ajouter({ id: 'dg-zone-fond', type: 'fill', source: 'dg-zone', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': VIOLET, 'fill-opacity': voile(0.07) } })
   ajouter({ id: 'dg-zone-bord', type: 'line', source: 'dg-zone', filter: ['==', '$type', 'Polygon'], paint: { 'line-color': VIOLET, 'line-width': 2 } })
   ajouter({ id: 'dg-zone-bande', type: 'line', source: 'dg-zone', filter: ['==', '$type', 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': VIOLET, 'line-opacity': 0.08, 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 10, ['max', 4, ['*', ['coalesce', ['get', 'meters'], 30], 0.0185]], 20, ['max', 6, ['*', ['coalesce', ['get', 'meters'], 30], 18.94]]] } })
   // Un itinéraire tracé en couleurs de trafic garde sa marge violette, sans son trait.
@@ -139,7 +142,7 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   const anneaux = r.zones.reduce((a, z) => a + (z.geometry?.type === 'MultiPolygon' ? z.geometry.coordinates.length : z.geometry?.type === 'Polygon' ? 1 : 0), 0)
   map.setPaintProperty('dg-zone-bord', 'line-width', anneaux > 4 ? 0.8 : 2)
   map.setPaintProperty('dg-zone-bord', 'line-opacity', anneaux > 4 ? 0.45 : 1)
-  map.setPaintProperty('dg-zone-fond', 'fill-opacity', anneaux > 4 ? 0.03 : 0.07)
+  map.setPaintProperty('dg-zone-fond', 'fill-opacity', voile(anneaux > 4 ? 0.03 : 0.07))
   // Un tracé que ses lignes détaillées recouvrent (un réseau dessiné ligne par ligne) n'est pas redessiné en violet.
   const couvert = Object.values(r.pres).some((p) => p.couvre_la_zone)
   map.setLayoutProperty('dg-zone-trait', 'visibility', couvert ? 'none' : 'visible')
@@ -297,9 +300,10 @@ export const emprise = (objets) => empriseDe(objets.filter((f) => f?.geometry?.c
  * beaucoup plus grande qu'eux. Sans rien à placer, le territoire (`territoire`).
  */
 export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom: 48, left: 48, right: 48 }, territoire = [] } = {}) {
-  // Une carte inclinée ou tournée le reste : sans elles, Mapbox remettrait la carte à plat.
-  const options = { padding: marges, maxZoom: 16.8, duration: anime ? 600 : 0, ...cameraVoulue(map) }
-  const ajuster = (objets, max) => { const b = emprise(objets); if (!b) return false; map.fitBounds(b, { ...options, ...(max ? { maxZoom: max } : {}) }); return true }
+  // Une carte inclinée ou tournée le reste : sans elles, Mapbox remettrait la carte à plat. Un objet seul (une rue, une
+  // adresse) se montre avec son quartier autour, pas à l'échelle d'un pâté de maisons.
+  const options = { padding: marges, maxZoom: 15.5, duration: anime ? 600 : 0, ...cameraVoulue(map) }
+  const ajuster = (objets) => { const b = emprise(objets); if (!b) return false; map.fitBounds(b, options); return true }
   // La zone que la personne a demandé de regarder (réglage de la carte) passe avant tout.
   if (r.cadrerSur && ajuster(r.zones.filter((z) => z.properties.id === r.cadrerSur))) return
   const cadrage = r.composition?.cadrage
@@ -313,7 +317,7 @@ export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom
       const s = plan.styles[f.properties.layer], seuls = gardees(r, f.properties.layer, s), cs = miseEnAvant(r, f.properties.layer, s)
       return f.properties.cite === 'oui' || seuls.length > 0 || (cs.length > 0 && remplit(f, cs))
     })
-    if (ajuster([...r.pins, ...cites], 16)) return
+    if (ajuster([...r.pins, ...cites])) return
   }
   const { objets } = sujetDuCadre(r, plan)
   // Une réponse qui ne place rien laisse la carte sur le territoire de l'espace, jamais sur toute la France.
