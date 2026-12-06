@@ -1,0 +1,34 @@
+// @ts-check
+import { test, expect } from '@playwright/test';
+import { objetsDuCadre } from '../admin-src/src/ecrans/diagnostic/lib/cadrage.js';
+
+/**
+ * 0.110 - Diagnostic terrain : ce sur quoi se cadre la carte d'une réponse
+ *
+ * La carte se cadre sur les objets que la réponse montre au premier plan ; la
+ * zone étudiée n'y entre que si elle n'est pas beaucoup plus grande qu'eux
+ * (06/12/2026 : cinq quartiers de Besançon montrés à l'échelle de tout le
+ * Grand Besançon, illisibles au milieu de la carte).
+ */
+
+const carre = (x, y, c) => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[x, y], [x + c, y], [x + c, y + c], [x, y + c], [x, y]]] } });
+const point = (x, y) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [x, y] } });
+
+test.describe('0.110 - Cadrage de la carte d\'une réponse', () => {
+  test('0.110.1 - Quelques quartiers au milieu d\'une grande zone : le cadre ne prend qu\'eux', () => {
+    const territoire = carre(5.8, 47.1, 0.4), quartiers = [carre(6.0, 47.22, 0.02), carre(6.03, 47.24, 0.02)];
+    expect(objetsDuCadre({ zones: [territoire], sujet: quartiers })).toEqual(quartiers);
+  });
+
+  test('0.110.2 - Des objets qui remplissent la zone : le cadre prend la zone avec eux', () => {
+    const zone = carre(6.0, 47.2, 0.01), accidents = [point(6.001, 47.201), point(6.009, 47.208)];
+    expect(objetsDuCadre({ zones: [zone], sujet: accidents })).toEqual([...accidents, zone]);
+  });
+
+  test('0.110.3 - Sans objet au premier plan, la zone ; sans zone, les objets', () => {
+    const zone = carre(6.0, 47.2, 0.1), ecoles = [point(6.05, 47.25)];
+    expect(objetsDuCadre({ zones: [zone], sujet: [] })).toEqual([zone]);
+    expect(objetsDuCadre({ zones: [], sujet: ecoles })).toEqual(ecoles);
+    expect(objetsDuCadre({ zones: [{ type: 'Feature', geometry: null }], sujet: [] })).toEqual([]);
+  });
+});

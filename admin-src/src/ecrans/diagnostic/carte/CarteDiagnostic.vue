@@ -99,6 +99,17 @@ watch(vueCarte, (v) => {
 
 // La carte se cadre sur la réponse quand elle change de réponse, à chaque nouvelle zone pendant la recherche, à la fin, puis quand le moteur l'a composée.
 let cadre = ''
+// La légende prend souvent sa hauteur après ce cadrage (une conversation rouverte, une légende qui s'étoffe à la fin) :
+// tant que la personne n'a pas bougé la carte, la réponse se recadre au-dessus de la légende à sa vraie hauteur.
+let cadreAuto = null
+const suiviLegende = new ResizeObserver(() => {
+  const m = map.value, e = props.echange, h = basDeCarte.value?.offsetHeight || 0
+  if (!m || !e || cadreAuto?.r !== e.r || Math.abs(h - cadreAuto.bas) < 16) return
+  cadreAuto.bas = h
+  cadrer(m, e.r, planDe(e), { marges: marges() })
+})
+watch(basDeCarte, (el, avant) => { if (avant) suiviLegende.unobserve(avant); if (el) suiviLegende.observe(el) })
+onBeforeUnmount(() => suiviLegende.disconnect())
 function dessinerReponse() {
   const m = map.value, e = props.echange
   if (!m || !e || !m.getSource('dg-ov')) return
@@ -110,7 +121,7 @@ function dessinerReponse() {
   if (cle !== cadre) {
     const meme = cadre.startsWith(`${r.id}|`)
     cadre = cle
-    if (r.zones.length || r.ov.length) cadrer(m, r, plan, { anime: meme, marges: marges() })
+    if (r.zones.length || r.ov.length) { cadrer(m, r, plan, { anime: meme, marges: marges() }); cadreAuto = { r, bas: basDeCarte.value?.offsetHeight || 0 } }
   }
   traceAuDessus(m)
   jouerLeGeste(m, r)
@@ -122,6 +133,7 @@ function lancer(nom) {
   const m = map.value, e = props.echange
   if (!m || !e) return false
   const fin = () => { mouvement.value = null }
+  cadreAuto = null
   const joue = nom === 'survol' ? survoler(m, cheminDe(e.r), { fin }) || faireLeTour(m, { fin }) : faireLeTour(m, { fin })
   mouvement.value = joue ? (nom === 'survol' && cheminDe(e.r) ? 'survol' : 'tour') : null
   return joue
@@ -167,6 +179,7 @@ watch(() => props.focus, (f) => {
     if (!map.value || props.echange !== e) return
     dessinerReponse()
     allerAuRenvoi(map.value, e.r, objet)
+    cadreAuto = null
     if (objet && !props.compacte) fiche.value = ficheDeRenvoi(objet)
   })
 })
@@ -202,6 +215,7 @@ watch(map, (m) => {
   m.on('click', cliquer)
   m.on('mousemove', pointer)
   m.on('zoomend', () => eventail(m))
+  m.on('movestart', (ev) => { if (ev.originalEvent) cadreAuto = null })
 }, { immediate: true })
 
 function basculer(k) {

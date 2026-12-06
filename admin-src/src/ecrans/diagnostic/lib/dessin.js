@@ -16,6 +16,7 @@ import { emprise as empriseDe } from '@/lib/geo.js'
 import { GRIS_CONTEXTE, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba } from './carte.js'
 import { repere } from './texte.js'
 import { cameraVoulue } from './vue-carte.js'
+import { objetsDuCadre } from './cadrage.js'
 
 const VIDE = { type: 'FeatureCollection', features: [] }
 const SURFACE = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
@@ -297,14 +298,12 @@ export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom
     })
     if (ajuster([...r.pins, ...cites], 16)) return
   }
-  const classement = cadrage === 'zone' ? [] : r.ov.filter((f) => ['hotspots', 'route_heat', 'area_rank'].includes(f.properties.layer))
-  // Quelques objets au premier plan (un projet, un tracé) entrent dans le cadre même s'ils débordent de la zone.
+  // Le sujet : un classement, sinon ce que la réponse montre au premier plan, avec les lieux d'un temps de trajet et un
+  // itinéraire en trafic. La zone étudiée n'entre dans le cadre que si elle n'est pas beaucoup plus grande que lui.
+  const classement = r.ov.filter((f) => ['hotspots', 'route_heat', 'area_rank'].includes(f.properties.layer))
   const devant = r.ov.filter((f) => montre(r, plan, f) && !plan.styles[f.properties.layer].fond)
-  const aire = (b) => (b ? Math.max(1e-9, (b[1][0] - b[0][0]) * (b[1][1] - b[0][1])) : 0)
-  const zoneProche = classement.length && r.zones.length && aire(emprise(r.zones)) <= 4 * aire(emprise(classement))
-  // Les lieux d'un temps de trajet et un itinéraire en trafic entrent dans le cadre comme la zone.
   const calcules = r.ov.filter((f) => ['temps_trajet', 'trafic'].includes(f.properties.layer))
-  const objets = classement.length ? [...classement, ...r.pins, ...(zoneProche ? r.zones : [])] : [...r.zones, ...r.pins, ...calcules, ...(devant.length && devant.length < 30 ? devant : [])]
+  const objets = [...objetsDuCadre({ zones: r.zones, sujet: classement.length ? classement : [...devant, ...calcules] }), ...r.pins]
   ajuster(objets.length ? objets : r.ov)
 }
 
