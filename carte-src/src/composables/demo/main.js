@@ -112,7 +112,8 @@ export function useMain() {
       if (!de || !vers) return
       const vol = { ...carte, de, vers, numero: Math.random() }
       vols.value = [...vols.value, vol]
-      plus(VOL_MS, () => { vols.value = vols.value.filter((v) => v !== vol) })
+      // Le tableau réactif rend chaque vol sous un mandataire de Vue : il se reconnaît à son numéro, pas à l'objet
+      plus(VOL_MS, () => { vols.value = vols.value.filter((v) => v.numero !== vol.numero) })
     },
     /** Fin de la localisation : ce qui reste n'a pas d'emplacement fiable. */
     jeterLeReste() {

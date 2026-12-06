@@ -6,6 +6,7 @@
    ============================================================================ */
 
 import { slugify } from '../../../../admin-src/src/lib/securite.js';
+import { deLaCommune } from '../../../../admin-src/src/lib/texte.js';
 import { echeanceDeLInvocation } from '../demo-tranches.mjs';
 import {
   CATEGORIE_TRANSPORTS, chargerReseau, NOM_COUCHE_TRANSPORTS, reseauEnGeojson,
@@ -237,7 +238,7 @@ export async function runCreate(send, step, ville, runState) {
     return;
   }
 
-  step('create', 'start', `Ouverture de l'espace de ${commune.nom}`);
+  step('create', 'start', `Ouverture de l'espace ${deLaCommune(commune.nom).join('')}`);
 
   const echeance = echeanceDeLInvocation(runState?.debutInvocation ?? t0);
   if (!await preparerLaCreation(send, step, ville, instance.payload, echeance, createItem)) {
@@ -337,7 +338,7 @@ export async function runCreate(send, step, ville, runState) {
     await insertRows('consultation_dossiers', dossiersUniques, { onConflict: 'project_name,pdf_url' });
     createItem(`${dossiersUniques.length} document(s) officiel(s) rattaché(s) aux fiches`);
   }
-  step('publish', 'done', 'Fiches publiées', `${rows.length} projets sur la carte de ${commune.nom}`);
+  step('publish', 'done', 'Fiches publiées', `${rows.length} projets sur la carte ${deLaCommune(commune.nom).join('')}`);
 
   /* Le branding en DERNIER : l'espace ne devient public qu'avec ses fiches
      (plus jamais d'espace fantôme si l'invocation meurt en route).
@@ -423,6 +424,8 @@ export async function runCreate(send, step, ville, runState) {
   if (runState) {
     runState.closed = true;
     await patchRun(runState.id, {
+      // Le compte final des sources lues, le même que celui de l'écran de fin
+      sources_count: stats?.sources ?? null,
       tokens_in: stats?.tokens_in ?? 0,
       tokens_out: stats?.tokens_out ?? 0,
       ia_calls: stats?.appels_ia ?? 0,

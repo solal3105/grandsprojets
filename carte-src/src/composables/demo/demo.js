@@ -13,6 +13,7 @@ import { cleDe, useMain } from './main.js'
 import { usePlateau } from './plateau.js'
 import { planDuRejeu } from '@/lib/demo/rejeu.js'
 import { pluriel } from '@admin/nombres.js'
+import { deLaCommune } from '@admin/texte.js'
 
 // La nature d'une source lue, pour la couleur de son arc
 const NATURE = { page: 'mairie', logo: 'mairie', pdf: 'document', article: 'presse', annonce: 'presse', boamp: 'marche' }
@@ -217,7 +218,7 @@ export function useDemo({ mesure }) {
       population: commune.population || null,
       regen,
     })
-    plateau.annoncer('espace', `Recensement de ${commune.nom} en cours…`)
+    plateau.annoncer('espace', `Recensement ${deLaCommune(commune.nom).join('')} en cours…`)
     ecran.value = 'generation'
     const n = ++lancements
     situerMairie(commune).then((mairie) => {
@@ -293,7 +294,7 @@ export function useDemo({ mesure }) {
     const n = plan.items.length
     etat.libelle = 'Carte déjà prête'
     etat.detail = `${pluriel(n, 'projet', 'projets')} à replacer sur la carte`
-    plateau.activite('mairie', `La carte de ${nom} existe déjà`, 'reconstruction sous vos yeux', rejeu.logo)
+    plateau.activite('mairie', `La carte ${deLaCommune(nom).join('')} existe déjà`, 'reconstruction sous vos yeux', rejeu.logo)
     const a = (ms, fn) => minuteurs.push(setTimeout(fn, Math.max(0, Math.round(ms))))
 
     a(plan.cadrage, () => s?.cadrer(plan.items, plan.dureeCadrage))
@@ -314,7 +315,7 @@ export function useDemo({ mesure }) {
     a(plan.debutSurvol, () => {
       etat.etape = 4
       etat.avancement = 92
-      etat.libelle = `La carte de ${nom}`
+      etat.libelle = `La carte ${deLaCommune(nom).join('')}`
       etat.detail = 'Survol des projets'
       if (s) s.survol(plan.phares, { surProjet: (p) => { etat.survol = p }, surFin: () => finirRejeu(false), ...plan.rythme })
       else finirRejeu(false)

@@ -17,6 +17,7 @@ import {
 } from '@/lib/compte.js'
 import { lireEspace } from '@/lib/donnees/espace.js'
 import { mesurer } from '@/lib/mesure.js'
+import { deLaCommune } from '@admin/texte.js'
 
 /* La connexion : un lien reçu par e-mail, ou GitHub. Le panneau de verre se
  * tient à la place de celui de la carte ; une fois la session ouverte, la
@@ -158,7 +159,7 @@ async function arriver(session) {
   etat.value = 'arrivee'
   const { adresse: destination, ville } = await destinationApresConnexion(session.user)
   const espace = ville ? await lireEspace(ville).catch(() => null) : null
-  arriveeTexte.value = espace ? `Ouverture de la carte de ${espace.nom}.` : "Ouverture de l'administration."
+  arriveeTexte.value = espace ? `Ouverture de la carte ${deLaCommune(espace.nom).join('')}.` : "Ouverture de l'administration."
   if (espace) await carte.value?.voler(espace)
   window.location.replace(destination)
 }
