@@ -424,6 +424,8 @@ export async function runCreate(send, step, ville, runState) {
   if (runState) {
     runState.closed = true;
     await patchRun(runState.id, {
+      // Le compte final des sources lues, le même que celui de l'écran de fin
+      sources_count: stats?.sources ?? null,
       tokens_in: stats?.tokens_in ?? 0,
       tokens_out: stats?.tokens_out ?? 0,
       ia_calls: stats?.appels_ia ?? 0,

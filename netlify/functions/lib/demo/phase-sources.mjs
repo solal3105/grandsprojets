@@ -11,6 +11,7 @@ import { patchRun } from './base.mjs';
 import { choisirLogoEtCouleur } from './logo.mjs';
 import { messageSansProjet } from './reglages.mjs';
 import { amorcerEpci, findMairie, inspectMairieSite, resolveCommune } from './site-mairie.mjs';
+import { signalerSource } from './trouvailles.mjs';
 
 /* Filet de securite de la branche mairie, en millisecondes.
    Ce n'est PAS ce qui corrige les communes bloquees : la cause etait un flux
@@ -32,7 +33,9 @@ export const MAIRIE_BUDGET_MS = 45000;
    s'enchaînent dans la même invocation pour garder la démo visuelle. */
 
 export async function coreSources(send, step, insee, runState) {
-  const finding = (f) => send({ type: 'finding', ...f });
+  // Le bilan commence ici : chaque source montrée à l'écran s'y compte
+  const bilan = { sources: 0 };
+  const finding = (f) => signalerSource(send, bilan, f);
 
   step('resolve', 'start', 'Recherche de la commune');
   const commune = await resolveCommune(insee);
@@ -143,7 +146,6 @@ export async function coreSources(send, step, insee, runState) {
   }
 
   const epci = await epciPromise;
-  const sourcesCount = mairie.pages.length + news.length + (boamp.length ? 1 : 0);
   console.log(`[demo-generate] sources ${commune.nom}: ${mairie.pages.length} pages mairie${mairie.bloque ? ' (SITE BLOQUE)' : ''}, ${news.length} articles, ${boamp.length} BOAMP, ${(mairie.images || []).length} images mairie, theme=${mairie.themeColor || 'aucun'}`);
   return {
     commune: {
@@ -191,6 +193,6 @@ export async function coreSources(send, step, insee, runState) {
     // `site_bloque` remonte jusqu'au journal : une carte maigre sur une grande
     // commune s'explique alors d'un coup d'oeil, sans avoir a rejouer la
     // generation pour comprendre.
-    stats: { sources: sourcesCount, news: news.length, boamp: boamp.length, site_bloque: Boolean(mairie.bloque) },
+    stats: { sources: bilan.sources, news: news.length, boamp: boamp.length, site_bloque: Boolean(mairie.bloque) },
   };
 }
