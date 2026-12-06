@@ -89,27 +89,27 @@
 
               <div class="mt-6 flex flex-wrap items-center gap-4">
                 <div class="inline-flex items-center rounded-full border border-line bg-paper p-1">
-                  <button
+                  <Button
                     id="marche-formation-moins"
-                    type="button"
-                    class="w-10 h-10 rounded-full flex items-center justify-center text-ink hover:bg-white transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
+                    variant="ghost" size="icon-lg"
+                    class="hover:bg-white"
                     :disabled="joursFormation <= 0"
                     aria-label="Une journée de formation en moins"
                     @click="joursFormation = bornerJours(joursFormation - 1)"
                   >
-                    <Icone :icone="MinusSignIcon" class="w-4 h-4" />
-                  </button>
+                    <Icone :icone="MinusSignIcon" class="size-4" />
+                  </Button>
                   <span id="marche-formation-jours" class="min-w-[3ch] text-center font-heading font-semibold text-xl text-ink tabular-nums" aria-live="polite">{{ joursFormation }}</span>
-                  <button
+                  <Button
                     id="marche-formation-plus"
-                    type="button"
-                    class="w-10 h-10 rounded-full flex items-center justify-center text-ink hover:bg-white transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
+                    variant="ghost" size="icon-lg"
+                    class="hover:bg-white"
                     :disabled="joursFormation >= FORMATION.max"
                     aria-label="Une journée de formation en plus"
                     @click="joursFormation = bornerJours(joursFormation + 1)"
                   >
-                    <Icone :icone="Add01Icon" class="w-4 h-4" />
-                  </button>
+                    <Icone :icone="Add01Icon" class="size-4" />
+                  </Button>
                 </div>
                 <span class="text-sm text-ink-soft">
                   {{ joursFormation === 0 ? 'Aucune journée en plus' : `${joursFormation} ${joursFormation > 1 ? 'journées' : 'journée'} en plus, ${euros(estimation.formation.montant)} HT` }}
@@ -173,13 +173,9 @@
                 démonstration et le texte pour votre mémoire technique sont gratuits.
               </p>
 
-              <router-link
-                :to="{ hash: '#contact' }"
-                class="mt-6 w-full inline-flex items-center justify-center gap-2.5 bg-white text-ink text-corps font-medium px-6 py-3.5 rounded-full hover:bg-white/90 transition-colors"
-              >
+              <Bouton :to="{ hash: '#contact' }" variante="clair" taille="lg" fleche class="mt-6 w-full">
                 Préparer une offre avec nous
-                <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
-              </router-link>
+              </Bouton>
             </div>
           </aside>
         </div>
@@ -217,8 +213,10 @@
 import Icone from '@/components/Icone.vue'
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Add01Icon, ArrowRight02Icon, File01Icon, HardHatIcon, Key01Icon, MinusSignIcon, SecurityCheckIcon } from '@hugeicons/core-free-icons'
+import { Add01Icon, File01Icon, HardHatIcon, Key01Icon, MinusSignIcon, SecurityCheckIcon } from '@hugeicons/core-free-icons'
 import FondTrame from '@/components/FondTrame.vue'
+import Bouton from '@/components/Bouton.vue'
+import { Button } from '@/components/ui/button'
 import ContactBlock from '../components/ContactBlock.vue'
 import EtapeTarif from '../components/tarif/EtapeTarif.vue'
 import CurseurTarif from '../components/tarif/CurseurTarif.vue'

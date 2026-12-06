@@ -50,7 +50,7 @@
                     <span class="block mt-0.5 text-sm text-ink-soft">{{ descriptionTerritoire }}</span>
                   </span>
                 </span>
-                <button type="button" class="text-sm font-medium text-ink underline underline-offset-4 decoration-gray-300 hover:decoration-ink transition-colors" @click="effacerTerritoire">Changer de collectivité</button>
+                <Bouton variante="lien" @click="effacerTerritoire">Changer de collectivité</Bouton>
               </div>
 
               <template v-else>
@@ -94,18 +94,16 @@
               />
 
               <div class="mt-5 flex flex-wrap gap-2">
-                <button
+                <Bouton
                   v-for="r in REPERES" :key="r.nom"
-                  type="button"
-                  class="inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm transition-colors"
-                  :class="population === r.population
-                    ? 'border-ink bg-ink text-white'
-                    : 'border-line bg-white text-ink hover:border-gray-300'"
+                  :variante="population === r.population ? 'plein' : 'contour'"
+                  taille="sm"
+                  :aria-pressed="population === r.population"
                   @click="population = r.population; mesurer('pricing_population_entered', { population: r.population, source: 'preset' })"
                 >
-                  <span class="font-medium">{{ r.nom }}</span>
-                  <span class="tabular-nums" :class="population === r.population ? 'text-white/70' : 'text-ink-muted'">{{ nombre(r.population) }}</span>
-                </button>
+                  {{ r.nom }}
+                  <span class="font-normal tabular-nums" :class="population === r.population ? 'text-white/70' : 'text-ink-muted'">{{ nombre(r.population) }}</span>
+                </Bouton>
               </div>
               </template>
             </EtapeTarif>
@@ -132,16 +130,17 @@
                     </template>
                   </ChoixModule>
                   <!-- Chantiers se chiffre par un parcours : ce bouton le rouvre, avec le même libellé que sous le calcul -->
-                  <button
+                  <Bouton
                     v-if="m.key === 'chantiers' && retenus.includes('chantiers')"
                     id="tarif-chantiers-parametrer"
-                    type="button"
-                    class="absolute left-4 sm:left-5 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink hover:border-ink transition-colors"
+                    variante="contour"
+                    taille="xs"
+                    class="absolute left-4 bottom-4 sm:left-5"
                     @click="ouvrirParcours('edit')"
                   >
-                    <Icone :icone="SlidersHorizontalIcon" class="w-3.5 h-3.5" />
+                    <Icone :icone="SlidersHorizontalIcon" class="size-3.5" />
                     Modifier les réponses
-                  </button>
+                  </Bouton>
                 </div>
               </div>
             </EtapeTarif>
@@ -161,48 +160,47 @@
                 Un document d'une page, aux réglages ci-dessus, à enregistrer en PDF. Il indique qu'il
                 s'agit d'une estimation, pas d'un devis.
               </template>
-              <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label class="block">
-                  <span class="block text-xs font-medium text-ink-soft mb-1.5">Collectivité destinataire</span>
-                  <input v-model="destinataire.collectivite" type="text" required maxlength="120" placeholder="Ville de ..." class="champ" />
-                </label>
-                <label class="block">
-                  <span class="block text-xs font-medium text-ink-soft mb-1.5">À l'attention de <span class="text-ink-muted">(facultatif)</span></span>
-                  <input v-model="destinataire.contact" type="text" maxlength="120" placeholder="Prénom Nom, fonction" class="champ" />
-                </label>
-                <label class="block">
-                  <span class="block text-xs font-medium text-ink-soft mb-1.5">Notre numéro de suivi <span class="text-ink-muted">(facultatif)</span></span>
-                  <input v-model="destinataire.suivi" type="text" maxlength="40" placeholder="EST-2026-001" class="champ" />
-                </label>
-                <label class="block">
-                  <span class="block text-xs font-medium text-ink-soft mb-1.5">Valable jusqu'au</span>
-                  <input v-model="destinataire.valide" type="date" class="champ" />
-                </label>
+              <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <Field>
+                  <FieldLabel for="estimation-collectivite">Collectivité destinataire</FieldLabel>
+                  <Champ id="estimation-collectivite" v-model="destinataire.collectivite" type="text" required maxlength="120" placeholder="Ville de ..." />
+                </Field>
+                <Field>
+                  <FieldLabel for="estimation-contact">À l'attention de <span class="font-normal text-ink-muted">(facultatif)</span></FieldLabel>
+                  <Champ id="estimation-contact" v-model="destinataire.contact" type="text" maxlength="120" placeholder="Prénom Nom, fonction" />
+                </Field>
+                <Field>
+                  <FieldLabel for="estimation-suivi">Notre numéro de suivi <span class="font-normal text-ink-muted">(facultatif)</span></FieldLabel>
+                  <Champ id="estimation-suivi" v-model="destinataire.suivi" type="text" maxlength="40" placeholder="EST-2026-001" />
+                </Field>
+                <Field>
+                  <FieldLabel for="estimation-valide">Valable jusqu'au</FieldLabel>
+                  <Champ id="estimation-valide" v-model="destinataire.valide" type="date" />
+                </Field>
               </div>
-              <button
-                type="submit"
-                class="mt-6 inline-flex items-center gap-2.5 bg-ink text-white text-corps font-medium px-6 py-3.5 rounded-full hover:bg-black transition-colors"
-              >
-                Voir le document
-                <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
-              </button>
+              <Bouton type="submit" taille="lg" fleche class="mt-6">Voir le document</Bouton>
             </EtapeTarif>
           </div>
 
           <!-- Le résultat, qui suit le défilement -->
           <aside class="lg:sticky lg:top-24">
-            <div class="rounded-[22px] bg-ink text-white p-6 sm:p-8 shadow-card">
+            <!-- Une carte sombre : la classe `dark` donne aux composants communs
+                 qu'elle porte (champs, bascule) les couleurs sombres de la charte -->
+            <div class="dark rounded-[22px] bg-ink text-white p-6 sm:p-8 shadow-card">
               <div class="flex items-center justify-between gap-4">
                 <span class="text-xs font-semibold text-white/70">Votre estimation</span>
-                <div class="inline-flex rounded-full bg-white/10 p-1" role="radiogroup" aria-label="Période d'affichage">
-                  <button
-                    v-for="p in PERIODES" :key="p.cle"
-                    type="button" role="radio" :aria-checked="periode === p.cle"
-                    class="rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
-                    :class="periode === p.cle ? 'bg-white text-ink' : 'text-white/70 hover:text-white'"
-                    @click="periode = p.cle"
-                  >{{ p.label }}</button>
-                </div>
+                <ToggleGroup
+                  type="single" size="sm" :spacing="1"
+                  :model-value="periode"
+                  aria-label="Période d'affichage"
+                  class="rounded-full bg-white/10 p-1"
+                  @update:model-value="(v) => { if (v) periode = v }"
+                >
+                  <ToggleGroupItem
+                    v-for="p in PERIODES" :key="p.cle" :value="p.cle"
+                    class="h-7 rounded-full px-3 text-xs text-white/70 data-[state=on]:bg-white data-[state=on]:text-ink"
+                  >{{ p.label }}</ToggleGroupItem>
+                </ToggleGroup>
               </div>
 
               <p class="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -298,35 +296,28 @@
                 </p>
                 <form v-else id="tarif-envoi-form" @submit.prevent="envoyerEstimation">
                   <p class="text-sm leading-relaxed">Recevez cette estimation par e-mail, avec le document à imprimer. Elle ne vous engage à rien.</p>
-                  <div class="mt-3 grid grid-cols-1 gap-2">
-                    <label class="block">
-                      <span class="block text-xs font-medium text-white/70 mb-1.5">Adresse e-mail</span>
-                      <input id="tarif-envoi-email" v-model="demande.email" type="email" required maxlength="160" autocomplete="email" placeholder="vous@votre-collectivite.fr" class="champ-sombre" />
-                    </label>
-                    <label class="block">
-                      <span class="block text-xs font-medium text-white/70 mb-1.5">Téléphone, facultatif</span>
-                      <input id="tarif-envoi-tel" v-model="demande.telephone" type="tel" maxlength="30" autocomplete="tel" placeholder="06 12 34 56 78" class="champ-sombre" />
-                    </label>
-                  </div>
-                  <button
-                    type="submit" :disabled="demande.envoi"
-                    class="mt-3 w-full inline-flex items-center justify-center gap-2.5 bg-white text-ink text-corps font-medium px-6 py-3.5 rounded-full hover:bg-gray-100 transition-colors disabled:opacity-60"
-                  >
-                    {{ demande.envoi ? 'Envoi en cours' : 'Recevoir l\'estimation par e-mail' }}
-                    <Icone v-if="!demande.envoi" :icone="ArrowRight02Icon" class="w-4 h-4" />
-                  </button>
+                  <FieldGroup class="mt-4 gap-4">
+                    <Field>
+                      <FieldLabel for="tarif-envoi-email" class="text-white/70">Adresse e-mail</FieldLabel>
+                      <Champ id="tarif-envoi-email" v-model="demande.email" type="email" required maxlength="160" autocomplete="email" placeholder="vous@votre-collectivite.fr" />
+                    </Field>
+                    <Field>
+                      <FieldLabel for="tarif-envoi-tel" class="text-white/70">Téléphone, facultatif</FieldLabel>
+                      <Champ id="tarif-envoi-tel" v-model="demande.telephone" type="tel" maxlength="30" autocomplete="tel" placeholder="06 12 34 56 78" />
+                    </Field>
+                  </FieldGroup>
+                  <Bouton type="submit" variante="clair" taille="lg" class="mt-4 w-full" :fleche="!demande.envoi" :disabled="demande.envoi">
+                    <template v-if="demande.envoi">Envoi en cours</template>
+                    <span v-else>Recevoir l'estimation par <span class="whitespace-nowrap">e-mail</span></span>
+                  </Bouton>
                   <p v-if="demande.erreur" class="mt-2 text-xs text-warning" role="alert">{{ demande.erreur }}</p>
                   <p class="mt-2 text-xs text-white/70 leading-relaxed">Nous nous en servons pour vous répondre sur cette estimation, rien d'autre.</p>
                 </form>
               </div>
 
-              <router-link
-                :to="{ hash: '#contact' }"
-                class="mt-6 w-full inline-flex items-center justify-center gap-2.5 border border-white/20 text-white text-corps font-medium px-6 py-3.5 rounded-full hover:bg-white/10 transition-colors"
-              >
+              <Bouton :to="{ hash: '#contact' }" variante="sombre" taille="lg" fleche class="mt-6 w-full">
                 Nous écrire à propos de cette estimation
-                <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
-              </router-link>
+              </Bouton>
             </div>
           </aside>
         </div>
@@ -462,6 +453,10 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Alert02Icon, ArrowRight02Icon, ArrowUpRight01Icon, Clock01Icon, File01Icon, FileValidationIcon, JusticeScale01Icon, Loading03Icon, Location01Icon, SecurityCheckIcon, SlidersHorizontalIcon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
+import Bouton from '@/components/Bouton.vue'
+import Champ from '@/components/Champ.vue'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import FondTrame from '@/components/FondTrame.vue'
 import ContactBlock from '../components/ContactBlock.vue'
 import TerritoireRecherche from '../components/TerritoireRecherche.vue'
@@ -790,32 +785,3 @@ function ouvrirEstimation() {
 }
 
 </script>
-
-<style scoped>
-.champ {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  font-size: 15px;
-  color: var(--ink);
-  outline: none;
-  transition: border-color 0.2s ease;
-}
-.champ:focus { border-color: var(--ink); background: var(--background); }
-/* Le même champ, posé sur la carte sombre du résultat */
-.champ-sombre {
-  width: 100%;
-  padding: 11px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  font-size: 15px;
-  color: #ffffff;
-  outline: none;
-  transition: border-color 0.2s ease;
-}
-.champ-sombre::placeholder { color: rgba(255, 255, 255, 0.45); }
-.champ-sombre:focus { border-color: #ffffff; }
-</style>
