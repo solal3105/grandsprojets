@@ -726,10 +726,10 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
       reponse: repondre([
         { type: 'zone', id: 'z1', label: 'Abords de la gare', geojson: { type: 'Polygon', coordinates: [[[4.81, 45.74], [4.86, 45.74], [4.86, 45.78], [4.81, 45.78], [4.81, 45.74]]] } },
         { type: 'overlay', layer: 'accidents', label: 'Accidents corporels', features: tous },
-        { type: 'overlay', layer: 'carte_1', label: 'Accidents de nuit, 2023', carte: true, features: nuit },
+        { type: 'overlay', layer: 'carte_1', label: 'Accidents de nuit, 2023, taille selon l’année de l’accident', carte: true, features: nuit },
         { type: 'overlay', layer: 'carte_2', label: 'Mesure par îlot', carte: true, features: ilots },
         { type: 'carte_composee', remplacer: true, couches: [
-          { key: 'carte_1', source: 'accidents', titre: 'Accidents de nuit, 2023', zone: 'Abords de la gare', nombre: 2, filtre: { lumiere: 'Nuit' }, forme: 'pastilles', couleur_par: 'gravite', couleurs: { 'Blessé hospitalisé': '#c2410c', 'Blessé léger': '#f59e0b' }, taille_par: 'annee', noms: { annee: 'année de l’accident' } },
+          { key: 'carte_1', source: 'accidents', titre: 'Accidents de nuit, 2023, taille selon l’année de l’accident', zone: 'Abords de la gare', nombre: 2, filtre: { lumiere: 'Nuit' }, forme: 'pastilles', couleur_par: 'gravite', couleurs: { 'Blessé hospitalisé': '#c2410c', 'Blessé léger': '#f59e0b' }, taille_par: 'annee', noms: { annee: 'année de l’accident' } },
           { key: 'carte_2', source: 'fichier_1', titre: 'Mesure par îlot', zone: 'Abords de la gare', nombre: 10, forme: 'surfaces', couleur_par: 'mesure_xyz', noms: { mesure_xyz: 'Niveau mesuré (dB)' } },
         ] },
       ], 'Deux accidents ont eu lieu de nuit autour de la gare.'),
@@ -750,8 +750,9 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     for (const c of remplissage.filter((x) => /^#[0-9a-f]{6}$/i.test(x))) expect(Math.min(Math.abs(teinte(c) - teinte('#7546cc')), 360 - Math.abs(teinte(c) - teinte('#7546cc')))).toBeGreaterThan(40);
     await expect(legende(page)).toContainText('Accidents de nuit, 2023');
     await expect(legende(page)).toContainText('Blessé hospitalisé');
-    // Un champ se lit sous le nom que l'assistant lui a donné, pas sous son nom technique
-    await expect(legende(page)).toContainText('taille selon année de l’accident');
+    // Ce que le titre de l'assistant dit déjà (la taille selon l'année) ne se répète pas derrière lui
+    await expect(legende(page)).toContainText('Accidents de nuit, 2023, taille selon l’année de l’accident');
+    expect((await legende(page).innerText()).match(/taille selon/g)).toHaveLength(1);
     // L'échelle de couleur dit ce qu'elle mesure, sous le nom que l'assistant a donné au champ
     await expect(legende(page)).toContainText('Mesure par îlot : niveau mesuré (dB), de 10 à 613, médiane 15');
     // Les marches suivent le rang des valeurs : la valeur extrême (613) ne tasse pas les neuf autres sous la même teinte
@@ -761,7 +762,7 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     // La question suivante emporte la carte telle qu'on la voit
     await poserEtAttendre(page, 'Enlève les accidents légers', 'Deux accidents ont eu lieu de nuit');
     const { corps } = relais.demandes.filter((d) => d.route === 'question').at(-1);
-    expect(corps.carte_affichee.couches.map((c) => [c.titre, c.objets_montres])).toEqual([['Accidents de nuit, 2023', 2], ['Mesure par îlot', 10]]);
+    expect(corps.carte_affichee.couches.map((c) => [c.titre, c.objets_montres])).toEqual([['Accidents de nuit, 2023, taille selon l’année de l’accident', 2], ['Mesure par îlot', 10]]);
     expect(corps.carte_affichee.couches[0].filtre).toEqual({ lumiere: 'Nuit' });
     expect(corps.carte_affichee.emprise).toHaveLength(4);
   });

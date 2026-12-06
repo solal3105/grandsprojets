@@ -5,6 +5,8 @@ import {
   creerTrajets, departAVenir, enMinutes, momentDe, niveauDe, passagesDeNuit, ralentissements, refaireLesTrajets, tempsDesLieux, tronconsParNiveau,
 } from '../admin-src/src/ecrans/diagnostic/lib/trajets.js';
 import { etapesDe } from '../admin-src/src/ecrans/diagnostic/lib/etapes.js';
+import { famillesDeTemps, nomDeZoneAffiche } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { appliquer, nouvelleReponse } from '../admin-src/src/ecrans/diagnostic/lib/reponse.js';
 
 /**
  * 0.107 - Diagnostic terrain : les calculs de Mapbox refaits dans la page
@@ -276,4 +278,21 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     // Un tracé sans sommet intérieur n'a pas de point de passage
     expect(passagesDeNuit([[5, 45], [5.001, 45]], { coords: [[5, 45], [5.001, 45]], distances: [100], durees: [10] })).toBeNull();
   });
+
+  test('0.107.13 - Des zones à 10 min à pied de huit collèges : une ligne de légende, pas une par collège', () => {
+    const colleges = Array.from({ length: 8 }, (_, i) => `À 10 min à pied de Collège ${i + 1} (Besançon)`);
+    expect(famillesDeTemps(colleges)).toEqual([{ texte: 'À 10 min à pied d’un des 8 lieux', n: 1 }]);
+    // Trois lieux se nomment encore chacun ; une famille de durées depuis un même lieu reste réunie
+    expect(famillesDeTemps(colleges.slice(0, 3)).map((f) => f.texte)).toEqual(colleges.slice(0, 3));
+    expect(famillesDeTemps(['À 5 min à pied de la gare', 'À 10 min à pied de la gare'])).toEqual([{ texte: 'À 5 et 10 min à pied de la gare', n: 2 }]);
+    expect(nomDeZoneAffiche(colleges.join(' ; '))).toBe('À 10 min à pied d’un des 8 lieux');
+  });
+
+  test('0.107.14 - La partie de la carte affichée, prise comme zone par l\'assistant, n\'est ni tracée ni nommée', () => {
+    const r = nouvelleReponse();
+    appliquer(r, { type: 'zone', id: 'z1', label: 'Partie de la carte affichée', affichee: true, geojson: { type: 'MultiPolygon', coordinates: [[[[6, 47], [6.1, 47], [6.1, 47.1], [6, 47.1], [6, 47]]]] } });
+    expect(r.zones).toEqual([]);
+    expect(r.zoneLabel).toBe('');
+  });
 });
+

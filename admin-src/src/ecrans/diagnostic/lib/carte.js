@@ -302,11 +302,14 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     const gardes = r.ov.filter((f) => f.properties.layer === k && remplit(f, seules))
     // Le titre que l'assistant a donné à sa couche se lit tel quel ; il dit déjà ce qui est montré.
     const nom = s.titre || nomCourt(k, m.label, T), c = plan.couleur(k)
-    const taille = s.taille_par && m.nombres[s.taille_par] ? `, taille selon ${enMinuscule(nomDeChamp(s.taille_par, T, s.noms))}` : ''
+    // Ce que le titre de l'assistant dit déjà (« Arrêts, taille selon les habitants ») ne se répète pas derrière lui.
+    const dejaDit = (texte) => Boolean(s.titre) && s.titre.toLowerCase().includes(texte.toLowerCase())
+    const nomTaille = s.taille_par && m.nombres[s.taille_par] ? enMinuscule(nomDeChamp(s.taille_par, T, s.noms)) : null
+    const taille = nomTaille && !dejaDit(nomTaille) ? `, taille selon ${nomTaille}` : ''
     const dg = !s.fond && s.forme !== 'chaleur' && plan.degrade(k)
     // Une échelle de couleur dit ce qu'elle mesure : le nom du champ, sauf quand le titre de l'assistant est seul à le dire
     // (il n'a pas nommé le champ). « Quartiers cumulant les trois fragilités : part des ménages pauvres (%), de 16,7 à 22,9 »
-    const mesure = (champ) => (!s.titre ? ` par ${enMinuscule(nomDeChamp(champ, T, s.noms))}` : s.noms?.[champ] ? ` : ${enMinuscule(s.noms[champ])}` : '')
+    const mesure = (champ) => (!s.titre ? ` par ${enMinuscule(nomDeChamp(champ, T, s.noms))}` : s.noms?.[champ] && !dejaDit(s.noms[champ]) ? ` : ${enMinuscule(s.noms[champ])}` : '')
     if (dg) {
       // Les teintes suivent le rang des valeurs : la médiane dit où tombe la teinte du milieu.
       const milieu = dg.mediane != null && dg.mediane > dg.min && dg.mediane < dg.max ? `, médiane ${nombreCourt(dg.mediane)}` : ''
@@ -423,6 +426,8 @@ export function etiquettesDe(r, plan, retenu) {
 
 // Les zones atteintes en N minutes depuis un même lieu, de la même façon : une famille, nommée une fois.
 const RE_TEMPS = /^À (\d+) min (.+)$/
+// Le moyen (« à pied », « en voiture ») avant le lieu de départ, tel que le moteur nomme ces zones.
+const RE_MODE = /^(.+?) de .+$/
 const enumerer = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} et ${xs.at(-1)}` : String(xs[0]))
 
 /** Des noms de zones, ceux d'une même famille de temps réunis : « À 5, 10 et 15 min à pied de la gare » ; n : le nombre de durées. */
@@ -434,7 +439,18 @@ export function famillesDeTemps(noms) {
     if (!familles.has(cle)) familles.set(cle, { reste: m?.[2], nom, minutes: new Set() })
     if (m) familles.get(cle).minutes.add(Number(m[1]))
   }
-  return [...familles.values()].map((f) => (f.reste ? { texte: `À ${enumerer([...f.minutes].sort((a, b) => a - b))} min ${f.reste}`, n: f.minutes.size } : { texte: f.nom, n: 1 }))
+  const duree = (f) => enumerer([...f.minutes].sort((a, b) => a - b))
+  // Les mêmes durées, par le même moyen, depuis plus de trois lieux : une seule ligne, pas un lieu par ligne.
+  const parMode = new Map()
+  for (const f of familles.values()) {
+    const m = f.reste?.match(RE_MODE)
+    const cle = m ? `${duree(f)}|${m[1]}` : `=${f.nom}`
+    if (!parMode.has(cle)) parMode.set(cle, { mode: m?.[1], membres: [] })
+    parMode.get(cle).membres.push(f)
+  }
+  return [...parMode.values()].flatMap(({ mode, membres }) => (mode && membres.length > 3
+    ? [{ texte: `À ${duree(membres[0])} min ${mode} d’un des ${membres.length} lieux`, n: membres[0].minutes.size }]
+    : membres.map((f) => (f.reste ? { texte: `À ${duree(f)} min ${f.reste}`, n: f.minutes.size } : { texte: f.nom, n: 1 }))))
 }
 
 /** Le nom de la zone étudiée tel qu'on l'affiche : les mots de fabrication des outils deviennent des mots d'usage. */

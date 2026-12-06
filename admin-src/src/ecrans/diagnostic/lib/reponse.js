@@ -54,6 +54,8 @@ export function appliquer(r, e) {
   r.events.push(e)
   switch (e.type) {
     case 'zone': {
+      // La partie de la carte affichée n'est que le cadre de l'écran : ni tracée, ni légendée, ni nommée en titre.
+      if (e.affichee) break
       const proprietes = { route: Boolean(e.route), id: e.id, label: e.label }
       // Ce que Mapbox calcule n'a pas encore de tracé : un objet par recette, que la page remplit une fois le calcul refait.
       for (const calcul of e.calcul || []) {
