@@ -97,6 +97,15 @@ function redimensionner(map) {
   map.resize()
 }
 
+/* Safari montre une trame vide après un changement de taille de la carte
+ * quand plus rien ne bouge ensuite, et nos cartes, faites de tuiles déjà
+ * arrivées, ne redessinent rien d'elles-mêmes (mesuré le 06/12/2026 dans
+ * WebKit : bandeau retiré, comparaison ouverte ou refermée). Une image de
+ * plus, à la trame suivante, la rend. */
+function redessinerApresTaille(map) {
+  map.on('resize', () => requestAnimationFrame(() => map.triggerRepaint()))
+}
+
 export class Scene {
   /** @param {HTMLElement} conteneur la carte postale @param {HTMLCanvasElement | null} reflet le paysage */
   constructor(conteneur, reflet, { calme = false } = {}) {
@@ -123,6 +132,7 @@ export class Scene {
       touchPitch: false,
     })
     this.map.touchZoomRotate.disableRotation()
+    redessinerApresTaille(this.map)
     this.map.on('zoomend', (ev) => {
       if (!ev.scene) this.zoomVoulu = this.map.getZoom()
     })
@@ -253,6 +263,7 @@ export class Scene {
   async comparer(conteneur, e) {
     if (e && !this.dessus) {
       this.dessus = new mapboxgl.Map({ ...CARTE, container: conteneur, interactive: false, maxPitch: 80 })
+      redessinerApresTaille(this.dessus)
       this.dessusPrete = new Promise((ok) => this.dessus.once('load', ok))
       this.observateur.observe(conteneur)
       this.#suivre()
