@@ -5,13 +5,13 @@ import { computed, ref, watch } from 'vue'
 import { ArrowHorizontalIcon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import { BORNES, borner, decoupe, placesDesEtiquettes } from '@/lib/carte-postale/comparaison.js'
-import { FORMAT } from '@/lib/carte-postale/format.js'
 
 /* Deux époques sur la photo de la carte postale. La seconde a sa propre carte,
  * que la scène crée dans `conteneur`, posée exactement sur la première : la
  * découpe n'en montre que la part voulue, à droite du curseur ou dans le
  * cercle. Le trait, l'anneau et les étiquettes sont ceux du papier
- * (comparaison.js) ; seules les poignées n'existent qu'à l'écran.
+ * (comparaison.js, et les mesures que la carte postale pose en variables) ;
+ * seules les poignées n'existent qu'à l'écran.
  *
  * Seules les poignées prennent le pointeur : celle du curseur, le cercle et le
  * point de sa taille. Ailleurs, la carte du dessous garde la main, et une
@@ -126,6 +126,17 @@ function clavier(e, geste) {
   regler(p)
 }
 
+// Ce que reçoit chaque poignée : le pointeur, le clavier, et la molette qui revient à la carte
+const ecoute = (geste) => ({
+  pointerdown: (e) => saisir(e, geste),
+  pointermove: glisser,
+  pointerup: lacher,
+  pointercancel: lacher,
+  keydown: (e) => clavier(e, geste),
+  wheel: (e) => emit('molette', e),
+})
+const GESTES = { deplacer: ecoute('deplacer'), curseur: ecoute('curseur'), taille: ecoute('taille') }
+
 // Les places, en pixels de la photo
 const cercle = computed(() => {
   if (montree.value !== 'cercle' || !largeur.value) return null
@@ -154,11 +165,7 @@ const POIGNEE = 'pointer-events-auto absolute z-1 touch-none outline-none focus-
 </script>
 
 <template>
-  <div
-    ref="racine"
-    class="pointer-events-none absolute inset-0"
-    :style="{ '--trait': `max(1.5px, calc(var(--cp-l) * ${FORMAT.trait}))` }"
-  >
+  <div ref="racine" class="pointer-events-none absolute inset-0">
     <!-- La seconde époque : sa carte entière, dont la découpe ne montre que la part
          (Mapbox impose `position: relative` à son conteneur : il prend la taille de son cadre) -->
     <div data-seconde-epoque class="absolute inset-0" :style="decoupee">
@@ -179,37 +186,31 @@ const POIGNEE = 'pointer-events-auto absolute z-1 touch-none outline-none focus-
       >
         <span
           v-if="montree === 'curseur'"
-          class="absolute inset-y-0 w-(--trait) -translate-x-1/2 bg-white shadow-[0_0_0_1px_var(--filet)]"
+          class="absolute inset-y-0 w-(--cp-trait) -translate-x-1/2 bg-white shadow-[0_0_0_1px_var(--filet)]"
           :style="{ left: `${part.x * 100}%` }"
         />
         <span
           v-for="(e, i) in etiquettesPosees"
           :key="i"
           data-etiquette
-          class="absolute flex h-[1.9em] items-center rounded-full bg-(--etiquette) px-[0.8em] text-[max(11px,calc(var(--cp-l)*0.028))] leading-none font-semibold whitespace-nowrap text-white"
+          class="absolute flex h-[1.9em] items-center rounded-full bg-(--etiquette) px-[0.8em] text-(length:--cp-corps-etiquette) leading-none font-semibold whitespace-nowrap text-white"
           :style="e.style"
         >{{ e.texte }}</span>
       </Motion>
     </AnimatePresence>
 
-    <template v-if="visible && cercle">
-      <!-- Le cercle : son anneau se prend pour le déplacer, sa carte reste celle de la seconde époque -->
-      <div
-        data-poignee="cercle"
-        role="application"
-        aria-roledescription="cercle déplaçable"
-        aria-label="Le cercle de la seconde époque : flèches pour le déplacer"
-        tabindex="0"
-        class="pointer-events-auto absolute cursor-grab touch-none rounded-full border-(length:--trait) border-white shadow-[0_0_0_1px_var(--filet),inset_0_0_0_1px_var(--filet)] outline-none focus-visible:ring-4 focus-visible:ring-white/70 active:cursor-grabbing"
-        :style="cercle.style"
-        @pointerdown="saisir($event, 'deplacer')"
-        @pointermove="glisser"
-        @pointerup="lacher"
-        @pointercancel="lacher"
-        @keydown="clavier($event, 'deplacer')"
-        @wheel="emit('molette', $event)"
-      />
-    </template>
+    <!-- Le cercle : son anneau se prend pour le déplacer, sa carte reste celle de la seconde époque -->
+    <div
+      v-if="visible && cercle"
+      data-poignee="cercle"
+      role="application"
+      aria-roledescription="cercle déplaçable"
+      aria-label="Le cercle de la seconde époque : flèches pour le déplacer"
+      tabindex="0"
+      :class="[POIGNEE, 'cursor-grab rounded-full border-(length:--cp-trait) border-white shadow-[0_0_0_1px_var(--filet),inset_0_0_0_1px_var(--filet)] active:cursor-grabbing']"
+      :style="cercle.style"
+      v-on="GESTES.deplacer"
+    />
 
     <AnimatePresence>
       <Motion
@@ -228,12 +229,7 @@ const POIGNEE = 'pointer-events-auto absolute z-1 touch-none outline-none focus-
         :class="[POIGNEE, 'top-1/2 -mt-5 -ml-5 grid size-10 cursor-ew-resize place-items-center rounded-full bg-white text-(--encre) shadow-[0_0_0_1px_var(--filet),0_4px_14px_rgb(0_0_0/0.35)]']"
         :style="{ left: `${part.x * 100}%` }"
         v-bind="APPARITION"
-        @pointerdown="saisir($event, 'curseur')"
-        @pointermove="glisser"
-        @pointerup="lacher"
-        @pointercancel="lacher"
-        @keydown="clavier($event, 'curseur')"
-        @wheel="emit('molette', $event)"
+        v-on="GESTES.curseur"
       >
         <Icone :icone="ArrowHorizontalIcon" class="size-5" />
       </Motion>
@@ -252,12 +248,7 @@ const POIGNEE = 'pointer-events-auto absolute z-1 touch-none outline-none focus-
         :class="[POIGNEE, '-mt-5 -ml-5 grid size-10 cursor-nwse-resize place-items-center rounded-full']"
         :style="cercle.point"
         v-bind="APPARITION"
-        @pointerdown="saisir($event, 'taille')"
-        @pointermove="glisser"
-        @pointerup="lacher"
-        @pointercancel="lacher"
-        @keydown="clavier($event, 'taille')"
-        @wheel="emit('molette', $event)"
+        v-on="GESTES.taille"
       >
         <span class="size-4 rounded-full bg-white shadow-[0_0_0_1px_var(--filet),0_2px_8px_rgb(0_0_0/0.4)]" />
       </Motion>

@@ -86,10 +86,7 @@ const etiquettes = computed(() => [etiquette(choisie.value), etiquette(comparee.
 
 // L'époque que la frise change (celle de la partie choisie) et celle de l'autre partie
 const epoqueDuCote = computed(() => (comparaison.value && cote.value === 'seconde' ? epoqueCompareeId.value : epoqueId.value))
-const epoqueDeLAutre = computed(() => {
-  if (!comparaison.value) return null
-  return cote.value === 'seconde' ? epoqueId.value : epoqueCompareeId.value
-})
+const epoqueDeLAutre = computed(() => comparaison.value && (cote.value === 'seconde' ? epoqueId.value : epoqueCompareeId.value))
 
 /* Une époque montrée que l'IGN ne couvre pas ici : la page le dit sous la
  * frise ; en comparaison, elle nomme la partie touchée. */

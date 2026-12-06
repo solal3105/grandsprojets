@@ -55,6 +55,11 @@ const papier = computed(() => ({
   '--nuit': PAPIER.nuit,
   '--etiquette': PAPIER.etiquette,
   '--filet': PAPIER.filet,
+  // Deux époques comparées : le trait et l'anneau, le corps des étiquettes et leur marge, ceux du papier
+  // (lisibles à l'écran : jamais sous 1,5 et 11 px)
+  '--cp-trait': `${Math.max(1.5, props.largeur * FORMAT.trait)}px`,
+  '--cp-corps-etiquette': `${Math.max(11, props.largeur * FORMAT.etiquette)}px`,
+  '--cp-marge': `${props.largeur * FORMAT.marge}px`,
   height: `${props.largeur * FORMAT.rapport}px`,
 }))
 // La part de la photo : 70 % avec le bandeau, toute la carte sans
@@ -199,8 +204,8 @@ const LIGNES = (texte) => String(texte || '').split('\n')
   transition: top 400ms cubic-bezier(0.16, 1, 0.3, 1), right 400ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .photo[data-comparaison='curseur'] :deep(.mapboxgl-ctrl-top-right) {
-  top: calc(var(--cp-l) * 0.066 + max(11px, var(--cp-l) * 0.028) * 1.9 - 4px);
-  right: calc(var(--cp-l) * 0.066 - 10px);
+  top: calc(var(--cp-marge) + var(--cp-corps-etiquette) * 1.9 - 4px);
+  right: calc(var(--cp-marge) - 10px);
 }
 /* Le message des gestes à deux doigts passe au-dessus de la seconde époque */
 .photo :deep(:is(.mapboxgl-touch-pan-blocker, .mapboxgl-scroll-zoom-blocker)) {

@@ -650,7 +650,7 @@ test.describe('0.44 - Carte postale : deux époques', () => {
 
   test.describe('Téléphone', () => {
     test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    test('0.44.7 - Choisir une comparaison ramène à la carte, et le doigt glisse le curseur sans faire défiler la page', async ({ page, context }) => {
+    test('0.44.7 -Choisir une comparaison ramène à la carte, et le doigt glisse le curseur sans faire défiler la page', async ({ page, context }) => {
       await ouvrir(page);
       await choisir(page);
       const bouton = page.getByRole('group', { name: 'Comparer deux époques' }).getByRole('button', { name: 'Curseur' });
@@ -671,5 +671,30 @@ test.describe('0.44 - Carte postale : deux époques', () => {
       await expect(poignee).not.toHaveAttribute('aria-valuenow', '50');
       expect(await page.evaluate(() => scrollY)).toBe(defilement);
     });
+  });
+
+  /* Les poignées prennent le pointeur au-dessus de la carte : une molette
+   * tournée sur l'une d'elles doit zoomer la carte comme ailleurs, et Mapbox,
+   * en la prenant, empêche la page de défiler en plus. */
+  test('0.44.8 - Une molette tournée sur une poignée zoome la carte', async ({ page }) => {
+    await ouvrir(page);
+    await choisir(page);
+    await page.locator('[data-carte-postale] canvas.mapboxgl-canvas').first().evaluate((el) => {
+      window.__molettes = [];
+      el.addEventListener('wheel', () => window.__molettes.push('carte'));
+      // La molette de la personne, une fois passée par la poignée : prise par la carte, ou laissée à la page
+      window.addEventListener('wheel', (e) => { if (e.isTrusted) window.__molettes.push(e.defaultPrevented ? 'prise' : 'libre'); });
+    });
+    for (const [forme, poignee] of [['Cercle', 'cercle'], ['Curseur', 'curseur']]) {
+      await comparer(page, forme);
+      const prise = page.locator(`[data-poignee="${poignee}"]`);
+      await expect(prise).toBeVisible();
+      const boite = await prise.boundingBox();
+      if (!boite) throw new Error(`poignée ${poignee} absente`);
+      await page.evaluate(() => { window.__molettes = []; });
+      await page.mouse.move(boite.x + boite.width / 2, boite.y + boite.height / 2);
+      await page.mouse.wheel(0, -200);
+      await expect.poll(() => page.evaluate(() => window.__molettes)).toEqual(['carte', 'prise']);
+    }
   });
 });
