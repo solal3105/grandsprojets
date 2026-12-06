@@ -40,8 +40,9 @@ function ouvrir(t) {
       <Button variant="outline" size="sm" @click="lireCouverts"><Icone :icone="Refresh01Icon" data-icon="inline-start" />Réessayer</Button>
     </div>
 
-    <div v-else class="grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-      <div v-for="d in couverts" :key="d.code" class="flex flex-col">
+    <!-- En colonnes de journal : un département long ne laisse pas de trou sous les courts -->
+    <div v-else class="gap-x-12 sm:columns-2 lg:columns-3">
+      <div v-for="d in couverts" :key="d.code" class="mb-10 flex break-inside-avoid flex-col">
         <h3 class="mb-1.5 flex items-baseline gap-2 text-sm font-medium text-muted-foreground">
           {{ d.nom }}<span class="text-xs font-normal tabular-nums">{{ nombre(d.territoires.length) }}</span>
         </h3>

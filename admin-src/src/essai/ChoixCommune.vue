@@ -81,13 +81,14 @@ function ouvrir(t, depuis) {
             <CommandItem v-for="c in communes" :key="c.code" :value="c.code" class="gap-3 px-3 py-2.5 font-normal" :data-couverte="Boolean(c.territoire)" @select="choisir(c)">
               <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted [&_svg]:size-4"><Icone :icone="c.territoire ? Location01Icon : LocationOffline01Icon" /></span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-[15px] font-medium">{{ c.nom }}</span>
+                <span class="block text-[15px] leading-snug font-medium">{{ c.nom }}</span>
                 <span class="block truncate text-xs text-muted-foreground">{{ c.departement }}</span>
               </span>
-              <span v-if="c.territoire" class="flex min-w-0 shrink items-center gap-1.5 text-right text-sm">
+              <!-- Le nom de la commune garde sa place : celui du territoire, souvent long, se coupe -->
+              <span v-if="c.territoire" class="flex max-w-[45%] min-w-0 items-center gap-1.5 text-right text-sm" :title="nomDe(c.territoire)">
                 <span class="truncate max-sm:hidden">{{ nomDe(c.territoire) }}</span><span class="sm:hidden">Essayer</span><Icone :icone="ArrowRight01Icon" class="size-4" />
               </span>
-              <span v-else class="shrink-0 text-sm text-muted-foreground">Pas encore couverte</span>
+              <span v-else class="shrink-0 text-sm text-muted-foreground"><span class="max-sm:hidden">Pas encore couverte</span><span class="sm:hidden">Non couverte</span></span>
             </CommandItem>
           </CommandGroup>
         </CommandList>
