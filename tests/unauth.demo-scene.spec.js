@@ -5,13 +5,15 @@ import { DUREE_MIN_S, PREMIER_S, avancerLeTemps, creerMeteo, dansFenetre, episod
 import { BATIMENTS_MAX, aireHa, batimentsAAllumer, creerEclairage } from '../carte-src/src/lib/demo/batiments.js';
 import { ETAPES_MAX, cadrageDeVisite, ordreDeVisite } from '../carte-src/src/lib/demo/visite.js';
 import { courbe, deplacer, distanceM, horsDe, metresParPixel, vueMercator, zoomPour } from '../carte-src/src/lib/demo/cadrage.js';
+import { adresseDeLaMairie, boiteDeLaCommune, positionDeLAdresse, positionDeLaMairie } from '../netlify/lib/mairie.mjs';
 
 /**
  * La scène de la démonstration (carte-src/src/lib/demo/) : ce qui se calcule
  * sans carte, essayé en pur JS. L'heure et la lumière des journées de
  * l'attente (lumiere.js), la pluie et la neige (meteo.js), les bâtiments
  * qu'un projet allume (batiments.js), l'ordre et le cadrage de la visite
- * (visite.js), les cadrages et distances (cadrage.js). Ce que dessine Mapbox
+ * (visite.js), les cadrages et distances (cadrage.js), la mairie où la
+ * plongée se pose (netlify/lib/mairie.mjs, la règle du serveur). Ce que dessine Mapbox
  * se vérifie à l'œil (docs/demo.md) ; les essais qui posent sur la carte
  * passent par une carte factice qui note ce qu'on lui demande.
  *
@@ -357,6 +359,62 @@ test.describe('Démo - les cadrages', () => {
     }, 0);
     // Le trou tourne à l'inverse de l'anneau du monde
     expect(Math.sign(sens(voile.geometry.coordinates[1]))).toBe(-Math.sign(sens(voile.geometry.coordinates[0])));
+  });
+});
+
+/* La mairie où la plongée se pose : la même fiche de l'annuaire de
+   l'administration, lue avec la même règle par l'écran et par le serveur.
+   Toulouges (66213), relevé du 06/12/2026 : l'annuaire des communes la met
+   boulevard de Clairfont, la fiche et le site de la ville avenue Jules-Ferry. */
+test.describe('Démo - la mairie où la plongée se pose', () => {
+  // L'emprise de Toulouges telle que la rend l'annuaire des communes (champ bbox)
+  const EMPRISE = { type: 'Polygon', coordinates: [[[2.795999, 42.655106], [2.850701, 42.655106], [2.850701, 42.689569], [2.795999, 42.689569], [2.795999, 42.655106]]] };
+  const fiche = (numero, lat, lng) => ({
+    adresse: JSON.stringify([{ type_adresse: 'Adresse', numero_voie: numero, code_postal: '66350', nom_commune: 'Toulouges', latitude: String(lat), longitude: String(lng) }]),
+  });
+
+  test('0.90.20 - la position se lit dans l\'adresse de la fiche, libellé compris', () => {
+    expect(positionDeLAdresse(fiche('1 avenue Jules-Ferry', 42.67012, 2.82949))).toEqual({ lat: 42.67012, lng: 2.82949, libelle: '1 avenue Jules-Ferry, 66350, Toulouges' });
+    // L'adresse déjà lue (objet) vaut la chaîne
+    expect(positionDeLAdresse({ adresse: [{ latitude: 45.9, longitude: 6.1 }] })).toEqual({ lat: 45.9, lng: 6.1, libelle: '' });
+    expect(positionDeLAdresse({ adresse: '[{"numero_voie":"sans coordonnées"}]' })).toBeNull();
+    expect(positionDeLAdresse({ adresse: 'pas du JSON' })).toBeNull();
+    expect(positionDeLAdresse(null)).toBeNull();
+  });
+
+  test('0.90.21 - la première fiche qui tombe dans la commune l\'emporte, une position à 300 km est écartée', () => {
+    const boite = boiteDeLaCommune(EMPRISE);
+    // Gex, 2026 : la fiche portait la position de la mairie de Vénissieux
+    const venissieux = fiche('77 rue de l\'Horloge', 45.696793, 4.885262);
+    const juste = fiche('1 avenue Jules-Ferry', 42.67012, 2.82949);
+    expect(positionDeLaMairie([venissieux, juste], boite)).toMatchObject({ lat: 42.67012, lng: 2.82949 });
+    expect(positionDeLaMairie([venissieux], boite)).toBeNull();
+    expect(positionDeLaMairie([], boite)).toBeNull();
+    expect(positionDeLaMairie(undefined, boite)).toBeNull();
+    // Sans boîte connue, la première position tout court
+    expect(positionDeLaMairie([venissieux, juste], null)).toMatchObject({ lat: 45.696793 });
+  });
+
+  test('0.90.22 - la boîte de la commune déborde de 15 % : une mairie sur la limite reste dedans', () => {
+    const boite = boiteDeLaCommune(EMPRISE);
+    const dLng = (2.850701 - 2.795999) * 0.15;
+    expect(boite.minLng).toBeCloseTo(2.795999 - dLng, 9);
+    expect(boite.maxLat).toBeCloseTo(42.689569 + (42.689569 - 42.655106) * 0.15, 9);
+    // Le contour donne la même boîte que l'emprise qui l'enferme : écran et serveur jugent pareil
+    const contour = { type: 'MultiPolygon', coordinates: [[[[2.795999, 42.66], [2.83, 42.655106], [2.850701, 42.67], [2.82, 42.689569], [2.795999, 42.66]]]] };
+    expect(boiteDeLaCommune(contour)).toEqual(boite);
+    const surLaLimite = fiche('limite', 42.689569 + 0.001, 2.82);
+    expect(positionDeLaMairie([surLaLimite], boite)).not.toBeNull();
+    expect(boiteDeLaCommune(null)).toBeNull();
+    expect(boiteDeLaCommune({ type: 'Polygon', coordinates: [] })).toBeNull();
+  });
+
+  test('0.90.23 - l\'annuaire est interrogé sur la fiche de mairie du code INSEE, champs choisis', () => {
+    const url = new URL(adresseDeLaMairie('66213', ['adresse', 'site_internet']));
+    expect(url.hostname).toBe('api-lannuaire.service-public.fr');
+    expect(url.searchParams.get('where')).toBe('pivot LIKE "mairie" AND code_insee_commune = "66213"');
+    expect(url.searchParams.get('select')).toBe('adresse,site_internet');
+    expect(url.searchParams.get('limit')).toBe('3');
   });
 });
 

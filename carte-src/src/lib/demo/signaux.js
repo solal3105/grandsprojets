@@ -83,12 +83,6 @@ export function creerSignaux(map, { sansAnimation = () => false } = {}) {
       try { poserSonar(couleur) } catch { sonar = null }
     },
 
-    deplacerSonar(centre) {
-      if (!sonar) return
-      sonar.centre = centre
-      try { poserSource(map, 'op-sonar', { type: 'Feature', geometry: { type: 'Point', coordinates: centre }, properties: {} }) } catch { /* style occupé */ }
-    },
-
     teinter(couleur) {
       for (const id of ONDES_IDS) {
         try {

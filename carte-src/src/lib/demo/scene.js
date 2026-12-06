@@ -29,7 +29,7 @@ import { changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
 import { AU_SOL, poserCouche, poserSource } from '@admin/carte/outils.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
 import { anneauxDe, creerEclairage } from './batiments.js'
-import { coeurDesPoints, courbe, deplacer, distanceM, horsDe, metresParPixel, vueMercator } from './cadrage.js'
+import { coeurDesPoints, courbe, deplacer, horsDe, metresParPixel, vueMercator } from './cadrage.js'
 import { creerHorloge, heureDuTheme } from './lumiere.js'
 import { avancerLeTemps, creerMeteo } from './meteo.js'
 import { creerReperes } from './scene-reperes.js'
@@ -157,8 +157,6 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
   let arreterContour = () => {}
   let stylePret = false
   let recadrageEnAttente = false
-  // L'orbite de l'attente : son centre glisse vers la position la plus juste de la mairie
-  const orbite = { centre: null, cible: null }
   // Pendant une étape de la visite, la caméra tourne lentement autour du projet
   let sejour = false
   let etapesVues = 0
@@ -250,17 +248,15 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
     signaux.animer(t)
     avancerLeTemps(horloge, meteo, dt)
     if (map.isMoving()) return
-    if (mode === 'attente' && orbite.centre && doux()) tourner(dt)
+    if (mode === 'attente' && origine && doux()) tourner(dt)
     else if (sejour && doux()) map.setBearing(map.getBearing() + VISITE_DEG_S * dt)
   }
   image = requestAnimationFrame(boucle)
 
-  // L'orbite : le cap tourne, le centre glisse vers la mairie, la marge rejoint la zone libre
+  // L'orbite : le cap tourne autour de la mairie, la marge rejoint la zone libre
   function tourner(dt) {
-    const k = Math.min(1, dt * 0.8)
-    orbite.centre = [orbite.centre[0] + (orbite.cible[0] - orbite.centre[0]) * k, orbite.centre[1] + (orbite.cible[1] - orbite.centre[1]) * k]
-    paddingPose = rapprocher(paddingPose, zone, k)
-    map.jumpTo({ center: orbite.centre, bearing: map.getBearing() + ORBITE_DEG_S * dt, padding: paddingPose })
+    paddingPose = rapprocher(paddingPose, zone, Math.min(1, dt * 0.8))
+    map.jumpTo({ center: origine, bearing: map.getBearing() + ORBITE_DEG_S * dt, padding: paddingPose })
   }
   const rapprocher = (a, b, k) => Object.fromEntries(Object.keys(SANS_MARGE).map((c) => [c, (a[c] ?? 0) + ((b[c] ?? 0) - (a[c] ?? 0)) * k]))
 
@@ -290,8 +286,6 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
 
   function commencerAttente() {
     mode = 'attente'
-    orbite.centre = map.getCenter().toArray()
-    orbite.cible = origine || orbite.centre
     if (!doux()) return
     horloge.demarrer(heureDuTheme(theme))
     meteo.demarrer()
@@ -446,12 +440,11 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
     },
 
     /* La plongée du ciel jusqu'à la mairie, au niveau de la rue, d'un seul
-     * vol : l'annuaire des communes situe la mairie dès la saisie, la caméra
-     * n'a pas à se reprendre une fois posée. Sans mairie connue, le centre
-     * de la commune. */
-    plonger({ lat, lng, population: habitants = 0, mairie = null }) {
+     * vol : l'écran a lu la mairie dans l'annuaire avant le départ
+     * (communes.js), la caméra se pose dessus et n'a plus à se reprendre. */
+    plonger({ lat, lng, population: habitants = 0 }) {
       clearTimeout(minuteurAccueil)
-      const ici = mairie && Number.isFinite(mairie.lng) ? [mairie.lng, mairie.lat] : [lng, lat]
+      const ici = [lng, lat]
       origine = ici
       population = habitants
       mode = 'plongee'
@@ -483,20 +476,6 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
       }
       // `isStyleLoaded` attend aussi les tuiles, et `idle` ne vient jamais tant que la scène respire
       stylePret ? poser() : map.once('style.load', poser)
-    },
-
-    /* La mairie telle que la situe l'annuaire du service public, que le
-     * serveur trouve quelques secondes après le départ : le point, le sonar
-     * et le centre de l'orbite y glissent, sans que la caméra se reprenne. */
-    poserMairie({ lat, lng }) {
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
-      const ici = [lng, lat]
-      // Une position très éloignée de celle de l'annuaire des communes n'est pas la même mairie
-      if (origine && distanceM(origine, ici) > 3000) return
-      origine = ici
-      orbite.cible = ici
-      reperes.mairie(ici)
-      signaux.deplacerSonar(ici)
     },
 
     sonar(actif) {
@@ -651,13 +630,13 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
       map.once('moveend', () => { try { corrigerCadre(coords, ZOOM_ENSEMBLE_MAX, 1, j) } catch { /* carte détruite */ } })
     },
 
-    // Retour à l'accueil : la scène se vide et la caméra remonte sur la France
-    remettre() {
+    /* La scène se vide de la génération précédente ; la caméra reste où elle
+     * est, la plongée suivante part de là */
+    vider() {
       jeton++
       for (const m of minuteurs) clearTimeout(m)
       minuteurs.clear()
       sejour = false
-      orbite.centre = orbite.cible = null
       meteo.couper()
       horloge.arreter()
       reperes.vider()
@@ -676,6 +655,11 @@ export async function creerScene(conteneur, { theme: themeDeDepart, sansAnimatio
       etapesVues = 0
       recadrageEnAttente = false
       this.changerAccent(null)
+    },
+
+    // Retour à l'accueil : la scène se vide et la caméra remonte sur la France
+    remettre() {
+      this.vider()
       paddingPose = SANS_MARGE
       map.flyTo({ ...FRANCE_A, padding: SANS_MARGE, duration: doux() ? 3000 : 0, essential: true })
       this.accueil()

@@ -8,8 +8,8 @@ import { test, expect } from './fixtures/mapbox-simule.js';
  * retour vers la page des cartes quand le stand tient l'écran.
  *
  * Aucune vraie génération n'est lancée : le flux du serveur est remplacé par
- * un double d'EventSource, l'annuaire des communes, le QR code et
- * /api/demo-lead par des réponses écrites ici. Rien ne part vers la vraie
+ * un double d'EventSource, les annuaires des communes et de l'administration,
+ * le QR code et /api/demo-lead par des réponses écrites ici. Rien ne part vers la vraie
  * base. La scène de carte (WebGL) est coupée : le récit ne dépend pas d'elle.
  *
  * Sections : 0.32 à 0.37 et 0.89 - Démo salon
@@ -56,6 +56,8 @@ async function preparer(page, { webgl = false } = {}) {
     const corps = url.includes('geometry=contour') ? { type: 'Feature', properties: {}, geometry: null } : url.includes('communes?nom=') ? [COMMUNE] : COMMUNE;
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) });
   });
+  // L'annuaire de l'administration, où l'écran lit la mairie : sans fiche, la plongée prend le repli
+  await page.route('**/api-lannuaire.service-public.fr/**', (route) => route.fulfill({ json: { total_count: 0, results: [] } }));
   await page.route('**/api.qrserver.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: '' }));
   // L'image de la carte du message, que l'écran de fin fait préparer
   await page.route('**/api/demo-apercu/**', (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', body: '' }));
@@ -183,6 +185,20 @@ test.describe('Démo salon - le récit de la génération', () => {
     await envoyer(page, { type: 'projects', items: [{ title: 'Nouvelle médiathèque' }] });
     await expect(main.getByRole('listitem')).toHaveCount(1);
     await expect(main.getByRole('listitem')).toHaveAttribute('title', 'Nouvelle médiathèque');
+  });
+
+  /* La plongée se pose sur la mairie de l'annuaire de l'administration, celle
+     que lit aussi le serveur : l'écran la demande dès le geste du visiteur,
+     pendant que le nom tapé part en poussière. Un annuaire en panne ne
+     retient rien : la génération part, la plongée prend le repli. */
+  test('0.32.16 - la mairie est demandée à l\'annuaire dès le choix de la commune, sans retenir la génération', async ({ page }) => {
+    await preparer(page);
+    const demandes = [];
+    await page.route('**/api-lannuaire.service-public.fr/**', (route) => { demandes.push(route.request().url()); return route.abort(); });
+    await lancer(page, page);
+    expect(demandes).toHaveLength(1);
+    expect(new URL(demandes[0]).searchParams.get('where')).toBe('pivot LIKE "mairie" AND code_insee_commune = "01283"');
+    await expect(page.getByRole('banner', { name: 'Construction de la carte' })).toBeVisible();
   });
 
   /* L'avertissement prévient AVANT l'arrivée : le dire seulement à l'écran de

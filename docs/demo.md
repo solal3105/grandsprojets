@@ -18,9 +18,15 @@ déroule ainsi :
   leur carte allumées dessus.
 - **La plongée** : un seul vol, doux, du globe jusqu'à la mairie, au niveau de
   la rue, dans la vraie ville en volume du plan (bâtiments, arbres,
-  monuments). La mairie vient de l'annuaire des communes
-  (`geo.api.gouv.fr`, champ `mairie`, `mairieDe` de `communes.js`) dès la
-  saisie : la caméra n'a pas à se reprendre une fois posée. Le contour de la
+  monuments). La mairie vient de l'annuaire de l'administration
+  (service-public.fr), la fiche que lit aussi le serveur et avec la même
+  règle (`netlify/lib/mairie.mjs`, alias `@mairie`) : l'écran la demande dès
+  le geste du visiteur, pendant que le nom tapé part en poussière
+  (`situerMairie` de `communes.js`, 1,5 s au plus), et la caméra part
+  dessus ; elle ne se reprend jamais une fois posée. L'annuaire des communes
+  (`geo.api.gouv.fr`, champ `mairie`) n'est que le repli, puis le centre :
+  son adresse est parfois périmée (Toulouges : boulevard de Clairfont, quand
+  la mairie est avenue Jules-Ferry, à 900 m). Le contour de la
   commune se dessine au passage, hors de la commune le sol passe sous un
   voile. Le relief est celui du plan (de l'échelle d'un département à celle
   d'une commune).

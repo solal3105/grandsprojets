@@ -11,8 +11,9 @@ import { chercherCommunes, dureeEstimee, habitants } from '@/lib/demo/communes.j
 /* Le champ de la commune : il propose les communes de l'annuaire pendant la
  * frappe (les plus peuplées d'abord, les homonymes départagés par leur
  * département), annonce la durée à prévoir, et lance la génération. Le nom
- * tapé part en poussière au lancement. Quand il est vide, il fait défiler
- * des communes qui ont déjà leur carte. La page des cartes lui dit aussi
+ * tapé part en poussière au lancement : le champ émet `retenir` dès le
+ * geste, puis `choisir` une fois la poussière retombée. Quand il est vide,
+ * il fait défiler des communes qui ont déjà leur carte. La page des cartes lui dit aussi
  * lesquelles ont déjà la leur (`reconnaitre`) : elles l'annoncent au lieu de
  * la durée, et s'ouvrent au lieu de se construire. */
 const props = defineProps({
@@ -24,7 +25,7 @@ const props = defineProps({
   action: { type: String, default: 'Construire la carte de cette commune' },
 })
 const existe = (c) => Boolean(props.reconnaitre?.(c))
-const emit = defineEmits(['choisir'])
+const emit = defineEmits(['retenir', 'choisir'])
 
 const champ = ref()
 const toile = ref()
@@ -64,6 +65,7 @@ watch(texte, (q) => {
 
 async function choisir(commune) {
   if (!commune || part.value) return
+  emit('retenir', commune)
   controleur?.abort()
   propositions.value = []
   texte.value = commune.nom

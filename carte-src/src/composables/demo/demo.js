@@ -5,7 +5,7 @@
  * les compteurs). Chaque événement du serveur a ici son geste, et un seul. */
 import { reactive, ref, shallowRef } from 'vue'
 import { couleurSure } from '@catalogue'
-import { centreDe, lireContour, mairieDe } from '@/lib/demo/communes.js'
+import { lireContour, situerMairie } from '@/lib/demo/communes.js'
 import { creerGeneration } from '@/lib/demo/flux.js'
 import { AVANCEMENT, ETAPE_DE, ORIGINE_ILLUSTRATION } from '@/lib/demo/recit.js'
 import { CLE_STAND, KIOSQUE } from '@/lib/demo/stand.js'
@@ -25,6 +25,8 @@ export function useDemo({ mesure }) {
 
   const etat = reactive({
     commune: null,
+    // Le point où la plongée se pose, lu dans l'annuaire juste après le choix de la commune
+    mairie: null,
     etape: -1,
     avancement: 0,
     libelle: '',
@@ -43,6 +45,7 @@ export function useDemo({ mesure }) {
   })
 
   let debut = 0
+  let lancements = 0
   let phares = []
   let articles = 0
   let rejeuEnAttente = null
@@ -144,8 +147,6 @@ export function useDemo({ mesure }) {
 
   function trouver(f) {
     const s = scene.value
-    // La mairie arrive avant les autres trouvailles : le sonar et les arcs en partiront
-    if (f.kind === 'mairie-position') { s?.poserMairie({ lat: f.lat, lng: f.lng }); return }
     s?.source(NATURE[f.kind])
     if (f.kind === 'logo') {
       const couleur = couleurSure(f.color)
@@ -182,14 +183,26 @@ export function useDemo({ mesure }) {
 
   /* ─── Lancer ─── */
 
+  /* La commune vient d'être choisie : l'annuaire de la mairie est interrogé
+   * tout de suite, pendant que le nom tapé part en poussière */
+  const retenir = (commune) => { situerMairie(commune) }
+
+  /* La caméra plonge quand la scène et la mairie sont là toutes les deux,
+   * dans l'ordre où elles arrivent. Une carte déjà prête qui se rejoue a pris
+   * la caméra entre-temps : elle la garde. */
+  function plonger() {
+    if (!etat.mairie || etat.rejeu) return
+    scene.value?.plonger({ ...etat.mairie, population: etat.commune?.population || 0 })
+  }
+
   function lancer(commune, { regen = false } = {}) {
     annulerRejeu()
     generation.arreter()
     plateau.vider()
     main.vider()
-    scene.value?.remettre()
+    scene.value?.vider()
     Object.assign(etat, {
-      commune, etape: -1, avancement: 2, libelle: 'Préparation…', detail: '', etapeFaite: false,
+      commune, mairie: null, etape: -1, avancement: 2, libelle: 'Préparation…', detail: '', etapeFaite: false,
       logo: '', couleur: '', avertissement: '', visite: null, survol: null, rejeu: false, fin: null,
       compteurs: { sources: 0, reperes: 0, places: 0, illustres: 0 },
     })
@@ -205,11 +218,13 @@ export function useDemo({ mesure }) {
     })
     plateau.annoncer('espace', `Recensement de ${commune.nom} en cours…`)
     ecran.value = 'generation'
-    const centre = centreDe(commune)
-    if (centre) {
-      scene.value?.plonger({ ...centre, population: commune.population || 0, mairie: mairieDe(commune) })
-      lireContour(commune.code).then((g) => g && etat.commune === commune && scene.value?.dessinerContour(g))
-    }
+    const n = ++lancements
+    situerMairie(commune).then((mairie) => {
+      if (n !== lancements) return
+      etat.mairie = mairie
+      plonger()
+    })
+    lireContour(commune.code).then((g) => g && n === lancements && scene.value?.dessinerContour(g))
     generation.lancer(commune, { regen })
   }
 
@@ -325,19 +340,22 @@ export function useDemo({ mesure }) {
   /* ─── Retour à l'accueil ─── */
 
   function remettre() {
+    lancements++
     annulerRejeu()
     generation.arreter()
     plateau.vider()
     main.vider()
     phares = []
-    Object.assign(etat, { commune: null, etape: -1, avancement: 0, logo: '', couleur: '', avertissement: '', visite: null, survol: null, fin: null })
+    Object.assign(etat, { commune: null, mairie: null, etape: -1, avancement: 0, logo: '', couleur: '', avertissement: '', visite: null, survol: null, fin: null })
     scene.value?.remettre()
     ecran.value = 'accueil'
   }
 
   return {
     ecran, etat, scene, plateau, main,
+    retenir,
     lancer,
+    plonger,
     remettre,
     passerRejeu: () => { etat.survol = null; finirRejeu(true) },
     kiosque: KIOSQUE,

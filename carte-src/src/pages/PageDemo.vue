@@ -17,7 +17,7 @@ import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import { useTheme } from '@admin/theme.js'
 import { useAdresse } from '@/composables/demo/adresse.js'
 import { useDemo } from '@/composables/demo/demo.js'
-import { centreDe, lireCommune, mairieDe } from '@/lib/demo/communes.js'
+import { lireCommune } from '@/lib/demo/communes.js'
 import { VOILE_DE_NUIT } from '@/lib/demo/scene.js'
 import { DEMANDE, EN_COUCHE, KIOSQUE, RETOUR, SALON, revenir, urlDeRetour } from '@/lib/demo/stand.js'
 
@@ -62,12 +62,9 @@ function surScenePrete(s) {
   demo.scene.value = s
   placerZoneLibre()
   if (catalogue.value) s.poserCommunes(catalogue.value.villes)
+  // La génération est partie avant la carte (?auto=1) : la caméra la rejoint
   if (ecran.value === 'accueil') s.accueil()
-  else {
-    // La génération est partie avant la carte (?auto=1) : la caméra la rejoint
-    const centre = centreDe(etat.commune)
-    if (centre) s.plonger({ ...centre, population: etat.commune.population || 0, mairie: mairieDe(etat.commune) })
-  }
+  else demo.plonger()
 }
 
 /* Les cadrages évitent ce que l'interface couvre : le bandeau et l'établi
@@ -338,6 +335,7 @@ const glisse = (y) => (sansAnimation.value ? {} : {
             :catalogue="catalogue"
             :initial="initial"
             :focus-au-depart="!KIOSQUE || Boolean(initial)"
+            @retenir="demo.retenir"
             @choisir="lancer"
           />
         </Motion>
