@@ -141,7 +141,7 @@ identifiants techniques, des comptes, des durées, des états et les clés des c
 | `diagnostic_answer_exported` | Ce qu'on emporte d'une réponse : copie, CSV, GeoJSON, note PDF, rapport de zone |
 | `diagnostic_reference_opened` | Les renvois suivis, depuis le texte, la liste des sources ou la carte |
 | `diagnostic_map_object_opened`, `diagnostic_map_styled`, `diagnostic_map_layer_toggled`, `diagnostic_map_expanded` | La carte est-elle lue et réglée, et sur quelles couches |
-| `diagnostic_map_view_changed` | La vue de la carte d'une conversation (fond, relief, volumes, lumière, trafic du moment, inclinaison, orientation) : demandée à l'assistant (`source` : assistant) ou réglée à la main (`panel`) |
+| `diagnostic_map_view_changed` | La vue de la carte d'une conversation (fond, relief, volumes, lumière, trafic du moment, inclinaison, orientation, couleurs du plan, noms affichés) et ses gestes de caméra (tour, survol, rapprochement) : demandée à l'assistant (`source` : assistant) ou réglée à la main (`panel`) |
 | `diagnostic_map_calculation_failed` | Un calcul de Mapbox (zone atteinte en N minutes, temps de trajet, itinéraire en voiture) que la page n'a pas pu refaire, une fois par réponse et par `service`, conversation rouverte comprise |
 | `diagnostic_zone_drawn`, `diagnostic_zone_measured` | Les zones tracées (contour, cercle) et le calcul de leurs chiffres |
 | `diagnostic_attachment_failed` | Les fichiers joints à une question que la page n'a pas su lire, par extension |

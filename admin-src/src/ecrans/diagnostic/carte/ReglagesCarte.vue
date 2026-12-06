@@ -4,15 +4,17 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
-import { FORMES, conditions, nomCourt } from '../lib/carte.js'
+import { FORMES, conditions, nomCourt, remplit } from '../lib/carte.js'
 import * as mesure from '../lib/mesure.js'
 import { nombre } from '../lib/texte.js'
 
 /* Les réglages de la carte d'une réponse. D'abord la vue, commune à toute la
- * conversation (useConversation) : le fond (plan ou satellite), la lumière, le
- * relief, les bâtiments en volume, la carte inclinée et le trafic du moment.
+ * conversation (useConversation) : le fond (plan ou satellite), la lumière, les
+ * couleurs du plan, les noms affichés, le relief, les bâtiments en volume, la
+ * carte inclinée et le trafic du moment.
  * Puis, pour chaque couche, sa forme (pastilles, chaleur, lignes ou masquée),
- * sa couleur par valeur, ce qu'elle met en avant et si elle passe en fond. On
+ * sa couleur par valeur, les seuls objets qu'elle montre, ce qu'elle met en
+ * avant parmi eux et si elle passe en fond. On
  * part du choix de l'assistant ; chaque changement reste le temps de la page. */
 const props = defineProps({
   echange: { type: Object, required: true },
@@ -23,6 +25,8 @@ const planDe = inject('planDe')
 const AUCUN = 'aucun'
 const SELON_LE_THEME = 'theme'
 const LUMIERES = [[SELON_LE_THEME, 'Selon le thème'], ['aube', 'Aube'], ['jour', 'Jour'], ['crepuscule', 'Crépuscule'], ['nuit', 'Nuit']]
+const COULEURS = [['gris', 'Plan en gris'], ['couleurs', 'Plan en couleurs'], ['douces', 'Couleurs douces']]
+const NOMS = [['essentiels', 'Noms des rues et quartiers'], ['tous', 'Tous les noms'], ['aucun', 'Aucun nom']]
 // Le relief et les volumes ne se voient que sur une carte inclinée : l'allumer incline une carte à plat.
 const INCLINAISON = 55
 
@@ -30,7 +34,7 @@ const vue = computed(() => {
   const v = props.vue
   const satellite = v.fond === 'satellite'
   return {
-    fond: satellite ? 'satellite' : 'plan', satellite, lumiere: v.lumiere || SELON_LE_THEME,
+    fond: satellite ? 'satellite' : 'plan', satellite, lumiere: v.lumiere || SELON_LE_THEME, couleurs: v.couleurs || 'gris', noms: v.noms || 'essentiels',
     interrupteurs: [
       { cle: 'relief', texte: 'Relief du terrain', actif: Boolean(v.relief) },
       { cle: 'volumes', texte: 'Bâtiments en volume', actif: Boolean(v.volumes) && !satellite, inactif: satellite },
@@ -51,11 +55,18 @@ const lecture = computed(() => {
   const rang = (s) => (s.forme === 'masquee' ? 2 : s.fond ? 1 : 0)
   const couches = plan.ordre.map((k) => {
     const m = plan.couches[k], s = plan.styles[k]
-    const enAvant = conditions(s.mettre_en_avant).map((c) => `${c.champ}=${c.valeurs.join('|')}`).join('&')
-    const avants = Object.entries(m.champs).flatMap(([c, vs]) => Object.entries(vs).map(([v, n]) => [`${c}=${v}`, `${T.champ(c)} : ${T.valeur(c, v)} (${nombre(n)})`]))
-    if (enAvant && !avants.some(([v]) => v === enAvant)) avants.unshift([enAvant, conditions(s.mettre_en_avant).map((c) => `${T.champ(c.champ)} : ${c.valeurs.join(', ')}`).join(' et ')])
+    // Une valeur par champ, avec son nombre d'objets ; le choix de l'assistant, qui peut en réunir plusieurs, en tête.
+    const valeurs = Object.entries(m.champs).flatMap(([c, vs]) => Object.entries(vs).map(([v, n]) => [`${c}=${v}`, `${T.champ(c)} : ${T.valeur(c, v)} (${nombre(n)})`]))
+    const choix = (cs) => {
+      const v = conditions(cs).map((c) => `${c.champ}=${c.valeurs.join('|')}`).join('&')
+      const n = r.ov.filter((f) => f.properties.layer === k && remplit(f, conditions(cs))).length
+      const texte = conditions(cs).map((c) => `${T.champ(c.champ)} : ${c.valeurs.map((x) => T.valeur(c.champ, x)).join(' ou ')}`).join(' et ')
+      const liste = v && !valeurs.some(([x]) => x === v) ? [[v, `${texte} (${nombre(n)})`], ...valeurs] : valeurs
+      return { v: v || AUCUN, liste }
+    }
+    const seuls = choix(s.seulement), avants = choix(s.mettre_en_avant)
     return {
-      k, s, n: m.n, nom: nomCourt(k, m.label, T), couleur: plan.couleur(k), enAvant: enAvant || AUCUN, avants,
+      k, s, n: m.n, nom: nomCourt(k, m.label, T), couleur: plan.couleur(k), seuls, avants,
       formes: Object.entries(FORMES).filter(([f]) => f !== 'lignes' || m.ligne),
       champs: Object.keys(m.champs).map((c) => [c, `Couleur par ${T.champ(c).toLowerCase()}`]),
     }
@@ -78,9 +89,7 @@ function revenir() {
   conversation.revenirVue()
   mesure.carteReglee(props.echange.r)
 }
-const mettreEnAvant = (k, v) => regler(k, {
-  mettre_en_avant: v === AUCUN ? null : v.split('&').map((x) => { const [champ, valeurs] = x.split('='); return { champ, valeurs: valeurs.split('|') } }),
-})
+const lire = (v) => (v === AUCUN ? null : v.split('&').map((x) => { const [champ, valeurs] = x.split('='); return { champ, valeurs: valeurs.split('|') } }))
 </script>
 
 <template>
@@ -107,6 +116,14 @@ const mettreEnAvant = (k, v) => regler(k, {
             <SelectTrigger size="sm" class="w-full" aria-label="Lumière de la carte" data-vue="lumiere"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem v-for="[v, l] in LUMIERES" :key="v" :value="v">{{ l }}</SelectItem></SelectContent>
           </Select>
+          <Select :model-value="vue.couleurs" :disabled="vue.satellite" @update:model-value="(v) => conversation.reglerVue({ couleurs: v })">
+            <SelectTrigger size="sm" class="w-full" aria-label="Couleurs du plan" data-vue="couleurs"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem v-for="[v, l] in COULEURS" :key="v" :value="v">{{ l }}</SelectItem></SelectContent>
+          </Select>
+          <Select :model-value="vue.noms" @update:model-value="(v) => conversation.reglerVue({ noms: v })">
+            <SelectTrigger size="sm" class="w-full" aria-label="Noms sur la carte" data-vue="noms"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem v-for="[v, l] in NOMS" :key="v" :value="v">{{ l }}</SelectItem></SelectContent>
+          </Select>
         </div>
         <div class="grid grid-cols-2 gap-x-3 gap-y-2">
           <div v-for="x in vue.interrupteurs" :key="x.cle" class="flex items-center gap-2">
@@ -114,7 +131,7 @@ const mettreEnAvant = (k, v) => regler(k, {
             <Label :for="`vue-${x.cle}`" :class="['font-normal', x.inactif ? 'text-muted-foreground/60' : 'text-muted-foreground']">{{ x.texte }}</Label>
           </div>
         </div>
-        <p v-if="vue.satellite" class="text-xs text-pretty text-muted-foreground">Les bâtiments en volume ne se montrent que sur le plan.</p>
+        <p v-if="vue.satellite" class="text-xs text-pretty text-muted-foreground">Les bâtiments en volume et les couleurs ne se règlent que sur le plan.</p>
       </section>
       <p v-if="!lecture.couches.length" class="px-4 py-3 text-muted-foreground">Cette carte n'a pas de couche de données à régler.</p>
       <ul v-else class="flex flex-col divide-y">
@@ -137,11 +154,18 @@ const mettreEnAvant = (k, v) => regler(k, {
               </SelectContent>
             </Select>
           </div>
-          <Select v-if="c.avants.length" :model-value="c.enAvant" @update:model-value="(v) => mettreEnAvant(c.k, v)">
+          <Select v-if="c.seuls.liste.length" :model-value="c.seuls.v" @update:model-value="(v) => regler(c.k, { seulement: lire(v) })">
+            <SelectTrigger size="sm" class="w-full" :aria-label="`Objets de ${c.nom} montrés`"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="AUCUN">Tous les objets ({{ nombre(c.n) }})</SelectItem>
+              <SelectItem v-for="[v, l] in c.seuls.liste" :key="v" :value="v">Seulement {{ l }}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select v-if="c.avants.liste.length && !c.s.fond" :model-value="c.avants.v" @update:model-value="(v) => regler(c.k, { mettre_en_avant: lire(v) })">
             <SelectTrigger size="sm" class="w-full" :aria-label="`Ce que ${c.nom} met en avant`"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem :value="AUCUN">Rien en avant</SelectItem>
-              <SelectItem v-for="[v, l] in c.avants" :key="v" :value="v">{{ l }}</SelectItem>
+              <SelectItem v-for="[v, l] in c.avants.liste" :key="v" :value="v">{{ l }}</SelectItem>
             </SelectContent>
           </Select>
           <div class="flex items-center gap-2">

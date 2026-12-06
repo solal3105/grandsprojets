@@ -86,10 +86,21 @@ function couchesDe(r, T) {
   return out
 }
 
-/** Les mises en avant d'une couche qui touchent au moins un objet ; une mise en avant vide est ignorée. */
-export function miseEnAvant(r, k, style) {
-  const cs = conditions(style.mettre_en_avant)
-  return cs.length && r.ov.some((f) => f.properties.layer === k && cs.every((c) => c.valeurs.map(String).includes(String(f.properties[c.champ])))) ? cs : []
+/** Un objet remplit des conditions cumulées quand chacun de leurs champs prend une des valeurs données. */
+export const remplit = (f, cs) => cs.every((c) => c.valeurs.map(String).includes(String(f.properties[c.champ])))
+// Des conditions qui ne touchent aucun objet de la couche sont ignorées : la couche ne disparaît pas sur un filtre vide.
+const actives = (r, k, cs) => (cs.length && r.ov.some((f) => f.properties.layer === k && remplit(f, cs)) ? cs : [])
+
+/** Les objets qu'une couche garde (`seulement`) : seuls eux sont dessinés. */
+export const gardees = (r, k, style) => actives(r, k, conditions(style.seulement))
+
+/** Les mises en avant d'une couche (le reste pâlit), parmi ce qu'elle garde. */
+export const miseEnAvant = (r, k, style) => actives(r, k, conditions(style.mettre_en_avant))
+
+/** L'objet se voit sur la carte : sa couche est affichée et il remplit ce qu'elle garde. */
+export function montre(r, plan, f) {
+  const k = f.properties.layer, s = plan.styles[k]
+  return Boolean(s) && s.forme !== 'masquee' && remplit(f, gardees(r, k, s))
 }
 
 /**
@@ -105,7 +116,9 @@ export function planDeCarte(r, T) {
     const pres = r.pres[k], reglage = r.reglages[k] || {}
     // Une fois la carte composée, une couche que le moteur n'a pas retenue reste cachée (les réglages peuvent l'afficher).
     // Une couche que son outil déclare toujours visible (les lignes d'un réseau demandé) reste affichée.
-    let s = choix || { forme: (m.ctx || Array.isArray(composees)) && !pres?.toujours ? 'masquee' : m.ligne ? 'lignes' : 'pastilles', fond: false, mettre_en_avant: null }
+    let s = choix || { forme: (m.ctx || Array.isArray(composees)) && !pres?.toujours ? 'masquee' : m.ligne ? 'lignes' : 'pastilles', fond: false, seulement: null, mettre_en_avant: null }
+    // Un moteur d'avant `seulement` disait « ne garder que ces objets » par une mise en avant sur une couche en fond.
+    if (choix && !('seulement' in choix) && choix.fond && conditions(choix.mettre_en_avant).length) s = { ...s, seulement: choix.mettre_en_avant, mettre_en_avant: null }
     if (pres?.couleur_par && !s.couleur_par && m.champs[pres.couleur_par]) s = { ...s, couleur_par: pres.couleur_par }
     if (pres?.couleurs && s.couleur_par === pres.couleur_par && !s.couleurs) s = { ...s, couleurs: pres.couleurs }
     // Des objets qui portent leur propre couleur (une ligne de transport) la gardent quand on les colorie par valeur.
@@ -173,13 +186,13 @@ export function couleurRenvoi(plan, ref) {
 }
 
 const enMinuscule = (x) => (/^[A-ZÀ-Ý][a-zà-ÿ]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)
-// « vélo », « sans piste cyclable sur le lieu », « 2021, 2024 », « Tué »
+// « vélo », « sans piste cyclable sur le lieu », « 2021 ou 2024 », « Tué »
 export function texteCondition(c, T) {
   const nomChamp = c.champ === 'cite' ? 'cité dans la réponse' : T.champ(c.champ)
   if (c.valeurs.length === 1 && c.valeurs[0] === 'oui') return nomChamp
   if (c.valeurs.length === 1 && c.valeurs[0] === 'non') return `sans ${nomChamp}`
   if (c.valeurs.every((v) => /^\d+$/.test(v)) && c.champ !== 'annee') return `${enMinuscule(nomChamp)} : ${c.valeurs.join(', ')}`
-  return c.valeurs.map((v) => T.valeur(c.champ, v)).join(', ')
+  return c.valeurs.map((v) => T.valeur(c.champ, v)).join(' ou ')
 }
 export const nomDeChamp = (c, T) => (c === 'cite' ? 'cité dans la réponse' : T.champ(c))
 
@@ -241,8 +254,10 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
   for (const k of plan.ordre) {
     const m = plan.couches[k], s = plan.styles[k]
     if (s.forme === 'masquee') continue
-    const actives = miseEnAvant(r, k, s), texteMis = actives.map((c) => texteCondition(c, T)).join(' et ').toLowerCase()
-    const suffixe = !actives.length ? '' : s.fond ? `, ${texteMis}` : ` : ${texteMis} en avant`
+    const seules = gardees(r, k, s), enAvant = s.fond ? [] : miseEnAvant(r, k, s)
+    const texteDe = (cs) => cs.map((c) => texteCondition(c, T)).join(' et ').toLowerCase()
+    const suffixe = `${seules.length ? `, ${texteDe(seules)}` : ''}${enAvant.length ? ` : ${texteDe(enAvant)} en avant` : ''}`
+    const gardes = r.ov.filter((f) => f.properties.layer === k && remplit(f, seules))
     const nom = nomCourt(k, m.label, T), c = plan.couleur(k)
     const champ = s.couleur_par && m.champs[s.couleur_par] && s.forme !== 'chaleur' && !s.fond ? s.couleur_par : null
     if (champ) {
@@ -253,18 +268,18 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
         items.push({ texte: `${nom} par ${enMinuscule(nomDeChamp(champ, T))}, de ${Math.min(...vs)} à ${Math.max(...vs)}`, forme: 'degrade', degrade: ech.map(([, x]) => x) })
         continue
       }
-      items.push({ texte: r.pres[k]?.couleur_par === champ ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T))}`, forme: 'titre' })
+      items.push({ texte: `${r.pres[k]?.couleur_par === champ ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T))}`}${seules.length ? `, ${texteDe(seules)}` : ''}`, forme: 'titre' })
       plan.echelle(k).forEach(([v, x]) => items.push({ texte: texteCondition({ champ, valeurs: [v] }, T), forme: m.ligne ? 'ligne' : 'point', couleur: x }))
       continue
     }
     // Des lignes qui portent chacune leur couleur (un réseau) : une entrée par ligne quand elles sont peu nombreuses.
-    if (m.ligne && r.ov.filter((f) => f.properties.layer === k).every((f) => /^#[0-9a-f]{6}$/i.test(f.properties.couleur || ''))) {
-      const vues = [...new Map(r.ov.filter((f) => f.properties.layer === k && (!actives.length || actives.every((x) => x.valeurs.map(String).includes(String(f.properties[x.champ])))))
-        .map((f) => [String(f.properties.text || '').split(' : ')[0], f.properties.couleur])).entries()]
+    if (m.ligne && gardes.every((f) => /^#[0-9a-f]{6}$/i.test(f.properties.couleur || ''))) {
+      const vues = [...new Map(gardes.filter((f) => remplit(f, enAvant)).map((f) => [String(f.properties.text || '').split(' : ')[0], f.properties.couleur])).entries()]
       if (vues.length <= 8) { vues.forEach(([t, x]) => items.push({ texte: t, forme: 'ligne', couleur: x, fond: s.fond })); continue }
     }
-    if (base(k) === 'accidents' && s.forme === 'pastilles' && !actives.length) {
-      for (const g of Object.keys(GRAVITE)) if (r.ov.some((f) => f.properties.layer === k && f.properties.gravite === g)) items.push({ texte: `Accident, ${g.toLowerCase()}`, forme: 'point', couleur: GRAVITE[g] })
+    if (base(k) === 'accidents' && s.forme === 'pastilles' && !s.fond && !enAvant.length) {
+      if (seules.length) items.push({ texte: `${nom}, ${texteDe(seules)}`, forme: 'titre' })
+      for (const g of Object.keys(GRAVITE)) if (gardes.some((f) => f.properties.gravite === g)) items.push({ texte: `Accident, ${g.toLowerCase()}`, forme: 'point', couleur: GRAVITE[g] })
       continue
     }
     if (s.forme === 'chaleur') items.push({ texte: `${nom}${suffixe}`, forme: 'degrade', degrade: [rgba(c, 0.15), c], fond: s.fond })
@@ -345,13 +360,14 @@ export function retenuDuClassement(r) {
 
 /** Les étiquettes écrites sur la carte : rangs retenus, unités nommées, compteurs, noms posés par les outils. */
 export function etiquettesDe(r, plan, retenu) {
-  const garde = (p) => {
+  const garde = (f) => {
+    const p = f.properties
     if (p.layer === 'hotspots_label') return retenu.rangsCites.length ? retenu.rangsCites.includes(Number(p.rang)) : Number(p.rang) <= 5
     if (p.layer === 'area_rank_label') return !(retenu.unitesCitees.length && !retenu.unitesCitees.includes(p.text)) && !p.muet
-    return ['compteurs', 'named_label'].includes(p.layer) || (p.etiquette && plan.styles[p.layer]?.forme !== 'masquee')
+    return ['compteurs', 'named_label'].includes(p.layer) || (p.etiquette && montre(r, plan, f))
   }
   const vues = new Set()
-  return r.ov.filter((f) => garde(f.properties)).map((f) => (f.properties.layer === 'hotspots_label' && retenu.rangsAffiches[f.properties.rang]
+  return r.ov.filter(garde).map((f) => (f.properties.layer === 'hotspots_label' && retenu.rangsAffiches[f.properties.rang]
     ? { ...f, properties: { ...f.properties, rang: retenu.rangsAffiches[f.properties.rang] } } : f))
     .filter((f) => { const p = f.properties, cle = `${p.layer}|${p.rang ?? ''}|${p.etiquette ?? ''}|${p.text ?? ''}`; if (vues.has(cle)) return false; vues.add(cle); return true })
 }

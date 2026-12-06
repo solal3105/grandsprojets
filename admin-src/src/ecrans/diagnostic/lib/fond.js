@@ -5,9 +5,17 @@
  * (nouvelleCarte), sa configuration seule lui est propre. La vue de la
  * conversation (useConversation) le change : la vue satellite (la photo
  * aérienne de Mapbox, avec les noms des rues), une lumière (aube, jour,
- * crépuscule, nuit), les bâtiments et les arbres en volume.
+ * crépuscule, nuit), les bâtiments et les arbres en volume, les couleurs du
+ * plan et les noms écrits sur la carte.
  */
 const LUMIERES = { aube: 'dawn', jour: 'day', crepuscule: 'dusk', nuit: 'night' }
+// Les couleurs du plan : le gris habituel, qui s'efface derrière les données, les couleurs du plan de Mapbox, ou leur version pâle.
+const THEMES = { gris: 'monochrome', couleurs: 'default', douces: 'faded' }
+// Les noms écrits sur la carte : aucun, ceux qui situent (communes, quartiers, rues, l'habituel), ou tous (lieux, commerces, arrêts).
+function noms(choix) {
+  const situer = choix !== 'aucun', tout = choix === 'tous'
+  return { showPlaceLabels: situer, showRoadLabels: situer, showPointOfInterestLabels: tout, showTransitLabels: tout }
+}
 
 export function fondDiagnostic(sombre, vue = {}) {
   if (vue.fond === 'satellite') {
@@ -16,7 +24,7 @@ export function fondDiagnostic(sombre, vue = {}) {
       name: 'diagnostic-satellite',
       kind: 'vector',
       style_url: 'mapbox://styles/mapbox/standard-satellite',
-      config: { lightPreset: LUMIERES[vue.lumiere] || 'day', showPointOfInterestLabels: false, showTransitLabels: false },
+      config: { lightPreset: LUMIERES[vue.lumiere] || 'day', ...noms(vue.noms) },
     }
   }
   return {
@@ -24,10 +32,9 @@ export function fondDiagnostic(sombre, vue = {}) {
     kind: 'vector',
     style_url: 'mapbox://styles/mapbox/standard',
     config: {
-      theme: 'monochrome',
+      theme: THEMES[vue.couleurs] || THEMES.gris,
       lightPreset: LUMIERES[vue.lumiere] || (sombre ? 'night' : 'day'),
-      showPointOfInterestLabels: false,
-      showTransitLabels: false,
+      ...noms(vue.noms),
       show3dObjects: Boolean(vue.volumes),
     },
   }

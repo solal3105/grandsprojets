@@ -13,7 +13,7 @@
 import { POLICE } from '@/lib/carte/nouvelle.js'
 import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
-import { GRAVITE, GRIS_CONTEXTE, RANG, TRAFIC, VIOLET, VOLUME, couleurRenvoi, encreDesLieux, etiquettesDe, miseEnAvant, rampeTemps, retenuDuClassement, rgba } from './carte.js'
+import { GRAVITE, GRIS_CONTEXTE, RANG, TRAFIC, VIOLET, VOLUME, couleurRenvoi, encreDesLieux, etiquettesDe, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba } from './carte.js'
 import { repere } from './texte.js'
 import { cameraVoulue } from './vue-carte.js'
 
@@ -172,10 +172,9 @@ function dessinerCouches(map, r, plan, E) {
       map.__donnees.add(k)
     }
     map.setPaintProperty(id('heat'), 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], 0, rgba(c, 0), 0.2, rgba(c, 0.12), 0.5, rgba(c, 0.5), 0.8, rgba(c, 0.8), 1, c])
-    const cs = miseEnAvant(r, k, s)
-    const voulu = cs.length && ['all', ...cs.map((x) => ['in', ['to-string', ['get', x.champ]], ['literal', x.valeurs.map(String)]])]
-    // En fond, seul ce qui est mis en avant reste ; au premier plan, le reste pâlit.
-    const seul = s.fond && voulu, H = !s.fond && voulu
+    const expression = (cs) => cs.length && ['all', ...cs.map((x) => ['in', ['to-string', ['get', x.champ]], ['literal', x.valeurs.map(String)]])]
+    // Seul ce que la couche garde est dessiné ; parmi eux, au premier plan, ce qui est mis en avant ressort et le reste pâlit.
+    const seul = expression(gardees(r, k, s)), H = !s.fond && expression(miseEnAvant(r, k, s))
     const selon = (oui, non, sinon) => (H ? ['case', H, oui, non] : sinon)
     const visible = (x, oui) => map.setLayoutProperty(id(x), 'visibility', oui ? 'visible' : 'none')
     visible('heat', s.forme === 'chaleur')
@@ -270,17 +269,17 @@ export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom
   const cadrage = r.composition?.cadrage
   if (cadrage === 'zone' && r.zones.length && ajuster(r.zones)) return
   if (cadrage === 'cites') {
+    // Les objets cités, ceux qu'une couche garde seuls et ceux qu'elle met en avant, s'ils se voient.
     const cites = r.ov.filter((f) => {
-      const s = plan.styles[f.properties.layer]
-      if (!s || s.forme === 'masquee') return false
-      const cs = miseEnAvant(r, f.properties.layer, s)
-      return f.properties.cite === 'oui' || (cs.length && cs.every((c) => c.valeurs.map(String).includes(String(f.properties[c.champ]))))
+      if (!montre(r, plan, f)) return false
+      const s = plan.styles[f.properties.layer], seuls = gardees(r, f.properties.layer, s), cs = miseEnAvant(r, f.properties.layer, s)
+      return f.properties.cite === 'oui' || seuls.length > 0 || (cs.length > 0 && remplit(f, cs))
     })
     if (ajuster([...r.pins, ...cites], 16)) return
   }
   const classement = cadrage === 'zone' ? [] : r.ov.filter((f) => ['hotspots', 'route_heat', 'area_rank'].includes(f.properties.layer))
   // Quelques objets au premier plan (un projet, un tracé) entrent dans le cadre même s'ils débordent de la zone.
-  const devant = r.ov.filter((f) => { const s = plan.styles[f.properties.layer]; return s && s.forme !== 'masquee' && !s.fond })
+  const devant = r.ov.filter((f) => montre(r, plan, f) && !plan.styles[f.properties.layer].fond)
   const aire = (b) => (b ? Math.max(1e-9, (b[1][0] - b[0][0]) * (b[1][1] - b[0][1])) : 0)
   const zoneProche = classement.length && r.zones.length && aire(emprise(r.zones)) <= 4 * aire(emprise(classement))
   // Les lieux d'un temps de trajet et un itinéraire en trafic entrent dans le cadre comme la zone.

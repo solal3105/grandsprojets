@@ -91,7 +91,7 @@ export const objetOuvert = (couche) => mesurer('map_object_opened', { layer: cou
 /** Une couche de l'aperçu du territoire montrée ou cachée sur la carte d'accueil. */
 export const coucheBasculee = (couche, visible) => mesurer('map_layer_toggled', { layer: coucheDe(couche), visible })
 
-const REGLAGES = { forme: 'shape', couleur_par: 'color_by', mettre_en_avant: 'highlight', fond: 'background' }
+const REGLAGES = { forme: 'shape', couleur_par: 'color_by', seulement: 'filter', mettre_en_avant: 'highlight', fond: 'background' }
 /** Un réglage de la carte d'une réponse. Sans couche : retour au choix de l'assistant. */
 export function carteReglee(r, couche = null, changement = {}) {
   if (!couche) return mesurer('map_styled', { question_id: r.id, setting: 'reset' })
@@ -99,10 +99,11 @@ export function carteReglee(r, couche = null, changement = {}) {
   mesurer('map_styled', { question_id: r.id, layer: coucheDe(couche), setting: REGLAGES[cle] || cle, value: cle === 'forme' ? valeur : Boolean(valeur) })
 }
 
-const VUE = { fond: 'base_map', relief: 'terrain', volumes: 'buildings_3d', lumiere: 'light', trafic: 'live_traffic', inclinaison: 'tilt', orientation: 'bearing' }
+const VUE = { fond: 'base_map', relief: 'terrain', volumes: 'buildings_3d', lumiere: 'light', trafic: 'live_traffic', inclinaison: 'tilt', orientation: 'bearing', couleurs: 'colors', noms: 'labels', mouvement: 'camera_move', rapprocher: 'zoom_step' }
 /**
  * La vue de la carte d'une conversation changée : fond, relief, volumes,
- * lumière, trafic du moment, inclinaison, orientation. `source` : assistant
+ * lumière, trafic du moment, inclinaison, orientation, couleurs du plan,
+ * noms affichés, et les gestes de caméra (tour, survol, rapprochement). `source` : assistant
  * (demandé dans une question) ou panel (réglages de la carte). Une lumière
  * rendue au thème vaut `theme`.
  */

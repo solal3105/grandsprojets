@@ -638,6 +638,82 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await expect(legende(page)).not.toContainText('Non mesuré');
   });
 
+  test('20.10.35 - L\'assistant met le plan en couleurs avec tous les noms, puis fait le tour de la réponse ; un geste de la personne l\'arrête', async ({ page }) => {
+    await ecouterMesure(page);
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.splice(evenements.length - 1, 0, { type: 'vue', couleurs: 'couleurs', noms: 'tous', mouvement: 'tour', inclinaison: 55 });
+      return evenements;
+    } } });
+    await poser(page);
+    await expect.poll(() => etatCarte(page, (m) => [m.getConfigProperty('basemap', 'theme'), m.getConfigProperty('basemap', 'showPointOfInterestLabels'), m.getConfigProperty('basemap', 'showTransitLabels')]))
+      .toEqual(['default', true, true]);
+    // La carte tourne d'elle-même, inclinée, et l'outil le montre
+    await expect(page.locator('[data-outil-carte="tour"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => etatCarte(page, (m) => Math.abs(m.getBearing()) > 2), { timeout: 8000 }).toBe(true);
+    expect(await etatCarte(page, (m) => Math.round(m.getPitch()))).toBe(55);
+    expect(await mesures(page, 'diagnostic_map_view_changed')).toEqual(expect.arrayContaining([
+      expect.objectContaining({ proprietes: expect.objectContaining({ setting: 'camera_move', value: 'tour', source: 'assistant' }) }),
+      expect.objectContaining({ proprietes: expect.objectContaining({ setting: 'colors', value: 'couleurs', source: 'assistant' }) }),
+    ]));
+    // Un clic sur la carte arrête le tour
+    await page.locator('[data-carte] canvas').first().dispatchEvent('mousedown', { button: 0 });
+    await expect(page.locator('[data-outil-carte="tour"]')).toHaveAttribute('aria-pressed', 'false');
+    const arretee = await etatCarte(page, (m) => m.getBearing());
+    await page.waitForTimeout(500);
+    expect(await etatCarte(page, (m) => m.getBearing())).toBe(arretee);
+    // Les réglages montrent le choix de l'assistant, et le reprennent à la main
+    await page.getByRole('button', { name: 'Réglages de la carte' }).click();
+    const reglages = page.locator('[data-reglages-vue]');
+    await expect(reglages.getByRole('combobox', { name: 'Couleurs du plan' })).toContainText('Plan en couleurs');
+    await expect(reglages.getByRole('combobox', { name: 'Noms sur la carte' })).toContainText('Tous les noms');
+    await reglages.getByRole('combobox', { name: 'Noms sur la carte' }).click();
+    await page.getByRole('option', { name: 'Aucun nom' }).click();
+    await expect.poll(() => etatCarte(page, (m) => [m.getConfigProperty('basemap', 'showPlaceLabels'), m.getConfigProperty('basemap', 'showRoadLabels')])).toEqual([false, false]);
+  });
+
+  test('20.10.36 - Survoler le trajet : la caméra suit l\'itinéraire en trafic ; une conversation rouverte ne rejoue pas le geste', async ({ page }) => {
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([enVoiture(), { type: 'vue', mouvement: 'survol', inclinaison: 55 }]) } });
+    await poserEtAttendre(page, 'Survole le trajet de la gare à la mairie mardi à 8 h');
+    await expect(page.locator('[data-outil-carte="survol"]')).toHaveAttribute('aria-pressed', 'true');
+    // Après l'approche, la caméra est sur le trajet, inclinée comme un drone
+    await expect.poll(() => etatCarte(page, (m) => Math.round(m.getPitch())), { timeout: 8000 }).toBe(62);
+    await page.locator('[data-outil-carte="survol"]').click();
+    await expect(page.locator('[data-outil-carte="survol"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-outil-carte="survol"]')).toHaveAttribute('aria-label', 'Survoler le trajet');
+  });
+
+  test('20.10.37 - « Montre les accidents de nuit » : la carte ne dessine que ceux-là, sans le reste de la zone, et la personne peut tout remontrer', async ({ page }) => {
+    const NUIT = ['Nuit sans éclairage public', 'Nuit avec éclairage public allumé'];
+    const accident = (i, lumiere) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [GARE[0] + 0.001 * i, GARE[1] + 0.0005 * (i % 3)] },
+      properties: { ref: `accidents#${i}`, layer: 'accidents', gravite: i % 2 ? 'Blessé léger' : 'Blessé hospitalisé', lumiere, annee: 2023 } });
+    const lumieres = ['Plein jour', NUIT[0], 'Plein jour', NUIT[1], 'Plein jour', NUIT[0]];
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'zone', id: 'z1', label: 'Abords de la gare', geojson: { type: 'Polygon', coordinates: [[[4.82, 45.75], [4.85, 45.75], [4.85, 45.78], [4.82, 45.78], [4.82, 45.75]]] } },
+        { type: 'overlay', layer: 'accidents', label: 'Accidents corporels 2020 à 2024', features: lumieres.map((l, i) => accident(i + 1, l)) },
+        { type: 'overlay', layer: 'accidents', label: 'Accidents corporels 2020 à 2024', context: true, features: [7, 8].map((i) => accident(i, 'Plein jour')) },
+      ], 'Trois accidents ont eu lieu de nuit autour de la gare.'),
+      carte: { pourquoi: 'Les accidents de nuit autour de la gare.', cadrage: 'zone', couches: [
+        { key: 'accidents', forme: 'pastilles', fond: false, seulement: [{ champ: 'lumiere', valeurs: NUIT }], mettre_en_avant: null, couleur_par: null },
+      ] },
+    } });
+    await poserEtAttendre(page, 'Montre les accidents de nuit', 'Trois accidents ont eu lieu de nuit');
+    const filtre = () => etatCarte(page, (m) => JSON.stringify(m.getFilter('accidents~pt')));
+    await expect.poll(filtre).toContain('Nuit sans éclairage public');
+    expect(await filtre()).toContain('lumiere');
+    // Le reste de la zone, de jour, n'est pas dessiné
+    expect(await etatCarte(page, (m) => m.getLayoutProperty('accidents__ctx~pt', 'visibility'))).toBe('none');
+    await expect(legende(page)).toContainText('Accidents, nuit sans éclairage public ou nuit avec éclairage public allumé');
+    // Les réglages disent ce que la carte garde, et remontrent tout à la demande
+    await page.getByRole('button', { name: 'Réglages de la carte' }).click();
+    const montres = page.getByRole('combobox', { name: /^Objets de .* montrés$/ }).first();
+    await expect(montres).toContainText('Seulement');
+    await montres.click();
+    await page.getByRole('option', { name: 'Tous les objets (6)' }).click();
+    await expect.poll(filtre).not.toContain('Nuit sans éclairage public');
+  });
+
   test('20.10.29 - L\'assistant règle la carte : relief, inclinaison et lumière valent pour toute la conversation, et se reprennent à la main', async ({ page }) => {
     await ecouterMesure(page);
     let tour = 0;
@@ -693,7 +769,7 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     // Sur une photo, les bâtiments en volume n'ont pas de sens : l'interrupteur le dit
     await page.getByRole('button', { name: 'Réglages de la carte' }).click();
     await expect(page.locator('[data-reglages-vue]').getByRole('switch', { name: 'Bâtiments en volume' })).toBeDisabled();
-    await expect(page.locator('[data-reglages-vue]')).toContainText('Les bâtiments en volume ne se montrent que sur le plan.');
+    await expect(page.locator('[data-reglages-vue]')).toContainText('Les bâtiments en volume et les couleurs ne se règlent que sur le plan.');
   });
 
   test('20.10.31 - Ce que Mapbox a calculé ne part ni dans le GeoJSON ni dans l\'image d\'une note', async ({ page }) => {

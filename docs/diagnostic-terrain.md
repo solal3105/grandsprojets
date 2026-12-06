@@ -48,13 +48,24 @@ réponse cite les durées. Un calcul que la page n'a pas pu refaire est dit sur
 la carte et compté (`diagnostic_map_calculation_failed`).
 
 L'assistant règle aussi la carte quand on le lui demande (« en relief », « vue
-satellite », « avec le trafic »), par un événement `vue` : le fond (plan ou
-satellite), le relief du terrain, les bâtiments en volume, la lumière, le
+satellite », « avec le trafic », « sans les noms », « fais le tour »), par un
+événement `vue` : le fond (plan ou satellite), le relief du terrain, les
+bâtiments en volume, la lumière, les couleurs du plan, les noms affichés, le
 trafic du moment en direct, l'inclinaison et l'orientation. Cette vue vaut pour
 toute la conversation (`useConversation.js`) ; elle se reprend à la main dans
 les réglages de la carte, d'où « Revenir au choix de l'assistant » la rétablit.
-Le style se règle par `lib/fond.js`, le relief, le trafic et la caméra par
-`lib/vue-carte.js`. Le moteur ne donne ces outils à l'assistant que si la page
+Un geste de caméra (rapprocher, faire le tour de la réponse, survoler le
+trajet) ne se joue qu'une fois, sur la réponse qui vient d'être posée, et
+s'arrête dès que la personne touche la carte (`lib/mouvements.js`, boutons de
+la carte). Le style se règle par `lib/fond.js`, le relief, le trafic et la
+caméra par `lib/vue-carte.js`.
+
+Ce que la carte montre, couche par couche, vient du moteur une fois la réponse
+écrite (composition, `compose.mjs` du moteur) : pour chaque couche, sa forme,
+si elle passe en fond, les seuls objets qu'elle garde (`seulement` : « les
+accidents de nuit » ne dessine qu'eux, sans le reste de la zone), ce qu'elle
+met en avant parmi eux, et sa couleur par valeur. Tout se reprend dans les
+réglages de la carte (« Objets montrés »). Le moteur ne donne ces outils à l'assistant que si la page
 sait les refaire, ce que le relais lui annonce à chaque question
 (`CAPACITES_CARTE` : `navigation`, `vue`) : la version d'essai ne les a pas.
 

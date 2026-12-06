@@ -56,6 +56,8 @@ export function useConversation(api, { store, noms }) {
 
   // Un réglage de la vue demandé à l'assistant (nouveau pour la page) remplace le choix fait à la main sur le même point.
   function suivreLaVue(r, posee) {
+    // Un geste de caméra (tour, survol) ne se joue que pour une question posée d'ici, pas dans une conversation rouverte.
+    if (posee && r.geste) r.geste.vivant = true
     const vues = r.events.filter((ev) => ev.type === 'vue'), lues = vuesLues.get(r.id) || 0
     if (vues.length <= lues) return
     vuesLues.set(r.id, vues.length)

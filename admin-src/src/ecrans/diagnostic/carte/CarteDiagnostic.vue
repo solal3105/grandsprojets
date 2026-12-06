@@ -1,7 +1,7 @@
 <script setup>
 import { computed, inject, nextTick, ref, toRef, watch } from 'vue'
 import {
-  Add01Icon, Cancel01Icon, CircleIcon, FullScreenIcon, MinusSignIcon, Pentagon01Icon, SlidersHorizontalIcon, Target02Icon,
+  Add01Icon, Cancel01Icon, CircleIcon, DroneIcon, FullScreenIcon, MinusSignIcon, Pentagon01Icon, Rotate360Icon, SlidersHorizontalIcon, Target02Icon,
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -14,6 +14,7 @@ import { allerAuRenvoi, cadrer, calquesInteractifs, dessiner, eventail, marquerR
 import { ficheDObjet, ficheDeCalcul, ficheDeRenvoi } from '../lib/fiche.js'
 import { carteSombre, fondDiagnostic } from '../lib/fond.js'
 import * as mesure from '../lib/mesure.js'
+import { arreter, cheminDe, faireLeTour, rapprocher, survoler } from '../lib/mouvements.js'
 import { aUneCarte } from '../lib/reponse.js'
 import { poserVue } from '../lib/vue-carte.js'
 import CadreChargement from './CadreChargement.vue'
@@ -102,7 +103,39 @@ function dessinerReponse() {
     if (r.zones.length || r.ov.length) cadrer(m, r, plan, { anime: meme, marges: marges() })
   }
   traceAuDessus(m)
+  jouerLeGeste(m, r)
 }
+
+// Le mouvement de caméra en cours (tour, survol), pour l'outil qui l'arrête.
+const mouvement = ref(null)
+function lancer(nom) {
+  const m = map.value, e = props.echange
+  if (!m || !e) return false
+  const fin = () => { mouvement.value = null }
+  const joue = nom === 'survol' ? survoler(m, cheminDe(e.r), { fin }) || faireLeTour(m, { fin }) : faireLeTour(m, { fin })
+  mouvement.value = joue ? (nom === 'survol' && cheminDe(e.r) ? 'survol' : 'tour') : null
+  return joue
+}
+function arreterMouvement() {
+  if (map.value) arreter(map.value)
+  mouvement.value = null
+}
+// Un geste demandé à l'assistant dans la question qu'on vient de poser (tour, survol, rapprochement) se joue une
+// fois, sur la carte qui montre la réponse terminée, après son cadrage ; une conversation rouverte ne le rejoue pas.
+function jouerLeGeste(m, r) {
+  const g = r.geste
+  if (!g?.vivant || g.joue || !r.termine || props.compacte) return
+  g.joue = true
+  const jouer = () => {
+    if (props.echange?.r !== r || !map.value) return
+    if (g.mouvement === 'arret') return arreterMouvement()
+    rapprocher(m, g.rapprocher)
+    if (g.mouvement) setTimeout(() => { if (props.echange?.r === r) lancer(g.mouvement) }, g.rapprocher ? 750 : 0)
+  }
+  if (m.isMoving()) m.once('moveend', jouer)
+  else jouer()
+}
+watch(() => props.echange?.r.id, () => arreterMouvement())
 
 watch(accueil, (a) => {
   const m = map.value
@@ -166,6 +199,10 @@ function basculer(k) {
   mesure.coucheBasculee(k, !ac.masquees.value.has(k))
 }
 
+function geste(nom) {
+  if (mouvement.value === nom) return arreterMouvement()
+  if (lancer(nom)) mesure.vueReglee({ mouvement: nom }, 'panel', conversation?.conversation?.value)
+}
 const zoomer = (d) => map.value?.easeTo({ zoom: map.value.getZoom() + d, duration: 250 })
 function recadrer() {
   const m = map.value
@@ -193,6 +230,10 @@ const outils = computed(() => [
   { cle: 'zoomer', texte: 'Zoomer', icone: Add01Icon, faire: () => zoomer(1) },
   { cle: 'dezoomer', texte: 'Dézoomer', icone: MinusSignIcon, faire: () => zoomer(-1) },
   { cle: 'recadrer', texte: accueil.value ? 'Recadrer sur le territoire' : 'Recadrer sur la réponse', icone: Target02Icon, faire: recadrer },
+  ...(accueil.value || !props.echange ? [] : [
+    { cle: 'tour', texte: mouvement.value === 'tour' ? 'Arrêter le tour' : 'Faire le tour', icone: Rotate360Icon, actif: mouvement.value === 'tour', faire: () => geste('tour') },
+    ...(lecture.value && cheminDe(props.echange.r) ? [{ cle: 'survol', texte: mouvement.value === 'survol' ? 'Arrêter le survol' : 'Survoler le trajet', icone: DroneIcon, actif: mouvement.value === 'survol', faire: () => geste('survol') }] : []),
+  ]),
   { cle: 'contour', texte: 'Tracer une zone', icone: Pentagon01Icon, actif: props.trace === 'contour', faire: () => emit(props.trace === 'contour' ? 'annuler-trace' : 'tracer', 'contour'), separe: true },
   { cle: 'cercle', texte: 'Tracer un cercle', icone: CircleIcon, actif: props.trace === 'cercle', faire: () => emit(props.trace === 'cercle' ? 'annuler-trace' : 'tracer', 'cercle') },
 ])

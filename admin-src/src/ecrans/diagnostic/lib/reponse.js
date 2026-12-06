@@ -40,7 +40,7 @@ export function nouvelleReponse({ id, question, tour = 1, conversation = null, a
     calculs: [], echelleTemps: null, trajetsFaits: 0, trajetsManques: 0,
     // Réglages de la carte demandés à l'assistant (fond, relief, volumes, lumière, trafic, inclinaison, orientation) et
     // la zone sur laquelle la cadrer
-    vue: null, cadrerSur: null,
+    vue: null, cadrerSur: null, geste: null,
     // Compteurs des changements, que l'écran suit : tout événement, et ceux qui changent la carte
     version: 0, versionCarte: 0,
   }
@@ -76,11 +76,13 @@ export function appliquer(r, e) {
       break
     case 'overlay': ajouterCouche(r, e); break
     // La carte réglée à la demande de la personne : ces réglages valent pour la suite de la conversation (useConversation).
+    // Un mouvement (tour, survol) et un rapprochement ne valent qu'une fois, sur la carte de cette réponse (CarteDiagnostic).
     case 'vue': {
-      const { cadrer_sur: zone, ...reglages } = e
+      const { cadrer_sur: zone, mouvement, rapprocher, ...reglages } = e
       delete reglages.type
       r.vue = { ...r.vue, ...reglages }
       if (zone) r.cadrerSur = zone
+      if (mouvement || rapprocher) r.geste = { mouvement: mouvement || null, rapprocher: rapprocher || 0, n: (r.geste?.n || 0) + 1 }
       break
     }
     // Plusieurs zones comparées : la zone de chaque objet déjà reçu, pour colorier la comparaison.

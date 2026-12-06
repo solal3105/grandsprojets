@@ -30,6 +30,7 @@ export const PLAN_SIMULE = {
     theme: reglage('default'),
     lightPreset: reglage('day'),
     showPlaceLabels: reglage(true),
+    showRoadLabels: reglage(true),
     showPointOfInterestLabels: reglage(true),
     showTransitLabels: reglage(true),
     show3dObjects: reglage(true),
