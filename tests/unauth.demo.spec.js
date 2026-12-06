@@ -210,6 +210,30 @@ test.describe('Démo salon - le récit de la génération', () => {
     await expect(page.getByRole('status').filter({ hasText: '2 projets documentés' })).toBeVisible();
     await expect(titreDeFin(page)).toHaveCount(0);
   });
+
+  /* Une carte localisée vole jusqu'à son point, puis son double en vol
+     s'efface. S'il restait, la rangée vide ne se refermerait pas et laisserait
+     un trou dans l'établi jusqu'à l'écran de fin (vu en filmant la démo). */
+  test('0.32.17 - la carte envolée s\'efface à son arrivée et la rangée vide se referme', async ({ page }) => {
+    test.setTimeout(60000);
+    await preparer(page, { webgl: true });
+    await page.goto('/demo/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene', 'prete', { timeout: 30000 });
+    await lancer(page);
+    await envoyer(page,
+      { type: 'step', id: 'ai1', status: 'start', label: 'Analyse des sources' },
+      { type: 'ai-item', phase: 'ai1', title: 'Nouvelle médiathèque', domain: 'oyonnax.fr' });
+    const main = page.getByRole('list', { name: 'Projets repérés' });
+    await expect(main.getByRole('listitem')).toHaveCount(1);
+    await envoyer(page,
+      { type: 'projects', items: [{ title: 'Nouvelle médiathèque' }] },
+      { type: 'step', id: 'geo', status: 'start', label: 'Localisation des projets' },
+      { type: 'geo-item', title: 'Nouvelle médiathèque', method: 'adresse', label: 'adresse précise', lat: 46.257, lng: 5.655, geometry: null });
+    const vols = page.locator('[data-vol]');
+    await expect(vols).toHaveCount(1);
+    await expect(vols).toHaveCount(0, { timeout: 3000 });
+    await expect(main).toHaveCount(0);
+  });
 });
 
 /**

@@ -93,6 +93,7 @@ const favicon = (domaine) => (domaine ? `https://www.google.com/s2/favicons?doma
         :key="v.numero"
         as="div"
         aria-hidden="true"
+        data-vol
         class="pointer-events-none fixed z-50 flex flex-col justify-between rounded-2xl border bg-card p-3 text-card-foreground shadow-xl"
         :style="{ left: `${v.de.left}px`, top: `${v.de.top}px`, width: `${v.de.width}px`, height: `${v.de.height}px` }"
         :initial="{ x: 0, y: 0, scale: 1, opacity: 1 }"
