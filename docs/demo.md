@@ -78,10 +78,15 @@ Trois moments sur cette scène :
    - **L'établi** (`Etabli.vue`), en bas : le PLATEAU, seule voix de l'écran,
      montre une information à la fois, cadencée pour être lue (l'activité de
      l'instant, ou la PREUVE, la phrase exacte relevée dans la source,
-     prioritaire et affichée plus longtemps) ; la MAIN de cartes
-     (`MainDeCartes.vue`) : chaque projet repéré tombe en carte, les doublons
-     sont jetés à la vérification, chaque carte s'envole vers son point à la
-     localisation, les sans-adresse partent au rebut ; les quatre compteurs.
+     prioritaire et affichée plus longtemps), dans la place de ses deux
+     lignes ; la RANGÉE des projets repérés (`MainDeCartes.vue`) : chaque
+     projet repéré tombe en carte à gauche, la rangée n'en montre que les
+     plus récents, chacun lisible en entier (autant que la largeur en tient,
+     deux sur un téléphone), les plus anciens se rangent dans « et N
+     autres » ; les doublons sont jetés à la vérification, chaque carte
+     s'envole vers son point à la localisation, les sans-adresse partent au
+     rebut ; les quatre compteurs. La hauteur de l'établi ne change qu'avec
+     la rangée, qui s'ouvre à la première carte et se referme à la dernière.
 3. **La fin** (`EcranFin.vue`), sur le côté (la carte reste visible) ou en bas
    sur téléphone : les chiffres, puis l'adresse demandée, puis l'accès à la
    carte et son QR code.
