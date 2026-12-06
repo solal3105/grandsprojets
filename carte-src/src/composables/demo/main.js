@@ -53,9 +53,15 @@ export function useMain() {
     if (minuteurDepart) return
     const cle = departs.shift()
     if (!cle) return
+    const posee = cartes.value.some((c) => c.cle === cle)
     retirer(cle, 'jetee')
+    // Une carte encore en file n'a pas de chute à montrer : la suivante part aussitôt
+    if (!posee) return departSuivant()
     minuteurDepart = setTimeout(() => { minuteurDepart = 0; departSuivant() }, SORTIE_MS)
   }
+
+  // Ce qui part se jette dans cet ordre : la file d'abord, puis les plus récentes, celles que montre la rangée
+  const parOrdreDeDepart = () => [...arrivees, ...[...cartes.value].reverse()]
 
   function jeter(cle) {
     if (departs.includes(cle)) return
@@ -92,7 +98,7 @@ export function useMain() {
     /** La vérification a rendu sa liste : toute carte absente des titres retenus était un doublon. */
     garderSeulement(titres) {
       const retenus = new Set(titres.map(cleDe))
-      for (const c of [...cartes.value, ...arrivees]) if (!retenus.has(c.cle)) jeter(c.cle)
+      for (const c of parOrdreDeDepart()) if (!retenus.has(c.cle)) jeter(c.cle)
     },
     /**
      * Le projet est localisé : sa carte quitte la main et vole jusqu'à `vers`
@@ -110,8 +116,7 @@ export function useMain() {
     },
     /** Fin de la localisation : ce qui reste n'a pas d'emplacement fiable. */
     jeterLeReste() {
-      for (const c of arrivees) jeter(c.cle)
-      for (const c of cartes.value) jeter(c.cle)
+      for (const c of parOrdreDeDepart()) jeter(c.cle)
     },
     /** Pose une carte tout de suite, sans file (rejeu d'une carte déjà prête). */
     poser(titre) {

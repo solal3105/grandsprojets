@@ -13,7 +13,8 @@ import MainDeCartes from './MainDeCartes.vue'
  * fait le tour tant que la machine travaille. Sa hauteur ne change qu'avec la
  * rangée, qui s'ouvre à la première carte et se referme à la dernière : le
  * plateau garde la place de ses deux lignes, le texte ne fait pas respirer
- * l'établi à chaque phrase. */
+ * l'établi à chaque phrase, et une phrase courte s'y tient au milieu, à la
+ * hauteur des compteurs, sans laisser de vide dessous. */
 const props = defineProps({
   plateau: { type: Object, default: null },
   cartes: { type: Array, required: true },
@@ -39,15 +40,15 @@ const rangeePosee = ref(false)
   <section class="verre relative mx-auto w-full max-w-5xl rounded-[1.75rem] px-4 pt-4 pb-3 sm:px-5" aria-label="Le recensement en direct">
     <BorderBeam v-if="travaille && !sansAnimation" :size="260" :duration="9" :border-width="1.5" :color-from="teinte" color-to="transparent" />
 
-    <div class="flex items-start gap-4">
+    <div class="flex items-center gap-4">
       <!-- Le plateau : une information à la fois -->
-      <div class="min-h-[4.5rem] min-w-0 flex-1 sm:min-h-20" aria-live="polite">
+      <div class="flex min-h-[4.5rem] min-w-0 flex-1 items-center sm:min-h-20" aria-live="polite">
         <AnimatePresence mode="wait">
           <Motion
             v-if="plateau"
             :key="plateau.cle"
             as="div"
-            class="flex items-start gap-3"
+            class="flex min-w-0 flex-1 items-start gap-3"
             :initial="sansAnimation ? false : { opacity: 0, y: 10, filter: 'blur(6px)' }"
             :animate="{ opacity: 1, y: 0, filter: 'blur(0px)' }"
             :exit="sansAnimation ? undefined : { opacity: 0, y: -10, filter: 'blur(6px)' }"
