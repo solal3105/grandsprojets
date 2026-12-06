@@ -47,7 +47,7 @@ const COTES = ['premiere', 'seconde']
           class="absolute inset-0 rounded-2xl bg-foreground"
           :transition="sansAnimation ? { duration: 0 } : { type: 'spring', bounce: 0.2, duration: 0.5 }"
         />
-        <span class="relative text-[0.6875rem] leading-tight font-medium opacity-70">{{ parties[i] }}</span>
+        <span class="relative text-xs leading-tight font-medium opacity-70">{{ parties[i] }}</span>
         <span class="relative flex max-w-full items-center gap-1.5 text-sm leading-tight font-semibold">
           <span class="truncate">{{ etiquette(epoques[i]) }}</span>
           <Icone v-if="vides.includes(epoques[i]?.id)" :icone="AlertCircleIcon" class="size-3.5 shrink-0" />

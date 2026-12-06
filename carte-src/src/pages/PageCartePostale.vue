@@ -327,6 +327,8 @@ async function lancerTelechargement() {
 
 const SECTION = 'space-y-3'
 const TITRE_SECTION = 'text-sm font-medium'
+// Le texte d'aide sous un réglage : sa dernière ligne ne garde jamais un mot seul
+const AIDE = 'text-xs leading-relaxed text-pretty text-muted-foreground'
 </script>
 
 <template>
@@ -500,7 +502,7 @@ const TITRE_SECTION = 'text-sm font-medium'
                     <span class="relative">{{ libelle }}</span>
                   </ToggleGroupItem>
                 </ToggleGroup>
-                <p class="text-xs leading-relaxed text-muted-foreground">
+                <p :class="AIDE">
                   {{ comparaison
                     ? `${COMPARAISONS[comparaison].geste} Sur la frise, choisissez l'époque de chaque partie.`
                     : 'Partagez la carte entre deux époques par un curseur, ou montrez-en une autre dans un cercle.' }}
@@ -556,7 +558,7 @@ const TITRE_SECTION = 'text-sm font-medium'
                   </ToggleGroupItem>
                 </ToggleGroup>
                 <!-- Les mêmes gestes que la carte : sur un écran étroit, la page défile sous un doigt -->
-                <p class="text-xs leading-relaxed text-muted-foreground">
+                <p :class="AIDE">
                   {{ large ? 'Glissez sur la carte pour la cadrer, utilisez la molette pour zoomer.' : 'Avec deux doigts, glissez sur la carte pour la cadrer et pincez pour zoomer.' }}
                 </p>
               </Motion>
@@ -565,7 +567,7 @@ const TITRE_SECTION = 'text-sm font-medium'
                 <label class="flex cursor-pointer items-start justify-between gap-4">
                   <span>
                     <span :class="[TITRE_SECTION, 'block']">Bandeau Open Projets</span>
-                    <span class="mt-1 block text-xs leading-relaxed text-muted-foreground">Le logo, l'accroche, le contact et le QR code sous la photo.</span>
+                    <span :class="[AIDE, 'mt-1 block']">Le logo, l'accroche, le contact et le QR code sous la photo.</span>
                   </span>
                   <Switch v-model="bandeau" class="mt-0.5" />
                 </label>
@@ -597,7 +599,7 @@ const TITRE_SECTION = 'text-sm font-medium'
               <Icone :icone="AlertCircleIcon" class="mt-px size-4 shrink-0" />
               {{ erreur }}
             </p>
-            <p class="pt-1 text-xs leading-relaxed text-muted-foreground">
+            <p :class="[AIDE, 'pt-1']">
               Format 100 x 148 mm, en portrait. À l'impression, choisissez ce papier, l'échelle 100 % et, si l'imprimante le propose, le mode sans bordure.
             </p>
           </Motion>
