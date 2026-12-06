@@ -54,12 +54,13 @@ const renvois = inject('renvois')
 const conteneur = ref(null)
 const accueil = computed(() => !props.echange)
 const fiche = ref(null)
-// La réponse se cadre au-dessus de la légende, sans lui laisser plus de deux cinquièmes de la hauteur.
+// La réponse se cadre au-dessus de la légende, sans lui laisser plus de deux cinquièmes de la hauteur, et assez loin
+// des bords et des commandes pour que le nom écrit sous un lieu du bord (une soixantaine de pixels de part et d'autre) se lise.
 const basDeCarte = ref(null)
 function marges() {
   if (props.compacte) return { top: 20, bottom: 20, left: 20, right: 20 }
   const legende = basDeCarte.value?.offsetHeight || 0, hauteur = conteneur.value?.clientHeight || 0
-  return { top: 96, bottom: Math.round(Math.max(56, Math.min(legende + 48, hauteur * 0.4))), left: 56, right: 72 }
+  return { top: 96, bottom: Math.round(Math.max(72, Math.min(legende + 72, hauteur * 0.4))), left: 80, right: 120 }
 }
 const vueDeDepart = () => {
   const c = territoire.territoire.value?.centre
