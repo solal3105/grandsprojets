@@ -37,15 +37,15 @@
 
           <div class="rounded-2xl bg-paper p-5">
             <div class="flex items-center gap-3.5">
-              <button
-                type="button"
-                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-transform active:scale-95"
+              <Button
+                size="icon-lg"
+                class="size-11"
                 :aria-label="isPlaying ? 'Mettre en pause' : `Écouter l'extrait`"
                 @click="togglePlay"
               >
-                <Icone v-if="isPlaying" :icone="PauseIcon" class="h-4 w-4" />
-                <Icone v-else :icone="PlayIcon" class="ml-0.5 h-4 w-4" />
-              </button>
+                <Icone v-if="isPlaying" :icone="PauseIcon" class="size-4" />
+                <Icone v-else :icone="PlayIcon" class="ml-0.5 size-4" />
+              </Button>
               <span class="min-w-0">
                 <span class="block truncate text-petit font-medium text-ink">{{ lyonDemain.audio.emission }}</span>
                 <span class="mt-0.5 block text-mention text-ink-muted">{{ lyonDemain.audio.date }}, avec {{ lyonDemain.audio.invites }}</span>
@@ -85,6 +85,7 @@
 </template>
 
 <script setup>
+import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
 import { ArrowUpRight01Icon, PauseIcon, PlayIcon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'

@@ -75,17 +75,17 @@
         <Bouton :to="CONTACT_URL" taille="sm">Demander une démo</Bouton>
       </div>
 
-      <button
-        type="button"
-        class="-mr-2 flex h-10 w-10 items-center justify-center rounded-full lg:hidden"
+      <Button
+        variant="ghost" size="icon-lg"
+        class="-mr-2 lg:hidden"
         :aria-expanded="mobile"
         aria-controls="menu-mobile"
         :aria-label="mobile ? 'Fermer le menu' : 'Ouvrir le menu'"
         @click="mobile = !mobile"
       >
-        <Icone v-if="mobile" :icone="Cancel01Icon" class="h-5 w-5" />
-        <Icone v-else :icone="Menu01Icon" class="h-5 w-5" />
-      </button>
+        <Icone v-if="mobile" :icone="Cancel01Icon" class="size-5" />
+        <Icone v-else :icone="Menu01Icon" class="size-5" />
+      </Button>
     </div>
 
     <Transition name="menu">
@@ -118,6 +118,7 @@
 </template>
 
 <script setup>
+import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'

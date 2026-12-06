@@ -27,9 +27,9 @@
                 </span>
                 <span class="text-sm font-semibold text-ink">Chantiers et arrêtés</span>
               </span>
-              <button type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-muted hover:text-ink hover:bg-paper transition-colors" aria-label="Fermer sans enregistrer" @click="fermer">
-                <Icone :icone="Cancel01Icon" class="w-5 h-5" />
-              </button>
+              <Button variant="ghost" size="icon" class="text-ink-muted" aria-label="Fermer sans enregistrer" @click="fermer">
+                <Icone :icone="Cancel01Icon" class="size-5" />
+              </Button>
             </div>
             <div v-if="etapes.length > 1" class="mt-5 flex items-center gap-3">
               <div class="flex-1 h-1.5 rounded-full bg-paper overflow-hidden" aria-hidden="true">
@@ -70,13 +70,12 @@
               <p v-if="!permissionsPossibles" class="source"><Icone :icone="InformationCircleIcon" class="w-3.5 h-3.5 shrink-0" />
                 <span>
                   À {{ territoire.nom }}, les permissions de voirie sont délivrées par {{ territoire.epci.nom }}.
-                  <button v-if="corrigeable" type="button" data-corriger="commune" class="underline underline-offset-2" @click="brouillon.nom = 'commune'">La commune délivre les siennes</button>
+                  <Bouton v-if="corrigeable" variante="lien" data-corriger="commune" class="text-[length:inherit] text-current" @click="brouillon.nom = 'commune'">La commune délivre les siennes</Bouton>
                 </span>
               </p>
-              <button v-if="territoire.type === 'commune' && territoire.epci" type="button" data-vers-interco class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink underline underline-offset-4 decoration-gray-300 hover:decoration-ink" @click="versInterco">
+              <Bouton v-if="territoire.type === 'commune' && territoire.epci" variante="lien" fleche data-vers-interco class="mt-4" @click="versInterco">
                 Chiffrer plutôt pour toute l'intercommunalité
-                <Icone :icone="ArrowRight02Icon" class="w-3.5 h-3.5" />
-              </button>
+              </Bouton>
               <template v-if="nomModifiable">
                 <p id="parcours-nom" class="mt-6 text-sm font-semibold text-ink">Qui s'abonne ?</p>
                 <div class="mt-3 grid gap-2.5" role="radiogroup" aria-labelledby="parcours-nom">
@@ -112,7 +111,7 @@
                 <span class="text-ink-soft text-lg">km</span>
               </div>
               <p class="source"><Icone :icone="SparklesIcon" class="w-3.5 h-3.5 shrink-0" /> {{ sourceKm }}</p>
-              <button v-if="brouillon.km !== kmOfficiel" type="button" class="mt-2 text-sm text-ink underline underline-offset-4 decoration-gray-300 hover:decoration-ink" @click="brouillon.km = kmOfficiel; kmSaisis = nombre(kmOfficiel)">Revenir à {{ nombre(kmOfficiel) }} km</button>
+              <Bouton v-if="brouillon.km !== kmOfficiel" variante="lien" class="mt-2" @click="brouillon.km = kmOfficiel; kmSaisis = nombre(kmOfficiel)">Revenir à {{ nombre(kmOfficiel) }} km</Bouton>
             </template>
 
             <!-- 3. Les communes incluses -->
@@ -121,19 +120,18 @@
               <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <span class="text-sm font-medium text-ink tabular-nums">{{ brouillon.retenues.size }} sur {{ territoire.communes.length }} communes</span>
                 <span class="flex gap-2">
-                  <button type="button" class="petit-bouton" @click="toutes(true)">Toutes</button>
-                  <button type="button" class="petit-bouton" @click="toutes(false)">Aucune</button>
+                  <Bouton variante="contour" taille="xs" @click="toutes(true)">Toutes</Bouton>
+                  <Bouton variante="contour" taille="xs" @click="toutes(false)">Aucune</Bouton>
                 </span>
               </div>
-              <label v-if="territoire.communes.length > 10" class="mt-3 flex items-center gap-2 rounded-xl border border-line px-3 py-2">
-                <Icone :icone="Search01Icon" class="w-4 h-4 text-ink-muted" />
-                <span class="sr-only">Filtrer les communes</span>
-                <input v-model="filtre" type="text" placeholder="Filtrer les communes" class="w-full bg-transparent text-sm outline-hidden" />
-              </label>
+              <InputGroup v-if="territoire.communes.length > 10" class="mt-3 h-10">
+                <InputGroupAddon><Icone :icone="Search01Icon" class="size-4" /></InputGroupAddon>
+                <InputGroupInput v-model="filtre" type="text" placeholder="Filtrer les communes" aria-label="Filtrer les communes" />
+              </InputGroup>
               <ul class="mt-3 max-h-[38vh] overflow-y-auto rounded-2xl border border-line divide-y divide-line">
                 <li v-for="c in communesAffichees" :key="c.code">
                   <label class="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-paper transition-colors">
-                    <input type="checkbox" class="case" :checked="brouillon.retenues.has(c.code)" :data-commune="c.code" @change="basculerCommune(c.code)" />
+                    <Checkbox :model-value="brouillon.retenues.has(c.code)" :data-commune="c.code" @update:model-value="basculerCommune(c.code)" />
                     <span class="flex-1 min-w-0 text-sm text-ink truncate">{{ c.nom }}</span>
                     <span class="text-xs text-ink-muted tabular-nums shrink-0">{{ nombre(c.population) }} hab.</span>
                   </label>
@@ -158,28 +156,18 @@
           </div>
 
           <div v-if="territoire" class="px-6 sm:px-8 py-5 border-t border-line flex items-center justify-between gap-3">
-            <button v-if="rang > 0" type="button" class="inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink transition-colors" @click="rang--">
-              <Icone :icone="ArrowLeft02Icon" class="w-4 h-4" /> Précédent
-            </button>
-            <button v-else type="button" class="text-sm font-medium text-ink-soft hover:text-ink transition-colors" @click="emit('choisir-territoire', null)">Changer de collectivité</button>
-            <button
-              v-if="etape !== 'recap'"
-              type="button" :disabled="!peutAvancer" data-parcours="suivante"
-              class="inline-flex items-center gap-2 bg-ink text-white text-corps font-medium px-6 py-3 rounded-full hover:bg-black transition-colors disabled:opacity-40"
-              @click="suivante"
-            >
+            <Bouton v-if="rang > 0" variante="fantome" taille="sm" class="-ml-3" @click="rang--">
+              <Icone :icone="ArrowLeft02Icon" class="size-4" /> Précédent
+            </Bouton>
+            <Bouton v-else variante="fantome" taille="sm" class="-ml-3" @click="emit('choisir-territoire', null)">Changer de collectivité</Bouton>
+            <Bouton v-if="etape !== 'recap'" taille="lg" fleche :disabled="!peutAvancer" data-parcours="suivante" @click="suivante">
               {{ rang === etapes.length - 2 ? 'Voir le prix' : 'Question suivante' }}
-              <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
-            </button>
-            <button
-              v-else
-              type="button" :disabled="!chiffrage.espaces.length" data-parcours="valider"
-              class="inline-flex items-center gap-2 bg-mod-chantiers text-white text-corps font-medium px-6 py-3 rounded-full hover:opacity-90 transition-opacity disabled:opacity-40"
-              @click="valider"
-            >
+            </Bouton>
+            <!-- Agir se fait à l'encre : le vert de Chantiers oriente, il ne commande pas -->
+            <Bouton v-else taille="lg" :disabled="!chiffrage.espaces.length" data-parcours="valider" @click="valider">
               {{ dejaRetenu ? 'Mettre à jour l\'estimation' : 'Ajouter à l\'estimation' }}
-              <Icone :icone="Tick02Icon" class="w-4 h-4" />
-            </button>
+              <Icone :icone="Tick02Icon" class="size-4" />
+            </Bouton>
           </div>
         </div>
       </div>
@@ -189,8 +177,12 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
+import Bouton from '@/components/Bouton.vue'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { ref, reactive, computed, watch, nextTick, onUnmounted } from 'vue'
-import { ArrowLeft02Icon, ArrowRight02Icon, Cancel01Icon, CraneIcon, InformationCircleIcon, Loading03Icon, Search01Icon, SparklesIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { ArrowLeft02Icon, Cancel01Icon, CraneIcon, InformationCircleIcon, Loading03Icon, Search01Icon, SparklesIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import TerritoireRecherche from './TerritoireRecherche.vue'
 import ChantiersCalcul from './ChantiersCalcul.vue'
 import { nombre, euros } from '../data/tarification.mjs'
@@ -408,12 +400,5 @@ onUnmounted(() => { document.body.style.overflow = '' })
   display: flex; align-items: center; justify-content: center;
 }
 .pastille--choisie { border-color: var(--color-mod-chantiers); background: var(--color-mod-chantiers); }
-.petit-bouton {
-  font-size: 0.8125rem; font-weight: 500; color: var(--color-ink);
-  border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 999px; padding: 0.3rem 0.85rem;
-  transition: border-color 0.2s ease;
-}
-.petit-bouton:hover { border-color: var(--color-ink); }
-.case { width: 1.05rem; height: 1.05rem; accent-color: var(--color-mod-chantiers); }
-.option:focus-visible, .petit-bouton:focus-visible, .parcours button:focus-visible { outline: 2px solid var(--color-mod-chantiers); outline-offset: 2px; }
+.option:focus-visible { outline: 2px solid var(--color-mod-chantiers); outline-offset: 2px; }
 </style>

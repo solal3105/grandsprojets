@@ -7,14 +7,10 @@
           <Icone :icone="ArrowLeft02Icon" class="w-4 h-4" />
           Modifier l'estimation
         </router-link>
-        <button
-          type="button"
-          class="inline-flex items-center gap-2.5 bg-ink text-white text-sm font-medium px-5 py-3 rounded-full hover:bg-ink-hover transition-colors"
-          @click="imprimer"
-        >
-          <Icone :icone="PrinterIcon" class="w-4 h-4" />
+        <Bouton @click="imprimer">
+          <Icone :icone="PrinterIcon" class="size-4" />
           Ouvrir la fenêtre d'impression
-        </button>
+        </Bouton>
       </div>
       <p class="max-w-[900px] mx-auto px-6 pb-3 text-xs text-ink-muted">
         Choisissez ensuite « Enregistrer au format PDF » comme destination, et laissez les couleurs d'arrière-plan activées.
@@ -171,6 +167,7 @@
 </template>
 
 <script setup>
+import Bouton from '@/components/Bouton.vue'
 import Icone from '@/components/Icone.vue'
 import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

@@ -39,13 +39,7 @@
                 @blur="fermerBientot"
               />
             </span>
-            <button
-              type="submit"
-              class="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-6 text-corps font-medium text-white transition-colors hover:bg-ink-hover"
-            >
-              Construire sa carte
-              <Icone :icone="ArrowRight02Icon" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </button>
+            <Bouton type="submit" taille="lg" fleche class="shrink-0">Construire sa carte</Bouton>
           </div>
 
           <ul
@@ -82,9 +76,10 @@
 </template>
 
 <script setup>
+import Bouton from '@/components/Bouton.vue'
 import Icone from '@/components/Icone.vue'
 import { ref, onUnmounted } from 'vue'
-import { ArrowRight02Icon, Search01Icon } from '@hugeicons/core-free-icons'
+import { Search01Icon } from '@hugeicons/core-free-icons'
 import { DEMO_KIOSK_URL, MAP_LYON_URL } from '@/data/siteUrls.js'
 import FondTrame from '@/components/FondTrame.vue'
 

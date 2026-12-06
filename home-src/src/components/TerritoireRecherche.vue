@@ -3,29 +3,30 @@
        liste. Même combobox que la démo de l'accueil (DemoChoice). -->
   <div class="relative">
     <label :for="id" class="sr-only">{{ etiquette }}</label>
-    <div class="flex items-center gap-3 bg-white rounded-2xl border border-line px-4 py-3.5 shadow-pill transition-shadow duration-200 focus-within:shadow-card focus-within:border-ink">
-      <Icone :icone="Search01Icon" class="w-4 h-4 shrink-0 text-ink-muted" />
-      <input
+    <InputGroup class="h-12">
+      <InputGroupAddon class="pl-4"><Icone :icone="Search01Icon" class="size-4" /></InputGroupAddon>
+      <InputGroupInput
         :id="id"
         ref="champ"
         v-model="saisie"
         type="text"
         autocomplete="off"
         :placeholder="placeholder"
-        class="w-full bg-transparent text-corps text-ink placeholder:text-ink-muted outline-hidden"
+        class="text-corps md:text-corps"
         role="combobox"
         :aria-controls="`${id}-suggestions`"
         :aria-expanded="ouvert"
         :aria-activedescendant="index >= 0 ? `${id}-option-${index}` : undefined"
-        @input="chercher"
         @keydown.down.prevent="deplacer(1)"
         @keydown.up.prevent="deplacer(-1)"
         @keydown.enter.prevent="choisirCourant"
         @keydown.esc.stop="ouvert = false"
         @blur="fermerBientot"
       />
-      <Icone v-if="recherche" :icone="Loading03Icon" class="w-4 h-4 shrink-0 text-ink-muted animate-spin" aria-hidden="true" />
-    </div>
+      <InputGroupAddon v-if="recherche" align="inline-end" class="pr-4">
+        <Icone :icone="Loading03Icon" class="size-4 animate-spin" aria-hidden="true" />
+      </InputGroupAddon>
+    </InputGroup>
 
     <ul
       v-show="ouvert && propositions.length"
@@ -58,7 +59,8 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
-import { ref, onUnmounted } from 'vue'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { ref, watch, onUnmounted } from 'vue'
 import { Loading03Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import { chercherTerritoires } from '../data/territoires.mjs'
 import { nombre } from '../data/tarification.mjs'
@@ -129,7 +131,12 @@ function fermerBientot() {
   fermeture = setTimeout(() => { ouvert.value = false }, 150)
 }
 
+// Chaque frappe relance la recherche : le champ commun rend sa valeur par v-model,
+// un tick après l'événement de saisie
+watch(saisie, chercher)
+
 onUnmounted(() => { clearTimeout(minuteur); clearTimeout(fermeture) })
 
-defineExpose({ focus: () => champ.value?.focus() })
+// Le champ est le composant commun : son élément de saisie est sa racine
+defineExpose({ focus: () => champ.value?.$el?.focus() })
 </script>

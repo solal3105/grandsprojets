@@ -36,17 +36,10 @@
           </p>
 
           <div class="mt-8 flex flex-col sm:flex-row sm:items-center gap-4">
-            <button
-              type="button"
-              class="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-7 py-3.5 font-medium text-sm transition-colors duration-200"
-              :class="optedOut
-                ? 'bg-paper text-ink border border-line hover:bg-white'
-                : 'bg-ink text-white hover:bg-ink/85'"
-              @click="toggle"
-            >
-              <Icone :icone="optedOut ? Tick02Icon : UnavailableIcon" class="w-4 h-4" />
+            <Bouton :variante="optedOut ? 'contour' : 'plein'" taille="lg" class="shrink-0" @click="toggle">
+              <Icone :icone="optedOut ? Tick02Icon : UnavailableIcon" class="size-4" />
               {{ optedOut ? 'Réactiver la mesure d\'audience' : 'Refuser la mesure d\'audience' }}
-            </button>
+            </Bouton>
 
             <p class="text-sm font-medium" :class="optedOut ? 'text-ink font-semibold' : 'text-ink-soft'">
               {{ etat }}
@@ -146,6 +139,7 @@
 </template>
 
 <script setup>
+import Bouton from '@/components/Bouton.vue'
 import Icone from '@/components/Icone.vue'
 import { ref, computed, onMounted } from 'vue'
 import { ChartColumnIcon, ShieldBanIcon, Tick02Icon, UnavailableIcon } from '@hugeicons/core-free-icons'
