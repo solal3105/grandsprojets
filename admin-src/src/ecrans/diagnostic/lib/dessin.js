@@ -1,5 +1,7 @@
 /**
- * Le dessin d'une réponse sur la carte : la zone étudiée en violet, les couches
+ * Le dessin d'une réponse sur la carte : la zone étudiée en violet (les zones
+ * atteintes en N minutes, nommées de leur durée sur leur contour), le trafic
+ * d'un itinéraire par tronçon, les temps de trajet en bleu, les couches
  * calculées par les outils (classements, lieux, lignes, chaleur au km), les
  * couches de données selon le plan de carte.js, et les repères des renvois,
  * écartés en éventail quand ils se recouvrent.
@@ -11,16 +13,19 @@
 import { POLICE } from '@/lib/carte/nouvelle.js'
 import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
-import { GRAVITE, RANG, VIOLET, VOLUME, couleurRenvoi, etiquettesDe, miseEnAvant, retenuDuClassement, rgba } from './carte.js'
+import { GRAVITE, GRIS_CONTEXTE, RANG, TRAFIC, VIOLET, VOLUME, couleurRenvoi, encreDesLieux, etiquettesDe, miseEnAvant, rampeTemps, retenuDuClassement, rgba } from './carte.js'
 import { repere } from './texte.js'
+import { cameraVoulue } from './vue-carte.js'
 
 const VIDE = { type: 'FeatureCollection', features: [] }
 const collection = (features) => ({ type: 'FeatureCollection', features })
 const AMENAGEMENTS = ['match', ['get', 'type'], 'Piste cyclable', '#1a7f37', 'Voie verte', '#2fa84f', 'Bande cyclable', '#6cc04a', 'Chaussée partagée', '#e0b000', 'Zone de rencontre', '#f08c00', 'Voie bus ouverte aux vélos', '#8a6dd1', '#999']
-const encres = (sombre) => (sombre ? { texte: '#e5e5e5', halo: '#0a0a0a', trait: '#0a0a0a', rues: '#d4d4d8' } : { texte: '#1c2430', halo: '#ffffff', trait: '#ffffff', rues: '#2b2b44' })
+const encres = (sombre) => ({ texte: encreDesLieux(sombre), ...(sombre ? { halo: '#0a0a0a', trait: '#0a0a0a', rues: '#d4d4d8', zone: '#d9ccf5' } : { halo: '#ffffff', trait: '#ffffff', rues: '#2b2b44', zone: '#4b2a8a' }) })
+// Les objets qui s'ouvrent d'un clic, en plus des couches de données : les renvois, les rues classées, les temps de trajet, le trafic.
+const CLIQUABLES = ['dg-renvois', 'dg-classe-point', 'dg-temps-point', 'dg-temps-fond', 'dg-trafic']
 
 /** Les calques interactifs d'une carte (renvois et objets), pour le clic et le pointeur. */
-export const calquesInteractifs = (map) => (stylePose(map)?.layers || []).map((l) => l.id).filter((id) => id === 'dg-renvois' || id === 'dg-classe-point' || /~(pt|line)$/.test(id))
+export const calquesInteractifs = (map) => (stylePose(map)?.layers || []).map((l) => l.id).filter((id) => CLIQUABLES.includes(id) || /~(pt|line)$/.test(id))
 
 /** Pose les sources et les calques fixes de la carte d'une réponse. */
 export function preparer(map, { sombre = false } = {}) {
@@ -33,10 +38,19 @@ export function preparer(map, { sombre = false } = {}) {
   ajouter({ id: 'dg-zone-fond', type: 'fill', source: 'dg-zone', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': VIOLET, 'fill-opacity': 0.06 } })
   ajouter({ id: 'dg-zone-bord', type: 'line', source: 'dg-zone', filter: ['==', '$type', 'Polygon'], paint: { 'line-color': VIOLET, 'line-width': 2 } })
   ajouter({ id: 'dg-zone-bande', type: 'line', source: 'dg-zone', filter: ['==', '$type', 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': VIOLET, 'line-opacity': 0.08, 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 10, ['max', 4, ['*', ['coalesce', ['get', 'meters'], 30], 0.0185]], 20, ['max', 6, ['*', ['coalesce', ['get', 'meters'], 30], 18.94]]] } })
-  ajouter({ id: 'dg-zone-trait', type: 'line', source: 'dg-zone', filter: ['==', '$type', 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': VIOLET, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['==', ['get', 'route'], true], 4, 1.5], 17, ['case', ['==', ['get', 'route'], true], 7, 3.5]] } })
+  // Un itinéraire tracé en couleurs de trafic garde sa marge violette, sans son trait.
+  ajouter({ id: 'dg-zone-trait', type: 'line', source: 'dg-zone', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!=', ['get', 'couverte'], true]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': VIOLET, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['==', ['get', 'route'], true], 4, 1.5], 17, ['case', ['==', ['get', 'route'], true], 7, 3.5]] } })
+  // Le trafic d'un itinéraire en voiture, tronçon par tronçon, sur un liseré du fond pour se détacher des routes.
+  const trafic = ['==', ['get', 'layer'], 'trafic']
+  ajouter({ id: 'dg-trafic-bord', type: 'line', source: 'dg-ov', filter: trafic, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': E.trait, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 6.5, 17, 12] } })
+  ajouter({ id: 'dg-trafic', type: 'line', source: 'dg-ov', filter: trafic, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'niveau'], 'fluide', TRAFIC.fluide, 'ralenti', TRAFIC.ralenti, 'dense', TRAFIC.dense, 'bouche', TRAFIC.bouche, TRAFIC.inconnu], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3.5, 17, 7.5] } })
   // Le lieu d'origine (un lac, un parc) quand la zone étudiée est ce lieu plus une marge.
   ajouter({ id: 'dg-lieu-fond', type: 'fill', source: 'dg-ov', filter: ['all', ['==', ['get', 'layer'], 'place_outline'], surface], paint: { 'fill-color': ['case', eau, '#5b9bd5', '#9a9aa6'], 'fill-opacity': 0.22 } })
   ajouter({ id: 'dg-lieu-bord', type: 'line', source: 'dg-ov', filter: ['all', ['==', ['get', 'layer'], 'place_outline'], surface], paint: { 'line-color': ['case', eau, '#3f7fb8', '#7a7a86'], 'line-width': 1 } })
+  // Temps de trajet : les quartiers ou les communes de départ en aplat, du bleu le plus clair (le plus court) au plus foncé.
+  const temps = ['==', ['get', 'layer'], 'temps_trajet'], aDesMinutes = ['has', 'minutes']
+  ajouter({ id: 'dg-temps-fond', type: 'fill', source: 'dg-ov', filter: ['all', temps, surface, aDesMinutes], paint: { 'fill-color': GRIS_CONTEXTE, 'fill-opacity': 0.62 } })
+  ajouter({ id: 'dg-temps-bord', type: 'line', source: 'dg-ov', filter: ['all', temps, surface], paint: { 'line-color': ['case', aDesMinutes, E.trait, E.texte], 'line-width': ['case', aDesMinutes, 0.8, 1.5], 'line-opacity': ['case', aDesMinutes, 0.9, 0.6] } })
   // Quartiers ou communes classés : du plus foncé (rang 1) au plus clair.
   ajouter({ id: 'dg-aires-fond', type: 'fill', source: 'dg-ov', filter: ['==', ['get', 'layer'], 'area_rank'], paint: { 'fill-color': RANG, 'fill-opacity': ['interpolate', ['linear'], ['coalesce', ['get', 't'], 0], 0, 0.03, 1, 0.55] } })
   ajouter({ id: 'dg-aires-bord', type: 'line', source: 'dg-ov', filter: ['==', ['get', 'layer'], 'area_rank'], paint: { 'line-color': RANG, 'line-width': ['interpolate', ['linear'], ['coalesce', ['get', 't'], 0], 0, 0.6, 1, 1.6], 'line-opacity': ['interpolate', ['linear'], ['coalesce', ['get', 't'], 0], 0, 0.35, 1, 0.9] } })
@@ -44,14 +58,20 @@ export function preparer(map, { sombre = false } = {}) {
   ajouter({ id: 'dg-chaleur-km', type: 'line', source: 'dg-ov', filter: ['==', ['get', 'layer'], 'route_heat'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 4, 16, 8], 'line-color': ['interpolate', ['linear'], ['coalesce', ['get', 'per_km'], 0], 0, '#f3e79b', 20, '#f59e0b', 60, '#dc2626', 150, '#5c0011'] } })
   ajouter({ id: 'dg-lignes-tc', type: 'line', source: 'dg-ov', filter: ['==', ['get', 'layer'], 'transit_line'], paint: { 'line-color': ['coalesce', ['get', 'couleur'], ['get', 'color'], '#1d3557'], 'line-width': 3, 'line-opacity': 0.8 } })
   ajouter({ id: 'dg-rues', type: 'line', source: 'dg-ov', filter: ['==', ['get', 'layer'], 'named'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': E.rues, 'line-opacity': 0.4, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.5, 16, 4] } })
+  // Les lieux d'un temps de trajet : coloriés de leurs minutes, ou à l'encre pour ceux qui n'en portent pas (l'arrivée commune).
+  ajouter({ id: 'dg-temps-point', type: 'circle', source: 'dg-ov', filter: ['all', temps, ['==', ['geometry-type'], 'Point']], paint: { 'circle-color': E.texte, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, ['case', aDesMinutes, 5, 4.5], 16, ['case', aDesMinutes, 9, 7]], 'circle-stroke-color': E.trait, 'circle-stroke-width': 2 } })
   ajouter({ id: 'dg-classe-point', type: 'circle', source: 'dg-ov', filter: ['all', ['==', ['get', 'layer'], 'hotspots'], ['==', ['geometry-type'], 'Point']], paint: { 'circle-radius': 8, 'circle-color': RANG, 'circle-stroke-color': E.trait, 'circle-stroke-width': 2 } })
   const texte = (filtre, layout, paint = {}) => ({ type: 'symbol', source: 'dg-etiquettes', filter: filtre, layout: { 'text-font': POLICE, 'text-size': 12, ...layout }, paint: { 'text-color': E.texte, 'text-halo-color': E.halo, 'text-halo-width': 2, ...paint } })
   ajouter({ id: 'dg-compteurs', ...texte(['all', ['==', ['get', 'layer'], 'compteurs'], ['>', ['to-number', ['get', 'moyenne_journaliere'], 0], 0]], { 'text-field': ['concat', ['number-format', ['to-number', ['get', 'moyenne_journaliere'], 0], { locale: 'fr-FR', 'max-fraction-digits': 0 }], ' / jour'], 'text-anchor': 'top', 'text-offset': [0, 0.8], 'text-padding': 4, 'symbol-sort-key': ['-', 0, ['to-number', ['get', 'moyenne_journaliere'], 0]] }, { 'text-color': sombre ? '#93c5fd' : '#1d3557' }) })
   ajouter({ id: 'dg-classe-rang', ...texte(['==', ['get', 'layer'], 'hotspots_label'], { 'text-field': ['let', 'n', ['to-string', ['get', 'rang']], ['case', ['<=', ['to-number', ['get', 'rang']], 5], ['concat', ['var', 'n'], ' · ', ['get', 'text']], ['var', 'n']]], 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.6, 'text-max-width': 12, 'symbol-sort-key': ['to-number', ['get', 'rang']] }, { 'text-color': '#ffffff', 'text-halo-color': '#7a1023', 'text-halo-width': 3 }) })
   ajouter({ id: 'dg-aires-rang', ...texte(['==', ['get', 'layer'], 'area_rank_label'], { 'text-field': ['concat', ['to-string', ['get', 'rang']], ' · ', ['get', 'text'], ['case', ['!=', ['get', 'valeur'], ''], ['concat', '\n', ['get', 'valeur']], '']], 'text-max-width': 9, 'symbol-sort-key': ['to-number', ['get', 'rang']] }, { 'text-color': sombre ? '#fecdd3' : '#4a0d18' }) })
   ajouter({ id: 'dg-etiquette-ligne', ...texte(['all', ['has', 'etiquette'], ['!=', ['geometry-type'], 'Point']], { 'symbol-placement': 'line-center', 'text-rotation-alignment': 'viewport', 'text-pitch-alignment': 'viewport', 'text-field': ['get', 'etiquette'], 'text-size': 13, 'text-padding': 14 }, { 'text-color': ['case', ['has', 'couleur'], '#ffffff', E.texte], 'text-halo-color': ['coalesce', ['get', 'couleur'], E.halo], 'text-halo-width': ['case', ['has', 'couleur'], 5, 2.5] }) })
-  ajouter({ id: 'dg-etiquette-point', ...texte(['all', ['has', 'etiquette'], ['==', ['geometry-type'], 'Point']], { 'text-field': ['get', 'etiquette'], 'text-anchor': 'top', 'text-offset': [0, 0.7], 'text-max-width': 9, 'text-optional': true }) })
+  ajouter({ id: 'dg-etiquette-point', ...texte(['all', ['has', 'etiquette'], ['==', ['geometry-type'], 'Point'], ['!=', ['get', 'layer'], 'temps_trajet_label']], { 'text-field': ['get', 'etiquette'], 'text-anchor': 'top', 'text-offset': [0, 0.7], 'text-max-width': 9, 'text-optional': true }) })
+  // Les minutes d'un temps de trajet, au point d'où il est calculé, placées autour de lui pour ne pas couvrir sa pastille.
+  ajouter({ id: 'dg-temps-minutes', ...texte(['==', ['get', 'layer'], 'temps_trajet_label'], { 'text-field': ['get', 'etiquette'], 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.95, 'text-padding': 2 }) })
   ajouter({ id: 'dg-rues-nom', ...texte(['==', ['get', 'layer'], 'named_label'], { 'text-field': ['get', 'text'], 'text-max-width': 10 }) })
+  // La durée de chaque zone atteinte en N minutes, écrite le long de son contour.
+  ajouter({ id: 'dg-zone-minutes', type: 'symbol', source: 'dg-zone', filter: ['has', 'minutes'], layout: { 'symbol-placement': 'line', 'symbol-spacing': 320, 'text-field': ['concat', ['to-string', ['get', 'minutes']], ' min'], 'text-font': POLICE, 'text-size': 12, 'text-keep-upright': true }, paint: { 'text-color': E.zone, 'text-halo-color': E.halo, 'text-halo-width': 2 } })
   // Les objets d'un renvoi de groupe (« 6 accidents en 2020 ») cerclés quand on le choisit.
   ajouter({ id: 'dg-groupe-ligne', type: 'line', source: 'dg-ov', filter: ['==', ['get', 'ref'], ''], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': VIOLET, 'line-width': 7, 'line-opacity': 0.45 } })
   ajouter({ id: 'dg-groupe', type: 'circle', source: 'dg-ov', filter: ['==', ['get', 'ref'], ''], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 6, 16, 11], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': VIOLET, 'circle-stroke-width': 2.5 } })
@@ -98,7 +118,8 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   if (!map.getSource('dg-ov')) return
   const sombre = map.__sombre, E = encres(sombre)
   const retenu = retenuDuClassement(r)
-  map.getSource('dg-zone').setData(collection(r.zones))
+  // Une zone que Mapbox calcule n'a son tracé qu'une fois le calcul refait dans la page (trajets.js).
+  map.getSource('dg-zone').setData(collection(r.zones.filter((z) => z.geometry)))
   // Une zone faite de dizaines de communes : leurs limites restent fines et pâles, sinon elles recouvrent les données.
   const anneaux = r.zones.reduce((a, z) => a + (z.geometry?.type === 'MultiPolygon' ? z.geometry.coordinates.length : z.geometry?.type === 'Polygon' ? 1 : 0), 0)
   map.setPaintProperty('dg-zone-bord', 'line-width', anneaux > 4 ? 0.8 : 2)
@@ -112,6 +133,11 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   map.setPaintProperty('dg-aires-fond', 'fill-opacity', ['case', cite, ['interpolate', ['linear'], ['coalesce', ['get', 't'], 0], 0, 0.03, 1, 0.55], 0.02])
   map.setPaintProperty('dg-aires-bord', 'line-opacity', ['case', cite, ['interpolate', ['linear'], ['coalesce', ['get', 't'], 0], 0, 0.35, 1, 0.9], 0.15])
   map.setPaintProperty('dg-classe', 'line-opacity', ['case', retenu.rangsCites.length ? ['in', ['to-number', ['get', 'rang']], ['literal', retenu.rangsCites]] : ['<=', ['to-number', ['get', 'rang']], 5], 0.85, 0.25])
+  // Les temps de trajet sur l'échelle de la réponse : du plus court au plus long, les six bleus répartis.
+  const rampe = rampeTemps(sombre), ech = r.echelleTemps
+  const couleurTemps = !ech ? GRIS_CONTEXTE : ech.max <= ech.min ? rampe[3] : ['interpolate', ['linear'], ['get', 'minutes'], ...rampe.flatMap((c, i) => [ech.min + (i * (ech.max - ech.min)) / (rampe.length - 1), c])]
+  map.setPaintProperty('dg-temps-fond', 'fill-color', couleurTemps)
+  map.setPaintProperty('dg-temps-point', 'circle-color', ['case', ['has', 'minutes'], couleurTemps, E.texte])
   // Les objets ne repartent vers la carte que s'ils ont changé (jusqu'à 3 000 par couche de contexte).
   const signature = `${r.id}:${r.versionCarte}:${JSON.stringify(retenu)}`
   if (map.__signature !== signature) {
@@ -236,8 +262,11 @@ export const emprise = (objets) => empriseDe(objets.filter((f) => f?.geometry?.c
  * beaucoup plus grande qu'eux.
  */
 export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom: 48, left: 48, right: 48 } } = {}) {
-  const options = { padding: marges, maxZoom: 16.8, duration: anime ? 600 : 0 }
+  // Une carte inclinée ou tournée le reste : sans elles, Mapbox remettrait la carte à plat.
+  const options = { padding: marges, maxZoom: 16.8, duration: anime ? 600 : 0, ...cameraVoulue(map) }
   const ajuster = (objets, max) => { const b = emprise(objets); if (!b) return false; map.fitBounds(b, { ...options, ...(max ? { maxZoom: max } : {}) }); return true }
+  // La zone que la personne a demandé de regarder (réglage de la carte) passe avant tout.
+  if (r.cadrerSur && ajuster(r.zones.filter((z) => z.properties.id === r.cadrerSur))) return
   const cadrage = r.composition?.cadrage
   if (cadrage === 'zone' && r.zones.length && ajuster(r.zones)) return
   if (cadrage === 'cites') {
@@ -254,7 +283,9 @@ export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom
   const devant = r.ov.filter((f) => { const s = plan.styles[f.properties.layer]; return s && s.forme !== 'masquee' && !s.fond })
   const aire = (b) => (b ? Math.max(1e-9, (b[1][0] - b[0][0]) * (b[1][1] - b[0][1])) : 0)
   const zoneProche = classement.length && r.zones.length && aire(emprise(r.zones)) <= 4 * aire(emprise(classement))
-  const objets = classement.length ? [...classement, ...r.pins, ...(zoneProche ? r.zones : [])] : [...r.zones, ...r.pins, ...(devant.length && devant.length < 30 ? devant : [])]
+  // Les lieux d'un temps de trajet et un itinéraire en trafic entrent dans le cadre comme la zone.
+  const calcules = r.ov.filter((f) => ['temps_trajet', 'trafic'].includes(f.properties.layer))
+  const objets = classement.length ? [...classement, ...r.pins, ...(zoneProche ? r.zones : [])] : [...r.zones, ...r.pins, ...calcules, ...(devant.length && devant.length < 30 ? devant : [])]
   ajuster(objets.length ? objets : r.ov)
 }
 
@@ -264,6 +295,6 @@ export function allerAuRenvoi(map, r, objet) {
   if (!objet.group) { if (objet.lon != null) map.flyTo({ center: [objet.lon, objet.lat], zoom: Math.max(map.getZoom(), 16.4), duration: 650 }); return }
   const membres = new Set(objet.members || [])
   const b = emprise(r.ov.filter((f) => membres.has(f.properties.ref)))
-  if (b) map.fitBounds(b, { padding: 64, maxZoom: 16, duration: 650 })
+  if (b) map.fitBounds(b, { padding: 64, maxZoom: 16, duration: 650, ...cameraVoulue(map) })
 }
 

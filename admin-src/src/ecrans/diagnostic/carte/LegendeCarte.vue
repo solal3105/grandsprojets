@@ -11,6 +11,8 @@ import Flottant from './Flottant.vue'
 const props = defineProps({
   echange: { type: Object, required: true },
   ouverte: { type: Boolean, default: true },
+  sombre: { type: Boolean, default: false }, // les encres de la carte, pour les couleurs qui en dépendent
+  traficDuMoment: { type: Boolean, default: false },
 })
 const { territoire } = inject('diagnostic')
 const planDe = inject('planDe')
@@ -18,7 +20,8 @@ const planDe = inject('planDe')
 const lecture = computed(() => {
   void props.echange.vc
   const r = props.echange.r
-  return { entrees: legendeDe(r, planDe(props.echange), territoire.noms.value), pourquoi: r.composition?.pourquoi?.trim() || '' }
+  const entrees = legendeDe(r, planDe(props.echange), territoire.noms.value, { sombre: props.sombre, traficDuMoment: props.traficDuMoment })
+  return { entrees, pourquoi: r.composition?.pourquoi?.trim() || '' }
 })
 const ouvert = ref(props.ouverte)
 </script>

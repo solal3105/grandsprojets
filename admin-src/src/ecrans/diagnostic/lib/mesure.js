@@ -47,6 +47,7 @@ export function reponseFinie(r, { issue = null, statut = null } = {}) {
     tool_count: r.events.filter((e) => e.type === 'tool').length,
     answer_length: String(r.answer || '').length,
     has_map: aUneCarte(r), table_count: r.answer ? tableauxDe(r).length : 0, has_chart: Boolean(r.graphique),
+    mapbox_calculation_count: r.calculs.length,
     reference_count: r.refs.length, source_count: r.sources?.length || 0, follow_up_count: r.suites.length,
     document: r.document ? (r.document.rapport ? 'zone_report' : 'pdf_note') : null,
     has_warning: Boolean(r.warning), missing_file_count: r.manquantes.length,
@@ -96,6 +97,34 @@ export function carteReglee(r, couche = null, changement = {}) {
   if (!couche) return mesurer('map_styled', { question_id: r.id, setting: 'reset' })
   const [cle, valeur] = Object.entries(changement)[0] || []
   mesurer('map_styled', { question_id: r.id, layer: coucheDe(couche), setting: REGLAGES[cle] || cle, value: cle === 'forme' ? valeur : Boolean(valeur) })
+}
+
+const VUE = { fond: 'base_map', relief: 'terrain', volumes: 'buildings_3d', lumiere: 'light', trafic: 'live_traffic', inclinaison: 'tilt', orientation: 'bearing' }
+/**
+ * La vue de la carte d'une conversation changée : fond, relief, volumes,
+ * lumière, trafic du moment, inclinaison, orientation. `source` : assistant
+ * (demandé dans une question) ou panel (réglages de la carte). Une lumière
+ * rendue au thème vaut `theme`.
+ */
+export function vueReglee(changement, source, conversation) {
+  for (const [cle, valeur] of Object.entries(changement)) {
+    if (!VUE[cle]) continue
+    const value = valeur == null ? 'theme' : typeof valeur === 'boolean' || typeof valeur === 'number' ? valeur : String(valeur)
+    mesurer('map_view_changed', { conversation_id: conversation, setting: VUE[cle], value, source })
+  }
+}
+
+const manques = new WeakMap()
+/**
+ * Un calcul de Mapbox que la page n'a pas pu refaire, une fois par réponse et
+ * par service (isochrone, matrice, itineraire ou itineraires) : les trois
+ * zones d'une même requête manquée ne comptent qu'une fois.
+ */
+export function calculManque(r, service) {
+  const vus = manques.get(r) || new Set()
+  if (vus.has(service)) return
+  manques.set(r, vus.add(service))
+  mesurer('map_calculation_failed', { question_id: r.id, service })
 }
 
 /** Le territoire de l'espace lu à l'ouverture. `etat` : pret, absent, indisponible, erreur. */

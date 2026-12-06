@@ -17,6 +17,12 @@ export const PLAFOND_REPONSE = 0.4;
 export const CARTE_MICRO = 100_000;
 /** Enveloppe d'un espace pour une journée (heure de Paris), toutes ses questions comprises. */
 export const ENVELOPPE_MICRO = 5_000_000;
+/**
+ * Ce que la page de l'administration sait montrer en plus d'une réponse : les trajets calculés par Mapbox, refaits sur
+ * sa carte depuis leur recette (navigation), et la vue de sa carte réglée par l'assistant (vue). Le moteur ne branche
+ * ses outils de trajet et de réglage que pour une page qui les annonce (contrat du moteur, docs/contrat-administration.md).
+ */
+export const CAPACITES_CARTE = ['navigation', 'vue'];
 /** Longueur maximale d'une question, en caractères (contrainte de la base). */
 export const QUESTION_MAX = 2000;
 /** Tours précédents donnés au moteur pour comprendre une suite. */

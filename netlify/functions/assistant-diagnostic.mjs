@@ -28,7 +28,7 @@ import { svcSelect, svcInsert, svcUpdate, svcDelete, svcRpc, storageUpload, stor
 import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-feed.mjs';
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
 import {
-  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, ENVELOPPE_MICRO, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
+  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, ENVELOPPE_MICRO, CAPACITES_CARTE, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
   couchesDesModules, couchesDuTerritoire, legendeDeLespace, clesDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
 } from './lib/assistant-diagnostic.mjs';
 
@@ -195,7 +195,7 @@ const ROUTES = {
     try {
       await moteur.lancer({
         job: d.id, territoire: t.ville, conversation: d.conversation, tour: d.tour,
-        question: d.question, history, plafond: PLAFOND_REPONSE,
+        question: d.question, history, plafond: PLAFOND_REPONSE, capacites: CAPACITES_CARTE,
         ...(d.lieu ? { place: d.lieu } : {}), ...(d.zone ? { zone_tracee: d.zone } : {}),
         ...(d.fichiers.length ? { fichiers: d.fichiers } : {}), ...(d.note ? { document: 'pdf' } : {}), ...(d.web ? { web: true } : {}), ...(d.rapport ? { rapport: true } : {}),
         espace: { couches: await couchesPourMoteur(origine, ville) },

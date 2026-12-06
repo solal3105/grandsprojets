@@ -5,6 +5,7 @@ import { Cancel01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import Icone from '@/components/Icone.vue'
 import { planDeCarte } from './lib/carte.js'
+import { aUneCarte } from './lib/reponse.js'
 import { FICHIERS_MAX, envoyables, lireFichier } from './lib/fichiers.js'
 import * as mesure from './lib/mesure.js'
 import AccueilDiagnostic from './AccueilDiagnostic.vue'
@@ -60,7 +61,17 @@ provide('renvois', {
   },
 })
 
-const echangeActif = computed(() => echanges[actif.value] || null)
+// Une réponse qui ne fait que régler la carte (« mets la carte en relief ») montre la carte de la réponse d'avant, réglée.
+function rangDeCarte(i) {
+  const e = echanges[i]
+  if (!e) return i
+  void e.vc
+  if (!e.r.vue || aUneCarte(e.r)) return i
+  for (let k = i - 1; k >= 0; k--) { void echanges[k].vc; if (aUneCarte(echanges[k].r)) return k }
+  return i
+}
+const rangCarte = computed(() => rangDeCarte(actif.value))
+const echangeActif = computed(() => echanges[rangCarte.value] || null)
 const dernier = computed(() => echanges.at(-1) || null)
 // `v` est lu pour suivre la réponse : l'objet `r` n'est pas réactif.
 const occupe = computed(() => Boolean(dernier.value && dernier.value.v >= 0 && !dernier.value.r.termine))
@@ -163,7 +174,7 @@ watch(agrandie, (a, avant) => { if (a !== null && avant === null) mesure.carteAg
           <div v-for="(e, i) in echanges" :key="e.r.id" data-echange class="scroll-mt-6">
             <EchangeDiagnostic :echange="e" :derniere="i === echanges.length - 1" @suite="(s) => poser(s, {}, 'follow_up')" @reposer="reposer">
               <template v-if="petit" #carte>
-                <CarteReduite :echange="e" @agrandir="agrandie = i" />
+                <CarteReduite :echange="echanges[rangDeCarte(i)]" @agrandir="agrandie = rangDeCarte(i)" />
               </template>
             </EchangeDiagnostic>
           </div>
@@ -194,7 +205,7 @@ watch(agrandie, (a, avant) => { if (a !== null && avant === null) mesure.carteAg
     <section v-if="!petit" class="flex min-w-0 flex-1 p-3 pl-0" aria-label="Carte">
       <div class="relative flex-1 overflow-hidden rounded-4xl ring-1 ring-foreground/8">
         <CarteDiagnostic
-          :echange="echangeActif" :rang="actif" :total="echanges.length" :survol="survol" :focus="focus" :trace="trace"
+          :echange="echangeActif" :rang="rangCarte" :total="echanges.length" :survol="survol" :focus="focus" :trace="trace"
           @tracer="outil" @tracee="tracee" @annuler-trace="trace = null" @question="depuisLaCarte"
         />
       </div>

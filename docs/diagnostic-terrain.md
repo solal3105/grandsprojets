@@ -20,6 +20,35 @@ Une réponse se lit en texte, en tableaux, en graphiques et sur la carte. Elle
 s'emporte de deux façons : la note PDF de la réponse, et le rapport de la zone
 étudiée (`lib/note.js`, `lib/rapport.js`, mise en page dans `lib/pdf.js`).
 
+## Les calculs de Mapbox et la vue de la carte
+
+L'assistant calcule avec les services de trajet de Mapbox : ce qu'on atteint en
+N minutes à pied, à vélo ou en voiture (isochrones), les temps de trajet entre
+des lieux (matrices), et le trajet en voiture au trafic habituel d'un jour et
+d'une heure, comparé au même trajet la nuit pour dire où il ralentit. Le moteur
+appelle Mapbox avec sa variable `MAPBOX_TOKEN` (site du moteur sur Netlify).
+
+Les conditions de Mapbox interdisent d'en garder le résultat (Product Terms,
+2.10.1) : le moteur n'envoie que la recette de chaque calcul (`calcul` d'une
+zone ou d'une couche, décrit dans son contrat), et la page la refait avec le
+jeton public de ses cartes (`lib/trajets.js`), en mémoire le temps de la page.
+Ce qui en vient porte `mapbox: true` et ne part dans aucun fichier : ni le
+GeoJSON emporté (`lib/emporter.js`), ni l'image de carte d'une note ou d'un
+rapport (`lib/image-carte.js`, qui reste sur le Plan IGN). Le texte de la
+réponse cite les durées. Un calcul que la page n'a pas pu refaire est dit sur
+la carte et compté (`diagnostic_map_calculation_failed`).
+
+L'assistant règle aussi la carte quand on le lui demande (« en relief », « vue
+satellite », « avec le trafic »), par un événement `vue` : le fond (plan ou
+satellite), le relief du terrain, les bâtiments en volume, la lumière, le
+trafic du moment en direct, l'inclinaison et l'orientation. Cette vue vaut pour
+toute la conversation (`useConversation.js`) ; elle se reprend à la main dans
+les réglages de la carte, d'où « Revenir au choix de l'assistant » la rétablit.
+Le style se règle par `lib/fond.js`, le relief, le trafic et la caméra par
+`lib/vue-carte.js`. Le moteur ne donne ces outils à l'assistant que si la page
+sait les refaire, ce que le relais lui annonce à chaque question
+(`CAPACITES_CARTE` : `navigation`, `vue`) : la version d'essai ne les a pas.
+
 ## Où est le code
 
 | Partie | Fichiers |
@@ -113,7 +142,10 @@ d'une zone).
   de l'administration, le relais simulé par `page.route`. Ses essais 20.10.13 à
   20.10.15 lisent ce que la page remet à PostHog.
 - Calculs sans interface (dépôt, recettes, réglage d'une couche, relais,
-  flux Waze) : `tests/unauth.diagnostic-*.spec.js`, en pur JS.
+  flux Waze) : `tests/unauth.diagnostic-*.spec.js`, en pur JS. Les calculs de
+  Mapbox refaits par la page : `tests/unauth.diagnostic-trajets.spec.js`, sur
+  le Mapbox simulé des essais (`calculSimule` de `tests/fixtures/mapbox-simule.js`),
+  que l'écran reprend dans ses essais 20.10.26 à 20.10.32.
 - Base : la migration se rejoue sur PGlite dans
   `tests/unauth.diagnostic-base.spec.js`.
 

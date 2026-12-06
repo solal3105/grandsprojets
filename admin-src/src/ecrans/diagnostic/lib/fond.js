@@ -1,21 +1,43 @@
 /**
  * Le fond de la carte du diagnostic : le plan Mapbox en gris (thème
- * monochrome), sans pictogrammes, arrêts ni volumes, pour s'effacer derrière
- * les données ; de nuit en sombre. Il se pose comme les autres fonds
- * (nouvelleCarte), sa configuration seule lui est propre.
+ * monochrome), sans pictogrammes ni arrêts, pour s'effacer derrière les
+ * données ; de nuit en sombre. Il se pose comme les autres fonds
+ * (nouvelleCarte), sa configuration seule lui est propre. La vue de la
+ * conversation (useConversation) le change : la vue satellite (la photo
+ * aérienne de Mapbox, avec les noms des rues), une lumière (aube, jour,
+ * crépuscule, nuit), les bâtiments et les arbres en volume.
  */
-export const fondDiagnostic = (sombre) => ({
-  name: 'diagnostic',
-  kind: 'vector',
-  style_url: 'mapbox://styles/mapbox/standard',
-  config: {
-    theme: 'monochrome',
-    lightPreset: sombre ? 'night' : 'day',
-    showPointOfInterestLabels: false,
-    showTransitLabels: false,
-    show3dObjects: false,
-  },
-})
+const LUMIERES = { aube: 'dawn', jour: 'day', crepuscule: 'dusk', nuit: 'night' }
+
+export function fondDiagnostic(sombre, vue = {}) {
+  if (vue.fond === 'satellite') {
+    // Une photo reste de jour quel que soit le thème : la nuit l'assombrirait jusqu'à ne plus rien y lire.
+    return {
+      name: 'diagnostic-satellite',
+      kind: 'vector',
+      style_url: 'mapbox://styles/mapbox/standard-satellite',
+      config: { lightPreset: LUMIERES[vue.lumiere] || 'day', showPointOfInterestLabels: false, showTransitLabels: false },
+    }
+  }
+  return {
+    name: 'diagnostic',
+    kind: 'vector',
+    style_url: 'mapbox://styles/mapbox/standard',
+    config: {
+      theme: 'monochrome',
+      lightPreset: LUMIERES[vue.lumiere] || (sombre ? 'night' : 'day'),
+      showPointOfInterestLabels: false,
+      showTransitLabels: false,
+      show3dObjects: Boolean(vue.volumes),
+    },
+  }
+}
+
+/**
+ * Les encres de la carte (étiquettes, contours, halos) : claires sur un fond
+ * sombre, c'est-à-dire de nuit, au crépuscule et sur une photo, foncées sinon.
+ */
+export const carteSombre = (sombre, vue = {}) => vue.fond === 'satellite' || (vue.lumiere ? ['crepuscule', 'nuit'].includes(vue.lumiere) : sombre)
 
 /**
  * Le fond des images de carte posées dans un document (note PDF, rapport) : le

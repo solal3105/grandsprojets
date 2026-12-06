@@ -13,6 +13,7 @@
  */
 import { SPECIALES } from './reponse.js'
 import { blocs } from './texte.js'
+import { enMinutes } from './trajets.js'
 
 export const VIOLET = '#7546cc' // la zone étudiée, et rien d'autre
 export const RANG = '#9b1c31' // les classements
@@ -27,6 +28,14 @@ const CATEGORIES = ['#2563eb', '#e11d48', '#059669', '#d97706', '#7c3aed', '#089
 // Six teintes bien séparées pour des valeurs ordonnées (des années) : cinq restent distinctes à l'œil.
 const SEQUENCE = ['#eab308', '#f97316', '#ef4444', '#b91c1c', '#6b1d1d', '#2e1065']
 export const GRIS_CONTEXTE = '#8c8c99'
+// Le trafic, aux niveaux de Mapbox, et ce qui n'est pas mesuré : sur un itinéraire comme sur les routes en direct.
+export const TRAFIC = { fluide: '#0aac23', ralenti: '#fbb315', dense: '#f18a59', bouche: '#dc3c3d', inconnu: GRIS_CONTEXTE }
+const NOMS_TRAFIC = { fluide: 'Fluide', ralenti: 'Ralenti', dense: 'Dense', bouche: 'Bouché', inconnu: 'Non mesuré' }
+// Les temps de trajet, du plus court au plus long, en un seul bleu : il fonce sur une carte claire et s'éclaircit sur une
+// carte sombre, pour que le plus long ressorte toujours le plus. Ni violet (la zone étudiée) ni rouge sombre (les classements).
+export const rampeTemps = (sombre) => (sombre ? ['#1757ac', '#2370cd', '#338ced', '#6aabf1', '#9dc8f7', '#cce3fd'] : ['#84b9f3', '#519ced', '#257de0', '#1b64be', '#0f4a96', '#0e3d7e'])
+// L'encre des lieux sans temps (l'arrivée commune, le départ commun), comme les étiquettes de la carte.
+export const encreDesLieux = (sombre) => (sombre ? '#e5e5e5' : '#1c2430')
 
 // Au-delà de ce nombre de pastilles au premier plan, elles se recouvrent : la couche passe en chaleur.
 export const DENSE = 150
@@ -137,7 +146,9 @@ export function planDeCarte(r, T) {
 
   // Couleur de chaque couche sur cette carte : sa couleur habituelle, sauf si une couche dessinée avant a une teinte voisine.
   const visibles = Object.keys(styles).filter((x) => styles[x].forme !== 'masquee').sort((a, b) => styles[a].fond - styles[b].fond)
-  const prises = [VIOLET, ...(r.ov.some((f) => f.properties.layer === 'hotspots') ? [RANG] : [])]
+  const aussi = (layer) => r.ov.some((f) => f.properties.layer === layer)
+  // Les couleurs déjà portées par la carte : aucune couche de données n'en prend une voisine.
+  const prises = [VIOLET, ...(aussi('hotspots') ? [RANG] : []), ...(aussi('temps_trajet') ? [rampeTemps(false)[3]] : []), ...(aussi('trafic') ? Object.values(TRAFIC) : [])]
   for (const x of visibles) if (styles[x].couleur_par && styles[x].forme !== 'chaleur') prises.push(...echelle(x).map(([, c]) => c))
   const couleurs = {}
   for (const x of visibles) {
@@ -184,12 +195,34 @@ export function nomCourt(k, label, T) {
 /**
  * La légende de la carte : une entrée par ce qui se voit, neuf au plus.
  * Entrée : { texte, forme: 'point' | 'ligne' | 'surface' | 'degrade' | 'titre', couleur?, degrade?, fond? }
+ * `sombre` : les encres de la carte (claires sur un fond sombre) ; `traficDuMoment` : le trafic en direct est montré.
  */
-export function legendeDe(r, plan, T) {
+export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false } = {}) {
   const cles = new Set(r.ov.map((f) => f.properties.layer))
   const items = []
   const couvre = Object.values(r.pres).some((p) => p.couvre_la_zone)
-  if (r.zones.length && !couvre) items.push({ texte: 'Zone étudiée', forme: 'ligne', couleur: VIOLET })
+  // Les zones atteintes en N minutes, par famille (« À 5, 10 et 15 min à pied de la gare »), la plus courte la plus foncée.
+  const zones = r.zones.filter((z) => !z.properties.manque)
+  for (const f of famillesDeTemps(zones.filter((z) => z.properties.minutes != null).map((z) => z.properties.label))) {
+    items.push(f.n > 1 ? { texte: f.texte, forme: 'degrade', degrade: [rgba(VIOLET, 0.45), rgba(VIOLET, 0.1)] } : { texte: f.texte, forme: 'surface', couleur: VIOLET })
+  }
+  if (zones.some((z) => z.properties.minutes == null && !z.properties.couverte) && !couvre) items.push({ texte: 'Zone étudiée', forme: 'ligne', couleur: VIOLET })
+  // Les temps de trajet, une fois refaits : leur échelle, puis les lieux qui n'en portent pas.
+  if (r.echelleTemps) {
+    const { min, max } = r.echelleTemps, nom = r.labels.temps_trajet || 'Temps de trajet'
+    items.push({ texte: min === max ? `${nom} : ${enMinutes(min)}` : `${nom}, de ${enMinutes(min)} à ${enMinutes(max)}`, forme: 'degrade', degrade: rampeTemps(sombre) })
+    const neutres = r.ov.filter((f) => f.properties.layer === 'temps_trajet' && f.properties.minutes == null && f.properties.etiquette)
+    if (neutres.length) items.push({ texte: neutres.length === 1 ? neutres[0].properties.text : neutres[0].properties.role === 'arrivee' ? 'Lieux d\'arrivée' : 'Lieux de départ', forme: 'point', couleur: encreDesLieux(sombre) })
+  }
+  // Le trafic : celui d'un itinéraire à une heure donnée (habituel), et celui du moment sur les routes.
+  const troncons = r.ov.filter((f) => f.properties.layer === 'trafic')
+  if (troncons.length || traficDuMoment) {
+    const moments = [...new Set(troncons.map((f) => f.properties.moment))]
+    const titre = !troncons.length ? 'Trafic du moment, en direct' : `Trafic habituel du ${moments.join(' et du ')}${traficDuMoment ? ', et trafic du moment sur les routes' : ''}`
+    items.push({ texte: titre, forme: 'titre' })
+    const niveaux = new Set(troncons.map((f) => f.properties.niveau))
+    for (const n of Object.keys(TRAFIC)) if (niveaux.has(n) || (traficDuMoment && n !== 'inconnu')) items.push({ texte: NOMS_TRAFIC[n], forme: 'ligne', couleur: TRAFIC[n] })
+  }
   if (cles.has('hotspots')) items.push({ texte: `${r.hotLabel || 'Rues classées'}, numérotées comme la liste`, forme: 'ligne', couleur: RANG })
   if (cles.has('area_rank')) items.push({ texte: `${r.labels.area_rank || 'Quartiers classés'} : rang 1 le plus foncé`, forme: 'degrade', degrade: [RANG, rgba(RANG, 0.15)] })
   if (cles.has('route_heat')) items.push({ texte: 'Remarques à améliorer par km', forme: 'degrade', degrade: ['#f3e79b', '#dc2626'] })
@@ -323,9 +356,25 @@ export function etiquettesDe(r, plan, retenu) {
     .filter((f) => { const p = f.properties, cle = `${p.layer}|${p.rang ?? ''}|${p.etiquette ?? ''}|${p.text ?? ''}`; if (vues.has(cle)) return false; vues.add(cle); return true })
 }
 
+// Les zones atteintes en N minutes depuis un même lieu, de la même façon : une famille, nommée une fois.
+const RE_TEMPS = /^À (\d+) min (.+)$/
+const enumerer = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} et ${xs.at(-1)}` : String(xs[0]))
+
+/** Des noms de zones, ceux d'une même famille de temps réunis : « À 5, 10 et 15 min à pied de la gare » ; n : le nombre de durées. */
+export function famillesDeTemps(noms) {
+  const familles = new Map()
+  for (const nom of noms) {
+    const m = String(nom || '').match(RE_TEMPS)
+    const cle = m ? m[2] : `=${nom}`
+    if (!familles.has(cle)) familles.set(cle, { reste: m?.[2], nom, minutes: new Set() })
+    if (m) familles.get(cle).minutes.add(Number(m[1]))
+  }
+  return [...familles.values()].map((f) => (f.reste ? { texte: `À ${enumerer([...f.minutes].sort((a, b) => a - b))} min ${f.reste}`, n: f.minutes.size } : { texte: f.nom, n: 1 }))
+}
+
 /** Le nom de la zone étudiée tel qu'on l'affiche : les mots de fabrication des outils deviennent des mots d'usage. */
 export function nomDeZoneAffiche(label) {
-  const parties = String(label || '').split(' ; ').filter(Boolean)
+  const parties = famillesDeTemps(String(label || '').split(' ; ').filter(Boolean)).map((f) => f.texte)
   const t = parties.length > 2 ? `${parties[0]}, et ${parties.length - 1} autres zones` : parties.join(' et ')
   return t.replace(/zones approchées/g, 'contours approximatifs').replace(/zone approchée/g, 'contour approximatif').replace(/^Territoire : /, '')
 }
