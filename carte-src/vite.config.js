@@ -64,8 +64,11 @@ export default defineConfig(({ command, mode }) => {
           lienInconnu: fileURLToPath(new URL('./lien-inconnu.html', import.meta.url)),
           'carte-postale': fileURLToPath(new URL('./carte-postale.html', import.meta.url)),
         },
-        // Mapbox à part : le plus gros morceau, qui change rarement, reste en cache
-        output: { manualChunks: (id) => (id.includes('node_modules/mapbox-gl/') ? 'mapbox' : undefined) },
+        // Les moteurs de carte à part (Mapbox, et MapLibre pour la carte postale) : les plus gros
+        // morceaux, qui changent rarement, restent en cache
+        output: {
+          manualChunks: (id) => (id.includes('node_modules/mapbox-gl/') ? 'mapbox' : id.includes('node_modules/maplibre-gl/') ? 'maplibre' : undefined),
+        },
       },
       chunkSizeWarningLimit: 1800,
     },

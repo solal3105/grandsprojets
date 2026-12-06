@@ -154,7 +154,7 @@ defineExpose({
         @keydown="surTouche"
       />
     </div>
-    <p id="lieu-aide" class="text-xs leading-relaxed text-muted-foreground">
+    <p id="lieu-aide" class="text-xs leading-relaxed text-pretty text-muted-foreground">
       Ajoutez la ville ou le code postal pour préciser les résultats.
     </p>
 
@@ -192,6 +192,6 @@ defineExpose({
         </li>
       </Motion>
     </AnimatePresence>
-    <p role="status" aria-live="polite" class="text-xs leading-relaxed text-muted-foreground empty:hidden">{{ etat }}</p>
+    <p role="status" aria-live="polite" class="text-xs leading-relaxed text-pretty text-muted-foreground empty:hidden">{{ etat }}</p>
   </div>
 </template>

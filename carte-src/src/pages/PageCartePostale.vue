@@ -6,7 +6,9 @@ import {
   AlertCircleIcon, Download04Icon, Loading03Icon, PrinterIcon,
 } from '@hugeicons/core-free-icons'
 import Annee from '@/components/carte-postale/Annee.vue'
+import Bascule from '@/components/carte-postale/Bascule.vue'
 import CartePostale from '@/components/carte-postale/CartePostale.vue'
+import Comparaison from '@/components/carte-postale/Comparaison.vue'
 import Frise from '@/components/carte-postale/Frise.vue'
 import RechercheLieu from '@/components/carte-postale/RechercheLieu.vue'
 import Icone from '@/components/Icone.vue'
@@ -19,9 +21,10 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useEntree } from '@/composables/entree.js'
 import { zoomDuLieu } from '@/lib/carte-postale/adresse.js'
+import { COMPARAISONS, PARTS } from '@/lib/carte-postale/comparaison.js'
 import { composer, imprimer, nomDuFichier, tailleImage, telecharger } from '@/lib/carte-postale/composer.js'
 import {
-  EPOQUES, EPOQUE_DE_DEPART, accroche, anneeAffichee, epoque, inscription, suggestions,
+  EPOQUES, EPOQUE_DE_DEPART, accroche, anneeAffichee, epoque, etiquette, inscription, suggestions,
 } from '@/lib/carte-postale/epoques.js'
 import { Scene, webglDisponible } from '@/lib/carte-postale/scene.js'
 import { mesurer } from '@/lib/mesure.js'
@@ -32,8 +35,12 @@ import { mesurer } from '@/lib/mesure.js'
  * télécharge l'image. Aucune route serveur, aucune clé : les fonds viennent
  * de la Géoplateforme, la recherche de son géocodage.
  *
+ * La carte peut aussi comparer deux époques : de part et d'autre d'un
+ * curseur, ou dans un cercle. La frise change alors l'époque d'une partie,
+ * celle que désigne la bascule au-dessus d'elle.
+ *
  * Un studio sombre, quel que soit le thème du site : la carte postale y est
- * le seul objet éclairé. Derrière elle, la même carte, floutée, remplit
+ * le seul objet éclairé. Derrière elle, son reflet, flouté, remplit
  * l'écran, et l'année de l'époque roule en très grand. */
 const ANNEE = new Date().getFullYear()
 const sansAnimation = useSansAnimation()
@@ -51,20 +58,47 @@ const occupe = ref('')
 const erreur = ref('')
 const webgl = webglDisponible()
 
+/* La comparaison : sa forme (`null` tant que la carte n'a qu'une époque), la
+ * seconde époque, la partie que la frise change, et la part de chaque forme,
+ * gardée quand on passe de l'une à l'autre. La seconde époque n'apparaît
+ * qu'une fois ses premières tuiles arrivées (`secondePrete`). */
+const comparaison = ref(null)
+const epoqueCompareeId = ref(null)
+const cote = ref('seconde')
+const parts = ref({ curseur: { ...PARTS.curseur }, cercle: { ...PARTS.cercle } })
+const secondePrete = ref(false)
+
 const choisie = computed(() => epoque(epoqueId.value))
+const comparee = computed(() => (comparaison.value ? epoque(epoqueCompareeId.value) : null))
 const commune = computed(() => lieu.value?.commune.nom || '')
 const enAttente = computed(() => !lieu.value)
-const texteAccroche = computed(() => accroche(lieu.value ? choisie.value : null, ANNEE))
-const propositions = computed(() => suggestions(commune.value, choisie.value, ANNEE).slice(0, 4))
-// L'inscription suit le lieu et l'époque tant qu'elle vient d'un modèle ; une saisie la fige
+const texteAccroche = computed(() => accroche(lieu.value ? choisie.value : null, ANNEE, comparee.value))
+const propositions = computed(() => suggestions(commune.value, choisie.value, ANNEE, comparee.value).slice(0, 4))
+// L'inscription suit le lieu et les époques tant qu'elle vient d'un modèle ; une saisie la fige
 const texteInscription = computed({
-  get: () => (modele.value ? inscription(commune.value, choisie.value, modele.value, ANNEE) : texteLibre.value),
+  get: () => (modele.value ? inscription(commune.value, choisie.value, modele.value, ANNEE, comparee.value) : texteLibre.value),
   set: (v) => {
     modele.value = null
     texteLibre.value = v
   },
 })
-const sansImageIci = computed(() => !enAttente.value && vides.value.includes(epoqueId.value))
+const etiquettes = computed(() => [etiquette(choisie.value), etiquette(comparee.value)])
+
+// L'époque que la frise change (celle de la partie choisie) et celle de l'autre partie
+const epoqueDuCote = computed(() => (comparaison.value && cote.value === 'seconde' ? epoqueCompareeId.value : epoqueId.value))
+const epoqueDeLAutre = computed(() => comparaison.value && (cote.value === 'seconde' ? epoqueId.value : epoqueCompareeId.value))
+
+/* Une époque montrée que l'IGN ne couvre pas ici : la page le dit sous la
+ * frise ; en comparaison, elle nomme la partie touchée. */
+const messageVide = computed(() => {
+  if (enAttente.value) return ''
+  if (!comparaison.value) {
+    return vides.value.includes(epoqueId.value) ? "L'IGN n'a pas d'image de cette époque à cet endroit. Choisissez une autre époque sur la frise." : ''
+  }
+  const touchees = COMPARAISONS[comparaison.value].parties.filter((_, i) => vides.value.includes([epoqueId.value, epoqueCompareeId.value][i]))
+  if (touchees.length === 2) return "L'IGN n'a d'image ici pour aucune des deux époques. Choisissez-en d'autres sur la frise."
+  return touchees.length ? `${touchees[0]}, l'IGN n'a pas d'image de cette époque à cet endroit. Choisissez une autre époque sur la frise.` : ''
+})
 
 // La scène et sa place
 
@@ -82,12 +116,12 @@ const largeurCarte = computed(() => {
 })
 
 const carte = ref()
-const fond = ref()
+const reflet = ref()
 let scene = null
 
 onMounted(() => {
   if (!webgl) return
-  scene = new Scene(carte.value.carte, fond.value, { calme: sansAnimation.value })
+  scene = new Scene(carte.value.carte, reflet.value, { calme: sansAnimation.value })
   scene.accueillir('cassini')
   scene.gestesDansLaPage(!large.value)
 })
@@ -96,19 +130,33 @@ watch(large, (oui) => scene?.gestesDansLaPage(!oui))
 
 // Le lieu, l'époque, le point de vue
 
-let verification = 0
-/** Dit, une fois la carte posée, si l'époque montre quelque chose à cet endroit. */
-async function verifierCouverture() {
+const verifications = { premiere: 0, seconde: 0 }
+/** Dit, une fois la carte posée, si l'époque montre quelque chose à cet endroit ;
+ * `seconde` regarde la seconde époque d'une comparaison, sur sa propre carte. */
+async function verifierCouverture(seconde = false) {
   if (!scene || enAttente.value) return
-  const moi = ++verification
-  const id = epoqueId.value
-  const visible = await scene.montreQuelqueChose()
-  if (moi !== verification) return
+  const cle = seconde ? 'seconde' : 'premiere'
+  const moi = ++verifications[cle]
+  const id = seconde ? epoqueCompareeId.value : epoqueId.value
+  const visible = await scene.montreQuelqueChose(seconde)
+  if (moi !== verifications[cle]) return
   vides.value = visible ? vides.value.filter((v) => v !== id) : [...new Set([...vides.value, id])]
 }
 
+/* Sur un écran étroit, le pupitre est sous la carte : un réglage qui se voit
+ * sur la carte (le lieu, la comparaison) y ramène, pour la voir changer. Le
+ * défilement part une fois la page recomposée : le navigateur, qui recale la
+ * page quand un bloc apparaît au-dessus (la bascule des deux parties),
+ * interromprait un défilement déjà lancé. */
 const sectionScene = ref()
-async function choisirLieu(l) {
+async function voirLaCarte() {
+  if (large.value) return
+  await nextTick()
+  await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+  sectionScene.value?.scrollIntoView({ behavior: sansAnimation.value ? 'auto' : 'smooth', block: 'start' })
+}
+
+function choisirLieu(l) {
   const premiere = !lieu.value
   lieu.value = l
   vides.value = []
@@ -118,11 +166,8 @@ async function choisirLieu(l) {
   if (premiere) epoqueId.value = EPOQUE_DE_DEPART
   scene.aller({ lng: l.lng, lat: l.lat, zoom: zoomDuLieu(l), epoque: choisie.value, vue: premiere ? vue.value : null })
   verifierCouverture()
-  // Sur un écran étroit, on descend voir la carte plonger
-  if (!large.value) {
-    await nextTick()
-    sectionScene.value?.scrollIntoView({ behavior: sansAnimation.value ? 'auto' : 'smooth', block: 'start' })
-  }
+  if (comparaison.value) verifierCouverture(true)
+  voirLaCarte()
 }
 
 watch(epoqueId, (id) => {
@@ -131,17 +176,25 @@ watch(epoqueId, (id) => {
   verifierCouverture()
 })
 
+/* L'époque choisie sur la frise va à la partie qu'elle change. Choisir celle
+ * de l'autre partie échange les deux : une comparaison montre deux époques. */
 function choisirEpoque(id) {
-  if (id === epoqueId.value) return
-  epoqueId.value = id
-  mesurer('postcard_era_chosen', { epoque: id })
+  if (id === epoqueDuCote.value) return
+  if (comparaison.value && cote.value === 'seconde') {
+    if (id === epoqueId.value) epoqueId.value = epoqueCompareeId.value
+    epoqueCompareeId.value = id
+  } else {
+    if (comparaison.value && id === epoqueCompareeId.value) epoqueCompareeId.value = epoqueId.value
+    epoqueId.value = id
+  }
+  mesurer('postcard_era_chosen', { epoque: id, ...(comparaison.value && { partie: cote.value }) })
 }
 
-// Les flèches du clavier changent d'époque, sauf dans un champ ou un groupe de boutons qui s'en sert
+// Les flèches du clavier changent d'époque, sauf dans un champ, un groupe de boutons ou une poignée qui s'en sert
 function surTouche(e) {
   if (enAttente.value || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
-  if (e.target.closest?.('input, textarea, [role="radiogroup"], [data-slot="toggle-group"], [role="listbox"]')) return
-  const i = EPOQUES.findIndex((x) => x.id === epoqueId.value)
+  if (e.target.closest?.('input, textarea, [role="radiogroup"], [data-slot="toggle-group"], [role="listbox"], [data-poignee]')) return
+  const i = EPOQUES.findIndex((x) => x.id === epoqueDuCote.value)
   const suivante = EPOQUES[Math.min(EPOQUES.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1)))]
   if (suivante) {
     e.preventDefault()
@@ -157,6 +210,58 @@ function changerVue(v) {
   scene?.angle(v)
 }
 
+// La comparaison
+
+const FORMES = { aucune: 'Non', curseur: COMPARAISONS.curseur.libelle, cercle: COMPARAISONS.cercle.libelle }
+// L'époque qu'on compare d'abord : la plus éloignée, aujourd'hui pour une époque ancienne, 1957 pour une récente
+const opposee = (e) => (e?.annee && e.annee < 2000 ? 'aujourdhui' : EPOQUE_DE_DEPART)
+
+function choisirComparaison(v) {
+  const forme = v === 'aucune' ? null : v
+  if (!v || forme === comparaison.value) return
+  if (forme && !comparaison.value) {
+    if (!epoqueCompareeId.value || epoqueCompareeId.value === epoqueId.value) epoqueCompareeId.value = opposee(choisie.value)
+    cote.value = 'seconde'
+  }
+  comparaison.value = forme
+  // Un modèle d'inscription que l'autre façon n'a pas revient à la période
+  if (modele.value && !propositions.value.some((p) => p.id === modele.value)) modele.value = 'periode'
+  mesurer('postcard_comparison_chosen', { comparaison: forme || 'aucune' })
+  if (forme) voirLaCarte()
+}
+
+function echangerEpoques() {
+  const premiere = epoqueId.value
+  epoqueId.value = epoqueCompareeId.value
+  epoqueCompareeId.value = premiere
+}
+
+/* La seconde époque se pose sur sa carte, puis sa part s'ouvre ; sans
+ * comparaison, la part se referme, puis la carte rend sa couche (elle reste
+ * créée pour la fois suivante : chaque carte créée est un chargement facturé). */
+const vueComparaison = ref()
+let poses = 0
+watch([comparaison, epoqueCompareeId], async () => {
+  if (!scene) return
+  const moi = ++poses
+  const e = comparee.value
+  if (!e) {
+    secondePrete.value = false
+    await new Promise((ok) => setTimeout(ok, 600))
+    if (moi === poses) await scene.comparer(vueComparaison.value.conteneur, null)
+    return
+  }
+  await scene.comparer(vueComparaison.value.conteneur, e)
+  if (moi !== poses) return
+  secondePrete.value = true
+  verifierCouverture(true)
+})
+
+/** Une molette sur une poignée zoome la carte ; la page ne défile pas en plus si la carte l'a prise. */
+function surMolette(e) {
+  if (scene && !scene.molette(e)) e.preventDefault()
+}
+
 // La sortie
 
 const sortie = ref()
@@ -167,13 +272,20 @@ async function fabriquer(geste) {
   erreur.value = ''
   carte.value.declencher()
   try {
-    const image = await scene.capturer(tailleImage(bandeau.value))
-    // Une carte postale sans sa photo n'en est pas une : mieux vaut le dire
-    if (!image) {
+    const forme = comparaison.value
+    const [image, seconde] = await scene.capturer(tailleImage(bandeau.value))
+    // Une carte postale sans sa photo n'en est pas une, ni une comparaison sans sa seconde époque : mieux vaut le dire
+    if (!image || (forme && !seconde)) {
       erreur.value = "L'image de la carte n'a pas pu être lue. Attendez que la carte soit chargée, puis réessayez."
       return null
     }
-    return await composer({ image, inscription: texteInscription.value.trim(), accroche: texteAccroche.value, bandeau: bandeau.value })
+    return await composer({
+      image,
+      comparaison: forme && { forme, part: parts.value[forme], image: seconde },
+      inscription: texteInscription.value.trim(),
+      accroche: texteAccroche.value,
+      bandeau: bandeau.value,
+    })
   } catch (e) {
     console.error('[carte-postale] préparation impossible :', e)
     erreur.value = "La carte postale n'a pas pu être préparée. Rechargez la page, puis réessayez."
@@ -183,7 +295,13 @@ async function fabriquer(geste) {
   }
 }
 
-const mesureSortie = () => ({ commune: commune.value, insee: lieu.value?.commune.code, epoque: epoqueId.value, bandeau: bandeau.value })
+const mesureSortie = () => ({
+  commune: commune.value,
+  insee: lieu.value?.commune.code,
+  epoque: epoqueId.value,
+  bandeau: bandeau.value,
+  ...(comparaison.value && { comparaison: comparaison.value, epoque_comparee: epoqueCompareeId.value }),
+})
 
 async function lancerImpression() {
   const image = await fabriquer('impression')
@@ -200,19 +318,21 @@ async function lancerImpression() {
 async function lancerTelechargement() {
   const image = await fabriquer('image')
   if (!image) return
-  telecharger(image, nomDuFichier(commune.value, choisie.value?.annee))
+  telecharger(image, nomDuFichier(commune.value, choisie.value?.annee, ...(comparee.value ? [comparee.value.annee] : [])))
   mesurer('postcard_downloaded', mesureSortie())
 }
 
 const SECTION = 'space-y-3'
 const TITRE_SECTION = 'text-sm font-medium'
+// Le texte d'aide sous un réglage : sa dernière ligne ne garde jamais un mot seul
+const AIDE = 'text-xs leading-relaxed text-pretty text-muted-foreground'
 </script>
 
 <template>
   <div class="relative min-h-dvh overflow-x-clip bg-background text-foreground lg:h-dvh lg:overflow-hidden print:hidden">
-    <!-- Le paysage : la même carte que la carte postale, floutée, un cran plus large -->
+    <!-- Le paysage : le reflet de la carte postale, agrandi et flouté (scene.js) -->
     <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-      <div ref="fond" class="absolute -inset-12 scale-105 brightness-[0.58] blur-[6px] saturate-[0.55]" />
+      <canvas ref="reflet" class="absolute -inset-12 size-[calc(100%+6rem)] scale-105 brightness-[0.58] blur-[14px] saturate-[0.55]" />
       <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_38%_48%,transparent_25%,rgb(7_9_14/0.78)_88%)]" />
     </div>
 
@@ -243,7 +363,7 @@ const TITRE_SECTION = 'text-sm font-medium'
           <!-- La grande année de l'époque, derrière la carte ; un téléphone n'en verrait que des éclats -->
           <div class="pointer-events-none absolute inset-0 hidden items-center justify-center overflow-hidden sm:flex" aria-hidden="true">
             <Annee
-              :annee="anneeAffichee(choisie, ANNEE)"
+              :annee="anneeAffichee(epoque(epoqueDuCote), ANNEE)"
               :sans-animation="sansAnimation"
               class="text-[min(38vw,20rem)] font-semibold tracking-[-0.04em] text-foreground/[0.11] [mask-image:linear-gradient(to_bottom,black_25%,transparent_92%)] lg:text-[min(24vw,46vh)]"
             />
@@ -257,7 +377,19 @@ const TITRE_SECTION = 'text-sm font-medium'
             :accroche="texteAccroche"
             :balayage="enAttente ? '' : epoqueId"
             :sans-animation="sansAnimation"
-          />
+          >
+            <template #comparaison>
+              <Comparaison
+                ref="vueComparaison"
+                v-model:parts="parts"
+                :forme="comparaison"
+                :ouverte="secondePrete"
+                :etiquettes="etiquettes"
+                :sans-animation="sansAnimation"
+                @molette="surMolette"
+              />
+            </template>
+          </CartePostale>
           <p v-if="!webgl" role="alert" class="absolute inset-x-6 bottom-6 mx-auto max-w-sm rounded-2xl bg-background/90 p-4 text-center text-sm">
             Ce navigateur n'affiche pas les cartes. Ouvrez la page dans un navigateur récent : Chrome, Firefox, Safari ou Edge.
           </p>
@@ -273,8 +405,19 @@ const TITRE_SECTION = 'text-sm font-medium'
             :animate="{ opacity: 1, y: 0 }"
             :transition="{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.4 }"
           >
-            <div class="mb-1 flex items-baseline justify-between gap-4 px-1">
-              <p class="text-sm" aria-live="polite">
+            <div class="mb-1 flex items-end justify-between gap-4 px-1">
+              <!-- Deux époques comparées : la bascule dit quelle partie la frise change -->
+              <Bascule
+                v-if="comparaison"
+                v-model="cote"
+                :parties="COMPARAISONS[comparaison].parties"
+                :epoques="[choisie, comparee]"
+                :vides="vides"
+                :sans-animation="sansAnimation"
+                class="w-full max-w-[22rem]"
+                @inverser="echangerEpoques"
+              />
+              <p v-else class="text-sm" aria-live="polite">
                 <span class="font-semibold">{{ choisie.titre }}</span>
                 <span class="text-muted-foreground">, {{ choisie.annee ? choisie.periode : 'la vue la plus récente' }}</span>
               </p>
@@ -282,10 +425,17 @@ const TITRE_SECTION = 'text-sm font-medium'
                 <Kbd>←</Kbd><Kbd>→</Kbd> pour changer d'époque
               </p>
             </div>
-            <Frise :model-value="epoqueId" :epoques="EPOQUES" :vides="vides" :sans-animation="sansAnimation" @update:model-value="choisirEpoque" />
-            <p v-if="sansImageIci" role="status" class="mt-1 flex items-center gap-2 px-1 text-[0.8125rem] text-muted-foreground">
+            <Frise
+              :model-value="epoqueDuCote"
+              :autre="epoqueDeLAutre"
+              :epoques="EPOQUES"
+              :vides="vides"
+              :sans-animation="sansAnimation"
+              @update:model-value="choisirEpoque"
+            />
+            <p v-if="messageVide" role="status" class="mt-1 flex items-center gap-2 px-1 text-[0.8125rem] text-muted-foreground">
               <Icone :icone="AlertCircleIcon" class="size-4 shrink-0" />
-              L'IGN n'a pas d'image de cette époque à cet endroit. Choisissez une autre époque sur la frise.
+              {{ messageVide }}
             </p>
           </Motion>
         </AnimatePresence>
@@ -325,6 +475,37 @@ const TITRE_SECTION = 'text-sm font-medium'
 
             <template v-if="!enAttente">
               <Motion v-bind="entree(2)" :class="SECTION">
+                <p id="titre-comparaison" :class="TITRE_SECTION">Comparer deux époques</p>
+                <ToggleGroup
+                  type="single"
+                  :model-value="comparaison || 'aucune'"
+                  aria-labelledby="titre-comparaison"
+                  class="w-full rounded-full bg-foreground/[0.07] p-1"
+                  @update:model-value="choisirComparaison"
+                >
+                  <ToggleGroupItem
+                    v-for="(libelle, cle) in FORMES"
+                    :key="cle"
+                    :value="cle"
+                    class="relative h-9 flex-1 rounded-full bg-transparent! text-[0.8125rem] text-muted-foreground hover:bg-transparent! hover:text-foreground aria-pressed:text-background data-[state=on]:text-background"
+                  >
+                    <Motion
+                      v-if="(comparaison || 'aucune') === cle"
+                      layout-id="comparaison"
+                      class="absolute inset-0 rounded-full bg-foreground"
+                      :transition="sansAnimation ? { duration: 0 } : { type: 'spring', bounce: 0.2, duration: 0.5 }"
+                    />
+                    <span class="relative">{{ libelle }}</span>
+                  </ToggleGroupItem>
+                </ToggleGroup>
+                <p :class="AIDE">
+                  {{ comparaison
+                    ? `${COMPARAISONS[comparaison].geste} Sur la frise, choisissez l'époque de chaque partie.`
+                    : 'Partagez la carte entre deux époques par un curseur, ou montrez-en une autre dans un cercle.' }}
+                </p>
+              </Motion>
+
+              <Motion v-bind="entree(3)" :class="SECTION">
                 <label for="inscription" :class="TITRE_SECTION">Inscription</label>
                 <Input
                   id="inscription"
@@ -348,7 +529,7 @@ const TITRE_SECTION = 'text-sm font-medium'
                 </div>
               </Motion>
 
-              <Motion v-bind="entree(3)" :class="SECTION">
+              <Motion v-bind="entree(4)" :class="SECTION">
                 <p id="titre-vue" :class="TITRE_SECTION">Point de vue</p>
                 <ToggleGroup
                   type="single"
@@ -373,16 +554,16 @@ const TITRE_SECTION = 'text-sm font-medium'
                   </ToggleGroupItem>
                 </ToggleGroup>
                 <!-- Les mêmes gestes que la carte : sur un écran étroit, la page défile sous un doigt -->
-                <p class="text-xs leading-relaxed text-muted-foreground">
+                <p :class="AIDE">
                   {{ large ? 'Glissez sur la carte pour la cadrer, utilisez la molette pour zoomer.' : 'Avec deux doigts, glissez sur la carte pour la cadrer et pincez pour zoomer.' }}
                 </p>
               </Motion>
 
-              <Motion v-bind="entree(4)">
+              <Motion v-bind="entree(5)">
                 <label class="flex cursor-pointer items-start justify-between gap-4">
                   <span>
                     <span :class="[TITRE_SECTION, 'block']">Bandeau Open Projets</span>
-                    <span class="mt-1 block text-xs leading-relaxed text-muted-foreground">Le logo, l'accroche, le contact et le QR code sous la photo.</span>
+                    <span :class="[AIDE, 'mt-1 block']">Le logo, l'accroche, le contact et le QR code sous la photo.</span>
                   </span>
                   <Switch v-model="bandeau" class="mt-0.5" />
                 </label>
@@ -414,7 +595,7 @@ const TITRE_SECTION = 'text-sm font-medium'
               <Icone :icone="AlertCircleIcon" class="mt-px size-4 shrink-0" />
               {{ erreur }}
             </p>
-            <p class="pt-1 text-xs leading-relaxed text-muted-foreground">
+            <p :class="[AIDE, 'pt-1']">
               Format 100 x 148 mm, en portrait. À l'impression, choisissez ce papier, l'échelle 100 % et, si l'imprimante le propose, le mode sans bordure.
             </p>
           </Motion>
