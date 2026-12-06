@@ -339,6 +339,27 @@ ne plus être contacté.
 
 Suivi : `select mail_status, count(*) from demo_leads group by 1;`
 
+**L'image de la carte.** Entre la première phrase et le bouton, le message
+montre la carte de la commune en image, qui mène à la carte : ses projets à la
+couleur de la commune (celle du module Carte si son site n'en a livré aucune,
+assombrie si elle est trop pâle pour le fond), le contour de la commune, sur le
+Plan IGN adouci, crédité sous l'image (« Fond de carte : IGN, Plan IGN »,
+Licence Ouverte). Jamais le plan de Mapbox : ses conditions interdisent d'en
+diffuser une copie figée (Product Terms 1.7 et 2.8.1), et son service d'images
+statiques ne connaît pas le style Standard. C'est la règle des cartes figées du
+Diagnostic terrain.
+
+L'image est servie par `netlify/functions/demo-apercu.mjs`
+(`GET /api/demo-apercu/{espace}.jpg`, espaces `essai-` seulement, aucun
+paramètre accepté), dessinée par `lib/demo-apercu.mjs` (`@napi-rs/canvas`) :
+480 x 300 points à deux pixels par point, le fond demandé une fois et demie plus
+fin pour que ses noms restent lisibles, le cadre de la vue d'ensemble de la démo
+(`coeurDesPoints`, `vueMercator`). Le CDN la garde une semaine. L'écran de fin
+la fait préparer dès qu'il s'ouvre, et `demo-lead` la redemande avant l'envoi
+(cinq secondes au plus) : le message ne la montre que si elle a répondu, jamais
+une image cassée. Essais `unauth.demo-apercu.spec.js` (section 0.107),
+`unauth.demo-mail.spec.js` et `unauth.envois-publics.spec.js`.
+
 ### La relance personnelle, deux jours ouvrés plus tard
 
 `netlify/functions/demo-relance-scheduled.mjs` (tâche planifiée chaque heure,
@@ -681,9 +702,10 @@ SUPABASE_SERVICE_ROLE_KEY=<la clé service>
    `src/components`, `src/composables` et `src/lib`), son entrée de
    `vite.config.js` et ses règles `/demo` de `_redirects`
 2. Supprimer `netlify/functions/demo-generate.mjs`,
-   `netlify/functions/demo-lead.mjs` et `netlify/functions/lib/demo-mail.mjs`
-   (les routes `/api/demo-generate` et `/api/demo-lead` sont déclarées dans ces
-   fichiers, rien dans netlify.toml)
+   `netlify/functions/demo-lead.mjs`, `netlify/functions/demo-apercu.mjs`,
+   `netlify/functions/lib/demo-mail.mjs` et `netlify/functions/lib/demo-apercu.mjs`
+   (les routes `/api/demo-generate`, `/api/demo-lead` et `/api/demo-apercu` sont
+   déclarées dans ces fichiers, rien dans netlify.toml)
 3. Retirer les 5 garde-fous marqués « essai- » : deux dans
    `netlify/functions/sitemap.mjs`, un dans `netlify/functions/llms-txt.mjs`,
    un dans `netlify/edge-functions/ville-hub.js`, un dans

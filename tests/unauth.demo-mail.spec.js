@@ -240,4 +240,32 @@ test.describe('Démo salon - message au visiteur', () => {
     ]);
     expect(appels[0].corps.to).toEqual([{ email: DONNEES.email }]);
   });
+
+  test('0.34.13 - l\'image de la carte, quand elle existe, mène à la carte et crédite le Plan IGN', async () => {
+    const appels = interceptor();
+    const imageCarte = 'https://openprojets.com/api/demo-apercu/essai-saint-genis-laval.jpg';
+
+    await envoyerMessageDemo({ ...DONNEES, imageCarte });
+
+    const html = appels[0].corps.html;
+    // Une image cliquable : son lien est celui de la carte, son texte de remplacement la nomme
+    expect(html).toMatch(new RegExp(`<a href="${DONNEES.spaceUrl.replace(/[.?]/g, '\\$&')}"[^>]*><img src="${imageCarte.replace(/[.]/g, '\\.')}"`));
+    expect(html).toContain('alt="La carte des projets de Saint-Genis-Laval"');
+    // Le crédit que demande la licence du fond, et jamais Mapbox
+    expect(html).toContain('Fond de carte&nbsp;: IGN, Plan IGN');
+    expect(html).not.toContain('mapbox');
+    // L'image vient avant le bouton
+    expect(html.indexOf(imageCarte)).toBeLessThan(html.indexOf('Ouvrir la carte'));
+    // La version texte ne change pas
+    expect(appels[0].corps.text).not.toContain(imageCarte);
+  });
+
+  test('0.34.14 - sans image de la carte, le message reste celui d\'avant', async () => {
+    const appels = interceptor();
+
+    await envoyerMessageDemo(DONNEES);
+
+    expect(appels[0].corps.html).not.toContain('demo-apercu');
+    expect(appels[0].corps.html).not.toContain('Plan IGN');
+  });
 });

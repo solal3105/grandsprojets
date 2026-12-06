@@ -227,6 +227,8 @@ export function useDemo({ mesure }) {
     })
     window.OPAnalytics?.setCity?.(fin.ville)
     etat.fin = { carte: true, ...fin, secondes }
+    // L'image de la carte que montrera le message se prépare pendant la lecture de l'écran de fin
+    if (fin.ville) fetch(`/api/demo-apercu/${encodeURIComponent(fin.ville)}.jpg`).catch(() => {})
     const montrerFin = () => {
       etat.survol = null
       etat.etape = 99

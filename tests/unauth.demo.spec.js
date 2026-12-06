@@ -57,6 +57,8 @@ async function preparer(page, { webgl = false } = {}) {
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) });
   });
   await page.route('**/api.qrserver.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: '' }));
+  // L'image de la carte du message, que l'écran de fin fait préparer
+  await page.route('**/api/demo-apercu/**', (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', body: '' }));
 }
 
 const champ = (lieu) => lieu.getByRole('combobox', { name: 'Nom de votre commune' });
@@ -240,6 +242,15 @@ test.describe('Démo salon - écran de fin et adresse', () => {
       email: 'maire@oyonnax.fr', ville: 'essai-oyonnax', communeNom: 'Oyonnax',
       communeInsee: '01283', projectsCount: 12, kiosk: false,
     }]);
+  });
+
+  test('0.33.6 - l\'écran de fin fait préparer l\'image de la carte que montrera le message', async ({ page }) => {
+    await preparer(page);
+    await lancer(page, page);
+    const demande = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/demo-apercu/essai-oyonnax.jpg');
+    await envoyer(page, DONE);
+    await expect(titreDeFin(page)).toBeVisible();
+    expect((await demande).method()).toBe('GET');
   });
 
   test('0.33.4 - le code de service ouvre la carte sans enregistrer d\'adresse', async ({ page }) => {
