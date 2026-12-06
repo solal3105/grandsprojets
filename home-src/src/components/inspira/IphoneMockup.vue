@@ -38,7 +38,7 @@ const id = `ecran-${Math.random().toString(36).slice(2, 9)}`
     <!-- L'écran sous la barre d'état : 21,25 / 66 / 389,5 x 796,75 du dessin de
          433 x 882, coins du bas arrondis comme le verre (55,75). -->
     <img
-      :src="src" :alt="alt" :loading="loading" decoding="async" width="786" height="1704"
+      :src="src" :alt="alt" :loading="loading" decoding="async" width="786" height="1608"
       class="ecran absolute object-cover object-top"
     />
   </div>
