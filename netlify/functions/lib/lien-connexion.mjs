@@ -31,7 +31,8 @@ export const DOMAINES = ['openprojets.com', 'www.openprojets.com', 'grandsprojet
    entier passe souvent par la même adresse IP. */
 export const LIMITS = { ip: 40, recipient: 8, total: 400 };
 
-const EMAIL_RE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i;
+/** Une adresse e-mail lisible : la règle des formulaires du site. */
+export const EMAIL_RE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i;
 
 /** Le message : un bouton vers la page de connexion, et ce qu'il faut y faire. */
 export function composerMessageConnexion({ lien, connexion }) {

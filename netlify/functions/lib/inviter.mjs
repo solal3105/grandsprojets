@@ -69,15 +69,16 @@ export function villesDuProfil(ville) {
 }
 
 /**
- * Adresse de retour du lien : la page de connexion du domaine d'où l'on invite,
- * si ce domaine est l'un des nôtres. Sinon, celle du domaine principal.
+ * Adresse de retour d'un lien envoyé par e-mail : la page `chemin` (par défaut
+ * la connexion) du domaine d'où vient la demande, si ce domaine est l'un des
+ * nôtres. Sinon, celle du domaine principal.
  */
-export function adresseDeRetour(origine, domainesAutorises) {
-  const principal = `https://${domainesAutorises[0]}/login/`;
+export function adresseDeRetour(origine, domainesAutorises, chemin = '/login/') {
+  const principal = `https://${domainesAutorises[0]}${chemin}`;
   try {
     const url = new URL(origine);
     const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-    if (local || domainesAutorises.includes(url.hostname)) return `${url.origin}/login/`;
+    if (local || domainesAutorises.includes(url.hostname)) return `${url.origin}${chemin}`;
   } catch { /* origine absente ou illisible : domaine principal */ }
   return principal;
 }

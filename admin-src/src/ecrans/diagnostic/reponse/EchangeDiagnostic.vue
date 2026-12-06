@@ -17,7 +17,6 @@ import EmpreinteReponse from './EmpreinteReponse.vue'
 import EtapesRecherche from './EtapesRecherche.vue'
 import SourcesReponse from './SourcesReponse.vue'
 import TexteReponse from './TexteReponse.vue'
-import { store } from '@/lib/store.js'
 import { formatDateTime } from '@/lib/dates.js'
 
 /* Un échange de la conversation : la question et ce qui est parti avec elle,
@@ -30,7 +29,7 @@ const props = defineProps({
   derniere: { type: Boolean, default: false },
 })
 const emit = defineEmits(['suite', 'reposer'])
-const { territoire, equipe } = inject('diagnostic')
+const { territoire, compte, equipe } = inject('diagnostic')
 
 // La réponse, relue à chaque paquet d'événements : `r` n'est pas réactif, `v` l'est.
 const r = computed(() => { void props.echange.v; return { ...props.echange.r } })
@@ -39,7 +38,7 @@ const aboutie = computed(() => r.value.termine && !r.value.erreur && !r.value.ar
 const texte = computed(() => r.value.answer || r.value.brouillon)
 
 const auteur = computed(() => {
-  const nom = nomDuCompte(r.value.auteur, store, equipe.value)
+  const nom = nomDuCompte(r.value.auteur, compte, equipe.value)
   return nom && nom !== 'vous' ? `Posée par ${nom}, le ${formatDateTime(r.value.creeLe)}` : ''
 })
 const pastilles = computed(() => {
