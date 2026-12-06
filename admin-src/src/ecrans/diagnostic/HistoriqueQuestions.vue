@@ -6,8 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import ChampRecherche from '@/components/ChampRecherche.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
-import { nomDuCompte } from '@/lib/espace.js'
-import { comparable } from '@/lib/texte.js'
+import { comparable, nomDuCompte } from '@/lib/texte.js'
 import { formatDate } from '@/lib/dates.js'
 
 /* Les questions posées dans l'espace (ou par le visiteur de l'essai), par

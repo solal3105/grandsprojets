@@ -110,6 +110,11 @@
 /carte-postale      /carte-publique/carte-postale.html  200
 /carte-postale/*    /carte-publique/carte-postale.html  200
 
+# L'essai public de Diagnostic terrain : une page de l'administration
+# (admin-src/essai.html), sans compte, dont le routeur lit l'adresse
+/diagnostic/essai    /admin/essai.html     200
+/diagnostic/essai/*  /admin/essai.html     200
+
 # L'administration (admin-src, construite dans /admin/) : une application, son
 # routeur lit l'adresse. Sans !, Netlify sert d'abord ses fichiers (assets/)
 /admin              /admin/index.html     200

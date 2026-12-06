@@ -29,6 +29,11 @@ export default defineConfig(({ command, mode }) => {
       outDir: '../admin',
       emptyOutDir: true,
       rollupOptions: {
+        // Deux pages : l'administration, et l'essai public de Diagnostic terrain (servi sous /diagnostic/essai/), qui en reprend les écrans
+        input: {
+          index: fileURLToPath(new URL('./index.html', import.meta.url)),
+          essai: fileURLToPath(new URL('./essai.html', import.meta.url)),
+        },
         // Mapbox à part : le plus gros morceau, partagé par les écrans à carte, qui change rarement
         output: { manualChunks: (id) => (id.includes('node_modules/mapbox-gl/') ? 'mapbox' : undefined) },
       },

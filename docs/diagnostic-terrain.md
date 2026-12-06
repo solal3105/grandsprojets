@@ -25,8 +25,9 @@ s'emporte de deux façons : la note PDF de la réponse, et le rapport de la zone
 | Partie | Fichiers |
 |---|---|
 | Écran | `admin-src/src/ecrans/diagnostic/` : `EcranDiagnostic.vue` (en-tête, onglets, adresses), `VueQuestions.vue`, `carte/`, `reponse/`, `donnees/`, et la logique sans interface dans `lib/` |
+| Essai public | `admin-src/src/essai/` (deuxième entrée de l'application, `admin-src/essai.html`), qui monte les écrans ci-dessus ; voir « L'essai public » plus bas |
 | Relais | `netlify/functions/assistant-diagnostic.mjs` (routes `/api/diagnostic/*`, liste en tête du fichier), décisions sans réseau dans `lib/assistant-diagnostic.mjs`, appel du moteur dans `lib/assistant-moteur.mjs`, flux Waze dans `lib/waze-feed.mjs` |
-| Base | `supabase/migrations/20261204090000_assistant_diagnostic.sql` : la table `diagnostic_questions`, la réserve et le règlement d'une question ; `20261204100000_ancien_diagnostic_retire.sql` : le retrait de l'ancien outil, appliqué à la mise en ligne |
+| Base | `supabase/migrations/20261204090000_assistant_diagnostic.sql` : la table `diagnostic_questions`, la réserve et le règlement d'une question ; `20261204100000_ancien_diagnostic_retire.sql` : le retrait de l'ancien outil, appliqué à la mise en ligne ; `20261207090000_essai_diagnostic.sql` : les visiteurs de l'essai public et leur crédit |
 | Moteur | le site de l'assistant (dépôt privé `solal3105/diagnostic-assistant`, déployé par Netlify depuis sa branche `main`), qui calcule la réponse ; son contrat avec le relais est dans son `docs/contrat-administration.md` |
 
 Le navigateur ne parle jamais au moteur. Le relais vérifie que le compte
@@ -54,6 +55,51 @@ enveloppe, puis inscrit son coût réel. La base tient le plafond sous verrou
 simultanées ne dépassent jamais l'enveloppe. Une question restée en cours plus
 de vingt minutes passe « expirée » et compte sa réserve entière, jusqu'à un
 règlement tardif ; une carte dont le coût n'arrive pas garde sa réserve.
+
+## L'essai public
+
+`/diagnostic/essai/` laisse un visiteur sans compte poser ses questions à
+l'assistant, sur les données publiques du territoire de sa commune. C'est le
+même assistant, le même relais et les mêmes écrans que dans l'administration :
+seuls changent qui demande et ce que la page montre autour.
+
+- La page est une deuxième entrée de l'application de l'administration
+  (`admin-src/essai.html`, construite dans `admin/essai.html` et servie sous
+  `/diagnostic/essai/` par `_redirects`), hors index. Elle propose de taper sa
+  commune (l'annuaire officiel, chaque commune avec le territoire qui la
+  couvre, ou les territoires couverts de son département et la demande du
+  sien), puis ouvre `/diagnostic/essai/{territoire}/`. Les écrans de
+  l'assistant y sont ceux de l'administration, montés par le contexte
+  `provide('diagnostic', …)` que donne `EcranEssai.vue` à la place
+  d'`EcranDiagnostic.vue` : le relais de l'essai, le territoire au lieu de
+  l'espace, ni onglet Données ni noms de comptes. Une conversation garde son
+  territoire (le relais refuse une question sur un autre).
+- Le visiteur n'a pas de compte : le relais le reconnaît à un témoin
+  `op_essai_diagnostic` qu'il signe avec `CLE_ADMINISTRATION` (HttpOnly,
+  limité à `/api/diagnostic/`, quatre-vingt-dix jours). Ce n'est pas
+  l'inscription anonyme de Supabase : elle se règle pour tout le projet, que
+  Chantiers partage, et donnerait au visiteur le rôle `authenticated` de
+  toutes les tables. Un réseau n'ouvre que dix essais par jour (empreinte de
+  son adresse, effacée au bout de trente jours).
+- Le crédit, tenu par la base (`ESSAI` dans `lib/essai-diagnostic.mjs`) :
+  0,20 $ sans adresse, 2 $ une fois l'adresse e-mail confirmée. Une question
+  part tant que le crédit n'est pas épuisé, et sa réponse s'affiche en entier
+  même si elle le dépasse : une première réponse à 0,21 $ se lit, puis la
+  question suivante reste dans son champ et l'essai propose de confirmer son
+  adresse. Chaque question reste bornée par sa réserve de 0,50 $ : le moteur
+  vise 0,40 $, et le relais l'arrête net s'il atteint la réserve
+  (`depasseSaReserve`). Toutes les questions d'essai sont celles d'un espace à
+  part, `essai-diagnostic`, dont l'enveloppe du jour (20 $) plafonne l'essai
+  entier.
+- L'adresse se confirme par un lien signé de quarante-huit heures, envoyé par
+  Resend sur le gabarit commun, qui ne fait rien avant le clic sur
+  « Confirmer et continuer » (les antivirus de messagerie visitent les liens).
+  Il vaut sur n'importe quel appareil, qui reprend alors l'essai du visiteur ;
+  une adresse déjà confirmée retrouve son essai. Les envois passent par la
+  même réservation que les formulaires publics (`reserve_public_mail`).
+- La table `diagnostic_essais` porte les adresses : aucune lecture ni écriture
+  par l'API, le relais seul. Un visiteur sans adresse absent depuis trente
+  jours est effacé, ses questions restent sans lui.
 
 ## Les données de l'assistant
 
@@ -102,7 +148,9 @@ Leurs anciennes adresses (`/admin/diagnostic/dossiers/{id}/`, et
 Chaque geste de l'écran part dans PostHog sous un nom `diagnostic_*`, par un
 seul fichier, `lib/mesure.js` : les questions et d'où elles partent, l'issue,
 la durée et le coût de chaque réponse, les exports, la carte, les zones, les
-données ajoutées. Le catalogue et ce qu'il sert à
+données ajoutées. L'essai public ajoute ses propres événements
+(`diagnostic_trial_*`, par `admin-src/src/essai/mesure.js`) sous l'espace
+`diagnostic-essai`. Le catalogue et ce qu'il sert à
 décider sont dans `docs/analytics.md`. Rien de ce qu'une personne écrit ou
 dépose ne part (texte d'une question, nom d'un fichier, lien d'un flux, forme
 d'une zone).
@@ -115,7 +163,12 @@ d'une zone).
 - Calculs sans interface (dépôt, recettes, réglage d'une couche, relais,
   flux Waze) : `tests/unauth.diagnostic-*.spec.js`, en pur JS.
 - Base : la migration se rejoue sur PGlite dans
-  `tests/unauth.diagnostic-base.spec.js`.
+  `tests/unauth.diagnostic-base.spec.js` (0.103 pour l'essai public : crédit,
+  première réponse au-delà, enveloppe, adresse confirmée).
+- Essai public : `tests/unauth.diagnostic-essai.spec.js` (section 0.109), le
+  relais simulé par `tests/fixtures/essai-simule.js` avec les vraies règles du
+  crédit ; témoin, lien et arrêt net en pur JS dans
+  `tests/unauth.diagnostic-relais.spec.js` (0.101.14 à 0.101.19).
 
 - Contrat avec le moteur : à chaque PR qui touche `lib/assistant-moteur.mjs` ou
   le relais, le workflow `contrat-moteur-diagnostic.yml` fait appeler les

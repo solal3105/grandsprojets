@@ -7,6 +7,13 @@ export function nomLisible(email) {
     .map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(' ')
 }
 
+/** Le nom d'un compte de l'équipe : « vous » (le compte `store.user`), son nom lisible, ou rien. */
+export function nomDuCompte(id, store, equipe) {
+  if (!id) return ''
+  if (id === store.user?.id) return 'vous'
+  return nomLisible(equipe?.get(id))
+}
+
 /** Les initiales d'un compte tirées de son adresse : « prenom.nom@… » donne « PN ». */
 export function initiales(email) {
   const nom = String(email || '?').split('@')[0].replace(/\+.*/, '')

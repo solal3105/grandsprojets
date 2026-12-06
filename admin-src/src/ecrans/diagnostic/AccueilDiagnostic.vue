@@ -4,7 +4,7 @@ import { Alert02Icon, ArrowRight01Icon, BicycleIcon, Bus01Icon, Clock01Icon, Dat
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import Icone from '@/components/Icone.vue'
-import { nomDuCompte } from '@/lib/espace.js'
+import { nomDuCompte } from '@/lib/texte.js'
 import * as mesure from './lib/mesure.js'
 import { nombre } from '@/lib/nombres.js'
 import { couchesDeDonnees, ideesDeQuestions } from './lib/territoire.js'
