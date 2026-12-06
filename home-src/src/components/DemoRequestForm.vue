@@ -1,98 +1,69 @@
 <template>
   <div class="rounded-[22px] border border-line bg-white p-6 shadow-flottant sm:p-9">
-    <form @submit.prevent="handleSubmit" class="space-y-5">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div>
-          <label :for="`${idPrefix}-name`" class="mb-2 block text-legende font-medium text-ink">Nom *</label>
-          <input
-            :id="`${idPrefix}-name`"
-            v-model="form.name"
-            type="text"
-            required
-            placeholder="Votre nom"
-            class="form-input"
-          />
+    <form @submit.prevent="handleSubmit">
+      <FieldGroup class="gap-5">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field>
+            <FieldLabel :for="`${idPrefix}-name`">Nom *</FieldLabel>
+            <Champ :id="`${idPrefix}-name`" v-model="form.name" type="text" required placeholder="Votre nom" />
+          </Field>
+          <Field>
+            <FieldLabel :for="`${idPrefix}-email`">Adresse e-mail *</FieldLabel>
+            <Champ :id="`${idPrefix}-email`" v-model="form.email" type="email" required :placeholder="emailPlaceholder" />
+          </Field>
         </div>
-        <div>
-          <label :for="`${idPrefix}-email`" class="mb-2 block text-legende font-medium text-ink">Adresse e-mail *</label>
-          <input
-            :id="`${idPrefix}-email`"
-            v-model="form.email"
-            type="email"
-            required
-            :placeholder="emailPlaceholder"
-            class="form-input"
-          />
+
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field>
+            <FieldLabel :for="`${idPrefix}-phone`">Téléphone</FieldLabel>
+            <Champ :id="`${idPrefix}-phone`" v-model="form.phone" type="tel" placeholder="06 XX XX XX XX" />
+          </Field>
+          <Field>
+            <FieldLabel :for="`${idPrefix}-org`">Organisation *</FieldLabel>
+            <Champ :id="`${idPrefix}-org`" v-model="form.organization" type="text" required :placeholder="orgPlaceholder" />
+          </Field>
         </div>
-      </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div>
-          <label :for="`${idPrefix}-phone`" class="mb-2 block text-legende font-medium text-ink">Téléphone</label>
-          <input
-            :id="`${idPrefix}-phone`"
-            v-model="form.phone"
-            type="tel"
-            placeholder="06 XX XX XX XX"
-            class="form-input"
-          />
-        </div>
-        <div>
-          <label :for="`${idPrefix}-org`" class="mb-2 block text-legende font-medium text-ink">Organisation *</label>
-          <input
-            :id="`${idPrefix}-org`"
-            v-model="form.organization"
-            type="text"
-            required
-            :placeholder="orgPlaceholder"
-            class="form-input"
-          />
-        </div>
-      </div>
+        <Field>
+          <FieldLabel :for="`${idPrefix}-message`">Message</FieldLabel>
+          <!-- L'invite n'est pas le placeholder natif : Safari ne le fait pas
+               revenir a la ligne, la phrase sortait du champ. Ce calque se
+               comporte comme du texte ordinaire, et il disparait des le premier
+               caractere saisi. -->
+          <div class="relative">
+            <Champ
+              :id="`${idPrefix}-message`"
+              v-model="form.message"
+              :lignes="4"
+              class="message"
+              @focus="suspendreInvite"
+              @blur="reprendreInvite"
+            />
+            <p v-if="!form.message" class="invite" aria-hidden="true">{{ invite }}</p>
+          </div>
+        </Field>
 
-      <div>
-        <label :for="`${idPrefix}-message`" class="mb-2 block text-legende font-medium text-ink">Message</label>
-        <!-- L'invite n'est pas le placeholder natif : Safari ne le fait pas
-             revenir a la ligne, la phrase sortait du champ. Ce calque se
-             comporte comme du texte ordinaire, et il disparait des le premier
-             caractere saisi. -->
-        <div class="relative">
-          <textarea
-            :id="`${idPrefix}-message`"
-            v-model="form.message"
-            rows="4"
-            class="form-input resize-none"
-            @focus="suspendreInvite"
-            @blur="reprendreInvite"
-          />
-          <p v-if="!form.message" class="form-invite" aria-hidden="true">{{ invite }}</p>
-        </div>
-      </div>
+        <Bouton type="submit" taille="lg" class="w-full" :fleche="!submitting" :disabled="submitting">
+          {{ submitting ? 'Envoi en cours...' : submitLabel }}
+        </Bouton>
 
-      <button
-        type="submit"
-        :disabled="submitting"
-        class="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-ink px-7 text-corps font-medium text-white transition-colors hover:bg-ink-hover disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {{ submitting ? 'Envoi en cours...' : submitLabel }}
-        <Icone v-if="!submitting" :icone="ArrowRight02Icon" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-      </button>
+        <p v-if="submitted" class="rounded-xl bg-success/10 px-4 py-3 text-center text-sm font-medium text-success" role="status">
+          Merci pour votre demande de démo. Nous reviendrons vers vous dans les meilleurs délais.
+        </p>
 
-      <p v-if="submitted" class="rounded-xl bg-mod-chantiers-soft px-4 py-3 text-center text-sm font-medium text-mod-chantiers">
-        Merci pour votre demande de démo. Nous reviendrons vers vous dans les meilleurs délais.
-      </p>
-
-      <p v-if="errorMsg" class="text-center text-sm text-red-600 font-medium">
-        {{ errorMsg }}
-      </p>
+        <p v-if="errorMsg" class="text-center text-sm font-medium text-destructive" role="alert">
+          {{ errorMsg }}
+        </p>
+      </FieldGroup>
     </form>
   </div>
 </template>
 
 <script setup>
-import Icone from '@/components/Icone.vue'
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
-import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
+import Bouton from '@/components/Bouton.vue'
+import Champ from '@/components/Champ.vue'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 
 /* Le champ message s'ecrit tout seul tant qu'on n'y a pas touche.
  *
@@ -213,27 +184,22 @@ async function handleSubmit() {
 </script>
 
 <style scoped>
-@reference "@/style.css";
-.form-input {
-  @apply w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-corps leading-6 text-ink placeholder:text-ink-muted/70 transition-[border-color,box-shadow] focus:border-ink/60 focus:outline-hidden focus:ring-4 focus:ring-black/[0.05];
-}
-
 /* Le champ message revenait a la ligne mais gardait une barre de defilement
    horizontale, et une adresse collee d'un seul tenant le faisait deborder.
-   Seul le defilement vertical a un sens dans un textarea. */
-textarea.form-input {
+   Seul le defilement vertical a un sens dans une zone de texte. */
+.message {
   overflow-x: hidden;
   overflow-y: auto;
   overflow-wrap: break-word;
 }
 
-/* Le calque se cale exactement sur le champ : meme typographie, memes
-   reserves, et une bordure transparente qui remplace celle du champ pour que
-   la premiere lettre tombe au meme endroit. */
-.form-invite {
+/* Le calque se cale exactement sur le champ (Champ, en zone de texte) : meme
+   typographie, memes reserves, et une bordure transparente a la place de la
+   sienne pour que la premiere lettre tombe au meme endroit. */
+.invite {
   position: absolute; inset: 0; margin: 0; pointer-events: none;
   border: 1px solid transparent; padding: 12px 16px;
-  font-size: 15px; line-height: 1.5rem; color: var(--color-ink-muted);
+  font-size: var(--text-corps); line-height: 1.5rem; color: var(--muted-foreground);
   white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden;
 }
 </style>
