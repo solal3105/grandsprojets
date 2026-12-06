@@ -22,7 +22,7 @@
       <header class="entete">
         <span class="inline-flex items-center gap-2.5">
           <img :src="SYMBOLE" alt="" width="34" height="32" class="h-8 w-auto">
-          <span class="text-[1.0625rem] font-semibold tracking-tight">Open Projets</span>
+          <span class="text-accroche font-semibold tracking-tight">Open Projets</span>
         </span>
         <!-- Le seul plein écran du salon : il vise la page entière, et tient
              donc pour tous les écrans qu'on ouvre ensuite. -->
@@ -90,8 +90,8 @@
           {{ libelleRetour }}
         </button>
         <div class="flex-1 min-w-0">
-          <h2 id="titre-vue" class="truncate font-heading font-semibold text-[15px] sm:text-base">{{ titreVue }}</h2>
-          <p v-if="consigneVue" class="mt-0.5 text-[13px] leading-snug text-white/70 line-clamp-2">{{ consigneVue }}</p>
+          <h2 id="titre-vue" class="truncate font-heading font-semibold text-corps sm:text-base">{{ titreVue }}</h2>
+          <p v-if="consigneVue" class="mt-0.5 text-legende leading-snug text-white/70 line-clamp-2">{{ consigneVue }}</p>
         </div>
         <button v-if="actionVue" type="button" class="bouton bouton--plein" @click="agir">
           {{ actionVue }}

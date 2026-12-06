@@ -46,13 +46,13 @@
             <img :src="`${base}img/logo-vazy.png`" alt="VAZY" class="h-12 w-auto" />
             <span>
               <span class="block font-heading text-xl font-medium text-ink">VAZY</span>
-              <span class="mt-0.5 block text-[13px] text-ink-muted">Société à mission</span>
+              <span class="mt-0.5 block text-legende text-ink-muted">Société à mission</span>
             </span>
           </div>
           <dl class="mt-8 divide-y divide-line border-y border-line">
             <div v-for="ligne in fiche" :key="ligne.intitule" class="flex items-baseline justify-between gap-6 py-3.5">
-              <dt class="text-[14px] text-ink-muted">{{ ligne.intitule }}</dt>
-              <dd class="text-right text-[14px] font-medium text-ink">{{ ligne.valeur }}</dd>
+              <dt class="text-petit text-ink-muted">{{ ligne.intitule }}</dt>
+              <dd class="text-right text-petit font-medium text-ink">{{ ligne.valeur }}</dd>
             </div>
           </dl>
           <!-- Le référencement UGAP fait partie de l'état civil d'un
@@ -64,7 +64,7 @@
               width="720" height="265" loading="lazy"
               class="h-12 w-auto shrink-0 self-start sm:self-center"
             />
-            <p class="text-[14px] leading-relaxed text-ink-soft">
+            <p class="text-petit leading-relaxed text-ink-soft">
               VAZY est référencée dans le catalogue <span class="whitespace-nowrap">multi-éditeurs</span> de
               l'UGAP. Votre collectivité peut y commander Open Projets sans mise en concurrence.
               <router-link to="/tarification#ugap" class="font-medium text-ink underline decoration-black/20 underline-offset-4 hover:decoration-ink">Ce que l'UGAP change pour votre achat</router-link>

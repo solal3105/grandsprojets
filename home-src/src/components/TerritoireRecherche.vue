@@ -12,7 +12,7 @@
         type="text"
         autocomplete="off"
         :placeholder="placeholder"
-        class="w-full bg-transparent text-[15px] text-ink placeholder:text-ink-muted outline-hidden"
+        class="w-full bg-transparent text-corps text-ink placeholder:text-ink-muted outline-hidden"
         role="combobox"
         :aria-controls="`${id}-suggestions`"
         :aria-expanded="ouvert"
@@ -46,7 +46,7 @@
         @mouseenter="index = i"
       >
         <span class="min-w-0">
-          <span class="block text-[15px] font-medium text-ink truncate">{{ p.nom }}</span>
+          <span class="block text-corps font-medium text-ink truncate">{{ p.nom }}</span>
           <span class="block text-xs text-ink-muted">{{ p.detail }}</span>
         </span>
         <span v-if="p.population" class="text-xs text-ink-muted tabular-nums shrink-0">{{ nombre(p.population) }} hab.</span>

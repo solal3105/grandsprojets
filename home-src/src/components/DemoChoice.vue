@@ -9,7 +9,7 @@
           Voyez la carte de votre commune.
           <span class="text-white/45">Construite sous vos yeux.</span>
         </h2>
-        <p class="mx-auto mt-6 max-w-[560px] text-[17px] leading-relaxed text-white/60">
+        <p class="mx-auto mt-6 max-w-[560px] text-accroche leading-relaxed text-white/60">
           Tapez son nom : nous cherchons ses projets sur le web et construisons sa carte devant vous,
           sans compte.
         </p>
@@ -27,7 +27,7 @@
                 type="text"
                 autocomplete="off"
                 placeholder="Nom de votre commune"
-                class="w-full bg-transparent text-[16px] text-ink outline-hidden placeholder:text-ink-muted"
+                class="w-full bg-transparent text-lecture text-ink outline-hidden placeholder:text-ink-muted"
                 role="combobox"
                 aria-controls="commune-suggestions"
                 :aria-expanded="ouvert"
@@ -41,7 +41,7 @@
             </span>
             <button
               type="submit"
-              class="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-ink-hover"
+              class="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-6 text-corps font-medium text-white transition-colors hover:bg-ink-hover"
             >
               Construire sa carte
               <Icone :icone="ArrowRight02Icon" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -64,13 +64,13 @@
               @mousedown.prevent="lancer(c)"
               @mouseenter="index = i"
             >
-              <span class="truncate text-[15px] font-medium text-ink">{{ c.nom }}</span>
+              <span class="truncate text-corps font-medium text-ink">{{ c.nom }}</span>
               <span class="shrink-0 text-xs text-ink-muted">{{ c.departement?.nom }}</span>
             </li>
           </ul>
         </div>
 
-        <p class="mt-6 text-center text-[14px] text-white/50">
+        <p class="mt-6 text-center text-petit text-white/50">
           Vous préférez un espace déjà rempli ?
           <a :href="MAP_LYON_URL" target="_blank" rel="noopener" class="font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">
             Ouvrir la démonstration de la Métropole de Lyon

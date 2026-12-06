@@ -26,7 +26,7 @@
               <Icone :icone="c.m.icon" class="h-4 w-4" :class="c.m.tone.text" />
             </span>
             <h3 class="mt-5 text-balance font-heading text-[26px] font-medium leading-[1.12] tracking-[-0.025em] sm:text-[30px]" :class="c.m.tone.text">{{ c.m.name }}</h3>
-            <p class="mt-3 max-w-[440px] text-pretty text-[16px] leading-relaxed text-ink-soft">{{ c.m.h1 }}</p>
+            <p class="mt-3 max-w-[440px] text-pretty text-lecture leading-relaxed text-ink-soft">{{ c.m.h1 }}</p>
           </div>
 
           <!-- Capture d'ordinateur : posée en bas à droite, elle déborde de la

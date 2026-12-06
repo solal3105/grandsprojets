@@ -154,7 +154,7 @@
         </p>
       </section>
 
-      <footer class="mt-10 pt-5 border-t border-line text-[11.5px] text-ink-muted leading-relaxed">
+      <footer class="mt-10 pt-5 border-t border-line text-micro text-ink-muted leading-relaxed">
         <p>
           Cette estimation est établie à partir des éléments connus à ce jour : {{ nombre(estimation.population) }} habitants,
           {{ retenus.map((m) => m.name).join(', ') }}, engagement de {{ estimation.annees }} {{ estimation.annees > 1 ? 'ans' : 'an' }}.

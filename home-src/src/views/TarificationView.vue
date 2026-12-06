@@ -20,7 +20,7 @@
           <router-link
             id="tarif-ugap-lien"
             :to="{ query: route.query, hash: '#ugap' }"
-            class="group mt-8 inline-flex items-center gap-2 rounded-2xl border border-line bg-white/80 px-4 py-2 text-left text-[13px] text-ink-soft shadow-xs backdrop-blur-sm transition-colors hover:border-black/15 hover:text-ink sm:rounded-full"
+            class="group mt-8 inline-flex items-center gap-2 rounded-2xl border border-line bg-white/80 px-4 py-2 text-left text-legende text-ink-soft shadow-xs backdrop-blur-sm transition-colors hover:border-black/15 hover:text-ink sm:rounded-full"
           >
             <span class="font-medium text-ink">Au catalogue de l'UGAP</span>
             <span class="hidden h-3 w-px bg-black/15 sm:block" aria-hidden="true" />
@@ -181,7 +181,7 @@
               </div>
               <button
                 type="submit"
-                class="mt-6 inline-flex items-center gap-2.5 bg-ink text-white text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-black transition-colors"
+                class="mt-6 inline-flex items-center gap-2.5 bg-ink text-white text-corps font-medium px-6 py-3.5 rounded-full hover:bg-black transition-colors"
               >
                 Voir le document
                 <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
@@ -261,7 +261,7 @@
                     :style="{ left: `${s.part}%` }"
                   />
                 </div>
-                <div class="relative mt-1.5 h-4 text-[11px] text-white/60 tabular-nums" aria-hidden="true">
+                <div class="relative mt-1.5 h-4 text-micro text-white/60 tabular-nums" aria-hidden="true">
                   <span
                     v-for="s in jauge.reperes" :key="s.montant"
                     class="absolute -translate-x-1/2 whitespace-nowrap"
@@ -310,7 +310,7 @@
                   </div>
                   <button
                     type="submit" :disabled="demande.envoi"
-                    class="mt-3 w-full inline-flex items-center justify-center gap-2.5 bg-white text-ink text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-gray-100 transition-colors disabled:opacity-60"
+                    class="mt-3 w-full inline-flex items-center justify-center gap-2.5 bg-white text-ink text-corps font-medium px-6 py-3.5 rounded-full hover:bg-gray-100 transition-colors disabled:opacity-60"
                   >
                     {{ demande.envoi ? 'Envoi en cours' : 'Recevoir l\'estimation par e-mail' }}
                     <Icone v-if="!demande.envoi" :icone="ArrowRight02Icon" class="w-4 h-4" />
@@ -322,7 +322,7 @@
 
               <router-link
                 :to="{ hash: '#contact' }"
-                class="mt-6 w-full inline-flex items-center justify-center gap-2.5 border border-white/20 text-white text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-white/10 transition-colors"
+                class="mt-6 w-full inline-flex items-center justify-center gap-2.5 border border-white/20 text-white text-corps font-medium px-6 py-3.5 rounded-full hover:bg-white/10 transition-colors"
               >
                 Nous écrire à propos de cette estimation
                 <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />
@@ -411,7 +411,7 @@
               id="tarif-ugap-devis"
               :href="UGAP_FICHE_URL" target="_blank" rel="noopener"
               aria-label="Demander un devis à l'UGAP (nouvel onglet)"
-              class="mt-8 w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white text-ink text-[15px] font-medium px-6 py-3 rounded-full hover:bg-white/90 transition-colors"
+              class="mt-8 w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white text-ink text-corps font-medium px-6 py-3 rounded-full hover:bg-white/90 transition-colors"
               @click="mesurer('pricing_ugap_quote_clicked')"
             >
               Demander un devis à l'UGAP
@@ -427,7 +427,7 @@
                 </span>
                 <span>
                   <span class="block font-heading font-semibold text-lg leading-snug">{{ a.titre }}</span>
-                  <span class="block mt-1.5 text-[15px] text-white/70 leading-relaxed">{{ a.texte }}</span>
+                  <span class="block mt-1.5 text-corps text-white/70 leading-relaxed">{{ a.texte }}</span>
                 </span>
               </li>
             </ul>

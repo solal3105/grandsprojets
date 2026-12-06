@@ -33,7 +33,7 @@
         <span class="flex h-16 w-16 items-center justify-center rounded-full bg-white text-ink shadow-flottant transition-transform duration-300 group-hover:scale-105 sm:h-[72px] sm:w-[72px]">
           <Icone :icone="PlayIcon" class="ml-0.5 h-5 w-5 fill-current sm:h-6 sm:w-6" />
         </span>
-        <span class="rounded-full bg-black/45 px-3.5 py-1.5 text-[13px] font-medium backdrop-blur-md">
+        <span class="rounded-full bg-black/45 px-3.5 py-1.5 text-legende font-medium backdrop-blur-md">
           {{ libelle }}<span class="font-normal text-white/70">, {{ dureeLisible }}<span v-if="mention" class="hidden sm:inline">, {{ mention }}</span></span>
         </span>
       </span>

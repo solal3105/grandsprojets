@@ -43,8 +43,8 @@
         <ul class="mt-14 grid gap-px overflow-hidden rounded-[22px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           <li v-for="p in piliers" :key="p.titre" class="flex flex-col bg-white p-7">
             <Icone :icone="p.icon" class="h-5 w-5 text-ink" />
-            <h3 class="mt-6 font-heading text-[16px] font-medium leading-snug tracking-[-0.01em] text-ink">{{ p.titre }}</h3>
-            <p class="mt-2 text-[14px] leading-relaxed text-ink-muted">{{ p.texte }}</p>
+            <h3 class="mt-6 font-heading text-lecture font-medium leading-snug tracking-[-0.01em] text-ink">{{ p.titre }}</h3>
+            <p class="mt-2 text-petit leading-relaxed text-ink-muted">{{ p.texte }}</p>
           </li>
         </ul>
       </div>
@@ -62,14 +62,14 @@
           <ul class="divide-y divide-line border-y border-line lg:mt-2">
             <li v-for="s in alt.context.strengths" :key="s" class="flex gap-3.5 py-4">
               <Icone :icone="Tick02Icon" class="mt-1 h-4 w-4 shrink-0 text-ink-muted" />
-              <span class="text-[15px] leading-relaxed text-ink-soft">{{ s }}</span>
+              <span class="text-corps leading-relaxed text-ink-soft">{{ s }}</span>
             </li>
           </ul>
         </div>
 
         <div class="mt-14 rounded-[22px] bg-ink p-8 text-white sm:p-12">
-          <p class="text-[13px] font-medium text-white/50">{{ alt.bridge.title }}</p>
-          <p class="mt-5 max-w-[700px] text-[18px] leading-relaxed text-white/85 sm:text-[20px]">{{ alt.bridge.desc }}</p>
+          <p class="text-legende font-medium text-white/50">{{ alt.bridge.title }}</p>
+          <p class="mt-5 max-w-[700px] text-grand leading-relaxed text-white/85 sm:text-[20px]">{{ alt.bridge.desc }}</p>
         </div>
       </div>
     </section>
@@ -90,7 +90,7 @@
               <SafariMockup :src="`${base}${f.capture.src}`" :alt="f.capture.alt" :width="f.capture.largeur" :height="f.capture.hauteur" />
             </div>
             <div class="flex flex-1 flex-col p-7">
-              <router-link :to="`/${f.module.key}`" class="inline-flex w-fit items-center gap-2 text-[13px] font-medium transition-opacity hover:opacity-75" :class="f.module.tone.text">
+              <router-link :to="`/${f.module.key}`" class="inline-flex w-fit items-center gap-2 text-legende font-medium transition-opacity hover:opacity-75" :class="f.module.tone.text">
                 <span class="h-1.5 w-1.5 rounded-full" :class="f.module.tone.socle" />
                 {{ f.module.name }}
               </router-link>
@@ -111,11 +111,11 @@
         </div>
 
         <div class="mt-12 overflow-x-auto rounded-[22px] border border-line bg-white">
-          <table class="w-full min-w-[560px] text-[14px]">
+          <table class="w-full min-w-[560px] text-petit">
             <thead>
               <tr class="border-b border-line">
                 <th scope="col" class="w-2/5 px-5 py-4 text-left font-medium text-ink-muted"><span class="sr-only">Critère</span></th>
-                <th scope="col" class="bg-paper px-5 py-4 text-left font-heading text-[15px] font-semibold text-ink">Open Projets</th>
+                <th scope="col" class="bg-paper px-5 py-4 text-left font-heading text-corps font-semibold text-ink">Open Projets</th>
                 <th scope="col" class="px-5 py-4 text-left font-medium text-ink-muted">{{ alt.comparison.competitorLabel }}</th>
               </tr>
             </thead>
@@ -140,7 +140,7 @@
           </table>
         </div>
 
-        <p v-if="alt.sources?.length" class="mt-5 text-[13px] leading-relaxed text-ink-muted">
+        <p v-if="alt.sources?.length" class="mt-5 text-legende leading-relaxed text-ink-muted">
           Sources consultées :
           <template v-for="(s, i) in alt.sources" :key="s.url">
             <a :href="s.url" target="_blank" rel="noopener" class="underline decoration-black/20 underline-offset-4 hover:text-ink hover:decoration-ink">{{ s.label }}</a><span v-if="i < alt.sources.length - 1">, </span>
@@ -150,7 +150,7 @@
         <div class="mt-12 flex max-w-[720px] gap-5 rounded-[22px] border border-line bg-white p-7 sm:p-8">
           <Icone :icone="PuzzleIcon" class="mt-0.5 h-5 w-5 shrink-0 text-ink" />
           <div>
-            <h3 class="font-heading text-[17px] font-medium text-ink">{{ alt.coexist.title }}</h3>
+            <h3 class="font-heading text-accroche font-medium text-ink">{{ alt.coexist.title }}</h3>
             <p class="texte mt-2">{{ alt.coexist.desc }}</p>
           </div>
         </div>

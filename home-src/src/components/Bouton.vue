@@ -30,9 +30,9 @@ const VARIANTES = {
   sombre: { variant: 'outline', classe: 'border-white/15 bg-white/4 text-white hover:bg-white/8 hover:text-white' },
 }
 const TAILLES = {
-  sm: 'h-9 gap-2 px-4 text-[13px]',
-  md: 'h-11 gap-2 px-5 text-[14px]',
-  lg: 'h-12 gap-2 px-6 text-[15px]',
+  sm: 'h-9 gap-2 px-4 text-legende',
+  md: 'h-11 gap-2 px-5 text-petit',
+  lg: 'h-12 gap-2 px-6 text-corps',
 }
 
 const balise = computed(() => (props.to ? RouterLink : props.href ? 'a' : 'button'))

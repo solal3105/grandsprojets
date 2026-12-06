@@ -37,7 +37,7 @@
           <p class="mt-4 text-lg leading-relaxed text-white/80">
             Lancez la roue d'un geste du doigt, ou touchez le bouton au centre. Chaque case fait gagner le lot qu'elle porte.
           </p>
-          <h2 class="mt-8 font-heading font-semibold text-[15px] text-white/70">
+          <h2 class="mt-8 font-heading font-semibold text-corps text-white/70">
             {{ enJeu.length > 1 ? `La roue fait gagner ces ${enJeu.length} lots.` : 'La roue fait gagner ce lot.' }}
           </h2>
           <ul class="lots mt-3">

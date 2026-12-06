@@ -175,7 +175,7 @@
 
               <router-link
                 :to="{ hash: '#contact' }"
-                class="mt-6 w-full inline-flex items-center justify-center gap-2.5 bg-white text-ink text-[15px] font-medium px-6 py-3.5 rounded-full hover:bg-white/90 transition-colors"
+                class="mt-6 w-full inline-flex items-center justify-center gap-2.5 bg-white text-ink text-corps font-medium px-6 py-3.5 rounded-full hover:bg-white/90 transition-colors"
               >
                 Préparer une offre avec nous
                 <Icone :icone="ArrowRight02Icon" class="w-4 h-4" />

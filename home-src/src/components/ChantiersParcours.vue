@@ -165,7 +165,7 @@
             <button
               v-if="etape !== 'recap'"
               type="button" :disabled="!peutAvancer" data-parcours="suivante"
-              class="inline-flex items-center gap-2 bg-ink text-white text-[15px] font-medium px-6 py-3 rounded-full hover:bg-black transition-colors disabled:opacity-40"
+              class="inline-flex items-center gap-2 bg-ink text-white text-corps font-medium px-6 py-3 rounded-full hover:bg-black transition-colors disabled:opacity-40"
               @click="suivante"
             >
               {{ rang === etapes.length - 2 ? 'Voir le prix' : 'Question suivante' }}
@@ -174,7 +174,7 @@
             <button
               v-else
               type="button" :disabled="!chiffrage.espaces.length" data-parcours="valider"
-              class="inline-flex items-center gap-2 bg-mod-chantiers text-white text-[15px] font-medium px-6 py-3 rounded-full hover:opacity-90 transition-opacity disabled:opacity-40"
+              class="inline-flex items-center gap-2 bg-mod-chantiers text-white text-corps font-medium px-6 py-3 rounded-full hover:opacity-90 transition-opacity disabled:opacity-40"
               @click="valider"
             >
               {{ dejaRetenu ? 'Mettre à jour l\'estimation' : 'Ajouter à l\'estimation' }}

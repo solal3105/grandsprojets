@@ -16,7 +16,7 @@
         >
           <div class="flex items-center justify-between gap-6">
             <img :src="`${base}${bfm.logo}`" :alt="bfm.logoAlt" class="h-10 w-auto" loading="lazy" />
-            <span class="text-[13px] text-ink-muted">{{ bfm.type }}, {{ bfm.date }}</span>
+            <span class="text-legende text-ink-muted">{{ bfm.type }}, {{ bfm.date }}</span>
           </div>
           <blockquote class="font-heading text-[24px] font-medium leading-tight tracking-[-0.02em] text-ink sm:text-[30px]">
             « {{ bfm.citation }} »
@@ -28,11 +28,11 @@
         <div class="flex flex-col justify-between gap-10 rounded-[22px] border border-line bg-white p-8 sm:p-10 lg:row-span-2">
           <div class="flex items-center justify-between gap-6">
             <img :src="`${base}${lyonDemain.logo}`" :alt="lyonDemain.logoAlt" class="h-9 w-auto" loading="lazy" />
-            <span class="text-[13px] text-ink-muted">{{ lyonDemain.type }}</span>
+            <span class="text-legende text-ink-muted">{{ lyonDemain.type }}</span>
           </div>
           <blockquote>
-            <p class="text-[17px] leading-relaxed text-ink">« {{ lyonDemain.citation }} »</p>
-            <cite class="mt-4 block text-[14px] not-italic text-ink-muted">{{ lyonDemain.signature }}, {{ lyonDemain.date }}</cite>
+            <p class="text-accroche leading-relaxed text-ink">« {{ lyonDemain.citation }} »</p>
+            <cite class="mt-4 block text-petit not-italic text-ink-muted">{{ lyonDemain.signature }}, {{ lyonDemain.date }}</cite>
           </blockquote>
 
           <div class="rounded-2xl bg-paper p-5">
@@ -47,16 +47,16 @@
                 <Icone v-else :icone="PlayIcon" class="ml-0.5 h-4 w-4" />
               </button>
               <span class="min-w-0">
-                <span class="block truncate text-[14px] font-medium text-ink">{{ lyonDemain.audio.emission }}</span>
-                <span class="mt-0.5 block text-[12px] text-ink-muted">{{ lyonDemain.audio.date }}, avec {{ lyonDemain.audio.invites }}</span>
+                <span class="block truncate text-petit font-medium text-ink">{{ lyonDemain.audio.emission }}</span>
+                <span class="mt-0.5 block text-mention text-ink-muted">{{ lyonDemain.audio.date }}, avec {{ lyonDemain.audio.invites }}</span>
               </span>
             </div>
             <div class="mt-4 flex items-center gap-3">
-              <span class="w-10 shrink-0 text-right text-[12px] tabular-nums text-ink-muted">{{ formatTime(currentTime) }}</span>
+              <span class="w-10 shrink-0 text-right text-mention tabular-nums text-ink-muted">{{ formatTime(currentTime) }}</span>
               <div ref="progressBar" class="relative h-1 flex-1 cursor-pointer rounded-full bg-black/10" @click="seek" @mousedown="startDrag">
                 <div class="absolute inset-y-0 left-0 rounded-full bg-ink" :style="{ width: progress + '%' }" />
               </div>
-              <span class="w-10 shrink-0 text-[12px] tabular-nums text-ink-muted">{{ formatTime(duration) }}</span>
+              <span class="w-10 shrink-0 text-mention tabular-nums text-ink-muted">{{ formatTime(duration) }}</span>
             </div>
           </div>
 
@@ -71,11 +71,11 @@
         >
           <div class="flex flex-col justify-between gap-6">
             <img :src="`${base}${gazette.logo}`" :alt="gazette.logoAlt" class="h-9 w-auto self-start" loading="lazy" />
-            <span class="text-[13px] text-ink-muted">{{ gazette.type }}, {{ gazette.date }}</span>
+            <span class="text-legende text-ink-muted">{{ gazette.type }}, {{ gazette.date }}</span>
           </div>
           <div>
             <h3 class="font-heading text-[20px] font-medium leading-snug tracking-[-0.015em] text-ink">{{ gazette.titre }}</h3>
-            <p class="mt-3 text-[15px] leading-relaxed text-ink-soft">« {{ gazette.citation }} »</p>
+            <p class="mt-3 text-corps leading-relaxed text-ink-soft">« {{ gazette.citation }} »</p>
             <span class="lien-carte mt-6">{{ gazette.cta }} <Icone :icone="ArrowUpRight01Icon" class="h-4 w-4" /></span>
           </div>
         </CardSpotlight>
@@ -99,5 +99,5 @@ const { isPlaying, currentTime, duration, progress, progressBar, togglePlay, see
 
 <style scoped>
 @reference "@/style.css";
-.lien-carte { @apply inline-flex items-center gap-1.5 text-[14px] font-medium text-ink; }
+.lien-carte { @apply inline-flex items-center gap-1.5 text-petit font-medium text-ink; }
 </style>

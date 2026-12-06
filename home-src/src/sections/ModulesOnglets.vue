@@ -18,7 +18,7 @@
         >
           <TabsTrigger
             v-for="m in modules" :key="m.key" :value="m.key"
-            class="onglet group flex h-11 shrink-0 items-center gap-2.5 rounded-full border px-4 text-[14px] font-medium transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink/30"
+            class="onglet group flex h-11 shrink-0 items-center gap-2.5 rounded-full border px-4 text-petit font-medium transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ink/30"
             :class="m.key === ouvert ? 'border-line bg-white text-ink shadow-pill' : 'border-transparent text-ink-soft hover:text-ink'"
           >
             <Icone :icone="m.icon" class="h-4 w-4" :class="m.tone.text" />
@@ -53,7 +53,7 @@
                   @click="choisir(i)"
                 >
                   <span
-                    class="block font-heading text-[17px] font-medium leading-snug transition-colors duration-300"
+                    class="block font-heading text-accroche font-medium leading-snug transition-colors duration-300"
                     :class="i === etape ? 'text-ink' : 'text-ink-muted group-hover:text-ink'"
                   >{{ f.titre }}</span>
                 </button>

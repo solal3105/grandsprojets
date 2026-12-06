@@ -1,7 +1,7 @@
 <template>
   <!-- Le calcul du prix de Chantiers, ligne à ligne, par mois comme le reste
        de l'estimation : la grille est annuelle, chaque montant est divisé par douze -->
-  <div class="text-sm" :class="compact ? 'text-[13px]' : ''">
+  <div class="text-sm" :class="compact ? 'text-legende' : ''">
     <template v-if="chiffrage.espaces.length === 1">
       <dl class="divide-y divide-line">
         <!-- Les routes. Un territoire peu dense a sa réduction, sur sa propre

@@ -3,7 +3,7 @@
     <form @submit.prevent="handleSubmit" class="space-y-5">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label :for="`${idPrefix}-name`" class="mb-2 block text-[13px] font-medium text-ink">Nom *</label>
+          <label :for="`${idPrefix}-name`" class="mb-2 block text-legende font-medium text-ink">Nom *</label>
           <input
             :id="`${idPrefix}-name`"
             v-model="form.name"
@@ -14,7 +14,7 @@
           />
         </div>
         <div>
-          <label :for="`${idPrefix}-email`" class="mb-2 block text-[13px] font-medium text-ink">Adresse e-mail *</label>
+          <label :for="`${idPrefix}-email`" class="mb-2 block text-legende font-medium text-ink">Adresse e-mail *</label>
           <input
             :id="`${idPrefix}-email`"
             v-model="form.email"
@@ -28,7 +28,7 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label :for="`${idPrefix}-phone`" class="mb-2 block text-[13px] font-medium text-ink">Téléphone</label>
+          <label :for="`${idPrefix}-phone`" class="mb-2 block text-legende font-medium text-ink">Téléphone</label>
           <input
             :id="`${idPrefix}-phone`"
             v-model="form.phone"
@@ -38,7 +38,7 @@
           />
         </div>
         <div>
-          <label :for="`${idPrefix}-org`" class="mb-2 block text-[13px] font-medium text-ink">Organisation *</label>
+          <label :for="`${idPrefix}-org`" class="mb-2 block text-legende font-medium text-ink">Organisation *</label>
           <input
             :id="`${idPrefix}-org`"
             v-model="form.organization"
@@ -51,7 +51,7 @@
       </div>
 
       <div>
-        <label :for="`${idPrefix}-message`" class="mb-2 block text-[13px] font-medium text-ink">Message</label>
+        <label :for="`${idPrefix}-message`" class="mb-2 block text-legende font-medium text-ink">Message</label>
         <!-- L'invite n'est pas le placeholder natif : Safari ne le fait pas
              revenir a la ligne, la phrase sortait du champ. Ce calque se
              comporte comme du texte ordinaire, et il disparait des le premier
@@ -72,7 +72,7 @@
       <button
         type="submit"
         :disabled="submitting"
-        class="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-ink px-7 text-[15px] font-medium text-white transition-colors hover:bg-ink-hover disabled:cursor-not-allowed disabled:opacity-50"
+        class="group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-ink px-7 text-corps font-medium text-white transition-colors hover:bg-ink-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {{ submitting ? 'Envoi en cours...' : submitLabel }}
         <Icone v-if="!submitting" :icone="ArrowRight02Icon" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -215,7 +215,7 @@ async function handleSubmit() {
 <style scoped>
 @reference "@/style.css";
 .form-input {
-  @apply w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-[15px] leading-6 text-ink placeholder:text-ink-muted/70 transition-[border-color,box-shadow] focus:border-ink/60 focus:outline-hidden focus:ring-4 focus:ring-black/[0.05];
+  @apply w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-corps leading-6 text-ink placeholder:text-ink-muted/70 transition-[border-color,box-shadow] focus:border-ink/60 focus:outline-hidden focus:ring-4 focus:ring-black/[0.05];
 }
 
 /* Le champ message revenait a la ligne mais gardait une barre de defilement

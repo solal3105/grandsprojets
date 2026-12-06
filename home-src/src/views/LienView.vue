@@ -168,7 +168,7 @@
           </p>
 
           <template v-else>
-            <p id="lien-resultat" class="mt-3 rounded-2xl bg-white/10 p-3 text-[13px] leading-relaxed break-all font-mono">{{ lien }}</p>
+            <p id="lien-resultat" class="mt-3 rounded-2xl bg-white/10 p-3 text-legende leading-relaxed break-all font-mono">{{ lien }}</p>
             <button
               id="lien-copier"
               type="button"

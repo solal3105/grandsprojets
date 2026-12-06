@@ -33,12 +33,12 @@
                 class="min-h-[210px]"
               />
               <div class="flex flex-1 flex-col p-6 sm:p-7">
-                <p class="flex items-center gap-3 text-[13px] text-ink-muted">
+                <p class="flex items-center gap-3 text-legende text-ink-muted">
                   <span>{{ formatDateFr(article.date) }}</span>
                   <span v-if="article.readingTime">{{ article.readingTime }} min de lecture</span>
                 </p>
-                <p class="mt-3 line-clamp-3 text-[14px] leading-relaxed text-ink-soft">{{ article.description }}</p>
-                <span class="mt-auto inline-flex items-center gap-1.5 pt-6 text-[14px] font-medium text-ink">
+                <p class="mt-3 line-clamp-3 text-petit leading-relaxed text-ink-soft">{{ article.description }}</p>
+                <span class="mt-auto inline-flex items-center gap-1.5 pt-6 text-petit font-medium text-ink">
                   Lire le guide
                   <Icone :icone="ArrowRight02Icon" class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </span>

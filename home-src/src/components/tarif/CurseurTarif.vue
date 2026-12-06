@@ -24,7 +24,7 @@ defineEmits(['deplacer', 'change'])
       @input="$emit('deplacer', $event.target.value / 1000)"
       @change="$emit('change')"
     />
-    <div class="mt-2 flex justify-between text-[11px] text-ink-muted tabular-nums">
+    <div class="mt-2 flex justify-between text-micro text-ink-muted tabular-nums">
       <span>{{ min }}</span>
       <span>{{ max }}</span>
     </div>
