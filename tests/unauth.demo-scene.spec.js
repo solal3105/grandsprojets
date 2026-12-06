@@ -163,6 +163,32 @@ test.describe('Démo - la pluie et la neige', () => {
     for (let i = 0; i < 300; i++) meteo.pas(16, 0.1);
     expect(meteo.episode).toBeNull();
   });
+
+  test('0.90.18 - la première nuit a sa neige, en sombre dès que la ville s\'est montrée', () => {
+    // L'attente telle que la vit la scène : l'horloge part de l'heure du thème, la météo la suit
+    const episodes = (theme) => {
+      const meteo = creerMeteo({ setRain: () => {}, setSnow: () => {} });
+      let heure = heureDuTheme(theme);
+      let avant = null;
+      const vus = [];
+      meteo.demarrer();
+      for (let t = 0; t < 60; t += 0.05) {
+        heure = avancer(heure, 0.05);
+        meteo.pas(heure, 0.05);
+        if (meteo.episode && meteo.episode !== avant) vus.push({ nature: meteo.episode, t });
+        avant = meteo.episode;
+      }
+      return vus;
+    };
+    const sombre = episodes('dark');
+    expect(sombre[0].nature).toBe('neige');
+    expect(sombre[0].t).toBeLessThan(PREMIER_S + 1);
+    expect(sombre[1].nature).toBe('pluie');
+    const clair = episodes('light');
+    expect(clair.map((e) => e.nature)).toEqual(['neige', 'pluie']);
+    expect(clair[0].t).toBeLessThan(JOURNEE_S / 2);
+    expect(clair[1].t).toBeLessThan(JOURNEE_S + 5);
+  });
 });
 
 test.describe('Démo - les bâtiments qu\'un projet allume', () => {

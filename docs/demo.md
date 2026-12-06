@@ -31,9 +31,12 @@ déroule ainsi :
   (`signaux.js`). La ville vit des journées de vingt-quatre heures de
   quarante secondes (`lumiere.js`, les lumières du plan Standard reliées par
   leurs heures intermédiaires : soleil qui tourne, ombres, nuit), traversées
-  d'une averse l'après-midi et de neige la nuit, jamais deux fois la même de
-  suite (`meteo.js`). Les voiles du haut et du bas de la page suivent la
-  lumière de la scène : la nuit, ils ne la blanchissent plus.
+  d'une averse l'après-midi et de neige la nuit jusqu'au point du jour,
+  jamais deux fois la même de suite (`meteo.js`). La première nuit a sa
+  neige : une dizaine de secondes après l'arrivée en sombre, un quart de
+  minute en clair, puis l'averse du lendemain. Les voiles du haut et du bas
+  de la page suivent la lumière de la scène : la nuit, ils ne la blanchissent
+  plus.
 - **La localisation** : la lumière revient à celle du thème (le jour en
   clair, le crépuscule en sombre, puis la main est rendue aux lumières du
   plan), la caméra remonte au-dessus de la commune et chaque projet se pose :

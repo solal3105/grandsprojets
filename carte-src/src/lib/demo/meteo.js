@@ -1,5 +1,7 @@
 /* Le temps qu'il fait pendant l'attente : une averse l'après-midi, de la
- * neige la nuit, l'une puis l'autre, jamais deux fois la même de suite. Les
+ * neige la nuit jusqu'au point du jour, l'une puis l'autre, jamais deux fois
+ * la même de suite. En sombre, la journée part du crépuscule : la neige de la
+ * première nuit vient dès que la ville s'est montrée. Les
  * épisodes suivent l'horloge de la scène (lumiere.js) : chacun a sa fenêtre
  * d'heures, s'annonce et s'en va par un fondu, et voile le ciel le temps qu'il
  * dure (moins de soleil, des ombres plus douces). La pluie et la neige sont
@@ -14,7 +16,7 @@ export const EPISODES = {
     effet: (k) => ({ density: 0.55 * k, intensity: 1, vignette: 0.4 * k, 'center-thinning': 0.45, 'distortion-strength': 0.3, 'droplet-size': [2.4, 16], direction: [0, 75] }),
   },
   neige: {
-    fenetre: [21, 6],
+    fenetre: [21, 6.5],
     couvert: 0.45,
     effet: (k) => ({ density: 0.85 * k, intensity: 0.8, vignette: 0.2 * k, 'flake-size': 0.8, 'center-thinning': 0.3, direction: [0, 55] }),
   },
