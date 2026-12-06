@@ -275,14 +275,20 @@ export function couleurRenvoi(plan, ref) {
   return plan.couches[k] ? plan.couleur(k) : couleurDeCle(k)
 }
 
-const nombreCourt = (x) => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(x) >= 100 ? 0 : 1 })
+// Un nombre de légende : les milliers séparés à partir de cinq chiffres, pour qu'une année reste 2020 et pas « 2 020 ».
+const nombreCourt = (x) => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(x) >= 100 ? 0 : 1, useGrouping: 'min2' })
 const enMinuscule = (x) => (/^[A-ZÀ-Ý][a-zà-ÿ]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)
 // « vélo », « sans piste cyclable sur le lieu », « 2021 ou 2024 », « Tué »
-export function texteCondition(c, T) {
-  const nomChamp = c.champ === 'cite' ? 'cité dans la réponse' : T.champ(c.champ)
+// `noms` : les noms que l'assistant a donnés aux champs de sa couche, qui passent avant ceux du territoire.
+export function texteCondition(c, T, noms) {
+  const nomChamp = nomDeChamp(c.champ, T, noms)
   if (c.valeurs.length === 1 && c.valeurs[0] === 'oui') return nomChamp
   if (c.valeurs.length === 1 && c.valeurs[0] === 'non') return `sans ${nomChamp}`
-  if (c.valeurs.every((v) => /^\d+$/.test(v)) && c.champ !== 'annee') return `${enMinuscule(nomChamp)} : ${c.valeurs.join(', ')}`
+  // Des valeurs chiffrées suivent le nom du champ, avec son unité : « prix médian en 2024 : 408 €/m² ».
+  if (c.valeurs.every((v) => /^-?\d+(\.\d+)?$/.test(v)) && c.champ !== 'annee') {
+    const unite = uniteDe(nomChamp)
+    return `${enMinuscule(unite ? nomChamp.replace(UNITE, '') : nomChamp)} : ${c.valeurs.map(nombreCourt).join(', ')}${unite ? ` ${unite}` : ''}`
+  }
   return c.valeurs.map((v) => T.valeur(c.champ, v)).join(' ou ')
 }
 // Le nom d'un champ : celui que l'assistant a donné pour sa couche (`noms`), sinon celui du territoire.
@@ -331,7 +337,11 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
   for (const f of famillesDeTemps(zones.filter((z) => z.properties.minutes != null).map((z) => z.properties.label))) {
     items.push(f.n > 1 ? { texte: f.texte, forme: 'degrade', degrade: [rgba(VIOLET, 0.45), rgba(VIOLET, 0.1)] } : { texte: f.texte, forme: 'surface', couleur: VIOLET })
   }
-  if (zones.some((z) => z.properties.minutes == null && !z.properties.couverte) && !couvre) items.push({ texte: 'Zone étudiée', forme: 'ligne', couleur: VIOLET })
+  // Une seule zone se nomme (« Itinéraire vélo de l'hôtel de ville à Part-Dieu », « Commune de Besançon ») : un tracé en
+  // violet qu'on appellerait « zone étudiée » ne se reconnaîtrait pas.
+  const etudiees = zones.filter((z) => z.properties.minutes == null && !z.properties.couverte)
+  const nomSeul = new Set(etudiees.map((z) => z.properties.label)).size === 1 && nomDeZoneAffiche(etudiees[0].properties.label)
+  if (etudiees.length && !couvre) items.push({ texte: nomSeul && nomSeul.length <= 80 ? nomSeul : 'Zone étudiée', forme: 'ligne', couleur: VIOLET })
   // Les temps de trajet, une fois refaits : leur échelle, puis les lieux qui n'en portent pas.
   if (r.echelleTemps) {
     const { min, max } = r.echelleTemps, nom = r.labels.temps_trajet || 'Temps de trajet'
@@ -369,7 +379,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     const m = plan.couches[k], s = plan.styles[k]
     if (s.forme === 'masquee') continue
     const seules = gardees(r, k, s), enAvant = s.fond ? [] : miseEnAvant(r, k, s)
-    const texteDe = (cs) => cs.map((c) => texteCondition(c, T)).join(' et ').toLowerCase()
+    const texteDe = (cs) => cs.map((c) => texteCondition(c, T, s.noms)).join(' et ').toLowerCase()
     const suffixe = `${seules.length ? `, ${texteDe(seules)}` : ''}${enAvant.length ? ` : ${texteDe(enAvant)} en avant` : ''}`
     const gardes = r.ov.filter((f) => f.properties.layer === k && remplit(f, seules))
     // Le titre que l'assistant a donné à sa couche se lit tel quel ; il dit déjà ce qui est montré.
@@ -411,7 +421,8 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
         continue
       }
       items.push({ texte: `${r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre' })
-      plan.echelle(k).forEach(([v, x]) => items.push({ texte: texteCondition({ champ, valeurs: [v] }, T), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x }))
+      plan.echelle(k).forEach(([v, x]) => items.push({ texte: texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x }))
+      if (plan.echelle(k).length) estompees(plan.echelle(k)[0][1])
       continue
     }
     // Des lignes qui portent chacune leur couleur (un réseau) : une entrée par ligne quand elles sont peu nombreuses.

@@ -1106,4 +1106,45 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(JSON.stringify(opacite)).toContain('"ventes"');
     await expect(legende(page)).toContainText('Estompé, peu sûr : nombre de ventes sous 5');
   });
+
+  test('20.10.48 - La légende parle avec les noms de l\'assistant, nomme son unique zone, et trop de repères ne couvrent pas la carte', async ({ page }) => {
+    // Banc B2 du 6 décembre : « prix median eur m2 : 408 » (B10), des années écrites 2 020 (B4), un itinéraire appelé
+    // « Zone étudiée » (L10), 33 pastilles numérotées sur les quartiers (B10, B6).
+    const carre = (x, y) => ({ type: 'MultiPolygon', coordinates: [[[[x, y], [x + 0.003, y], [x + 0.003, y + 0.003], [x, y + 0.003], [x, y]]]] })
+    const extremes = [['Observatoire', 408], ['Chaffanjon', 3856]].map(([q, prix], i) => ({ type: 'Feature', geometry: carre(4.82 + 0.01 * i, 45.75), properties: { ref: `quartiers#${i}`, layer: 'carte_1', quartier: q, prix, ventes: 1 } }))
+    const annees = Array.from({ length: 10 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [4.83 + 0.002 * i, 45.76] }, properties: { ref: `accidents#${i}`, layer: 'carte_2', annee_max: 2015 + i } }))
+    const n = 20
+    const refs = Array.from({ length: n }, (_, i) => ({ ref: `quartiers#${100 + i}`, layer: 'Quartiers', text: `Quartier ${i + 1}`, lon: 4.82 + 0.001 * i, lat: 45.752 }))
+    const answer = refs.map((x) => `[[${x.ref}]]`).join(' ')
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => [
+      { type: 'model', role: 'agent', step: 1, model: 'essai', ms: 600 },
+      { type: 'zone', id: 'z1', label: 'Itinéraire vélo de la mairie à la gare', geojson: { type: 'MultiLineString', coordinates: [[[4.82, 45.75], [4.85, 45.76]]] } },
+      { type: 'overlay', layer: 'carte_1', label: 'Deux quartiers extrêmes', carte: true, features: extremes },
+      { type: 'overlay', layer: 'carte_2', label: 'Dernière année', carte: true, features: annees },
+      { type: 'carte_composee', remplacer: true, couches: [
+        { key: 'carte_1', source: 'analyse_1', titre: 'Les deux quartiers extrêmes', nombre: 2, forme: 'surfaces', couleur_par: 'prix', effectif_par: 'ventes', noms: { prix: 'prix médian en 2024 (€/m²)', ventes: 'ventes en 2024' } },
+        { key: 'carte_2', source: 'analyse_2', titre: 'Accidents', nombre: 10, couleur_par: 'annee_max', noms: { annee_max: 'dernière année' } },
+      ] },
+      { type: 'delta', text: 'Les prix vont du simple au double.' },
+      { type: 'final', answer: `Les prix vont du simple au double. ${answer}`, refs, sources: [], suites: [], total: 0.02, steps: 1 },
+    ] } })
+    await poserEtAttendre(page, 'Prix extrêmes', 'Les prix vont du simple au double')
+    const texte = legende(page)
+    await expect(texte).toContainText('prix médian en 2024 : 408 €/m²')
+    await expect(texte).toContainText('prix médian en 2024 : 3856 €/m²')
+    await expect(texte).not.toContainText('prix median eur')
+    await expect(texte).toContainText('Estompé, peu sûr : ventes en 2024 sous 5')
+    await expect(texte).toContainText('de 2015 à 2024')
+    await expect(texte).toContainText('Itinéraire vélo de la mairie à la gare')
+    await expect(texte).not.toContainText('Zone étudiée')
+    // Vingt repères : des points sans numéro, qui restent à leur place
+    const reperes = await etatCarte(page, (m) => {
+      const d = m.getSource('dg-renvois-n')._data
+      return JSON.stringify({ n: d.features.length, discrets: d.features.filter((f) => f.properties.discret).length, filtre: m.getFilter('dg-renvois-n') })
+    })
+    const r = JSON.parse(reperes)
+    expect(r.n).toBe(n)
+    expect(r.discrets).toBe(n)
+    expect(JSON.stringify(r.filtre)).toContain('discret')
+  });
 });

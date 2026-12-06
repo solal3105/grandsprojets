@@ -23,6 +23,8 @@ const SURFACE = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon'
 const collection = (features) => ({ type: 'FeatureCollection', features })
 const encres = (sombre) => ({ texte: encreDesLieux(sombre), ...(sombre ? { halo: '#0a0a0a', trait: '#0a0a0a', rues: '#d4d4d8', zone: '#d9ccf5' } : { halo: '#ffffff', trait: '#ffffff', rues: '#2b2b44', zone: '#4b2a8a' }) })
 // Les objets qui s'ouvrent d'un clic, en plus des couches de données : les renvois, les rues classées, les temps de trajet, le trafic.
+// Au-delà de ce nombre de repères, ils ne portent plus leur numéro sur la carte.
+export const RENVOIS_NUMEROTES = 15
 const CLIQUABLES = ['dg-renvois', 'dg-classe-point', 'dg-temps-point', 'dg-temps-fond', 'dg-trafic']
 // Les couleurs, tailles et opacités d'une réponse changent sans transition. Pendant celle de Mapbox, une
 // propriété qui passe d'une valeur par objet (un dégradé) à une valeur unique garde l'ancienne, quand les
@@ -94,8 +96,10 @@ export function preparer(map, { sombre = false } = {}) {
   ajouter({ id: 'dg-groupe-ligne', type: 'line', source: 'dg-ov', filter: ['==', ['get', 'ref'], ''], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': VIOLET, 'line-width': 7, 'line-opacity': 0.45 } })
   ajouter({ id: 'dg-groupe', type: 'circle', source: 'dg-ov', filter: ['==', ['get', 'ref'], ''], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 6, 16, 11], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': VIOLET, 'circle-stroke-width': 2.5 } })
   ajouter({ id: 'dg-renvois-liens', type: 'line', source: 'dg-renvois-liens', paint: { 'line-color': E.texte, 'line-width': 1.2, 'line-opacity': 0.55 } })
-  ajouter({ id: 'dg-renvois', type: 'circle', source: 'dg-renvois', paint: { 'circle-radius': ['case', ['to-boolean', ['get', 'focus']], 13, 10], 'circle-color': ['get', 'color'], 'circle-stroke-color': ['case', ['to-boolean', ['get', 'focus']], VIOLET, '#ffffff'], 'circle-stroke-width': ['case', ['to-boolean', ['get', 'focus']], 3, 2] } })
-  ajouter({ id: 'dg-renvois-n', type: 'symbol', source: 'dg-renvois-n', layout: { 'text-field': ['get', 'n'], 'text-size': 11, 'text-allow-overlap': true, 'text-font': POLICE }, paint: { 'text-color': '#ffffff' } })
+  // Un repère discret (au-delà de RENVOIS_NUMEROTES) n'est qu'un point sans numéro, tant qu'on ne survole pas sa ligne.
+  const focus = ['to-boolean', ['get', 'focus']], discret = ['all', ['to-boolean', ['get', 'discret']], ['!', focus]]
+  ajouter({ id: 'dg-renvois', type: 'circle', source: 'dg-renvois', paint: { 'circle-radius': ['case', focus, 13, discret, 4, 10], 'circle-color': ['get', 'color'], 'circle-stroke-color': ['case', focus, VIOLET, '#ffffff'], 'circle-stroke-width': ['case', focus, 3, discret, 1, 2] } })
+  ajouter({ id: 'dg-renvois-n', type: 'symbol', source: 'dg-renvois-n', filter: ['!', discret], layout: { 'text-field': ['get', 'n'], 'text-size': 11, 'text-allow-overlap': true, 'text-font': POLICE }, paint: { 'text-color': '#ffffff' } })
   map.__donnees = new Set()
   map.__signature = null
   map.__renvois = []
@@ -171,9 +175,12 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
     map.getSource('dg-ov').setData(collection(r.ov))
     map.getSource('dg-etiquettes').setData(collection(etiquettesDe(r, plan, retenu)))
   }
+  // Trop de repères numérotés couvrent la carte (52 quartiers, 33 prix) : ils deviennent des points discrets, et le
+  // numéro revient sur celui dont on survole la ligne.
+  const discret = r.pins.length > RENVOIS_NUMEROTES
   map.__renvois = r.pins.map((p) => ({
     ...p,
-    properties: { ...p.properties, color: couleurRenvoi(plan, p.properties.ref), focus: p.properties.ref === focus, n: repere(p.properties.n, plan.classement) },
+    properties: { ...p.properties, color: couleurRenvoi(plan, p.properties.ref), focus: p.properties.ref === focus, n: repere(p.properties.n, plan.classement), ...(discret ? { discret: true } : {}) },
   }))
   eventail(map)
   const groupe = focus && r.refs.find((x) => x.ref === focus && x.group)
@@ -278,14 +285,15 @@ function dessinerCouches(map, r, plan, E) {
 export function eventail(map) {
   const renvois = map.__renvois || []
   if (!map.getSource('dg-renvois')) return
-  const groupes = []
+  const groupes = [], out = [], liens = []
   for (const p of renvois) {
+    // Les points discrets restent à leur place : un éventail de trente traits couvrirait la carte autant que les numéros.
+    if (p.properties.discret && !p.properties.focus) { out.push(p); continue }
     const xy = map.project(p.geometry.coordinates)
     const g = groupes.find((x) => Math.hypot(x.c.x - xy.x, x.c.y - xy.y) < 22)
     if (g) { g.items.push({ p, xy }); g.c = { x: g.items.reduce((a, b) => a + b.xy.x, 0) / g.items.length, y: g.items.reduce((a, b) => a + b.xy.y, 0) / g.items.length } }
     else groupes.push({ c: { x: xy.x, y: xy.y }, items: [{ p, xy }] })
   }
-  const out = [], liens = []
   for (const g of groupes) {
     if (g.items.length === 1) { out.push(g.items[0].p); continue }
     const rayon = 14 + 4 * g.items.length
