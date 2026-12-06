@@ -202,21 +202,13 @@ const demosSalon = {
   },
 }
 
-// Les modules montrés sur la carte publique, capturés tels qu'ils sont
-// aujourd'hui ; les autres gardent la capture de leur page.
-const capturesSalon = {
-  carte: 'img/salon/carte.webp',
-  travaux: 'img/salon/travaux.webp',
-  participer: 'img/salon/signalement.webp',
-}
-
 const vuesModules = modules.map((m) => ({ ...m, demo: demosSalon[m.key] || m.demo })).map((m) => ({
   key: m.key,
   court: m.short,
   titre: m.name,
   socle: m.tone.socle,
   icone: m.icon,
-  capture: capturesSalon[m.key] || m.capture.src,
+  capture: m.capture.src,
   url: m.demo?.url || null,
   lien: m.demo?.url || `/${m.key}`,
   consigne: m.demo?.consigne || null,

@@ -83,7 +83,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/carte/navigation.webp', largeur: 1800, hauteur: 1125,
-          alt: "La carte ouverte sur la catégorie urbanisme : les projets en cartes illustrées à gauche, l'emprise de l'un d'eux tracée sur le plan.",
+          alt: "La carte ouverte sur la catégorie Vélo : les onze Voies Lyonnaises en vignettes à gauche, chacune avec sa photo, et leurs tracés en vert sur la Métropole.",
         },
       },
       {
@@ -91,22 +91,22 @@ export const modules = [
         titre: "Le visiteur compare son quartier en 1960, en 1980 et aujourd'hui",
         texte: "Il passe du plan au satellite, ou aux photographies aériennes de 1960 et de 1980, pour voir ce qu'il y avait avant le projet.",
         points: [
-          "Huit fonds sont au choix : plan clair, sombre, couleur ou bleu nuit, satellite, 1960, 1980 et transports.",
+          "Le plan suit le thème clair ou sombre du visiteur, qui peut aussi le choisir clair, couleur, crépuscule ou bleu nuit. S'y ajoutent la vue du ciel de 2025, les photographies de 1960 et de 1980, et le plan des transports.",
           "Faites glisser le curseur de la capture pour comparer 1960 et 2025 sur le projet Lyon Confluence phase 2.",
         ],
         capture: {
           src: 'img/modules/carte/fonds.webp', largeur: 1800, hauteur: 1125,
-          alt: 'Le sélecteur de fond de carte ouvert, avec ses vignettes.',
+          alt: "Le choix du fond ouvert sur le projet Lyon Confluence phase 2 : les plans (selon le thème, couleur, crépuscule, claire, bleu nuit), la vue du ciel de 2025, les photographies de 1960 et de 1980, le plan des transports, et la couche des transports à afficher.",
         },
         // Le même cadrage pris avec les deux fonds, sur l'espace de démonstration
         comparaison: {
           avant: {
             libelle: '1960', src: 'img/modules/carte/comparaison-1960.webp', largeur: 1800, hauteur: 1125,
-            alt: "La carte de démonstration de la Métropole de Lyon sur la photographie aérienne de 1960 : le périmètre du projet Lyon Confluence phase 2 couvre des voies ferrées et des bâtiments industriels au bord du Rhône. La fiche du projet est ouverte à droite.",
+            alt: "La carte de démonstration de la Métropole de Lyon sur la photographie aérienne de 1960 : le périmètre du projet Lyon Confluence phase 2 couvre des voies ferrées et des bâtiments industriels au bord du Rhône. Le projet est ouvert dans le panneau de gauche.",
           },
           apres: {
             libelle: '2025', src: 'img/modules/carte/comparaison-2025.webp', largeur: 1800, hauteur: 1125,
-            alt: 'Le même cadrage sur la photographie satellite de 2025, avec le périmètre du projet Lyon Confluence phase 2 et sa fiche ouverte à droite.',
+            alt: 'Le même cadrage sur la vue du ciel de 2025, avec le périmètre du projet Lyon Confluence phase 2, ouvert dans le panneau de gauche.',
           },
         },
       },
@@ -120,18 +120,18 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/carte/fiche.webp', largeur: 1800, hauteur: 1125,
-          alt: "La fiche d'un projet : sa photo, son titre, sa description, et la carte de sa localisation en fond.",
+          alt: "La fiche du projet Lyon Confluence phase 2 : sa photo, son titre, son article, et à droite la carte de son périmètre.",
         },
       },
       {
-        titre: "La carte passe en 3D et montre la hauteur des bâtiments",
-        texte: "Un bouton affiche le relief du terrain et les bâtiments à leur hauteur réelle. Un projet de tour ou de nouvelle rue se comprend d'un coup d'œil.",
+        titre: "La carte montre les bâtiments à leur hauteur réelle",
+        texte: "Les bâtiments sont en volume dès l'ouverture, sous une légère inclinaison. Un bouton penche franchement la carte : un projet de tour ou de nouvelle rue se comprend d'un coup d'œil.",
         points: [
-          "Le visiteur tourne et incline la carte, et la boussole la remet au nord.",
+          "Un second appui redresse la carte, le nord en haut.",
         ],
         capture: {
           src: 'img/modules/carte/relief.webp', largeur: 1800, hauteur: 1125,
-          alt: 'Un quartier vu en relief : les bâtiments sortent du plan à leur hauteur réelle.',
+          alt: 'Le quartier de la Part-Dieu, à Lyon, sur la carte penchée : les bâtiments à leur hauteur réelle, sous les périmètres des projets et les lignes de tram.',
         },
       },
       {
@@ -140,27 +140,27 @@ export const modules = [
         points: [],
         capture: {
           src: 'img/modules/carte/sombre.webp', largeur: 1800, hauteur: 1125,
-          alt: 'La même carte en mode sombre, fond de plan compris.',
+          alt: 'La carte de la Métropole de Lyon en mode sombre : le panneau des projets et le plan du centre de Lyon, en lumière de crépuscule.',
         },
       },
       {
-        titre: "Le visiteur cherche son adresse ou se localise",
-        texte: "Il tape une adresse, trouvée dans la Base Adresse Nationale, ou il demande sa position. Un cercle montre alors la précision réelle de sa localisation.",
+        titre: "Une seule recherche trouve un projet, un chantier ou une adresse",
+        texte: "Le visiteur tape quelques lettres : la recherche propose les projets, les chantiers, les signalements publiés et les adresses de la Base Adresse Nationale. Il peut aussi demander sa position.",
         points: [],
         capture: {
           src: 'img/modules/carte/recherche.webp', largeur: 1800, hauteur: 1125,
-          alt: "La recherche d'adresse ouverte, avec ses propositions sous le champ.",
+          alt: "La recherche ouverte sur le mot Confluence : deux projets, un chantier, des signalements, puis les adresses.",
         },
       },
       {
         titre: "Vos agents retrouvent tous les projets dans une seule liste",
-        texte: "Chaque projet y apparaît avec sa photo, sa catégorie, sa date et son état. Vos agents cherchent un projet, filtrent par catégorie et trient la liste.",
+        texte: "Chaque projet y apparaît avec sa photo, sa catégorie et sa date, et sur la carte d'à côté. Vos agents cherchent un projet, filtrent par catégorie et trient la liste.",
         points: [
-          "Trois onglets séparent tous les projets, ceux qui attendent une validation et ceux validés.",
+          "Trois onglets séparent tous les projets, ceux qui attendent une validation et ceux publiés.",
         ],
         capture: {
           src: 'img/modules/carte/gestion.webp', largeur: 1800, hauteur: 1125,
-          alt: "La liste des projets d'un espace dans l'administration, avec leur vignette, leur catégorie et leur état.",
+          alt: "La page Carte de l'administration, sur l'espace de démonstration de la Métropole de Lyon : les 45 projets en liste, avec leur photo, leur catégorie et leur date, filtrés par catégorie, et leur carte à droite.",
         },
       },
       {
@@ -169,19 +169,19 @@ export const modules = [
         points: [],
         capture: {
           src: 'img/modules/carte/creation.webp', largeur: 1800, hauteur: 1125,
-          alt: "Le formulaire de création d'un projet : son nom, ses catégories en pastilles, sa description courte.",
+          alt: "Le formulaire d'un nouveau projet : son nom, sa catégorie parmi quatre pastilles, sa description, et à droite la fiche à remplir, où le nom, la catégorie et l'emplacement sont marqués à remplir.",
         },
       },
       {
         accueil: true,
         titre: "Un assistant rédige la fiche, vous la relisez",
-        texte: "Il repère ce qui manque à la fiche, puis propose une description courte ou un article complet. Rien n'est publié sans votre accord.",
+        texte: "Il propose une description courte ou un article complet, à partir du nom, de la catégorie et du lien officiel du projet. Vous relisez avant d'insérer, et rien n'est publié sans votre accord.",
         points: [
           "Avec la recherche web activée, il s'appuie sur des sources et les cite.",
         ],
         capture: {
           src: 'img/modules/carte/assistant.webp', largeur: 1800, hauteur: 1125,
-          alt: "Le panneau de l'assistant de rédaction : la complétion du dossier à 40%, la recherche web activée, et les deux boutons de génération.",
+          alt: "Le panneau de l'assistant de rédaction ouvert sur le projet Lyon Confluence phase 2 : les onglets Description et Article, la recherche sur le web activée, et le bouton Proposer une description.",
         },
       },
       {
@@ -192,7 +192,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/carte/marque.webp', largeur: 1800, hauteur: 1125,
-          alt: "L'écran d'identité de l'espace : le nom affiché, le code de la ville, et les deux logos clair et sombre.",
+          alt: "La page Structure de l'administration : le nom de l'espace, l'adresse de sa carte publique, et ses deux logos, pour le fond clair et pour le fond sombre.",
         },
       },
     ],
@@ -213,7 +213,7 @@ export const modules = [
       src: 'img/modules/travaux.webp',
       largeur: 1800,
       hauteur: 1125,
-      alt: "Les chantiers d'une métropole entière sur une seule carte, chaque emprise colorée selon son avancement.",
+      alt: "Le module Travaux sur l'espace de démonstration de la Métropole de Lyon : les 737 chantiers ouverts ce jour-là, dessinés en orange sur toute la Métropole, avec à gauche la frise du calendrier et la liste.",
     },
     live: { url: spaceUrl('metropole-lyon', 'travaux'), label: "Ouvrir l'espace de démonstration" },
     demo: {
@@ -232,14 +232,14 @@ export const modules = [
     features: [
       {
         accueil: true,
-        titre: "Tous vos chantiers sur une carte, colorés selon leur avancement",
-        texte: "Chaque chantier montre sa zone réelle, en rouge au démarrage puis en vert à l'approche de la fin. Le riverain voit d'un coup d'œil ce qui est ouvert près de chez lui.",
+        titre: "Tous vos chantiers sur une carte, avec leur emprise réelle",
+        texte: "Chaque chantier est dessiné comme il occupe la rue : une zone, un tracé ou un point. La liste à côté suit la carte : le riverain voit d'un coup d'œil ce qui est ouvert près de chez lui, et où en est chaque chantier.",
         points: [
           "Dans cette vue, la carte n'affiche que les chantiers, sans les projets.",
         ],
         capture: {
           src: 'img/modules/travaux/ensemble.webp', largeur: 1800, hauteur: 1125,
-          alt: "Les chantiers d'une métropole entière sur une seule carte, chaque emprise colorée selon son avancement.",
+          alt: "Le centre de Lyon sur le module Travaux : 150 chantiers dans la zone affichée, dessinés en orange de la Croix-Rousse à la Guillotière, et la liste qui les suit.",
         },
       },
       {
@@ -247,53 +247,55 @@ export const modules = [
         titre: "Le riverain choisit un jour et voit les chantiers ouverts ce jour-là",
         texte: "Il fait glisser un curseur sur le calendrier, et la carte ne garde que les chantiers de cette date. Un graphique montre les périodes les plus chargées.",
         points: [
-          "Un bouton ramène à aujourd'hui.",
+          "Un bouton ramène à aujourd'hui, un autre fait défiler les semaines.",
         ],
         capture: {
           src: 'img/modules/travaux/chronologie.webp', largeur: 1800, hauteur: 1125,
-          alt: "La chronologie ouverte : le nombre de chantiers en cours à la date choisie, l'histogramme de la période et le curseur.",
+          alt: "La frise réglée sur le samedi 16 janvier : 262 chantiers ouverts ce jour-là, le nombre de chantiers mois par mois d'octobre à août, et le curseur.",
         },
       },
       {
-        titre: "Le riverain filtre par type de travaux, par commune et par état",
-        texte: "Chaque choix affiche à côté le nombre de chantiers concernés, avant même de cliquer. Les trois filtres se combinent.",
+        titre: "Le riverain filtre par type de travaux",
+        texte: "Les huit types de travaux les plus fréquents deviennent des filtres, chacun avec son nombre de chantiers. La carte et la liste ne gardent que le type choisi.",
         points: [],
         capture: {
           src: 'img/modules/travaux/filtres.webp', largeur: 1800, hauteur: 1125,
-          alt: 'Le panneau des filtres : la nature des travaux, avec le nombre de chantiers en face de chaque valeur.',
+          alt: "Les types de travaux dépliés, chacun avec son nombre de chantiers : les aménagements pour les transports en commun sont choisis, et il en reste six dans la zone affichée.",
         },
       },
       {
         titre: "Un clic sur un chantier ouvre sa fiche",
-        texte: "La fiche donne le type de travaux, la commune, l'état, les dates de début et de fin, l'avancement en jours et l'adresse.",
+        texte: "La fiche donne la nature des travaux, l'adresse, l'état, les dates de début et de fin, ce qu'il reste à attendre et qui mène le chantier.",
         points: [
           "L'adresse exacte s'affiche si vos données la contiennent.",
         ],
         capture: {
           src: 'img/modules/travaux/fiche.webp', largeur: 1800, hauteur: 1125,
-          alt: "La fiche d'un chantier ouverte sur la carte : sa nature, son état, sa période et son adresse.",
+          alt: "La fiche d'un chantier ouverte sur la carte : la création d'un trottoir avenue Lacassagne, en cours du 28 septembre au 7 décembre 2026, qui le mène, et son emprise en orange.",
         },
       },
       {
         accueil: true,
         titre: "Vos agents saisissent les chantiers, ou la carte lit vos données",
-        texte: "Soit vos agents créent les chantiers un par un, soit vous donnez l'adresse d'un fichier GeoJSON publié par votre SIG ou votre portail de données ouvertes, et la carte se met à jour à partir de ce fichier.",
+        texte: "Soit vos agents créent les chantiers un par un, soit vous donnez l'adresse d'un fichier GeoJSON ou d'un service WFS publié par votre SIG ou votre portail de données ouvertes, et la carte le relit à chaque visite.",
         points: [
           "L'espace de démonstration lit ainsi les données ouvertes de la Métropole de Lyon.",
           "Passer d'un mode à l'autre ne supprime aucun chantier déjà saisi.",
         ],
         capture: {
           src: 'img/modules/travaux/configuration.webp', largeur: 1800, hauteur: 1125,
-          alt: "La configuration du module : l'activation, puis le choix entre la base interne et un flux GeoJSON externe.",
+          alt: "Les réglages de Travaux : la source des chantiers, saisis dans l'administration ou lus dans un flux open data, et l'adresse du flux de la Métropole de Lyon, qui répond avec 1 027 chantiers.",
         },
       },
       {
-        titre: "Vous ouvrez le module au public quand vous êtes prêts",
-        texte: "Chaque module a son interrupteur dans votre administration. Vous activez Travaux, et son bouton apparaît sur votre carte publique.",
-        points: [],
+        titre: "Vos agents suivent tous les chantiers depuis l'administration",
+        texte: "La page compte les chantiers en cours, à venir et terminés, puis les montre en liste et sur la carte, ou sur une frise. Chacun y a son état, son avancement et ses dates.",
+        points: [
+          "Avec un flux open data, elle dit quand le flux a été lu et combien de chantiers il contient.",
+        ],
         capture: {
-          src: 'img/modules/travaux/activation.webp', largeur: 1800, hauteur: 1125,
-          alt: "La liste des modules d'un espace, chacun avec son interrupteur et son état.",
+          src: 'img/modules/travaux/suivi.webp', largeur: 1800, hauteur: 1125,
+          alt: "Les chantiers de Travaux dans l'administration : le flux open data de la Métropole de Lyon, lu à 0 h 45, compte 1 027 chantiers, dont 737 en cours, 247 à venir et 43 terminés, puis leur liste et leur carte.",
         },
       },
     ],
@@ -342,7 +344,9 @@ export const modules = [
     problem: "Une demande de voirie circule en pièces jointes, entre le gestionnaire, la commune et l'entreprise. Personne ne sait où en est le dossier, et l'arrêté se retape à chaque fois.",
     produces: "Chaque demande devient un dossier en ligne, que partagent l'entreprise, vos services et la commune. La permission et l'arrêté en sortent rédigés, avec le plan des travaux.",
     /* Les fonctions du module, une par planche, photographiees dans sa
-     * demonstration publique, celle qui s'ouvre sans compte. */
+     * demonstration publique, celle qui s'ouvre sans compte (dans la nuit du
+     * 5 au 6 decembre 2026, sur Mapbox), et le generateur d'arretes sur son
+     * exemple, en ligne. */
     features: [
       {
         accueil: true,
@@ -352,8 +356,8 @@ export const modules = [
           "La demande indique la période, la nature des travaux et leur emprise, dessinée sur une carte.",
         ],
         capture: {
-          src: 'img/modules/chantiers/instruction.webp', largeur: 1800, hauteur: 1125, loupe: true,
-          alt: "Un dossier ouvert : ses trois volets, le fil daté de la demande, et les trois décisions possibles.",
+          src: 'img/modules/chantiers/negociation.webp', largeur: 1800, hauteur: 1125, loupe: true,
+          alt: "Le même dossier chez l'entreprise : ses trois volets, la modification demandée par le gestionnaire de voirie, datée dans le fil, l'adresse d'avant barrée et le nouveau tracé dessiné sur l'ancien.",
         },
       },
       {
@@ -366,7 +370,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/chantiers/demandeur.webp', largeur: 1800, hauteur: 1125,
-          alt: "Le portail d'un demandeur : ses demandes, leur référence, leur date et leur état.",
+          alt: "L'accueil d'une entreprise dans la démonstration : ses demandes en instruction, celle qui attend sa réponse, son prochain chantier, et la liste de toutes ses demandes avec leur état.",
         },
       },
       {
@@ -375,7 +379,7 @@ export const modules = [
         points: [],
         capture: {
           src: 'img/modules/chantiers/carte.webp', largeur: 1800, hauteur: 1125,
-          alt: 'La carte des chantiers du territoire, avec la légende de leurs états.',
+          alt: "La carte des dossiers de la démonstration, sur le Pays de l'Ozon : chacun coloré selon son étape, avec la légende et le choix d'un jour.",
         },
       },
       {
@@ -409,21 +413,21 @@ export const modules = [
       src: 'img/modules/participer.webp',
       largeur: 1800,
       hauteur: 1125,
-      alt: "Les signalements publiés d'une ville, listés avec leur statut à gauche et posés sur la carte à droite.",
+      alt: "Le module Signalement sur l'espace de démonstration de la Métropole de Lyon : 398 signalements publiés, listés à gauche avec leur statut, et regroupés sur la carte de Lyon, chacun avec l'icône de sa catégorie.",
     },
-    live: { url: spaceUrl('villedelyon', 'participer'), label: "Ouvrir l'espace de démonstration" },
+    live: { url: spaceUrl('metropole-lyon', 'participer'), label: "Ouvrir l'espace de démonstration" },
     demo: {
-      url: spaceUrl('villedelyon', 'participer'),
-      titre: 'Module Signalement, espace de démonstration',
-      consigne: "L'espace de démonstration de la Ville de Lyon. Déposez un signalement, ou ouvrez Explorer pour lire ceux déjà publiés.",
+      url: spaceUrl('metropole-lyon', 'participer'),
+      titre: 'Module Signalement, espace de démonstration Métropole de Lyon',
+      consigne: "Les signalements publiés sur l'espace de démonstration de la Métropole de Lyon. Ouvrez-en un, ou signalez un problème.",
     },
     h1: "Vos habitants vous signalent ce qui ne va pas, et suivent votre réponse",
     tagline: "Un habitant signale un problème depuis son téléphone, sans créer de compte. Vous choisissez ce qui devient public.",
     titres: { combine: "Ce module travaille avec les autres" },
     problem: "Les demandes arrivent par courriel, par téléphone ou en réunion. Personne n'en a la liste, et l'habitant ne sait jamais ce qu'est devenue la sienne.",
     produces: "L'habitant place son signalement sur une carte et le suit grâce à un lien reçu par courriel. Vos agents traitent tous les signalements dans une seule liste.",
-    /* Les fonctions du module, une par planche, montrees sur l'espace de la
-     * Ville de Lyon et dans son administration. */
+    /* Les fonctions du module, une par planche, montrees sur l'espace de
+     * demonstration de la Metropole de Lyon et dans son administration. */
     features: [
       {
         accueil: true,
@@ -434,16 +438,18 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/participer/formulaire.webp', largeur: 1800, hauteur: 1125,
-          alt: 'Le formulaire de signalement : où placer le point, puis la catégorie du problème.',
+          alt: "Le formulaire de signalement, à sa première étape sur quatre : l'habitant déplace la carte pour poser le repère, ici rue Simon Maupin à Lyon, ou prend sa position.",
         },
       },
       {
         titre: "Les signalements publiés s'affichent avec leur état",
-        texte: "Ceux que vous choisissez de publier apparaissent sur la carte et dans une liste, avec leur état : pris en compte, en cours de traitement, résolu ou hors compétence.",
-        points: [],
+        texte: "Ceux que vous choisissez de publier apparaissent sur la carte et dans une liste qui la suit, avec leur état : reçu, pris en compte, en cours de traitement, résolu ou hors compétence.",
+        points: [
+          "Vous nommez vous-même ces états, dans votre administration.",
+        ],
         capture: {
           src: 'img/modules/participer/explorer.webp', largeur: 1800, hauteur: 1125,
-          alt: 'La liste des signalements publiés avec leur statut, et leurs points sur la carte.',
+          alt: "Les signalements publiés du centre de Lyon : la liste suit la carte, onze dans la zone affichée, chacun avec sa photo, son adresse, sa date et son statut.",
         },
       },
       {
@@ -455,19 +461,19 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/participer/detail.webp', largeur: 1800, hauteur: 1125,
-          alt: "Le détail d'un signalement : sa référence, son adresse, sa description et la frise de son traitement.",
+          alt: "Le détail d'un signalement d'accès difficile à Villeurbanne : sa référence, sa date, son adresse, sa description, puis son suivi daté jusqu'à la réponse de la collectivité.",
         },
       },
       {
         accueil: true,
         titre: "Vos agents traitent tous les signalements dans une seule liste",
-        texte: "Quatre onglets séparent ce qui est à traiter, en cours, clos, et l'ensemble. Une recherche retrouve un signalement par sa référence, son adresse ou sa description.",
+        texte: "Quatre files séparent ce qui est à traiter, en cours, clos, et l'ensemble, et la première dit depuis quand attend le plus ancien. Une recherche retrouve un signalement par sa référence, sa description ou son adresse.",
         points: [
-          "La liste entière s'exporte en fichier CSV, lisible dans un tableur.",
+          "La file affichée s'exporte en fichier CSV, lisible dans un tableur.",
         ],
         capture: {
           src: 'img/modules/participer/file.webp', largeur: 1800, hauteur: 1125,
-          alt: "La file de traitement des signalements dans l'administration, avec ses quatre onglets.",
+          alt: "Les signalements dans l'administration de la Métropole de Lyon : 87 à traiter, dont le plus ancien attend depuis cinq mois, 302 en cours, 9 clos, puis les catégories, la liste et sa carte.",
         },
       },
       {
@@ -497,21 +503,23 @@ export const modules = [
     tone: { text: 'text-mod-diagnostic', bg: 'bg-mod-diagnostic-soft', socle: 'bg-mod-diagnostic' },
     /* L'assistant de diagnostic terrain, qui remplace l'ancien module de
      * dossiers de zone : la vitrine ne parle plus que de lui. Les captures ont
-     * ete prises le 2/12/2026 sur l'espace d'essai de Grenoble-Alpes-Metropole
-     * (agente fictive « Camille Martin ») ; chaque phrase ci-dessous se lit
+     * ete prises dans la nuit du 5 au 6/12/2026 sur l'espace de demonstration
+     * de la Metropole de Lyon, compte de demonstration, dans la conversation
+     * « Quels quartiers de Lyon ont la plus forte part de menages sans
+     * voiture ? » et ses questions de suite ; chaque phrase ci-dessous se lit
      * sur elles. Il n'a pas d'espace public a ouvrir : pas de `live`. */
     capture: {
       src: 'img/assistant/reponse.webp',
       largeur: 1800,
       hauteur: 1125,
-      alt: "La réponse de l'assistant sur le cours Jean Jaurès à Grenoble : une carte de la zone étudiée avec les aménagements cyclables, les accidents et les remarques, puis le texte de la réponse.",
+      alt: "Une réponse de l'assistant sur l'espace de démonstration de la Métropole de Lyon. À la question « Quels quartiers de Lyon ont la plus forte part de ménages sans voiture ? », il répond Moncey, avec 72,9 % selon le recensement de l'INSEE, compare les quartiers en barres et les numérote sur la carte de Lyon.",
     },
     live: null,
     h1: "Vous posez une question sur un lieu, l'assistant répond avec la carte et ses sources",
-    tagline: "L'assistant cherche dans les données de votre territoire et répond en quelques secondes, en citant la source de chaque phrase.",
+    tagline: "L'assistant cherche dans les données de votre territoire et répond le plus souvent en moins d'une minute, en citant ses sources.",
     titres: { combine: "Ce module travaille avec les autres" },
     problem: "Sur une même rue, les remarques des habitants, les accidents et les comptages sont dans des fichiers différents, et personne n'a le temps de tout relire avant de décider.",
-    produces: "L'assistant les lit pour vous. Vous posez votre question avec vos mots, il montre la zone sur une carte et répond en citant chaque source, sans recommander d'aménagement à votre place.",
+    produces: "L'assistant les lit pour vous. Vous posez votre question avec vos mots, il montre la zone sur une carte et répond en citant ses sources, sans recommander d'aménagement à votre place.",
     features: [
       {
         accueil: true,
@@ -523,32 +531,32 @@ export const modules = [
         ],
         capture: {
           src: 'img/assistant/accueil.webp', largeur: 1800, hauteur: 1125,
-          alt: "L'accueil de l'assistant : « Que voulez-vous savoir sur le territoire ? », quatre exemples de questions et le champ où l'on écrit la sienne.",
+          alt: "L'accueil de l'assistant sur l'espace de démonstration de la Métropole de Lyon : les 14 jeux de données qu'il lit sur les 58 communes, le champ où l'on écrit sa question, les dernières questions de l'espace, et sur la carte, les données affichées avec leur nombre d'objets.",
         },
       },
       {
         accueil: true,
-        titre: "Chaque phrase renvoie à sa source, placée sur la carte",
-        texte: "L'assistant montre la zone étudiée et y place ce qu'il a trouvé : aménagements cyclables, accidents, signalements. Chaque source porte un numéro, dans la réponse et sur la carte.",
+        titre: "Ce que dit la réponse se retrouve sur la carte",
+        texte: "L'assistant montre la zone étudiée et y place ce qu'il a trouvé. Un lieu classé porte le même numéro dans le tableau et sur la carte, et le tableau se copie dans un tableur.",
         points: [
-          "Un clic sur un numéro ouvre le texte d'origine.",
+          "Un clic sur un objet de la carte ouvre sa fiche, qui dit de quelle donnée il vient.",
+          "Sous la réponse, la liste des données lues et des objets cités.",
         ],
         capture: {
           src: 'img/assistant/sources.webp', largeur: 1800, hauteur: 1125, loupe: true,
-          alt: "La carte agrandie à côté des sept sources citées : remontées de terrain et réponses du Baromètre vélo 2025, chacune située sur la carte.",
+          alt: "Le classement des quartiers de Lyon où la part de ménages sans voiture est la plus forte : chaque quartier porte son rang dans le tableau et sur la carte, de 1, Moncey, à 14, Saint-Georges.",
         },
       },
       {
         accueil: true,
         titre: "Les chiffres sont comptés dans les données, pas inventés par l'IA",
-        texte: "Pour une évolution dans le temps, l'assistant trace un graphique et cite le fichier d'où viennent les chiffres.",
+        texte: "L'assistant mesure lui-même dans les données, trace un graphique et montre sur la carte ce qu'il a compté.",
         points: [
-          "Sur la capture : 73 accidents impliquant un vélo à Grenoble de 2020 à 2024, d'après le fichier national des accidents corporels.",
-          "Chaque réponse rappelle de vérifier sur place avant de décider.",
+          "Sur la capture, une question de suite sur ces quartiers : 2,74 km d'aménagements cyclables à Centre Berthelot, contre 0,02 km à Chardonnet.",
         ],
         capture: {
           src: 'img/assistant/graphique.webp', largeur: 1800, hauteur: 1125, loupe: true,
-          alt: 'Les accidents impliquant un vélo à Grenoble de 2020 à 2024, en barres par gravité : 11, 14, 14, 13 puis 21.',
+          alt: "La longueur d'aménagements cyclables dans chaque quartier, en barres, de 2,74 km à Centre Berthelot à 0,02 km à Chardonnet, et sur la carte, les aménagements autour de la Guillotière, colorés par type.",
         },
       },
     ],

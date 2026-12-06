@@ -5,26 +5,28 @@ import { bfm, lyonDemain, gazette } from './press.js'
  * textes) : les captures prises sur téléphone, les fonctions en quelques mots,
  * et les preuves qui font qu'une collectivité nous fait confiance.
  *
- * Les captures mobiles ont été prises le 2 décembre 2026 sur les espaces de
- * démonstration (Métropole de Lyon, Ville de Lyon), en iPhone 15 Pro émulé.
+ * Les captures mobiles ont été prises dans la nuit du 5 au 6 décembre 2026 sur
+ * l'espace de démonstration de la Métropole de Lyon, cartes sur Mapbox, en
+ * iPhone 15 Pro émulé : 393 x 804 points, l'écran que dessine IphoneMockup
+ * sous sa barre d'état.
  * Chaque fonction citée ici est décrite dans data/modules.js. */
 
 export const mobiles = {
   carte: {
     src: 'img/mobile/carte-categorie.webp',
-    alt: "L'espace de démonstration de la Métropole de Lyon sur téléphone, catégorie urbanisme ouverte : les projets en cartes illustrées, dont Gratte-Ciel centre-ville.",
+    alt: "L'espace de démonstration de la Métropole de Lyon sur téléphone, catégorie Urbanisme choisie : ses 26 projets dessinés sur la carte de Lyon et Villeurbanne, puis en vignettes sous la carte.",
   },
   fiche: {
     src: 'img/mobile/fiche.webp',
-    alt: "La fiche du projet Gratte-Ciel centre-ville sur téléphone : la vue en relief de son emprise, puis la photo du projet.",
+    alt: "La fiche du projet Lyon Confluence phase 2 sur téléphone : sa catégorie, son titre et son résumé, puis sa photo, une vue aérienne de la presqu'île.",
   },
   travaux: {
     src: 'img/mobile/travaux-carte.webp',
-    alt: "Les travaux de l'espace de démonstration de la Métropole de Lyon sur téléphone : le centre de Lyon, de la Croix-Rousse à la Guillotière, avec chaque chantier dessiné dans la couleur de son état.",
+    alt: "Les chantiers de l'espace de démonstration de la Métropole de Lyon sur téléphone : 737 ouverts ce jour-là, dessinés en orange sur le centre de Lyon, et la frise qui fait défiler les mois.",
   },
   participer: {
     src: 'img/mobile/participer-explorer.webp',
-    alt: "Les signalements de l'espace de démonstration de la Ville de Lyon sur téléphone : leurs marqueurs sur le centre de Lyon, de la Croix-Rousse au parc de la Tête d'Or, chacun avec l'icône de sa catégorie.",
+    alt: "Les signalements de l'espace de démonstration de la Métropole de Lyon sur téléphone : 398 publiés, regroupés sur la carte du centre de Lyon, le bouton Signaler un problème et les catégories, dont Embouteillages.",
   },
 }
 
