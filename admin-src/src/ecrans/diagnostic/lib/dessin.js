@@ -17,10 +17,19 @@ import { EFFECTIF_MIN, GRIS_CONTEXTE, TRAFIC, VIOLET, couleurRenvoi, encreDesLie
 import { repere } from './texte.js'
 import { cameraVoulue } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
+import { intensiteDeChaleur, rayonDeChaleur } from './chaleur.js'
 
 const VIDE = { type: 'FeatureCollection', features: [] }
 const SURFACE = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
 const collection = (features) => ({ type: 'FeatureCollection', features })
+// L'intensité d'une chaleur se calcule une fois par couche d'une réponse (et de nouveau si ses points changent).
+const chaleurs = new WeakMap()
+function intensiteDe(r, k) {
+  const pts = r.ov.filter((f) => f.properties.layer === k && f.geometry?.type === 'Point').map((f) => f.geometry.coordinates)
+  const parCouche = chaleurs.get(r) || chaleurs.set(r, new Map()).get(r), cle = `${k}:${pts.length}`
+  if (!parCouche.has(cle)) parCouche.set(cle, intensiteDeChaleur(pts))
+  return parCouche.get(cle)
+}
 const encres = (sombre) => ({ texte: encreDesLieux(sombre), ...(sombre ? { halo: '#0a0a0a', trait: '#0a0a0a', rues: '#d4d4d8', zone: '#d9ccf5' } : { halo: '#ffffff', trait: '#ffffff', rues: '#2b2b44', zone: '#4b2a8a' }) })
 // Les objets qui s'ouvrent d'un clic, en plus des couches de données : les renvois, les rues classées, les temps de trajet, le trafic.
 // Au-delà de ce nombre de repères, ils ne portent plus leur numéro sur la carte.
@@ -212,10 +221,11 @@ function dessinerCouches(map, r, plan, E) {
     const selon = (oui, non, sinon) => (H ? ['case', H, oui, non] : sinon)
     const visible = (x, oui) => map.setLayoutProperty(id(x), 'visibility', oui ? 'visible' : 'none')
     visible('heat', s.forme === 'chaleur')
-    // Chaleur lisible quel que soit le nombre de points : l'intensité baisse quand ils sont nombreux.
-    const intensite = Math.min(1, 15 / Math.sqrt(m.n + 1))
-    map.setPaintProperty(id('heat'), 'heatmap-intensity', ['interpolate', ['linear'], ['zoom'], 11, intensite * 0.6, 16, intensite * 1.4])
-    map.setPaintProperty(id('heat'), 'heatmap-radius', ['interpolate', ['linear'], ['zoom'], 11, 8, 14, 16, 17, 26])
+    // Chaleur lisible quel que soit le nombre de points et leur étalement : réglée sur leur densité (lib/chaleur.js).
+    if (s.forme === 'chaleur') {
+      map.setPaintProperty(id('heat'), 'heatmap-intensity', intensiteDe(r, k))
+      map.setPaintProperty(id('heat'), 'heatmap-radius', rayonDeChaleur())
+    }
     map.setPaintProperty(id('heat'), 'heatmap-opacity', 0.7)
     visible('line', (m.ligne || m.surface) && s.forme !== 'masquee')
     visible('pt', s.forme === 'pastilles' || (s.forme === 'chaleur' && H))
