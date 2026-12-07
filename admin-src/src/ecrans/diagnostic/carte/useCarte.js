@@ -1,13 +1,16 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { nouvelleCarte, reposerFond } from '@/lib/carte/nouvelle.js'
-import { fondDiagnostic } from '../lib/fond.js'
+import { stylePose } from '@/lib/carte/outils.js'
 
-/* Une carte du diagnostic, posée dans `conteneur` sur le fond gris clair ou
- * sombre selon le thème de l'administration. `poser(map)` est rejoué à chaque
- * fond posé, à l'ouverture puis à chaque changement de thème : la page y remet
- * ses calques, aux couleurs du thème. `etat` : attente, prete ou indisponible
- * (le navigateur ne sait pas dessiner la carte). */
-export function useCarte(conteneur, { sombre, vue, interactive = true, poser }) {
+/* Une carte du diagnostic, posée dans `conteneur` sur le fond `fond` (fond.js :
+ * le plan gris, clair ou sombre, ou la vue satellite, selon le thème et la
+ * vue de la conversation), avec les encres `sombre`. `poser(map)` est rejoué à
+ * chaque fond posé, à l'ouverture puis à chaque changement de plan ou
+ * d'encres : la page y remet ses calques. Une autre lumière ou les volumes,
+ * sur le même plan et avec les mêmes encres, se règlent sans recharger la
+ * carte. `etat` : attente, prete ou indisponible (le navigateur ne sait pas
+ * dessiner la carte). */
+export function useCarte(conteneur, { fond, sombre, vue, interactive = true, poser }) {
   const map = shallowRef(null)
   const etat = ref('attente')
   let observateur = null, demontee = false
@@ -15,7 +18,7 @@ export function useCarte(conteneur, { sombre, vue, interactive = true, poser }) 
   onMounted(() => {
     if (!conteneur.value) return
     try {
-      const m = nouvelleCarte(conteneur.value, fondDiagnostic(sombre.value), {
+      const m = nouvelleCarte(conteneur.value, fond.value, {
         navigation: false, ...vue(), interactive, fadeDuration: 0, dragRotate: false, pitchWithRotate: false,
       })
       m.touchZoomRotate?.disableRotation()
@@ -32,10 +35,15 @@ export function useCarte(conteneur, { sombre, vue, interactive = true, poser }) 
     }
   })
 
-  watch(sombre, (s) => {
-    if (!map.value || demontee) return
+  watch([fond, sombre], ([f, s], [f0, s0]) => {
+    const m = map.value
+    if (!m || demontee) return
+    if (f.style_url === f0.style_url && s === s0) {
+      if (JSON.stringify(f.config) === JSON.stringify(f0.config)) return
+      if (stylePose(m)) { m.setConfig('basemap', f.config); return }
+    }
     etat.value = 'attente'
-    reposerFond(map.value, fondDiagnostic(s))
+    reposerFond(m, f)
   })
 
   onBeforeUnmount(() => {

@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import { DG_CONVERSATION, ouvrirAdministration, ecrits, depose, journal, messages } from './fixtures/administration-simulee.js';
 import { reponseParDefaut, simulerRelaisDiagnostic } from './fixtures/diagnostic-simule.js';
 import { cleDeCouche } from '../netlify/functions/lib/assistant-diagnostic.mjs';
+import { SEQUENCE } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 import * as XLSX from 'xlsx';
 import { readFileSync } from 'node:fs';
 
@@ -518,5 +519,763 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     await Promise.all([page.waitForEvent('download'), bouton.click()]);
     expect(demandes.some((u) => u.includes('data.geopf.fr/wmts') && u.includes('PLANIGNV2'))).toBe(true);
     expect(demandes.filter((u) => /api\.mapbox\.com\/styles\//.test(u))).toEqual([]);
+  });
+});
+
+/**
+ * Les calculs de Mapbox et la vue de la carte. Le moteur n'envoie que la
+ * recette d'un calcul (navigation.mjs) : la page le refait avec le jeton de ses
+ * cartes, auprès du Mapbox simulé (tests/fixtures/mapbox-simule.js), et ne le
+ * garde nulle part. Ce que la carte reçoit à dessiner se lit dans son style.
+ */
+const GARE = [4.835, 45.764];
+const NOM_GARE = 'Gare de Ville exemple';
+const repondre = (evenements, answer = 'Voici ce que montre la carte.') => () => [
+  { type: 'model', role: 'agent', step: 1, model: 'essai', ms: 600 },
+  ...evenements,
+  { type: 'delta', text: answer },
+  { type: 'final', answer, refs: [], sources: ['Mapbox'], suites: [], total: 0.02, steps: 1 },
+];
+const isochrones = (minutes = [5, 10, 15]) => minutes.map((m, k) => ({
+  type: 'zone', id: `z${k + 1}`, label: `À ${m} min à pied de ${NOM_GARE}`,
+  calcul: [{ service: 'isochrone', profil: 'walking', points: [GARE], minutes, contour: m, lissage: 10 }],
+}));
+const ECOLES = [['École Jean Jaurès', [4.826, 45.771]], ['École des Tilleuls', [4.846, 45.774]], ['École du Centre', [4.84, 45.76]]];
+const GYMNASE = ['Gymnase du Parc', [4.833, 45.756]];
+const tempsJusquAuGymnase = () => ({
+  type: 'overlay', layer: 'temps_trajet', label: `Temps à pied jusqu'à ${GYMNASE[0]}`,
+  calcul: { service: 'matrice', profil: 'walking', points: [...ECOLES.map(([, p]) => p), GYMNASE[1]], requetes: [{ sources: [0, 1, 2], destinations: [3] }], lecture: 'departs' },
+  features: [
+    ...ECOLES.map(([text, p], i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { layer: 'temps_trajet', role: 'depart', i, text } })),
+    { type: 'Feature', geometry: { type: 'Point', coordinates: GYMNASE[1] }, properties: { layer: 'temps_trajet', role: 'arrivee', j: 3, text: GYMNASE[0] } },
+  ],
+});
+const enVoiture = (depart = '2026-12-08T08:00') => ({
+  type: 'zone', id: 'z1', label: `En voiture de ${NOM_GARE} à la Mairie, mardi à 8 h`, route: true, meters: 30,
+  calcul: [{ service: 'itineraire', profil: 'driving-traffic', points: [GARE, [4.875, 45.744]], depart, reference: '03:00' }],
+});
+
+/** Les demandes faites à Mapbox par la page à partir de maintenant, par service (isochrone, directions…). */
+function demandesMapbox(page) {
+  const urls = [];
+  page.on('request', (q) => { const u = new URL(q.url()); if (u.hostname === 'api.mapbox.com') urls.push(u); });
+  return (service) => urls.filter((u) => u.pathname.startsWith(`/${service}/`));
+}
+/** Ce que la carte des questions a reçu à dessiner dans une de ses sources (dg-zone, dg-ov, dg-etiquettes). */
+const dessine = (page, source) => page.evaluate((s) => {
+  try { return document.querySelector('[data-carte]').__carte.getStyle().sources[s].data.features.map((f) => ({ forme: f.geometry?.type, ...f.properties })); } catch { return null; }
+}, source);
+/** Un état de la carte des questions, lu par `lire(map)` une fois son style posé. */
+const etatCarte = (page, lire) => page.evaluate((code) => {
+  try { return new Function('m', `return (${code})(m)`)(document.querySelector('[data-carte]').__carte); } catch { return null; }
+}, lire.toString());
+async function poserEtAttendre(page, question, attendu = 'Voici ce que montre la carte.') {
+  await champQuestion(page).fill(question);
+  await page.keyboard.press('Enter');
+  await expect(echanges(page).last()).toContainText(attendu);
+}
+const legende = (page) => page.locator('[data-legende]');
+
+test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', () => {
+  test('20.10.26 - Une zone atteinte à pied en 5, 10 et 15 minutes : la page refait le calcul une seule fois, avec le jeton de ses cartes, et nomme la famille en minutes', async ({ page }) => {
+    const mapbox = demandesMapbox(page);
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre(isochrones()) } });
+    await poserEtAttendre(page, 'Qu\'est-ce qui est accessible à pied en 15 minutes depuis la gare ?');
+    await expect.poll(async () => (await dessine(page, 'dg-zone'))?.map((z) => [z.forme, z.minutes])).toEqual([['Polygon', 5], ['Polygon', 10], ['Polygon', 15]]);
+    // Trois zones, une seule requête : la recette du moteur, avec le jeton public de la page
+    expect(mapbox('isochrone')).toHaveLength(1);
+    const [q] = mapbox('isochrone');
+    expect(q.pathname).toBe('/isochrone/v1/mapbox/walking/4.835,45.764');
+    expect(Object.fromEntries(q.searchParams)).toMatchObject({ contours_minutes: '5,10,15', polygons: 'true', denoise: '1', generalize: '10' });
+    expect(q.searchParams.get('access_token')).toMatch(/^pk\./);
+    // Le nom et la légende réunissent la famille, sans « Zone étudiée » en plus
+    await expect(page.locator('[data-titre-carte]')).toContainText(`À 5, 10 et 15 min à pied de ${NOM_GARE}`);
+    await expect(legende(page)).toContainText(`À 5, 10 et 15 min à pied de ${NOM_GARE}`);
+    await expect(legende(page)).not.toContainText('Zone étudiée');
+    // Ce que Mapbox a calculé ne s'emporte pas : la réponse n'a rien d'autre, donc rien à emporter
+    await expect(echanges(page).last().locator('[data-action="emporter"]')).toHaveCount(0);
+  });
+
+  test('20.10.27 - Des temps de trajet : chaque école prend ses minutes, écrites à son point, et la légende donne l\'échelle', async ({ page }) => {
+    const mapbox = demandesMapbox(page);
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([tempsJusquAuGymnase()]) } });
+    await poserEtAttendre(page, 'Temps à pied de chaque école au gymnase du Parc ?');
+    await expect.poll(async () => (await dessine(page, 'dg-ov'))?.filter((f) => f.layer === 'temps_trajet' && f.minutes != null).length).toBe(3);
+    const [q] = mapbox('directions-matrix');
+    expect(mapbox('directions-matrix')).toHaveLength(1);
+    expect(Object.fromEntries(q.searchParams)).toMatchObject({ sources: '0;1;2', destinations: '3', annotations: 'duration,distance' });
+    const lieux = (await dessine(page, 'dg-ov')).filter((f) => f.layer === 'temps_trajet');
+    const minutes = lieux.map((f) => f.minutes).filter((m) => m != null);
+    // Le simulé compte la distance à vol d'oiseau à 1,25 m/s : l'école la plus loin est la plus longue
+    expect(lieux.find((f) => f.text === 'École des Tilleuls').minutes).toBe(Math.max(...minutes));
+    expect(lieux.find((f) => f.text === GYMNASE[0]).etiquette).toBe(GYMNASE[0]);
+    const etiquettes = (await dessine(page, 'dg-ov')).filter((f) => f.layer === 'temps_trajet_label');
+    expect(etiquettes.map((f) => f.etiquette).sort()).toEqual(minutes.map((m) => `${String(m).replace('.', ',')} min`).sort());
+    const ecrit = (m) => `${String(m).replace('.', ',')} min`;
+    await expect(legende(page)).toContainText(`Temps à pied jusqu'à ${GYMNASE[0]}, de ${ecrit(Math.min(...minutes))} à ${ecrit(Math.max(...minutes))}`);
+    await expect(legende(page)).toContainText(GYMNASE[0]);
+    // Sans zone, la carte se nomme comme sa légende, pas par la question
+    await expect(page.locator('[data-titre-carte]')).toContainText(`Temps à pied jusqu'à ${GYMNASE[0]}`);
+    await expect(page.locator('[data-titre-carte]')).not.toContainText('Temps à pied de chaque école');
+  });
+
+  test('20.10.28 - Un trajet en voiture au trafic habituel d\'un mardi à 8 h : comparé à la nuit, il se dessine en tronçons de trafic, légendés', async ({ page }) => {
+    const mapbox = demandesMapbox(page);
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([enVoiture()]) } });
+    await poserEtAttendre(page, 'Combien de temps en voiture de la gare à la mairie mardi à 8 h ?');
+    await expect.poll(async () => (await dessine(page, 'dg-ov'))?.filter((f) => f.layer === 'trafic').map((f) => f.niveau))
+      .toEqual(['fluide', 'ralenti', 'dense', 'bouche', 'dense', 'ralenti', 'fluide']);
+    // Deux trajets : celui de l'heure demandée et le même de nuit, au même jour
+    const departs = mapbox('directions').map((u) => u.searchParams.get('depart_at')).sort();
+    expect(departs).toHaveLength(2);
+    expect(departs[0]).toMatch(/T03:00$/);
+    expect(departs[1]).toMatch(/T08:00$/);
+    expect(departs[0].slice(0, 10)).toBe(departs[1].slice(0, 10));
+    expect(mapbox('directions').every((u) => u.pathname.startsWith('/directions/v5/mapbox/driving-traffic/'))).toBe(true);
+    // Le tracé porte la marge de la zone, sans trait violet : les couleurs du trafic le dessinent
+    expect((await dessine(page, 'dg-zone')).map((z) => [z.forme, z.couverte])).toEqual([['LineString', true]]);
+    for (const t of ['Trafic habituel du mardi à 8 h', 'Fluide', 'Ralenti', 'Dense', 'Bouché']) await expect(legende(page)).toContainText(t);
+    await expect(legende(page)).not.toContainText('Zone étudiée');
+    await expect(legende(page)).not.toContainText('Non mesuré');
+  });
+
+  test('20.10.35 - L\'assistant met le plan en couleurs avec tous les noms, puis fait le tour de la réponse ; un geste de la personne l\'arrête', async ({ page }) => {
+    await ecouterMesure(page);
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.splice(evenements.length - 1, 0, { type: 'vue', couleurs: 'couleurs', noms: 'tous', mouvement: 'tour', inclinaison: 55 });
+      return evenements;
+    } } });
+    await poser(page);
+    await expect.poll(() => etatCarte(page, (m) => [m.getConfigProperty('basemap', 'theme'), m.getConfigProperty('basemap', 'showPointOfInterestLabels'), m.getConfigProperty('basemap', 'showTransitLabels')]))
+      .toEqual(['default', true, true]);
+    // La carte tourne d'elle-même, inclinée, et l'outil le montre
+    await expect(page.locator('[data-outil-carte="tour"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => etatCarte(page, (m) => Math.abs(m.getBearing()) > 2), { timeout: 8000 }).toBe(true);
+    expect(await etatCarte(page, (m) => Math.round(m.getPitch()))).toBe(55);
+    expect(await mesures(page, 'diagnostic_map_view_changed')).toEqual(expect.arrayContaining([
+      expect.objectContaining({ proprietes: expect.objectContaining({ setting: 'camera_move', value: 'tour', source: 'assistant' }) }),
+      expect.objectContaining({ proprietes: expect.objectContaining({ setting: 'colors', value: 'couleurs', source: 'assistant' }) }),
+    ]));
+    // Un clic sur la carte arrête le tour
+    await page.locator('[data-carte] canvas').first().dispatchEvent('mousedown', { button: 0 });
+    await expect(page.locator('[data-outil-carte="tour"]')).toHaveAttribute('aria-pressed', 'false');
+    const arretee = await etatCarte(page, (m) => m.getBearing());
+    await page.waitForTimeout(500);
+    expect(await etatCarte(page, (m) => m.getBearing())).toBe(arretee);
+    // Les réglages montrent le choix de l'assistant, et le reprennent à la main
+    await page.getByRole('button', { name: 'Réglages de la carte' }).click();
+    const reglages = page.locator('[data-reglages-vue]');
+    await expect(reglages.getByRole('combobox', { name: 'Couleurs du plan' })).toContainText('Plan en couleurs');
+    await expect(reglages.getByRole('combobox', { name: 'Noms sur la carte' })).toContainText('Tous les noms');
+    await reglages.getByRole('combobox', { name: 'Noms sur la carte' }).click();
+    await page.getByRole('option', { name: 'Aucun nom' }).click();
+    await expect.poll(() => etatCarte(page, (m) => [m.getConfigProperty('basemap', 'showPlaceLabels'), m.getConfigProperty('basemap', 'showRoadLabels')])).toEqual([false, false]);
+  });
+
+  test('20.10.36 - Survoler le trajet : la caméra suit l\'itinéraire en trafic ; une conversation rouverte ne rejoue pas le geste', async ({ page }) => {
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([enVoiture(), { type: 'vue', mouvement: 'survol', inclinaison: 55 }]) } });
+    await poserEtAttendre(page, 'Survole le trajet de la gare à la mairie mardi à 8 h');
+    await expect(page.locator('[data-outil-carte="survol"]')).toHaveAttribute('aria-pressed', 'true');
+    // Après l'approche, la caméra est sur le trajet, inclinée comme un drone
+    await expect.poll(() => etatCarte(page, (m) => Math.round(m.getPitch())), { timeout: 8000 }).toBe(62);
+    await page.locator('[data-outil-carte="survol"]').click();
+    await expect(page.locator('[data-outil-carte="survol"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-outil-carte="survol"]')).toHaveAttribute('aria-label', 'Survoler le trajet');
+  });
+
+  test('20.10.37 - « Montre les accidents de nuit » : la carte ne dessine que ceux-là, sans le reste de la zone, et la personne peut tout remontrer', async ({ page }) => {
+    const NUIT = ['Nuit sans éclairage public', 'Nuit avec éclairage public allumé'];
+    const accident = (i, lumiere) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [GARE[0] + 0.001 * i, GARE[1] + 0.0005 * (i % 3)] },
+      properties: { ref: `accidents#${i}`, layer: 'accidents', gravite: i % 2 ? 'Blessé léger' : 'Blessé hospitalisé', lumiere, annee: 2023 } });
+    const lumieres = ['Plein jour', NUIT[0], 'Plein jour', NUIT[1], 'Plein jour', NUIT[0]];
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'zone', id: 'z1', label: 'Abords de la gare', geojson: { type: 'Polygon', coordinates: [[[4.82, 45.75], [4.85, 45.75], [4.85, 45.78], [4.82, 45.78], [4.82, 45.75]]] } },
+        { type: 'overlay', layer: 'accidents', label: 'Accidents corporels 2020 à 2024', features: lumieres.map((l, i) => accident(i + 1, l)) },
+        { type: 'overlay', layer: 'accidents', label: 'Accidents corporels 2020 à 2024', context: true, features: [7, 8].map((i) => accident(i, 'Plein jour')) },
+      ], 'Trois accidents ont eu lieu de nuit autour de la gare.'),
+      carte: { pourquoi: 'Les accidents de nuit autour de la gare.', cadrage: 'zone', couches: [
+        { key: 'accidents', forme: 'pastilles', fond: false, seulement: [{ champ: 'lumiere', valeurs: NUIT }], mettre_en_avant: null, couleur_par: null },
+      ] },
+    } });
+    await poserEtAttendre(page, 'Montre les accidents de nuit', 'Trois accidents ont eu lieu de nuit');
+    const filtre = () => etatCarte(page, (m) => JSON.stringify(m.getFilter('accidents~pt')));
+    await expect.poll(filtre).toContain('Nuit sans éclairage public');
+    expect(await filtre()).toContain('lumiere');
+    // Le reste de la zone, de jour, n'est pas dessiné
+    expect(await etatCarte(page, (m) => m.getLayoutProperty('accidents__ctx~pt', 'visibility'))).toBe('none');
+    await expect(legende(page)).toContainText('Accidents, nuit sans éclairage public ou nuit avec éclairage public allumé');
+    // Les réglages disent ce que la carte garde, et remontrent tout à la demande
+    await page.getByRole('button', { name: 'Réglages de la carte' }).click();
+    const montres = page.getByRole('combobox', { name: /^Objets de .* montrés$/ }).first();
+    await expect(montres).toContainText('Seulement');
+    await montres.click();
+    await page.getByRole('option', { name: 'Tous les objets (6)' }).click();
+    await expect.poll(filtre).not.toContain('Nuit sans éclairage public');
+  });
+
+  test('20.10.38 - L\'assistant compose la carte : seules ses couches se voient, à ses couleurs, et la carte vue part avec la question suivante', async ({ page }) => {
+    const accident = (i, lumiere, gravite) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [GARE[0] + 0.001 * i, GARE[1] + 0.0005 * (i % 3)] },
+      properties: { ref: `accidents#${i}`, layer: 'accidents', gravite, lumiere, annee: 2023 } });
+    const tous = [accident(1, 'Plein jour', 'Blessé léger'), accident(2, 'Nuit', 'Blessé hospitalisé'), accident(3, 'Nuit', 'Blessé léger'), accident(4, 'Plein jour', 'Tué')];
+    const nuit = tous.filter((f) => f.properties.lumiere === 'Nuit').map((f) => ({ ...f, properties: { ...f.properties, layer: 'carte_1' } }));
+    // Dix îlots chiffrés : une donnée que la page n'a jamais vue, coloriée en dégradé de son champ.
+    const ilots = Array.from({ length: 10 }, (_, i) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] },
+      properties: { ref: `fichier_1#${i}`, layer: 'carte_2', mesure_xyz: i === 9 ? 613 : 10 + i } }));
+    const relais = await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'zone', id: 'z1', label: 'Abords de la gare', geojson: { type: 'Polygon', coordinates: [[[4.81, 45.74], [4.86, 45.74], [4.86, 45.78], [4.81, 45.78], [4.81, 45.74]]] } },
+        { type: 'overlay', layer: 'accidents', label: 'Accidents corporels', features: tous },
+        { type: 'overlay', layer: 'carte_1', label: 'Accidents de nuit, 2023, taille selon l’année de l’accident', carte: true, features: nuit },
+        { type: 'overlay', layer: 'carte_2', label: 'Mesure par îlot', carte: true, features: ilots },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'accidents', titre: 'Accidents de nuit, 2023, taille selon l’année de l’accident', zone: 'Abords de la gare', nombre: 2, filtre: { lumiere: 'Nuit' }, forme: 'pastilles', couleur_par: 'gravite', couleurs: { 'Blessé hospitalisé': '#c2410c', 'Blessé léger': '#f59e0b' }, taille_par: 'annee', noms: { annee: 'année de l’accident' } },
+          { key: 'carte_2', source: 'fichier_1', titre: 'Mesure par îlot', zone: 'Abords de la gare', nombre: 10, forme: 'surfaces', couleur_par: 'mesure_xyz', noms: { mesure_xyz: 'Niveau mesuré (dB)' } },
+        ] },
+      ], 'Deux accidents ont eu lieu de nuit autour de la gare.'),
+    } });
+    await poserEtAttendre(page, 'Montre les accidents de nuit et ma mesure par îlot', 'Deux accidents ont eu lieu de nuit');
+    const visibilite = (calque) => page.evaluate((c) => { try { const m = document.querySelector('[data-carte]').__carte; return m.getLayer(c) ? m.getLayoutProperty(c, 'visibility') : 'absent'; } catch { return null; } }, calque);
+    await expect.poll(() => visibilite('carte_1~pt')).toBe('visible');
+    // Les objets lus par les outils ne se dessinent pas : la carte ne montre que ce que l'assistant a composé
+    expect(await visibilite('accidents~pt')).toBe('none');
+    expect(JSON.stringify(await etatCarte(page, (m) => m.getPaintProperty('carte_1~pt', 'circle-color')))).toContain('#c2410c');
+    expect(await visibilite('carte_2~fill')).toBe('visible');
+    // Le dégradé, derrière le gris des objets sans valeur (20.10.51)
+    const [, , , remplissage] = await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color'));
+    expect(remplissage[0]).toBe('interpolate');
+    // Sans transition : Mapbox ne sait pas passer d'un dégradé à une couleur unique en fondu (la carte restait blanche)
+    expect(await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color-transition'))).toEqual({ duration: 0, delay: 0 });
+    // Aucune marche de l'échelle n'a la teinte du violet de la zone étudiée (le plus foncé était violet)
+    const teinte = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), d = M - Math.min(r, g, b); return d ? (60 * (M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) + 360) % 360 : 0; };
+    for (const c of remplissage.filter((x) => /^#[0-9a-f]{6}$/i.test(x))) expect(Math.min(Math.abs(teinte(c) - teinte('#7546cc')), 360 - Math.abs(teinte(c) - teinte('#7546cc')))).toBeGreaterThan(40);
+    await expect(legende(page)).toContainText('Accidents de nuit, 2023');
+    await expect(legende(page)).toContainText('Blessé hospitalisé');
+    // Ce que le titre de l'assistant dit déjà (la taille selon l'année) ne se répète pas derrière lui
+    await expect(legende(page)).toContainText('Accidents de nuit, 2023, taille selon l’année de l’accident');
+    expect((await legende(page).innerText()).match(/taille selon/g)).toHaveLength(1);
+    // L'échelle de couleur dit ce qu'elle mesure, sous le nom que l'assistant a donné au champ
+    await expect(legende(page)).toContainText('Mesure par îlot : niveau mesuré (dB), de 10 à 613, médiane 15');
+    // La carte se nomme comme sa première couche ; la zone, bien plus grande que ce qu'elle montre, reste hors du cadre et ne se nomme pas
+    await expect(page.locator('[data-titre-carte]')).toHaveText(/^\s*Réponse\s*Accidents de nuit, 2023, taille selon l’année de l’accident\s*$/);
+    // Les marches suivent le rang des valeurs : la valeur extrême (613) ne tasse pas les neuf autres sous la même teinte
+    expect(remplissage.slice(3).filter((x) => typeof x === 'number')).toEqual([10, 12, 15, 17, 613]);
+    // La carte est déjà composée : aucune mise en carte n'est demandée après la réponse
+    expect(relais.demandes.filter((d) => d.route === 'carte')).toHaveLength(0);
+    // La question suivante emporte la carte telle qu'on la voit
+    await poserEtAttendre(page, 'Enlève les accidents légers', 'Deux accidents ont eu lieu de nuit');
+    const { corps } = relais.demandes.filter((d) => d.route === 'question').at(-1);
+    expect(corps.carte_affichee.couches.map((c) => [c.titre, c.objets_montres])).toEqual([['Accidents de nuit, 2023, taille selon l’année de l’accident', 2], ['Mesure par îlot', 10]]);
+    expect(corps.carte_affichee.couches[0].filtre).toEqual({ lumiere: 'Nuit' });
+    // Les couleurs dessinées repartent aussi : l'assistant les garde pour les mêmes objets au tour suivant
+    expect(corps.carte_affichee.couches[0].couleurs['Blessé hospitalisé']).toBe('#c2410c');
+    expect(corps.carte_affichee.emprise).toHaveLength(4);
+  });
+
+  test('20.10.39 - Un classement calculé par un outil ne se dessine pas sur la carte composée qui ne le nomme pas, et ses pastilles sont à l\'encre', async ({ page }) => {
+    const ecole = (i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [GARE[0] + 0.002 * i, GARE[1]] }, properties: { layer: 'hotspots_label', rang: i, text: `École ${i}` } })
+    const abords = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[GARE[0] - 0.002, GARE[1] - 0.002], [GARE[0] + 0.002, GARE[1] - 0.002], [GARE[0] + 0.002, GARE[1] + 0.002], [GARE[0] - 0.002, GARE[1] + 0.002], [GARE[0] - 0.002, GARE[1] - 0.002]]] }, properties: { ref: 'ecoles#1', layer: 'carte_1', text: 'École 1' } }
+    const accident = { type: 'Feature', geometry: { type: 'Point', coordinates: GARE }, properties: { ref: 'accidents#1', layer: 'carte_2', gravite: 'Tué', distance_au_plus_proche_m: 40 } }
+    let tour = 0
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => repondre([
+      { type: 'overlay', layer: 'hotspots', label: 'Écoles classées', features: [1, 2, 3, 4, 5].map(ecole) },
+      ...(++tour === 1 ? [
+        { type: 'overlay', layer: 'carte_1', label: 'À moins de 200 m d\'une école', carte: true, features: [abords] },
+        { type: 'overlay', layer: 'carte_2', label: 'Accidents près d\'une école', carte: true, features: [accident] },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'ecoles', titre: 'À moins de 200 m d\'une école', nombre: 1, forme: 'surfaces', fond: true },
+          { key: 'carte_2', source: 'accidents', titre: 'Accidents près d\'une école', nombre: 1 },
+        ] },
+      ] : []),
+    ], 'Un accident grave a eu lieu à 40 m d\'une école.')() } })
+    await poserEtAttendre(page, 'Ne garde que les accidents à moins de 200 m d\'une école', 'Un accident grave')
+    await expect(legende(page)).toContainText('À moins de 200 m d\'une école')
+    await expect(legende(page)).not.toContainText('numérotées comme la liste')
+    const classes = () => etatCarte(page, (m) => m.getSource('dg-ov')._data.features.filter((f) => f.properties.layer.startsWith('hotspots')).length)
+    expect(await classes()).toBe(0)
+    // Sans carte composée, le classement se voit, à l'encre et non plus en rouge sombre.
+    await poserEtAttendre(page, 'Et les écoles les plus exposées ?', 'Un accident grave')
+    await expect.poll(classes).toBe(5)
+    expect(await etatCarte(page, (m) => m.getPaintProperty('dg-classe-point', 'circle-color'))).not.toBe('#9b1c31')
+  })
+
+  test('20.10.29 - L\'assistant règle la carte : relief, inclinaison et lumière valent pour toute la conversation, et se reprennent à la main', async ({ page }) => {
+    await ecouterMesure(page);
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      if (++tour === 1) evenements.splice(evenements.length - 1, 0, { type: 'vue', relief: true, inclinaison: 55, lumiere: 'crepuscule' });
+      return evenements;
+    } } });
+    await poser(page);
+    await expect.poll(() => etatCarte(page, (m) => Math.round(m.getPitch()))).toBe(55);
+    expect(await etatCarte(page, (m) => [m.getTerrain()?.source, m.getTerrain()?.exaggeration])).toEqual(['vue-relief', 1.5]);
+    expect(await etatCarte(page, (m) => m.getLayoutProperty('vue-ombrage', 'visibility'))).toBe('visible');
+    expect(await etatCarte(page, (m) => m.getConfigProperty('basemap', 'lightPreset'))).toBe('dusk');
+    expect(await mesures(page, 'diagnostic_map_view_changed')).toEqual(expect.arrayContaining([
+      expect.objectContaining({ proprietes: expect.objectContaining({ setting: 'terrain', value: true, source: 'assistant' }) }),
+      expect.objectContaining({ proprietes: expect.objectContaining({ setting: 'light', value: 'crepuscule', source: 'assistant' }) }),
+    ]));
+
+    // Une question suivante, sans réglage : la carte reste en relief, inclinée, au crépuscule
+    await poser(page, 'Et les accidents de vélo ?');
+    await expect(echanges(page)).toHaveCount(2);
+    await expect.poll(() => etatCarte(page, (m) => [Math.round(m.getPitch()), m.getTerrain()?.exaggeration])).toEqual([55, 1.5]);
+
+    // Les réglages de la carte montrent la vue de la conversation, et la reprennent à la main
+    await page.getByRole('button', { name: 'Réglages de la carte' }).click();
+    const reglages = page.locator('[data-reglages-vue]');
+    await expect(reglages.getByRole('switch', { name: 'Relief du terrain' })).toBeChecked();
+    await expect(reglages.getByRole('switch', { name: 'Carte inclinée' })).toBeChecked();
+    await expect(reglages.getByRole('combobox', { name: 'Lumière de la carte' })).toContainText('Crépuscule');
+    await reglages.getByRole('switch', { name: 'Relief du terrain' }).click();
+    await expect.poll(() => etatCarte(page, (m) => Array.isArray(m.getTerrain()?.exaggeration))).toBe(true);
+    expect(await etatCarte(page, (m) => m.getLayoutProperty('vue-ombrage', 'visibility'))).toBe('none');
+    expect((await mesures(page, 'diagnostic_map_view_changed')).at(-1).proprietes).toMatchObject({ setting: 'terrain', value: false, source: 'panel' });
+    await reglages.getByRole('switch', { name: 'Carte inclinée' }).click();
+    await expect.poll(() => etatCarte(page, (m) => Math.round(m.getPitch()))).toBe(0);
+    // Revenir au choix de l'assistant : son relief et son inclinaison reviennent
+    await page.getByRole('button', { name: 'Revenir au choix de l\'assistant' }).click();
+    await expect.poll(() => etatCarte(page, (m) => [Math.round(m.getPitch()), m.getTerrain()?.exaggeration])).toEqual([55, 1.5]);
+  });
+
+  test('20.10.30 - Une réponse qui ne fait que régler la carte montre la carte d\'avant, en vue satellite, sans changer de carte', async ({ page }) => {
+    const mapbox = demandesMapbox(page);
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => (++tour === 1 ? reponseParDefaut() : repondre([{ type: 'vue', fond: 'satellite' }], 'La photo aérienne montre la gare et ses abords.')()) } });
+    await poser(page);
+    const creees = await page.evaluate(() => document.querySelectorAll('[data-carte]').length);
+    await poserEtAttendre(page, 'Montre-moi la vue satellite', 'La photo aérienne montre la gare et ses abords.');
+    // Le style satellite remplace le plan, sur la même carte, qui garde la réponse d'avant
+    await expect.poll(() => mapbox('styles').some((u) => u.pathname.includes('/standard-satellite'))).toBe(true);
+    await expect(page.locator('[data-titre-carte]')).toContainText('Abords de la gare');
+    await expect.poll(async () => (await dessine(page, 'dg-ov'))?.filter((f) => f.layer === 'accidents').length).toBe(3);
+    expect(await page.evaluate(() => document.querySelectorAll('[data-carte]').length)).toBe(creees);
+    // Sur une photo, les bâtiments en volume n'ont pas de sens : l'interrupteur le dit
+    await page.getByRole('button', { name: 'Réglages de la carte' }).click();
+    await expect(page.locator('[data-reglages-vue]').getByRole('switch', { name: 'Bâtiments en volume' })).toBeDisabled();
+    await expect(page.locator('[data-reglages-vue]')).toContainText('Les bâtiments en volume et les couleurs ne se règlent que sur le plan.');
+  });
+
+  test('20.10.49 - Une suite qui ne place rien garde la carte de la réponse d\'avant, et le dit', async ({ page }) => {
+    // Banc B5, R1 : « Combien d'habitants cela représente ? » laissait une carte vide de toute la Métropole
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => (++tour === 1 ? reponseParDefaut() : repondre([], 'Cela représente 9 954 habitants.')()) } });
+    await poser(page);
+    await poserEtAttendre(page, 'Combien d\'habitants cela représente ?', 'Cela représente 9 954 habitants.');
+    await expect(page.locator('[data-titre-carte]')).toContainText('Abords de la gare');
+    await expect.poll(async () => (await dessine(page, 'dg-ov'))?.filter((f) => f.layer === 'accidents').length).toBe(3);
+    await expect(page.getByText('La réponse 2 ne place rien : la carte reste celle de la réponse 1.')).toBeVisible();
+    await expect(page.getByText('Cette réponse ne place rien sur la carte.')).toHaveCount(0);
+  });
+
+  test('20.10.50 - Une carte composée sur la zone qu\'on voit se nomme comme sa couche, et la zone se dit au-dessus', async ({ page }) => {
+    // Banc B5, R10 : « Commune de Besançon » titrait la carte des quartiers où les accidents ont baissé.
+    const [x, y] = [4.835, 45.764];
+    const carre = (i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[x - 0.003 + 0.002 * i, y - 0.002], [x - 0.001 + 0.002 * i, y - 0.002], [x - 0.001 + 0.002 * i, y + 0.002], [x - 0.003 + 0.002 * i, y + 0.002], [x - 0.003 + 0.002 * i, y - 0.002]]] }, properties: { ref: `quartiers#${i}`, layer: 'carte_1', evolution: -1 - i } });
+    const titre = (t) => repondre([
+      { type: 'zone', id: 'z1', label: 'Abords de la gare', geojson: { type: 'Polygon', coordinates: [[[x - 0.003, y - 0.002], [x + 0.003, y - 0.002], [x + 0.003, y + 0.002], [x - 0.003, y + 0.002], [x - 0.003, y - 0.002]]] } },
+      { type: 'overlay', layer: 'carte_1', label: t, carte: true, features: [0, 1, 2].map(carre) },
+      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'quartiers', titre: t, zone: 'Abords de la gare', nombre: 3, forme: 'surfaces', couleur_par: 'evolution', noms: { evolution: 'évolution du nombre d’accidents' } }] },
+    ], 'Trois quartiers ont vu baisser leurs accidents.');
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => (++tour === 1 ? titre('Quartiers où les accidents ont baissé') : titre('Abords de la gare, accidents en baisse'))() } });
+    await poserEtAttendre(page, 'Où les accidents ont-ils baissé ?', 'Trois quartiers');
+    await expect(page.locator('[data-titre-carte]')).toHaveText(/^\s*Réponse · Abords de la gare\s*Quartiers où les accidents ont baissé\s*$/);
+    // Trois valeurs chiffrées : la légende dit une fois ce qu'elles mesurent, puis chaque valeur seule (banc B4, M6)
+    await expect(legende(page)).toContainText('Quartiers où les accidents ont baissé : évolution du nombre d’accidents');
+    expect((await legende(page).innerText()).match(/évolution du nombre/g)).toHaveLength(1);
+    // Un titre qui nomme déjà la zone ne la répète pas au-dessus
+    await poserEtAttendre(page, 'Et autour de la gare ?', 'Trois quartiers');
+    await expect(page.locator('[data-titre-carte]')).toHaveText(/^\s*Réponse 2 sur 2\s*Abords de la gare, accidents en baisse\s*$/);
+  });
+
+  test('20.10.31 - Ce que Mapbox a calculé ne part ni dans le GeoJSON ni dans l\'image d\'une note', async ({ page }) => {
+    const note = { titre: 'La gare à pied', objet: 'Ce qui est à dix minutes de la gare.', sections: [{ titre: 'Carte', texte: 'La zone.', carte: 'ici' }] };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.splice(2, 0, ...isochrones([10]).map((z) => ({ ...z, id: 'z9' })));
+      evenements.splice(evenements.length - 1, 0, { type: 'document', doc: note });
+      return evenements;
+    } } });
+    await poser(page);
+    await expect.poll(async () => (await dessine(page, 'dg-zone'))?.map((z) => z.forme)).toEqual(['Polygon', 'Polygon']);
+
+    // Le GeoJSON emporte la zone étudiée et les accidents, pas la zone atteinte en 10 minutes
+    await echanges(page).last().locator('[data-action="emporter"]').click();
+    const [fichier] = await Promise.all([page.waitForEvent('download'), page.locator('[data-emporter="geojson"]').click()]);
+    const geojson = JSON.parse(readFileSync(await fichier.path(), 'utf8'));
+    expect(geojson.features.filter((f) => f.properties.couche === 'Zone étudiée').map((f) => f.properties.nom)).toEqual(['Abords de la gare']);
+    expect(geojson.features).toHaveLength(4);
+    expect(JSON.stringify(geojson)).not.toContain('À 10 min');
+
+    // L'image de la note est dessinée sans la zone de Mapbox : on note ce que reçoit chaque carte hors de la page
+    await page.evaluate(() => {
+      const principale = document.querySelector('[data-carte]');
+      const proto = Object.getPrototypeOf(principale.__carte.getSource('dg-zone'));
+      const setData = proto.setData;
+      window.__images = [];
+      proto.setData = function (d) {
+        if (this.map?.getContainer() !== principale && this.id === 'dg-zone') window.__images.push((d.features || []).map((f) => f.properties.label));
+        return setData.call(this, d);
+      };
+    });
+    await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Télécharger la note' }).click()]);
+    const noms = (await page.evaluate(() => window.__images)).flat().filter(Boolean);
+    expect(noms).toContain('Abords de la gare');
+    expect(noms.filter((l) => l !== 'Abords de la gare')).toEqual([]);
+  });
+
+  test('20.10.32 - Un calcul que Mapbox refuse : la carte le dit, sa zone n\'est pas légendée, et la mesure le compte une fois', async ({ page }) => {
+    await ecouterMesure(page);
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre(isochrones()) } });
+    await page.route(/^https:\/\/api\.mapbox\.com\/isochrone\//, (route) => route.fulfill({ status: 422, json: { message: 'No route found' } }));
+    await poserEtAttendre(page, 'Qu\'est-ce qui est accessible à pied en 15 minutes depuis la gare ?');
+    await expect(page.locator('[data-trajets-manques]')).toHaveText('Certains trajets n\'ont pas pu se dessiner sur la carte. Rechargez la page pour réessayer.');
+    await expect(legende(page)).toHaveCount(0);
+    expect(await dessine(page, 'dg-zone')).toEqual([]);
+    // Trois zones d'une même requête manquée : un seul événement
+    await expect.poll(() => mesures(page, 'diagnostic_map_calculation_failed')).toHaveLength(1);
+    expect((await mesures(page, 'diagnostic_map_calculation_failed'))[0].proprietes).toMatchObject({ service: 'isochrone' });
+  });
+
+  test('20.10.33 - Une question posée après une longue réponse : le fil descend jusqu\'à elle et la carte la suit, même sur un grand écran', async ({ page }) => {
+    const longue = Array.from({ length: 40 }, (_, k) => `Paragraphe ${k + 1} de la première réponse.`).join('\n\n');
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => (++tour === 1 ? repondre([], longue)() : repondre([])()) } });
+    await poserEtAttendre(page, 'Une première question ?', 'Paragraphe 40 de la première réponse.');
+    const fil = page.locator('[data-echange]').first().locator('xpath=ancestor::div[contains(@class, "overflow-y-auto")][1]');
+    // Où se trouve le haut du dernier échange, en part de la hauteur du fil (0 : tout en haut)
+    const place = () => fil.evaluate((el) => {
+      const dernier = [...el.querySelectorAll('[data-echange]')].at(-1);
+      return (dernier.getBoundingClientRect().top - el.getBoundingClientRect().top) / el.clientHeight;
+    });
+    // Le fil a fini de défiler (deux lectures de suite au même endroit, plus espacées que l'attente de la carte)
+    const arrete = async () => {
+      let avant = null;
+      await expect.poll(async () => { const t = await fil.evaluate((el) => el.scrollTop); const stable = t === avant; avant = t; return stable; }, { intervals: [250] }).toBe(true);
+    };
+    await fil.evaluate((el) => { el.scrollTop = 0; });
+    await poserEtAttendre(page, 'Une deuxième question ?');
+    await arrete();
+    // Elle monte en haut du fil, au lieu de rester sous la ligne de flottaison, et la carte la suit
+    expect(await place()).toBeLessThan(0.05);
+    await expect(page.locator('[data-titre-carte]')).toContainText('Réponse 2 sur 2');
+    // Sur un grand écran aussi, même après une réponse courte, alors que le reste du fil ne remplit pas l'écran
+    await page.setViewportSize({ width: 1440, height: 1600 });
+    await fil.evaluate((el) => { el.scrollTop = 0; });
+    await expect(page.locator('[data-titre-carte]')).toContainText('Réponse 1 sur 2');
+    await poserEtAttendre(page, 'Une troisième question ?');
+    await arrete();
+    expect(await place()).toBeLessThan(0.05);
+    await expect(page.locator('[data-titre-carte]')).toContainText('Réponse 3 sur 3');
+  });
+
+  test('20.10.34 - Sur un téléphone, la carte d\'une réponse s\'agrandit sur presque tout l\'écran, avec sa légende', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre(isochrones([10])) } });
+    await poserEtAttendre(page, 'Qu\'est-ce qui est accessible à pied en 10 minutes depuis la gare ?');
+    await echanges(page).last().locator('[data-action="agrandir"]').click();
+    const feuille = page.getByRole('dialog', { name: 'Carte de la réponse' });
+    await expect(feuille).toBeVisible();
+    // La feuille prenait la hauteur de son contenu, une carte qui remplit son cadre : elle retombait à rien sous un voile
+    await expect.poll(async () => (await feuille.boundingBox())?.height ?? 0).toBeGreaterThan(844 * 0.85);
+    await feuille.getByRole('button', { name: 'Légende' }).click();
+    await expect(feuille.locator('[data-legende]')).toContainText(`À 10 min à pied de ${NOM_GARE}`);
+    await feuille.getByRole('button', { name: 'Fermer la carte' }).click();
+    await expect(feuille).toHaveCount(0);
+  });
+  test('20.10.40 - Le graphique d\'une réponse : une baisse est une barre vers la gauche de zéro, avec son signe', async ({ page }) => {
+    const answer = 'Les prix montent près des stations et baissent ailleurs.';
+    const graphique = { titre: 'Évolution du prix médian des appartements', unite: '%', barres: [{ libelle: 'Près des nouvelles stations', valeur: 8.8, accent: true }, { libelle: 'Reste de la métropole', valeur: -8.2 }] };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => [...repondre([], answer)().slice(0, -1), { type: 'final', answer, graphique, refs: [], sources: [], suites: [], total: 0.02, steps: 1 }] } });
+    await poserEtAttendre(page, 'Le prix a-t-il augmenté plus vite près des nouvelles stations ?', answer);
+    const figure = echanges(page).last().locator('[data-graphique]');
+    // La valeur négative s'écrivait 0 % et sa barre était vide
+    await expect(figure).toContainText(/[−-]8,2 %/);
+    await expect(figure).toContainText('8,8 %');
+    const [hausse, baisse] = await figure.locator('div.grid').evaluateAll((lignes) => lignes.map((l) => {
+      const piste = l.children[1].getBoundingClientRect(), barre = l.children[1].children[1].getBoundingClientRect(), zero = l.children[1].children[0].getBoundingClientRect();
+      return { gauche: barre.left - piste.left, droite: barre.right - piste.left, largeur: barre.width, zero: zero.left - piste.left, piste: piste.width };
+    }));
+    expect(baisse.largeur).toBeGreaterThan(baisse.piste * 0.4);
+    expect(Math.abs(baisse.droite - baisse.zero)).toBeLessThan(2);
+    expect(Math.abs(hausse.gauche - hausse.zero)).toBeLessThan(2);
+    expect(hausse.largeur).toBeGreaterThan(baisse.largeur);
+  });
+
+  // L'emprise de la carte des questions : [ouest, sud, est, nord]
+  const empriseVue = (page) => etatCarte(page, (m) => { const b = m.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; });
+  const [CX, CY] = [4.835, 45.764]; // le centre du territoire simulé, contour de 0,03 degré autour
+
+  test('20.10.41 - Une réponse qui ne place rien laisse la carte sur le territoire, pas sur toute la France', async ({ page }) => {
+    const answer = 'Aucune donnée ne relie un aménagement à sa date de mise en service.';
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([], answer) } });
+    await expect.poll(() => etatCarte(page, (m) => m.loaded())).toBe(true);
+    // La carte d'une conversation rouverte partait de toute la France tant que le territoire n'était pas lu
+    await etatCarte(page, (m) => m.jumpTo({ center: [2.4, 46.6], zoom: 5 }));
+    await poserEtAttendre(page, 'Les aménagements construits depuis 2020 ont-ils fait baisser les accidents ?', answer);
+    await expect.poll(async () => { const [o, s, e, n] = await empriseVue(page); return o < CX && e > CX && s < CY && n > CY && e - o < 0.5; }).toBe(true);
+  });
+
+  test('20.10.42 - Une carte cadrée sur la zone se cadre sur ce qu\'elle montre quand cela n\'en occupe qu\'un coin', async ({ page }) => {
+    // Les accidents de Lyon seuls, montrés sur toute la Métropole : une tache au milieu d'une grande carte
+    const coin = [CX + 0.15, CY + 0.15];
+    const accidents = Array.from({ length: 6 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [coin[0] + 0.002 * i, coin[1] + 0.001 * (i % 3)] }, properties: { ref: `accidents#${i}`, layer: 'accidents', gravite: 'Blessé léger' } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'zone', id: 'z1', label: 'Territoire : Métropole exemple', geojson: { type: 'Polygon', coordinates: [[[CX - 0.2, CY - 0.2], [CX + 0.2, CY - 0.2], [CX + 0.2, CY + 0.2], [CX - 0.2, CY + 0.2], [CX - 0.2, CY - 0.2]]] } },
+        { type: 'overlay', layer: 'accidents', label: 'Accidents corporels', features: accidents },
+      ], 'Six accidents ont eu lieu dans la commune.'),
+      carte: { pourquoi: 'Les accidents de la commune.', cadrage: 'zone', couches: [{ key: 'accidents', forme: 'pastilles', fond: false, seulement: null, mettre_en_avant: null, couleur_par: null }] },
+    } });
+    await poserEtAttendre(page, 'Et dans la commune seulement ?', 'Six accidents ont eu lieu');
+    await expect.poll(async () => { const [o, s, e, n] = await empriseVue(page); return o <= coin[0] + 0.001 && e >= coin[0] + 0.009 && s <= coin[1] + 0.001 && n >= coin[1] && e - o < 0.2; }).toBe(true);
+  });
+
+  test('20.10.43 - La légende ne répète pas le titre : un champ dit par lui garde son unité, un même champ en couleur et en taille se dit une fois', async ({ page }) => {
+    const arrets = Array.from({ length: 10 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [CX + 0.002 * i, CY] }, properties: { ref: `arrets#${i}`, layer: 'carte_1', passages: i + 1 } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Arrêts, passages de 7 h à 9 h', carte: true, features: arrets },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'arrets_tc', titre: 'Arrêts, passages de 7 h à 9 h', nombre: 10, forme: 'pastilles', couleur_par: 'passages', taille_par: 'passages', noms: { passages: 'Passages entre 7 h et 9 h (nombre)' } },
+        ] },
+      ], 'Les arrêts du centre sont les plus desservis.'),
+    } });
+    await poserEtAttendre(page, 'Montre les arrêts selon leurs passages du matin', 'Les arrêts du centre');
+    // Avant : « Arrêts, passages de 7 h à 9 h : passages entre 7 h et 9 h (nombre), de 1 à 10, taille selon passages entre 7 h et 9 h (nombre) »
+    await expect(legende(page)).toContainText('Arrêts, passages de 7 h à 9 h (nombre), de 1 à 10, médiane 6, en couleur et en taille');
+    expect(await legende(page).innerText()).not.toMatch(/entre 7 h|taille selon/);
+  });
+
+  test('20.10.44 - Les couleurs de l\'assistant ne se confondent ni avec la zone ni entre elles, une baisse fonce en bleu avec son ampleur, des valeurs des deux signes divergent depuis zéro', async ({ page }) => {
+    // L6 du banc : l'assistant avait donné un violet (la couleur de la zone étudiée) et deux gris presque pareils.
+    const lumieres = ['Plein jour', 'Nuit avec éclairage', 'Nuit sans éclairage', 'Nuit, éclairage non allumé'];
+    const accidents = lumieres.map((lumiere, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [CX + 0.002 * i, CY] }, properties: { ref: `accidents#${i}`, layer: 'carte_1', lumiere } }));
+    // L7 : la baisse du prix médian par commune, de -22,5 à -1,2 ; puis une évolution qui change de signe.
+    const ilot = (k, i, v) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] }, properties: { ref: `fichier_1#${k}${i}`, layer: k, evolution: v } });
+    const baisses = Array.from({ length: 10 }, (_, i) => ilot('carte_2', i, -22.5 + 2.3 * i));
+    const signees = Array.from({ length: 10 }, (_, i) => ilot('carte_3', i, -8 + 2 * i));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Accidents selon la lumière', carte: true, features: accidents },
+        { type: 'overlay', layer: 'carte_2', label: 'Baisse du prix médian', carte: true, features: baisses },
+        { type: 'overlay', layer: 'carte_3', label: 'Évolution du prix médian', carte: true, features: signees },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'accidents', titre: 'Accidents selon la lumière', nombre: 4, forme: 'pastilles', couleur_par: 'lumiere', couleurs: { 'Plein jour': '#4b5563', 'Nuit avec éclairage': '#1d4ed8', 'Nuit sans éclairage': '#0f172a', 'Nuit, éclairage non allumé': '#7c3aed' } },
+          { key: 'carte_2', source: 'fichier_1', titre: 'Baisse du prix médian', nombre: 10, forme: 'surfaces', couleur_par: 'evolution' },
+          { key: 'carte_3', source: 'fichier_1', titre: 'Évolution du prix médian', nombre: 10, forme: 'surfaces', couleur_par: 'evolution' },
+        ] },
+      ], 'Le prix a baissé partout.'),
+    } });
+    await poserEtAttendre(page, 'Montre les accidents selon la lumière et l\'évolution du prix', 'Le prix a baissé partout');
+    const pastilles = JSON.stringify(await etatCarte(page, (m) => m.getPaintProperty('carte_1~pt', 'circle-color')));
+    // Les deux premières couleurs de l'assistant restent, le presque noir et le violet sont remplacés
+    expect(pastilles).toContain('#4b5563');
+    expect(pastilles).toContain('#1d4ed8');
+    expect(pastilles).not.toContain('#0f172a');
+    expect(pastilles).not.toContain('#7c3aed');
+    // Une baisse fonce en bleu avec son ampleur : la plus forte (la plus petite valeur) prend le bleu le plus foncé, la
+    // plus faible le plus clair, et aucune n'est rouge (banc B5, R10 : une baisse des accidents se lisait en rouge)
+    const [, , , baisse] = await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color'));
+    expect(baisse[3]).toBeCloseTo(-22.5, 5);
+    expect(baisse[4]).toBe('#1d4ed8');
+    expect(baisse.at(-1)).toBe('#93c5fd');
+    expect(baisse.some((x) => SEQUENCE.includes(x))).toBe(false);
+    // Des deux signes : du bleu sous zéro au gris de zéro, puis du jaune au rouge
+    const [, , , signe] = await etatCarte(page, (m) => m.getPaintProperty('carte_3~fill', 'fill-color'));
+    const marches = [];
+    for (let i = 3; i < signe.length; i += 2) marches.push([signe[i], signe[i + 1]]);
+    expect(marches.find(([v]) => v === 0)?.[1]).toBe('#d4d4d4');
+    expect(marches[0][1]).toBe('#1d4ed8');
+    expect(marches.at(-1)[1]).toBe(SEQUENCE.at(-1));
+    // Le voile violet de la zone s'efface de près, où il teintait toute la carte
+    expect((await etatCarte(page, (m) => m.getPaintProperty('dg-zone-fond', 'fill-opacity')))[0]).toBe('interpolate');
+  });
+
+  test('20.10.45 - Des lignes posées sur un trajet se lisent dans une bande pâle, pas sous son trait violet', async ({ page }) => {
+    // L10 du banc : les pistes qui suivent l'itinéraire à vélo, plus fines que son trait violet, ne se voyaient pas.
+    const trajet = [[CX - 0.02, CY], [CX, CY + 0.004], [CX + 0.02, CY]];
+    const pistes = [0, 1].map((i) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: trajet.slice(i, i + 2) }, properties: { ref: `amenagements#${i}`, layer: 'carte_1', type: 'Piste cyclable' } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'zone', id: 'z1', label: 'Itinéraire à vélo', route: true, meters: 30, geojson: { type: 'LineString', coordinates: trajet } },
+        { type: 'overlay', layer: 'carte_1', label: 'Aménagements cyclables le long du trajet', carte: true, features: pistes },
+        { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'amenagements', titre: 'Aménagements cyclables le long du trajet', nombre: 2, forme: 'lignes', couleur: '#1677b8' }] },
+      ], 'Le trajet est aménagé aux trois quarts.'),
+    } });
+    await poserEtAttendre(page, 'Montre les pistes le long du trajet', 'Le trajet est aménagé');
+    await expect.poll(() => etatCarte(page, (m) => m.getPaintProperty('dg-zone-trait', 'line-opacity'))).toBe(0.25);
+    expect(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~line', 'visibility'))).toBe('visible');
+  });
+
+  test('20.10.46 - Deux cartes de chaleur demandées à la fois passent en pastilles, que leur couleur distingue', async ({ page }) => {
+    // L6 du banc : la nuit et le jour en deux cartes de chaleur bleues superposées, qu'on ne séparait pas.
+    const points = (k, n, d) => Array.from({ length: n }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [CX + d + 0.0003 * (i % 20), CY + 0.0003 * Math.floor(i / 20)] }, properties: { ref: `accidents#${k}${i}`, layer: k } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Accidents la nuit', carte: true, features: points('carte_1', 200, 0) },
+        { type: 'overlay', layer: 'carte_2', label: 'Accidents le jour', carte: true, features: points('carte_2', 200, 0.002) },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'accidents', titre: 'Accidents la nuit', nombre: 200, forme: 'chaleur', couleur: '#2563eb' },
+          { key: 'carte_2', source: 'accidents', titre: 'Accidents le jour', nombre: 200, forme: 'chaleur', couleur: '#64748b' },
+        ] },
+      ], 'La gravité ne diffère pas.'),
+    } });
+    await poserEtAttendre(page, 'Montre la nuit et le jour', 'La gravité ne diffère pas');
+    const formes = () => etatCarte(page, (m) => ['carte_1~pt', 'carte_2~pt', 'carte_1~heat', 'carte_2~heat'].map((c) => (m.getLayer(c) ? m.getLayoutProperty(c, 'visibility') : 'absent')).join(' '));
+    await expect.poll(formes).toBe('visible visible none none');
+  });
+
+  test('20.10.47 - Une valeur fondée sur trop peu d\'observations est estompée, et la légende dit sous quel nombre', async ({ page }) => {
+    // B10 du banc : le prix médian d'un quartier calculé sur une ou deux ventes se lisait comme les autres.
+    const quartiers = Array.from({ length: 10 }, (_, i) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] }, properties: { ref: `quartiers#${i}`, layer: 'carte_1', prix: 1800 + 120 * i, ventes: i < 2 ? 1 + i : 20 + i } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Prix médian des appartements en 2024', carte: true, features: quartiers },
+        { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'analyse_1', titre: 'Prix médian des appartements en 2024', nombre: 10, forme: 'surfaces', couleur_par: 'prix', effectif_par: 'ventes', noms: { prix: 'Prix médian (€/m²)', ventes: 'nombre de ventes' } }] },
+      ], 'Les prix vont du simple au double.'),
+    } });
+    await poserEtAttendre(page, 'Prix médian par quartier', 'Les prix vont du simple au double');
+    const opacite = await etatCarte(page, (m) => m.getPaintProperty('carte_1~fill', 'fill-opacity'));
+    expect(opacite[0]).toBe('case');
+    expect(JSON.stringify(opacite)).toContain('"ventes"');
+    await expect(legende(page)).toContainText('Estompé, peu sûr : nombre de ventes sous 5');
+  });
+
+  test('20.10.51 - Une aire sans valeur reste grise, hors des marches de l\'échelle, et la légende le dit', async ({ page }) => {
+    // Banc B17, AD11 : les quartiers sans piscine ni gymnase n'avaient pas d'habitants par équipement ; Mapbox lisait
+    // l'absence comme 0 et les peignait comme le plus mal doté.
+    const quartiers = Array.from({ length: 14 }, (_, i) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] }, properties: { ref: `quartiers#${i}`, layer: 'carte_1', ...(i < 10 ? { par_equipement: 900 + 400 * i } : {}) } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Habitants par équipement', carte: true, features: quartiers },
+        { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'analyse_1', titre: 'Habitants par piscine ou gymnase', nombre: 14, forme: 'surfaces', couleur_par: 'par_equipement', degrade_inverse: true, noms: { par_equipement: 'Habitants par équipement' } }] },
+      ], 'Quatre quartiers n\'ont aucun équipement.'),
+    } });
+    await poserEtAttendre(page, 'Habitants par équipement', 'Quatre quartiers');
+    const couleur = await etatCarte(page, (m) => m.getPaintProperty('carte_1~fill', 'fill-color'));
+    expect(couleur[0]).toBe('case');
+    expect(JSON.stringify(couleur[1])).toContain('null');
+    // Les marches partent de la plus petite vraie valeur, pas de zéro.
+    expect(couleur[3][3]).toBe(900);
+    await expect(legende(page)).toContainText('de 900 à');
+    await expect(legende(page)).toContainText('Sans valeur : habitants par équipement');
+  });
+
+  test('20.10.52 - Trop de quartiers cités et déjà peints en aplat : pas de point sombre en leur centre, le repère revient au survol de son renvoi', async ({ page }) => {
+    // Banc B17, AD11 : 52 points sombres, absents de la légende, couvraient les quartiers d'un dégradé qui les montrait déjà.
+    const n = 18;
+    const quartiers = Array.from({ length: n }, (_, i) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] }, properties: { ref: `quartiers#${i}`, layer: 'carte_1', taux: 5 + i } }));
+    const refs = quartiers.map((f, i) => ({ ref: f.properties.ref, layer: 'Quartiers', text: `Quartier ${i + 1}`, lon: 4.8215 + 0.003 * i, lat: 45.7515 }));
+    const answer = `Le taux varie d'un quartier à l'autre. ${refs.map((x) => `[[${x.ref}]]`).join(' ')}`;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => [
+      { type: 'model', role: 'agent', step: 1, model: 'essai', ms: 600 },
+      { type: 'overlay', layer: 'carte_1', label: 'Taux par quartier', carte: true, features: quartiers },
+      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'analyse_1', titre: 'Taux par quartier', nombre: n, forme: 'surfaces', couleur_par: 'taux', noms: { taux: 'taux (%)' } }] },
+      { type: 'delta', text: answer },
+      { type: 'final', answer, refs, sources: [], suites: [], total: 0.02, steps: 1 },
+    ] } });
+    await poserEtAttendre(page, 'Taux par quartier', 'Le taux varie');
+    const points = () => etatCarte(page, (m) => JSON.stringify(m.getSource('dg-renvois-n')._data.features.map((f) => ({ ref: f.properties.ref, focus: f.properties.focus }))));
+    expect(JSON.parse(await points())).toEqual([]);
+    // Survoler le renvoi d'un quartier dans la réponse ramène son repère numéroté sur la carte.
+    await echanges(page).first().locator('[data-renvoi]').nth(3).hover();
+    await expect.poll(async () => JSON.parse(await points())).toEqual([{ ref: 'quartiers#3', focus: true }]);
+  });
+
+  test('20.10.53 - Une catégorie posée sur un dégradé jusqu\'au rouge ne prend ni le rouge ni l\'orange de la palette', async ({ page }) => {
+    // Banc B17, AD11 : les piscines, en rouge, se perdaient sur des quartiers en dégradé du jaune au rouge.
+    const quartiers = Array.from({ length: 14 }, (_, i) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] }, properties: { ref: `quartiers#${i}`, layer: 'carte_1', par_equipement: 900 + 400 * i } }));
+    const equipements = ['Piscine', 'Gymnase', 'Piscine', 'Gymnase'].map((type, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [4.8215 + 0.006 * i, 45.7515] }, properties: { ref: `osm#${i}`, layer: 'carte_2', type } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Habitants par équipement', carte: true, features: quartiers },
+        { type: 'overlay', layer: 'carte_2', label: 'Équipements', carte: true, features: equipements },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'analyse_1', titre: 'Habitants par piscine ou gymnase', nombre: 14, forme: 'surfaces', couleur_par: 'par_equipement', degrade_inverse: true },
+          { key: 'carte_2', source: 'osm', titre: 'Piscines et gymnases', nombre: 4, forme: 'pastilles', couleur_par: 'type' },
+        ] },
+      ], 'Le 3e est le moins bien doté.'),
+    } });
+    await poserEtAttendre(page, 'Habitants par équipement', 'moins bien doté');
+    const pastilles = JSON.stringify(await etatCarte(page, (m) => m.getPaintProperty('carte_2~pt', 'circle-color')));
+    expect(pastilles).toContain('Piscine');
+    for (const prise of ['#e11d48', '#d97706', '#be185d', '#854d0e']) expect(pastilles).not.toContain(prise);
+  });
+
+  test('20.10.54 - Les lieux d\'un temps de trajet restent au-dessus d\'une couche composée posée sur les mêmes points', async ({ page }) => {
+    // Banc B21, AH12 : les collèges, posés d'une seule couleur sur les départs, cachaient leurs minutes à pied.
+    const ecoles = ECOLES.map(([text, p], i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { ref: `etablissements_scolaires#${i}`, layer: 'carte_1', nom: text } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([
+      tempsJusquAuGymnase(),
+      { type: 'overlay', layer: 'carte_1', label: 'Écoles', carte: true, features: ecoles },
+      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'etablissements_scolaires', titre: 'Écoles', nombre: 3, forme: 'pastilles', couleur: '#c2410c' }] },
+    ]) } });
+    await poserEtAttendre(page, 'Temps à pied de chaque école au gymnase du Parc ?');
+    await expect.poll(async () => (await dessine(page, 'dg-ov'))?.filter((f) => f.layer === 'temps_trajet' && f.minutes != null).length).toBe(3);
+    const ordre = await etatCarte(page, (m) => m.getStyle().layers.map((l) => l.id));
+    expect(ordre.indexOf('carte_1~pt')).toBeGreaterThan(-1);
+    expect(ordre.indexOf('carte_1~pt')).toBeLessThan(ordre.indexOf('dg-temps-point'));
+    expect(ordre.indexOf('carte_1~line')).toBeLessThan(ordre.indexOf('carte_1~pt'));
+  });
+
+  test('20.10.55 - Un texte que porte un quart des objets ou plus ne s\'écrit pas en étiquette, les noms propres si', async ({ page }) => {
+    // Banc B22, AI3 : « Aire de jeux sans nom » s'écrivait sous 40 des 46 aires de jeux du 9e.
+    const aires = Array.from({ length: 8 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [4.80 + 0.004 * i, 45.77] }, properties: { ref: `osm:way/${i}`, layer: 'carte_1', nom: i < 6 ? 'Aire de jeux sans nom' : `Square ${i}`, jeux: i } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([
+      { type: 'overlay', layer: 'carte_1', label: 'Aires de jeux', carte: true, features: aires },
+      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'analyse_1', titre: 'Aires de jeux', nombre: 8, forme: 'pastilles', couleur: '#16803c', etiquette_par: 'nom' }] },
+    ]) } });
+    await poserEtAttendre(page, 'Où sont les aires de jeux du 9e ?');
+    await expect.poll(async () => JSON.stringify(await etatCarte(page, (m) => m.getFilter('carte_1~lab')))).toContain('["!",["in",["to-string",["get","nom"]],["literal",["Aire de jeux sans nom"]]]]');
+    expect(JSON.stringify(await etatCarte(page, (m) => m.getFilter('carte_1~lab')))).not.toContain('Square');
+    expect(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~lab', 'visibility'))).toBe('visible');
+  });
+
+  test('20.10.48 - La légende parle avec les noms de l\'assistant, nomme son unique zone, et trop de repères ne couvrent pas la carte', async ({ page }) => {
+    // Banc B2 du 6 décembre : « prix median eur m2 : 408 » (B10), des années écrites 2 020 (B4), un itinéraire appelé
+    // « Zone étudiée » (L10), 33 pastilles numérotées sur les quartiers (B10, B6).
+    const carre = (x, y) => ({ type: 'MultiPolygon', coordinates: [[[[x, y], [x + 0.003, y], [x + 0.003, y + 0.003], [x, y + 0.003], [x, y]]]] })
+    const extremes = [['Observatoire', 408], ['Chaffanjon', 3856]].map(([q, prix], i) => ({ type: 'Feature', geometry: carre(4.82 + 0.01 * i, 45.75), properties: { ref: `quartiers#${i}`, layer: 'carte_1', quartier: q, prix, ventes: 1 } }))
+    const annees = Array.from({ length: 10 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [4.83 + 0.002 * i, 45.76] }, properties: { ref: `accidents#${i}`, layer: 'carte_2', annee_max: 2015 + i } }))
+    const n = 20
+    const refs = Array.from({ length: n }, (_, i) => ({ ref: `quartiers#${100 + i}`, layer: 'Quartiers', text: `Quartier ${i + 1}`, lon: 4.82 + 0.001 * i, lat: 45.752 }))
+    const answer = refs.map((x) => `[[${x.ref}]]`).join(' ')
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => [
+      { type: 'model', role: 'agent', step: 1, model: 'essai', ms: 600 },
+      { type: 'zone', id: 'z1', label: 'Itinéraire vélo de la mairie à la gare', geojson: { type: 'MultiLineString', coordinates: [[[4.82, 45.75], [4.85, 45.76]]] } },
+      { type: 'overlay', layer: 'carte_1', label: 'Deux quartiers extrêmes', carte: true, features: extremes },
+      { type: 'overlay', layer: 'carte_2', label: 'Dernière année', carte: true, features: annees },
+      { type: 'carte_composee', remplacer: true, couches: [
+        { key: 'carte_1', source: 'analyse_1', titre: 'Les deux quartiers extrêmes', nombre: 2, forme: 'surfaces', couleur_par: 'prix', effectif_par: 'ventes', noms: { prix: 'prix médian en 2024 (€/m²)', ventes: 'ventes en 2024' } },
+        { key: 'carte_2', source: 'analyse_2', titre: 'Accidents', nombre: 10, couleur_par: 'annee_max', noms: { annee_max: 'dernière année' } },
+      ] },
+      { type: 'delta', text: 'Les prix vont du simple au double.' },
+      { type: 'final', answer: `Les prix vont du simple au double. ${answer}`, refs, sources: [], suites: [], total: 0.02, steps: 1 },
+    ] } })
+    await poserEtAttendre(page, 'Prix extrêmes', 'Les prix vont du simple au double')
+    const texte = legende(page)
+    // Deux valeurs chiffrées : ce qu'elles mesurent se dit une fois, sous le nom de l'assistant, et chaque ligne porte sa valeur
+    await expect(texte).toContainText('Les deux quartiers extrêmes : prix médian en 2024')
+    await expect(texte).toContainText('408 €/m²')
+    await expect(texte).toContainText('3856 €/m²')
+    expect((await texte.innerText()).match(/prix médian en 2024/g)).toHaveLength(1)
+    await expect(texte).not.toContainText('prix median eur')
+    await expect(texte).toContainText('Estompé, peu sûr : ventes en 2024 sous 5')
+    await expect(texte).toContainText('de 2015 à 2024')
+    await expect(texte).toContainText('Itinéraire vélo de la mairie à la gare')
+    await expect(texte).not.toContainText('Zone étudiée')
+    // Vingt repères : des points sans numéro, qui restent à leur place
+    const reperes = await etatCarte(page, (m) => {
+      const d = m.getSource('dg-renvois-n')._data
+      return JSON.stringify({ n: d.features.length, discrets: d.features.filter((f) => f.properties.discret).length, filtre: m.getFilter('dg-renvois-n') })
+    })
+    const r = JSON.parse(reperes)
+    expect(r.n).toBe(n)
+    expect(r.discrets).toBe(n)
+    expect(JSON.stringify(r.filtre)).toContain('discret')
   });
 });

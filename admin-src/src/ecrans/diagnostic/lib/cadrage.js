@@ -1,0 +1,35 @@
+/* Ce sur quoi se cadre la carte d'une réponse : les objets qu'elle montre au
+ * premier plan, et la zone étudiée seulement si elle n'est pas beaucoup plus
+ * grande qu'eux. Sinon quelques quartiers ou quelques écoles se perdent au
+ * milieu de toute une métropole (06/12/2026, quartiers de Besançon montrés à
+ * l'échelle du Grand Besançon). Sans objet au premier plan, la zone. */
+import { emprise } from '../../../lib/geo.js'
+
+const aire = (b) => (b ? Math.max(1e-12, (b[1][0] - b[0][0]) * (b[1][1] - b[0][1])) : 0)
+const places = (objets) => objets.filter((f) => f?.geometry?.coordinates)
+
+// Un sujet fait d'un seul point (le total d'une commune posé en son centre) ne dit rien de l'échelle : le cadre prend
+// aussi ce que la carte montre autour, sinon il se serrait sur une rue (banc B10, W4 : les dix bornes de Caluire-et-Cuire
+// hors du cadre). Autour, ce sont les objets de contexte les plus proches du point, tous quand la carte en montre peu,
+// jamais un contexte étendu à tout le territoire (banc B11, X2 : une crèche de Villeurbanne cadrée sur le bruit routier
+// de toute la Métropole).
+const VOISINS = 12
+const memePosition = (a, b) => a[0] === b[0] && a[1] === b[1]
+const unSeulPoint = (s) => s.length > 0 && s.every((f) => f.geometry.type === 'Point' && memePosition(f.geometry.coordinates, s[0].geometry.coordinates))
+// La distance d'un point à l'emprise d'un objet, en mètres (nulle quand le point y est).
+function distance([x, y], f) {
+  const b = emprise([f]), kx = 111320 * Math.cos((y * Math.PI) / 180)
+  return Math.hypot(Math.max(b[0][0] - x, 0, x - b[1][0]) * kx, Math.max(b[0][1] - y, 0, y - b[1][1]) * 110540)
+}
+const autour = (p, contexte) => contexte.map((f) => [distance(p, f), f]).sort((a, b) => a[0] - b[0]).slice(0, VOISINS).map(([, f]) => f)
+
+/**
+ * Les entités GeoJSON que le cadre doit contenir, d'après les zones étudiées, le sujet montré et, quand le sujet n'est
+ * qu'un point, ce que la carte montre en contexte.
+ */
+export function objetsDuCadre({ zones = [], sujet = [], contexte = [] }) {
+  const s0 = places(sujet), s = unSeulPoint(s0) ? [...s0, ...autour(s0[0].geometry.coordinates, places(contexte))] : s0, z = places(zones)
+  if (!s.length) return z
+  if (!z.length) return s
+  return aire(emprise(z)) <= 4 * aire(emprise(s)) ? [...s, ...z] : s
+}

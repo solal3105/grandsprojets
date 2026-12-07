@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Spinner } from '@/components/ui/spinner'
 import Icone from '@/components/Icone.vue'
 import { nomDuCompte } from '@/lib/texte.js'
-import { emporterGeojson, emporterTableaux, tableauxDe, texteACopier } from '../lib/emporter.js'
+import { aEmporterEnGeojson, emporterGeojson, emporterTableaux, tableauxDe, texteACopier } from '../lib/emporter.js'
 import * as mesure from '../lib/mesure.js'
 import { aUneCarte, homonymes } from '../lib/reponse.js'
 import DocumentReponse from './DocumentReponse.vue'
@@ -34,6 +34,9 @@ const { territoire, compte, equipe } = inject('diagnostic')
 // La réponse, relue à chaque paquet d'événements : `r` n'est pas réactif, `v` l'est.
 const r = computed(() => { void props.echange.v; return { ...props.echange.r } })
 const aCarte = computed(() => { void props.echange.vc; return aUneCarte(props.echange.r) })
+// Une réponse qui règle la carte (« en relief ») la montre aussi, même sans rien y placer : la page y met la carte d'avant.
+const montreUneCarte = computed(() => { void props.echange.vc; return aCarte.value || Boolean(props.echange.r.vue) })
+const geojson = computed(() => { void props.echange.vc; return aEmporterEnGeojson(props.echange.r) })
 const aboutie = computed(() => r.value.termine && !r.value.erreur && !r.value.arretee && !r.value.demandeChoix)
 const texte = computed(() => r.value.answer || r.value.brouillon)
 
@@ -95,7 +98,7 @@ function emporter(format) {
     <p v-if="r.instant" class="text-sm text-muted-foreground">Rédigée à partir des réponses précédentes, sans nouvelle recherche.</p>
     <EtapesRecherche v-else :echange="echange" />
 
-    <slot v-if="aCarte" name="carte" />
+    <slot v-if="montreUneCarte" name="carte" />
 
     <TexteReponse v-if="texte" :echange="echange" />
 
@@ -148,14 +151,14 @@ function emporter(format) {
           <Button size="sm" variant="ghost" data-action="copier" @click="copier">
             <Icone :icone="copie ? Tick02Icon : Copy01Icon" data-icon="inline-start" />{{ copie ? 'Copiée' : 'Copier' }}
           </Button>
-          <DropdownMenu v-if="tableaux || aCarte">
+          <DropdownMenu v-if="tableaux || geojson">
             <DropdownMenuTrigger as-child>
               <Button size="sm" variant="ghost" data-action="emporter"><Icone :icone="Download04Icon" data-icon="inline-start" />Emporter</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" class="w-72">
               <DropdownMenuLabel>Emporter la réponse</DropdownMenuLabel>
               <DropdownMenuItem v-if="tableaux" data-emporter="csv" @select="emporter('csv')">{{ tableaux > 1 ? 'Ses tableaux' : 'Son tableau' }} pour un tableur (CSV)</DropdownMenuItem>
-              <DropdownMenuItem v-if="aCarte" data-emporter="geojson" @select="emporter('geojson')">La zone et les objets de la carte (GeoJSON)</DropdownMenuItem>
+              <DropdownMenuItem v-if="geojson" data-emporter="geojson" @select="emporter('geojson')">La zone et les objets de la carte (GeoJSON)</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <Button size="sm" variant="ghost" data-action="reposer" @click="reposer('ask_again')"><Icone :icone="RepeatIcon" data-icon="inline-start" />Reposer la question</Button>

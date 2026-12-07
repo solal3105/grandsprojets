@@ -1,7 +1,9 @@
 /**
  * Ce qu'on emporte d'une réponse : son texte pour le coller ailleurs, ses
  * tableaux pour un tableur, et sa zone avec les objets qu'elle place sur la
- * carte pour un logiciel de SIG.
+ * carte pour un logiciel de SIG. Ce que Mapbox a calculé (une zone atteinte en
+ * N minutes, un itinéraire, des temps de trajet : `mapbox: true`) ne part
+ * jamais dans un fichier : ses conditions interdisent d'en garder le résultat.
  */
 import { SPECIALES } from './reponse.js'
 import { blocs, tableauCsv, texteSimple } from './texte.js'
@@ -26,11 +28,16 @@ export function emporterTableaux(r) {
   telecharger(nomDe(r, 'csv'), `﻿${tableauxDe(r).map(tableauCsv).join('\r\n\r\n')}`, 'text/csv')
 }
 
+const zonesEmportables = (r) => r.zones.filter((z) => z.geometry && !z.properties.mapbox)
+const objetsEmportables = (r) => r.ov.filter((f) => !f.properties.mapbox && (!SPECIALES.includes(f.properties.layer) || ['hotspots', 'area_rank', 'named'].includes(f.properties.layer)))
+
+/** La réponse a-t-elle une zone ou des objets à emporter en GeoJSON. */
+export const aEmporterEnGeojson = (r) => zonesEmportables(r).length > 0 || objetsEmportables(r).length > 0
+
 /** La zone étudiée et les objets de la carte, en GeoJSON, chaque objet avec le nom de sa couche. */
 export function emporterGeojson(r, nom) {
-  const zones = r.zones.map((z) => ({ ...z, properties: { couche: 'Zone étudiée', nom: z.properties.label } }))
-  const objets = r.ov
-    .filter((f) => !SPECIALES.includes(f.properties.layer) || ['hotspots', 'area_rank', 'named'].includes(f.properties.layer))
+  const zones = zonesEmportables(r).map((z) => ({ ...z, properties: { couche: 'Zone étudiée', nom: z.properties.label } }))
+  const objets = objetsEmportables(r)
     .map((f) => {
       const { layer, _src, _ctx, ...proprietes } = f.properties
       return { type: 'Feature', geometry: f.geometry, properties: { couche: nom(layer), ...(_ctx ? { contexte: 'oui' } : {}), ...proprietes } }

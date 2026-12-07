@@ -20,6 +20,73 @@ Une réponse se lit en texte, en tableaux, en graphiques et sur la carte. Elle
 s'emporte de deux façons : la note PDF de la réponse, et le rapport de la zone
 étudiée (`lib/note.js`, `lib/rapport.js`, mise en page dans `lib/pdf.js`).
 
+## Les calculs de Mapbox et la vue de la carte
+
+L'assistant calcule avec les services de trajet de Mapbox : ce qu'on atteint en
+N minutes à pied, à vélo ou en voiture (isochrones), les temps de trajet entre
+des lieux (matrices), et le trajet en voiture au trafic habituel d'un jour et
+d'une heure, comparé au même trajet la nuit pour dire où il ralentit. Le moteur
+appelle Mapbox avec sa variable `MAPBOX_TOKEN` (site du moteur sur Netlify).
+
+Le trafic habituel d'une heure ne vient pas avec un niveau par tronçon : Mapbox
+ne le donne que pour le trafic du moment. Chaque tronçon se compare donc au
+même tronçon la nuit, et le trajet de nuit suit le chemin de celui de l'heure
+voulue (`passagesDeNuit` : six de ses sommets en points de passage
+silencieux, avec leur sens de marche). Sans cela, Mapbox prend souvent la nuit
+un autre chemin, plus rapide sans trafic : de la place Bellecour à l'aéroport
+de Lyon, un mardi à 8 h, 96 % du trajet restait sans mesure. Pas plus de six
+points : au-delà de huit coordonnées, Mapbox calcule ses durées autrement.
+
+Les conditions de Mapbox interdisent d'en garder le résultat (Product Terms,
+2.10.1) : le moteur n'envoie que la recette de chaque calcul (`calcul` d'une
+zone ou d'une couche, décrit dans son contrat), et la page la refait avec le
+jeton public de ses cartes (`lib/trajets.js`), en mémoire le temps de la page.
+Ce qui en vient porte `mapbox: true` et ne part dans aucun fichier : ni le
+GeoJSON emporté (`lib/emporter.js`), ni l'image de carte d'une note ou d'un
+rapport (`lib/image-carte.js`, qui reste sur le Plan IGN). Le texte de la
+réponse cite les durées. Un calcul que la page n'a pas pu refaire est dit sur
+la carte et compté (`diagnostic_map_calculation_failed`).
+
+L'assistant règle aussi la carte quand on le lui demande (« en relief », « vue
+satellite », « avec le trafic », « sans les noms », « fais le tour »), par un
+événement `vue` : le fond (plan ou satellite), le relief du terrain, les
+bâtiments en volume, la lumière, les couleurs du plan, les noms affichés, le
+trafic du moment en direct, l'inclinaison et l'orientation. Cette vue vaut pour
+toute la conversation (`useConversation.js`) ; elle se reprend à la main dans
+les réglages de la carte, d'où « Revenir au choix de l'assistant » la rétablit.
+Un geste de caméra (rapprocher, faire le tour de la réponse, survoler le
+trajet) ne se joue qu'une fois, sur la réponse qui vient d'être posée, et
+s'arrête dès que la personne touche la carte (`lib/mouvements.js`, boutons de
+la carte). Le style se règle par `lib/fond.js`, le relief, le trafic et la
+caméra par `lib/vue-carte.js`.
+
+Ce que la carte montre, l'assistant le compose lui-même avant d'écrire sa
+réponse (outil `afficher_sur_la_carte` du moteur, événement `carte_composee`) :
+quelles couches (celles du territoire, un fichier déposé, OpenStreetMap), quels
+objets selon n'importe quel champ (même grammaire `where` que ses calculs :
+valeurs, bornes, texte contenu), sur quelle zone, sous quelle forme (points,
+lignes, surfaces, chaleur), colorés par quel champ, à quelle taille, avec quelle
+étiquette. Un champ chiffré prend un dégradé, une surface un aplat. Des objets proches
+d'une autre donnée (les accidents à moins de 200 m d'une école) se montrent avec
+leurs abords dessinés dessous. Un classement calculé par un outil (rues ou
+quartiers classés, à l'encre) ne s'affiche sur une carte composée que si
+l'assistant l'y met. La page ne
+reconnaît aucun mot : elle dessine ce qu'on lui dit (`lib/carte.js`,
+`lib/dessin.js`), et ne demande la composition au moteur (`compose.mjs`) que
+pour une réponse qui n'a pas composé sa carte. Tout se reprend dans les
+réglages de la carte (« Objets montrés »).
+
+La carte qu'on regarde part avec la question suivante (`carte_affichee`,
+`lib/carte-affichee.js` : couches, filtres, objets montrés, emprise, vue) :
+l'assistant la relit (`lire_la_carte`) pour la reprendre ou s'en servir comme
+zone. Un tableau déposé part en entier (20 000 lignes au plus) et l'assistant
+en fait une couche en désignant ses colonnes de position (`tableau_en_couche`,
+degrés ou Lambert 93, la lecture qui tombe sur le territoire l'emporte).
+
+Le moteur ne donne ces outils à l'assistant que si la page sait les refaire, ce
+que le relais lui annonce à chaque question (`CAPACITES_CARTE` : `navigation`,
+`vue`) : la version d'essai ne les a pas.
+
 ## Où est le code
 
 | Partie | Fichiers |
@@ -39,7 +106,7 @@ Le relais et le moteur se reconnaissent par une clé partagée,
 `CLE_ADMINISTRATION` (au moins 32 caractères, la même des deux côtés, jamais
 envoyée au navigateur). Côté administration, `ASSISTANT_URL` donne l'adresse
 du moteur ; côté moteur, `ADMINISTRATION_URL` donne celle de l'administration,
-où il lit les flux de l'espace (`GET /api/diagnostic/couche`). Le moteur ne
+où il lit les flux de l'espace (`GET /api/diagnostic/couche`). Une variable de Netlify n'est lue qu'à la construction : pour qu'un aperçu de l'administration parle à l'aperçu d'une PR du moteur, on pose `ASSISTANT_URL` dans le seul contexte `deploy-preview` puis on reconstruit l'aperçu par un commit, et on remet l'adresse habituelle une fois la PR du moteur fusionnée. Le moteur ne
 reçoit jamais la clé de service de Supabase : le relais lui signe des liens de
 lecture de quinze minutes vers les fichiers de l'espace.
 
@@ -55,6 +122,10 @@ enveloppe, puis inscrit son coût réel. La base tient le plafond sous verrou
 simultanées ne dépassent jamais l'enveloppe. Une question restée en cours plus
 de vingt minutes passe « expirée » et compte sa réserve entière, jusqu'à un
 règlement tardif ; une carte dont le coût n'arrive pas garde sa réserve.
+
+Un site peut régler l'enveloppe de son contexte par la variable
+`DIAGNOSTIC_ENVELOPPE_DOLLARS` (`enveloppeDuJour`) : les aperçus des essais la
+relèvent, la production n'en a pas et garde les 5 $.
 
 ## L'essai public
 
@@ -173,7 +244,10 @@ d'une zone).
   de l'administration, le relais simulé par `page.route`. Ses essais 20.10.13 à
   20.10.15 lisent ce que la page remet à PostHog.
 - Calculs sans interface (dépôt, recettes, réglage d'une couche, relais,
-  flux Waze) : `tests/unauth.diagnostic-*.spec.js`, en pur JS.
+  flux Waze) : `tests/unauth.diagnostic-*.spec.js`, en pur JS. Les calculs de
+  Mapbox refaits par la page : `tests/unauth.diagnostic-trajets.spec.js`, sur
+  le Mapbox simulé des essais (`calculSimule` de `tests/fixtures/mapbox-simule.js`),
+  que l'écran reprend dans ses essais 20.10.26 à 20.10.32.
 - Base : la migration se rejoue sur PGlite dans
   `tests/unauth.diagnostic-base.spec.js` (0.103 pour l'essai public : crédit,
   première réponse au-delà, enveloppe, adresse confirmée).

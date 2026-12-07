@@ -1,0 +1,209 @@
+// @ts-check
+import { test, expect } from '@playwright/test';
+import { SEQUENCE, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+
+/**
+ * 0.111 - Diagnostic terrain : la légende et l'échelle de couleur de la carte d'une réponse
+ *
+ * Les cas viennent des cartes du banc jugées le 06/12/2026 : une légende disait
+ * trois fois la même chose (le titre de l'assistant, le nom du champ, la
+ * taille) avec des mots un peu différents, et le bout sombre du dégradé, un
+ * brun presque noir en aplat translucide, salissait les couleurs.
+ */
+
+test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () => {
+  test('0.111.1 - Un nom de champ que le titre dit déjà avec d\'autres mots ne se répète pas', () => {
+    // B7 : « passages entre 7 h et 9 h » sous un titre qui dit « passages de 7 h à 9 h »
+    expect(titreDitDeja('Arrêts de bus et de tram, passages de 7 h à 9 h', 'passages entre 7 h et 9 h')).toBe(true);
+    // B7, troisième tour : la taille selon les habitants à 300 m est dans le titre, pas les heures des passages
+    const titre = 'Arrêts avec au moins 10 passages, taille selon les habitants à moins de 300 m';
+    expect(titreDitDeja(titre, 'habitants à moins de 300 m')).toBe(true);
+    expect(titreDitDeja(titre, 'passages programmés de 7 h à 9 h')).toBe(false);
+    // L4 : l'unité ne compte pas, les accents et les pluriels non plus
+    expect(titreDitDeja('Part des ménages sans voiture en 2023', 'Part des menage sans voitures (%)')).toBe(true);
+    // Un nom sans nombre n'est dit que si tous ses mots longs sont dans le titre
+    expect(titreDitDeja('Mesure par îlot', 'Niveau mesuré (dB)')).toBe(false);
+    expect(titreDitDeja('Accidents de nuit, 2023, taille selon l’année de l’accident', 'année de l’accident')).toBe(true);
+    // Sans titre, ou un nom sans rien de comparable : rien n'est dit
+    expect(titreDitDeja('', 'passages')).toBe(false);
+    expect(titreDitDeja('Arrêts', 'mode')).toBe(false);
+  });
+
+  test('0.111.2 - Le dégradé va du jaune clair au rouge franc, chaque marche plus foncée, sans brun ni bordeaux', () => {
+    // Clarté perçue (OKLab) de chaque teinte
+    const clarte = (hex) => {
+      const lin = (c) => { const x = c / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+      const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16)));
+      const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+      return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+    };
+    const ls = SEQUENCE.map(clarte);
+    for (let i = 1; i < ls.length; i++) expect(ls[i]).toBeLessThan(ls[i - 1] - 0.05);
+    // Le plus foncé reste un rouge franc : ni le brun presque noir d'avant, ni le bordeaux des anciens classements
+    expect(ls.at(-1)).toBeGreaterThanOrEqual(clarte('#b91c1c') - 0.001);
+    expect(SEQUENCE).not.toContain('#9b1c31');
+  });
+
+  test('0.111.4 - Quand les petites valeurs sont les défavorables, le rouge va aux plus petites', () => {
+    // Banc B2, L8 : les communes « les moins bien équipées » en bornes de recharge étaient en jaune pâle, les mieux
+    // équipées en rouge.
+    const ov = Array.from({ length: 12 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[i, 0], [i + 1, 0], [i + 1, 1], [i, 0]]] }, properties: { layer: 'carte_1', v: i + 1 } }));
+    const degrade = (inverse) => planDeCarte({ ov, labels: {}, carte: [{ key: 'carte_1', titre: 'Équipement', couleur_par: 'v', ...(inverse ? { degrade_inverse: true } : {}) }], pres: {}, reglages: {} }, { nom: (k) => k }).degrade('carte_1');
+    expect(degrade(false).paliers[0]).toEqual([1, SEQUENCE[0]]);
+    expect(degrade(true).paliers[0]).toEqual([1, SEQUENCE.at(-1)]);
+    expect(degrade(true).paliers.at(-1)).toEqual([12, SEQUENCE[0]]);
+  });
+
+  test('0.111.6 - Une baisse fonce en bleu, en dégradé comme pour quelques valeurs ; en rouge seulement quand elle est défavorable', () => {
+    // Banc B5, R10 : les quartiers où les accidents avaient le plus baissé (quatre valeurs, de -6 à -1) passaient par une
+    // autre échelle que le dégradé, du jaune au rouge, sans tenir compte du signe ni du sens donné par l'assistant.
+    const plan = (valeurs, inverse) => {
+      const ov = valeurs.map((v, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[i, 0], [i + 1, 0], [i + 1, 1], [i, 0]]] }, properties: { layer: 'carte_1', v } }));
+      return planDeCarte({ ov, labels: {}, carte: [{ key: 'carte_1', titre: 'Évolution', couleur_par: 'v', ...(inverse ? { degrade_inverse: true } : {}) }], pres: {}, reglages: {} }, { nom: (k) => k });
+    };
+    const baisses = Array.from({ length: 12 }, (_, i) => -12 + i);
+    const d = plan(baisses, false).degrade('carte_1');
+    expect(d.paliers[0]).toEqual([-12, '#1d4ed8']);
+    expect(d.couleurs.some((c) => SEQUENCE.includes(c))).toBe(false);
+    expect(plan(baisses, true).degrade('carte_1').paliers[0]).toEqual([-12, SEQUENCE.at(-1)]);
+    // Quatre valeurs : la même règle
+    const peu = Object.fromEntries(plan([-6, -3, -2, -1], false).echelle('carte_1'));
+    expect(peu['-6']).toBe('#1d4ed8');
+    expect(Object.values(peu).some((c) => SEQUENCE.includes(c))).toBe(false);
+    expect(Object.fromEntries(plan([-6, -3, -2, -1], true).echelle('carte_1'))['-6']).toBe(SEQUENCE.at(-1));
+    // Quelques valeurs positives dont les petites sont défavorables : le rouge va à la plus petite
+    const positives = Object.fromEntries(plan([1, 2, 5], true).echelle('carte_1'));
+    expect(positives['1']).toBe(SEQUENCE.at(-1));
+    expect(positives['5']).toBe(SEQUENCE[0]);
+  });
+
+  test('0.111.11 - Un chiffre ni bon ni mauvais se colorie en un seul bleu, du clair au foncé, sans rouge', () => {
+    // Banc B23, AJ11 et AJ12 : les arrêts de tram les mieux pourvus en commerces et les quartiers aux trois crèches
+    // passaient au rouge, la couleur d'un défaut, l'assistant n'ayant aucun côté défavorable à dire.
+    const plan = (valeurs, neutre) => {
+      const ov = valeurs.map((v, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[i, 0], [i + 1, 0], [i + 1, 1], [i, 0]]] }, properties: { layer: 'carte_1', v } }));
+      return planDeCarte({ ov, labels: {}, carte: [{ key: 'carte_1', titre: 'Commerces à moins de 500 m', couleur_par: 'v', ...(neutre ? { degrade_neutre: true } : {}) }], pres: {}, reglages: {} }, { nom: (k) => k });
+    };
+    const d = plan(Array.from({ length: 31 }, (_, i) => i * 2), true).degrade('carte_1');
+    expect(d.couleurs).toEqual(NEUTRE);
+    expect(d.paliers[0]).toEqual([0, NEUTRE[0]]);
+    expect(d.paliers.at(-1)).toEqual([60, NEUTRE.at(-1)]);
+    // Quelques valeurs : le même bleu, la plus grande la plus foncée
+    const peu = Object.fromEntries(plan([0, 1, 2, 3], true).echelle('carte_1'));
+    expect(peu['0']).toBe(NEUTRE[0]);
+    expect(peu['3']).toBe(NEUTRE.at(-1));
+    expect(Object.values(peu).some((c) => SEQUENCE.includes(c))).toBe(false);
+    // Chaque marche plus foncée que la précédente, et aucune n'est le violet de la zone étudiée
+    const clarte = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    for (let i = 1; i < NEUTRE.length; i++) expect(clarte(NEUTRE[i])).toBeLessThan(clarte(NEUTRE[i - 1]));
+    expect(NEUTRE).not.toContain('#7546cc');
+    // Une évolution sans côté défavorable : les baisses en bleu, les hausses sans rouge
+    const evolution = plan(Array.from({ length: 12 }, (_, i) => -6 + i), true).degrade('carte_1');
+    expect(evolution.couleurs.some((c) => SEQUENCE.slice(2).includes(c))).toBe(false);
+    // Sans réglage, le rouge va toujours aux grandes valeurs
+    expect(plan(Array.from({ length: 12 }, (_, i) => i), false).degrade('carte_1').couleurs).toEqual(SEQUENCE);
+  });
+
+  test('0.111.7 - La médiane d\'un dégradé s\'écrit à la précision de son étendue', () => {
+    // Banc B7, T7 : « de 0 à 149, médiane 23,3 » pour des résidences secondaires estimées par le recensement.
+    const legende = (valeurs) => {
+      const ov = valeurs.map((v, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[i, 0], [i + 1, 0], [i + 1, 1], [i, 0]]] }, properties: { layer: 'carte_1', v } }));
+      const r = { ov, zones: [], labels: {}, carte: [{ key: 'carte_1', titre: 'Résidences secondaires', couleur_par: 'v' }], pres: {}, reglages: {} }, T = { nom: (k) => k };
+      return legendeDe(r, planDeCarte(r, T), T).map((x) => x.texte).join(' | ');
+    };
+    expect(legende([0, 2.4, 5.1, 9.8, 14.2, 23.1, 23.45, 40.7, 66.3, 80.2, 110.6, 149])).toContain('de 0 à 149, médiane 23');
+    expect(legende([0, 2.4, 5.1, 9.8, 14.2, 23.1, 23.45, 40.7, 66.3, 80.2, 110.6, 149])).not.toContain('23,3');
+    // Une petite étendue garde sa décimale (des parts de 1,2 % à 11,1 %)
+    expect(legende([1.2, 1.5, 1.8, 2.2, 2.5, 3.0, 3.6, 4.2, 5.1, 5.9, 6.6, 11.1])).toContain('médiane 3,6');
+  });
+
+  test('0.111.5 - L\'unité d\'un nom de champ suit ses valeurs, sans couper un mot comme dB(A)', () => {
+    const T = { champ: (k) => k, valeur: (k, v) => v };
+    // L4 : l'unité entre parenthèses passe après les valeurs
+    expect(texteCondition({ champ: 'part', valeurs: ['25'] }, T, { part: 'Part des ménages sans voiture (%)' })).toBe('part des ménages sans voiture : 25 %');
+    // Banc B3, N8 : la légende disait « bruit routier sur 24 heures, dB : 70 A »
+    expect(texteCondition({ champ: 'db', valeurs: ['70'] }, T, { db: 'bruit routier sur 24 heures, dB(A)' })).toBe('bruit routier sur 24 heures, dB(A) : 70');
+  });
+
+  test('0.111.12 - Une année ou une période entre parenthèses n\'est pas une unité', () => {
+    const T = { champ: (k) => k, valeur: (k, v) => v };
+    // Banc B24, AK2 : chaque valeur de la légende s'écrivait « 3 2020-2024 »
+    expect(texteCondition({ champ: 'a', valeurs: ['3'] }, T, { a: 'accidents impliquant un cycliste (2020-2024)' })).toBe('accidents impliquant un cycliste (2020-2024) : 3');
+    expect(texteCondition({ champ: 'a', valeurs: ['12'] }, T, { a: 'ventes (2025)' })).toBe('ventes (2025) : 12');
+    // Une vraie unité suit toujours la valeur, et une longue parenthèse reste dans le nom
+    expect(texteCondition({ champ: 'p', valeurs: ['408'] }, T, { p: 'prix médian en 2024 (€/m²)' })).toBe('prix médian en 2024 : 408 €/m²');
+    expect(texteCondition({ champ: 'x', valeurs: ['7'] }, T, { x: 'lignes (hors voies rapides et autoroutes)' })).toBe('lignes (hors voies rapides et autoroutes) : 7');
+  });
+
+  test('0.111.3 - Une couleur imposée qu\'on confondrait avec la zone étudiée ou avec une autre valeur est remplacée', () => {
+    // L6 : un violet voisin de celui de la zone, et un presque noir à côté d'un gris foncé
+    expect(confondues('#7c3aed', '#7546cc')).toBe(true);
+    expect(confondues('#4b5563', '#0f172a')).toBe(true);
+    expect(confondues('#2563eb', '#7546cc')).toBe(false);
+    expect(confondues('#4b5563', '#1d4ed8')).toBe(false);
+    const c = lisibles({ 'Plein jour': '#4b5563', 'Nuit avec éclairage': '#1d4ed8', 'Nuit sans éclairage': '#0f172a', 'Nuit, éclairage non allumé': '#7c3aed' });
+    expect(c['Plein jour']).toBe('#4b5563');
+    expect(c['Nuit avec éclairage']).toBe('#1d4ed8');
+    const toutes = Object.values(c);
+    for (let i = 0; i < toutes.length; i++) {
+      expect(confondues(toutes[i], '#7546cc')).toBe(false);
+      for (let j = i + 1; j < toutes.length; j++) expect(confondues(toutes[i], toutes[j])).toBe(false);
+    }
+    // Une couleur nommée n'est pas jugée : elle reste
+    expect(lisibles({ a: 'red' }).a).toBe('red');
+    // Banc B14, AA9 : la même couleur donnée à plusieurs valeurs les range ensemble, elles la gardent toutes
+    const voies = lisibles({ lane: '#2563eb', lanes: '#2563EB', right_lane: '#2563eb', opposite_lane: '#16a34a' });
+    expect(new Set([voies.lane, voies.lanes, voies.right_lane]).size).toBe(1);
+    expect(voies.opposite_lane).not.toBe(voies.lane);
+    // Un violet donné à deux valeurs cède pour les deux, à la même couleur
+    const zone = lisibles({ a: '#7c3aed', b: '#7c3aed' });
+    expect(zone.a).toBe(zone.b);
+    expect(confondues(zone.a, '#7546cc')).toBe(false);
+  });
+
+  test('0.111.8 - La couleur que l\'assistant donne à une couche cède quand la carte porte déjà sa teinte, pas celle de la personne', () => {
+    // Banc B9, V10 : des quartiers en bleu pétrole posés sur les temps de trajet en bleu ne se distinguaient plus
+    const carre = (x) => ({ type: 'MultiPolygon', coordinates: [[[[x, 0], [x + 1, 0], [x + 1, 1], [x, 0]]]] });
+    const ov = [
+      ...[3, 12, 28].map((minutes, i) => ({ type: 'Feature', geometry: carre(i), properties: { layer: 'temps_trajet', role: 'depart', i, minutes } })),
+      { type: 'Feature', geometry: carre(5), properties: { layer: 'analyse_1', ref: 'q1', nom: 'Torcols' } },
+    ];
+    const plan = (reglages) => planDeCarte({ ov, labels: {}, carte: [{ key: 'analyse_1', titre: 'Quartiers à plus de 10 minutes', forme: 'surfaces', couleur: '#1678a2' }], pres: {}, reglages }, { nom: (k) => k });
+    const c = plan({}).couleur('analyse_1');
+    expect(c).not.toBe('#1678a2');
+    expect(voisines(c, rampeTemps(false)[3])).toBe(false);
+    // Une couleur que l'assistant donne sans conflit reste
+    const sansTemps = planDeCarte({ ov: ov.slice(3), labels: {}, carte: [{ key: 'analyse_1', titre: 'Quartiers', forme: 'surfaces', couleur: '#1678a2' }], pres: {}, reglages: {} }, { nom: (k) => k });
+    expect(sansTemps.couleur('analyse_1')).toBe('#1678a2');
+    // La personne a choisi cette couleur : elle reste, même voisine
+    expect(plan({ analyse_1: { couleur: '#1678a2' } }).couleur('analyse_1')).toBe('#1678a2');
+  });
+
+  test('0.111.9 - Une seule valeur chiffrée garde la couleur de sa couche, et la légende la dit', () => {
+    // Bancs B9 et B10 : Caluire-et-Cuire en aplat jaune pour « 0,8 point de charge pour 1 000 habitants »
+    const commune = { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[0, 0], [1, 0], [1, 1], [0, 0]]]] }, properties: { layer: 'analyse_1', ref: '69034', nom: 'Caluire-et-Cuire', v: 0.8 } };
+    const r = { ov: [commune], zones: [], labels: {}, carte: [{ key: 'analyse_1', titre: 'Points de charge pour 1 000 habitants', forme: 'surfaces', couleur_par: 'v' }], pres: {}, reglages: {} }, T = { nom: (k) => k, champ: (k) => k, valeur: (k, v) => v };
+    const plan = planDeCarte(r, T);
+    expect(PALETTE).toContain(plan.couleur('analyse_1'));
+    expect(plan.echelle('analyse_1')).toEqual([['0.8', plan.couleur('analyse_1')]]);
+    expect(legendeDe(r, plan, T).map((x) => x.texte).join(' | ')).toContain('0,8');
+    // Deux valeurs se comparent : l'échelle de couleurs revient
+    const deux = { ...r, ov: [commune, { ...commune, properties: { ...commune.properties, ref: '69029', v: 1.7 } }] };
+    expect(planDeCarte(deux, T).echelle('analyse_1').map(([, c]) => c)).toEqual([SEQUENCE[0], SEQUENCE.at(-1)]);
+  });
+
+  test('0.111.10 - Une couche de fond coloriée par un champ dit son échelle, les couleurs mêmes de la carte', () => {
+    // Banc B11, X2 : le bruit routier en fond, colorié par tranche (65, 70, 75 dB(A)) sur la carte, et une seule pastille
+    // bleu-vert dans la légende
+    const tranche = (i, db) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[i, 0], [i + 1, 0], [i + 1, 1], [i, 0]]] }, properties: { layer: 'carte_2', ref: `b${i}`, db_min: db } });
+    const r = { ov: [tranche(0, 65), tranche(1, 70), tranche(2, 75), tranche(3, 70)], zones: [], labels: {}, carte: [{ key: 'carte_2', titre: 'Bruit routier sur 24 heures, au moins 65 dB(A)', forme: 'surfaces', couleur_par: 'db_min', fond: true, noms: { db_min: 'niveau minimal de bruit, dB(A)' } }], pres: {}, reglages: {} };
+    const T = { nom: (k) => k, champ: (k) => k, valeur: (k, v) => v };
+    const plan = planDeCarte(r, T), legende = legendeDe(r, plan, T);
+    const couleurs = legende.filter((x) => x.forme === 'surface').map((x) => x.couleur);
+    expect(couleurs).toEqual(plan.echelle('carte_2').map(([, c]) => c));
+    expect(couleurs).toHaveLength(3);
+    expect(legende.map((x) => x.texte).join(' | ')).toContain('niveau minimal de bruit, dB(A) | 65 | 70 | 75');
+    // En retrait, comme tout fond
+    expect(legende.every((x) => x.fond)).toBe(true);
+  });
+});

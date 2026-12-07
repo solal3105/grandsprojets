@@ -1,21 +1,50 @@
 /**
  * Le fond de la carte du diagnostic : le plan Mapbox en gris (thème
- * monochrome), sans pictogrammes, arrêts ni volumes, pour s'effacer derrière
- * les données ; de nuit en sombre. Il se pose comme les autres fonds
- * (nouvelleCarte), sa configuration seule lui est propre.
+ * monochrome), sans pictogrammes ni arrêts, pour s'effacer derrière les
+ * données ; de nuit en sombre. Il se pose comme les autres fonds
+ * (nouvelleCarte), sa configuration seule lui est propre. La vue de la
+ * conversation (useConversation) le change : la vue satellite (la photo
+ * aérienne de Mapbox, avec les noms des rues), une lumière (aube, jour,
+ * crépuscule, nuit), les bâtiments et les arbres en volume, les couleurs du
+ * plan et les noms écrits sur la carte.
  */
-export const fondDiagnostic = (sombre) => ({
-  name: 'diagnostic',
-  kind: 'vector',
-  style_url: 'mapbox://styles/mapbox/standard',
-  config: {
-    theme: 'monochrome',
-    lightPreset: sombre ? 'night' : 'day',
-    showPointOfInterestLabels: false,
-    showTransitLabels: false,
-    show3dObjects: false,
-  },
-})
+const LUMIERES = { aube: 'dawn', jour: 'day', crepuscule: 'dusk', nuit: 'night' }
+// Les couleurs du plan : le gris habituel, qui s'efface derrière les données, les couleurs du plan de Mapbox, ou leur version pâle.
+const THEMES = { gris: 'monochrome', couleurs: 'default', douces: 'faded' }
+// Les noms écrits sur la carte : aucun, ceux qui situent (communes, quartiers, rues, l'habituel), ou tous (lieux, commerces, arrêts).
+function noms(choix) {
+  const situer = choix !== 'aucun', tout = choix === 'tous'
+  return { showPlaceLabels: situer, showRoadLabels: situer, showPointOfInterestLabels: tout, showTransitLabels: tout }
+}
+
+export function fondDiagnostic(sombre, vue = {}) {
+  if (vue.fond === 'satellite') {
+    // Une photo reste de jour quel que soit le thème : la nuit l'assombrirait jusqu'à ne plus rien y lire.
+    return {
+      name: 'diagnostic-satellite',
+      kind: 'vector',
+      style_url: 'mapbox://styles/mapbox/standard-satellite',
+      config: { lightPreset: LUMIERES[vue.lumiere] || 'day', ...noms(vue.noms) },
+    }
+  }
+  return {
+    name: 'diagnostic',
+    kind: 'vector',
+    style_url: 'mapbox://styles/mapbox/standard',
+    config: {
+      theme: THEMES[vue.couleurs] || THEMES.gris,
+      lightPreset: LUMIERES[vue.lumiere] || (sombre ? 'night' : 'day'),
+      ...noms(vue.noms),
+      show3dObjects: Boolean(vue.volumes),
+    },
+  }
+}
+
+/**
+ * Les encres de la carte (étiquettes, contours, halos) : claires sur un fond
+ * sombre, c'est-à-dire de nuit, au crépuscule et sur une photo, foncées sinon.
+ */
+export const carteSombre = (sombre, vue = {}) => vue.fond === 'satellite' || (vue.lumiere ? ['crepuscule', 'nuit'].includes(vue.lumiere) : sombre)
 
 /**
  * Le fond des images de carte posées dans un document (note PDF, rapport) : le

@@ -40,7 +40,7 @@ import { svcSelect, svcInsert, svcUpdate, svcDelete, svcRpc, storageUpload, stor
 import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-feed.mjs';
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
 import {
-  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, ENVELOPPE_MICRO, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
+  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, enveloppeDuJour, CAPACITES_CARTE, estUuid, territoireDeLaCommune, lireCommune, cleDeCouche, coucheDeLespace,
   couchesDesModules, couchesDuTerritoire, legendeDeLespace, clesDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
   depasseSaReserve,
 } from './lib/assistant-diagnostic.mjs';
@@ -55,8 +55,8 @@ const eteint = () => erreur(403, 'Diagnostic terrain n\'est pas allumé pour cet
 const cheminReponse = (ville, id) => `${ville}/questions/${id}.json.gz`;
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
 const erreur = (status, message) => errResp(status, message, { 'Cache-Control': 'no-store' });
-/** L'enveloppe du jour d'un espace : celle de l'essai plafonne toutes les questions des visiteurs. */
-const enveloppeDe = (ville) => (ville === ESSAI.espace ? ESSAI.enveloppe : ENVELOPPE_MICRO);
+/** L'enveloppe du jour d'un espace : celle de l'essai plafonne toutes les questions des visiteurs, les autres prennent celle du déploiement. */
+const enveloppeDe = (ville) => (ville === ESSAI.espace ? ESSAI.enveloppe : enveloppeDuJour());
 /** Ce à quoi un calcul sans question est lié : l'espace de l'administrateur, ou le visiteur de l'essai. */
 const proprietaire = (qui) => (qui.essai ? `essai:${qui.essai.id}` : qui.ville);
 
@@ -127,11 +127,7 @@ async function communeDe(ville) {
   const champs = 'fields=code,nom,codeEpci,codeDepartement';
   const url = b?.insee ? `https://geo.api.gouv.fr/communes/${encodeURIComponent(b.insee)}?${champs}`
     : Number.isFinite(b?.center_lat) && Number.isFinite(b?.center_lng) ? `https://geo.api.gouv.fr/communes?lat=${b.center_lat}&lon=${b.center_lng}&${champs}` : null;
-  if (!url) return null;
-  const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
-  if (!res.ok) return null;
-  const r = await res.json();
-  return Array.isArray(r) ? r[0] || null : r;
+  return url ? lireCommune(url) : null;
 }
 
 /** Le module Diagnostic terrain est-il allumé pour l'espace ? Lu à chaque appel : un module s'allume ou s'éteint aussitôt. */
@@ -250,8 +246,9 @@ const ROUTES = {
     try {
       await moteur.lancer({
         job: d.id, territoire: t.ville, conversation: d.conversation, tour: d.tour,
-        question: d.question, history, plafond: PLAFOND_REPONSE,
+        question: d.question, history, plafond: PLAFOND_REPONSE, capacites: CAPACITES_CARTE,
         ...(d.lieu ? { place: d.lieu } : {}), ...(d.zone ? { zone_tracee: d.zone } : {}),
+        ...(d.carte ? { carte_affichee: d.carte } : {}),
         ...(d.fichiers.length ? { fichiers: d.fichiers } : {}), ...(d.note ? { document: 'pdf' } : {}), ...(d.web ? { web: true } : {}), ...(d.rapport ? { rapport: true } : {}),
         espace: { couches: await couchesPourMoteur(origine, ville) },
       });

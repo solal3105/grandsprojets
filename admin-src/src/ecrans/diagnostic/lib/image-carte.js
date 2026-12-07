@@ -5,9 +5,11 @@
  * fois ses tuiles chargées (quinze secondes au plus), son crédit écrit dans le
  * coin comme sous une photo. Avec `couches`, la carte ne montre que ces
  * couches, toutes au premier plan, cadrée sur la zone étudiée (la carte d'un
- * thème du rapport ; une liste vide : la zone seule). Rend { image, legende,
- * titre }, ou null si la carte n'a pas pu se faire : le document part alors
- * sans elle.
+ * thème du rapport ; une liste vide : la zone seule). Ce que Mapbox a calculé
+ * (zones atteintes en N minutes, itinéraires, temps de trajet : `mapbox: true`)
+ * n'y figure pas non plus : ses conditions interdisent d'en garder le résultat.
+ * Rend { image, legende, titre }, ou null si la carte n'a pas pu se faire ou
+ * n'a plus rien à montrer : le document part alors sans elle.
  */
 import { nouvelleCarte } from '@/lib/carte/nouvelle.js'
 import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte } from './carte.js'
@@ -27,6 +29,12 @@ function reduite(r, T, couches) {
   const toutes = planDeCarte(vue, T).couches
   vue.reglages = Object.fromEntries(Object.entries(toutes).map(([k, m]) => [k, { forme: m.ligne ? 'lignes' : m.n > DENSE ? 'chaleur' : 'pastilles', fond: false, mettre_en_avant: null }]))
   return vue
+}
+
+// La réponse sans ce que Mapbox a calculé, ni la zone qui attend encore son tracé.
+function sansMapbox(r) {
+  const zones = r.zones.filter((z) => z.geometry && !z.properties.mapbox), ov = r.ov.filter((f) => !f.properties.mapbox)
+  return zones.length === r.zones.length && ov.length === r.ov.length ? r : { ...r, zones, ov, echelleTemps: null }
 }
 
 // La carte et son crédit dans le coin bas droit, en JPEG
@@ -49,6 +57,12 @@ function photographier(carte) {
 }
 
 export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
+  const imprimable = sansMapbox(r)
+  if (imprimable !== r) {
+    r = imprimable
+    if (!r.zones.length && !r.ov.length) return null
+    plan = planDeCarte(r, T)
+  }
   if (couches) {
     r = reduite(r, T, couches)
     if (couches.length ? !r.ov.length : !r.zones.length) return null

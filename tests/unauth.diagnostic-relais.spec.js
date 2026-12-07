@@ -1,8 +1,8 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import {
-  CARTE_MICRO, ENVELOPPE_MICRO, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
-  clesDeLespace, depasseSaReserve, estLue, jobSigne, jobValide, legendeDeLespace, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
+  CARTE_MICRO, ENVELOPPE_MICRO, enveloppeDuJour, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
+  clesDeLespace, depasseSaReserve, estLue, jobSigne, jobValide, legendeDeLespace, lireCommune, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
 } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 import { ESSAI, creditDe, demanderConfirmation, jetonAdresse, limiteDe, lireJetonAdresse, temoin, visiteurDuTemoin } from '../netlify/functions/lib/essai-diagnostic.mjs';
 import { communesCouvertes, territoiresRanges } from '../netlify/functions/lib/essai-territoires.mjs';
@@ -36,6 +36,10 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(CARTE_MICRO).toBeGreaterThan(0);
     // Plusieurs questions pleines, avec leur carte, tiennent dans l'enveloppe du jour
     expect(Math.floor(ENVELOPPE_MICRO / (RESERVE_MICRO + CARTE_MICRO))).toBeGreaterThanOrEqual(8);
+    // Un site peut régler son enveloppe (les aperçus des essais) ; sans réglage lisible, l'enveloppe ordinaire
+    expect(enveloppeDuJour({})).toBe(ENVELOPPE_MICRO);
+    expect(enveloppeDuJour({ DIAGNOSTIC_ENVELOPPE_DOLLARS: '30' })).toBe(30_000_000);
+    for (const v of ['', '0', '-4', 'beaucoup']) expect(enveloppeDuJour({ DIAGNOSTIC_ENVELOPPE_DOLLARS: v })).toBe(ENVELOPPE_MICRO);
   });
 
   test('0.101.2 - Une question est bornée avant tout appel', () => {
@@ -130,11 +134,13 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(legende.travaux).toMatchObject({ origine: 'espace', module: 'travaux' });
   });
 
-  test('0.101.10 - La mémoire d\'une conversation : les quatre derniers tours terminés, sans renvois', () => {
-    const lignes = [1, 2, 3, 4, 5, 6].map((tour) => ({ tour, status: tour === 5 ? 'failed' : 'complete', question: `Q${tour}`, zone: tour === 6 ? 'Gare' : null, answer: `Réponse ${tour} [[accidents#${tour}]] suite.` }));
+  test('0.101.10 - La mémoire d\'une conversation : les quatre derniers tours, sans renvois ; un tour échoué garde sa question', () => {
+    const lignes = [1, 2, 3, 4, 5, 6].map((tour) => ({ tour, status: tour === 5 ? 'failed' : 'complete', question: `Q${tour}`, zone: tour === 6 ? 'Gare' : null, answer: tour === 5 ? null : `Réponse ${tour} [[accidents#${tour}]] suite.` }));
     const m = memoireDe(lignes, 7);
-    expect(m.history.map((h) => h.question)).toEqual(['Q2', 'Q3', 'Q4', 'Q6']);
-    expect(m.history[0].answer_summary).toBe('Réponse 2 suite.');
+    expect(m.history.map((h) => h.question)).toEqual(['Q3', 'Q4', 'Q5', 'Q6']);
+    expect(m.history[0].answer_summary).toBe('Réponse 3 suite.');
+    // « Dans quelles rues cette part… » au tour suivant renvoie à la question restée sans réponse
+    expect(m.history[2]).toEqual({ question: 'Q5', zone: undefined, answer_summary: 'Sans réponse : le calcul a échoué.' });
     expect(m.history.at(-1).zone).toBe('Gare');
     expect(memoireDe(lignes, 1)).toEqual({ history: [] });
   });
@@ -166,6 +172,39 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(appels[0].url).toMatch(/\/api\/administration\/apercu\?ville=territoire-exemple$/);
     expect(appels[0].init.method).toBe('POST');
     expect(JSON.parse(appels[0].init.body)).toEqual({ espace: 'ville-exemple', cles });
+  });
+  test('0.101.14 - La carte que voit la personne part avec la question, bornée, et rien d\'autre', () => {
+    const base = { id: '11111111-1111-4111-8111-111111111111', conversation: '22222222-2222-4222-8222-222222222222', tour: 2, question: 'Enlève les accidents légers' };
+    const carte = { question: 'Montre les accidents de nuit', couches: [{ titre: 'Accidents de nuit', objets_montres: 2, filtre: { lumiere: 'Nuit' } }], emprise: [4.8, 45.7, 4.9, 45.8] };
+    expect(lireDemande({ ...base, carte_affichee: carte }).carte).toEqual(carte);
+    expect(lireDemande(base).carte).toBeNull();
+    expect(lireDemande({ ...base, carte_affichee: { ...carte, emprise: [4.8, 'nord'] } }).carte).toBeNull();
+    expect(lireDemande({ ...base, carte_affichee: { couches: [{ titre: 'x'.repeat(30000) }] } }).carte).toBeNull();
+    expect(lireDemande({ ...base, carte_affichee: 'tout' }).carte).toBeNull();
+  });
+
+  test('0.101.15 - La commune d\'un espace se redemande une fois à geo.api.gouv.fr, et un échec n\'est jamais une absence de commune', async () => {
+    // Banc B12 : douze questions parties ensemble, deux refusées parce que l'API avait mis plus de six secondes
+    const lyon = { code: '69123', nom: 'Lyon', codeEpci: '200046977', codeDepartement: '69' };
+    const repondre = (...reponses) => { const appels = []; return { appels, fetcher: async (url) => { appels.push(url); const r = reponses.shift(); if (r instanceof Error) throw r; return r; } }; };
+    const lent = new Error('The operation was aborted due to timeout');
+    const ok = (corps) => new Response(JSON.stringify(corps), { status: 200 });
+    // Une lenteur passagère : la seconde demande rend la commune
+    let f = repondre(lent, ok(lyon));
+    expect(await lireCommune('https://geo.api.gouv.fr/communes/69123', f.fetcher)).toEqual(lyon);
+    expect(f.appels).toHaveLength(2);
+    // La recherche par position rend une liste : sa première commune
+    f = repondre(ok([lyon]));
+    expect(await lireCommune('https://geo.api.gouv.fr/communes?lat=45.76&lon=4.83', f.fetcher)).toEqual(lyon);
+    // Une commune inconnue : null, sans seconde demande
+    f = repondre(new Response('', { status: 404 }));
+    expect(await lireCommune('https://geo.api.gouv.fr/communes/00000', f.fetcher)).toBeNull();
+    expect(f.appels).toHaveLength(1);
+    // Deux échecs (un refus, une lenteur) : une erreur, que le relais ne retient pas comme un espace sans commune
+    f = repondre(new Response('', { status: 429 }), lent);
+    await expect(lireCommune('https://geo.api.gouv.fr/communes/69123', f.fetcher)).rejects.toThrow('timeout');
+    f = repondre(new Response('', { status: 503 }), new Response('', { status: 503 }));
+    await expect(lireCommune('https://geo.api.gouv.fr/communes/69123', f.fetcher)).rejects.toThrow('HTTP 503');
   });
 });
 

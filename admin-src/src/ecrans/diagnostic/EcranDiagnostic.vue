@@ -13,6 +13,7 @@ import { useTheme } from '@/lib/theme.js'
 import { adresse, vueDe } from './adresses.js'
 import * as mesure from './lib/mesure.js'
 import { useConversation } from './useConversation.js'
+import { decrireCarteAffichee } from './lib/carte-affichee.js'
 import { useTerritoire } from './useTerritoire.js'
 import { useZone } from './useZone.js'
 import EtatDiagnostic from './EtatDiagnostic.vue'
@@ -41,7 +42,7 @@ const petit = useMediaQuery('(max-width: 1023px)')
 const { theme } = useTheme()
 
 const territoire = store.isAdmin ? useTerritoire(api) : null
-const conversation = store.isAdmin ? useConversation(api, { store, noms: territoire.noms }) : null
+const conversation = store.isAdmin ? useConversation(api, { store, noms: territoire.noms, carteAffichee: decrireCarteAffichee }) : null
 const zone = store.isAdmin ? useZone(api) : null
 const equipe = ref(new Map())
 if (store.isAdmin) auteursEspace().then((e) => { equipe.value = e })

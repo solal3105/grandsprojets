@@ -11,6 +11,7 @@ import { useTheme } from '@/lib/theme.js'
 import HistoriqueQuestions from '@/ecrans/diagnostic/HistoriqueQuestions.vue'
 import VueQuestions from '@/ecrans/diagnostic/VueQuestions.vue'
 import * as mesureDiagnostic from '@/ecrans/diagnostic/lib/mesure.js'
+import { decrireCarteAffichee } from '@/ecrans/diagnostic/lib/carte-affichee.js'
 import { useConversation } from '@/ecrans/diagnostic/useConversation.js'
 import { useTerritoire } from '@/ecrans/diagnostic/useTerritoire.js'
 import { useZone } from '@/ecrans/diagnostic/useZone.js'
@@ -39,7 +40,7 @@ const { theme } = useTheme()
 const api = relaisDeLessai(props.territoire)
 const territoire = useTerritoire(api)
 const compte = { user: null }
-const conversation = useConversation(api, { store: compte, noms: territoire.noms })
+const conversation = useConversation(api, { store: compte, noms: territoire.noms, carteAffichee: decrireCarteAffichee })
 const zone = useZone(api)
 const historique = ref(false)
 
