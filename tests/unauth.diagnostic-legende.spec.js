@@ -114,6 +114,14 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     }
     // Une couleur nommée n'est pas jugée : elle reste
     expect(lisibles({ a: 'red' }).a).toBe('red');
+    // Banc B14, AA9 : la même couleur donnée à plusieurs valeurs les range ensemble, elles la gardent toutes
+    const voies = lisibles({ lane: '#2563eb', lanes: '#2563EB', right_lane: '#2563eb', opposite_lane: '#16a34a' });
+    expect(new Set([voies.lane, voies.lanes, voies.right_lane]).size).toBe(1);
+    expect(voies.opposite_lane).not.toBe(voies.lane);
+    // Un violet donné à deux valeurs cède pour les deux, à la même couleur
+    const zone = lisibles({ a: '#7c3aed', b: '#7c3aed' });
+    expect(zone.a).toBe(zone.b);
+    expect(confondues(zone.a, '#7546cc')).toBe(false);
   });
 
   test('0.111.8 - La couleur que l\'assistant donne à une couche cède quand la carte porte déjà sa teinte, pas celle de la personne', () => {

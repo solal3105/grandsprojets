@@ -95,12 +95,17 @@ export const confondues = (a, b) => {
   return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 0.08 || (Math.hypot(x[1], x[2]) < 0.04 && Math.hypot(y[1], y[2]) < 0.04)
 }
 // Les couleurs que l'assistant impose à des valeurs : celle qu'on confondrait avec la zone étudiée ou avec la couleur
-// d'une valeur déjà servie prend la première couleur de catégorie encore libre.
+// d'une valeur déjà servie prend la première couleur de catégorie encore libre. La même couleur donnée à plusieurs valeurs
+// les range ensemble, et elles la gardent toutes (banc B14, AA9 : trois sortes de voies de bus dans le sens de la
+// circulation en bleu, celle à contresens en vert, devenaient quatre couleurs).
 export const lisibles = (imposees) => {
-  const prises = [VIOLET], sortie = {}
+  const prises = [VIOLET], sortie = {}, servies = new Map()
   for (const [v, c] of Object.entries(imposees)) {
+    const meme = servies.get(String(c).toLowerCase())
+    if (meme) { sortie[v] = meme; continue }
     sortie[v] = prises.some((u) => confondues(u, c)) ? CATEGORIES.find((p) => !prises.some((u) => confondues(u, p))) || c : c
     prises.push(sortie[v])
+    servies.set(String(c).toLowerCase(), sortie[v])
   }
   return sortie
 }
