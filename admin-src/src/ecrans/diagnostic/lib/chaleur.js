@@ -6,9 +6,11 @@
 // Le rayon du noyau, en pixels, selon le zoom : le même pour le calcul et pour la couche.
 export const RAYONS = [[11, 8], [14, 16], [17, 26]]
 const ZOOMS = [10, 12, 14, 16]
-// La densité visée aux endroits les plus denses, à peu près 0,85 de l'échelle : le noyau d'un point (une gaussienne
-// de rayon r) pèse en tout 0,7 r², soit 0,7 d'une case de côté r, et une case de k points donne donc à peu près 0,7 k.
-const VISEE = 0.85 / 0.7
+// La densité visée aux endroits les plus denses, à peu près 0,85 de l'échelle. Le noyau d'un point chez Mapbox est une
+// gaussienne d'écart type r / 3 et de hauteur 0,4 (1/√2π) : il pèse en tout 0,4 × 2π (r / 3)², soit 0,28 r², et une
+// case de côté r qui a k points donne donc à peu près 0,28 k.
+export const NOYAU = 0.28
+const VISEE = 0.85 / NOYAU
 
 const rayonA = (z) => {
   const i = RAYONS.findIndex(([zz]) => zz >= z)

@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { intensiteDeChaleur, rayonDeChaleur } from '../admin-src/src/ecrans/diagnostic/lib/chaleur.js';
+import { NOYAU, intensiteDeChaleur, rayonDeChaleur } from '../admin-src/src/ecrans/diagnostic/lib/chaleur.js';
 
 /**
  * 0.112 - Diagnostic terrain : l'intensité d'une carte de chaleur
@@ -29,9 +29,24 @@ test.describe('0.112 - Intensité d\'une carte de chaleur', () => {
     expect(arrets(intensiteDeChaleur(chaud))[16]).toBeLessThan(arrets(intensiteDeChaleur(etale))[16] / 2);
   });
 
-  test('0.112.3 - Quelques points isolés : chacun se voit franchement, sans saturer', () => {
+  test('0.112.3 - Quelques points isolés : chacun atteint le haut de l\'échelle', () => {
     const e = arrets(intensiteDeChaleur([[4.80, 45.72], [4.85, 45.75], [4.89, 45.79]]));
-    for (const v of Object.values(e)) expect(v * 0.7).toBeCloseTo(0.85, 2);
+    for (const v of Object.values(e)) expect(v * NOYAU).toBeCloseTo(0.85, 2);
+  });
+
+  test('0.112.5 - Les endroits les plus denses atteignent le haut de l\'échelle, comptés comme Mapbox les dessine', () => {
+    // La densité de Mapbox en un point : la somme des noyaux des points voisins, 0,4 × intensité × exp(-4,5 d² / r²).
+    // Mesurée sur les points eux-mêmes, son 95e centile doit tomber près de 0,85 (banc B5 : 0,3 avant, un voile pâle).
+    const r = tirage(3), axes = Array.from({ length: 600 }, (_, i) => [4.82 + 0.06 * r(), 45.74 + 0.004 * (i % 6) + 0.0006 * r()]);
+    const pts = [...axes, ...ville(200, r)], e = arrets(intensiteDeChaleur(pts));
+    const cos = Math.cos((45.76 * Math.PI) / 180), m = (p) => [p[0] * 111320 * cos, p[1] * 111320];
+    for (const [z, rayon] of [[12, 8 + (8 * 1) / 3], [14, 16]]) {
+      const rm = rayon * (40075016 * cos) / (512 * 2 ** z), xy = pts.map(m);
+      const densites = xy.map(([x, y]) => xy.reduce((t, [u, v]) => { const d2 = (x - u) ** 2 + (y - v) ** 2; return d2 > rm * rm ? t : t + 0.3989 * e[z] * Math.exp((-4.5 * d2) / (rm * rm)); }, 0)).sort((a, b) => a - b);
+      const p95 = densites[Math.floor(0.95 * densites.length)];
+      expect(p95, `zoom ${z}`).toBeGreaterThan(0.6);
+      expect(p95, `zoom ${z}`).toBeLessThan(1.6);
+    }
   });
 
   test('0.112.4 - Sans point lisible, l\'intensité par défaut ; le rayon du noyau suit le zoom', () => {
