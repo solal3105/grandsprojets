@@ -1206,6 +1206,22 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     for (const prise of ['#e11d48', '#d97706', '#be185d', '#854d0e']) expect(pastilles).not.toContain(prise);
   });
 
+  test('20.10.54 - Les lieux d\'un temps de trajet restent au-dessus d\'une couche composée posée sur les mêmes points', async ({ page }) => {
+    // Banc B21, AH12 : les collèges, posés d'une seule couleur sur les départs, cachaient leurs minutes à pied.
+    const ecoles = ECOLES.map(([text, p], i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { ref: `etablissements_scolaires#${i}`, layer: 'carte_1', nom: text } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([
+      tempsJusquAuGymnase(),
+      { type: 'overlay', layer: 'carte_1', label: 'Écoles', carte: true, features: ecoles },
+      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'etablissements_scolaires', titre: 'Écoles', nombre: 3, forme: 'pastilles', couleur: '#c2410c' }] },
+    ]) } });
+    await poserEtAttendre(page, 'Temps à pied de chaque école au gymnase du Parc ?');
+    await expect.poll(async () => (await dessine(page, 'dg-ov'))?.filter((f) => f.layer === 'temps_trajet' && f.minutes != null).length).toBe(3);
+    const ordre = await etatCarte(page, (m) => m.getStyle().layers.map((l) => l.id));
+    expect(ordre.indexOf('carte_1~pt')).toBeGreaterThan(-1);
+    expect(ordre.indexOf('carte_1~pt')).toBeLessThan(ordre.indexOf('dg-temps-point'));
+    expect(ordre.indexOf('carte_1~line')).toBeLessThan(ordre.indexOf('carte_1~pt'));
+  });
+
   test('20.10.48 - La légende parle avec les noms de l\'assistant, nomme son unique zone, et trop de repères ne couvrent pas la carte', async ({ page }) => {
     // Banc B2 du 6 décembre : « prix median eur m2 : 408 » (B10), des années écrites 2 020 (B4), un itinéraire appelé
     // « Zone étudiée » (L10), 33 pastilles numérotées sur les quartiers (B10, B6).

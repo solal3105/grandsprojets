@@ -213,8 +213,8 @@ function dessinerCouches(map, r, plan, E) {
     if (!map.getLayer(id('pt'))) {
       poser(map, { id: id('heat'), type: 'heatmap', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']], paint: { 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, rgba(c, 0), 0.2, rgba(c, 0.12), 0.5, rgba(c, 0.5), 0.8, rgba(c, 0.8), 1, c] } }, 'dg-classe')
       poser(map, { id: id('fill'), type: 'fill', source: 'dg-ov', filter: ['all', est, SURFACE] }, 'dg-classe')
-      poser(map, { id: id('line'), type: 'line', source: 'dg-ov', filter: ['all', est, ['!=', ['geometry-type'], 'Point']], layout: { 'line-cap': 'round' } }, 'dg-classe-point')
-      poser(map, { id: id('pt'), type: 'circle', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']] }, 'dg-classe-point')
+      poser(map, { id: id('line'), type: 'line', source: 'dg-ov', filter: ['all', est, ['!=', ['geometry-type'], 'Point']], layout: { 'line-cap': 'round' } }, 'dg-temps-point')
+      poser(map, { id: id('pt'), type: 'circle', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']] }, 'dg-temps-point')
       poser(map, { id: id('lab'), type: 'symbol', source: 'dg-ov', filter: est, layout: { 'text-font': POLICE, 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 0.8], 'text-padding': 4, 'text-max-width': 10, 'text-field': '' }, paint: { 'text-color': E.texte, 'text-halo-color': E.halo, 'text-halo-width': 2 } })
       map.__donnees.add(k)
     }
@@ -286,12 +286,14 @@ function dessinerCouches(map, r, plan, E) {
       map.setFilter(id('lab'), ['all', est, ['has', ecrit], ...(seul ? [seul] : [])])
     }
   }
-  // Ordre de dessin : la première couche du plan finit au-dessus, les chaleurs sous les pastilles et les lignes.
+  // Ordre de dessin : la première couche du plan finit au-dessus, les chaleurs sous les pastilles et les lignes. Les lieux
+  // d'un temps de trajet calculé pour la réponse restent au-dessus : des collèges posés d'une seule couleur sur les mêmes
+  // points cachaient leurs minutes (banc B21, AH12).
   for (const k of [...plan.ordre].reverse()) {
     map.moveLayer(`${k}~heat`, 'dg-classe')
     map.moveLayer(`${k}~fill`, 'dg-classe')
-    map.moveLayer(`${k}~line`, 'dg-classe-point')
-    map.moveLayer(`${k}~pt`, 'dg-classe-point')
+    map.moveLayer(`${k}~line`, 'dg-temps-point')
+    map.moveLayer(`${k}~pt`, 'dg-temps-point')
   }
 }
 
