@@ -231,6 +231,18 @@ export function planDeCarte(r, T) {
 
   // Une même valeur garde sa couleur d'une couche à l'autre de la carte (une zone en rouge partout).
   const registre = {}
+  // Les teintes que la carte porte hors des catégories : la zone, les temps de trajet, le trafic, les dégradés.
+  let portees = null
+  const teintesPortees = () => (portees ||= [VIOLET,
+    ...(r.ov.some((f) => f.properties.layer === 'temps_trajet') ? rampeTemps(false) : []),
+    ...(r.ov.some((f) => f.properties.layer === 'trafic') ? Object.values(TRAFIC).filter((c) => c !== GRIS_CONTEXTE) : []),
+    ...Object.keys(styles).filter((x) => styles[x].forme !== 'masquee').flatMap((x) => degrade(x)?.couleurs || [])])
+  // Une valeur nouvelle prend la première couleur de catégorie qui n'est ni servie à une autre valeur, ni d'une teinte que la
+  // carte porte : les piscines en rouge se perdaient sur des quartiers en dégradé jusqu'au rouge (banc B17, AD11).
+  const categorieLibre = (reg) => {
+    const servies = Object.values(reg)
+    return CATEGORIES.find((c) => !servies.includes(c) && !teintesPortees().some((u) => voisines(u, c))) || CATEGORIES.find((c) => !servies.includes(c)) || CATEGORIES[servies.length % CATEGORIES.length]
+  }
   const echelleDe = (valeurs, champ, imposees, inverse = false) => {
     const vs = Object.keys(valeurs).slice(0, 8)
     if (imposees && vs.some((x) => imposees[x])) return echelleDe(valeurs, champ, null, inverse).map(([x, c]) => [x, imposees[x] || c])
@@ -242,7 +254,7 @@ export function planDeCarte(r, T) {
       return vs.map((x, i) => [x, ns[i] < 0 ? auRang(negatives, ns[i], bas) : ns[0] < 0 && ns[i] === 0 ? ZERO : auRang(autres, ns[i], haut)])
     }
     const reg = registre[champ] ||= {}
-    return vs.map((x) => [x, reg[x] ||= CATEGORIES[Object.keys(reg).length % CATEGORIES.length]])
+    return vs.map((x) => [x, reg[x] ||= categorieLibre(reg)])
   }
   // Un champ chiffré aux valeurs nombreuses se colorie en dégradé, de sa plus petite à sa plus grande valeur. Les marches
   // de couleur suivent le rang des valeurs (quantiles), pas leur écart : une valeur extrême ne tasse pas toutes les

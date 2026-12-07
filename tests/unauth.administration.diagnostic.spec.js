@@ -1186,6 +1186,26 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await expect.poll(async () => JSON.parse(await points())).toEqual([{ ref: 'quartiers#3', focus: true }]);
   });
 
+  test('20.10.53 - Une catégorie posée sur un dégradé jusqu\'au rouge ne prend ni le rouge ni l\'orange de la palette', async ({ page }) => {
+    // Banc B17, AD11 : les piscines, en rouge, se perdaient sur des quartiers en dégradé du jaune au rouge.
+    const quartiers = Array.from({ length: 14 }, (_, i) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] }, properties: { ref: `quartiers#${i}`, layer: 'carte_1', par_equipement: 900 + 400 * i } }));
+    const equipements = ['Piscine', 'Gymnase', 'Piscine', 'Gymnase'].map((type, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [4.8215 + 0.006 * i, 45.7515] }, properties: { ref: `osm#${i}`, layer: 'carte_2', type } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Habitants par équipement', carte: true, features: quartiers },
+        { type: 'overlay', layer: 'carte_2', label: 'Équipements', carte: true, features: equipements },
+        { type: 'carte_composee', remplacer: true, couches: [
+          { key: 'carte_1', source: 'analyse_1', titre: 'Habitants par piscine ou gymnase', nombre: 14, forme: 'surfaces', couleur_par: 'par_equipement', degrade_inverse: true },
+          { key: 'carte_2', source: 'osm', titre: 'Piscines et gymnases', nombre: 4, forme: 'pastilles', couleur_par: 'type' },
+        ] },
+      ], 'Le 3e est le moins bien doté.'),
+    } });
+    await poserEtAttendre(page, 'Habitants par équipement', 'moins bien doté');
+    const pastilles = JSON.stringify(await etatCarte(page, (m) => m.getPaintProperty('carte_2~pt', 'circle-color')));
+    expect(pastilles).toContain('Piscine');
+    for (const prise of ['#e11d48', '#d97706', '#be185d', '#854d0e']) expect(pastilles).not.toContain(prise);
+  });
+
   test('20.10.48 - La légende parle avec les noms de l\'assistant, nomme son unique zone, et trop de repères ne couvrent pas la carte', async ({ page }) => {
     // Banc B2 du 6 décembre : « prix median eur m2 : 408 » (B10), des années écrites 2 020 (B4), un itinéraire appelé
     // « Zone étudiée » (L10), 33 pastilles numérotées sur les quartiers (B10, B6).
