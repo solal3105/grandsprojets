@@ -168,6 +168,21 @@ export function montre(r, plan, f) {
   return Boolean(s) && s.forme !== 'masquee' && remplit(f, gardees(r, k, s))
 }
 
+// Une étiquette nomme un objet : un texte que porte un quart des objets de la couche ou plus (cinq au moins) n'en nomme
+// aucun, et s'écrivait autant de fois sur la carte (banc B22, AI3 : « Aire de jeux sans nom » sous 40 des 46 aires). Les
+// textes à ne pas écrire, pour un champ qui n'est pas un nombre.
+export function etiquettesRepetees(r, k, champ) {
+  const n = new Map()
+  let total = 0
+  for (const f of r.ov) {
+    if (f.properties.layer !== k) continue
+    total++
+    const v = f.properties[champ]
+    if (v != null && v !== '') n.set(String(v), (n.get(String(v)) || 0) + 1)
+  }
+  return [...n].filter(([, c]) => c >= 5 && c >= total / 4).map(([v]) => v)
+}
+
 // Le réglage d'une couche que l'assistant a composée : ce qu'il a dit, la forme de ses objets sinon.
 const formeDe = (m) => (m.surface ? 'surfaces' : m.ligne ? 'lignes' : 'pastilles')
 const depuisLaCarte = (c, m) => ({

@@ -1222,6 +1222,19 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(ordre.indexOf('carte_1~line')).toBeLessThan(ordre.indexOf('carte_1~pt'));
   });
 
+  test('20.10.55 - Un texte que porte un quart des objets ou plus ne s\'écrit pas en étiquette, les noms propres si', async ({ page }) => {
+    // Banc B22, AI3 : « Aire de jeux sans nom » s'écrivait sous 40 des 46 aires de jeux du 9e.
+    const aires = Array.from({ length: 8 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [4.80 + 0.004 * i, 45.77] }, properties: { ref: `osm:way/${i}`, layer: 'carte_1', nom: i < 6 ? 'Aire de jeux sans nom' : `Square ${i}`, jeux: i } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([
+      { type: 'overlay', layer: 'carte_1', label: 'Aires de jeux', carte: true, features: aires },
+      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'analyse_1', titre: 'Aires de jeux', nombre: 8, forme: 'pastilles', couleur: '#16803c', etiquette_par: 'nom' }] },
+    ]) } });
+    await poserEtAttendre(page, 'Où sont les aires de jeux du 9e ?');
+    await expect.poll(async () => JSON.stringify(await etatCarte(page, (m) => m.getFilter('carte_1~lab')))).toContain('["!",["in",["to-string",["get","nom"]],["literal",["Aire de jeux sans nom"]]]]');
+    expect(JSON.stringify(await etatCarte(page, (m) => m.getFilter('carte_1~lab')))).not.toContain('Square');
+    expect(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~lab', 'visibility'))).toBe('visible');
+  });
+
   test('20.10.48 - La légende parle avec les noms de l\'assistant, nomme son unique zone, et trop de repères ne couvrent pas la carte', async ({ page }) => {
     // Banc B2 du 6 décembre : « prix median eur m2 : 408 » (B10), des années écrites 2 020 (B4), un itinéraire appelé
     // « Zone étudiée » (L10), 33 pastilles numérotées sur les quartiers (B10, B6).
