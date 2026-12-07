@@ -39,6 +39,7 @@ import { useTrace } from './useTrace.js'
 const props = defineProps({
   echange: { type: Object, default: null },
   rang: { type: Number, default: -1 },
+  reprise: { type: Number, default: -1 }, // la réponse lue, quand la carte reste celle de la réponse `rang`
   total: { type: Number, default: 0 },
   survol: { type: String, default: null },
   focus: { type: Object, default: null }, // { ref, n } : le renvoi choisi, la carte s'y rend
@@ -347,6 +348,7 @@ const outils = computed(() => [
       </div>
 
       <Flottant v-if="lecture?.sansCarte" class="absolute bottom-8 left-1/2 -translate-x-1/2 px-4 py-2.5 text-muted-foreground">Cette réponse ne place rien sur la carte.</Flottant>
+      <Flottant v-else-if="reprise >= 0" class="absolute bottom-8 left-1/2 -translate-x-1/2 px-4 py-2.5 text-muted-foreground">La réponse {{ reprise + 1 }} ne place rien : la carte reste celle de la réponse {{ rang + 1 }}.</Flottant>
     </template>
   </div>
 </template>

@@ -61,17 +61,22 @@ provide('renvois', {
   },
 })
 
-// Une réponse qui ne fait que régler la carte (« mets la carte en relief ») montre la carte de la réponse d'avant, réglée.
+// Une réponse qui ne place rien sur la carte montre celle de la réponse d'avant : réglée quand elle ne fait que régler la
+// carte (« mets la carte en relief »), telle quelle pour une suite (« combien d'habitants cela représente ? » laissait
+// une carte vide de toute la Métropole, banc B5, R1). Pendant qu'une réponse s'écrit, la carte d'avant reste jusqu'à
+// ce que la sienne arrive.
 function rangDeCarte(i) {
   const e = echanges[i]
   if (!e) return i
   void e.vc
-  if (!e.r.vue || aUneCarte(e.r)) return i
+  if (aUneCarte(e.r)) return i
   for (let k = i - 1; k >= 0; k--) { void echanges[k].vc; if (aUneCarte(echanges[k].r)) return k }
   return i
 }
 const rangCarte = computed(() => rangDeCarte(actif.value))
 const echangeActif = computed(() => echanges[rangCarte.value] || null)
+// La réponse lue, quand la carte montre celle d'une réponse d'avant sans la régler : la carte le dit.
+const reprise = computed(() => { const e = echanges[actif.value]; void e?.v; return e && rangCarte.value !== actif.value && e.r.termine && !e.r.vue ? actif.value : -1 })
 const dernier = computed(() => echanges.at(-1) || null)
 // `v` est lu pour suivre la réponse : l'objet `r` n'est pas réactif.
 const occupe = computed(() => Boolean(dernier.value && dernier.value.v >= 0 && !dernier.value.r.termine))
@@ -180,7 +185,8 @@ watch(agrandie, (a, avant) => { if (a !== null && avant === null) mesure.carteAg
           <!-- Le dernier échange tient au moins la hauteur du fil : une question posée y monte tout en haut, quel que soit l'écran, et la carte la suit -->
           <div v-for="(e, i) in echanges" :key="e.r.id" data-echange :class="['scroll-mt-6', i === echanges.length - 1 && 'min-h-[calc(100cqh-4.5rem)]']">
             <EchangeDiagnostic :echange="e" :derniere="i === echanges.length - 1" @suite="(s) => poser(s, {}, 'follow_up')" @reposer="reposer">
-              <template v-if="petit" #carte>
+              <!-- Une suite sans carte ne redit pas sous elle la carte de la réponse d'avant, déjà au-dessus -->
+              <template v-if="petit && (rangDeCarte(i) === i || e.r.vue || !e.r.termine)" #carte>
                 <CarteReduite :echange="echanges[rangDeCarte(i)]" @agrandir="agrandie = rangDeCarte(i)" />
               </template>
             </EchangeDiagnostic>
@@ -211,7 +217,7 @@ watch(agrandie, (a, avant) => { if (a !== null && avant === null) mesure.carteAg
     <section v-if="!petit" class="flex min-w-0 flex-1 p-3 pl-0" aria-label="Carte">
       <div class="relative flex-1 overflow-hidden rounded-4xl ring-1 ring-foreground/8">
         <CarteDiagnostic
-          :echange="echangeActif" :rang="rangCarte" :total="echanges.length" :survol="survol" :focus="focus" :trace="trace"
+          :echange="echangeActif" :rang="rangCarte" :reprise="reprise" :total="echanges.length" :survol="survol" :focus="focus" :trace="trace"
           @tracer="outil" @tracee="tracee" @annuler-trace="trace = null" @question="depuisLaCarte"
         />
       </div>

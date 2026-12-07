@@ -855,6 +855,18 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await expect(page.locator('[data-reglages-vue]')).toContainText('Les bâtiments en volume et les couleurs ne se règlent que sur le plan.');
   });
 
+  test('20.10.49 - Une suite qui ne place rien garde la carte de la réponse d\'avant, et le dit', async ({ page }) => {
+    // Banc B5, R1 : « Combien d'habitants cela représente ? » laissait une carte vide de toute la Métropole
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => (++tour === 1 ? reponseParDefaut() : repondre([], 'Cela représente 9 954 habitants.')()) } });
+    await poser(page);
+    await poserEtAttendre(page, 'Combien d\'habitants cela représente ?', 'Cela représente 9 954 habitants.');
+    await expect(page.locator('[data-titre-carte]')).toContainText('Abords de la gare');
+    await expect.poll(async () => (await dessine(page, 'dg-ov'))?.filter((f) => f.layer === 'accidents').length).toBe(3);
+    await expect(page.getByText('La réponse 2 ne place rien : la carte reste celle de la réponse 1.')).toBeVisible();
+    await expect(page.getByText('Cette réponse ne place rien sur la carte.')).toHaveCount(0);
+  });
+
   test('20.10.31 - Ce que Mapbox a calculé ne part ni dans le GeoJSON ni dans l\'image d\'une note', async ({ page }) => {
     const note = { titre: 'La gare à pied', objet: 'Ce qui est à dix minutes de la gare.', sections: [{ titre: 'Carte', texte: 'La zone.', carte: 'ici' }] };
     await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
@@ -1014,7 +1026,7 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(await legende(page).innerText()).not.toMatch(/entre 7 h|taille selon/);
   });
 
-  test('20.10.44 - Les couleurs de l\'assistant ne se confondent ni avec la zone ni entre elles, une baisse fonce avec son ampleur, des valeurs des deux signes divergent depuis zéro', async ({ page }) => {
+  test('20.10.44 - Les couleurs de l\'assistant ne se confondent ni avec la zone ni entre elles, une baisse fonce en bleu avec son ampleur, des valeurs des deux signes divergent depuis zéro', async ({ page }) => {
     // L6 du banc : l'assistant avait donné un violet (la couleur de la zone étudiée) et deux gris presque pareils.
     const lumieres = ['Plein jour', 'Nuit avec éclairage', 'Nuit sans éclairage', 'Nuit, éclairage non allumé'];
     const accidents = lumieres.map((lumiere, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [CX + 0.002 * i, CY] }, properties: { ref: `accidents#${i}`, layer: 'carte_1', lumiere } }));
@@ -1041,11 +1053,13 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(pastilles).toContain('#1d4ed8');
     expect(pastilles).not.toContain('#0f172a');
     expect(pastilles).not.toContain('#7c3aed');
-    // Une baisse : la plus forte (la plus petite valeur) prend le rouge le plus franc, la plus faible le jaune clair
+    // Une baisse fonce en bleu avec son ampleur : la plus forte (la plus petite valeur) prend le bleu le plus foncé, la
+    // plus faible le plus clair, et aucune n'est rouge (banc B5, R10 : une baisse des accidents se lisait en rouge)
     const baisse = await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color'));
     expect(baisse[3]).toBeCloseTo(-22.5, 5);
-    expect(baisse[4]).toBe(SEQUENCE.at(-1));
-    expect(baisse.at(-1)).toBe(SEQUENCE[0]);
+    expect(baisse[4]).toBe('#1d4ed8');
+    expect(baisse.at(-1)).toBe('#93c5fd');
+    expect(baisse.some((x) => SEQUENCE.includes(x))).toBe(false);
     // Des deux signes : du bleu sous zéro au gris de zéro, puis du jaune au rouge
     const signe = await etatCarte(page, (m) => m.getPaintProperty('carte_3~fill', 'fill-color'));
     const marches = [];
