@@ -115,3 +115,10 @@ export const {
 } = relaisDeLespace
 /** Relie le flux Waze for Cities de l'espace (ses deux couches remplacent celles d'un flux relié avant) : { alertes, ralentissements } du moment. */
 export const linkWazeFeed = (feed) => relaisDeLespace.relais('waze', { method: 'POST', body: { feed }, signal: AbortSignal.timeout(40000) })
+/**
+ * La préparation des données d'un espace qu'aucun territoire de l'assistant ne couvre :
+ * { preparation: null | { etat, debut, fin, etapes, journal }, peutLancer } (netlify/functions/lib/fabrique-territoire.mjs).
+ */
+export const getDiagnosticPreparation = () => relaisDeLespace.relais('preparation')
+/** La lance (super administrateur) : rend { preparation }. */
+export const prepareDiagnosticTerritory = () => relaisDeLespace.relais('preparation', { method: 'POST', body: {} })

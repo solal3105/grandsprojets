@@ -1,11 +1,12 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import {
-  AlertCircleIcon, ArrowRight01Icon, ArrowUpRight01Icon, ChartLineData01Icon, DatabaseIcon, DrawingModeIcon, Mail01Icon, MapPinpoint01Icon, Pdf01Icon,
+  AlertCircleIcon, ArrowRight01Icon, ArrowUpRight01Icon, ChartLineData01Icon, DatabaseIcon, DrawingModeIcon, Pdf01Icon,
   PlugSocketIcon, PuzzleIcon, RefreshIcon,
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
+import EtatAbsent from './EtatAbsent.vue'
 import { ideesDeQuestions } from './lib/territoire.js'
 import { store } from '@/lib/store.js'
 import * as api from '@/lib/api.js'
@@ -13,9 +14,9 @@ import { RouterLink } from 'vue-router'
 
 /* Diagnostic terrain quand l'assistant ne peut pas répondre à l'espace, en
  * pleine page : le module n'est pas allumé (ce qu'il apporte, qui peut
- * l'allumer), les données du territoire se préparent, le service n'est pas
- * branché sur ce site, ou il ne répond pas. Chaque cas dit ce qui se passe
- * ensuite et ce que l'on peut faire. */
+ * l'allumer), aucun territoire ne couvre l'espace (EtatAbsent : ses données à
+ * préparer), le service n'est pas branché sur ce site, ou il ne répond pas.
+ * Chaque cas dit ce qui se passe ensuite et ce que l'on peut faire. */
 const { territoire } = inject('diagnostic')
 const { etat, relire } = territoire
 
@@ -26,8 +27,6 @@ api.getBranding?.().then((b) => { if (b?.brand_name) nom.value = b.brand_name })
 // La page Modules, où un super administrateur allume le module ; la page du module sur le site, où l'équipe reçoit la demande
 const PAGE_MODULES = { name: 'modules' }
 const DEMANDE = '/diagnostic#contact'
-// Un territoire pas encore prêt : un message à Solal, qui le prépare
-const ecrire = computed(() => `mailto:solal@vazy.app?subject=${encodeURIComponent(`Diagnostic terrain pour ${nom.value}`)}`)
 
 const APPORTS = [
   { icone: ChartLineData01Icon, titre: 'Des réponses chiffrées et sourcées', texte: 'En texte, en tableau ou en graphique, chaque chiffre avec sa source : accidents, transports en commun, population, logement, commerces.' },
@@ -43,12 +42,6 @@ const exemples = computed(() => {
 })
 
 const cas = computed(() => ({
-  absent: {
-    icone: MapPinpoint01Icon,
-    titre: `Les données de ${nom.value} ne sont pas encore prêtes`,
-    texte: 'L\'assistant lit les données publiques du territoire. Celles de cet espace restent à préparer.',
-    ensuite: 'Écrivez à Solal, il les prépare pour l\'espace. Cette page s\'ouvre ensuite sur l\'assistant, sans rien à régler de votre côté.',
-  },
   indisponible: {
     icone: PlugSocketIcon,
     titre: 'L\'assistant n\'est pas encore branché sur ce site',
@@ -120,7 +113,10 @@ const cas = computed(() => ({
       </section>
     </div>
 
-    <!-- Les données du territoire se préparent, le service n'est pas branché ou ne répond pas -->
+    <!-- Aucun territoire ne couvre l'espace : ses données à préparer -->
+    <EtatAbsent v-else-if="etat === 'absent'" :nom="nom" />
+
+    <!-- Le service n'est pas branché ou ne répond pas -->
     <section v-else-if="cas" :data-etat="etat" class="etat-bloc mx-auto flex max-w-xl flex-col items-start gap-6 px-5 py-12 sm:px-8 lg:py-20" :aria-labelledby="`etat-${etat}`">
       <span class="flex size-12 items-center justify-center rounded-2xl bg-background text-foreground/80 shadow-sm ring-1 ring-foreground/8 [&_svg]:size-6" aria-hidden="true">
         <Icone :icone="cas.icone" />
@@ -133,10 +129,7 @@ const cas = computed(() => ({
         <p class="text-sm font-medium">Et ensuite</p>
         <p class="mt-1 text-sm leading-6 text-pretty text-muted-foreground">{{ cas.ensuite }}</p>
       </div>
-      <Button v-if="etat === 'absent'" as="a" :href="ecrire" data-action="ecrire">
-        <Icone :icone="Mail01Icon" data-icon="inline-start" />Écrire à solal@vazy.app
-      </Button>
-      <Button v-else-if="etat === 'erreur'" data-action="reessayer" @click="relire"><Icone :icone="RefreshIcon" data-icon="inline-start" />Réessayer</Button>
+      <Button v-if="etat === 'erreur'" data-action="reessayer" @click="relire"><Icone :icone="RefreshIcon" data-icon="inline-start" />Réessayer</Button>
     </section>
   </div>
 </template>

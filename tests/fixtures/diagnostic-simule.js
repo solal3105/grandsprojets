@@ -25,6 +25,7 @@
  */
 import { cleDeCouche, couchesDuTerritoire, couchesWaze, estLue, legendeDeLespace } from '../../netlify/functions/lib/assistant-diagnostic.mjs';
 import { isAllowedFeedUrl } from '../../netlify/functions/lib/waze-feed.mjs';
+import { preparationDemandee } from '../../netlify/functions/lib/fabrique-territoire.mjs';
 
 const CENTRE = [4.835, 45.764];
 const carre = ([x, y], d) => ({ type: 'Polygon', coordinates: [[[x - d, y - d], [x + d, y - d], [x + d, y + d], [x - d, y + d], [x - d, y - d]]] });
@@ -75,7 +76,7 @@ export function reponseParDefaut() {
 
 const json = (corps, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(corps) });
 
-export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, apercu = null, contour = CONTOUR, reponse = reponseParDefaut, carte = null, parLecture = 3, pannes = {}, module = true } = {}) {
+export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, apercu = null, contour = CONTOUR, reponse = reponseParDefaut, carte = null, parLecture = 3, pannes = {}, module = true, preparation = {} } = {}) {
   const relais = { demandes: [] };
   const lues = new Map(); // question → événements déjà rendus
   const evenements = new Map(); // question → tous ses événements
@@ -95,11 +96,13 @@ export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, a
     const dansLaPage = (fn, arg) => page.evaluate(fn, arg);
 
     if (nom === 'territoire') {
-      if (!territoire) return route.fulfill(json({ territoire: null }));
+      // `territoire` peut dépendre de la lecture : celui d'un espace dont les données viennent d'être préparées arrive plus tard.
+      const t = typeof territoire === 'function' ? territoire(relais.demandes.filter((d) => d.route === 'territoire').length) : territoire;
+      if (!t) return route.fulfill(json({ territoire: null }));
       const lignes = await dansLaPage(() => window.__base.tables.diagnostic_layers);
       const modules = ['carte', 'travaux'];
       return route.fulfill(json({
-        territoire: { ...territoire, layers: { ...couchesDuTerritoire(territoire.layers), ...legendeDeLespace(lignes, modules, 'ville-exemple') } },
+        territoire: { ...t, layers: { ...couchesDuTerritoire(t.layers), ...legendeDeLespace(lignes, modules, 'ville-exemple') } },
         espace: { couches: lignes.map(({ source_ref, ...l }) => ({ ...l, cle: cleDeCouche(l.id), lue: estLue({ ...l, source_ref }) })), modules: modules.map((m) => ({ module_key: m, label: m })) },
       }));
     }
@@ -109,6 +112,14 @@ export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, a
       return route.fulfill(a ? json(a) : json({ error: 'Aperçu non publié.' }, 404));
     }
     if (nom === 'contour') return route.fulfill(json(contour));
+    // La préparation des données d'un espace sans territoire : `preparation.etats`, l'un après l'autre à chaque lecture
+    // (le dernier reste), `preparation.peutLancer` pour un super administrateur. Une préparation lancée passe à la suite.
+    if (nom === 'preparation') {
+      const { etats = [null], peutLancer = false } = preparation;
+      if (req.method() === 'POST') return route.fulfill(json({ preparation: preparationDemandee() }, 202));
+      const n = relais.demandes.filter((d) => d.route === 'preparation' && d.methode === 'GET').length - 1;
+      return route.fulfill(json({ preparation: etats[Math.min(n, etats.length - 1)], peutLancer }));
+    }
     if (nom === 'prechauffer') return route.fulfill(json({ job: 'prechauffage' }, 202));
     if (nom === 'zone') return route.fulfill(json({ job: 'zone' }, 202));
     if (nom === 'job') {

@@ -137,6 +137,10 @@ export const territoireLu = (etat, debut, territoire = null) => mesurer('territo
 /** Le territoire chargé par le moteur : à l'ouverture, ou par un rappel (`fond`). `froid` : il n'était pas déjà en mémoire. */
 export const territoireCharge = (reussi, debut, { fond, froid }) => mesurer('territory_loaded', { succeeded: reussi, duration_ms: duree(debut), background: fond, cold: froid })
 
+/** La préparation des données d'un espace sans territoire : lancée par un super administrateur, puis vue aboutir ou échouer dans la page. */
+export const preparationLancee = () => mesurer('territory_preparation_started')
+export const preparationFinie = (reussie, debut) => mesurer('territory_preparation_finished', { succeeded: reussie, ...(debut ? { duration_ms: duree(Date.parse(debut)) } : {}) })
+
 /** L'ajout d'une donnée ouvert. `genre` : file ou waze. */
 export const ajoutOuvert = (genre) => mesurer('data_add_opened', { kind: genre })
 
