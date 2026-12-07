@@ -51,8 +51,7 @@
         </div>
       </div>
 
-      <!-- Le film du module, tourné sur une maquette de ville : la vidéo
-           n'est demandée qu'au clic. -->
+      <!-- Le film du module : la vidéo n'est demandée qu'au clic. -->
       <div v-if="film" class="conteneur mt-20 sm:mt-24">
         <LecteurVideo
           :key="mod.key"
@@ -209,11 +208,7 @@ const router = useRouter()
 
 // La clé du module vient de la route (meta.moduleKey) : /carte, /travaux...
 const mod = computed(() => moduleByKey[route.meta.moduleKey] || null)
-// Un film peut rester réservé à l'écran de salon (`pageDuModule: false`)
-const film = computed(() => {
-  const f = filmsModules[mod.value?.key]
-  return f && f.pageDuModule !== false ? f : null
-})
+const film = computed(() => filmsModules[mod.value?.key] || null)
 if (!mod.value) router.replace('/')
 
 // L'adresse affichée dans la barre du navigateur dessiné : celle de l'espace

@@ -503,6 +503,8 @@ test.describe("0.76 Écran de salon - les films des modules", () => {
     await expect(ecran.locator('.carte-film')).toHaveCount(5);
     await ecran.getByRole('button', { name: /Diagnostic terrain/ }).click();
     await expect(ecran.locator('video')).toHaveAttribute('src', '/video/modules/diagnostic.mp4');
+    // Ses sous-titres sont dans l'image : aucune piste ne vient les doubler
+    await expect(ecran.locator('video track')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(ecran.locator('.carte-film')).toHaveCount(5);
     await page.keyboard.press('Escape');
