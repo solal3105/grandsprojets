@@ -1165,6 +1165,27 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await expect(legende(page)).toContainText('Sans valeur : habitants par équipement');
   });
 
+  test('20.10.52 - Trop de quartiers cités et déjà peints en aplat : pas de point sombre en leur centre, le repère revient au survol de son renvoi', async ({ page }) => {
+    // Banc B17, AD11 : 52 points sombres, absents de la légende, couvraient les quartiers d'un dégradé qui les montrait déjà.
+    const n = 18;
+    const quartiers = Array.from({ length: n }, (_, i) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] }, properties: { ref: `quartiers#${i}`, layer: 'carte_1', taux: 5 + i } }));
+    const refs = quartiers.map((f, i) => ({ ref: f.properties.ref, layer: 'Quartiers', text: `Quartier ${i + 1}`, lon: 4.8215 + 0.003 * i, lat: 45.7515 }));
+    const answer = `Le taux varie d'un quartier à l'autre. ${refs.map((x) => `[[${x.ref}]]`).join(' ')}`;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => [
+      { type: 'model', role: 'agent', step: 1, model: 'essai', ms: 600 },
+      { type: 'overlay', layer: 'carte_1', label: 'Taux par quartier', carte: true, features: quartiers },
+      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'analyse_1', titre: 'Taux par quartier', nombre: n, forme: 'surfaces', couleur_par: 'taux', noms: { taux: 'taux (%)' } }] },
+      { type: 'delta', text: answer },
+      { type: 'final', answer, refs, sources: [], suites: [], total: 0.02, steps: 1 },
+    ] } });
+    await poserEtAttendre(page, 'Taux par quartier', 'Le taux varie');
+    const points = () => etatCarte(page, (m) => JSON.stringify(m.getSource('dg-renvois-n')._data.features.map((f) => ({ ref: f.properties.ref, focus: f.properties.focus }))));
+    expect(JSON.parse(await points())).toEqual([]);
+    // Survoler le renvoi d'un quartier dans la réponse ramène son repère numéroté sur la carte.
+    await echanges(page).first().locator('[data-renvoi]').nth(3).hover();
+    await expect.poll(async () => JSON.parse(await points())).toEqual([{ ref: 'quartiers#3', focus: true }]);
+  });
+
   test('20.10.48 - La légende parle avec les noms de l\'assistant, nomme son unique zone, et trop de repères ne couvrent pas la carte', async ({ page }) => {
     // Banc B2 du 6 décembre : « prix median eur m2 : 408 » (B10), des années écrites 2 020 (B4), un itinéraire appelé
     // « Zone étudiée » (L10), 33 pastilles numérotées sur les quartiers (B10, B6).

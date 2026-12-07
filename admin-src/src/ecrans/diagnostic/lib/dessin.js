@@ -187,9 +187,13 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   // Trop de repères numérotés couvrent la carte (52 quartiers, 33 prix) : ils deviennent des points discrets, et le
   // numéro revient sur celui dont on survole la ligne.
   const discret = r.pins.length > RENVOIS_NUMEROTES
+  // Un objet cité qui se voit déjà en aplat (un quartier d'une carte en dégradé) n'a pas besoin d'un point discret en son
+  // centre : 52 points sombres, absents de la légende, couvraient les quartiers (banc B17, AD11). Il reprend son repère
+  // numéroté quand on survole sa ligne.
+  const enAplat = discret ? new Set(r.ov.filter((f) => /Polygon/.test(f.geometry?.type) && plan.styles[f.properties.layer]?.forme === 'surfaces' && montre(r, plan, f)).map((f) => f.properties.ref)) : new Set()
   map.__renvois = r.pins.map((p) => ({
     ...p,
-    properties: { ...p.properties, color: couleurRenvoi(plan, p.properties.ref), focus: p.properties.ref === focus, n: repere(p.properties.n, plan.classement), ...(discret ? { discret: true } : {}) },
+    properties: { ...p.properties, color: couleurRenvoi(plan, p.properties.ref), focus: p.properties.ref === focus, n: repere(p.properties.n, plan.classement), ...(discret ? { discret: true } : {}), ...(enAplat.has(p.properties.ref) ? { aplat: true } : {}) },
   }))
   eventail(map)
   const groupe = focus && r.refs.find((x) => x.ref === focus && x.group)
@@ -302,7 +306,7 @@ export function eventail(map) {
   const groupes = [], out = [], liens = []
   for (const p of renvois) {
     // Les points discrets restent à leur place : un éventail de trente traits couvrirait la carte autant que les numéros.
-    if (p.properties.discret && !p.properties.focus) { out.push(p); continue }
+    if (p.properties.discret && !p.properties.focus) { if (!p.properties.aplat) out.push(p); continue }
     const xy = map.project(p.geometry.coordinates)
     const g = groupes.find((x) => Math.hypot(x.c.x - xy.x, x.c.y - xy.y) < 22)
     if (g) { g.items.push({ p, xy }); g.c = { x: g.items.reduce((a, b) => a + b.xy.x, 0) / g.items.length, y: g.items.reduce((a, b) => a + b.xy.y, 0) / g.items.length } }
