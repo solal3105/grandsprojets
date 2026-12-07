@@ -360,9 +360,10 @@ export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom
  */
 export function sujetDuCadre(r, plan) {
   const classement = r.ov.filter((f) => ['hotspots', 'route_heat', 'area_rank'].includes(f.properties.layer))
-  const devant = r.ov.filter((f) => montre(r, plan, f) && !plan.styles[f.properties.layer].fond)
+  const vus = r.ov.filter((f) => montre(r, plan, f)), devant = vus.filter((f) => !plan.styles[f.properties.layer].fond)
   const calcules = r.ov.filter((f) => ['temps_trajet', 'trafic'].includes(f.properties.layer))
-  const objets = objetsDuCadre({ zones: r.zones, sujet: classement.length ? classement : [...devant, ...calcules] })
+  const contexte = vus.filter((f) => plan.styles[f.properties.layer].fond)
+  const objets = objetsDuCadre({ zones: r.zones, sujet: classement.length ? classement : [...devant, ...calcules], contexte })
   return { objets: [...objets, ...r.pins], zoneVue: r.zones.some((z) => objets.includes(z)) }
 }
 

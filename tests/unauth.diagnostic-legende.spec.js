@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { SEQUENCE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { SEQUENCE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 
 /**
  * 0.111 - Diagnostic terrain : la légende et l'échelle de couleur de la carte d'une réponse
@@ -132,5 +132,18 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     expect(sansTemps.couleur('analyse_1')).toBe('#1678a2');
     // La personne a choisi cette couleur : elle reste, même voisine
     expect(plan({ analyse_1: { couleur: '#1678a2' } }).couleur('analyse_1')).toBe('#1678a2');
+  });
+
+  test('0.111.9 - Une seule valeur chiffrée garde la couleur de sa couche, et la légende la dit', () => {
+    // Bancs B9 et B10 : Caluire-et-Cuire en aplat jaune pour « 0,8 point de charge pour 1 000 habitants »
+    const commune = { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[0, 0], [1, 0], [1, 1], [0, 0]]]] }, properties: { layer: 'analyse_1', ref: '69034', nom: 'Caluire-et-Cuire', v: 0.8 } };
+    const r = { ov: [commune], zones: [], labels: {}, carte: [{ key: 'analyse_1', titre: 'Points de charge pour 1 000 habitants', forme: 'surfaces', couleur_par: 'v' }], pres: {}, reglages: {} }, T = { nom: (k) => k, champ: (k) => k, valeur: (k, v) => v };
+    const plan = planDeCarte(r, T);
+    expect(PALETTE).toContain(plan.couleur('analyse_1'));
+    expect(plan.echelle('analyse_1')).toEqual([['0.8', plan.couleur('analyse_1')]]);
+    expect(legendeDe(r, plan, T).map((x) => x.texte).join(' | ')).toContain('0,8');
+    // Deux valeurs se comparent : l'échelle de couleurs revient
+    const deux = { ...r, ov: [commune, { ...commune, properties: { ...commune.properties, ref: '69029', v: 1.7 } }] };
+    expect(planDeCarte(deux, T).echelle('analyse_1').map(([, c]) => c)).toEqual([SEQUENCE[0], SEQUENCE.at(-1)]);
   });
 });

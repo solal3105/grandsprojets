@@ -8,9 +8,18 @@ import { emprise } from '../../../lib/geo.js'
 const aire = (b) => (b ? Math.max(1e-12, (b[1][0] - b[0][0]) * (b[1][1] - b[0][1])) : 0)
 const places = (objets) => objets.filter((f) => f?.geometry?.coordinates)
 
-/** Les entités GeoJSON que le cadre doit contenir, d'après les zones étudiées et le sujet montré. */
-export function objetsDuCadre({ zones = [], sujet = [] }) {
-  const s = places(sujet), z = places(zones)
+// Un sujet fait d'un seul point (le total d'une commune posé en son centre) ne dit rien de l'échelle : le cadre prend
+// aussi ce que la carte montre autour, sinon il se serrait sur une rue (banc B10, W4 : les dix bornes de Caluire-et-Cuire
+// hors du cadre).
+const memePosition = (a, b) => a[0] === b[0] && a[1] === b[1]
+const unSeulPoint = (s) => s.length > 0 && s.every((f) => f.geometry.type === 'Point' && memePosition(f.geometry.coordinates, s[0].geometry.coordinates))
+
+/**
+ * Les entités GeoJSON que le cadre doit contenir, d'après les zones étudiées, le sujet montré et, quand le sujet n'est
+ * qu'un point, ce que la carte montre en contexte.
+ */
+export function objetsDuCadre({ zones = [], sujet = [], contexte = [] }) {
+  const s0 = places(sujet), s = unSeulPoint(s0) ? [...s0, ...places(contexte)] : s0, z = places(zones)
   if (!s.length) return z
   if (!z.length) return s
   return aire(emprise(z)) <= 4 * aire(emprise(s)) ? [...s, ...z] : s

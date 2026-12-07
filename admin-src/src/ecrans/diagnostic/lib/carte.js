@@ -249,8 +249,15 @@ export function planDeCarte(r, T) {
     const paliers = signe ? [...enPaliers(vs.filter((v) => v < 0), bas), ...(e.max >= 0 ? [[0, ZERO]] : []), ...enPaliers(vs.filter((v) => v > 0), haut)] : enPaliers(vs, haut)
     return { champ, min: e.min, max: e.max, mediane: vs.length ? vs[Math.floor(vs.length / 2)] : null, couleurs, paliers: paliers.length > 1 ? paliers : [[e.min, couleurs[0]], [e.max > e.min ? e.max : e.min + 1, couleurs.at(-1)]] }
   }
-  const echelle = (k, champ = styles[k]?.couleur_par) => (champ && couches[k]?.champs[champ] && !(champ === styles[k]?.couleur_par && degrade(k))
-    ? echelleDe(couches[k].champs[champ], champ, champ === styles[k]?.couleur_par ? styles[k].couleurs : null, champ === styles[k]?.couleur_par && styles[k]?.degrade_inverse === true) : [])
+  // Une seule valeur chiffrée ne se compare à rien : la couche garde sa propre couleur, et la légende dit la valeur. Une
+  // commune entière passait en aplat jaune pour « 0,8 » ou « 1 832 » (bancs B9, V2, et B10, W4 et W12).
+  const valeurUnique = (k, champ = styles[k]?.couleur_par) => {
+    const vs = champ && couches[k]?.champs[champ] ? Object.keys(couches[k].champs[champ]) : []
+    return vs.length === 1 && /^-?\d+(\.\d+)?$/.test(vs[0])
+  }
+  const echelle = (k, champ = styles[k]?.couleur_par) => (champ === styles[k]?.couleur_par && valeurUnique(k) ? [[Object.keys(couches[k].champs[champ])[0], couleur(k)]]
+    : champ && couches[k]?.champs[champ] && !(champ === styles[k]?.couleur_par && degrade(k))
+      ? echelleDe(couches[k].champs[champ], champ, champ === styles[k]?.couleur_par ? styles[k].couleurs : null, champ === styles[k]?.couleur_par && styles[k]?.degrade_inverse === true) : [])
 
   // Couleur de chaque couche sur cette carte : sa couleur habituelle, sauf si une couche dessinée avant a une teinte voisine.
   const visibles = Object.keys(styles).filter((x) => styles[x].forme !== 'masquee').sort((a, b) => styles[a].fond - styles[b].fond)
@@ -259,7 +266,7 @@ export function planDeCarte(r, T) {
   const prises = [VIOLET, ...(aussi('temps_trajet') ? [rampeTemps(false)[3]] : []), ...(aussi('trafic') ? Object.values(TRAFIC) : [])]
   // Une couche coloriée par un de ses champs porte les couleurs de son échelle ou de son dégradé, pas une couleur de la
   // palette : elle n'en prend pas (les écoles en dégradé prenaient le bleu, et les accidents comptés tombaient en vert).
-  const parChamp = (x) => styles[x].couleur_par && styles[x].forme !== 'chaleur' && (echelle(x).length > 0 || Boolean(degrade(x)))
+  const parChamp = (x) => styles[x].couleur_par && styles[x].forme !== 'chaleur' && !valeurUnique(x) && (echelle(x).length > 0 || Boolean(degrade(x)))
   for (const x of visibles) if (parChamp(x)) prises.push(...(degrade(x)?.couleurs || echelle(x).map(([, c]) => c)))
   const couleurs = {}
   // Une teinte voisine d'une couleur que la carte porte déjà (le gris de contexte n'a pas de teinte).

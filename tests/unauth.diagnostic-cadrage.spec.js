@@ -31,4 +31,13 @@ test.describe('0.110 - Cadrage de la carte d\'une réponse', () => {
     expect(objetsDuCadre({ zones: [], sujet: ecoles })).toEqual(ecoles);
     expect(objetsDuCadre({ zones: [{ type: 'Feature', geometry: null }], sujet: [] })).toEqual([]);
   });
+
+  test('0.110.4 - Un sujet réduit à un point se cadre avec ce que la carte montre autour', () => {
+    // Banc B10, W4 : le total des bornes de Caluire posé au centre de la commune, et ses dix bornes hors du cadre
+    const total = point(4.85, 45.79), bornes = [point(4.84, 45.78), point(4.86, 45.80)];
+    expect(objetsDuCadre({ zones: [], sujet: [total], contexte: bornes })).toEqual([total, ...bornes]);
+    // Deux points distincts disent l'échelle : le contexte n'entre pas
+    const ecoles = [point(4.85, 45.79), point(4.851, 45.791)];
+    expect(objetsDuCadre({ zones: [], sujet: ecoles, contexte: bornes })).toEqual(ecoles);
+  });
 });
