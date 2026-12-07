@@ -1,0 +1,319 @@
+{
+ "category_icons": [
+  {
+   "ville": "essai-cremieu",
+   "category": "patrimoine",
+   "icon_class": "fa-solid fa-landmark",
+   "display_order": 1,
+   "layers_to_display": [],
+   "category_styles": {
+    "color": "#B45309"
+   },
+   "available_tags": []
+  },
+  {
+   "ville": "essai-cremieu",
+   "category": "mobilite",
+   "icon_class": "fa-solid fa-bus",
+   "display_order": 2,
+   "layers_to_display": [],
+   "category_styles": {
+    "color": "#0EA5E9"
+   },
+   "available_tags": []
+  },
+  {
+   "ville": "essai-cremieu",
+   "category": "equipement public",
+   "icon_class": "fa-solid fa-school",
+   "display_order": 3,
+   "layers_to_display": [],
+   "category_styles": {
+    "color": "#8B5CF6"
+   },
+   "available_tags": []
+  },
+  {
+   "ville": "essai-cremieu",
+   "category": "environnement",
+   "icon_class": "fa-solid fa-leaf",
+   "display_order": 4,
+   "layers_to_display": [],
+   "category_styles": {
+    "color": "#22C55E"
+   },
+   "available_tags": []
+  },
+  {
+   "ville": "essai-cremieu",
+   "category": "renovation urbaine",
+   "icon_class": "fa-solid fa-trowel-bricks",
+   "display_order": 5,
+   "layers_to_display": [],
+   "category_styles": {
+    "color": "#F97316"
+   },
+   "available_tags": []
+  }
+ ],
+ "contribution_uploads": [
+  {
+   "cle": "halle",
+   "project_name": "Restauration de la halle médiévale",
+   "category": "patrimoine",
+   "description": "La halle de 1434, classée monument historique, va être restaurée : dépose des lauzes, consolidation de la charpente, puis repose. Consultation de maîtrise d’œuvre fin 2026, travaux en 2028 au plus tard, pour un budget annoncé de 2 à 2,5 millions d’euros.",
+   "ville": "essai-cremieu",
+   "official_url": "https://www.ici.fr/auvergne-rhone-alpes/isere-38/cremieu/cremieu-la-grande-halle-medievale-du-xve-siecle-va-etre-renovee-9433329",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/halle.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/halle.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/halle-photo.jpg"
+  },
+  {
+   "cle": "tram",
+   "project_name": "Tramway régional Crémieu – Lyon",
+   "category": "mobilite",
+   "description": "La Région prépare un tramway direct entre Crémieu et Lyon par Meyzieu, sur l’emprise de l’ancienne voie ferrée de l’Est lyonnais : six nouvelles stations, moins d’une heure de trajet, une rame toutes les 15 minutes en pointe, mise en service visée vers 2032.",
+   "ville": "essai-cremieu",
+   "official_url": "https://www.lyonmag.com/article/151421/est-lyonnais-le-projet-de-tramway-cremieu-lyon-confirme-avec-une-liaison-directe",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/tram.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/tram.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/tram.jpg"
+  },
+  {
+   "cle": "poste",
+   "project_name": "Mise en accessibilité du bâtiment de la Poste",
+   "category": "equipement public",
+   "description": "Le bâtiment communal du 50 rue de la Loi, qui abrite le bureau de poste, va être réaménagé et rendu accessible. Le programme est de 680 000 €, dont 395 515 € prévus en 2026 et 275 041 € en 2027.",
+   "ville": "essai-cremieu",
+   "official_url": "https://ville-cremieu.fr/app/uploads/2026/08/PV-CM-23-fevrier-2026.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/poste.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/poste.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/poste.jpg"
+  },
+  {
+   "cle": "sante",
+   "project_name": "Maison de santé pluridisciplinaire",
+   "category": "equipement public",
+   "description": "Une maison de santé a été aménagée place Étienne-Claude-Grammont. L’opération de 1 163 000 € a été payée pour l’essentiel en 2025 ; le solde de 95 319 € est prévu en 2026.",
+   "ville": "essai-cremieu",
+   "official_url": "https://www.sante.fr/node/7286343",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/sante.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/sante.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/sante.jpg"
+  },
+  {
+   "cle": "ezt",
+   "project_name": "Requalification de la friche EZT, entrée de ville ouest",
+   "category": "renovation urbaine",
+   "description": "L’ancienne usine EZT, site aux sols pollués, est requalifiée avec la communauté de communes et l’établissement public foncier EPORA. Convention prolongée jusqu’à fin 2027, avance de 385 000 € HT en 2026, bâtiments démolis et mémoire du site conservée.",
+   "ville": "essai-cremieu",
+   "official_url": "https://ville-cremieu.fr/app/uploads/2026/08/PV-CM-25-novembre-2025-.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/ezt.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/ezt.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/ezt.jpg"
+  },
+  {
+   "cle": "dauphins",
+   "project_name": "Désimperméabilisation et végétalisation des cours des Dauphins",
+   "category": "environnement",
+   "description": "Les cours du groupe scolaire Les Dauphins passent de l’enrobé à des surfaces plantées et perméables, avec du mobilier de jeu et des carrés potagers. Programme de 510 000 €, dont 250 987 € prévus en 2026 et 154 986 € en 2027.",
+   "ville": "essai-cremieu",
+   "official_url": "https://ville-cremieu.fr/app/uploads/2026/08/PV-CM-23-fevrier-2026.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/dauphins.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/dauphins.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/dauphins.jpg"
+  },
+  {
+   "cle": "ilots",
+   "project_name": "Îlots de fraîcheur à croquer dans le centre-bourg",
+   "category": "environnement",
+   "description": "La commune veut renaturer le centre-bourg avec des espaces publics plantés de végétaux comestibles, ouverts à tous les âges. Une aide européenne FEADER de 40 000 € au plus a été demandée ; l’étude technique a été lancée à l’automne 2026.",
+   "ville": "essai-cremieu",
+   "official_url": "https://ville-cremieu.fr/app/uploads/2025/12/PV-CM-29-septembre-2025.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/ilots.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/ilots.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/ilots.jpg"
+  },
+  {
+   "cle": "vacheron",
+   "project_name": "Rénovation énergétique du gymnase Charles-Vacheron",
+   "category": "equipement public",
+   "description": "Premier bâtiment du programme de rénovation énergétique de 800 000 € : études en 2026, première tranche de travaux espérée au premier semestre 2027 sur ce gymnase qui fuit depuis des années.",
+   "ville": "essai-cremieu",
+   "official_url": "https://ville-cremieu.fr/app/uploads/2026/08/PV-CM-23-fevrier-2026.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/vacheron.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/vacheron.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/vacheron.jpg"
+  },
+  {
+   "cle": "martyrs",
+   "project_name": "Réaménagement de la rue des Martyrs de la Résistance",
+   "category": "mobilite",
+   "description": "Depuis la rentrée 2026, la rue du collège a une voie automobile réduite, une piste cyclable à double sens ouverte aux piétons et plus de stationnement en double file. Un aménagement transitoire avant une réfection durable.",
+   "ville": "essai-cremieu",
+   "official_url": "https://ville-cremieu.fr/app/uploads/2026/11/LettreInfo-Cremieu-octobre2026-Site-internet-VF.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/martyrs.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/martyrs.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/martyrs.jpg"
+  },
+  {
+   "cle": "porcherie",
+   "project_name": "Aménagement expérimental de la rue Porcherie",
+   "category": "mobilite",
+   "description": "Un aménagement de la rue Porcherie est testé depuis février 2026, dans le centre ancien. Commerçants, habitants, passants et touristes seront interrogés après l’été, pour un retour d’expérience en conseil municipal.",
+   "ville": "essai-cremieu",
+   "official_url": "https://ville-cremieu.fr/app/uploads/2026/09/PV-29-juin-2026-CM.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/porcherie.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/porcherie.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/porcherie.jpg"
+  },
+  {
+   "cle": "hippolyte",
+   "project_name": "Restauration des marches de la montée Saint-Hippolyte",
+   "category": "patrimoine",
+   "description": "Les marches du sentier de la montée Saint-Hippolyte ont été restaurées à l’automne 2026. La montée était fermée au public en semaine jusqu’au 15 novembre.",
+   "ville": "essai-cremieu",
+   "official_url": "https://ville-cremieu.fr/app/uploads/2026/11/LettreInfo-Cremieu-octobre2026-Site-internet-VF.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/hippolyte.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/hippolyte.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/hippolyte.jpg"
+  }
+ ],
+ "consultation_dossiers": [
+  {
+   "cle": "halle",
+   "project_name": "Restauration de la halle médiévale",
+   "category": "patrimoine",
+   "title": "Procès-verbal du conseil municipal du 29 juin 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/pv-conseil-2026-06-29.pdf"
+  },
+  {
+   "cle": "poste",
+   "project_name": "Mise en accessibilité du bâtiment de la Poste",
+   "category": "equipement public",
+   "title": "Procès-verbal du conseil municipal du 23 février 2026 (budget 2026)",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/pv-conseil-2026-02-23.pdf"
+  },
+  {
+   "cle": "sante",
+   "project_name": "Maison de santé pluridisciplinaire",
+   "category": "equipement public",
+   "title": "Procès-verbal du conseil municipal du 23 février 2026 (budget 2026)",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/pv-conseil-2026-02-23.pdf"
+  },
+  {
+   "cle": "ezt",
+   "project_name": "Requalification de la friche EZT, entrée de ville ouest",
+   "category": "renovation urbaine",
+   "title": "Procès-verbal du conseil municipal du 25 novembre 2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/pv-conseil-2025-11-25.pdf"
+  },
+  {
+   "cle": "dauphins",
+   "project_name": "Désimperméabilisation et végétalisation des cours des Dauphins",
+   "category": "environnement",
+   "title": "Procès-verbal du conseil municipal du 23 février 2026 (budget 2026)",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/pv-conseil-2026-02-23.pdf"
+  },
+  {
+   "cle": "dauphins",
+   "project_name": "Désimperméabilisation et végétalisation des cours des Dauphins",
+   "category": "environnement",
+   "title": "Lettre d’information de Crémieu, automne 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/lettre-info-automne-2026.pdf"
+  },
+  {
+   "cle": "ilots",
+   "project_name": "Îlots de fraîcheur à croquer dans le centre-bourg",
+   "category": "environnement",
+   "title": "Procès-verbal du conseil municipal du 29 septembre 2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/pv-conseil-2025-09-29.pdf"
+  },
+  {
+   "cle": "ilots",
+   "project_name": "Îlots de fraîcheur à croquer dans le centre-bourg",
+   "category": "environnement",
+   "title": "Lettre d’information de Crémieu, automne 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/lettre-info-automne-2026.pdf"
+  },
+  {
+   "cle": "vacheron",
+   "project_name": "Rénovation énergétique du gymnase Charles-Vacheron",
+   "category": "equipement public",
+   "title": "Procès-verbal du conseil municipal du 23 février 2026 (budget 2026)",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/pv-conseil-2026-02-23.pdf"
+  },
+  {
+   "cle": "martyrs",
+   "project_name": "Réaménagement de la rue des Martyrs de la Résistance",
+   "category": "mobilite",
+   "title": "Lettre d’information de Crémieu, automne 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/lettre-info-automne-2026.pdf"
+  },
+  {
+   "cle": "porcherie",
+   "project_name": "Aménagement expérimental de la rue Porcherie",
+   "category": "mobilite",
+   "title": "Procès-verbal du conseil municipal du 29 juin 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/pv-conseil-2026-06-29.pdf"
+  },
+  {
+   "cle": "hippolyte",
+   "project_name": "Restauration des marches de la montée Saint-Hippolyte",
+   "category": "patrimoine",
+   "title": "Lettre d’information de Crémieu, automne 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-cremieu/op-2026-12/docs/lettre-info-automne-2026.pdf"
+  }
+ ],
+ "fichiers": [
+  "projets/halle.geojson",
+  "articles/halle.md",
+  "couvertures/halle-photo.jpg",
+  "projets/tram.geojson",
+  "articles/tram.md",
+  "couvertures/tram.jpg",
+  "projets/poste.geojson",
+  "articles/poste.md",
+  "couvertures/poste.jpg",
+  "projets/sante.geojson",
+  "articles/sante.md",
+  "couvertures/sante.jpg",
+  "projets/ezt.geojson",
+  "articles/ezt.md",
+  "couvertures/ezt.jpg",
+  "projets/dauphins.geojson",
+  "articles/dauphins.md",
+  "couvertures/dauphins.jpg",
+  "projets/ilots.geojson",
+  "articles/ilots.md",
+  "couvertures/ilots.jpg",
+  "projets/vacheron.geojson",
+  "articles/vacheron.md",
+  "couvertures/vacheron.jpg",
+  "projets/martyrs.geojson",
+  "articles/martyrs.md",
+  "couvertures/martyrs.jpg",
+  "projets/porcherie.geojson",
+  "articles/porcherie.md",
+  "couvertures/porcherie.jpg",
+  "projets/hippolyte.geojson",
+  "articles/hippolyte.md",
+  "couvertures/hippolyte.jpg",
+  "docs/pv-conseil-2026-06-29.pdf",
+  "docs/pv-conseil-2026-02-23.pdf",
+  "docs/pv-conseil-2025-11-25.pdf",
+  "docs/pv-conseil-2025-09-29.pdf",
+  "docs/lettre-info-automne-2026.pdf"
+ ]
+}

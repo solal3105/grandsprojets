@@ -1,0 +1,1062 @@
+{
+ "city_travaux": [
+  {
+   "id": "e9999caa-6c53-5878-93e0-45c085edb8af",
+   "ville": "essai-cremieu",
+   "name": "Restauration des marches, montée Saint-Hippolyte",
+   "nature": "Restauration des marches du sentier",
+   "etat": "Terminé",
+   "date_debut": "2026-10-01",
+   "date_fin": "2026-11-15",
+   "localisation": "Crémieu",
+   "description": "La commune a restauré les marches du sentier. La montée était fermée au public du lundi au vendredi jusqu’au 15 novembre.",
+   "icon": "fa-solid fa-person-walking",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/e9999caa-6c53-5878-93e0-45c085edb8af.geojson"
+  },
+  {
+   "id": "4885f040-7fc5-50b2-a684-9c983a43285f",
+   "ville": "essai-cremieu",
+   "name": "Réaménagement de la rue des Martyrs de la Résistance",
+   "nature": "Voie réduite et piste cyclable à double sens",
+   "etat": "Terminé",
+   "date_debut": "2026-07-06",
+   "date_fin": "2026-08-28",
+   "localisation": "Crémieu",
+   "description": "Voie automobile réduite, piste cyclable à double sens ouverte aux piétons, fin du stationnement en double file devant le collège. Aménagement ouvert depuis la rentrée.",
+   "icon": "fa-solid fa-bicycle",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/4885f040-7fc5-50b2-a684-9c983a43285f.geojson"
+  },
+  {
+   "id": "60c8bdcb-3e97-5286-8d07-0dc9ef1345c5",
+   "ville": "essai-cremieu",
+   "name": "Démolition des bâtiments de la friche EZT",
+   "nature": "Démolition et mise en sécurité",
+   "etat": "Ouvert",
+   "date_debut": "2026-03-02",
+   "date_fin": "2027-03-26",
+   "localisation": "Crémieu",
+   "description": "Démolition des bâtiments de l’ancienne usine, très délabrés. Les pierres et les piliers en fonte sont mis de côté pour le futur aménagement. Accès au site interdit.",
+   "icon": "fa-solid fa-helmet-safety",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/60c8bdcb-3e97-5286-8d07-0dc9ef1345c5.geojson"
+  },
+  {
+   "id": "9432a02b-78e5-5128-be6e-61d4d3db3cf7",
+   "ville": "essai-cremieu",
+   "name": "Mise en accessibilité du bâtiment de la Poste, rue de la Loi",
+   "nature": "Mise en accessibilité d’un bâtiment public",
+   "etat": "Prochain",
+   "date_debut": "2027-02-01",
+   "date_fin": "2027-09-30",
+   "localisation": "Crémieu",
+   "description": "Travaux d’accessibilité et de mise en sécurité du bâtiment communal du 50 rue de la Loi. Le bureau de poste restera informé des horaires d’ouverture pendant le chantier.",
+   "icon": "fa-solid fa-wheelchair",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/9432a02b-78e5-5128-be6e-61d4d3db3cf7.geojson"
+  },
+  {
+   "id": "356c6874-8047-5470-8509-2b2bccb32c8f",
+   "ville": "essai-cremieu",
+   "name": "Réfection de la chaussée, route de Lyon",
+   "nature": "Réfection de la chaussée",
+   "etat": "Ouvert",
+   "date_debut": "2026-11-30",
+   "date_fin": "2026-12-18",
+   "localisation": "Crémieu",
+   "description": "Rabotage puis pose d’un nouvel enrobé. Circulation alternée par feux de 8 h 30 à 16 h 30, chaussée rendue chaque soir.",
+   "icon": "fa-solid fa-road",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/356c6874-8047-5470-8509-2b2bccb32c8f.geojson"
+  },
+  {
+   "id": "82acb10d-e6de-59c5-9cd7-0b1b943bb1fb",
+   "ville": "essai-cremieu",
+   "name": "Remplacement d’une canalisation d’eau potable, rue de la Loi",
+   "nature": "Remplacement de canalisation d’eau potable",
+   "etat": "Prochain",
+   "date_debut": "2027-01-11",
+   "date_fin": "2027-02-05",
+   "localisation": "Crémieu",
+   "description": "Remplacement de la conduite principale et reprise des branchements. Coupures d’eau ponctuelles annoncées la veille aux riverains.",
+   "icon": "fa-solid fa-faucet-drip",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/82acb10d-e6de-59c5-9cd7-0b1b943bb1fb.geojson"
+  },
+  {
+   "id": "fdece91a-39c6-5b3a-96b2-86bdef60341f",
+   "ville": "essai-cremieu",
+   "name": "Éclairage public LED, cours Baron Raverat",
+   "nature": "Rénovation de l’éclairage public",
+   "etat": "Ouvert",
+   "date_debut": "2026-12-01",
+   "date_fin": "2026-12-11",
+   "localisation": "Crémieu",
+   "description": "Remplacement des lanternes par des luminaires LED moins gourmands. Stationnement interdit au droit de la nacelle.",
+   "icon": "fa-solid fa-lightbulb",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/fdece91a-39c6-5b3a-96b2-86bdef60341f.geojson"
+  },
+  {
+   "id": "4890f02e-c69f-5ed9-a50b-75c18567ef3d",
+   "ville": "essai-cremieu",
+   "name": "Déploiement de la fibre, faubourg des Moulins",
+   "nature": "Tirage de câbles de fibre optique",
+   "etat": "Terminé",
+   "date_debut": "2026-10-12",
+   "date_fin": "2026-10-23",
+   "localisation": "Crémieu",
+   "description": "Tirage de câbles dans les fourreaux existants. Trottoir ponctuellement neutralisé.",
+   "icon": "fa-solid fa-network-wired",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/4890f02e-c69f-5ed9-a50b-75c18567ef3d.geojson"
+  },
+  {
+   "id": "982cef22-a827-5b8c-ab8d-0611063fc1da",
+   "ville": "essai-cremieu",
+   "name": "Enfouissement des réseaux, chemin de la Gare",
+   "nature": "Enfouissement de réseaux électriques",
+   "etat": "Prochain",
+   "date_debut": "2027-02-15",
+   "date_fin": "2027-04-09",
+   "localisation": "Crémieu",
+   "description": "Les lignes aériennes sont enterrées et les poteaux retirés. Route barrée par tronçons, déviation signalée.",
+   "icon": "fa-solid fa-plug",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/982cef22-a827-5b8c-ab8d-0611063fc1da.geojson"
+  },
+  {
+   "id": "24293037-d52c-59a6-9f27-66179420c9b8",
+   "ville": "essai-cremieu",
+   "name": "Élagage, route de Siccieu",
+   "nature": "Élagage des arbres en bord de route",
+   "etat": "Ouvert",
+   "date_debut": "2026-12-07",
+   "date_fin": "2026-12-11",
+   "localisation": "Crémieu",
+   "description": "Taille des branches qui gênent la visibilité. Circulation alternée manuelle pendant les interventions.",
+   "icon": "fa-solid fa-tree",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/24293037-d52c-59a6-9f27-66179420c9b8.geojson"
+  },
+  {
+   "id": "3eb9a1c8-20d0-5c48-b44e-8f7fb8bf476c",
+   "ville": "essai-cremieu",
+   "name": "Reprise des trottoirs, rue Lieutenant Théodose Morel",
+   "nature": "Reprise de trottoirs",
+   "etat": "Prochain",
+   "date_debut": "2027-03-01",
+   "date_fin": "2027-03-26",
+   "localisation": "Crémieu",
+   "description": "Trottoirs élargis et abaissés aux passages piétons pour les fauteuils et les poussettes. Cheminement piéton maintenu d’un côté.",
+   "icon": "fa-solid fa-person-walking",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/3eb9a1c8-20d0-5c48-b44e-8f7fb8bf476c.geojson"
+  },
+  {
+   "id": "8ed36551-8baa-5664-a8bb-3501bbad7cc3",
+   "ville": "essai-cremieu",
+   "name": "Plateau ralentisseur, rue de la Vraie Croix",
+   "nature": "Création d’un plateau ralentisseur",
+   "etat": "Terminé",
+   "date_debut": "2026-09-14",
+   "date_fin": "2026-09-25",
+   "localisation": "Crémieu",
+   "description": "Un plateau surélevé ralentit les voitures à l’approche du collège et du gymnase.",
+   "icon": "fa-solid fa-gauge-simple",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/8ed36551-8baa-5664-a8bb-3501bbad7cc3.geojson"
+  },
+  {
+   "id": "0d02189c-7f26-56bd-8b72-410f56de3ed6",
+   "ville": "essai-cremieu",
+   "name": "Réparation du réseau d’assainissement, route de Genas",
+   "nature": "Réparation du réseau d’assainissement",
+   "etat": "Ouvert",
+   "date_debut": "2026-12-02",
+   "date_fin": "2026-12-16",
+   "localisation": "Crémieu",
+   "description": "Remplacement d’un tronçon de collecteur affaissé. Une voie neutralisée, circulation alternée.",
+   "icon": "fa-solid fa-water",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/0d02189c-7f26-56bd-8b72-410f56de3ed6.geojson"
+  },
+  {
+   "id": "fe4f27a3-840d-5b09-8acc-a812e8850c25",
+   "ville": "essai-cremieu",
+   "name": "Réfection des pavés, rue Juiverie",
+   "nature": "Réfection des pavés",
+   "etat": "Prochain",
+   "date_debut": "2027-04-06",
+   "date_fin": "2027-04-30",
+   "localisation": "Crémieu",
+   "description": "Reprise des pavés descellés dans le centre ancien, selon les règles du site patrimonial. Rue fermée aux voitures, accès riverains maintenu.",
+   "icon": "fa-solid fa-road",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-cremieu/fe4f27a3-840d-5b09-8acc-a812e8850c25.geojson"
+  }
+ ],
+ "participer_categories": [
+  {
+   "ville": "essai-cremieu",
+   "category_key": "voirie",
+   "label": "Chaussée ou trottoir abîmé",
+   "icon_class": "fa-solid fa-road",
+   "color": "#F59E0B",
+   "sort_order": 1,
+   "enabled": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "category_key": "eclairage",
+   "label": "Éclairage public",
+   "icon_class": "fa-solid fa-lightbulb",
+   "color": "#EAB308",
+   "sort_order": 2,
+   "enabled": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "category_key": "proprete",
+   "label": "Propreté ou dépôt sauvage",
+   "icon_class": "fa-solid fa-trash-can",
+   "color": "#EF4444",
+   "sort_order": 3,
+   "enabled": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "category_key": "espaces-verts",
+   "label": "Arbres et espaces verts",
+   "icon_class": "fa-solid fa-tree",
+   "color": "#14AE5C",
+   "sort_order": 4,
+   "enabled": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "category_key": "stationnement",
+   "label": "Stationnement gênant",
+   "icon_class": "fa-solid fa-square-parking",
+   "color": "#2563EB",
+   "sort_order": 5,
+   "enabled": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "category_key": "velo-pieton",
+   "label": "À pied et à vélo",
+   "icon_class": "fa-solid fa-person-walking",
+   "color": "#0EA5E9",
+   "sort_order": 6,
+   "enabled": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "category_key": "patrimoine",
+   "label": "Patrimoine et façades",
+   "icon_class": "fa-solid fa-landmark",
+   "color": "#B45309",
+   "sort_order": 7,
+   "enabled": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "category_key": "idee",
+   "label": "Idée pour la commune",
+   "icon_class": "fa-solid fa-lightbulb",
+   "color": "#8B5CF6",
+   "sort_order": 8,
+   "enabled": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "category_key": "autre",
+   "label": "Autre",
+   "icon_class": "fa-solid fa-circle-question",
+   "color": "#6B7280",
+   "sort_order": 9,
+   "enabled": true
+  }
+ ],
+ "participer_statuts": [
+  {
+   "ville": "essai-cremieu",
+   "statut_key": "nouveau",
+   "label": "Reçu",
+   "color": "#2563EB",
+   "sort_order": 1,
+   "notify": false
+  },
+  {
+   "ville": "essai-cremieu",
+   "statut_key": "pris_en_compte",
+   "label": "Pris en compte",
+   "color": "#2563EB",
+   "sort_order": 2,
+   "notify": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "statut_key": "en_cours",
+   "label": "En cours de traitement",
+   "color": "#F59E0B",
+   "sort_order": 3,
+   "notify": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "statut_key": "resolu",
+   "label": "Résolu",
+   "color": "#10B981",
+   "sort_order": 4,
+   "notify": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "statut_key": "rejete",
+   "label": "Non retenu",
+   "color": "#6B7280",
+   "sort_order": 5,
+   "notify": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "statut_key": "hors_competence",
+   "label": "Hors compétence",
+   "color": "#6B7280",
+   "sort_order": 6,
+   "notify": true
+  },
+  {
+   "ville": "essai-cremieu",
+   "statut_key": "doublon",
+   "label": "Doublon",
+   "color": "#6B7280",
+   "sort_order": 7,
+   "notify": false
+  }
+ ],
+ "participer_signalements": [
+  {
+   "id": "0b62666e-71d3-56c1-a787-78a909908840",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0001",
+   "category_key": "voirie",
+   "statut_key": "resolu",
+   "description": "Un pavé est descellé devant la boulangerie, on se tord la cheville en sortant.",
+   "lat": 45.725154,
+   "lng": 5.247186,
+   "adresse": "Rue de la Loi, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-10-27T06:00:00+00:00",
+   "confirmed_at": "2026-10-27T06:00:00+00:00",
+   "closed_at": "2026-11-09T06:00:00+00:00"
+  },
+  {
+   "id": "a6d47ed2-488d-55d0-a16a-76aa004bdd0a",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0002",
+   "category_key": "eclairage",
+   "statut_key": "en_cours",
+   "description": "Deux lampadaires restent éteints le soir, le trottoir est tout noir après 18 h.",
+   "lat": 45.724011,
+   "lng": 5.253296,
+   "adresse": "Cours Baron Raverat, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-25T03:00:00+00:00",
+   "confirmed_at": "2026-11-25T03:00:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "27887588-c8f3-5fb6-b96e-0b342dc68bf7",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0003",
+   "category_key": "proprete",
+   "statut_key": "resolu",
+   "description": "Des sacs de gravats ont été déposés au pied des conteneurs à verre.",
+   "lat": 45.722081,
+   "lng": 5.238878,
+   "adresse": "Chemin de la Gare, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-10T09:00:00+00:00",
+   "confirmed_at": "2026-11-10T09:00:00+00:00",
+   "closed_at": "2026-11-19T09:00:00+00:00"
+  },
+  {
+   "id": "ada0c49d-4eff-5c42-b734-c32ce0831c74",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0004",
+   "category_key": "stationnement",
+   "statut_key": "pris_en_compte",
+   "description": "Des voitures se garent encore sur la piste cyclable à la sortie du collège vers 16 h 30.",
+   "lat": 45.723271,
+   "lng": 5.245175,
+   "adresse": "Rue des Martyrs de la Résistance, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-29T06:00:00+00:00",
+   "confirmed_at": "2026-11-29T06:00:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "b07e21ba-994c-5f45-a3e1-ce677db7f8fa",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0005",
+   "category_key": "velo-pieton",
+   "statut_key": "nouveau",
+   "description": "Il manque un passage piéton pour rejoindre l’arrêt de car depuis le lotissement.",
+   "lat": 45.725416,
+   "lng": 5.239464,
+   "adresse": "Route de Lyon, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-12-05T03:00:00+00:00",
+   "confirmed_at": "2026-12-05T03:00:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "414346e3-b3b4-572c-bc9b-51e5e5c364a6",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0006",
+   "category_key": "espaces-verts",
+   "statut_key": "resolu",
+   "description": "Une branche cassée pend au-dessus des jeux d’enfants du square.",
+   "lat": 45.725224,
+   "lng": 5.246879,
+   "adresse": "Place du Monument, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-04T09:00:00+00:00",
+   "confirmed_at": "2026-11-04T09:00:00+00:00",
+   "closed_at": "2026-11-15T09:00:00+00:00"
+  },
+  {
+   "id": "a3c8e982-8e03-53d4-9455-bd0482357f50",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0007",
+   "category_key": "patrimoine",
+   "statut_key": "pris_en_compte",
+   "description": "Une lauze a glissé sur le bord du toit de la halle, côté rue.",
+   "lat": 45.724986,
+   "lng": 5.251533,
+   "adresse": "Grande rue de la Halle, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-18T06:00:00+00:00",
+   "confirmed_at": "2026-11-18T06:00:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "c4a7a370-483c-5ec7-a2e4-3b57a5dbbf8c",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0008",
+   "category_key": "voirie",
+   "statut_key": "en_cours",
+   "description": "La chaussée s’est affaissée au-dessus d’une plaque d’égout, les voitures font un écart.",
+   "lat": 45.723823,
+   "lng": 5.234685,
+   "adresse": "Route de Genas, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-12-01T03:00:00+00:00",
+   "confirmed_at": "2026-12-01T03:00:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "1cda24ff-0d66-5cb6-b4c5-7537d7d9aee1",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0009",
+   "category_key": "idee",
+   "statut_key": "pris_en_compte",
+   "description": "Ce serait bien d’avoir des arceaux pour garer les vélos près de la mairie et de l’office de tourisme.",
+   "lat": 45.724724,
+   "lng": 5.249412,
+   "adresse": "Place de la Nation, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-13T09:00:00+00:00",
+   "confirmed_at": "2026-11-13T09:00:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "231e4959-8033-5df8-98ec-acbd2563ec93",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0010",
+   "category_key": "proprete",
+   "statut_key": "nouveau",
+   "description": "Les poubelles débordent depuis le week-end du marché de Noël.",
+   "lat": 45.724814,
+   "lng": 5.251178,
+   "adresse": "Rue Porcherie, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-12-06T06:00:00+00:00",
+   "confirmed_at": "2026-12-06T06:00:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "a3ae7741-a992-5bba-a50e-bf715ce9d020",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0011",
+   "category_key": "velo-pieton",
+   "statut_key": "resolu",
+   "description": "Plusieurs marches du sentier bougent, c’est dangereux en descendant.",
+   "lat": 45.72356,
+   "lng": 5.254761,
+   "adresse": "Montée Saint-Hippolyte, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-10-10T03:00:00+00:00",
+   "confirmed_at": "2026-10-10T03:00:00+00:00",
+   "closed_at": "2026-10-29T03:00:00+00:00"
+  },
+  {
+   "id": "028eea87-0858-50c3-bb83-61c2dbcb2184",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0012",
+   "category_key": "eclairage",
+   "statut_key": "nouveau",
+   "description": "Le lampadaire devant le numéro 12 clignote toute la nuit.",
+   "lat": 45.719641,
+   "lng": 5.255396,
+   "adresse": "Faubourg des Moulins, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-12-04T09:00:00+00:00",
+   "confirmed_at": "2026-12-04T09:00:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "5d36d69c-6011-5cad-89f8-0a6912071489",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0013",
+   "category_key": "stationnement",
+   "statut_key": "rejete",
+   "description": "Les voitures restent toute la journée sur la zone bleue.",
+   "lat": 45.72389,
+   "lng": 5.24962,
+   "adresse": "Place du 8 Mai 1945, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-22T06:00:00+00:00",
+   "confirmed_at": "2026-11-22T06:00:00+00:00",
+   "closed_at": "2026-11-27T06:00:00+00:00"
+  },
+  {
+   "id": "1644b8be-c89c-52c2-ae36-ff879395412c",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0014",
+   "category_key": "espaces-verts",
+   "statut_key": "en_cours",
+   "description": "Les jeunes arbres de la cour de l’école ont besoin d’arrosage, ils jaunissent.",
+   "lat": 45.723814,
+   "lng": 5.24538,
+   "adresse": "Cour de l’école Les Dauphins, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-16T03:00:00+00:00",
+   "confirmed_at": "2026-11-16T03:00:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "b8362788-b2f3-5ea7-b59f-341f50db5a69",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0015",
+   "category_key": "autre",
+   "statut_key": "hors_competence",
+   "description": "Le car du matin passe en avance et des élèves le ratent.",
+   "lat": 45.728917,
+   "lng": 5.254597,
+   "adresse": "Route de Siccieu, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-08T09:00:00+00:00",
+   "confirmed_at": "2026-11-08T09:00:00+00:00",
+   "closed_at": "2026-11-17T09:00:00+00:00"
+  },
+  {
+   "id": "d578b763-169c-5c89-b824-9a5b195f1226",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0016",
+   "category_key": "voirie",
+   "statut_key": "pris_en_compte",
+   "description": "Des pavés sont descellés au milieu de la rue, les poussettes passent mal.",
+   "lat": 45.725239,
+   "lng": 5.254655,
+   "adresse": "Rue Juiverie, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-27T06:00:00+00:00",
+   "confirmed_at": "2026-11-27T06:00:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "07960864-90e3-574c-8679-8d1f10765fc2",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0017",
+   "category_key": "patrimoine",
+   "statut_key": "nouveau",
+   "description": "Un tag a été fait sur la façade ancienne au coin de la rue.",
+   "lat": 45.725237,
+   "lng": 5.251781,
+   "adresse": "Rue du Four Banal, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-12-03T03:00:00+00:00",
+   "confirmed_at": "2026-12-03T03:00:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "192503ed-eb4c-5b6c-855b-a0b9928d22ac",
+   "ville": "essai-cremieu",
+   "reference": "CRE-2026-0018",
+   "category_key": "idee",
+   "statut_key": "nouveau",
+   "description": "Garder l’aménagement de la rue Porcherie toute l’année, c’est beaucoup plus agréable à pied.",
+   "lat": 45.724768,
+   "lng": 5.251434,
+   "adresse": "Rue Porcherie, Crémieu",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-12-02T09:00:00+00:00",
+   "confirmed_at": "2026-12-02T09:00:00+00:00",
+   "closed_at": null
+  }
+ ],
+ "participer_events": [
+  {
+   "signalement_id": "0b62666e-71d3-56c1-a787-78a909908840",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-10-27T06:00:00+00:00"
+  },
+  {
+   "signalement_id": "0b62666e-71d3-56c1-a787-78a909908840",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-10-27T07:00:00+00:00"
+  },
+  {
+   "signalement_id": "0b62666e-71d3-56c1-a787-78a909908840",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "resolu",
+   "message_public": "Les services techniques ont reposé le pavé. Merci pour votre signalement.",
+   "created_at": "2026-11-09T06:00:00+00:00"
+  },
+  {
+   "signalement_id": "a6d47ed2-488d-55d0-a16a-76aa004bdd0a",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-25T03:00:00+00:00"
+  },
+  {
+   "signalement_id": "a6d47ed2-488d-55d0-a16a-76aa004bdd0a",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-11-25T04:00:00+00:00"
+  },
+  {
+   "signalement_id": "a6d47ed2-488d-55d0-a16a-76aa004bdd0a",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "en_cours",
+   "message_public": "Ces lampadaires seront remplacés pendant le chantier d’éclairage LED en cours sur le cours.",
+   "created_at": "2026-11-29T03:00:00+00:00"
+  },
+  {
+   "signalement_id": "27887588-c8f3-5fb6-b96e-0b342dc68bf7",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-10T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "27887588-c8f3-5fb6-b96e-0b342dc68bf7",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-11-10T10:00:00+00:00"
+  },
+  {
+   "signalement_id": "27887588-c8f3-5fb6-b96e-0b342dc68bf7",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "resolu",
+   "message_public": "Les gravats ont été enlevés. Les dépôts sauvages sont passibles d’une amende.",
+   "created_at": "2026-11-19T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "ada0c49d-4eff-5c42-b734-c32ce0831c74",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-29T06:00:00+00:00"
+  },
+  {
+   "signalement_id": "ada0c49d-4eff-5c42-b734-c32ce0831c74",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-11-29T07:00:00+00:00"
+  },
+  {
+   "signalement_id": "ada0c49d-4eff-5c42-b734-c32ce0831c74",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "pris_en_compte",
+   "message_public": "La police municipale passera aux heures de sortie dans les prochaines semaines.",
+   "created_at": "2026-12-01T06:00:00+00:00"
+  },
+  {
+   "signalement_id": "b07e21ba-994c-5f45-a3e1-ce677db7f8fa",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-12-05T03:00:00+00:00"
+  },
+  {
+   "signalement_id": "b07e21ba-994c-5f45-a3e1-ce677db7f8fa",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-12-05T04:00:00+00:00"
+  },
+  {
+   "signalement_id": "414346e3-b3b4-572c-bc9b-51e5e5c364a6",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-04T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "414346e3-b3b4-572c-bc9b-51e5e5c364a6",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-11-04T10:00:00+00:00"
+  },
+  {
+   "signalement_id": "414346e3-b3b4-572c-bc9b-51e5e5c364a6",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "resolu",
+   "message_public": "La branche a été coupée le jour même.",
+   "created_at": "2026-11-15T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "a3c8e982-8e03-53d4-9455-bd0482357f50",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-18T06:00:00+00:00"
+  },
+  {
+   "signalement_id": "a3c8e982-8e03-53d4-9455-bd0482357f50",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-11-18T07:00:00+00:00"
+  },
+  {
+   "signalement_id": "a3c8e982-8e03-53d4-9455-bd0482357f50",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "pris_en_compte",
+   "message_public": "Le périmètre a été sécurisé. La restauration complète de la halle est en préparation.",
+   "created_at": "2026-11-24T06:00:00+00:00"
+  },
+  {
+   "signalement_id": "c4a7a370-483c-5ec7-a2e4-3b57a5dbbf8c",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-12-01T03:00:00+00:00"
+  },
+  {
+   "signalement_id": "c4a7a370-483c-5ec7-a2e4-3b57a5dbbf8c",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-12-01T04:00:00+00:00"
+  },
+  {
+   "signalement_id": "c4a7a370-483c-5ec7-a2e4-3b57a5dbbf8c",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "en_cours",
+   "message_public": "Une réparation du réseau d’assainissement est en cours à cet endroit.",
+   "created_at": "2026-12-03T03:00:00+00:00"
+  },
+  {
+   "signalement_id": "1cda24ff-0d66-5cb6-b4c5-7537d7d9aee1",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-13T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "1cda24ff-0d66-5cb6-b4c5-7537d7d9aee1",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-11-13T10:00:00+00:00"
+  },
+  {
+   "signalement_id": "1cda24ff-0d66-5cb6-b4c5-7537d7d9aee1",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "pris_en_compte",
+   "message_public": "Votre idée est transmise à la commission cadre de vie, mobilités et transition écologique.",
+   "created_at": "2026-11-21T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "231e4959-8033-5df8-98ec-acbd2563ec93",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-12-06T06:00:00+00:00"
+  },
+  {
+   "signalement_id": "231e4959-8033-5df8-98ec-acbd2563ec93",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-12-06T07:00:00+00:00"
+  },
+  {
+   "signalement_id": "a3ae7741-a992-5bba-a50e-bf715ce9d020",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-10-10T03:00:00+00:00"
+  },
+  {
+   "signalement_id": "a3ae7741-a992-5bba-a50e-bf715ce9d020",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-10-10T04:00:00+00:00"
+  },
+  {
+   "signalement_id": "a3ae7741-a992-5bba-a50e-bf715ce9d020",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "resolu",
+   "message_public": "Les marches ont été restaurées et la montée a rouvert le 15 novembre.",
+   "created_at": "2026-10-29T03:00:00+00:00"
+  },
+  {
+   "signalement_id": "028eea87-0858-50c3-bb83-61c2dbcb2184",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-12-04T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "028eea87-0858-50c3-bb83-61c2dbcb2184",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-12-04T10:00:00+00:00"
+  },
+  {
+   "signalement_id": "5d36d69c-6011-5cad-89f8-0a6912071489",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-22T06:00:00+00:00"
+  },
+  {
+   "signalement_id": "5d36d69c-6011-5cad-89f8-0a6912071489",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-11-22T07:00:00+00:00"
+  },
+  {
+   "signalement_id": "5d36d69c-6011-5cad-89f8-0a6912071489",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "rejete",
+   "message_public": "La zone bleue autorise 1 h 30 de stationnement de 9 h à 19 h. Les contrôles sont réguliers ; aucun aménagement n’est prévu.",
+   "created_at": "2026-11-27T06:00:00+00:00"
+  },
+  {
+   "signalement_id": "1644b8be-c89c-52c2-ae36-ff879395412c",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-16T03:00:00+00:00"
+  },
+  {
+   "signalement_id": "1644b8be-c89c-52c2-ae36-ff879395412c",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-11-16T04:00:00+00:00"
+  },
+  {
+   "signalement_id": "1644b8be-c89c-52c2-ae36-ff879395412c",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "en_cours",
+   "message_public": "L’arrosage a été programmé avec le chantier de végétalisation des cours.",
+   "created_at": "2026-11-23T03:00:00+00:00"
+  },
+  {
+   "signalement_id": "b8362788-b2f3-5ea7-b59f-341f50db5a69",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-08T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "b8362788-b2f3-5ea7-b59f-341f50db5a69",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-11-08T10:00:00+00:00"
+  },
+  {
+   "signalement_id": "b8362788-b2f3-5ea7-b59f-341f50db5a69",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "hors_competence",
+   "message_public": "Les horaires des cars relèvent de la Région, à qui nous avons transmis votre message.",
+   "created_at": "2026-11-17T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "d578b763-169c-5c89-b824-9a5b195f1226",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-27T06:00:00+00:00"
+  },
+  {
+   "signalement_id": "d578b763-169c-5c89-b824-9a5b195f1226",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-11-27T07:00:00+00:00"
+  },
+  {
+   "signalement_id": "d578b763-169c-5c89-b824-9a5b195f1226",
+   "ville": "essai-cremieu",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "pris_en_compte",
+   "message_public": "Une réfection des pavés de la rue est programmée au printemps.",
+   "created_at": "2026-11-30T06:00:00+00:00"
+  },
+  {
+   "signalement_id": "07960864-90e3-574c-8679-8d1f10765fc2",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-12-03T03:00:00+00:00"
+  },
+  {
+   "signalement_id": "07960864-90e3-574c-8679-8d1f10765fc2",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-12-03T04:00:00+00:00"
+  },
+  {
+   "signalement_id": "192503ed-eb4c-5b6c-855b-a0b9928d22ac",
+   "ville": "essai-cremieu",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-12-02T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "192503ed-eb4c-5b6c-855b-a0b9928d22ac",
+   "ville": "essai-cremieu",
+   "type": "publication",
+   "created_at": "2026-12-02T10:00:00+00:00"
+  }
+ ],
+ "participer_compteurs": [
+  {
+   "ville": "essai-cremieu",
+   "annee": 2026,
+   "n": 18
+  }
+ ],
+ "participer_settings": [
+  {
+   "ville": "essai-cremieu",
+   "paused": false,
+   "quota_email_jour": 5,
+   "quota_ip_jour": 20,
+   "alerte_jours": 7,
+   "retention_mois": 12
+  }
+ ],
+ "city_modules": [
+  {
+   "ville": "essai-cremieu",
+   "module_key": "carte",
+   "label": "Carte",
+   "icon_class": "fas fa-map",
+   "sort_order": 0,
+   "enabled": true,
+   "config": {}
+  },
+  {
+   "ville": "essai-cremieu",
+   "module_key": "travaux",
+   "label": "Travaux",
+   "icon_class": "fa-solid fa-helmet-safety",
+   "sort_order": 1,
+   "enabled": true,
+   "config": {
+    "url": null,
+    "color": "#FF6B35",
+    "source_type": "city_travaux",
+    "layers_to_display": []
+   }
+  },
+  {
+   "ville": "essai-cremieu",
+   "module_key": "participer",
+   "label": "Signalement",
+   "icon_class": "fa-solid fa-bullhorn",
+   "sort_order": 2,
+   "enabled": true,
+   "config": {}
+  },
+  {
+   "ville": "essai-cremieu",
+   "module_key": "diagnostic",
+   "label": "Diagnostic terrain",
+   "icon_class": "fa-solid fa-magnifying-glass-chart",
+   "sort_order": 3,
+   "enabled": true,
+   "config": {}
+  }
+ ]
+}
