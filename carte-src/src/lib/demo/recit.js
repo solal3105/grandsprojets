@@ -2,6 +2,8 @@
  * chaque étape du serveur, les mots des issues. Aucun texte d'issue n'est
  * écrit dans les composants : ils lisent ces tables. */
 
+import { deLaCommune } from '@admin/texte.js'
+
 /* Les cinq étapes montrées. Chaque étape interne du serveur appartient à
  * l'une d'elles ; `exists` n'en a pas : à une reprise, elle précède un retour
  * à une phase antérieure, et l'avancement ne recule jamais. */
@@ -27,13 +29,19 @@ export const ORIGINE_ILLUSTRATION = {
   aerien: 'vue aérienne du lieu exact',
 }
 
+// Un titre en trois morceaux, le nom de la commune à part pour être coloré : « Le recensement du Mans… »
+function avecLaCommune(debut, nom, fin) {
+  const [de, commune] = deLaCommune(nom)
+  return [`${debut} ${de}`, commune, fin]
+}
+
 /* Les issues qui n'ouvrent aucun espace. Elles partagent le même écran, la
  * même demande d'adresse et la même sortie, sans rien emprunter à l'erreur :
  * le visiteur vient d'attendre trois minutes devant sa commune. */
 export const CONSTATS = {
   'sans-projet': {
     embleme: 'loupe',
-    titre: (nom) => ['Les projets de ', nom, ' ne sont pas encore documentés en ligne'],
+    titre: (nom) => avecLaCommune('Les projets', nom, ' ne sont pas encore documentés en ligne'),
     adresse: 'Votre adresse e-mail pour que nous préparions votre carte',
     relance: 'Refaire le recensement',
     // Le texte vient du serveur : il nomme la commune et enchaîne sur l'offre
@@ -41,14 +49,14 @@ export const CONSTATS = {
   },
   quota: {
     embleme: 'demain',
-    titre: (nom) => ['Le recensement de ', nom, ' attendra demain'],
+    titre: (nom) => avecLaCommune('Le recensement', nom, ' attendra demain'),
     adresse: 'Votre adresse e-mail pour recevoir la carte demain',
     relance: 'Refaire le recensement',
     detail: 'Nous avons atteint notre nombre de générations pour aujourd’hui. Laissez-nous votre adresse : nous lançons la carte demain matin, puis nous vous envoyons son lien.',
   },
   technique: {
     embleme: 'reprise',
-    titre: (nom) => ['Le recensement de ', nom, ' s’est interrompu'],
+    titre: (nom) => avecLaCommune('Le recensement', nom, ' s’est interrompu'),
     adresse: 'Votre adresse e-mail pour que nous reprenions la carte',
     relance: 'Réessayer cette commune',
     detail: 'Notre machine n’a pas pu terminer la carte, et nous préférons ne rien vous montrer plutôt qu’un travail à moitié fait. Laissez-nous votre adresse : nous la reprendrons de notre côté et vous préviendrons dès qu’elle sera en ligne.',

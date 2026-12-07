@@ -169,7 +169,7 @@ import { pluriel } from '@admin/nombres.js'
 import { useCalme, useEcranAllume, usePleinEcran } from '@admin/tablette.js'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft02Icon, CalculatorIcon, FullScreenIcon, Loading03Icon, Location01Icon, MinimizeScreenIcon, StampIcon, Video01Icon } from '@hugeicons/core-free-icons'
-import { modules, ARRETE_URL, ARRETE_STAND_URL, DIAGNOSTIC_ASSISTANT_URL } from '../data/modules.js'
+import { modules, ARRETE_URL, ARRETE_STAND_URL, DIAGNOSTIC_ESSAI_STAND_URL } from '../data/modules.js'
 import { lotsRoue } from '../data/roue.js'
 import { videoAvantApres } from '../data/videoAvantApres.js'
 import { KIOSK_URL, SALON_COMMUNES_PATH, SITE_URL, spaceUrl } from '@/data/siteUrls.js'
@@ -188,15 +188,15 @@ import SalonModules from '../components/SalonModules.vue'
  * la couleur sous le cadre pendant qu'il se charge. */
 
 // Le Diagnostic n'a pas d'espace de démonstration public : sur le salon, son
-// bouton ouvre l'assistant de diagnostic terrain.
+// bouton ouvre son essai public, neuf pour chaque visiteur.
 const demosSalon = {
   participer: {
     url: spaceUrl('metropole-lyon', 'participer'),
     consigne: "Les signalements publiés sur l'espace de démonstration de la Métropole de Lyon. Ouvrez-en un, ou signalez un problème.",
   },
   diagnostic: {
-    url: DIAGNOSTIC_ASSISTANT_URL,
-    consigne: "Cherchez votre commune, puis posez une question ou tracez une zone : l'assistant vous répond à partir des données publiques du territoire, avec ses sources.",
+    url: DIAGNOSTIC_ESSAI_STAND_URL,
+    consigne: "Cherchez votre commune, puis posez votre question : l'assistant répond avec les données publiques du territoire, ses sources et la carte.",
   },
 }
 

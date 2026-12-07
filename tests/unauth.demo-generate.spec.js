@@ -1,4 +1,5 @@
 // @ts-check
+import { readdirSync, readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { slugify } from '../admin-src/src/lib/securite.js';
 import {
@@ -30,7 +31,7 @@ import { EcheanceAtteinte, postOpenAI } from '../netlify/functions/lib/demo/open
 import { MAIRIE_BUDGET_MS } from '../netlify/functions/lib/demo/phase-sources.mjs';
 import { oublierLesEchecs, pointDuRejeu } from '../netlify/functions/lib/demo/phases.mjs';
 import {
-  CARTE_COURTE, deLaCommune, messageSansProjet, messageCarteCourte,
+  CARTE_COURTE, messageSansProjet, messageCarteCourte,
 } from '../netlify/functions/lib/demo/reglages.mjs';
 import { isSafePublicUrl, lireFluxBorne, lireJson } from '../netlify/functions/lib/demo/reseau.mjs';
 import { nomDistinctifEpci, findSiteLogo } from '../netlify/functions/lib/demo/site-mairie.mjs';
@@ -39,6 +40,7 @@ import { sourcesDuProjet } from '../netlify/functions/lib/demo/sources-projet.mj
 import {
   stripHtml, hostOf, communeHost, unaccentLower, distinctiveWords, inChunks, attributsDe,
 } from '../netlify/functions/lib/demo/texte.mjs';
+import { signalerSource } from '../netlify/functions/lib/demo/trouvailles.mjs';
 import { vueAerienneUrl } from '../netlify/functions/lib/demo/vue-aerienne.mjs';
 import { promptArticle, retirerLesLiens, blocSources } from '../netlify/functions/lib/redaction.mjs';
 import { corpsJson } from '../netlify/functions/lib/supabase-service.mjs';
@@ -618,7 +620,7 @@ test.describe('0.69 - Démo : les textes de la rareté', () => {
 
   test('0.69.3 - L\'avertissement de carte courte s\'accorde en nombre', () => {
     const un = messageCarteCourte('Edern', 1);
-    expect(un).toContain("qu'un seul projet documenté");
+    expect(un).toContain('qu’un seul projet documenté');
     expect(un).toContain('avec ce projet');
     expect(un).not.toContain('projets documentés');
 
@@ -629,22 +631,12 @@ test.describe('0.69 - Démo : les textes de la rareté', () => {
 
   /**
    * Le nom de la commune est celui que le visiteur vient de taper : une faute
-   * d'élision se lirait sur son propre nom de commune, à côté du logo.
+   * d'élision se lirait sur son propre nom de commune, à côté du logo. La règle
+   * est celle de toute la gamme (deLaCommune, admin-src/src/lib/texte.js,
+   * essayée par 0.108.6) ; les deux messages la prennent.
    */
-  test('0.69.5 - La préposition s\'élide et se contracte avec l\'article', () => {
-    expect(deLaCommune('Nouan-le-Fuzelier')).toBe('de Nouan-le-Fuzelier');
-    expect(deLaCommune('Angers')).toBe("d'Angers");
-    expect(deLaCommune('Oyonnax')).toBe("d'Oyonnax");
-    expect(deLaCommune('Édern')).toBe("d'Édern");
-    expect(deLaCommune('Le Havre')).toBe('du Havre');
-    expect(deLaCommune('Les Fins')).toBe('des Fins');
-    // L'article féminin ne se contracte pas : « de La Rochelle » est correct
-    expect(deLaCommune('La Rochelle')).toBe('de La Rochelle');
-    expect(deLaCommune('')).toBe('');
-  });
-
   test('0.69.6 - Les deux messages emploient la forme élidée', () => {
-    expect(messageSansProjet('Angers')).toContain("aucun projet d'Angers");
+    expect(messageSansProjet('Angers')).toContain('aucun projet d’Angers');
     expect(messageCarteCourte('Le Havre', 2)).toContain('sources publiques du Havre');
   });
 
@@ -2186,5 +2178,35 @@ test.describe('0.102 - Démo : la sélection d\'une grande ville tient dans son 
     expect(gardees).toHaveLength(53);
     expect(gardees.find((p) => p.title === 'Opération 0').selection.fondue_avec).toEqual(['Opération 50']);
     expect(gardees.every((p) => p.selection.precision === 'Chantier en cours.')).toBe(true);
+  });
+});
+
+/**
+ * Le bandeau de la démo compte chaque source qu'il montre, l'écran de fin
+ * affichait un bilan fait avant l'exploration du site : 186 sources lues pendant
+ * la génération de La Rochelle, 23 à l'arrivée (06/12/2026). Les deux nombres se
+ * comptent désormais au même geste, celui qui montre la source.
+ */
+test.describe('0.109 - Démo : le bandeau et l’écran de fin comptent les mêmes sources', () => {
+
+  test('0.109.1 - Chaque source montrée compte dans le bilan, le logo n’en est pas une', () => {
+    const envoyes = [];
+    // Le bilan arrive de l'étape précédente avec ses deux premières sources
+    const stats = { sources: 2 };
+    for (const kind of ['page', 'pdf', 'article', 'annonce', 'logo']) {
+      signalerSource((m) => envoyes.push(m), stats, { kind, title: `Une source (${kind})` });
+    }
+    expect(envoyes.map((m) => m.type)).toEqual(Array(5).fill('finding'));
+    expect(envoyes.map((m) => m.kind)).toEqual(['page', 'pdf', 'article', 'annonce', 'logo']);
+    // La règle du bandeau (trouver() de carte-src/src/composables/demo/demo.js) : tout sauf le logo
+    expect(stats.sources).toBe(2 + envoyes.filter((m) => m.kind !== 'logo').length);
+  });
+
+  test('0.109.2 - Aucune étape ne montre une source sans la compter', () => {
+    const dossiers = ['netlify/functions', 'netlify/lib'];
+    const fichiers = dossiers.flatMap((d) => readdirSync(d, { recursive: true })
+      .filter((f) => String(f).endsWith('.mjs')).map((f) => `${d}/${f}`));
+    const emetteurs = fichiers.filter((f) => /type:\s*['"]finding['"]/.test(readFileSync(f, 'utf8')));
+    expect(emetteurs).toEqual(['netlify/functions/lib/demo/trouvailles.mjs']);
   });
 });

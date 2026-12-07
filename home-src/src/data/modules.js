@@ -20,9 +20,12 @@ export const ARRETE_URL = 'https://openprojets-chantiers.com/arrete/'
 // l'autre, le brouillon du precedent ne s'affiche jamais au suivant
 export const ARRETE_STAND_URL = `${ARRETE_URL}?stand=1`
 
-// L'assistant de diagnostic terrain, en bêta : sur l'écran du salon, le bouton
-// Diagnostic l'ouvre directement.
-export const DIAGNOSTIC_ASSISTANT_URL = 'https://assistant-diagnostic-terrain.netlify.app/'
+// L'essai public de Diagnostic terrain : sans compte, sur le territoire de sa commune,
+// avec un petit crédit par visiteur (admin-src/src/essai/)
+export const DIAGNOSTIC_ESSAI_URL = '/diagnostic/essai/'
+// Le même sur la tablette d'un stand : chaque ouverture commence un essai neuf, avec
+// son propre crédit, sans les questions du visiteur précédent
+export const DIAGNOSTIC_ESSAI_STAND_URL = `${DIAGNOSTIC_ESSAI_URL}?stand=1`
 /* L'espace de travail lui-meme. Son ecran d'accueil porte « Essayer la démo » :
  * sans compte, avec un jeu de donnees deja rempli, et rien qui sorte de
  * l'appareil du visiteur. C'est ce que la vitrine embarque. */
@@ -33,8 +36,8 @@ export const CHANTIERS_DEMO_URL = `${CHANTIERS_APP_URL}?demo`
 /* `demo` : l'outil lui-meme, tel qu'on le montre en direct. La page du module
  * l'embarque, et l'ecran du salon (/video) l'ouvre tel quel par-dessus sa
  * video. `titre` nomme le cadre, `consigne` dit au visiteur quoi y faire. Le
- * Diagnostic n'en a pas : l'assistant vit derriere un compte, la vitrine le
- * montre par ses captures. */
+ * Diagnostic n'en a pas : chaque question est payee, la page le montre par ses
+ * captures et mene a son essai public (`aussi`). */
 
 /* Les noms, arrêtés le 10 septembre 2026 : `name` est le nom complet (titres
  * de page, menus, document d'estimation, messages), `short` le nom d'usage
@@ -507,7 +510,8 @@ export const modules = [
      * de la Metropole de Lyon, compte de demonstration, dans la conversation
      * « Quels quartiers de Lyon ont la plus forte part de menages sans
      * voiture ? » et ses questions de suite ; chaque phrase ci-dessous se lit
-     * sur elles. Il n'a pas d'espace public a ouvrir : pas de `live`. */
+     * sur elles. Il n'a pas d'espace public a ouvrir : pas de `live`, mais son
+     * essai sans compte, sur la commune du visiteur. */
     capture: {
       src: 'img/assistant/reponse.webp',
       largeur: 1800,
@@ -515,6 +519,8 @@ export const modules = [
       alt: "Une réponse de l'assistant sur l'espace de démonstration de la Métropole de Lyon. À la question « Quels quartiers de Lyon ont la plus forte part de ménages sans voiture ? », il répond Moncey, avec 72,9 % selon le recensement de l'INSEE, compare les quartiers en barres et les numérote sur la carte de Lyon.",
     },
     live: null,
+    // Une page de notre site, bâtie à part (admin-src) : elle s'ouvre sur place, pas dans un nouvel onglet
+    aussi: { url: DIAGNOSTIC_ESSAI_URL, label: 'Essayer sur votre commune', surPlace: true },
     h1: "Vous posez une question sur un lieu, l'assistant répond avec la carte et ses sources",
     tagline: "L'assistant cherche dans les données de votre territoire et répond le plus souvent en moins d'une minute, en citant ses sources.",
     titres: { combine: "Ce module travaille avec les autres" },

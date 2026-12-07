@@ -150,6 +150,17 @@ retrouve le projet par son nom (la ville demandée d'abord, puis la catégorie,
 puis le plus ancien) et répond par une redirection 301 vers l'adresse
 canonique. Sans correspondance, la page est servie en `noindex`.
 
+## Fiches retirées ou fusionnées
+
+Quand une fiche est retirée, ou fusionnée dans une autre qui décrit le même
+projet, son adresse reste dans l'index de Google. La table `fiche_redirections`
+(ville, catégorie, slug, cible) dit vers quelle page la mener : la fiche qui la
+remplace, ou la page de la ville quand rien ne la remplace. `fiche-ssr` répond
+alors par une redirection 301, et les moteurs reportent sur la cible ce que
+l'adresse avait gagné. La table se lit par tous et ne s'écrit que par les
+administrateurs de la ville. Sans redirection, une fiche absente est servie en
+`noindex` (essai 0.9.10).
+
 ## Titres
 
 Les guides Ressources appliquent automatiquement `resourceSeo` de

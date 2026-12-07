@@ -8,6 +8,7 @@
 
 import { envoyerEmail, EXPEDITEUR_DEFAUT, EQUIPE } from './mail.mjs';
 import { courriel, texte, bouton, echapper, COULEURS } from '../../../supabase/functions/_shared/courriel.mjs';
+import { deLaCommune } from '../../../admin-src/src/lib/texte.js';
 
 const from = () => process.env.DEMO_MAIL_FROM || EXPEDITEUR_DEFAUT;
 
@@ -60,10 +61,11 @@ const bcc = () => {
    21/10/2026 ; la relance personnelle, deux jours ouvrés plus tard, est dans
    `demo-relance.mjs`. */
 
+// « de Saint-Genis-Laval », « du Mans », « d’Annecy » : la préposition et le nom, à part pour le mettre en gras
+const deLaCommuneOuLaVotre = (communeNom) => (communeNom ? deLaCommune(communeNom) : ['de ', 'votre commune']);
+
 function sujet(communeNom) {
-  return communeNom
-    ? `La carte des projets de ${communeNom}`
-    : 'La carte des projets de votre commune';
+  return `La carte des projets ${deLaCommuneOuLaVotre(communeNom).join('')}`;
 }
 
 const phraseCompte = (projectsCount) => (Number.isFinite(projectsCount) && projectsCount > 0
@@ -80,11 +82,10 @@ const PIED = 'Vous recevez ce message parce que vous avez demandé le lien de ce
   + 'openprojets.com. Répondez « stop » pour ne plus être contacté.';
 
 function corpsTexte({ communeNom, spaceUrl, projectsCount }) {
-  const nom = communeNom || 'votre commune';
   return [
     'Bonjour,',
     '',
-    `Voici la carte des projets de ${nom}, générée tout à l'heure sur notre site.${phraseCompte(projectsCount)}`,
+    `Voici la carte des projets ${deLaCommuneOuLaVotre(communeNom).join('')}, générée tout à l'heure sur notre site.${phraseCompte(projectsCount)}`,
     '',
     spaceUrl,
     '',
@@ -102,22 +103,22 @@ function corpsTexte({ communeNom, spaceUrl, projectsCount }) {
 /* L'image de la carte (`imageCarte`, servie par demo-apercu.mjs), quand elle
    a pu être rendue avant l'envoi : un lien vers la carte, puis le crédit de
    son fond, le Plan IGN, que sa licence demande. */
-function imageDeLaCarte(imageCarte, spaceUrl, nom) {
+function imageDeLaCarte(imageCarte, spaceUrl, communeNom) {
   const c = COULEURS.clair;
-  return `<a href="${echapper(spaceUrl)}" style="display:block;margin:4px 0 8px;text-decoration:none;"><img src="${echapper(imageCarte)}" width="480" alt="${echapper(`La carte des projets de ${nom}`)}" class="op-filet" style="display:block;width:100%;max-width:480px;height:auto;border:1px solid ${c.filet};border-radius:12px;"></a>
+  return `<a href="${echapper(spaceUrl)}" style="display:block;margin:4px 0 8px;text-decoration:none;"><img src="${echapper(imageCarte)}" width="480" alt="${echapper(sujet(communeNom))}" class="op-filet" style="display:block;width:100%;max-width:480px;height:auto;border:1px solid ${c.filet};border-radius:12px;"></a>
 ${texte(`<span class="op-muet" style="font-size:12px;line-height:1.4;color:${c.encreMuette};">Fond de carte : IGN, Plan IGN</span>`)}`;
 }
 
 function corpsHtml({ communeNom, spaceUrl, projectsCount, imageCarte }) {
-  const nom = communeNom || 'votre commune';
+  const [de, nom] = deLaCommuneOuLaVotre(communeNom);
   return courriel({
     module: 'carte',
-    titre: `La carte des projets de ${nom}`,
+    titre: sujet(communeNom),
     apercu: `Générée tout à l'heure sur notre site.${phraseCompte(projectsCount)}`,
     corps: [
       texte('Bonjour,'),
-      texte(`Voici la carte des projets de <strong>${echapper(nom)}</strong>, générée tout à l'heure sur notre site.${phraseCompte(projectsCount)}`),
-      ...(imageCarte ? [imageDeLaCarte(imageCarte, spaceUrl, nom)] : []),
+      texte(`Voici la carte des projets ${de}<strong>${echapper(nom)}</strong>, générée tout à l'heure sur notre site.${phraseCompte(projectsCount)}`),
+      ...(imageCarte ? [imageDeLaCarte(imageCarte, spaceUrl, communeNom)] : []),
       bouton(spaceUrl, 'Ouvrir la carte'),
       texte(echapper(SOURCES)),
       texte(echapper(OFFRE)),

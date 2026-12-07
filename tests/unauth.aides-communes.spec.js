@@ -2,11 +2,12 @@
 import { test, expect } from '@playwright/test';
 import { accord, nombre, pluriel } from '../admin-src/src/lib/nombres.js';
 import { dateCourte, dateLongue, formatDate, ilYA, moisCourt } from '../admin-src/src/lib/dates.js';
+import { deLaCommune } from '../admin-src/src/lib/texte.js';
 
 /**
- * Les dates, les nombres et les pluriels écrits à la française, une seule fois pour
- * l'administration, la carte, le site et les fonctions serveur
- * (admin-src/src/lib/dates.js et nombres.js), essayés en pur JS.
+ * Les dates, les nombres, les pluriels et le nom d'une commune dans une phrase, écrits
+ * à la française une seule fois pour l'administration, la carte, le site et les
+ * fonctions serveur (admin-src/src/lib/dates.js, nombres.js et texte.js), essayés en pur JS.
  */
 
 // L'espace des milliers de fr-FR est une espace fine insécable : on la lit comme une espace
@@ -49,5 +50,18 @@ test.describe('0.108 - Dates, nombres et pluriels communs', () => {
     expect(ilYA(Date.now() - 3 * 3600000)).toBe('il y a 3 heures');
     expect(ilYA('2026-09-14')).toBe('le 14 sept. 2026');
     expect(ilYA('2026-09-14', dateLongue)).toBe('le 14 septembre 2026');
+  });
+
+  test('0.108.6 - « de » se contracte avec l’article d’une commune et s’élide devant une voyelle ou un h', () => {
+    expect(deLaCommune('Le Mans')).toEqual(['du ', 'Mans']);
+    expect(deLaCommune('Les Ulis').join('')).toBe('des Ulis');
+    expect(deLaCommune('Annecy').join('')).toBe('d’Annecy');
+    expect(deLaCommune('Évry-Courcouronnes').join('')).toBe('d’Évry-Courcouronnes');
+    expect(deLaCommune('Hyères').join('')).toBe('d’Hyères');
+    expect(deLaCommune('La Rochelle').join('')).toBe('de La Rochelle');
+    expect(deLaCommune('L’Isle-d’Abeau').join('')).toBe('de L’Isle-d’Abeau');
+    expect(deLaCommune('Villejuif').join('')).toBe('de Villejuif');
+    // « Le » ne se contracte que s'il est l'article : Lens et Lempdes restent entiers
+    expect(deLaCommune('Lens').join('')).toBe('de Lens');
   });
 });

@@ -35,6 +35,7 @@ capte rien : aucune page n'est cassée pendant l'attente.
 | Connexion | `carte-src/connexion.html` (`/login/`) | `login` | automatiques |
 | Déconnexion | `carte-src/deconnexion.html` (`/logout/`) | `logout` | automatiques |
 | Site vitrine (Vue, à la racine) | `home-src/vite.config.js` | `home` | manuelles (`src/router.js`) |
+| Essai public de Diagnostic terrain (`/diagnostic/essai/`) | `admin-src/essai.html` | `diagnostic-essai` | manuelles (`admin-src/src/essai/router.js`) : le choix de la commune (`trial_choice`), puis les questions d'un territoire (`trial_questions`) ; sans enregistrement de session |
 
 Le site n'écrit pas la balise dans son `index.html` : le plugin `sharedAnalytics`
 de `vite.config.js` l'injecte au build et sert le fichier de la racine en dev.
@@ -148,6 +149,22 @@ identifiants techniques, des comptes, des durées, des états et les clés des c
 | `diagnostic_attachment_failed` | Les fichiers joints à une question que la page n'a pas su lire, par extension |
 | `diagnostic_history_opened`, `diagnostic_conversation_opened` | Les questions de l'espace sont-elles relues, et par quel chemin |
 | `diagnostic_data_add_opened`, `diagnostic_data_added`, `diagnostic_data_add_failed`, `diagnostic_data_changed` | Les collectivités ajoutent-elles leurs données (formats, exports reconnus, flux Waze), et où l'ajout casse |
+
+L'essai public (`/diagnostic/essai/`, espace `diagnostic-essai`) envoie les
+mêmes `diagnostic_*` depuis les écrans partagés, et les siens par
+`admin-src/src/essai/mesure.js` :
+
+| Événement | Ce qu'il dit |
+|---|---|
+| `diagnostic_trial_commune_picked` | La commune choisie est-elle couverte (`covered`, `commune_code`, `territory`) : la demande des territoires qui manquent |
+| `diagnostic_trial_territory_picked` | Le territoire ouvert, et par quel chemin (`from` : search, nearby, list) |
+| `diagnostic_trial_started` | Un essai ouvert pour un nouveau visiteur ; `stand` vrai sur la tablette d'un stand (`?stand=1`) |
+| `diagnostic_trial_credit_exhausted` | Le crédit épuisé, avant ou après l'adresse (`confirmed`) |
+| `diagnostic_trial_offer_opened` | L'offre de prolonger l'essai, ouverte par la jauge ou par une question retenue (`from`) |
+| `diagnostic_trial_email_requested`, `diagnostic_trial_email_confirmed` | Le lien demandé (`outcome` : sent, invalid, limited, already_confirmed, failed) et l'adresse confirmée |
+| `diagnostic_trial_demo_clicked` | La démonstration demandée, et d'où (`from` : header, offer, uncovered, refused, footer) |
+
+Ni l'adresse, ni le nom tapé, ni le texte d'une question ne partent (essai 0.109.9).
 
 Une réponse n'est mesurée que dans la page qui a posé la question : une
 conversation rouverte compte son ouverture, pas les réponses qu'elle relit. Les

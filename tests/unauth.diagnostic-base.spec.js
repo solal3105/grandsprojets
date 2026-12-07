@@ -4,6 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { CARTE_MICRO, ENVELOPPE_MICRO, RESERVE_MICRO } from '../netlify/functions/lib/assistant-diagnostic.mjs';
+import { ESSAI } from '../netlify/functions/lib/essai-diagnostic.mjs';
 
 /**
  * 0.103 - Diagnostic terrain : la base de l'assistant
@@ -17,7 +18,9 @@ import { CARTE_MICRO, ENVELOPPE_MICRO, RESERVE_MICRO } from '../netlify/function
  *   outil (dossiers en lecture seule, copies nationales retirées, flux Waze
  *   relus par le relais) ;
  * - 20261205200000_anciens_dossiers_diagnostic_retires.sql : les dossiers de
- *   l'ancien outil retirés, une fois archivés.
+ *   l'ancien outil retirés, une fois archivés ;
+ * - 20261207090000_essai_diagnostic.sql : l'essai public, ses visiteurs et
+ *   leur crédit, tenu par la même réservation.
  * Le relais appelle ces fonctions avec la clé de service, comme ici. PGlite
  * n'a qu'une connexion : deux réservations n'y sont jamais simultanées, le
  * verrou qui les range se lit dans la migration.
@@ -29,7 +32,7 @@ const COMPTES = {
   contributeur: { id: '00000000-0000-4000-8000-000000000003', role: 'invited', ville: ['ville-exemple'] },
   adminAilleurs: { id: '00000000-0000-4000-8000-000000000004', role: 'admin', ville: ['autre-ville'] },
 };
-const MIGRATIONS = { ancien: '20260721000000_diagnostic_terrain.sql', assistant: '20261204090000_assistant_diagnostic.sql', retrait: '20261204100000_ancien_diagnostic_retire.sql', dossiers: '20261205200000_anciens_dossiers_diagnostic_retires.sql' };
+const MIGRATIONS = { ancien: '20260721000000_diagnostic_terrain.sql', assistant: '20261204090000_assistant_diagnostic.sql', retrait: '20261204100000_ancien_diagnostic_retire.sql', dossiers: '20261205200000_anciens_dossiers_diagnostic_retires.sql', essai: '20261207090000_essai_diagnostic.sql' };
 
 async function base(...migrations) {
   const db = new PGlite();
@@ -202,6 +205,106 @@ test.describe('0.103 - Diagnostic terrain : base de l\'assistant', () => {
     for (let i = 0; i < 2; i++) await db.exec(readFileSync(`supabase/migrations/${MIGRATIONS.dossiers}`, 'utf8'));
     expect((await db.query('select to_regclass(\'public.diagnostic_reports\') as t')).rows[0].t).toBeNull();
     expect((await db.query('select count(*)::int as n from public.diagnostic_layers')).rows[0].n).toBe(2);
+    await db.close();
+  });
+});
+
+/** Le relais ouvre l'essai d'un visiteur, comme `POST /api/diagnostic/essai/commencer`. */
+const commencer = async (db, origine = 'a'.repeat(24)) => (await db.query('select public.commencer_essai_diagnostic($1, $2) as value', [origine, ESSAI.parOrigine])).rows[0].value;
+/** Le relais réserve une question d'essai, avec la limite du visiteur (`POST /api/diagnostic/question`). */
+async function reserverEssai(db, essai, limite = ESSAI.credit) {
+  const id = randomUUID();
+  const r = await db.query('select public.reserve_diagnostic_question($1, $2, 1, $3, null, $4, $5, $6, $7, $8, $9) as value', [id, randomUUID(), ESSAI.espace, 'Combien d\'accidents ?', 'ville-exemple-territoire', RESERVE_MICRO, ESSAI.enveloppe, essai, limite]);
+  return { id, ...r.rows[0].value };
+}
+const engageEssai = async (db, essai) => Number((await db.query('select public.diagnostic_essai_engage_micro($1) as value', [essai])).rows[0].value);
+const confirmer = async (db, essai, email) => (await db.query('select public.confirmer_essai_diagnostic($1, $2) as value', [essai, email])).rows[0].value;
+
+test.describe('0.103 - Diagnostic terrain : base de l\'essai public', () => {
+
+  test('0.103.8 - Une première réponse qui dépasse le crédit s\'affiche, puis la question suivante est refusée ; une adresse confirmée le porte plus haut', async () => {
+    const db = await base('ancien', 'assistant', 'essai');
+    const v = await commencer(db);
+    const q = await reserverEssai(db, v);
+    expect(q.status).toBe('reserved');
+    // La réponse coûte 21 centimes : plus que le crédit sans adresse, elle est réglée et gardée telle quelle
+    expect(await regler(db, q.id, 'complete', 210_000, 'Trois accidents.')).toBe(true);
+    expect(await engageEssai(db, v)).toBe(210_000);
+    expect(await reserverEssai(db, v)).toMatchObject({ status: 'credit', engage_micro: 210_000, limit_micro: ESSAI.credit });
+    // Une question en cours compte sa réserve entière tant qu'elle n'est pas réglée
+    const w = await commencer(db);
+    expect((await reserverEssai(db, w)).status).toBe('reserved');
+    expect(await engageEssai(db, w)).toBe(RESERVE_MICRO);
+    expect((await reserverEssai(db, w)).status).toBe('credit');
+    // Adresse confirmée : la limite passée par le relais est celle du crédit confirmé
+    expect(await confirmer(db, v, 'Camille.Durand@Ville.fr')).toBe(v);
+    expect((await reserverEssai(db, v, ESSAI.creditConfirme)).status).toBe('reserved');
+    expect((await db.query('select ville, user_id, essai_id from public.diagnostic_questions where id = $1', [q.id])).rows[0]).toEqual({ ville: ESSAI.espace, user_id: null, essai_id: v });
+    await db.close();
+  });
+
+  test('0.103.9 - L\'enveloppe du jour de l\'essai plafonne tous ses visiteurs, et l\'appel du relais d\'un espace ne change pas', async () => {
+    const db = await base('ancien', 'assistant', 'essai');
+    const pleines = Math.floor(ESSAI.enveloppe / RESERVE_MICRO);
+    for (let i = 0; i < pleines; i++) expect((await reserverEssai(db, await commencer(db, String(i).padStart(24, '0')))).status).toBe('reserved');
+    expect(await reserverEssai(db, await commencer(db))).toMatchObject({ status: 'budget', limit_micro: ESSAI.enveloppe });
+    // Le relais d'un espace appelle toujours la réservation avec ses neuf arguments
+    expect(await reserver(db)).toMatchObject({ status: 'reserved', engage_micro: RESERVE_MICRO });
+    await expect(reserverEssai(db, await commencer(db, 'b'.repeat(24)), 0)).rejects.toThrow('Crédit d\'essai invalide');
+    await db.close();
+  });
+
+  test('0.103.10 - Un même réseau ouvre un nombre borné d\'essais par jour ; un visiteur sans adresse absent trente jours est effacé', async () => {
+    const db = await base('ancien', 'assistant', 'essai');
+    const ouverts = [];
+    for (let i = 0; i < ESSAI.parOrigine; i++) ouverts.push(await commencer(db));
+    expect(ouverts.every(Boolean)).toBe(true);
+    expect(await commencer(db)).toBeNull();
+    expect(await commencer(db, 'c'.repeat(24))).toEqual(expect.any(String));
+    // Hier : le réseau rouvre des essais
+    await db.query('update public.diagnostic_essais set created_at = now() - interval \'25 hours\'');
+    expect(await commencer(db)).toEqual(expect.any(String));
+    // Trente jours plus tard : le visiteur sans adresse est effacé (ses questions restent), l'adresse confirmée reste sans son origine
+    const [sansAdresse, avecAdresse] = ouverts;
+    const q = await reserverEssai(db, sansAdresse);
+    await confirmer(db, avecAdresse, 'camille@ville.fr');
+    await db.query('update public.diagnostic_essais set created_at = now() - interval \'31 days\', vu_at = now() - interval \'31 days\' where id = any($1)', [[sansAdresse, avecAdresse]]);
+    await commencer(db, 'd'.repeat(24));
+    const restants = (await db.query('select id, origine from public.diagnostic_essais where id = any($1)', [[sansAdresse, avecAdresse]])).rows;
+    expect(restants).toEqual([{ id: avecAdresse, origine: null }]);
+    expect((await db.query('select essai_id from public.diagnostic_questions where id = $1', [q.id])).rows[0].essai_id).toBeNull();
+    await db.close();
+  });
+
+  test('0.103.11 - Une adresse confirmée ne donne qu\'un crédit : un autre appareil retrouve le visiteur qui l\'a confirmée', async () => {
+    const db = await base('ancien', 'assistant', 'essai');
+    const premier = await commencer(db), second = await commencer(db);
+    expect(await confirmer(db, premier, 'camille@ville.fr')).toBe(premier);
+    // Le même lien rouvert : le même visiteur
+    expect(await confirmer(db, premier, 'camille@ville.fr')).toBe(premier);
+    // La même adresse confirmée depuis un autre essai rend le premier visiteur, sans ouvrir de second crédit
+    expect(await confirmer(db, second, ' CAMILLE@ville.fr ')).toBe(premier);
+    expect((await db.query('select email from public.diagnostic_essais where id = $1', [second])).rows[0].email).toBeNull();
+    // Un visiteur qui a confirmé une adresse n'en confirme pas une autre ; un visiteur inconnu non plus
+    expect(await confirmer(db, premier, 'autre@ville.fr')).toBeNull();
+    expect(await confirmer(db, randomUUID(), 'inconnu@ville.fr')).toBeNull();
+    await db.close();
+  });
+
+  test('0.103.12 - Les visiteurs de l\'essai et leurs fonctions ne s\'ouvrent qu\'au relais ; leurs questions ne se lisent pas depuis un espace', async () => {
+    const db = await base('ancien', 'assistant', 'essai');
+    const v = await commencer(db);
+    await reserverEssai(db, v);
+    for (const qui of [null, 'adminVille']) {
+      await expect(en(db, qui, 'select * from public.diagnostic_essais')).rejects.toThrow('permission denied');
+      for (const appel of [
+        'select public.commencer_essai_diagnostic(\'' + 'e'.repeat(24) + '\', 10)',
+        `select public.confirmer_essai_diagnostic('${v}', 'a@b.fr')`,
+        `select public.diagnostic_essai_engage_micro('${v}')`,
+      ]) await expect(en(db, qui, appel)).rejects.toThrow('permission denied');
+    }
+    expect(await en(db, 'adminVille', 'select id from public.diagnostic_questions')).toEqual([]);
+    expect(await en(db, 'relais', 'select count(*)::int as n from public.diagnostic_essais')).toEqual([{ n: 1 }]);
     await db.close();
   });
 });

@@ -21,7 +21,7 @@ const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SORTIE = path.join(RACINE, 'publication');
 
 // Un build manquant ferait un site à moitié vide : on s'arrête plutôt.
-const BUILDS = ['home/index.html', 'admin/index.html', 'carte-publique/index.html'];
+const BUILDS = ['home/index.html', 'home/404.html', 'admin/index.html', 'carte-publique/index.html'];
 
 const manquants = BUILDS.filter((f) => !fs.existsSync(path.join(RACINE, f)));
 if (manquants.length) {
@@ -38,4 +38,8 @@ for (const entree of ENTREES) {
   }
   fs.cpSync(source, path.join(SORTIE, entree), { recursive: true });
 }
+// La page introuvable du site, aussi à la racine : Netlify la sert pour toute
+// réécriture qui mène à un fichier absent (un guide /ressources/… inconnu),
+// là où la dernière règle de _redirects ne passe pas.
+fs.copyFileSync(path.join(RACINE, 'home/404.html'), path.join(SORTIE, '404.html'));
 console.log(`[publier] ${ENTREES.length} entrées copiées dans publication/`);

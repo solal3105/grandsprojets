@@ -267,6 +267,17 @@ function fetchProjectBySlug(villeSlug, categorySlug, projSlug) {
   }).then(rows => rows[0] || null);
 }
 
+/** La page qui remplace une fiche retirée ou fusionnée (table fiche_redirections), ou null. */
+function fetchRedirection(villeSlug, categorySlug, projSlug) {
+  return fetchRows('fiche_redirections', {
+    select: 'cible',
+    ville: `eq.${villeSlug}`,
+    category_slug: `eq.${categorySlug}`,
+    slug: `eq.${projSlug}`,
+    limit: '1',
+  }).then(rows => rows[0]?.cible || null);
+}
+
 /** Label d'une catégorie : la table category_icons n'a pas de colonne label,
     le nom EST le label (« renovation urbaine », « mobilités et voirie »). On le
     sert tel quel avec une majuscule initiale, comme le hub de la ville - la
@@ -736,6 +747,18 @@ export default async (request, context) => {
     project = await fetchProjectBySlug(villeSlug, categorySlug, projSlug);
   } catch (e) {
     console.error('[fiche-ssr] Fetch project failed:', e);
+  }
+
+  // Fiche retirée ou fusionnée : 301 vers la page qui la remplace, pour que
+  // les moteurs y reportent ce que l'adresse avait gagné
+  if (!project) {
+    const cible = await fetchRedirection(villeSlug, categorySlug, projSlug).catch(() => null);
+    if (cible) {
+      return new Response(null, {
+        status: 301,
+        headers: { Location: cible, 'Cache-Control': 'public, max-age=3600, s-maxage=86400' },
+      });
+    }
   }
 
   // Pas de projet trouvé → servir la page normalement (200) mais avec noindex

@@ -1,5 +1,6 @@
 import { store } from '../store.js'
 import { base, espace, jeton, lignes } from './client.js'
+import { clientDuRelais } from './relais-diagnostic.js'
 
 /* Diagnostic terrain : les données que la collectivité ajoute pour
  * l'assistant (diagnostic_layers et leurs fichiers, dans le compartiment
@@ -105,51 +106,12 @@ export function getDiagnosticQuestions({ conversation = null, limit = 60 } = {})
   return lignes(conversation ? q.eq('conversation_id', conversation).order('tour') : q.order('created_at', { ascending: false }).limit(limit))
 }
 
-/* ── Le relais de l'assistant ── */
+/* ── Le relais de l'assistant, avec la session du compte et l'espace choisi ── */
 
-/**
- * Appelle le relais avec la session du compte. Rend le corps JSON, ou lève
- * une erreur au message lisible ; `statut` porte le code HTTP (429 : la
- * journée de l'espace est épuisée, 409 : territoire pas encore prêt).
- */
-async function relais(route, { method = 'GET', params = {}, body, signal } = {}) {
-  const ville = espace()
-  const init = { method, headers: { Authorization: `Bearer ${jeton()}` }, signal, cache: 'no-store' }
-  if (body) {
-    init.headers['Content-Type'] = 'application/json'
-    init.body = JSON.stringify({ ville, ...body })
-  }
-  let r
-  try {
-    r = await fetch(`/api/diagnostic/${route}?${new URLSearchParams({ ville, ...params })}`, init)
-  } catch (e) {
-    if (e.name === 'AbortError') throw e
-    throw Object.assign(new Error(e.name === 'TimeoutError' ? 'Le serveur a mis trop de temps à répondre. Réessayez dans quelques instants.' : 'Nous ne joignons pas le serveur. Vérifiez la connexion, puis réessayez.'), { statut: 0 })
-  }
-  if (r.status === 204) return null
-  const data = await r.json().catch(() => null)
-  if (!r.ok) throw Object.assign(new Error(data?.error || `Le serveur a répondu ${r.status}.`), { statut: r.status })
-  return data
-}
-
-/** Le territoire de l'assistant qui couvre l'espace, ce qu'il lit, et les données de l'espace ({ territoire, espace }). */
-export const getDiagnosticTerritory = () => relais('territoire')
-/** Aperçu des données du territoire pour la carte d'accueil (voir ecrans/diagnostic/lib/apercu.js). */
-export const getDiagnosticOverview = () => relais('apercu')
-/** Contours des communes du territoire (FeatureCollection). */
-export const getDiagnosticOutline = () => relais('contour')
-/** Pose une question : { id, conversation, tour, question, fichiers?, zone_tracee?, place?, note?, web? }. */
-export const askDiagnostic = (demande) => relais('question', { method: 'POST', body: demande })
-/** Événements d'une réponse à partir du morceau `depuis` : { events, done, next, status, complete? }. */
-export const getDiagnosticEvents = (id, depuis, signal) => relais('evenements', { params: { id, depuis }, signal })
-export const stopDiagnostic = (id) => relais('arret', { method: 'POST', params: { id } })
-/** Demande la carte composée d'une réponse terminée (description de ses couches, voir lib/carte.js). */
-export const requestDiagnosticMap = (id, description) => relais('carte', { method: 'POST', body: { id, ...description } })
-export const getDiagnosticMap = (id) => relais('carte', { params: { id } })
-/** Lance les chiffres d'une zone tracée (sans modèle) : rend { job }, à suivre par getDiagnosticJob. */
-export const measureDiagnosticZone = (geometry) => relais('zone', { method: 'POST', body: { geometry } })
-/** Charge le territoire dans le moteur avant la première question. */
-export const preheatDiagnostic = () => relais('prechauffer', { method: 'POST', body: {} })
-export const getDiagnosticJob = (job, depuis = 0) => relais('job', { params: { job, depuis } })
+const relaisDeLespace = clientDuRelais({ parametres: () => ({ ville: espace() }), entetes: () => ({ Authorization: `Bearer ${jeton()}` }) })
+export const {
+  getDiagnosticTerritory, getDiagnosticOverview, getDiagnosticOutline, askDiagnostic, getDiagnosticEvents, stopDiagnostic,
+  requestDiagnosticMap, getDiagnosticMap, measureDiagnosticZone, preheatDiagnostic, getDiagnosticJob,
+} = relaisDeLespace
 /** Relie le flux Waze for Cities de l'espace (ses deux couches remplacent celles d'un flux relié avant) : { alertes, ralentissements } du moment. */
-export const linkWazeFeed = (feed) => relais('waze', { method: 'POST', body: { feed }, signal: AbortSignal.timeout(40000) })
+export const linkWazeFeed = (feed) => relaisDeLespace.relais('waze', { method: 'POST', body: { feed }, signal: AbortSignal.timeout(40000) })

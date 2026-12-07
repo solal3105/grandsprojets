@@ -21,7 +21,8 @@ import ZoneQuestion from './ZoneQuestion.vue'
  * carte montre le territoire et ses données, et l'on peut y tracer une zone.
  * Sur téléphone, chaque réponse porte une carte réduite qui s'ouvre en grand. */
 const emit = defineEmits(['posee', 'donnees', 'rouvrir'])
-const { territoire, conversation, zone } = inject('diagnostic')
+// `garde` : l'essai public retient une question quand le crédit du visiteur est épuisé (il ouvre alors son offre)
+const { territoire, conversation, zone, garde = () => true } = inject('diagnostic')
 const { echanges } = conversation
 const petit = useMediaQuery('(max-width: 1023px)')
 
@@ -109,7 +110,7 @@ function partir(q, demande, origine) {
 // `origine` dit d'où elle vient, pour la mesure : écrite, idée de l'accueil, suite proposée, panneau de la zone.
 function poser(texte, extra = {}, origine = 'typed') {
   const q = String(texte || '').trim()
-  if (!q || occupe.value || lecture.value) return
+  if (!q || occupe.value || lecture.value || !garde()) return
   if (!envoyables(joints.value.map((j) => j.joint))) { avis.value = 'Les fichiers joints sont trop lourds pour partir ensemble. Retirez-en un.'; return }
   const z = zone.zone.value
   partir(q, { fichiers: joints.value, zone: z && { geometry: z.geometry, label: z.label }, note: options.note, web: options.web, ...extra }, origine)
@@ -122,7 +123,7 @@ function poser(texte, extra = {}, origine = 'typed') {
 // Une question reposée depuis une réponse (un lieu choisi, une autre commune, un nouvel essai) : elle part avec ce
 // qui accompagnait la première, et ce qu'on est en train d'écrire reste en place.
 function reposer(texte, demande, origine) {
-  if (!occupe.value) partir(texte, demande, origine)
+  if (!occupe.value && garde()) partir(texte, demande, origine)
 }
 // Une question du panneau de la zone tracée : une idée, ou le rapport de la zone.
 const depuisLaCarte = (q, extra = {}) => poser(q, extra, extra.rapport ? 'zone_report' : 'zone_suggestion')

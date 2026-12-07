@@ -14,6 +14,7 @@ import { logUsage, postOpenAI, readBody } from './openai.mjs';
 import { PAGE_TEXT_BRUT_CHARS } from './reglages.mjs';
 import { fetchCapped, UA } from './reseau.mjs';
 import { hostOf, inChunks, stripHtml, unaccentLower } from './texte.mjs';
+import { signalerSource } from './trouvailles.mjs';
 
 /* ─── ÉTAGE PRESSE ───
 
@@ -123,7 +124,7 @@ export async function moissonnerLaPresse(send, step, state, echeanceLecture = In
         recolte.push(p);
         send({ type: 'ai-item', phase: 'ai1', title: p.title, quote: (p.evidence_quote || '').slice(0, 220), domain: hostOf(p.source_url) });
       }
-      send({ type: 'finding', kind: 'article', title: a.title || hoteLisible(page.url), domain: hostOf(page.url) });
+      signalerSource(send, state.stats, { kind: 'article', title: a.title || hoteLisible(page.url), domain: hostOf(page.url) });
     } catch (e) {
       console.warn(`[demo-generate] presse : lecture perdue ${a.url} :: ${e?.message}`);
     }

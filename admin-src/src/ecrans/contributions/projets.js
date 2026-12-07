@@ -1,5 +1,5 @@
 import * as api from '@/lib/api.js'
-import { nomDuCompte } from '@/lib/espace.js'
+import { nomDuCompte } from '@/lib/texte.js'
 import { confirm, toast } from '@/lib/messages.js'
 
 /* Les gestes sur un projet, avec le vrai résultat de la base : un refus

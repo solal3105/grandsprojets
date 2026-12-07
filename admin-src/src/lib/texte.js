@@ -7,6 +7,13 @@ export function nomLisible(email) {
     .map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(' ')
 }
 
+/** Le nom d'un compte de l'équipe : « vous » (le compte `store.user`), son nom lisible, ou rien. */
+export function nomDuCompte(id, store, equipe) {
+  if (!id) return ''
+  if (id === store.user?.id) return 'vous'
+  return nomLisible(equipe?.get(id))
+}
+
 /** Les initiales d'un compte tirées de son adresse : « prenom.nom@… » donne « PN ». */
 export function initiales(email) {
   const nom = String(email || '?').split('@')[0].replace(/\+.*/, '')
@@ -19,4 +26,18 @@ export function initialesNom(nom) {
   const mots = String(nom || '?').split(/[\s'’-]+/).filter((m) => /^\p{L}/u.test(m) && m.length > 2)
   if (mots.length > 1) return (mots[0][0] + mots[1][0]).toUpperCase()
   return (mots[0] || String(nom || '?')).slice(0, 2).toUpperCase()
+}
+
+/**
+ * « de » devant le nom d'une commune, à la française : du Mans, des Ulis, d’Annecy,
+ * d’Hyères, de La Rochelle. Devant un h, la préposition s'élide pour deux communes sur
+ * trois (428 sur 661 dans le code officiel géographique de l'Insee, 2025) : le h compte
+ * comme une voyelle. Rend la préposition et le nom à part, pour qu'un écran puisse
+ * colorer le nom seul ; `.join('')` les rassemble.
+ */
+export function deLaCommune(nom) {
+  const texte = String(nom || '').trim()
+  const article = /^(Le|Les) (.+)$/.exec(texte)
+  if (article) return [article[1] === 'Le' ? 'du ' : 'des ', article[2]]
+  return [/^[aeiouyhœæ]/.test(comparable(texte)) ? 'd’' : 'de ', texte]
 }

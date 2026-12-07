@@ -248,6 +248,13 @@ export function bilanDe(events) {
 }
 
 /**
+ * Vrai quand une réponse en cours a dépensé sa réserve entière : le relais
+ * l'arrête alors net. Le moteur fait déjà rédiger la réponse bien avant
+ * (PLAFOND_REPONSE) : c'est le garde-fou du garde-fou.
+ */
+export const depasseSaReserve = (events) => events.some((e) => e.type === 'model' && Number(e.total) * 1e6 >= RESERVE_MICRO);
+
+/**
  * Jobs du moteur qui ne sont pas des questions (chiffres d'une zone tracée,
  * préchauffage) : leur identifiant porte une signature liée à l'espace, pour
  * qu'un administrateur ne lise que ceux de ses espaces.

@@ -4,6 +4,7 @@ import { AnimatePresence, Motion } from 'motion-v'
 import { onBeforeUnmount, ref } from 'vue'
 import { urlCarte } from '@catalogue'
 import Icone from '@/components/Icone.vue'
+import { deLaCommune } from '@admin/texte.js'
 import { Button } from '@/components/ui/button'
 import { useSansAnimation } from '@/composables/ecran.js'
 import PanneauEmporter from './PanneauEmporter.vue'
@@ -108,7 +109,7 @@ function surChargement() {
         ref="cadre"
         class="size-full border-0"
         :src="urlCarte(ville.slug)"
-        :title="`La carte de ${ville.nom}`"
+        :title="`La carte ${deLaCommune(ville.nom).join('')}`"
         allow="geolocation"
         @load="surChargement"
       />

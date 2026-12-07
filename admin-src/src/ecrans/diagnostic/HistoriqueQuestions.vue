@@ -6,18 +6,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import ChampRecherche from '@/components/ChampRecherche.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
-import { nomDuCompte } from '@/lib/espace.js'
-import { comparable } from '@/lib/texte.js'
-import { store } from '@/lib/store.js'
-import * as api from '@/lib/api.js'
+import { comparable, nomDuCompte } from '@/lib/texte.js'
 import { formatDate } from '@/lib/dates.js'
 
-/* Les questions posées dans l'espace, par conversation et par période, avec
- * qui les a posées. Relu à chaque ouverture. */
+/* Les questions posées dans l'espace (ou par le visiteur de l'essai), par
+ * conversation et par période, avec qui les a posées. Relu à chaque ouverture. */
 const ouvert = defineModel('open', { type: Boolean, default: false })
 defineProps({ actuelle: { type: String, default: null } })
 const emit = defineEmits(['ouvrir'])
-const { equipe } = inject('diagnostic')
+const { api, compte, equipe, perimetre } = inject('diagnostic')
 
 const etat = ref('chargement')
 const conversations = ref([])
@@ -35,7 +32,7 @@ async function charger() {
   }
   conversations.value = [...parConversation.values()].map((c) => {
     const premiere = c.tours.reduce((a, b) => (b.tour < a.tour ? b : a))
-    return { ...c, premiere, auteur: nomDuCompte(premiere.user_id, store, equipe.value), cherche: comparable(c.tours.map((t) => t.question).join(' ')) }
+    return { ...c, premiere, auteur: nomDuCompte(premiere.user_id, compte, equipe.value), cherche: comparable(c.tours.map((t) => t.question).join(' ')) }
   })
   etat.value = 'pret'
 }
@@ -69,7 +66,7 @@ const detail = (c) => [
 </script>
 
 <template>
-  <PanneauLateral v-model="ouvert" titre="Questions posées" sous-titre="Les questions posées dans cet espace par ses administrateurs." data-historique>
+  <PanneauLateral v-model="ouvert" titre="Questions posées" :sous-titre="perimetre.historique" data-historique>
     <div class="flex flex-col gap-6">
       <ChampRecherche v-model="recherche" etiquette="Chercher dans les questions" indication="Chercher une question ou un lieu" />
 
@@ -80,7 +77,7 @@ const detail = (c) => [
       <EtatVide
         v-else-if="!groupes.length" :icone="Clock01Icon"
         :titre="recherche ? 'Aucune question ne correspond' : 'Aucune question posée pour l\'instant'"
-        :texte="recherche ? 'Essayez un autre mot, ou le nom d\'un lieu.' : 'Les questions posées par les administrateurs de l\'espace s\'afficheront ici.'"
+        :texte="recherche ? 'Essayez un autre mot, ou le nom d\'un lieu.' : perimetre.historiqueVide"
       />
 
       <template v-else>

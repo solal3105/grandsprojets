@@ -47,7 +47,15 @@ const zone = store.isAdmin ? useZone(api) : null
 const equipe = ref(new Map())
 if (store.isAdmin) auteursEspace().then((e) => { equipe.value = e })
 
-provide('diagnostic', { territoire, conversation, zone, equipe, sombre: computed(() => theme.value === 'dark') })
+// Ce que les vues partagent avec l'essai public (src/essai/), qui les pose avec son relais, son visiteur et ses mots.
+provide('diagnostic', {
+  api, compte: store, territoire, conversation, zone, equipe, sombre: computed(() => theme.value === 'dark'), donnees: true,
+  perimetre: {
+    recentes: 'Dernières questions de l\'espace',
+    historique: 'Les questions posées dans cet espace par ses administrateurs.',
+    historiqueVide: 'Les questions posées par les administrateurs de l\'espace s\'afficheront ici.',
+  },
+})
 
 // L'assistant ne peut pas répondre à l'espace (module éteint, territoire non couvert, service absent ou muet) :
 // la page le dit en entier, sans les vues ni les gestes de la conversation.

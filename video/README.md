@@ -19,7 +19,7 @@ dans le dépôt.
   hors dépôt. Elle tourne en boucle sur la page `/video` (écran de salon,
   hors des moteurs, `home-src/src/views/VideoView.vue`).
 - `open-projets-avant-apres.webp` : son affiche, l'écran titre à 4,2 s.
-- `modules/` : les films des cinq modules (voix de Victoria, septembre 2026),
+- `modules/` : les films des cinq modules,
   ouverts par l'icône Films de la page `/video`
   (`home-src/src/components/SalonFilms.vue`, données dans
   `home-src/src/data/filmsModules.js`). Un fichier par module, nommé par sa
@@ -29,7 +29,11 @@ dans le dépôt.
   film en 960 x 540) et `.vtt` (les sous-titres, convertis du `.srt`). Les
   sources sont les versions `-Victoria-web.mp4` de
   `~/Documents/__VIDEOS/Open Projets/Films finis/`, tournées dans l'atelier
-  `~/Developer/Open-Projets/open-projets-videos/films-modules/`, hors dépôt.
+  `~/Developer/Open-Projets/open-projets-videos/films-modules/`, hors dépôt
+  (voix de Victoria, septembre 2026). Le Diagnostic fait exception : son film
+  montre l'assistant sur une vraie carte Mapbox, voix de Solal, et vient de
+  `Diagnostic-assistant-IA-v10c-1080p.mp4` (décembre 2026), aux mêmes réglages ;
+  ses sous-titres sont incrustés dans l'image, il n'a donc pas de `.vtt`.
 
 La page qui l'embarque (bloc d'accueil du site) porte les données
 structurées VideoObject et la transcription intégrale, dans

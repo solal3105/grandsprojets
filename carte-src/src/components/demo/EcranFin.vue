@@ -11,6 +11,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { useEntree } from '@/composables/entree.js'
 import { constatDe, detailDeFin, STATISTIQUES } from '@/lib/demo/recit.js'
+import { deLaCommune } from '@admin/texte.js'
 
 /* La fin du parcours. Une carte publiée : ses chiffres, puis l'adresse, qui
  * en est le péage ; l'accès et le QR code ne se découvrent qu'après. Sans
@@ -35,7 +36,11 @@ const champ = ref()
 const carte = computed(() => Boolean(props.fin.carte))
 const constat = computed(() => (carte.value ? null : constatDe(props.fin.motif)))
 const nom = computed(() => props.fin.communeNom || props.commune?.nom || '')
-const titre = computed(() => (carte.value ? ['La carte de ', nom.value, ' est prête'] : constat.value.titre(nom.value)))
+const titre = computed(() => {
+  if (!carte.value) return constat.value.titre(nom.value)
+  const [de, commune] = deLaCommune(nom.value)
+  return [`La carte ${de}`, commune, ' est prête']
+})
 const detail = computed(() => (carte.value ? detailDeFin(props.fin, props.fin.secondes) : (constat.value.detail || props.fin.message)))
 const EMBLEMES = { loupe: Search01Icon, demain: Clock01Icon, reprise: RefreshIcon }
 const suiteVisible = computed(() => !carte.value || props.adresse.etat.ouverte)
