@@ -13,7 +13,7 @@
 import { POLICE } from '@/lib/carte/nouvelle.js'
 import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
-import { EFFECTIF_MIN, GRIS_CONTEXTE, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba } from './carte.js'
+import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba } from './carte.js'
 import { repere } from './texte.js'
 import { cameraVoulue } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
@@ -234,8 +234,12 @@ function dessinerCouches(map, r, plan, E) {
     map.setFilter(id('heat'), ['all', est, ['==', ['geometry-type'], 'Point'], ...(seul ? [seul] : [])])
     // Couleur par valeur : une teinte par catégorie, ou un dégradé pour un champ chiffré aux valeurs nombreuses.
     const dg = plan.degrade(k), ech = !dg && s.couleur_par && m.champs[s.couleur_par] ? plan.echelle(k) : null
-    const parValeur = dg ? ['interpolate', ['linear'], ['to-number', ['get', dg.champ], dg.min], ...dg.paliers.flat()]
-      : ech?.length ? ['match', ['to-string', ['get', s.couleur_par]], ...ech.flatMap(([v, x]) => [String(v), x]), '#9a9aa6'] : null
+    // Un objet sans valeur dans ce champ prend le gris des valeurs absentes : Mapbox lit null comme 0, et le peignait à
+    // une extrémité de l'échelle (banc B17, AD11 : 28 quartiers sans piscine ni gymnase en rouge, comme le plus mal doté).
+    const champCouleur = dg ? dg.champ : ech?.length ? s.couleur_par : null
+    const vide = champCouleur ? ['any', ['==', ['get', champCouleur], null], ['==', ['get', champCouleur], '']] : false
+    const parValeur = dg ? ['case', vide, SANS_VALEUR, ['interpolate', ['linear'], ['to-number', ['get', dg.champ], dg.min], ...dg.paliers.flat()]]
+      : ech?.length ? ['match', ['to-string', ['get', s.couleur_par]], ...ech.flatMap(([v, x]) => [String(v), x]), SANS_VALEUR] : null
     const couleurPoint = parValeur || c
     map.setPaintProperty(id('pt'), 'circle-color', couleurPoint)
     const zoom = (a, b) => ['interpolate', ['linear'], ['zoom'], 12, a, 17, b]
@@ -266,7 +270,7 @@ function dessinerCouches(map, r, plan, E) {
     map.setFilter(id('fill'), ['all', est, SURFACE, ...(seul ? [seul] : [])])
     map.setPaintProperty(id('fill'), 'fill-color', parValeur || c)
     // Des aires coloriées par une valeur couvrent davantage : à 55 %, le fond de carte délavait l'échelle de couleur.
-    map.setPaintProperty(id('fill'), 'fill-opacity', H ? ['case', H, 0.7, 0.12] : s.fond ? 0.12 : estompe(parValeur ? 0.72 : 0.55))
+    map.setPaintProperty(id('fill'), 'fill-opacity', H ? ['case', H, 0.7, 0.12] : s.fond ? 0.12 : parValeur ? ['case', vide, 0.3, estompe(0.72)] : estompe(0.55))
     if (s.forme === 'surfaces') map.setPaintProperty(id('line'), 'line-width', repere ? 1.5 : 0.8)
     // Un champ écrit à côté de chaque objet, choisi par l'assistant : un nombre en écriture française.
     const ecrit = s.etiquette_par && s.forme !== 'masquee' ? s.etiquette_par : null

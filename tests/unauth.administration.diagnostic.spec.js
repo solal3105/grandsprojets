@@ -742,7 +742,8 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(await visibilite('accidents~pt')).toBe('none');
     expect(JSON.stringify(await etatCarte(page, (m) => m.getPaintProperty('carte_1~pt', 'circle-color')))).toContain('#c2410c');
     expect(await visibilite('carte_2~fill')).toBe('visible');
-    const remplissage = await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color'));
+    // Le dégradé, derrière le gris des objets sans valeur (20.10.51)
+    const [, , , remplissage] = await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color'));
     expect(remplissage[0]).toBe('interpolate');
     // Sans transition : Mapbox ne sait pas passer d'un dégradé à une couleur unique en fondu (la carte restait blanche)
     expect(await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color-transition'))).toEqual({ duration: 0, delay: 0 });
@@ -1078,13 +1079,13 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(pastilles).not.toContain('#7c3aed');
     // Une baisse fonce en bleu avec son ampleur : la plus forte (la plus petite valeur) prend le bleu le plus foncé, la
     // plus faible le plus clair, et aucune n'est rouge (banc B5, R10 : une baisse des accidents se lisait en rouge)
-    const baisse = await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color'));
+    const [, , , baisse] = await etatCarte(page, (m) => m.getPaintProperty('carte_2~fill', 'fill-color'));
     expect(baisse[3]).toBeCloseTo(-22.5, 5);
     expect(baisse[4]).toBe('#1d4ed8');
     expect(baisse.at(-1)).toBe('#93c5fd');
     expect(baisse.some((x) => SEQUENCE.includes(x))).toBe(false);
     // Des deux signes : du bleu sous zéro au gris de zéro, puis du jaune au rouge
-    const signe = await etatCarte(page, (m) => m.getPaintProperty('carte_3~fill', 'fill-color'));
+    const [, , , signe] = await etatCarte(page, (m) => m.getPaintProperty('carte_3~fill', 'fill-color'));
     const marches = [];
     for (let i = 3; i < signe.length; i += 2) marches.push([signe[i], signe[i + 1]]);
     expect(marches.find(([v]) => v === 0)?.[1]).toBe('#d4d4d4');
@@ -1142,6 +1143,26 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(opacite[0]).toBe('case');
     expect(JSON.stringify(opacite)).toContain('"ventes"');
     await expect(legende(page)).toContainText('Estompé, peu sûr : nombre de ventes sous 5');
+  });
+
+  test('20.10.51 - Une aire sans valeur reste grise, hors des marches de l\'échelle, et la légende le dit', async ({ page }) => {
+    // Banc B17, AD11 : les quartiers sans piscine ni gymnase n'avaient pas d'habitants par équipement ; Mapbox lisait
+    // l'absence comme 0 et les peignait comme le plus mal doté.
+    const quartiers = Array.from({ length: 14 }, (_, i) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[[[4.82 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.75], [4.823 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.753], [4.82 + 0.003 * i, 45.75]]]] }, properties: { ref: `quartiers#${i}`, layer: 'carte_1', ...(i < 10 ? { par_equipement: 900 + 400 * i } : {}) } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Habitants par équipement', carte: true, features: quartiers },
+        { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'analyse_1', titre: 'Habitants par piscine ou gymnase', nombre: 14, forme: 'surfaces', couleur_par: 'par_equipement', degrade_inverse: true, noms: { par_equipement: 'Habitants par équipement' } }] },
+      ], 'Quatre quartiers n\'ont aucun équipement.'),
+    } });
+    await poserEtAttendre(page, 'Habitants par équipement', 'Quatre quartiers');
+    const couleur = await etatCarte(page, (m) => m.getPaintProperty('carte_1~fill', 'fill-color'));
+    expect(couleur[0]).toBe('case');
+    expect(JSON.stringify(couleur[1])).toContain('null');
+    // Les marches partent de la plus petite vraie valeur, pas de zéro.
+    expect(couleur[3][3]).toBe(900);
+    await expect(legende(page)).toContainText('de 900 à');
+    await expect(legende(page)).toContainText('Sans valeur : habitants par équipement');
   });
 
   test('20.10.48 - La légende parle avec les noms de l\'assistant, nomme son unique zone, et trop de repères ne couvrent pas la carte', async ({ page }) => {

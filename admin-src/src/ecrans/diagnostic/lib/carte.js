@@ -31,6 +31,9 @@ export const SEQUENCE = ['#fde047', '#eab308', '#f97316', '#ef4444', '#b91c1c']
 // Sous zéro, quand des valeurs ont les deux signes : un bleu qui fonce avec l'écart à zéro, puis le gris de zéro.
 const BAISSE = ['#1d4ed8', '#3b82f6', '#93c5fd']
 const ZERO = '#d4d4d4'
+// Un objet sans valeur dans le champ qui colorie sa couche (un quotient sans diviseur, un chiffre non publié) n'a pas de
+// teinte de l'échelle : un gris neutre, plus pâle, et une ligne de légende qui le dit.
+export const SANS_VALEUR = '#9a9aa6'
 // Les marches d'un dégradé au rang des valeurs (quantiles) : une valeur extrême ne tasse pas les autres dans une teinte.
 // Chaque marche est plus haute que la précédente, et la dernière valeur garde la dernière teinte même quand des valeurs
 // égales ont sauté des marches.
@@ -247,7 +250,9 @@ export function planDeCarte(r, T) {
   const degrade = (k) => {
     const m = couches[k], champ = styles[k]?.couleur_par, e = champ && m?.nombres[champ]
     if (!e || !(m.distinctes[champ] > 8)) return null
-    const vs = r.ov.filter((f) => f.properties.layer === k).map((f) => Number(f.properties[champ])).filter(Number.isFinite).sort((a, b) => a - b)
+    // Un objet sans valeur n'entre pas dans les marches : Number(null) vaut 0, et 28 quartiers sans équipement tiraient
+    // la première marche à zéro (banc B17, AD11).
+    const vs = r.ov.filter((f) => f.properties.layer === k).map((f) => f.properties[champ]).filter(estNombre).map(Number).sort((a, b) => a - b)
     // Le sens des couleurs : rampesDe, comme pour quelques valeurs.
     const { bas, haut } = rampesDe(e.min, styles[k]?.degrade_inverse === true), signe = e.min < 0
     const couleurs = signe ? [...bas, ...(e.max >= 0 ? [ZERO] : []), ...(e.max > 0 ? haut : [])] : haut
@@ -439,6 +444,10 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       const e = s.effectif_par && m.nombres[s.effectif_par] ? s.effectif_par : null
       if (e && gardes.some((f) => Number(f.properties[e]) < EFFECTIF_MIN)) items.push({ texte: `Estompé, peu sûr : ${enMinuscule(nomDeChamp(e, T, s.noms))} sous ${EFFECTIF_MIN}`, forme: m.surface && s.forme === 'surfaces' ? 'surface' : 'point', couleur: rgba(teinte, 0.3) })
     }
+    // Des objets de la couche n'ont pas de valeur dans le champ qui la colorie : ils sont en gris, et la légende le dit.
+    const sansValeur = (champ) => {
+      if (gardes.some((f) => f.properties[champ] == null || f.properties[champ] === '')) items.push({ texte: `Sans valeur : ${enMinuscule(nomDeChamp(champ, T, s.noms))}`, forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: rgba(SANS_VALEUR, 0.35), fond: s.fond })
+    }
     if (dg) {
       // Les teintes suivent le rang des valeurs : la médiane dit où tombe la teinte du milieu.
       // Elle s'écrit à la précision de l'étendue : une médiane de 23,28 entre 0 et 149 se lit 23 (banc B7, T7 : « médiane
@@ -447,6 +456,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       const milieu = dg.mediane != null && dg.mediane > dg.min && dg.mediane < dg.max ? `, médiane ${nombreCourt(precise)}` : ''
       items.push({ texte: `${nom}${mesure(dg.champ)}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${milieu}${taille(dg.champ)}`, forme: 'degrade', degrade: dg.couleurs, fond: s.fond })
       estompees(dg.couleurs[Math.floor(dg.couleurs.length / 2)])
+      sansValeur(dg.champ)
       continue
     }
     const champ = s.couleur_par && m.champs[s.couleur_par] && s.forme !== 'chaleur' ? s.couleur_par : null
@@ -457,6 +467,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
         const ech = plan.echelle(k), vs = ech.map(([v]) => Number(v))
         items.push({ texte: `${nom}${mesure(champ)}, de ${nombreCourt(Math.min(...vs))} à ${nombreCourt(Math.max(...vs))}${taille(champ)}`, forme: 'degrade', degrade: ech.map(([, x]) => x), fond: s.fond })
         estompees(ech[Math.floor(ech.length / 2)][1])
+        sansValeur(champ)
         continue
       }
       // Peu de valeurs chiffrées : le titre dit une fois ce qu'elles mesurent, chaque ligne sa seule valeur (banc B4, M6 :
@@ -467,6 +478,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       items.push({ texte: `${chiffrees ? `${nom}${ditQuoi}` : r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre', fond: s.fond })
       plan.echelle(k).forEach(([v, x]) => items.push({ texte: chiffrees ? `${nombreCourt(v)}${unite ? ` ${unite}` : ''}` : texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x, fond: s.fond }))
       if (plan.echelle(k).length) estompees(plan.echelle(k)[0][1])
+      sansValeur(champ)
       continue
     }
     // Des lignes qui portent chacune leur couleur (un réseau) : une entrée par ligne quand elles sont peu nombreuses.
