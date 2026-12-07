@@ -32,7 +32,10 @@ const communesParDefaut = (nom) => [
 
 const json = (corps, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(corps) });
 
-export async function simulerEssai(page, { visiteur = null, reponse = reponseParDefaut, communes = communesParDefaut, pannes = {}, parLecture = 3 } = {}) {
+export async function simulerEssai(page, { visiteur = null, reponse = reponseParDefaut, communes = communesParDefaut, pannes = {}, parLecture = 3, nomTerritoire = null } = {}) {
+  // `nomTerritoire` : le nom que le moteur donne au territoire simulé (les vrais sont souvent très longs)
+  const nomDuTerritoire = (t) => (nomTerritoire && t.ville === TERRITOIRE.ville ? { ...t, nom: nomTerritoire } : t);
+  const couverts = COUVERTS.map((d) => ({ ...d, territoires: d.territoires.map(nomDuTerritoire) }));
   const relais = { demandes: [], visiteur: visiteur && { id: 'visiteur-1', ...visiteur } };
   const questions = [];
   const lues = new Map();
@@ -49,7 +52,7 @@ export async function simulerEssai(page, { visiteur = null, reponse = reponsePar
       return route.fulfill(json({ error }, status));
     }
 
-    if (nom === 'essai/territoires') return route.fulfill(json(COUVERTS));
+    if (nom === 'essai/territoires') return route.fulfill(json(couverts));
     if (nom === 'essai/communes') return route.fulfill(json(communes(url.searchParams.get('nom'))));
     if (nom === 'essai/etat') return route.fulfill(json({ credit: relais.visiteur ? credit() : null }));
     if (nom === 'essai/commencer') {
@@ -71,7 +74,7 @@ export async function simulerEssai(page, { visiteur = null, reponse = reponsePar
     const territoire = url.searchParams.get('territoire') || corps?.territoire;
     if (nom === 'territoire') {
       if (territoire !== TERRITOIRE.ville) return route.fulfill(json({ territoire: null }));
-      return route.fulfill(json({ territoire: { ...TERRITOIRE, layers: couchesDuTerritoire(TERRITOIRE.layers) }, espace: { couches: [], modules: [] } }));
+      return route.fulfill(json({ territoire: { ...nomDuTerritoire(TERRITOIRE), layers: couchesDuTerritoire(TERRITOIRE.layers) }, espace: { couches: [], modules: [] } }));
     }
     if (nom === 'apercu') return route.fulfill(json({ error: 'Aperçu non publié.' }, 404));
     if (nom === 'contour') return route.fulfill(json(CONTOUR));

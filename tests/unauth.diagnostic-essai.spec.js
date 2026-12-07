@@ -221,4 +221,16 @@ test.describe('0.109 - Diagnostic terrain : l\'essai public', () => {
     expect(tout).not.toContain('Beaune');
     expect(tout).not.toContain('accidents autour');
   });
+  test('0.109.10 - Un nom de territoire très long se coupe dans l\'en-tête, jamais le nom du module', async ({ page }) => {
+    const LONG = 'CA Beaune, Côte et Sud - Communauté Beaune-Chagny-Nolay';
+    await simulerEssai(page, { visiteur: { engage: 0 }, nomTerritoire: LONG });
+    for (const width of [1440, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(ESSAI);
+      await expect(page.locator('[data-action="changer-territoire"]')).toContainText('CA Beaune');
+      const module = page.locator('header').getByText('Diagnostic terrain', { exact: true });
+      await expect(module).toBeVisible();
+      expect(await module.evaluate((el) => el.scrollWidth <= el.clientWidth), `module entier à ${width} px`).toBe(true);
+    }
+  });
 });
