@@ -262,15 +262,19 @@ export function planDeCarte(r, T) {
   const parChamp = (x) => styles[x].couleur_par && styles[x].forme !== 'chaleur' && (echelle(x).length > 0 || Boolean(degrade(x)))
   for (const x of visibles) if (parChamp(x)) prises.push(...(degrade(x)?.couleurs || echelle(x).map(([, c]) => c)))
   const couleurs = {}
+  // Une teinte voisine d'une couleur que la carte porte déjà (le gris de contexte n'a pas de teinte).
+  const dejaPrise = (c) => prises.some((u) => u !== GRIS_CONTEXTE && voisines(u, c))
   for (const x of visibles) {
-    if (parChamp(x) && !/^#[0-9a-f]{6}$/i.test(styles[x].couleur || '')) continue
-    // Une couleur choisie par l'assistant ou la personne est gardée telle quelle.
-    if (/^#[0-9a-f]{6}$/i.test(styles[x].couleur || '')) { couleurs[x] = styles[x].couleur; prises.push(styles[x].couleur); continue }
+    const voulue = HEX.test(styles[x].couleur || '') ? styles[x].couleur : null
+    if (parChamp(x) && !voulue) continue
+    // Une couleur choisie par la personne est gardée telle quelle ; celle de l'assistant aussi, sauf si la carte porte
+    // déjà sa teinte : des quartiers en bleu pétrole sur les temps de trajet en bleu ne se voyaient plus (banc B9, V10).
+    if (voulue && (r.reglages[x]?.couleur || parChamp(x) || !dejaPrise(voulue))) { couleurs[x] = voulue; prises.push(voulue); continue }
     // Une couche que la réponse compose prend la première couleur libre de la palette, dans son ordre : tirée de son nom,
     // elle tombait au hasard sur un vert (des accidents comptés en vert, aperçu du 06/12/2026).
     const libre = () => PALETTE.find((p) => !prises.some((u) => voisines(u, p)))
     let c = x !== base(x) ? GRIS_CONTEXTE : retenues.includes(x) ? libre() || couleurDeCle(x) : couleurDeCle(x)
-    if (x === base(x) && prises.some((u) => voisines(u, c) && u !== GRIS_CONTEXTE)) c = libre() || c
+    if (x === base(x) && dejaPrise(c)) c = libre() || c
     couleurs[x] = c
     prises.push(c)
   }

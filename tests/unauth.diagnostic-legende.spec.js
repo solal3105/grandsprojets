@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { SEQUENCE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { SEQUENCE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 
 /**
  * 0.111 - Diagnostic terrain : la légende et l'échelle de couleur de la carte d'une réponse
@@ -114,5 +114,23 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     }
     // Une couleur nommée n'est pas jugée : elle reste
     expect(lisibles({ a: 'red' }).a).toBe('red');
+  });
+
+  test('0.111.8 - La couleur que l\'assistant donne à une couche cède quand la carte porte déjà sa teinte, pas celle de la personne', () => {
+    // Banc B9, V10 : des quartiers en bleu pétrole posés sur les temps de trajet en bleu ne se distinguaient plus
+    const carre = (x) => ({ type: 'MultiPolygon', coordinates: [[[[x, 0], [x + 1, 0], [x + 1, 1], [x, 0]]]] });
+    const ov = [
+      ...[3, 12, 28].map((minutes, i) => ({ type: 'Feature', geometry: carre(i), properties: { layer: 'temps_trajet', role: 'depart', i, minutes } })),
+      { type: 'Feature', geometry: carre(5), properties: { layer: 'analyse_1', ref: 'q1', nom: 'Torcols' } },
+    ];
+    const plan = (reglages) => planDeCarte({ ov, labels: {}, carte: [{ key: 'analyse_1', titre: 'Quartiers à plus de 10 minutes', forme: 'surfaces', couleur: '#1678a2' }], pres: {}, reglages }, { nom: (k) => k });
+    const c = plan({}).couleur('analyse_1');
+    expect(c).not.toBe('#1678a2');
+    expect(voisines(c, rampeTemps(false)[3])).toBe(false);
+    // Une couleur que l'assistant donne sans conflit reste
+    const sansTemps = planDeCarte({ ov: ov.slice(3), labels: {}, carte: [{ key: 'analyse_1', titre: 'Quartiers', forme: 'surfaces', couleur: '#1678a2' }], pres: {}, reglages: {} }, { nom: (k) => k });
+    expect(sansTemps.couleur('analyse_1')).toBe('#1678a2');
+    // La personne a choisi cette couleur : elle reste, même voisine
+    expect(plan({ analyse_1: { couleur: '#1678a2' } }).couleur('analyse_1')).toBe('#1678a2');
   });
 });
