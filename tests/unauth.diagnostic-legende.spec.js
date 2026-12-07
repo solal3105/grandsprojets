@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { SEQUENCE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { SEQUENCE, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 
 /**
  * 0.111 - Diagnostic terrain : la légende et l'échelle de couleur de la carte d'une réponse
@@ -75,6 +75,33 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     const positives = Object.fromEntries(plan([1, 2, 5], true).echelle('carte_1'));
     expect(positives['1']).toBe(SEQUENCE.at(-1));
     expect(positives['5']).toBe(SEQUENCE[0]);
+  });
+
+  test('0.111.11 - Un chiffre ni bon ni mauvais se colorie en un seul bleu, du clair au foncé, sans rouge', () => {
+    // Banc B23, AJ11 et AJ12 : les arrêts de tram les mieux pourvus en commerces et les quartiers aux trois crèches
+    // passaient au rouge, la couleur d'un défaut, l'assistant n'ayant aucun côté défavorable à dire.
+    const plan = (valeurs, neutre) => {
+      const ov = valeurs.map((v, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[i, 0], [i + 1, 0], [i + 1, 1], [i, 0]]] }, properties: { layer: 'carte_1', v } }));
+      return planDeCarte({ ov, labels: {}, carte: [{ key: 'carte_1', titre: 'Commerces à moins de 500 m', couleur_par: 'v', ...(neutre ? { degrade_neutre: true } : {}) }], pres: {}, reglages: {} }, { nom: (k) => k });
+    };
+    const d = plan(Array.from({ length: 31 }, (_, i) => i * 2), true).degrade('carte_1');
+    expect(d.couleurs).toEqual(NEUTRE);
+    expect(d.paliers[0]).toEqual([0, NEUTRE[0]]);
+    expect(d.paliers.at(-1)).toEqual([60, NEUTRE.at(-1)]);
+    // Quelques valeurs : le même bleu, la plus grande la plus foncée
+    const peu = Object.fromEntries(plan([0, 1, 2, 3], true).echelle('carte_1'));
+    expect(peu['0']).toBe(NEUTRE[0]);
+    expect(peu['3']).toBe(NEUTRE.at(-1));
+    expect(Object.values(peu).some((c) => SEQUENCE.includes(c))).toBe(false);
+    // Chaque marche plus foncée que la précédente, et aucune n'est le violet de la zone étudiée
+    const clarte = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    for (let i = 1; i < NEUTRE.length; i++) expect(clarte(NEUTRE[i])).toBeLessThan(clarte(NEUTRE[i - 1]));
+    expect(NEUTRE).not.toContain('#7546cc');
+    // Une évolution sans côté défavorable : les baisses en bleu, les hausses sans rouge
+    const evolution = plan(Array.from({ length: 12 }, (_, i) => -6 + i), true).degrade('carte_1');
+    expect(evolution.couleurs.some((c) => SEQUENCE.slice(2).includes(c))).toBe(false);
+    // Sans réglage, le rouge va toujours aux grandes valeurs
+    expect(plan(Array.from({ length: 12 }, (_, i) => i), false).degrade('carte_1').couleurs).toEqual(SEQUENCE);
   });
 
   test('0.111.7 - La médiane d\'un dégradé s\'écrit à la précision de son étendue', () => {

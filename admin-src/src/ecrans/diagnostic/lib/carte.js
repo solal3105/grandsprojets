@@ -28,6 +28,12 @@ const CATEGORIES = ['#2563eb', '#e11d48', '#059669', '#d97706', '#854d0e', '#089
 // zone étudiée), ni brun presque noir (en aplat translucide, il salissait les couleurs en bruns mauves), ni rouge
 // plus sombre que #b91c1c (il rejoindrait le bordeaux des anciens classements).
 export const SEQUENCE = ['#fde047', '#eab308', '#f97316', '#ef4444', '#b91c1c']
+// Un chiffre ni bon ni mauvais en soi (des habitants, des commerces, des passages) : un seul bleu, du clair au foncé, sans
+// rouge, qui dirait un défaut (banc B23, AJ11 et AJ12 : les arrêts les mieux pourvus en commerces et les quartiers aux
+// trois crèches passaient au rouge). Les teintes du milieu des deux rampes des temps de trajet : la plus claire se lit sur
+// un fond clair, la plus foncée sur un fond sombre. Avec des baisses, les hausses vont à un orange, sans rouge.
+export const NEUTRE = ['#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac']
+const HAUSSE_NEUTRE = ['#fed7aa', '#fb923c', '#c2410c']
 // Sous zéro, quand des valeurs ont les deux signes : un bleu qui fonce avec l'écart à zéro, puis le gris de zéro.
 const BAISSE = ['#1d4ed8', '#3b82f6', '#93c5fd']
 const ZERO = '#d4d4d4'
@@ -38,13 +44,17 @@ export const SANS_VALEUR = '#9a9aa6'
 // Chaque marche est plus haute que la précédente, et la dernière valeur garde la dernière teinte même quand des valeurs
 // égales ont sauté des marches.
 // Le sens des couleurs d'un champ chiffré, le même en dégradé et pour quelques valeurs. Sans valeur négative : du jaune
-// au rouge vers les plus grandes, vers les plus petites quand l'assistant les dit défavorables (degrade_inverse). Avec des
-// baisses (une évolution) : elles foncent en bleu avec leur ampleur et les hausses vont du jaune au rouge, depuis un gris
-// à zéro ; inversé quand une baisse est défavorable (des arbres, des places). Une baisse ne se lit donc jamais en rouge
-// par défaut, ni ne change de couleur selon qu'il y a plus ou moins de huit valeurs (banc B5, R10).
-const rampesDe = (min, inverse) => (min < 0
-  ? { bas: inverse ? [...SEQUENCE].reverse() : BAISSE, haut: inverse ? [...BAISSE].reverse() : SEQUENCE }
-  : { bas: [], haut: inverse ? [...SEQUENCE].reverse() : SEQUENCE })
+// au rouge vers les plus grandes, vers les plus petites quand l'assistant les dit défavorables (degrade_inverse), en bleu
+// quand il ne dit aucun côté défavorable (degrade_neutre). Avec des baisses (une évolution) : elles foncent en bleu avec
+// leur ampleur et les hausses vont du jaune au rouge, depuis un gris à zéro ; inversé quand une baisse est défavorable
+// (des arbres, des places), les hausses en orange quand aucune ne l'est. Une baisse ne se lit donc jamais en rouge par
+// défaut, ni ne change de couleur selon qu'il y a plus ou moins de huit valeurs (banc B5, R10).
+const sensDe = (style) => (style?.degrade_neutre === true ? 'neutre' : style?.degrade_inverse === true ? 'petites' : 'grandes')
+const rampesDe = (min, sens) => {
+  const inverse = sens === 'petites'
+  if (min < 0) return { bas: inverse ? [...SEQUENCE].reverse() : BAISSE, haut: inverse ? [...BAISSE].reverse() : sens === 'neutre' ? HAUSSE_NEUTRE : SEQUENCE }
+  return { bas: [], haut: sens === 'neutre' ? NEUTRE : inverse ? [...SEQUENCE].reverse() : SEQUENCE }
+}
 const enPaliers = (vs, teintes) => {
   const paliers = []
   teintes.forEach((c, i) => { const v = vs[Math.round((i * (vs.length - 1)) / Math.max(1, teintes.length - 1))]; if (v != null && !(paliers.length && v <= paliers.at(-1)[0])) paliers.push([v, c]) })
@@ -187,7 +197,7 @@ export function etiquettesRepetees(r, k, champ) {
 const formeDe = (m) => (m.surface ? 'surfaces' : m.ligne ? 'lignes' : 'pastilles')
 const depuisLaCarte = (c, m) => ({
   forme: c.forme || formeDe(m), fond: Boolean(c.fond), seulement: null, mettre_en_avant: null, titre: c.titre,
-  ...Object.fromEntries(['couleur', 'couleur_par', 'couleurs', 'taille_par', 'etiquette_par', 'effectif_par', 'noms', 'degrade_inverse'].filter((x) => c[x]).map((x) => [x, c[x]])),
+  ...Object.fromEntries(['couleur', 'couleur_par', 'couleurs', 'taille_par', 'etiquette_par', 'effectif_par', 'noms', 'degrade_inverse', 'degrade_neutre'].filter((x) => c[x]).map((x) => [x, c[x]])),
 })
 
 /**
@@ -258,12 +268,12 @@ export function planDeCarte(r, T) {
     const servies = Object.values(reg)
     return CATEGORIES.find((c) => !servies.includes(c) && !teintesPortees().some((u) => voisines(u, c))) || CATEGORIES.find((c) => !servies.includes(c)) || CATEGORIES[servies.length % CATEGORIES.length]
   }
-  const echelleDe = (valeurs, champ, imposees, inverse = false) => {
+  const echelleDe = (valeurs, champ, imposees, sens = 'grandes') => {
     const vs = Object.keys(valeurs).slice(0, 8)
-    if (imposees && vs.some((x) => imposees[x])) return echelleDe(valeurs, champ, null, inverse).map(([x, c]) => [x, imposees[x] || c])
+    if (imposees && vs.some((x) => imposees[x])) return echelleDe(valeurs, champ, null, sens).map(([x, c]) => [x, imposees[x] || c])
     if (vs.length && vs.every((x) => /^-?\d+(\.\d+)?$/.test(x))) {
       vs.sort((a, b) => a - b)
-      const ns = vs.map(Number), { bas, haut } = rampesDe(ns[0], inverse)
+      const ns = vs.map(Number), { bas, haut } = rampesDe(ns[0], sens)
       const negatives = ns.filter((v) => v < 0), autres = ns.filter((v) => (ns[0] < 0 ? v > 0 : true))
       const auRang = (liste, v, rampe) => rampe[Math.round((liste.indexOf(v) * (rampe.length - 1)) / Math.max(1, liste.length - 1))]
       return vs.map((x, i) => [x, ns[i] < 0 ? auRang(negatives, ns[i], bas) : ns[0] < 0 && ns[i] === 0 ? ZERO : auRang(autres, ns[i], haut)])
@@ -281,7 +291,7 @@ export function planDeCarte(r, T) {
     // la première marche à zéro (banc B17, AD11).
     const vs = r.ov.filter((f) => f.properties.layer === k).map((f) => f.properties[champ]).filter(estNombre).map(Number).sort((a, b) => a - b)
     // Le sens des couleurs : rampesDe, comme pour quelques valeurs.
-    const { bas, haut } = rampesDe(e.min, styles[k]?.degrade_inverse === true), signe = e.min < 0
+    const { bas, haut } = rampesDe(e.min, sensDe(styles[k])), signe = e.min < 0
     const couleurs = signe ? [...bas, ...(e.max >= 0 ? [ZERO] : []), ...(e.max > 0 ? haut : [])] : haut
     const paliers = signe ? [...enPaliers(vs.filter((v) => v < 0), bas), ...(e.max >= 0 ? [[0, ZERO]] : []), ...enPaliers(vs.filter((v) => v > 0), haut)] : enPaliers(vs, haut)
     return { champ, min: e.min, max: e.max, mediane: vs.length ? vs[Math.floor(vs.length / 2)] : null, couleurs, paliers: paliers.length > 1 ? paliers : [[e.min, couleurs[0]], [e.max > e.min ? e.max : e.min + 1, couleurs.at(-1)]] }
@@ -294,7 +304,7 @@ export function planDeCarte(r, T) {
   }
   const echelle = (k, champ = styles[k]?.couleur_par) => (champ === styles[k]?.couleur_par && valeurUnique(k) ? [[Object.keys(couches[k].champs[champ])[0], couleur(k)]]
     : champ && couches[k]?.champs[champ] && !(champ === styles[k]?.couleur_par && degrade(k))
-      ? echelleDe(couches[k].champs[champ], champ, champ === styles[k]?.couleur_par ? styles[k].couleurs : null, champ === styles[k]?.couleur_par && styles[k]?.degrade_inverse === true) : [])
+      ? echelleDe(couches[k].champs[champ], champ, champ === styles[k]?.couleur_par ? styles[k].couleurs : null, champ === styles[k]?.couleur_par ? sensDe(styles[k]) : 'grandes') : [])
 
   // Couleur de chaque couche sur cette carte : sa couleur habituelle, sauf si une couche dessinée avant a une teinte voisine.
   const visibles = Object.keys(styles).filter((x) => styles[x].forme !== 'masquee').sort((a, b) => styles[a].fond - styles[b].fond)
