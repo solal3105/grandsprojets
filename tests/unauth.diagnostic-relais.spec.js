@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import {
   CARTE_MICRO, ENVELOPPE_MICRO, enveloppeDuJour, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
-  clesDeLespace, estLue, jobSigne, jobValide, legendeDeLespace, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
+  clesDeLespace, estLue, jobSigne, jobValide, legendeDeLespace, lireCommune, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
 } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 import { alertsToGeoJSON, isAllowedFeedUrl, jamsToGeoJSON } from '../netlify/functions/lib/waze-feed.mjs';
 import { creerMoteur } from '../netlify/functions/lib/assistant-moteur.mjs';
@@ -176,5 +176,29 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(lireDemande({ ...base, carte_affichee: { ...carte, emprise: [4.8, 'nord'] } }).carte).toBeNull();
     expect(lireDemande({ ...base, carte_affichee: { couches: [{ titre: 'x'.repeat(30000) }] } }).carte).toBeNull();
     expect(lireDemande({ ...base, carte_affichee: 'tout' }).carte).toBeNull();
+  });
+
+  test('0.101.15 - La commune d\'un espace se redemande une fois à geo.api.gouv.fr, et un échec n\'est jamais une absence de commune', async () => {
+    // Banc B12 : douze questions parties ensemble, deux refusées parce que l'API avait mis plus de six secondes
+    const lyon = { code: '69123', nom: 'Lyon', codeEpci: '200046977', codeDepartement: '69' };
+    const repondre = (...reponses) => { const appels = []; return { appels, fetcher: async (url) => { appels.push(url); const r = reponses.shift(); if (r instanceof Error) throw r; return r; } }; };
+    const lent = new Error('The operation was aborted due to timeout');
+    const ok = (corps) => new Response(JSON.stringify(corps), { status: 200 });
+    // Une lenteur passagère : la seconde demande rend la commune
+    let f = repondre(lent, ok(lyon));
+    expect(await lireCommune('https://geo.api.gouv.fr/communes/69123', f.fetcher)).toEqual(lyon);
+    expect(f.appels).toHaveLength(2);
+    // La recherche par position rend une liste : sa première commune
+    f = repondre(ok([lyon]));
+    expect(await lireCommune('https://geo.api.gouv.fr/communes?lat=45.76&lon=4.83', f.fetcher)).toEqual(lyon);
+    // Une commune inconnue : null, sans seconde demande
+    f = repondre(new Response('', { status: 404 }));
+    expect(await lireCommune('https://geo.api.gouv.fr/communes/00000', f.fetcher)).toBeNull();
+    expect(f.appels).toHaveLength(1);
+    // Deux échecs (un refus, une lenteur) : une erreur, que le relais ne retient pas comme un espace sans commune
+    f = repondre(new Response('', { status: 429 }), lent);
+    await expect(lireCommune('https://geo.api.gouv.fr/communes/69123', f.fetcher)).rejects.toThrow('timeout');
+    f = repondre(new Response('', { status: 503 }), new Response('', { status: 503 }));
+    await expect(lireCommune('https://geo.api.gouv.fr/communes/69123', f.fetcher)).rejects.toThrow('HTTP 503');
   });
 });

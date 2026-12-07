@@ -28,7 +28,7 @@ import { svcSelect, svcInsert, svcUpdate, svcDelete, svcRpc, storageUpload, stor
 import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-feed.mjs';
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
 import {
-  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, enveloppeDuJour, CAPACITES_CARTE, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
+  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, enveloppeDuJour, CAPACITES_CARTE, estUuid, territoireDeLaCommune, lireCommune, cleDeCouche, coucheDeLespace,
   couchesDesModules, couchesDuTerritoire, legendeDeLespace, clesDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
 } from './lib/assistant-diagnostic.mjs';
 
@@ -83,11 +83,7 @@ async function communeDe(ville) {
   const champs = 'fields=code,nom,codeEpci,codeDepartement';
   const url = b?.insee ? `https://geo.api.gouv.fr/communes/${encodeURIComponent(b.insee)}?${champs}`
     : Number.isFinite(b?.center_lat) && Number.isFinite(b?.center_lng) ? `https://geo.api.gouv.fr/communes?lat=${b.center_lat}&lon=${b.center_lng}&${champs}` : null;
-  if (!url) return null;
-  const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
-  if (!res.ok) return null;
-  const r = await res.json();
-  return Array.isArray(r) ? r[0] || null : r;
+  return url ? lireCommune(url) : null;
 }
 
 /** Le module Diagnostic terrain est-il allumé pour l'espace ? Lu à chaque appel : un module s'allume ou s'éteint aussitôt. */

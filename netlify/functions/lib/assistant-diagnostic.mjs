@@ -3,7 +3,8 @@
  *
  * Assistant du Diagnostic terrain dans l'administration : ce que le relais
  * (assistant-diagnostic.mjs) décide sans réseau. Le budget d'un espace, le
- * territoire de l'assistant qui couvre un espace, les couches de l'espace
+ * territoire de l'assistant qui couvre un espace (et la lecture de sa commune,
+ * le seul appel réseau du fichier, par un fetch qu'un essai remplace), les couches de l'espace
  * telles que le moteur les lit, la mémoire d'une conversation, les jobs signés
  * et le bilan d'une réponse terminée.
  */
@@ -53,6 +54,32 @@ export function territoireDeLaCommune(commune, territoires) {
     || (commune.codeEpci && territoires.find((t) => t.epci === commune.codeEpci))
     || (commune.codeDepartement && territoires.find((t) => t.departement === commune.codeDepartement))
     || null;
+}
+
+/** Les attentes successives d'une lecture de geo.api.gouv.fr, toutes tenues pendant que le moteur se réveille (20 s). */
+export const ATTENTES_COMMUNE = [6000, 9000];
+
+/**
+ * La commune que rend geo.api.gouv.fr à une adresse (une commune, ou une liste
+ * dont elle est la première), null seulement quand il n'en connaît aucune. Une
+ * réponse lente ou en erreur se redemande une fois, puis lève : l'appelant ne
+ * la retient jamais comme une absence de commune (banc B12 : deux questions sur
+ * douze parties ensemble refusées, l'API ayant mis plus de six secondes ; un
+ * refus passager gardé une heure aurait dit l'espace sans territoire).
+ * @param {string} url
+ * @param {typeof fetch} [fetcher] - un faux fetch dans les essais
+ */
+export async function lireCommune(url, fetcher = fetch) {
+  let echec = null;
+  for (const attente of ATTENTES_COMMUNE) {
+    try {
+      const res = await fetcher(url, { signal: AbortSignal.timeout(attente) });
+      if (res.status === 404) return null;
+      if (res.ok) { const r = await res.json(); return Array.isArray(r) ? r[0] || null : r; }
+      echec = new Error(`geo.api.gouv.fr : HTTP ${res.status}`);
+    } catch (e) { echec = e; }
+  }
+  throw echec;
 }
 
 /**
