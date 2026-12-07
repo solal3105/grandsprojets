@@ -4,13 +4,11 @@ import { Alert02Icon, ArrowRight01Icon, BicycleIcon, Bus01Icon, Clock01Icon, Dat
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import Icone from '@/components/Icone.vue'
-import { nomDuCompte } from '@/lib/espace.js'
+import { nomDuCompte } from '@/lib/texte.js'
 import * as mesure from './lib/mesure.js'
 import { nombre } from '@/lib/nombres.js'
 import { couchesDeDonnees, ideesDeQuestions } from './lib/territoire.js'
 import ZoneQuestion from './ZoneQuestion.vue'
-import { store } from '@/lib/store.js'
-import * as api from '@/lib/api.js'
 import { formatDate } from '@/lib/dates.js'
 
 /* L'accueil des questions : ce que l'assistant lit sur le territoire, la
@@ -26,7 +24,7 @@ const note = defineModel('note', { type: Boolean, default: false })
 const web = defineModel('web', { type: Boolean, default: false })
 const diagnostic = inject('diagnostic')
 const { territoire, contour } = diagnostic.territoire
-const { equipe } = diagnostic
+const { api, compte, equipe, perimetre } = diagnostic
 
 const ICONES = { velo: BicycleIcon, marche: WalkingIcon, tc: Bus01Icon, securite: Alert02Icon, habitants: Home01Icon, espace: DatabaseIcon }
 const themes = computed(() => ideesDeQuestions(territoire.value))
@@ -40,14 +38,14 @@ const presentation = computed(() => {
   return `L'assistant lit ${nombre(jeux.value)} jeux de données sur ${ou}, et répond chiffres à l'appui, sur la carte.`
 })
 
-// Les dernières conversations de l'espace : leur question la plus récente.
+// Les dernières conversations (de l'espace, ou du visiteur de l'essai) : leur question la plus récente.
 const recentes = ref([])
 api.getDiagnosticQuestions({ limit: 30 }).then((lignes) => {
   const parConversation = new Map()
   for (const l of lignes) if (!parConversation.has(l.conversation_id)) parConversation.set(l.conversation_id, l)
   recentes.value = [...parConversation.values()].slice(0, 4)
 }).catch(() => {})
-const auteur = (l) => nomDuCompte(l.user_id, store, equipe.value)
+const auteur = (l) => nomDuCompte(l.user_id, compte, equipe.value)
 
 // Une idée placée dans la question : la mesure dit ensuite si elle est partie telle quelle ou retouchée.
 const zone = ref(null)
@@ -79,7 +77,7 @@ defineExpose({ focaliser: () => zone.value?.focaliser() })
     <div v-if="$slots.carte" class="accueil-bloc"><slot name="carte" /></div>
 
     <section v-if="recentes.length" class="accueil-bloc flex flex-col gap-3" aria-labelledby="titre-recentes">
-      <h3 id="titre-recentes" class="text-sm font-medium">Dernières questions de l'espace</h3>
+      <h3 id="titre-recentes" class="text-sm font-medium">{{ perimetre.recentes }}</h3>
       <ItemGroup class="gap-2">
         <Item v-for="l in recentes" :key="l.id" as-child variant="outline" size="sm" class="bg-card">
           <button type="button" class="cursor-pointer text-left hover:bg-muted/60" data-recente @click="emit('rouvrir', l.conversation_id)">

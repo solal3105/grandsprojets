@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr" class="op-racine">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Essayez Diagnostic terrain sur votre commune | Open Projets</title>
+  <meta name="description" content="Posez vos questions sur votre territoire à l'assistant de Diagnostic terrain : il lit les données publiques et répond chiffres et carte à l'appui. Essai gratuit, sans compte.">
+  <!-- Une page d'application, sans contenu pour les robots : elle se partage, elle ne s'indexe pas -->
+  <meta name="robots" content="noindex, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Open Projets">
+  <meta property="og:title" content="Essayez Diagnostic terrain sur votre commune">
+  <meta property="og:description" content="Posez vos questions sur votre territoire : l'assistant répond chiffres et carte à l'appui. Essai gratuit, sans compte.">
+  <meta property="og:url" content="https://openprojets.com/diagnostic/essai/">
+  <meta property="og:image" content="https://openprojets.com/img/og/diagnostic.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="/img/logos/favicon.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- Le thème avant le premier rendu : la même clé que tout le site -->
+  <script src="/modules/theme-init.js"></script>
+  <!-- Les pages vues sont émises par le routeur (src/essai/router.js) ; l'écran n'est pas enregistré : il montre les questions du visiteur -->
+  <script defer src="/modules/analytics.js" data-op-space="diagnostic-essai" data-op-pageview="manual" data-op-replay="off"></script>
+  <style>
+    /* L'attente, avant la feuille de l'application */
+    body { margin: 0; background: oklch(1 0 0); font-family: system-ui, sans-serif; }
+    .dark body { background: oklch(0.145 0 0); }
+    #essai-attente { display: flex; min-height: 100svh; align-items: center; justify-content: center; }
+    #essai-attente span { width: 28px; height: 28px; border: 3px solid #e5e5e5; border-top-color: #171717; border-radius: 50%; animation: roue 0.8s linear infinite; }
+    .dark #essai-attente span { border-color: #262626; border-top-color: #fafafa; }
+    @keyframes roue { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="essai-attente" role="status" aria-label="Chargement"><span aria-hidden="true"></span></div>
+  <div id="app"></div>
+  <script type="module" src="/src/essai/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+/**
+ * netlify/functions/lib/essai-diagnostic.mjs
+ *
+ * L'essai public de l'assistant du Diagnostic terrain (/diagnostic/essai/), vu
+ * du relais (assistant-diagnostic.mjs) : ce qu'il décide sans réseau. Le
+ * visiteur n'a pas de compte : le relais le reconnaît à un témoin qu'il a
+ * signé, et la base tient son crédit (migration 20261207090000). Une adresse
+ * e-mail confirmée par un lien porte ce crédit plus haut ; le lien vaut pour
+ * le visiteur qui l'a demandé, sur n'importe quel appareil.
+ */
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { adresseDeRetour } from './inviter.mjs';
+import { EMAIL_RE, domainesDeRetour } from './lien-connexion.mjs';
+import { courriel, texte, bouton } from '../../../supabase/functions/_shared/courriel.mjs';
+
+/**
+ * Les montants de l'essai, en millionièmes de dollar. Une question part tant
+ * que le visiteur n'a pas engagé tout son crédit ; sa réponse s'affiche même
+ * si elle le dépasse, bornée par sa réserve (RESERVE_MICRO, arrêtée net au-delà).
+ */
+export const ESSAI = {
+  /**
+   * L'espace des questions d'essai. Son enveloppe du jour plafonne l'essai
+   * entier : une sécurité contre qui recommence sans fin en effaçant son témoin
+   * ou en changeant de réseau, qu'aucun jour normal (salon, publication) n'atteint.
+   */
+  espace: 'essai-diagnostic',
+  credit: 200_000,
+  creditConfirme: 2_000_000,
+  enveloppe: 100_000_000,
+  /** Essais ouverts depuis un même réseau en vingt-quatre heures : assez pour le Wi-Fi d'un salon ou d'une mairie. */
+  parOrigine: 50,
+};
+
+/** Les liens de confirmation demandés : par réseau et par adresse, sur vingt-quatre heures (reserve_public_mail). */
+export const LIMITS = { ip: 20, recipient: 5, total: 400 };
+
+const TEMOIN = 'op_essai_diagnostic';
+const TEMOIN_DUREE = 90 * 86400;
+const LIEN_DUREE = 2 * 86400;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// Chaque signature porte son usage : un témoin n'est pas un lien, et ni l'un ni l'autre n'est un job du moteur.
+const signer = (secret, usage, valeur) => createHmac('sha256', secret).update(`essai-diagnostic:${usage}:${valeur}`).digest('base64url').slice(0, 32);
+const egales = (a, b) => {
+  const x = Buffer.from(a), y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+};
+
+/** Le témoin du visiteur `id`, à poser par Set-Cookie. Lu par le relais seul : ni script, ni autre site. */
+export function temoin(secret, id, { local = false } = {}) {
+  return `${TEMOIN}=${id}.${signer(secret, 'temoin', id)}; Path=/api/diagnostic/; Max-Age=${TEMOIN_DUREE}; HttpOnly; SameSite=Lax${local ? '' : '; Secure'}`;
+}
+
+/** Le visiteur que désigne le témoin de la requête, s'il porte notre signature ; null sinon. */
+export function visiteurDuTemoin(secret, enteteCookie) {
+  const brut = String(enteteCookie || '').split(/;\s*/).find((c) => c.startsWith(`${TEMOIN}=`))?.slice(TEMOIN.length + 1) || '';
+  const [id, sig] = brut.split('.');
+  if (!UUID.test(id || '') || !sig || secret.length < 32) return null;
+  return egales(sig, signer(secret, 'temoin', id)) ? id : null;
+}
+
+/** Le jeton du lien de confirmation : le visiteur, l'adresse, et l'heure où il expire. */
+export function jetonAdresse(secret, { essai, email }, maintenant = Date.now()) {
+  const corps = Buffer.from(JSON.stringify({ e: essai, m: email, x: Math.floor(maintenant / 1000) + LIEN_DUREE })).toString('base64url');
+  return `${corps}.${signer(secret, 'adresse', corps)}`;
+}
+
+/** { essai, email } d'un jeton signé et encore valable ; null sinon. */
+export function lireJetonAdresse(secret, jeton, maintenant = Date.now()) {
+  const [corps, sig] = String(jeton || '').split('.');
+  if (!corps || !sig || secret.length < 32 || !egales(sig, signer(secret, 'adresse', corps))) return null;
+  let d;
+  try { d = JSON.parse(Buffer.from(corps, 'base64url').toString('utf8')); } catch { return null; }
+  if (!UUID.test(d?.e || '') || !EMAIL_RE.test(d?.m || '') || !(d.x * 1000 > maintenant)) return null;
+  return { essai: d.e, email: d.m };
+}
+
+/**
+ * Ce que la page montre du crédit d'un visiteur : la part engagée (de 0 à 1,
+ * plus quand la dernière réponse l'a dépassé), s'il est épuisé, et l'adresse
+ * confirmée. Jamais de montant : un visiteur voit une jauge, pas une facture.
+ */
+export function creditDe(visiteur, engage) {
+  const confirme = Boolean(visiteur?.email_confirme_at);
+  const limite = confirme ? ESSAI.creditConfirme : ESSAI.credit;
+  return { part: Math.round((engage / limite) * 1000) / 1000, epuise: engage >= limite, confirme, email: confirme ? visiteur.email : null };
+}
+
+/** La limite que la base applique au visiteur, selon que son adresse est confirmée. */
+export const limiteDe = (visiteur) => (visiteur?.email_confirme_at ? ESSAI.creditConfirme : ESSAI.credit);
+
+/** Le lien du message : la page de l'essai, sur le territoire où l'on était, avec le jeton. */
+export function lienDeConfirmation(retour, jeton) {
+  const url = new URL(retour);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('confirmer', jeton);
+  return url.toString();
+}
+
+/** Le message qui porte le lien de confirmation. */
+export function composerMessageAdresse({ lien }) {
+  const objet = 'Confirmez votre adresse pour continuer votre essai';
+  const corpsTexte = [
+    'Bonjour,',
+    '',
+    `Ouvrez ce lien, puis cliquez sur « Confirmer et continuer » : ${lien}`,
+    '',
+    'Votre essai de Diagnostic terrain continue avec dix fois plus de crédit, sur cet appareil ou sur un autre. Le lien vaut quarante-huit heures.',
+    '',
+    "Si vous n'avez pas demandé ce lien, vous pouvez ignorer ce message.",
+    '',
+    "L'équipe Open Projets",
+  ].join('\n');
+  const html = courriel({
+    titre: 'Confirmez votre adresse',
+    apercu: 'Votre essai de Diagnostic terrain continue avec dix fois plus de crédit.',
+    module: 'diagnostic',
+    corps: [
+      texte('Bonjour,'),
+      texte('Confirmez votre adresse pour continuer votre essai de Diagnostic terrain, avec dix fois plus de crédit. Sur la page qui s\'ouvre, cliquez sur « Confirmer et continuer ».'),
+      bouton(lien, 'Confirmer mon adresse'),
+      texte('Le lien vaut quarante-huit heures, sur cet appareil ou sur un autre : vous y retrouvez vos questions.'),
+      texte('L\'équipe Open Projets'),
+    ].join('\n'),
+    pied: "Vous recevez ce message parce que cette adresse a été donnée pour continuer un essai de Diagnostic terrain sur openprojets.com. Si ce n'est pas vous, ignorez-le : rien ne se passe sans ce lien.",
+  });
+  return { objet, texte: corpsTexte, html };
+}
+
+/**
+ * Envoie le lien de confirmation demandé par un visiteur. Rend l'issue que la
+ * page affiche : 'envoye', 'invalide' (adresse illisible), 'plafond' (trop de
+ * demandes pour cette adresse ou ce réseau) ou 'echec'.
+ *
+ * services : {
+ *   reserver(email) -> 'reserved'|'recipient'|'ip'|'total'|'unavailable'
+ *   envoyer({ a, objet, texte, html }) -> { status: 'envoye'|'echec'|'non_configure', error? }
+ * }
+ */
+export async function demanderConfirmation({ secret, essai, email, territoire, origine, site }, services) {
+  const adresse = String(email || '').trim().toLowerCase().slice(0, 180);
+  if (!EMAIL_RE.test(adresse)) return { issue: 'invalide' };
+  const reservation = await services.reserver(adresse);
+  if (!['reserved', 'unavailable'].includes(reservation)) return { issue: 'plafond' };
+  const chemin = /^[a-z0-9-]{1,80}$/.test(territoire || '') ? `/diagnostic/essai/${territoire}/` : '/diagnostic/essai/';
+  const lien = lienDeConfirmation(adresseDeRetour(origine, domainesDeRetour(site), chemin), jetonAdresse(secret, { essai, email: adresse }));
+  const envoi = await services.envoyer({ a: adresse, ...composerMessageAdresse({ lien }) });
+  if (envoi?.status !== 'envoye') return { issue: 'echec', detail: `envoi : ${envoi?.status}${envoi?.error ? ` ${envoi.error}` : ''}` };
+  return { issue: 'envoye' };
+}

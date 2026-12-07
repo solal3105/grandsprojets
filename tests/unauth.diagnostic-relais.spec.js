@@ -2,8 +2,10 @@
 import { test, expect } from '@playwright/test';
 import {
   CARTE_MICRO, ENVELOPPE_MICRO, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
-  clesDeLespace, estLue, jobSigne, jobValide, legendeDeLespace, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
+  clesDeLespace, depasseSaReserve, estLue, jobSigne, jobValide, legendeDeLespace, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
 } from '../netlify/functions/lib/assistant-diagnostic.mjs';
+import { ESSAI, creditDe, demanderConfirmation, jetonAdresse, limiteDe, lireJetonAdresse, temoin, visiteurDuTemoin } from '../netlify/functions/lib/essai-diagnostic.mjs';
+import { communesCouvertes, territoiresRanges } from '../netlify/functions/lib/essai-territoires.mjs';
 import { alertsToGeoJSON, isAllowedFeedUrl, jamsToGeoJSON } from '../netlify/functions/lib/waze-feed.mjs';
 import { creerMoteur } from '../netlify/functions/lib/assistant-moteur.mjs';
 
@@ -14,6 +16,9 @@ import { creerMoteur } from '../netlify/functions/lib/assistant-moteur.mjs';
  * chaque question, choisit le territoire d'un espace, décrit au moteur les
  * données de l'espace et relit les flux Waze. Ces décisions sont dans
  * lib/assistant-diagnostic.mjs et lib/waze-feed.mjs, essayées ici en Node.
+ * Celles de l'essai public (témoin du visiteur, crédit, lien qui confirme
+ * son adresse, territoires couverts) sont dans lib/essai-diagnostic.mjs et
+ * lib/essai-territoires.mjs.
  */
 
 const ID = '3f2b8c1d-4e5a-4b6c-8d7e-9f0a1b2c3d4e';
@@ -161,5 +166,123 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(appels[0].url).toMatch(/\/api\/administration\/apercu\?ville=territoire-exemple$/);
     expect(appels[0].init.method).toBe('POST');
     expect(JSON.parse(appels[0].init.body)).toEqual({ espace: 'ville-exemple', cles });
+  });
+});
+
+const SECRET = 'cle-partagee-de-l-administration-pour-les-essais-0123456789';
+const VISITEUR = '5c4b3a29-1807-4f6e-9d5c-4b3a29180716';
+
+test.describe('0.101 - Diagnostic terrain : décisions du relais pour l\'essai public', () => {
+
+  test('0.101.14 - Une réponse qui dépasse sa réserve est repérée, pour être arrêtée net', () => {
+    const modele = (total) => ({ type: 'model', role: 'agent', step: 1, total });
+    expect(depasseSaReserve([modele(0.12), { type: 'delta', text: 'Trois' }, modele(0.49)])).toBe(false);
+    expect(depasseSaReserve([modele(0.12), modele(RESERVE_MICRO / 1e6)])).toBe(true);
+    expect(depasseSaReserve([{ type: 'final', total: 0.9 }])).toBe(false);
+    expect(depasseSaReserve([])).toBe(false);
+  });
+
+  test('0.101.15 - Le témoin du visiteur : réservé au relais, signé, et refusé dès qu\'on y touche', () => {
+    const t = temoin(SECRET, VISITEUR);
+    expect(t).toMatch(/^op_essai_diagnostic=/);
+    expect(t).toContain('Path=/api/diagnostic/');
+    expect(t).toContain('HttpOnly');
+    expect(t).toContain('SameSite=Lax');
+    expect(t).toContain('Secure');
+    expect(temoin(SECRET, VISITEUR, { local: true })).not.toContain('Secure');
+    const valeur = t.split(';')[0];
+    expect(visiteurDuTemoin(SECRET, `theme=dark; ${valeur}; autre=1`)).toBe(VISITEUR);
+    expect(visiteurDuTemoin(`${SECRET}-autre`, valeur)).toBeNull();
+    expect(visiteurDuTemoin(SECRET, valeur.replace(VISITEUR, '5c4b3a29-1807-4f6e-9d5c-4b3a29180717'))).toBeNull();
+    expect(visiteurDuTemoin(SECRET, `${valeur.slice(0, -2)}xx`)).toBeNull();
+    expect(visiteurDuTemoin(SECRET, '')).toBeNull();
+    // Une clé trop courte ne signe rien
+    expect(visiteurDuTemoin('courte', temoin('courte', VISITEUR).split(';')[0])).toBeNull();
+  });
+
+  test('0.101.16 - Le lien qui confirme une adresse : signé, valable quarante-huit heures, et pas un témoin', () => {
+    const maintenant = Date.parse('2026-12-07T10:00:00Z');
+    const jeton = jetonAdresse(SECRET, { essai: VISITEUR, email: 'camille@ville.fr' }, maintenant);
+    expect(lireJetonAdresse(SECRET, jeton, maintenant + 3600_000)).toEqual({ essai: VISITEUR, email: 'camille@ville.fr' });
+    expect(lireJetonAdresse(SECRET, jeton, maintenant + 49 * 3600_000)).toBeNull();
+    expect(lireJetonAdresse(`${SECRET}-autre`, jeton, maintenant)).toBeNull();
+    const [corps, sig] = jeton.split('.');
+    const autre = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(corps, 'base64url').toString()), m: 'pirate@ville.fr' })).toString('base64url');
+    expect(lireJetonAdresse(SECRET, `${autre}.${sig}`, maintenant)).toBeNull();
+    // La signature d'un témoin ne vaut pas celle d'un lien, ni l'inverse
+    expect(visiteurDuTemoin(SECRET, `op_essai_diagnostic=${VISITEUR}.${sig}`)).toBeNull();
+    expect(lireJetonAdresse(SECRET, 'pas-un-jeton', maintenant)).toBeNull();
+  });
+
+  test('0.101.17 - Le crédit vu par le visiteur : une jauge, jamais un montant, et la limite qui suit son adresse', () => {
+    const anonyme = { id: VISITEUR, email: null, email_confirme_at: null };
+    const confirme = { id: VISITEUR, email: 'camille@ville.fr', email_confirme_at: '2026-12-07T10:00:00Z' };
+    expect(creditDe(anonyme, 0)).toEqual({ part: 0, epuise: false, confirme: false, email: null });
+    expect(creditDe(anonyme, ESSAI.credit / 2)).toMatchObject({ part: 0.5, epuise: false });
+    // Une première réponse de 21 centimes dépasse le crédit sans adresse : il est épuisé, la réponse reste
+    expect(creditDe(anonyme, 210_000)).toEqual({ part: 1.05, epuise: true, confirme: false, email: null });
+    expect(creditDe(confirme, 210_000)).toEqual({ part: 0.105, epuise: false, confirme: true, email: 'camille@ville.fr' });
+    expect(limiteDe(anonyme)).toBe(ESSAI.credit);
+    expect(limiteDe(confirme)).toBe(ESSAI.creditConfirme);
+    expect(ESSAI.creditConfirme).toBe(10 * ESSAI.credit);
+    // Une question réserve plus que le crédit sans adresse : c'est l'arrêt net de la réserve qui borne une réponse, pas le crédit
+    expect(RESERVE_MICRO).toBeGreaterThan(ESSAI.credit);
+  });
+
+  test('0.101.18 - Le lien de confirmation part vers la page de l\'essai, sur le territoire ouvert, du déploiement qui l\'a envoyé', async () => {
+    const envois = [];
+    const services = (reservation = 'reserved', statut = 'envoye') => ({
+      reserver: async () => reservation,
+      envoyer: async (m) => { envois.push(m); return { status: statut }; },
+    });
+    const demande = { secret: SECRET, essai: VISITEUR, email: ' Camille@Ville.fr ', territoire: 'grenoble-alpes-metropole', origine: 'https://deploy-preview-70--grandsprojets.netlify.app', site: 'https://deploy-preview-70--grandsprojets.netlify.app/api/diagnostic/essai/adresse' };
+    expect(await demanderConfirmation(demande, services())).toEqual({ issue: 'envoye' });
+    const [m] = envois;
+    expect(m.a).toBe('camille@ville.fr');
+    const lien = new URL(m.texte.match(/https:\/\/\S+/)[0]);
+    expect(`${lien.origin}${lien.pathname}`).toBe('https://deploy-preview-70--grandsprojets.netlify.app/diagnostic/essai/grenoble-alpes-metropole/');
+    expect(lireJetonAdresse(SECRET, lien.searchParams.get('confirmer'))).toEqual({ essai: VISITEUR, email: 'camille@ville.fr' });
+    expect(m.texte).toContain('« Confirmer et continuer »');
+    expect(m.html).toContain('Confirmer mon adresse');
+    // Une origine inconnue renvoie au site de production ; un territoire illisible, à l'entrée de l'essai
+    await demanderConfirmation({ ...demande, origine: 'https://pirate.example', site: 'https://openprojets.com/api/diagnostic/essai/adresse', territoire: '../admin' }, services());
+    expect(envois[1].texte).toContain('https://openprojets.com/diagnostic/essai/?confirmer=');
+    expect(await demanderConfirmation({ ...demande, email: 'pas une adresse' }, services())).toEqual({ issue: 'invalide' });
+    expect(await demanderConfirmation(demande, services('recipient'))).toEqual({ issue: 'plafond' });
+    expect((await demanderConfirmation(demande, services('reserved', 'echec'))).issue).toBe('echec');
+    expect(envois).toHaveLength(3);
+  });
+
+  test('0.101.19 - Les territoires couverts, rangés par département, et le territoire qui couvre une commune cherchée', async () => {
+    const territoires = [
+      { ville: 'grand-besancon-metropole', epci: '242500361' },
+      { ville: 'beaune-cote-et-sud', epci: '200006682', nom: 'Beaune Côte et Sud' },
+      { ville: 'haute-savoie', departement: '74' },
+      { ville: 'annecy', commune: '74010' },
+    ];
+    const annuaire = {
+      '/departements?fields=nom,code': [{ code: '21', nom: 'Côte-d\'Or' }, { code: '25', nom: 'Doubs' }, { code: '74', nom: 'Haute-Savoie' }],
+      '/epcis?fields=code,nom,codesDepartements': [{ code: '242500361', nom: 'Grand Besançon Métropole', codesDepartements: ['25'] }, { code: '200006682', nom: 'CA Beaune', codesDepartements: ['21'] }],
+      '/communes/74010?fields=nom,codeDepartement': { nom: 'Annecy', codeDepartement: '74' },
+    };
+    const lire = async (chemin) => {
+      if (chemin.startsWith('/communes?')) {
+        expect(new URLSearchParams(chemin.split('?')[1]).get('nom')).toBe('Beaune');
+        return [
+          { code: '21054', nom: 'Beaune', codeEpci: '200006682', codeDepartement: '21', departement: { nom: 'Côte-d\'Or' } },
+          { code: '43025', nom: 'Beaune-sur-Arzon', codeEpci: '200073419', codeDepartement: '43', departement: { nom: 'Haute-Loire' } },
+        ];
+      }
+      return annuaire[chemin];
+    };
+    expect(await territoiresRanges(territoires, lire)).toEqual([
+      { code: '21', nom: 'Côte-d\'Or', territoires: [{ ville: 'beaune-cote-et-sud', nom: 'Beaune Côte et Sud' }] },
+      { code: '25', nom: 'Doubs', territoires: [{ ville: 'grand-besancon-metropole', nom: 'Grand Besançon Métropole' }] },
+      { code: '74', nom: 'Haute-Savoie', territoires: [{ ville: 'annecy', nom: 'Annecy' }, { ville: 'haute-savoie', nom: 'Haute-Savoie' }] },
+    ]);
+    expect(await communesCouvertes('Beaune', territoires, lire)).toEqual([
+      { code: '21054', nom: 'Beaune', departement: 'Côte-d\'Or', territoire: { ville: 'beaune-cote-et-sud', nom: 'Beaune Côte et Sud' } },
+      { code: '43025', nom: 'Beaune-sur-Arzon', departement: 'Haute-Loire', territoire: null },
+    ]);
   });
 });

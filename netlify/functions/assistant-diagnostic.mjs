@@ -7,6 +7,11 @@
  * moteur les données de l'espace et garde chaque réponse terminée dans le
  * compartiment privé « diagnostic » (<ville>/questions/<id>.json.gz).
  *
+ * Il sert aussi l'essai public (/diagnostic/essai/, lib/essai-diagnostic.mjs) :
+ * un visiteur sans compte, reconnu à son témoin, pose ses questions sur le
+ * territoire qu'il a choisi (`territoire=` au lieu de `ville=`), dans la
+ * limite de son crédit, tenu par la base. Les routes essai/* ouvrent l'essai.
+ *
  *   GET  /api/diagnostic/territoire?ville=     territoire de l'espace, ses données, ses modules ({ module: false } si Diagnostic terrain est éteint)
  *   GET  /api/diagnostic/apercu?ville=         aperçu de la carte d'accueil
  *   GET  /api/diagnostic/contour?ville=        contours des communes du territoire
@@ -20,6 +25,13 @@
  *   GET  /api/diagnostic/job?ville=&job=       suit un calcul sans question (zone, préchauffage)
  *   POST /api/diagnostic/waze                  relie le flux Waze for Cities de l'espace ({ feed })
  *   GET  /api/diagnostic/couche?ville=&id=     pour le moteur seul (clé partagée) : un flux de l'espace en GeoJSON
+ *   GET  /api/diagnostic/questions             essai : les questions du visiteur (?conversation= pour une conversation)
+ *   GET  /api/diagnostic/essai/territoires     essai : les territoires couverts, rangés par département
+ *   GET  /api/diagnostic/essai/communes?nom=   essai : les communes de ce nom, et le territoire qui couvre chacune
+ *   GET  /api/diagnostic/essai/etat            essai : le crédit du visiteur (null sans témoin)
+ *   POST /api/diagnostic/essai/commencer       essai : ouvre l'essai du visiteur (pose son témoin)
+ *   POST /api/diagnostic/essai/adresse         essai : envoie le lien qui confirme son adresse ({ email, territoire })
+ *   POST /api/diagnostic/essai/confirmer       essai : confirme l'adresse du lien ({ jeton }), sur n'importe quel appareil
  */
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -30,7 +42,12 @@ import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant
 import {
   RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, ENVELOPPE_MICRO, estUuid, territoireDeLaCommune, cleDeCouche, coucheDeLespace,
   couchesDesModules, couchesDuTerritoire, legendeDeLespace, clesDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
+  depasseSaReserve,
 } from './lib/assistant-diagnostic.mjs';
+import { ESSAI, LIMITS, temoin, visiteurDuTemoin, lireJetonAdresse, creditDe, limiteDe, demanderConfirmation } from './lib/essai-diagnostic.mjs';
+import { communesCouvertes, territoiresRanges } from './lib/essai-territoires.mjs';
+import { ipHashOf, reservePublicMail } from './lib/public-mail.mjs';
+import { envoyerEmail } from './lib/mail.mjs';
 
 const BUCKET = 'diagnostic';
 const MODULE = 'diagnostic';
@@ -38,6 +55,10 @@ const eteint = () => erreur(403, 'Diagnostic terrain n\'est pas allumé pour cet
 const cheminReponse = (ville, id) => `${ville}/questions/${id}.json.gz`;
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
 const erreur = (status, message) => errResp(status, message, { 'Cache-Control': 'no-store' });
+/** L'enveloppe du jour d'un espace : celle de l'essai plafonne toutes les questions des visiteurs. */
+const enveloppeDe = (ville) => (ville === ESSAI.espace ? ESSAI.enveloppe : ENVELOPPE_MICRO);
+/** Ce à quoi un calcul sans question est lié : l'espace de l'administrateur, ou le visiteur de l'essai. */
+const proprietaire = (qui) => (qui.essai ? `essai:${qui.essai.id}` : qui.ville);
 
 // Comptes vérifiés, gardés une minute par instance : une réponse se suit par
 // une lecture par seconde, qui ne refait pas chaque fois le tour de Supabase.
@@ -53,11 +74,34 @@ async function administrateur(req, ville) {
   return ok ? user : null;
 }
 
-/** Une question lue avec la session du compte : la base ne la rend qu'aux administrateurs de son espace. */
-async function questionVisible(req, id) {
+// Visiteurs de l'essai, gardés trente secondes par instance pour la même raison. Une question relit le sien
+// (`frais`) : la limite de son crédit dépend de son adresse, qu'il vient peut-être de confirmer.
+const visiteurs = new Map();
+async function visiteur(req, { frais = false } = {}) {
+  const id = visiteurDuTemoin(cleAdministration(), req.headers.get('cookie'));
+  if (!id) return null;
+  const vu = visiteurs.get(id);
+  if (!frais && vu && vu.jusqua > Date.now()) return vu.ligne;
+  const [ligne = null] = await svcSelect('diagnostic_essais', { select: 'id,email,email_confirme_at', id: `eq.${id}` });
+  if (visiteurs.size > 2000) visiteurs.clear();
+  visiteurs.set(id, { ligne, jusqua: Date.now() + 30_000 });
+  return ligne;
+}
+
+/** Ce que la page de l'essai montre du crédit d'un visiteur. */
+const creditDuVisiteur = async (v) => creditDe(v, Number(await svcRpc('diagnostic_essai_engage_micro', { p_essai: v.id })));
+
+/**
+ * Une question lue avec la session du compte (la base ne la rend qu'aux administrateurs de son espace), ou
+ * pour un visiteur de l'essai, l'une des siennes.
+ */
+async function questionVisible(req, id, essai = null) {
+  if (!estUuid(id)) return null;
+  const select = 'id,ville,essai_id,question,status,carte,carte_demandee_at,created_at';
+  if (essai) return (await svcSelect('diagnostic_questions', { select, id: `eq.${id}`, essai_id: `eq.${essai.id}` }))[0] || null;
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!token || !estUuid(id)) return null;
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/diagnostic_questions?id=eq.${id}&select=id,ville,question,status,carte,carte_demandee_at,created_at`, {
+  if (!token) return null;
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/diagnostic_questions?id=eq.${id}&select=${select}`, {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` },
   });
   if (!res.ok) return null;
@@ -96,7 +140,9 @@ async function moduleAllume(ville) {
   return lignes.length > 0;
 }
 
-async function territoireDe(moteur, ville) {
+/** Le territoire du moteur où l'on questionne : celui qui couvre l'espace, ou celui qu'a choisi le visiteur de l'essai. */
+async function territoireDe(moteur, { ville, essai, territoire }) {
+  if (essai) return (await retenu('territoires', () => moteur.territoires())).find((t) => t.ville === territoire) || null;
   const [commune, territoires] = await Promise.all([
     retenu(`commune:${ville}`, () => communeDe(ville)),
     retenu('territoires', () => moteur.territoires()),
@@ -145,8 +191,8 @@ async function regler(moteur, ville, id) {
 }
 
 const ROUTES = {
-  async 'GET territoire'({ moteur, ville }) {
-    const t = await territoireDe(moteur, ville);
+  async 'GET territoire'({ moteur, ville, qui }) {
+    const t = await territoireDe(moteur, qui);
     if (!t) return json({ territoire: null });
     const [description, lignes, modules] = await Promise.all([
       moteur.territoire(t.ville),
@@ -161,8 +207,8 @@ const ROUTES = {
     });
   },
 
-  async 'GET apercu'({ moteur, ville, req }) {
-    const t = await territoireDe(moteur, ville);
+  async 'GET apercu'({ moteur, ville, req, qui }) {
+    const t = await territoireDe(moteur, qui);
     if (!t) return erreur(404, 'Aucun territoire de l\'assistant ne couvre cet espace.');
     const [lignes, modules] = await Promise.all([
       svcSelect('diagnostic_layers', { select: 'id,label,source_ref,popup,enabled', ville: `eq.${ville}` }),
@@ -173,24 +219,33 @@ const ROUTES = {
     return new Response(gzipSync(corps), { headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', 'Cache-Control': 'private, max-age=600' } });
   },
 
-  async 'GET contour'({ moteur, ville }) {
-    const t = await territoireDe(moteur, ville);
+  async 'GET contour'({ moteur, qui }) {
+    const t = await territoireDe(moteur, qui);
     if (!t) return erreur(404, 'Aucun territoire de l\'assistant ne couvre cet espace.');
     return json(await moteur.contour(t.ville), 200, { 'Cache-Control': 'private, max-age=3600' });
   },
 
-  async 'POST question'({ moteur, ville, user, body, origine }) {
+  async 'POST question'({ moteur, ville, user, body, origine, qui, req }) {
     let d;
     try { d = lireDemande(body); } catch (e) { return erreur(400, e.message); }
-    const t = await territoireDe(moteur, ville);
+    const t = await territoireDe(moteur, qui);
     if (!t) return erreur(409, 'L\'assistant n\'a pas encore de données pour le territoire de cet espace.');
-    const tours = await svcSelect('diagnostic_questions', { select: 'ville,tour,question,status,zone,answer', conversation_id: `eq.${d.conversation}` });
-    if (tours.some((r) => r.ville !== ville)) return erreur(403, 'Cette conversation appartient à un autre espace.');
+    const essai = qui.essai && await visiteur(req, { frais: true });
+    const tours = await svcSelect('diagnostic_questions', { select: 'ville,essai_id,territoire,tour,question,status,zone,answer', conversation_id: `eq.${d.conversation}` });
+    if (tours.some((r) => r.ville !== ville || (r.essai_id || null) !== (essai?.id || null))) return erreur(403, 'Cette conversation appartient à un autre espace.');
+    if (essai && tours.some((r) => r.territoire !== t.ville)) return erreur(409, 'Cette conversation porte sur un autre territoire. Posez votre question dans une nouvelle conversation.');
     const reserve = await svcRpc('reserve_diagnostic_question', {
-      p_id: d.id, p_conversation: d.conversation, p_tour: d.tour, p_ville: ville, p_user: user.id,
-      p_question: d.question, p_territoire: t.ville, p_reserve: RESERVE_MICRO, p_limit: ENVELOPPE_MICRO,
+      p_id: d.id, p_conversation: d.conversation, p_tour: d.tour, p_ville: ville, p_user: user?.id || null,
+      p_question: d.question, p_territoire: t.ville, p_reserve: RESERVE_MICRO, p_limit: enveloppeDe(ville),
+      ...(essai ? { p_essai: essai.id, p_limit_essai: limiteDe(essai) } : {}),
     });
-    if (reserve.status === 'budget') return erreur(429, 'L\'espace a posé toutes les questions de la journée. Les questions reprennent demain.');
+    if (reserve.status === 'credit') {
+      return erreur(402, essai.email_confirme_at ? 'Vous avez utilisé tout votre essai. Pour aller plus loin, demandez une démonstration.'
+        : 'Votre essai gratuit est terminé. Confirmez votre adresse e-mail pour continuer.');
+    }
+    if (reserve.status === 'budget') {
+      return erreur(429, essai ? 'L\'essai a reçu beaucoup de questions aujourd\'hui. Il reprend demain.' : 'L\'espace a posé toutes les questions de la journée. Les questions reprennent demain.');
+    }
     const { history } = memoireDe(tours, d.tour);
     try {
       await moteur.lancer({
@@ -210,31 +265,33 @@ const ROUTES = {
 
   // Une réponse se lit par morceaux : `depuis` est le premier morceau que la page n'a pas encore. Une réponse déjà
   // réglée (ici, ou par une autre page entre deux lectures) se rend en entier, marquée complete : la page repart de là.
-  async 'GET evenements'({ moteur, req, url }) {
-    const q = await questionVisible(req, url.searchParams.get('id'));
+  async 'GET evenements'({ moteur, req, url, qui }) {
+    const q = await questionVisible(req, url.searchParams.get('id'), qui.essai);
     if (!q) return erreur(404, 'Question introuvable.');
     if (q.status !== 'running' && q.status !== 'expired') {
       const events = await lireReponse(q.ville, q.id) ?? await moteur.tous(q.id);
       return json({ events, done: true, complete: true, status: q.status });
     }
     const r = await moteur.evenements(q.id, Math.max(0, Number(url.searchParams.get('depuis')) || 0));
+    // Une réponse qui dépasse sa réserve est arrêtée net : le moteur la borne déjà, ceci ne devrait jamais servir.
+    if (!r.done && depasseSaReserve(r.events || [])) await moteur.arreter(q.id).catch(() => {});
     if (!r.done) return json({ events: r.events || [], done: false, next: r.next ?? 0, status: 'running' });
     const fin = await regler(moteur, q.ville, q.id);
     return json({ events: r.events || [], done: true, next: r.next ?? 0, status: fin.status });
   },
 
-  async 'POST arret'({ moteur, req, url }) {
-    const q = await questionVisible(req, url.searchParams.get('id'));
+  async 'POST arret'({ moteur, req, url, qui }) {
+    const q = await questionVisible(req, url.searchParams.get('id'), qui.essai);
     if (!q) return erreur(404, 'Question introuvable.');
     if (q.status === 'running') await moteur.arreter(q.id);
     return new Response(null, { status: 204 });
   },
 
-  async 'POST carte'({ moteur, req, body }) {
-    const q = await questionVisible(req, body?.id);
+  async 'POST carte'({ moteur, req, body, qui }) {
+    const q = await questionVisible(req, body?.id, qui.essai);
     if (!q || q.status !== 'complete') return erreur(404, 'Réponse introuvable ou pas encore terminée.');
     if (q.carte) return json({ carte: q.carte });
-    if (!await moduleAllume(q.ville)) return eteint();
+    if (!q.essai_id && !await moduleAllume(q.ville)) return eteint();
     const composer = {
       question: String(q.question).slice(0, 2000), reponse: String(body.reponse || '').slice(0, 4000),
       cites: (Array.isArray(body.cites) ? body.cites : []).map(String).slice(0, 40),
@@ -243,14 +300,14 @@ const ROUTES = {
     };
     if (JSON.stringify(composer).length > 200_000) return erreur(413, 'Description de la carte trop longue.');
     // La carte réserve son coût dans l'enveloppe de l'espace avant de partir, une seule fois
-    const prise = await svcRpc('reserve_diagnostic_carte', { p_id: q.id, p_reserve: CARTE_MICRO, p_limit: ENVELOPPE_MICRO });
+    const prise = await svcRpc('reserve_diagnostic_carte', { p_id: q.id, p_reserve: CARTE_MICRO, p_limit: enveloppeDe(q.ville) });
     if (prise === 'budget') return erreur(429, 'L\'espace a dépensé son budget de la journée : la carte de cette réponse ne sera pas dessinée.');
     if (prise === 'reserved') await moteur.lancer({ job: `${q.id}-carte`, composer });
     return json({ en_cours: true }, 202);
   },
 
-  async 'GET carte'({ moteur, req, url }) {
-    const q = await questionVisible(req, url.searchParams.get('id'));
+  async 'GET carte'({ moteur, req, url, qui }) {
+    const q = await questionVisible(req, url.searchParams.get('id'), qui.essai);
     if (!q) return erreur(404, 'Réponse introuvable.');
     if (q.carte || !q.carte_demandee_at) return json({ carte: q.carte || null });
     const r = await moteur.evenements(`${q.id}-carte`, 0);
@@ -265,20 +322,20 @@ const ROUTES = {
     return json({ en_cours: true });
   },
 
-  async 'POST zone'({ moteur, ville, body, origine }) {
+  async 'POST zone'({ moteur, ville, body, origine, qui }) {
     const geometry = body?.geometry;
     if (geometry?.type !== 'Polygon' || JSON.stringify(geometry).length > 200_000) return erreur(400, 'Zone invalide.');
-    const t = await territoireDe(moteur, ville);
+    const t = await territoireDe(moteur, qui);
     if (!t) return erreur(409, 'L\'assistant n\'a pas encore de données pour le territoire de cet espace.');
-    const job = jobSigne(cleAdministration(), ville, randomBytes(12).toString('hex'));
+    const job = jobSigne(cleAdministration(), proprietaire(qui), randomBytes(12).toString('hex'));
     await moteur.lancer({ job, territoire: t.ville, chiffres_zone: { geometry }, espace: { couches: await couchesPourMoteur(origine, ville) } });
     return json({ job }, 202);
   },
 
-  async 'POST prechauffer'({ moteur, ville, origine }) {
-    const t = await territoireDe(moteur, ville);
+  async 'POST prechauffer'({ moteur, ville, origine, qui }) {
+    const t = await territoireDe(moteur, qui);
     if (!t) return json({ job: null });
-    const job = jobSigne(cleAdministration(), ville, randomBytes(12).toString('hex'));
+    const job = jobSigne(cleAdministration(), proprietaire(qui), randomBytes(12).toString('hex'));
     // Le moteur calcule aussi l'aperçu des couches de l'espace pour la carte d'accueil, que la page relit une fois prête.
     await moteur.lancer({ job, territoire: t.ville, prechauffer: true, espace: { id: ville, couches: await couchesPourMoteur(origine, ville) } });
     return json({ job }, 202);
@@ -295,9 +352,19 @@ const ROUTES = {
     return json({ alertes: alertsToGeoJSON(data).features.length, ralentissements: jamsToGeoJSON(data).features.length });
   },
 
-  async 'GET job'({ moteur, ville, url }) {
+  // Les questions d'un visiteur de l'essai sur le territoire ouvert (l'administration les lit dans la base, avec la session du compte).
+  async 'GET questions'({ url, qui }) {
+    if (!qui.essai) return erreur(404, 'Route inconnue.');
+    const conversation = url.searchParams.get('conversation');
+    const filtre = estUuid(conversation) ? { conversation_id: `eq.${conversation}`, order: 'tour.asc' } : { order: 'created_at.desc', limit: String(Math.min(300, Math.max(1, Number(url.searchParams.get('limit')) || 60))) };
+    return json(await svcSelect('diagnostic_questions', {
+      select: 'id,conversation_id,tour,question,status,zone,created_at,finished_at', essai_id: `eq.${qui.essai.id}`, territoire: `eq.${qui.territoire}`, ...filtre,
+    }));
+  },
+
+  async 'GET job'({ moteur, url, qui }) {
     const job = url.searchParams.get('job');
-    if (!jobValide(cleAdministration(), ville, job)) return erreur(404, 'Calcul introuvable.');
+    if (!jobValide(cleAdministration(), proprietaire(qui), job)) return erreur(404, 'Calcul introuvable.');
     const r = await moteur.evenements(job, Math.max(0, Number(url.searchParams.get('depuis')) || 0));
     return json({ events: r.events || [], done: Boolean(r.done), next: r.next ?? 0 });
   },
@@ -323,30 +390,110 @@ async function coucheDuMoteur(req, url) {
   return json(ref.part === 'jams' ? jamsToGeoJSON(data) : alertsToGeoJSON(data));
 }
 
-export default async function handler(req) {
+/* ── L'essai public ──────────────────────────────────────────────────────────
+ * Ce que la page /diagnostic/essai/ demande avant et autour des questions : les
+ * territoires couverts, la commune cherchée, le crédit du visiteur, son
+ * témoin, et la confirmation de son adresse. */
+const ESSAI_ROUTES = {
+  async 'GET essai/territoires'({ moteur }) {
+    return json(await retenu('essai:territoires', async () => territoiresRanges(await retenu('territoires', () => moteur.territoires()))), 200, { 'Cache-Control': 'public, max-age=600' });
+  },
+
+  async 'GET essai/communes'({ moteur, url }) {
+    const nom = String(url.searchParams.get('nom') || '').trim().slice(0, 80);
+    if (nom.length < 2) return json([]);
+    return json(await communesCouvertes(nom, await retenu('territoires', () => moteur.territoires())));
+  },
+
+  async 'GET essai/etat'({ req }) {
+    const v = await visiteur(req, { frais: true });
+    return json({ credit: v ? await creditDuVisiteur(v) : null });
+  },
+
+  async 'POST essai/commencer'({ req, context, local }) {
+    const deja = await visiteur(req, { frais: true });
+    if (deja) return json({ credit: await creditDuVisiteur(deja) });
+    const id = await svcRpc('commencer_essai_diagnostic', { p_origine: await ipHashOf(context?.ip), p_max_origine: ESSAI.parOrigine });
+    if (!id) return erreur(429, 'Beaucoup d\'essais ont été ouverts depuis ce réseau aujourd\'hui. Revenez demain, ou demandez une démonstration.');
+    return json({ credit: creditDe({ id }, 0) }, 200, { 'Set-Cookie': temoin(cleAdministration(), id, { local }) });
+  },
+
+  async 'POST essai/adresse'({ req, body, context }) {
+    const v = await visiteur(req, { frais: true });
+    if (!v) return erreur(403, 'Ouvrez d\'abord l\'essai sur cette page.');
+    if (v.email_confirme_at) return erreur(409, 'Votre adresse est déjà confirmée.');
+    const ipHash = await ipHashOf(context?.ip);
+    const r = await demanderConfirmation(
+      { secret: cleAdministration(), essai: v.id, email: body?.email, territoire: body?.territoire, origine: req.headers.get('origin') || '', site: req.url },
+      {
+        reserver: (email) => reservePublicMail({ kind: 'essai-diagnostic', ipHash, email, limits: LIMITS }),
+        envoyer: ({ a, objet, texte, html }) => envoyerEmail({ to: a, subject: objet, text: texte, html }),
+      },
+    );
+    if (r.issue === 'echec') console.error(`[assistant-diagnostic] essai/adresse :: ${r.detail}`);
+    if (r.issue === 'invalide') return erreur(400, 'Cette adresse e-mail ne semble pas valide.');
+    if (r.issue === 'plafond') return erreur(429, 'Trop de liens ont été demandés pour cette adresse aujourd\'hui. Réessayez demain.');
+    if (r.issue === 'echec') return erreur(502, 'Le message n\'est pas parti. Réessayez dans une minute.');
+    return json({ envoye: true });
+  },
+
+  async 'POST essai/confirmer'({ body, local }) {
+    const lu = lireJetonAdresse(cleAdministration(), body?.jeton);
+    if (!lu) return erreur(400, 'Ce lien n\'est plus valable. Demandez-en un autre depuis l\'essai.');
+    const id = await svcRpc('confirmer_essai_diagnostic', { p_essai: lu.essai, p_email: lu.email });
+    if (!id) return erreur(409, 'Cet essai a déjà confirmé une autre adresse.');
+    visiteurs.delete(id);
+    const [v] = await svcSelect('diagnostic_essais', { select: 'id,email,email_confirme_at', id: `eq.${id}` });
+    return json({ credit: await creditDuVisiteur(v) }, 200, { 'Set-Cookie': temoin(cleAdministration(), id, { local }) });
+  },
+};
+
+// Les routes que sert le témoin d'un visiteur de l'essai : jamais les données d'un espace ni son flux Waze.
+const POUR_LE_VISITEUR = new Set(['territoire', 'apercu', 'contour', 'question', 'evenements', 'arret', 'carte', 'zone', 'prechauffer', 'job', 'questions']);
+// Les routes qui portent un identifiant de question s'appuient sur la base pour l'autorisation ; les autres nomment l'espace.
+const PAR_QUESTION = new Set(['evenements', 'arret', 'carte']);
+
+/**
+ * Qui demande : un administrateur de l'espace `ville` (sa session), ou un visiteur de l'essai (son témoin), qui
+ * nomme le territoire choisi. Rend { ville, user, essai, territoire }, ou la réponse qui refuse.
+ */
+async function demandeur(req, url, body, route) {
+  if (!req.headers.get('authorization')) {
+    const essai = POUR_LE_VISITEUR.has(route) ? await visiteur(req) : null;
+    if (!essai) return erreur(403, 'Réservé aux administrateurs de cet espace.');
+    const territoire = String(url.searchParams.get('territoire') || body?.territoire || '');
+    if (!PAR_QUESTION.has(route) && !/^[a-z0-9-]{1,80}$/.test(territoire)) return erreur(400, 'Territoire invalide.');
+    return { ville: ESSAI.espace, user: null, essai, territoire };
+  }
+  if (PAR_QUESTION.has(route)) return { ville: null, user: null, essai: null };
+  const ville = String(url.searchParams.get('ville') || body?.ville || '');
+  if (!isValidCityCode(ville)) return erreur(400, 'Espace invalide.');
+  const user = await administrateur(req, ville);
+  if (!user) return erreur(403, 'Réservé aux administrateurs de cet espace.');
+  return { ville, user, essai: null };
+}
+
+export default async function handler(req, context) {
   const url = new URL(req.url);
   const route = url.pathname.replace(/^\/api\/diagnostic\//, '');
   if (route === 'couche' && req.method === 'GET') return coucheDuMoteur(req, url);
-  const action = ROUTES[`${req.method} ${route}`];
+  const cle = `${req.method} ${route}`;
+  const action = ROUTES[cle] || ESSAI_ROUTES[cle];
   if (!action) return erreur(404, 'Route inconnue.');
   if (!moteurConfigure() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return erreur(503, 'L\'assistant n\'est pas encore configuré sur ce site.');
   const body = req.method === 'POST' && req.headers.get('content-type')?.includes('application/json') ? await req.json().catch(() => null) : null;
-  // Les routes qui portent un identifiant de question s'appuient sur la base pour l'autorisation ; les autres nomment l'espace.
-  const parQuestion = ['evenements', 'arret', 'carte'].includes(route);
-  const ville = parQuestion ? null : String(url.searchParams.get('ville') || body?.ville || '');
-  let user = null;
-  if (!parQuestion) {
-    if (!isValidCityCode(ville)) return erreur(400, 'Espace invalide.');
-    user = await administrateur(req, ville);
-    if (!user) return erreur(403, 'Réservé aux administrateurs de cet espace.');
-  }
+  // En local (netlify dev, http), le témoin ne peut pas exiger https
+  const local = ['localhost', '127.0.0.1'].includes(url.hostname);
   try {
+    if (ESSAI_ROUTES[cle]) return await action({ moteur: creerMoteur(), req, url, body, context, local });
+    const qui = await demandeur(req, url, body, route);
+    if (qui instanceof Response) return qui;
     // Diagnostic terrain est un module de l'espace, allumé dans la page Modules comme les autres.
-    if (!parQuestion && !await moduleAllume(ville)) {
+    if (qui.user && !await moduleAllume(qui.ville)) {
       return route === 'territoire' ? json({ territoire: null, module: false })
         : eteint();
     }
-    return await action({ moteur: creerMoteur(), req, url, body, ville, user, origine: url.origin });
+    return await action({ moteur: creerMoteur(), req, url, body, ...qui, qui, origine: url.origin });
   } catch (e) {
     console.error(`[assistant-diagnostic] ${route}`, e.message);
     return erreur(502, 'L\'assistant ne répond pas pour le moment. Réessayez dans une minute.');

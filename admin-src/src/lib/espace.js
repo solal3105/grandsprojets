@@ -2,7 +2,6 @@
  * défaut), ses fonds de carte et les comptes de son équipe. */
 import * as api from './api.js'
 import { store } from './store.js'
-import { nomLisible } from './texte.js'
 
 // Lues une fois par espace, et relues après un changement de sa marque (oublierEspace)
 const espaces = new Map()
@@ -41,11 +40,4 @@ export function auteursEspace() {
       .catch(() => new Map()))
   }
   return equipes.get(store.city)
-}
-
-/** Le nom d'un compte de l'équipe : « vous », son nom lisible, ou rien. */
-export function nomDuCompte(id, store, equipe) {
-  if (!id) return ''
-  if (id === store.user?.id) return 'vous'
-  return nomLisible(equipe?.get(id))
 }

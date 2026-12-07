@@ -28,7 +28,8 @@ const emit = defineEmits(['envoyer', 'arreter', 'outil', 'joindre', 'retirer'])
 const question = defineModel({ type: String, default: '' })
 const note = defineModel('note', { type: Boolean, default: false })
 const web = defineModel('web', { type: Boolean, default: false })
-const { zone } = inject('diagnostic')
+// `donnees` : la page a un onglet des données lues (l'administration ; pas l'essai public)
+const { zone, donnees } = inject('diagnostic')
 
 const champ = ref(null)
 const fichier = ref(null)
@@ -95,8 +96,10 @@ defineExpose({ focaliser })
           <DropdownMenuSeparator />
           <DropdownMenuCheckboxItem v-model="note" data-outil="note"><Icone :icone="Pdf01Icon" />Rédiger une note PDF</DropdownMenuCheckboxItem>
           <DropdownMenuCheckboxItem v-model="web" data-outil="web"><Icone :icone="Globe02Icon" />Chercher aussi sur le web</DropdownMenuCheckboxItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem data-outil="donnees" @select="emit('outil', 'donnees')"><Icone :icone="DatabaseIcon" />Voir les données lues</DropdownMenuItem>
+          <template v-if="donnees">
+            <DropdownMenuSeparator />
+            <DropdownMenuItem data-outil="donnees" @select="emit('outil', 'donnees')"><Icone :icone="DatabaseIcon" />Voir les données lues</DropdownMenuItem>
+          </template>
         </DropdownMenuContent>
       </DropdownMenu>
       <input ref="fichier" type="file" multiple :accept="ACCEPTES" class="hidden" data-champ="fichiers" @change="choisirFichiers">
