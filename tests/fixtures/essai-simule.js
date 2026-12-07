@@ -36,7 +36,7 @@ export async function simulerEssai(page, { visiteur = null, reponse = reponsePar
   // `nomTerritoire` : le nom que le moteur donne au territoire simulé (les vrais sont souvent très longs)
   const nomDuTerritoire = (t) => (nomTerritoire && t.ville === TERRITOIRE.ville ? { ...t, nom: nomTerritoire } : t);
   const couverts = COUVERTS.map((d) => ({ ...d, territoires: d.territoires.map(nomDuTerritoire) }));
-  const relais = { demandes: [], visiteur: visiteur && { id: 'visiteur-1', ...visiteur } };
+  const relais = { demandes: [], visiteur: visiteur && { id: 'visiteur-1', ...visiteur }, ouverts: visiteur ? 1 : 0 };
   const questions = [];
   const lues = new Map();
   const ligne = () => ({ id: relais.visiteur.id, email: relais.visiteur.email || null, email_confirme_at: relais.visiteur.confirme ? '2026-12-07T10:00:00Z' : null });
@@ -56,7 +56,8 @@ export async function simulerEssai(page, { visiteur = null, reponse = reponsePar
     if (nom === 'essai/communes') return route.fulfill(json(communes(url.searchParams.get('nom'))));
     if (nom === 'essai/etat') return route.fulfill(json({ credit: relais.visiteur ? credit() : null }));
     if (nom === 'essai/commencer') {
-      relais.visiteur ??= { id: 'visiteur-1', engage: 0 };
+      // `neuf` (la tablette d'un stand) : un autre visiteur, même si l'appareil porte déjà un témoin
+      if (corps?.neuf === true || !relais.visiteur) relais.visiteur = { id: `visiteur-${++relais.ouverts}`, engage: 0 };
       return route.fulfill(json({ credit: credit() }));
     }
     if (nom === 'essai/adresse') {
@@ -85,7 +86,7 @@ export async function simulerEssai(page, { visiteur = null, reponse = reponsePar
         return route.fulfill(json({ error: relais.visiteur.confirme ? 'Vous avez utilisé tout votre essai. Pour aller plus loin, demandez une démonstration.' : 'Votre essai gratuit est terminé. Confirmez votre adresse e-mail pour continuer.' }, 402));
       }
       questions.push({
-        id: corps.id, conversation_id: corps.conversation, tour: corps.tour, question: corps.question, status: 'running', zone: null, territoire,
+        id: corps.id, conversation_id: corps.conversation, tour: corps.tour, question: corps.question, status: 'running', zone: null, territoire, essai: relais.visiteur.id,
         created_at: new Date().toISOString(), finished_at: null, events: reponse(corps.question),
       });
       lues.set(corps.id, 0);
@@ -108,8 +109,9 @@ export async function simulerEssai(page, { visiteur = null, reponse = reponsePar
     }
     if (nom === 'questions') {
       const conversation = url.searchParams.get('conversation');
-      const miennes = questions.filter((q) => q.territoire === territoire && (!conversation || q.conversation_id === conversation))
-        .map(({ events: _e, territoire: _t, ...q }) => q);
+      // Celles du visiteur seul, comme le relais (essai_id)
+      const miennes = questions.filter((q) => q.essai === relais.visiteur.id && q.territoire === territoire && (!conversation || q.conversation_id === conversation))
+        .map(({ events: _e, territoire: _t, essai: _v, ...q }) => q);
       return route.fulfill(json(conversation ? miennes.sort((a, b) => a.tour - b.tour) : miennes.reverse()));
     }
     if (nom === 'arret') return route.fulfill({ status: 204, body: '' });

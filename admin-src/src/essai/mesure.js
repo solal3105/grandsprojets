@@ -14,8 +14,8 @@ export const communeChoisie = (commune) => mesurer('commune_picked', { commune_c
 /** Un territoire ouvert. `depuis` : search (la commune cherchée), nearby (un territoire du département d'une commune non couverte), list (la liste des territoires couverts). */
 export const territoireChoisi = (territoire, depuis) => mesurer('territory_picked', { territory: territoire, from: depuis })
 
-/** Un nouveau visiteur ouvre son essai. */
-export const essaiOuvert = () => mesurer('started')
+/** Un nouveau visiteur ouvre son essai, sur son appareil ou sur la tablette d'un stand. */
+export const essaiOuvert = (stand = false) => mesurer('started', { stand })
 
 /** Le crédit du visiteur vient de s'épuiser. */
 export const creditEpuise = (credit) => mesurer('credit_exhausted', { confirmed: Boolean(credit?.confirme) })

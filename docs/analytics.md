@@ -156,7 +156,7 @@ mêmes `diagnostic_*` depuis les écrans partagés, et les siens par
 |---|---|
 | `diagnostic_trial_commune_picked` | La commune choisie est-elle couverte (`covered`, `commune_code`, `territory`) : la demande des territoires qui manquent |
 | `diagnostic_trial_territory_picked` | Le territoire ouvert, et par quel chemin (`from` : search, nearby, list) |
-| `diagnostic_trial_started` | Un essai ouvert pour un nouveau visiteur |
+| `diagnostic_trial_started` | Un essai ouvert pour un nouveau visiteur ; `stand` vrai sur la tablette d'un stand (`?stand=1`) |
 | `diagnostic_trial_credit_exhausted` | Le crédit épuisé, avant ou après l'adresse (`confirmed`) |
 | `diagnostic_trial_offer_opened` | L'offre de prolonger l'essai, ouverte par la jauge ou par une question retenue (`from`) |
 | `diagnostic_trial_email_requested`, `diagnostic_trial_email_confirmed` | Le lien demandé (`outcome` : sent, invalid, limited, already_confirmed, failed) et l'adresse confirmée |

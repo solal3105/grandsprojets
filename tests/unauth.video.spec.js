@@ -20,7 +20,8 @@ import { deLaCommune } from '../admin-src/src/lib/texte.js';
  *    page, et un retour de trop reste sur l'accueil ;
  *  - chaque icône ouvre la chose elle-même sur tout l'écran, sous une seule
  *    barre : l'outil d'un module (jamais sa page de présentation), la
- *    reproduction du Diagnostic, l'écran des communes, la roue, les prix ;
+ *    l'essai du Diagnostic (neuf pour chaque visiteur), l'écran des
+ *    communes, la roue, les prix ;
  *  - le seul bouton de retour remonte d'un cran, jusque dans l'écran des
  *    communes (carte ouverte, emport, construction d'une carte), dont les
  *    propres retours et l'en-tête disparaissent ;
@@ -32,9 +33,10 @@ import { deLaCommune } from '../admin-src/src/lib/texte.js';
  *  - après une minute sans geste, un rappel prévient, puis tout se referme et
  *    la vidéo repart.
  *
- * Les outils (espaces de démonstration, Chantiers, générateur d'arrêtés) et
- * les cartes des communes sont remplacés par des coquilles : aucun test ne
- * dépend de la production ni ne démarre l'application carte. Les messages
+ * Les outils (espaces de démonstration, Chantiers, générateur d'arrêtés, essai
+ * du Diagnostic) et les cartes des communes sont remplacés par des coquilles :
+ * aucun test ne dépend de la production ni ne démarre l'application carte
+ * (l'essai en mode stand se teste dans unauth.diagnostic-essai). Les messages
  * d'un cadre d'un autre site, invisibles pour nous, ne se testent pas ici.
  */
 
@@ -43,7 +45,7 @@ const OUTILS = {
   Travaux: 'https://openprojets.com/ville/metropole-lyon/travaux',
   Signalement: 'https://openprojets.com/ville/metropole-lyon/participer',
   Chantiers: 'https://openprojets-chantiers.com/app/?demo',
-  Diagnostic: 'https://assistant-diagnostic-terrain.netlify.app/',
+  Diagnostic: '/diagnostic/essai/?stand=1',
 };
 
 const coquille = (titre) => ({
@@ -56,7 +58,7 @@ const coquille = (titre) => ({
 async function coquilles(page) {
   await page.route('https://openprojets.com/**', (route) => route.fulfill(coquille('Espace de démonstration')));
   await page.route('https://openprojets-chantiers.com/**', (route) => route.fulfill(coquille('Open Projets Chantiers')));
-  await page.route('https://assistant-diagnostic-terrain.netlify.app/**', (route) => route.fulfill(coquille('Assistant de diagnostic terrain')));
+  await page.route((url) => url.pathname.startsWith('/diagnostic/essai/'), (route) => route.fulfill(coquille('Essai de Diagnostic terrain')));
   await page.route((url) => /^\/ville\/essai-[a-z0-9-]+\/carte$/.test(url.pathname), (route) => route.fulfill(coquille('Carte')));
   await page.route('**/data.geopf.fr/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' }));
   await page.route('**/api.qrserver.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: '' }));
@@ -211,12 +213,12 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect.poll(() => video.evaluate((v) => v.paused)).toBe(false);
   });
 
-  test("0.76.8 le Diagnostic ouvre l'assistant lui-même, et Échap rend la main au lien qui l'a ouvert", async ({ page }) => {
+  test("0.76.8 le Diagnostic ouvre son essai en mode stand, et Échap rend la main au lien qui l'a ouvert", async ({ page }) => {
     const lien = page.getByRole('link', { name: 'Diagnostic', exact: true });
     await lien.click();
     const ecran = page.getByRole('dialog', { name: 'Diagnostic terrain' });
     await expect(ecran.locator('iframe')).toHaveAttribute('src', OUTILS.Diagnostic);
-    await expect(page.frameLocator('.vue iframe').locator('h1')).toHaveText('Assistant de diagnostic terrain');
+    await expect(page.frameLocator('.vue iframe').locator('h1')).toHaveText('Essai de Diagnostic terrain');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(lien).toBeFocused();

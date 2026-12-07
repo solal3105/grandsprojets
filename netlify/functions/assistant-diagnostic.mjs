@@ -29,7 +29,7 @@
  *   GET  /api/diagnostic/essai/territoires     essai : les territoires couverts, rangés par département
  *   GET  /api/diagnostic/essai/communes?nom=   essai : les communes de ce nom, et le territoire qui couvre chacune
  *   GET  /api/diagnostic/essai/etat            essai : le crédit du visiteur (null sans témoin)
- *   POST /api/diagnostic/essai/commencer       essai : ouvre l'essai du visiteur (pose son témoin)
+ *   POST /api/diagnostic/essai/commencer       essai : ouvre l'essai du visiteur (pose son témoin ; { neuf: true } en ouvre un autre)
  *   POST /api/diagnostic/essai/adresse         essai : envoie le lien qui confirme son adresse ({ email, territoire })
  *   POST /api/diagnostic/essai/confirmer       essai : confirme l'adresse du lien ({ jeton }), sur n'importe quel appareil
  */
@@ -410,8 +410,10 @@ const ESSAI_ROUTES = {
     return json({ credit: v ? await creditDuVisiteur(v) : null });
   },
 
-  async 'POST essai/commencer'({ req, context, local }) {
-    const deja = await visiteur(req, { frais: true });
+  // `neuf` (la tablette d'un stand) : un nouvel essai, même si l'appareil en porte déjà un.
+  // Rien de plus qu'effacer son témoin : la limite par réseau et l'enveloppe du jour tiennent.
+  async 'POST essai/commencer'({ req, body, context, local }) {
+    const deja = body?.neuf === true ? null : await visiteur(req, { frais: true });
     if (deja) return json({ credit: await creditDuVisiteur(deja) });
     const id = await svcRpc('commencer_essai_diagnostic', { p_origine: await ipHashOf(context?.ip), p_max_origine: ESSAI.parOrigine });
     if (!id) return erreur(429, 'Beaucoup d\'essais ont été ouverts depuis ce réseau aujourd\'hui. Revenez demain, ou demandez une démonstration.');

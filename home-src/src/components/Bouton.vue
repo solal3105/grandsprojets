@@ -13,8 +13,9 @@ import { cn } from '@/lib/utils.js'
  * (son nom va dans `aria-label` ou un texte `sr-only`).
  * `to` : lien interne ; `href` : sortie du site, ouverte dans un nouvel
  * onglet et signalée par une flèche oblique (sauf un courriel ou un appel,
- * qui ouvrent la messagerie ou le téléphone, et `surPlace` : un écran de
- * stand ne s'ouvre jamais dans un autre onglet) ; sinon un vrai bouton. */
+ * qui ouvrent la messagerie ou le téléphone, et `surPlace` : une page de
+ * notre site hors de ce routeur, comme l'essai du Diagnostic, ou un écran de
+ * stand, qui ne s'ouvre jamais dans un autre onglet) ; sinon un vrai bouton. */
 const props = defineProps({
   to: { type: [String, Object], default: null },
   href: { type: String, default: null },

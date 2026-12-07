@@ -233,4 +233,44 @@ test.describe('0.109 - Diagnostic terrain : l\'essai public', () => {
       expect(await module.evaluate((el) => el.scrollWidth <= el.clientWidth), `module entier à ${width} px`).toBe(true);
     }
   });
+
+  test('0.109.11 - Sur la tablette d\'un stand, chaque ouverture commence un essai neuf, et une réponse qui s\'écrit retient l\'écran du salon', async ({ page }) => {
+    await ecouterMesure(page);
+    // La tablette a déjà servi : le visiteur précédent a dépensé les trois quarts de son crédit
+    const relais = await simulerEssai(page, { visiteur: { engage: 150_000 } });
+    // L'écran du salon (/video) ouvre l'essai dans un cadre de même origine, et en écoute l'état
+    await page.route((url) => url.pathname === '/salon-simule', (route) => route.fulfill({
+      status: 200,
+      contentType: 'text/html; charset=utf-8',
+      body: `<!doctype html><html lang="fr"><body style="margin:0">
+        <script>window.__etats = []; addEventListener('message', (e) => { if (e.data?.type === 'salon:etat') window.__etats.push(e.data.attente) })</script>
+        <iframe src="${ESSAI}?stand=1" style="width:1280px;height:860px;border:0"></iframe></body></html>`,
+    }));
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto('/salon-simule');
+    const cadre = page.frameLocator('iframe');
+    await expect(cadre.locator('[data-action="credit"]')).toHaveAttribute('data-reste', '100');
+    // Un essai neuf, sans relire celui que porte l'appareil
+    expect(routes(relais, 'essai/commencer').map((d) => d.corps)).toEqual([{ neuf: true }]);
+    expect(routes(relais, 'essai/etat')).toHaveLength(0);
+    expect(relais.visiteur.id).toBe('visiteur-2');
+    const ouvert = await page.frame({ url: /\/diagnostic\/essai\// })?.evaluate(() => window.__mesures.find((m) => m.evenement === 'diagnostic_trial_started'));
+    expect(ouvert?.proprietes).toEqual({ stand: true });
+
+    const champ = cadre.getByRole('textbox', { name: /question/i }).first();
+    await champ.fill(QUESTION);
+    await champ.press('Enter');
+    await expect(cadre.locator('[data-echange]').last()).toContainText('3 accidents corporels');
+    // L'écran du salon sait qu'une réponse s'écrit, puis qu'elle est finie
+    await expect.poll(() => page.evaluate(() => window.__etats)).toEqual([true, false]);
+
+    // Le visiteur suivant : un autre essai, sans la question du précédent
+    const lectures = routes(relais, 'questions').length;
+    await page.locator('iframe').evaluate((f) => { f.src = f.getAttribute('src') });
+    await expect.poll(() => relais.visiteur.id).toBe('visiteur-3');
+    await expect(cadre.getByRole('heading', { name: 'Que voulez-vous savoir sur Ville exemple ?' })).toBeVisible();
+    await expect.poll(() => routes(relais, 'questions').length).toBeGreaterThan(lectures);
+    await expect(cadre.locator('[data-action="credit"]')).toHaveAttribute('data-reste', '100');
+    await expect(cadre.getByText(QUESTION)).toHaveCount(0);
+  });
 });
