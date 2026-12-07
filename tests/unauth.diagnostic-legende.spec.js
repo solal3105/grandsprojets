@@ -125,6 +125,16 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     expect(texteCondition({ champ: 'db', valeurs: ['70'] }, T, { db: 'bruit routier sur 24 heures, dB(A)' })).toBe('bruit routier sur 24 heures, dB(A) : 70');
   });
 
+  test('0.111.12 - Une année ou une période entre parenthèses n\'est pas une unité', () => {
+    const T = { champ: (k) => k, valeur: (k, v) => v };
+    // Banc B24, AK2 : chaque valeur de la légende s'écrivait « 3 2020-2024 »
+    expect(texteCondition({ champ: 'a', valeurs: ['3'] }, T, { a: 'accidents impliquant un cycliste (2020-2024)' })).toBe('accidents impliquant un cycliste (2020-2024) : 3');
+    expect(texteCondition({ champ: 'a', valeurs: ['12'] }, T, { a: 'ventes (2025)' })).toBe('ventes (2025) : 12');
+    // Une vraie unité suit toujours la valeur, et une longue parenthèse reste dans le nom
+    expect(texteCondition({ champ: 'p', valeurs: ['408'] }, T, { p: 'prix médian en 2024 (€/m²)' })).toBe('prix médian en 2024 : 408 €/m²');
+    expect(texteCondition({ champ: 'x', valeurs: ['7'] }, T, { x: 'lignes (hors voies rapides et autoroutes)' })).toBe('lignes (hors voies rapides et autoroutes) : 7');
+  });
+
   test('0.111.3 - Une couleur imposée qu\'on confondrait avec la zone étudiée ou avec une autre valeur est remplacée', () => {
     // L6 : un violet voisin de celui de la zone, et un presque noir à côté d'un gris foncé
     expect(confondues('#7c3aed', '#7546cc')).toBe(true);

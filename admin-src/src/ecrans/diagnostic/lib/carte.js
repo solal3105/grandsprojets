@@ -371,7 +371,9 @@ export const nomDeChamp = (c, T, noms) => (c === 'cite' ? 'cité dans la répons
 
 // L'unité qui finit le nom d'un champ, séparée par une espace (« Part des ménages sans voiture (%) »), et le nom sans
 // elle. Une parenthèse collée fait partie du mot : « dB(A) » restait « dB » et la légende écrivait « 70 A » (banc B3, N8).
-const UNITE = /\s+\(([^()]{1,12})\)\s*$/
+// Des chiffres seuls entre parenthèses disent une année ou une période, pas une unité : « accidents impliquant un cycliste
+// (2020-2024) » écrivait « 3 2020-2024 » devant chaque valeur (banc B24, AK2).
+const UNITE = /\s+\((?=[^()]{1,12}\))([^()]*[^\d\s()\-\u2013/.,][^()]*)\)\s*$/
 const uniteDe = (nom) => String(nom).match(UNITE)?.[1] || ''
 const nombresDe = (t) => String(t).match(/\d+(?:[.,]\d+)?/g) || []
 // Les mots de cinq lettres ou plus, sans accent ni pluriel : « Passages » et « passage » se valent.
