@@ -54,6 +54,29 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     expect(degrade(true).paliers.at(-1)).toEqual([12, SEQUENCE[0]]);
   });
 
+  test('0.111.6 - Une baisse fonce en bleu, en dégradé comme pour quelques valeurs ; en rouge seulement quand elle est défavorable', () => {
+    // Banc B5, R10 : les quartiers où les accidents avaient le plus baissé (quatre valeurs, de -6 à -1) passaient par une
+    // autre échelle que le dégradé, du jaune au rouge, sans tenir compte du signe ni du sens donné par l'assistant.
+    const plan = (valeurs, inverse) => {
+      const ov = valeurs.map((v, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[i, 0], [i + 1, 0], [i + 1, 1], [i, 0]]] }, properties: { layer: 'carte_1', v } }));
+      return planDeCarte({ ov, labels: {}, carte: [{ key: 'carte_1', titre: 'Évolution', couleur_par: 'v', ...(inverse ? { degrade_inverse: true } : {}) }], pres: {}, reglages: {} }, { nom: (k) => k });
+    };
+    const baisses = Array.from({ length: 12 }, (_, i) => -12 + i);
+    const d = plan(baisses, false).degrade('carte_1');
+    expect(d.paliers[0]).toEqual([-12, '#1d4ed8']);
+    expect(d.couleurs.some((c) => SEQUENCE.includes(c))).toBe(false);
+    expect(plan(baisses, true).degrade('carte_1').paliers[0]).toEqual([-12, SEQUENCE.at(-1)]);
+    // Quatre valeurs : la même règle
+    const peu = Object.fromEntries(plan([-6, -3, -2, -1], false).echelle('carte_1'));
+    expect(peu['-6']).toBe('#1d4ed8');
+    expect(Object.values(peu).some((c) => SEQUENCE.includes(c))).toBe(false);
+    expect(Object.fromEntries(plan([-6, -3, -2, -1], true).echelle('carte_1'))['-6']).toBe(SEQUENCE.at(-1));
+    // Quelques valeurs positives dont les petites sont défavorables : le rouge va à la plus petite
+    const positives = Object.fromEntries(plan([1, 2, 5], true).echelle('carte_1'));
+    expect(positives['1']).toBe(SEQUENCE.at(-1));
+    expect(positives['5']).toBe(SEQUENCE[0]);
+  });
+
   test('0.111.5 - L\'unité d\'un nom de champ suit ses valeurs, sans couper un mot comme dB(A)', () => {
     const T = { champ: (k) => k, valeur: (k, v) => v };
     // L4 : l'unité entre parenthèses passe après les valeurs

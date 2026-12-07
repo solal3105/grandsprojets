@@ -34,6 +34,14 @@ const ZERO = '#d4d4d4'
 // Les marches d'un dégradé au rang des valeurs (quantiles) : une valeur extrême ne tasse pas les autres dans une teinte.
 // Chaque marche est plus haute que la précédente, et la dernière valeur garde la dernière teinte même quand des valeurs
 // égales ont sauté des marches.
+// Le sens des couleurs d'un champ chiffré, le même en dégradé et pour quelques valeurs. Sans valeur négative : du jaune
+// au rouge vers les plus grandes, vers les plus petites quand l'assistant les dit défavorables (degrade_inverse). Avec des
+// baisses (une évolution) : elles foncent en bleu avec leur ampleur et les hausses vont du jaune au rouge, depuis un gris
+// à zéro ; inversé quand une baisse est défavorable (des arbres, des places). Une baisse ne se lit donc jamais en rouge
+// par défaut, ni ne change de couleur selon qu'il y a plus ou moins de huit valeurs (banc B5, R10).
+const rampesDe = (min, inverse) => (min < 0
+  ? { bas: inverse ? [...SEQUENCE].reverse() : BAISSE, haut: inverse ? [...BAISSE].reverse() : SEQUENCE }
+  : { bas: [], haut: inverse ? [...SEQUENCE].reverse() : SEQUENCE })
 const enPaliers = (vs, teintes) => {
   const paliers = []
   teintes.forEach((c, i) => { const v = vs[Math.round((i * (vs.length - 1)) / Math.max(1, teintes.length - 1))]; if (v != null && !(paliers.length && v <= paliers.at(-1)[0])) paliers.push([v, c]) })
@@ -215,12 +223,15 @@ export function planDeCarte(r, T) {
 
   // Une même valeur garde sa couleur d'une couche à l'autre de la carte (une zone en rouge partout).
   const registre = {}
-  const echelleDe = (valeurs, champ, imposees) => {
+  const echelleDe = (valeurs, champ, imposees, inverse = false) => {
     const vs = Object.keys(valeurs).slice(0, 8)
-    if (imposees && vs.some((x) => imposees[x])) return echelleDe(valeurs, champ).map(([x, c]) => [x, imposees[x] || c])
+    if (imposees && vs.some((x) => imposees[x])) return echelleDe(valeurs, champ, null, inverse).map(([x, c]) => [x, imposees[x] || c])
     if (vs.length && vs.every((x) => /^-?\d+(\.\d+)?$/.test(x))) {
       vs.sort((a, b) => a - b)
-      return vs.map((x, i) => [x, SEQUENCE[Math.round((i * (SEQUENCE.length - 1)) / Math.max(1, vs.length - 1))]])
+      const ns = vs.map(Number), { bas, haut } = rampesDe(ns[0], inverse)
+      const negatives = ns.filter((v) => v < 0), autres = ns.filter((v) => (ns[0] < 0 ? v > 0 : true))
+      const auRang = (liste, v, rampe) => rampe[Math.round((liste.indexOf(v) * (rampe.length - 1)) / Math.max(1, liste.length - 1))]
+      return vs.map((x, i) => [x, ns[i] < 0 ? auRang(negatives, ns[i], bas) : ns[0] < 0 && ns[i] === 0 ? ZERO : auRang(autres, ns[i], haut)])
     }
     const reg = registre[champ] ||= {}
     return vs.map((x) => [x, reg[x] ||= CATEGORIES[Object.keys(reg).length % CATEGORIES.length]])
@@ -232,18 +243,14 @@ export function planDeCarte(r, T) {
     const m = couches[k], champ = styles[k]?.couleur_par, e = champ && m?.nombres[champ]
     if (!e || !(m.distinctes[champ] > 8)) return null
     const vs = r.ov.filter((f) => f.properties.layer === k).map((f) => Number(f.properties[champ])).filter(Number.isFinite).sort((a, b) => a - b)
-    // Des valeurs toutes négatives (une baisse) foncent avec leur ampleur : la plus forte baisse est la plus foncée. Des
-    // valeurs des deux signes divergent depuis un gris à zéro, en bleu sous zéro et du jaune au rouge au-dessus. Quand
-    // l'assistant dit que les petites valeurs sont les défavorables (un équipement, une note : degrade_inverse), le rouge
-    // va aux plus petites.
-    const inverse = styles[k]?.degrade_inverse === true
-    const couleurs = e.min < 0 && e.max > 0 ? [...BAISSE, ZERO, ...SEQUENCE] : (e.max <= 0 && e.min < 0) !== inverse ? [...SEQUENCE].reverse() : SEQUENCE
-    const paliers = couleurs.length > SEQUENCE.length
-      ? [...enPaliers(vs.filter((v) => v < 0), BAISSE), [0, ZERO], ...enPaliers(vs.filter((v) => v > 0), SEQUENCE)]
-      : enPaliers(vs, couleurs)
+    // Le sens des couleurs : rampesDe, comme pour quelques valeurs.
+    const { bas, haut } = rampesDe(e.min, styles[k]?.degrade_inverse === true), signe = e.min < 0
+    const couleurs = signe ? [...bas, ...(e.max >= 0 ? [ZERO] : []), ...(e.max > 0 ? haut : [])] : haut
+    const paliers = signe ? [...enPaliers(vs.filter((v) => v < 0), bas), ...(e.max >= 0 ? [[0, ZERO]] : []), ...enPaliers(vs.filter((v) => v > 0), haut)] : enPaliers(vs, haut)
     return { champ, min: e.min, max: e.max, mediane: vs.length ? vs[Math.floor(vs.length / 2)] : null, couleurs, paliers: paliers.length > 1 ? paliers : [[e.min, couleurs[0]], [e.max > e.min ? e.max : e.min + 1, couleurs.at(-1)]] }
   }
-  const echelle = (k, champ = styles[k]?.couleur_par) => (champ && couches[k]?.champs[champ] && !(champ === styles[k]?.couleur_par && degrade(k)) ? echelleDe(couches[k].champs[champ], champ, champ === styles[k]?.couleur_par ? styles[k].couleurs : null) : [])
+  const echelle = (k, champ = styles[k]?.couleur_par) => (champ && couches[k]?.champs[champ] && !(champ === styles[k]?.couleur_par && degrade(k))
+    ? echelleDe(couches[k].champs[champ], champ, champ === styles[k]?.couleur_par ? styles[k].couleurs : null, champ === styles[k]?.couleur_par && styles[k]?.degrade_inverse === true) : [])
 
   // Couleur de chaque couche sur cette carte : sa couleur habituelle, sauf si une couche dessinée avant a une teinte voisine.
   const visibles = Object.keys(styles).filter((x) => styles[x].forme !== 'masquee').sort((a, b) => styles[a].fond - styles[b].fond)
