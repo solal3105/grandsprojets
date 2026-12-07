@@ -596,6 +596,19 @@ test.describe('0.9 - Fiche : états d\'erreur', () => {
     expect(response.status()).toBe(200);
     expect(response.headers()['x-robots-tag']).toContain('noindex');
   });
+
+  test('0.9.10 - Fiche retirée ou fusionnée → 301 vers la page qui la remplace', async ({ page }) => {
+    // Une redirection réelle de la base, lue avec le client du site
+    await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !!window.__supabaseClient, null, { timeout: 20000 });
+    const redirection = await page.evaluate(async () => (await window.__supabaseClient
+      .from('fiche_redirections').select('ville, category_slug, slug, cible').limit(1).maybeSingle()).data);
+    test.skip(!redirection, 'Aucune fiche redirigée en base');
+    const response = await page.request.get(
+      `/fiche/${redirection.ville}/${redirection.category_slug}/${redirection.slug}`, { maxRedirects: 0 });
+    expect(response.status()).toBe(301);
+    expect(response.headers()['location']).toBe(redirection.cible);
+  });
 });
 
 // ═════════════════════════════════════════════════════════
