@@ -245,13 +245,16 @@ const lecture = computed(() => {
   if (!e) return null
   void e.vc
   const r = e.r, plan = planDe(e)
-  // Une zone bien plus grande que ce que la réponse montre reste hors du cadre : la carte se nomme alors comme sa
-  // première couche, plutôt que par tout un territoire qu'on ne voit pas.
-  const sujet = !sujetDuCadre(r, plan).zoneVue && plan.ordre.map((k) => plan.styles[k]).find((s) => !s.fond && s.forme !== 'masquee' && s.titre)?.titre
+  // La carte se nomme comme ce qu'elle montre, sa première couche ; la zone étudiée, quand on la voit, se dit
+  // au-dessus (banc B5, R10 : « Commune de Besançon » titrait la carte des quartiers où les accidents ont baissé).
+  // Une zone bien plus grande que ce que la réponse montre reste hors du cadre et ne se nomme pas.
+  const sujet = plan.ordre.map((k) => plan.styles[k]).find((s) => !s.fond && s.forme !== 'masquee' && s.titre)?.titre
+  const zone = nomDeZoneAffiche(r.zoneLabel), zoneVue = sujetDuCadre(r, plan).zoneVue
+  const rang = props.total > 1 ? `Réponse ${props.rang + 1} sur ${props.total}` : 'Réponse'
   return {
-    surTitre: props.total > 1 ? `Réponse ${props.rang + 1} sur ${props.total}` : 'Réponse',
-    // Sans zone, des temps de trajet se nomment comme leur légende plutôt que par la question.
-    titre: sujet || nomDeZoneAffiche(r.zoneLabel) || r.labels.temps_trajet || r.question,
+    surTitre: sujet && zone && zoneVue && !sujet.includes(zone) ? `${rang} · ${zone}` : rang,
+    // Sans couche ni zone, des temps de trajet se nomment comme leur légende plutôt que par la question.
+    titre: sujet || zone || r.labels.temps_trajet || r.question,
     sansCarte: r.termine && !aUneCarte(r),
     reglable: r.termine && !r.erreur && aUneCarte(r),
     // Un calcul de Mapbox que la page n'a pas pu refaire : la carte le dit plutôt que de montrer une zone vide.
@@ -287,7 +290,7 @@ const outils = computed(() => [
       <div class="pointer-events-none absolute inset-x-3 top-3 flex items-start gap-2">
         <div class="pointer-events-auto flex min-w-0 flex-1 flex-col items-start gap-2">
           <Flottant v-if="lecture && !trace" class="flex max-w-full flex-col px-4 py-2.5" data-titre-carte>
-            <span class="text-xs text-muted-foreground">{{ lecture.surTitre }}</span>
+            <span class="line-clamp-1 text-xs text-muted-foreground">{{ lecture.surTitre }}</span>
             <span class="line-clamp-2 leading-snug font-medium text-balance">{{ lecture.titre }}</span>
           </Flottant>
           <Flottant v-if="lecture?.manques && !trace" class="max-w-full px-4 py-2.5 text-pretty text-muted-foreground" role="status" data-trajets-manques>

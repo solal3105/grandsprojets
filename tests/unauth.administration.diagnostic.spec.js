@@ -756,6 +756,8 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect((await legende(page).innerText()).match(/taille selon/g)).toHaveLength(1);
     // L'échelle de couleur dit ce qu'elle mesure, sous le nom que l'assistant a donné au champ
     await expect(legende(page)).toContainText('Mesure par îlot : niveau mesuré (dB), de 10 à 613, médiane 15');
+    // La carte se nomme comme sa première couche ; la zone, bien plus grande que ce qu'elle montre, reste hors du cadre et ne se nomme pas
+    await expect(page.locator('[data-titre-carte]')).toHaveText(/^\s*Réponse\s*Accidents de nuit, 2023, taille selon l’année de l’accident\s*$/);
     // Les marches suivent le rang des valeurs : la valeur extrême (613) ne tasse pas les neuf autres sous la même teinte
     expect(remplissage.slice(3).filter((x) => typeof x === 'number')).toEqual([10, 12, 15, 17, 613]);
     // La carte est déjà composée : aucune mise en carte n'est demandée après la réponse
@@ -865,6 +867,24 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await expect.poll(async () => (await dessine(page, 'dg-ov'))?.filter((f) => f.layer === 'accidents').length).toBe(3);
     await expect(page.getByText('La réponse 2 ne place rien : la carte reste celle de la réponse 1.')).toBeVisible();
     await expect(page.getByText('Cette réponse ne place rien sur la carte.')).toHaveCount(0);
+  });
+
+  test('20.10.50 - Une carte composée sur la zone qu\'on voit se nomme comme sa couche, et la zone se dit au-dessus', async ({ page }) => {
+    // Banc B5, R10 : « Commune de Besançon » titrait la carte des quartiers où les accidents ont baissé.
+    const [x, y] = [4.835, 45.764];
+    const carre = (i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[x - 0.003 + 0.002 * i, y - 0.002], [x - 0.001 + 0.002 * i, y - 0.002], [x - 0.001 + 0.002 * i, y + 0.002], [x - 0.003 + 0.002 * i, y + 0.002], [x - 0.003 + 0.002 * i, y - 0.002]]] }, properties: { ref: `quartiers#${i}`, layer: 'carte_1', evolution: -1 - i } });
+    const titre = (t) => repondre([
+      { type: 'zone', id: 'z1', label: 'Abords de la gare', geojson: { type: 'Polygon', coordinates: [[[x - 0.003, y - 0.002], [x + 0.003, y - 0.002], [x + 0.003, y + 0.002], [x - 0.003, y + 0.002], [x - 0.003, y - 0.002]]] } },
+      { type: 'overlay', layer: 'carte_1', label: t, carte: true, features: [0, 1, 2].map(carre) },
+      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'quartiers', titre: t, zone: 'Abords de la gare', nombre: 3, forme: 'surfaces', couleur_par: 'evolution' }] },
+    ], 'Trois quartiers ont vu baisser leurs accidents.');
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => (++tour === 1 ? titre('Quartiers où les accidents ont baissé') : titre('Abords de la gare, accidents en baisse'))() } });
+    await poserEtAttendre(page, 'Où les accidents ont-ils baissé ?', 'Trois quartiers');
+    await expect(page.locator('[data-titre-carte]')).toHaveText(/^\s*Réponse · Abords de la gare\s*Quartiers où les accidents ont baissé\s*$/);
+    // Un titre qui nomme déjà la zone ne la répète pas au-dessus
+    await poserEtAttendre(page, 'Et autour de la gare ?', 'Trois quartiers');
+    await expect(page.locator('[data-titre-carte]')).toHaveText(/^\s*Réponse 2 sur 2\s*Abords de la gare, accidents en baisse\s*$/);
   });
 
   test('20.10.31 - Ce que Mapbox a calculé ne part ni dans le GeoJSON ni dans l\'image d\'une note', async ({ page }) => {
