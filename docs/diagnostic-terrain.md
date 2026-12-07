@@ -190,8 +190,7 @@ d'une zone).
 Aucun essai n'appelle le modèle : une vraie question est payante et se pose à
 la main.
 
-## Version d'essai
+## Ancienne version d'essai
 
-La page de la version d'essai du moteur (`assistant-diagnostic-terrain.netlify.app`)
-envoie les mêmes noms `diagnostic_*` sous l'espace PostHog `assistant-beta`, plus
-ceux de son bandeau (`diagnostic_beta_*`).
+La page de la version d'essai du moteur (`moteur.openprojets.com`, fermée le 7 décembre 2026) mène
+en 301 à l'essai public `/diagnostic/essai/` (`utm_source=ancienne-beta`).
