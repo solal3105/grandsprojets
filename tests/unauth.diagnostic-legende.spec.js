@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { SEQUENCE, confondues, lisibles, titreDitDeja, planDeCarte } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { SEQUENCE, confondues, lisibles, titreDitDeja, planDeCarte, texteCondition } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 
 /**
  * 0.111 - Diagnostic terrain : la légende et l'échelle de couleur de la carte d'une réponse
@@ -52,6 +52,14 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     expect(degrade(false).paliers[0]).toEqual([1, SEQUENCE[0]]);
     expect(degrade(true).paliers[0]).toEqual([1, SEQUENCE.at(-1)]);
     expect(degrade(true).paliers.at(-1)).toEqual([12, SEQUENCE[0]]);
+  });
+
+  test('0.111.5 - L\'unité d\'un nom de champ suit ses valeurs, sans couper un mot comme dB(A)', () => {
+    const T = { champ: (k) => k, valeur: (k, v) => v };
+    // L4 : l'unité entre parenthèses passe après les valeurs
+    expect(texteCondition({ champ: 'part', valeurs: ['25'] }, T, { part: 'Part des ménages sans voiture (%)' })).toBe('part des ménages sans voiture : 25 %');
+    // Banc B3, N8 : la légende disait « bruit routier sur 24 heures, dB : 70 A »
+    expect(texteCondition({ champ: 'db', valeurs: ['70'] }, T, { db: 'bruit routier sur 24 heures, dB(A)' })).toBe('bruit routier sur 24 heures, dB(A) : 70');
   });
 
   test('0.111.3 - Une couleur imposée qu\'on confondrait avec la zone étudiée ou avec une autre valeur est remplacée', () => {

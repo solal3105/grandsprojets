@@ -304,8 +304,9 @@ export function texteCondition(c, T, noms) {
 // Le nom d'un champ : celui que l'assistant a donné pour sa couche (`noms`), sinon celui du territoire.
 export const nomDeChamp = (c, T, noms) => (c === 'cite' ? 'cité dans la réponse' : noms?.[c] || T.champ(c))
 
-// L'unité qui finit le nom d'un champ (« Part des ménages sans voiture (%) »), et le nom sans elle.
-const UNITE = /\s*\(([^()]{1,12})\)\s*$/
+// L'unité qui finit le nom d'un champ, séparée par une espace (« Part des ménages sans voiture (%) »), et le nom sans
+// elle. Une parenthèse collée fait partie du mot : « dB(A) » restait « dB » et la légende écrivait « 70 A » (banc B3, N8).
+const UNITE = /\s+\(([^()]{1,12})\)\s*$/
 const uniteDe = (nom) => String(nom).match(UNITE)?.[1] || ''
 const nombresDe = (t) => String(t).match(/\d+(?:[.,]\d+)?/g) || []
 // Les mots de cinq lettres ou plus, sans accent ni pluriel : « Passages » et « passage » se valent.
