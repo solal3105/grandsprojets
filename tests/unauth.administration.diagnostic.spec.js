@@ -876,12 +876,15 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     const titre = (t) => repondre([
       { type: 'zone', id: 'z1', label: 'Abords de la gare', geojson: { type: 'Polygon', coordinates: [[[x - 0.003, y - 0.002], [x + 0.003, y - 0.002], [x + 0.003, y + 0.002], [x - 0.003, y + 0.002], [x - 0.003, y - 0.002]]] } },
       { type: 'overlay', layer: 'carte_1', label: t, carte: true, features: [0, 1, 2].map(carre) },
-      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'quartiers', titre: t, zone: 'Abords de la gare', nombre: 3, forme: 'surfaces', couleur_par: 'evolution' }] },
+      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'quartiers', titre: t, zone: 'Abords de la gare', nombre: 3, forme: 'surfaces', couleur_par: 'evolution', noms: { evolution: 'évolution du nombre d’accidents' } }] },
     ], 'Trois quartiers ont vu baisser leurs accidents.');
     let tour = 0;
     await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => (++tour === 1 ? titre('Quartiers où les accidents ont baissé') : titre('Abords de la gare, accidents en baisse'))() } });
     await poserEtAttendre(page, 'Où les accidents ont-ils baissé ?', 'Trois quartiers');
     await expect(page.locator('[data-titre-carte]')).toHaveText(/^\s*Réponse · Abords de la gare\s*Quartiers où les accidents ont baissé\s*$/);
+    // Trois valeurs chiffrées : la légende dit une fois ce qu'elles mesurent, puis chaque valeur seule (banc B4, M6)
+    await expect(legende(page)).toContainText('Quartiers où les accidents ont baissé : évolution du nombre d’accidents');
+    expect((await legende(page).innerText()).match(/évolution du nombre/g)).toHaveLength(1);
     // Un titre qui nomme déjà la zone ne la répète pas au-dessus
     await poserEtAttendre(page, 'Et autour de la gare ?', 'Trois quartiers');
     await expect(page.locator('[data-titre-carte]')).toHaveText(/^\s*Réponse 2 sur 2\s*Abords de la gare, accidents en baisse\s*$/);
@@ -1164,8 +1167,11 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     ] } })
     await poserEtAttendre(page, 'Prix extrêmes', 'Les prix vont du simple au double')
     const texte = legende(page)
-    await expect(texte).toContainText('prix médian en 2024 : 408 €/m²')
-    await expect(texte).toContainText('prix médian en 2024 : 3856 €/m²')
+    // Deux valeurs chiffrées : ce qu'elles mesurent se dit une fois, sous le nom de l'assistant, et chaque ligne porte sa valeur
+    await expect(texte).toContainText('Les deux quartiers extrêmes : prix médian en 2024')
+    await expect(texte).toContainText('408 €/m²')
+    await expect(texte).toContainText('3856 €/m²')
+    expect((await texte.innerText()).match(/prix médian en 2024/g)).toHaveLength(1)
     await expect(texte).not.toContainText('prix median eur')
     await expect(texte).toContainText('Estompé, peu sûr : ventes en 2024 sous 5')
     await expect(texte).toContainText('de 2015 à 2024')

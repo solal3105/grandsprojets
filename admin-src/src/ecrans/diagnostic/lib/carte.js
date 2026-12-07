@@ -438,8 +438,13 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
         estompees(ech[Math.floor(ech.length / 2)][1])
         continue
       }
-      items.push({ texte: `${r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre' })
-      plan.echelle(k).forEach(([v, x]) => items.push({ texte: texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x }))
+      // Peu de valeurs chiffrées : le titre dit une fois ce qu'elles mesurent, chaque ligne sa seule valeur (banc B4, M6 :
+      // « actifs allant travailler en voiture : » répété devant chacune des trois communes).
+      const chiffrees = champ !== 'annee' && valeurs.every((v) => /^-?\d+(\.\d+)?$/.test(v)), unite = uniteDe(nomDeChamp(champ, T, s.noms))
+      // Le nom du champ, sans son unité, que chaque valeur porte ; rien quand le titre le dit déjà.
+      const nomChamp = nomDeChamp(champ, T, s.noms), ditQuoi = !s.titre ? mesure(champ) : titreDitDeja(s.titre, nomChamp) ? '' : ` : ${enMinuscule(nomChamp.replace(UNITE, ''))}`
+      items.push({ texte: `${chiffrees ? `${nom}${ditQuoi}` : r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre' })
+      plan.echelle(k).forEach(([v, x]) => items.push({ texte: chiffrees ? `${nombreCourt(v)}${unite ? ` ${unite}` : ''}` : texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x }))
       if (plan.echelle(k).length) estompees(plan.echelle(k)[0][1])
       continue
     }
