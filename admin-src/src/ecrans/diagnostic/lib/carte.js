@@ -417,7 +417,9 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     const nomTaille = s.taille_par && m.nombres[s.taille_par] ? enMinuscule(nomDeChamp(s.taille_par, T, s.noms)) : null
     // Un même champ en couleur et en taille se dit une fois, à la fin de l'échelle.
     const taille = (champ) => (!nomTaille ? '' : s.taille_par === champ ? ', en couleur et en taille' : titreDitDeja(s.titre, nomTaille) ? '' : `, taille selon ${nomTaille}`)
-    const dg = !s.fond && s.forme !== 'chaleur' && plan.degrade(k)
+    // Une couche de fond coloriée par un de ses champs l'est aussi sur la carte (dessin.js) : la légende dit son échelle,
+    // en retrait (banc B11, X2 : le bruit routier en jaune, orange et rouge, et une seule pastille bleu-vert dans la légende).
+    const dg = s.forme !== 'chaleur' && plan.degrade(k)
     // Une échelle de couleur dit ce qu'elle mesure : le nom du champ, sauf quand le titre de l'assistant est seul à le dire
     // (il n'a pas nommé le champ). « Quartiers cumulant les trois fragilités : part des ménages pauvres (%), de 16,7 à 22,9 »
     // Un nom que le titre dit déjà ne laisse que son unité : « Part des ménages sans voiture en 2023 (%), de 12 à 45 ».
@@ -438,17 +440,17 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       // 23,3 » pour des logements estimés par le recensement).
       const precise = dg.max - dg.min >= 20 ? Math.round(dg.mediane) : dg.mediane
       const milieu = dg.mediane != null && dg.mediane > dg.min && dg.mediane < dg.max ? `, médiane ${nombreCourt(precise)}` : ''
-      items.push({ texte: `${nom}${mesure(dg.champ)}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${milieu}${taille(dg.champ)}`, forme: 'degrade', degrade: dg.couleurs })
+      items.push({ texte: `${nom}${mesure(dg.champ)}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${milieu}${taille(dg.champ)}`, forme: 'degrade', degrade: dg.couleurs, fond: s.fond })
       estompees(dg.couleurs[Math.floor(dg.couleurs.length / 2)])
       continue
     }
-    const champ = s.couleur_par && m.champs[s.couleur_par] && s.forme !== 'chaleur' && !s.fond ? s.couleur_par : null
+    const champ = s.couleur_par && m.champs[s.couleur_par] && s.forme !== 'chaleur' ? s.couleur_par : null
     if (champ) {
       const valeurs = Object.keys(m.champs[champ])
       // Un champ chiffré se lit sur un dégradé, pas sur une ligne par valeur.
       if (valeurs.length > 3 && valeurs.every((v) => /^-?\d+(\.\d+)?$/.test(v))) {
         const ech = plan.echelle(k), vs = ech.map(([v]) => Number(v))
-        items.push({ texte: `${nom}${mesure(champ)}, de ${nombreCourt(Math.min(...vs))} à ${nombreCourt(Math.max(...vs))}${taille(champ)}`, forme: 'degrade', degrade: ech.map(([, x]) => x) })
+        items.push({ texte: `${nom}${mesure(champ)}, de ${nombreCourt(Math.min(...vs))} à ${nombreCourt(Math.max(...vs))}${taille(champ)}`, forme: 'degrade', degrade: ech.map(([, x]) => x), fond: s.fond })
         estompees(ech[Math.floor(ech.length / 2)][1])
         continue
       }
@@ -457,8 +459,8 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       const chiffrees = champ !== 'annee' && valeurs.every((v) => /^-?\d+(\.\d+)?$/.test(v)), unite = uniteDe(nomDeChamp(champ, T, s.noms))
       // Le nom du champ, sans son unité, que chaque valeur porte ; rien quand le titre le dit déjà.
       const nomChamp = nomDeChamp(champ, T, s.noms), ditQuoi = !s.titre ? mesure(champ) : titreDitDeja(s.titre, nomChamp) ? '' : ` : ${enMinuscule(nomChamp.replace(UNITE, ''))}`
-      items.push({ texte: `${chiffrees ? `${nom}${ditQuoi}` : r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre' })
-      plan.echelle(k).forEach(([v, x]) => items.push({ texte: chiffrees ? `${nombreCourt(v)}${unite ? ` ${unite}` : ''}` : texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x }))
+      items.push({ texte: `${chiffrees ? `${nom}${ditQuoi}` : r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre', fond: s.fond })
+      plan.echelle(k).forEach(([v, x]) => items.push({ texte: chiffrees ? `${nombreCourt(v)}${unite ? ` ${unite}` : ''}` : texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x, fond: s.fond }))
       if (plan.echelle(k).length) estompees(plan.echelle(k)[0][1])
       continue
     }

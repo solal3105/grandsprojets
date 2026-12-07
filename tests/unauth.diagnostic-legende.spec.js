@@ -146,4 +146,19 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     const deux = { ...r, ov: [commune, { ...commune, properties: { ...commune.properties, ref: '69029', v: 1.7 } }] };
     expect(planDeCarte(deux, T).echelle('analyse_1').map(([, c]) => c)).toEqual([SEQUENCE[0], SEQUENCE.at(-1)]);
   });
+
+  test('0.111.10 - Une couche de fond coloriée par un champ dit son échelle, les couleurs mêmes de la carte', () => {
+    // Banc B11, X2 : le bruit routier en fond, colorié par tranche (65, 70, 75 dB(A)) sur la carte, et une seule pastille
+    // bleu-vert dans la légende
+    const tranche = (i, db) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[i, 0], [i + 1, 0], [i + 1, 1], [i, 0]]] }, properties: { layer: 'carte_2', ref: `b${i}`, db_min: db } });
+    const r = { ov: [tranche(0, 65), tranche(1, 70), tranche(2, 75), tranche(3, 70)], zones: [], labels: {}, carte: [{ key: 'carte_2', titre: 'Bruit routier sur 24 heures, au moins 65 dB(A)', forme: 'surfaces', couleur_par: 'db_min', fond: true, noms: { db_min: 'niveau minimal de bruit, dB(A)' } }], pres: {}, reglages: {} };
+    const T = { nom: (k) => k, champ: (k) => k, valeur: (k, v) => v };
+    const plan = planDeCarte(r, T), legende = legendeDe(r, plan, T);
+    const couleurs = legende.filter((x) => x.forme === 'surface').map((x) => x.couleur);
+    expect(couleurs).toEqual(plan.echelle('carte_2').map(([, c]) => c));
+    expect(couleurs).toHaveLength(3);
+    expect(legende.map((x) => x.texte).join(' | ')).toContain('niveau minimal de bruit, dB(A) | 65 | 70 | 75');
+    // En retrait, comme tout fond
+    expect(legende.every((x) => x.fond)).toBe(true);
+  });
 });

@@ -40,4 +40,19 @@ test.describe('0.110 - Cadrage de la carte d\'une réponse', () => {
     const ecoles = [point(4.85, 45.79), point(4.851, 45.791)];
     expect(objetsDuCadre({ zones: [], sujet: ecoles, contexte: bornes })).toEqual(ecoles);
   });
+
+  test('0.110.5 - Un point seul sur un contexte qui couvre tout le territoire se cadre sur ses voisins, pas sur le territoire', () => {
+    // Banc B11, X2 : une crèche de Villeurbanne et le bruit routier de toute la Métropole en fond, cadrés ensemble
+    const creche = point(4.882, 45.757);
+    const tuiles = []; for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) tuiles.push(carre(4.70 + i * 0.01, 45.66 + j * 0.01, 0.01));
+    const cadre = objetsDuCadre({ zones: [], sujet: [creche], contexte: tuiles });
+    expect(cadre[0]).toBe(creche);
+    expect(cadre.length).toBe(13);
+    // Toutes les tuiles gardées touchent les abords de la crèche (moins de 3 km), aucune ne vient de l'autre bout
+    for (const t of cadre.slice(1)) {
+      const [x, y] = t.geometry.coordinates[0][0];
+      expect(Math.abs(x + 0.005 - 4.882) * 78000).toBeLessThan(3000);
+      expect(Math.abs(y + 0.005 - 45.757) * 111000).toBeLessThan(3000);
+    }
+  });
 });
