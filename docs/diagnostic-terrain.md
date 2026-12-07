@@ -102,6 +102,16 @@ seuls changent qui demande et ce que la page montre autour.
 - La table `diagnostic_essais` porte les adresses : aucune lecture ni écriture
   par l'API, le relais seul. Un visiteur sans adresse absent depuis trente
   jours est effacé, ses questions restent sans lui.
+- Sur la tablette d'un stand, l'écran du salon (`/video`) ouvre
+  `/diagnostic/essai/?stand=1` : chaque ouverture demande un essai neuf
+  (`POST essai/commencer` avec `{ neuf: true }`), avec son propre crédit et
+  sans les questions du visiteur précédent, même si la tablette porte déjà un
+  témoin. Les cinquante essais par réseau et l'enveloppe du jour tiennent. Un
+  visiteur qui confirme son adresse depuis le stand reprend son essai sur son
+  téléphone, au clic sur le lien. Tant qu'une réponse s'écrit, la page le dit
+  à l'écran du salon (message `salon:etat` avec `attente`), qui ne la referme
+  pas au bout d'une minute sans geste. Le site mène à l'essai depuis la page
+  du module (« Essayer sur votre commune », `home-src/src/data/modules.js`).
 
 ## Les données de l'assistant
 

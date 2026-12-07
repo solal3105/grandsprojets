@@ -22,7 +22,7 @@ import { DEMANDE_DEMO } from './liens.js'
 import * as mesure from './mesure.js'
 import { relaisDeLessai } from './relais.js'
 import { lireCouverts, nomDuTerritoire } from './territoires.js'
-import { peutPoser, rafraichir } from './visiteur.js'
+import { peutPoser, rafraichir, visiteur } from './visiteur.js'
 
 /* Les questions de l'essai, sur le territoire choisi : les écrans de
  * l'assistant de l'administration (ecrans/diagnostic/), posés avec le relais
@@ -58,6 +58,16 @@ const bloque = computed(() => ['absent', 'indisponible', 'erreur'].includes(terr
 
 // Le crédit se relit au retour sur la page : l'adresse a pu être confirmée dans un autre onglet
 useEventListener(document, 'visibilitychange', () => { if (document.visibilityState === 'visible') rafraichir() })
+
+// Sur la tablette d'un stand, l'écran du salon (/video) referme ce qu'on ne touche plus depuis une minute :
+// tant qu'une réponse s'écrit, la page lui dit qu'on la regarde (même origine, message salon:etat).
+const repondEnCours = computed(() => {
+  const e = conversation.echanges.at(-1)
+  return Boolean(e && e.v >= 0 && !e.r.termine)
+})
+if (visiteur.stand && window.parent !== window) {
+  watch(repondEnCours, (attente) => window.parent.postMessage({ type: 'salon:etat', niveau: 0, attente }, window.location.origin))
+}
 
 const adresse = (id = null) => (id ? { name: 'essai-conversation', params: { territoire: props.territoire, conversation: id } } : { name: 'essai', params: { territoire: props.territoire } })
 

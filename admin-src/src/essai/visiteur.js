@@ -9,8 +9,9 @@ import * as mesure from './mesure.js'
  *
  * `etat` : attente, pret, refuse (trop d'essais ouverts depuis ce réseau
  * aujourd'hui) ou erreur. `credit` : { part, epuise, confirme, email }.
- * `offre` : la fenêtre de l'essai est ouverte (OffreEssai.vue). */
-export const visiteur = reactive({ etat: 'attente', credit: null, message: '', offre: false })
+ * `offre` : la fenêtre de l'essai est ouverte (OffreEssai.vue). `stand` : la
+ * page tourne sur la tablette d'un stand (main.js, `?stand=1`). */
+export const visiteur = reactive({ etat: 'attente', credit: null, message: '', offre: false, stand: false })
 
 const { relais } = clientDuRelais({ parametres: () => ({}) })
 
@@ -20,16 +21,20 @@ function recevoir(credit) {
   if (credit?.epuise && !avant?.epuise) mesure.creditEpuise(credit)
 }
 
-/** Ouvre l'essai : le visiteur qui revient retrouve le sien, un nouveau reçoit son témoin. */
+/**
+ * Ouvre l'essai : le visiteur qui revient retrouve le sien, un nouveau reçoit son témoin.
+ * Sur un stand, la tablette passe de main en main : chaque ouverture de la page commence
+ * un essai neuf, avec son propre crédit, sans les questions du visiteur précédent.
+ */
 export async function demarrer() {
   if (visiteur.etat === 'pret') return
   visiteur.etat = 'attente'
   try {
-    const { credit } = await relais('essai/etat')
+    const { credit } = visiteur.stand ? { credit: null } : await relais('essai/etat')
     if (credit) recevoir(credit)
     else {
-      recevoir((await relais('essai/commencer', { method: 'POST', body: {} })).credit)
-      mesure.essaiOuvert()
+      recevoir((await relais('essai/commencer', { method: 'POST', body: visiteur.stand ? { neuf: true } : {} })).credit)
+      mesure.essaiOuvert(visiteur.stand)
     }
     visiteur.etat = 'pret'
   } catch (e) {
