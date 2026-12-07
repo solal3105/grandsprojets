@@ -423,7 +423,10 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     }
     if (dg) {
       // Les teintes suivent le rang des valeurs : la médiane dit où tombe la teinte du milieu.
-      const milieu = dg.mediane != null && dg.mediane > dg.min && dg.mediane < dg.max ? `, médiane ${nombreCourt(dg.mediane)}` : ''
+      // Elle s'écrit à la précision de l'étendue : une médiane de 23,28 entre 0 et 149 se lit 23 (banc B7, T7 : « médiane
+      // 23,3 » pour des logements estimés par le recensement).
+      const precise = dg.max - dg.min >= 20 ? Math.round(dg.mediane) : dg.mediane
+      const milieu = dg.mediane != null && dg.mediane > dg.min && dg.mediane < dg.max ? `, médiane ${nombreCourt(precise)}` : ''
       items.push({ texte: `${nom}${mesure(dg.champ)}, de ${nombreCourt(dg.min)} à ${nombreCourt(dg.max)}${milieu}${taille(dg.champ)}`, forme: 'degrade', degrade: dg.couleurs })
       estompees(dg.couleurs[Math.floor(dg.couleurs.length / 2)])
       continue

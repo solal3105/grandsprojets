@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { SEQUENCE, confondues, lisibles, titreDitDeja, planDeCarte, texteCondition } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { SEQUENCE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 
 /**
  * 0.111 - Diagnostic terrain : la légende et l'échelle de couleur de la carte d'une réponse
@@ -75,6 +75,19 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     const positives = Object.fromEntries(plan([1, 2, 5], true).echelle('carte_1'));
     expect(positives['1']).toBe(SEQUENCE.at(-1));
     expect(positives['5']).toBe(SEQUENCE[0]);
+  });
+
+  test('0.111.7 - La médiane d\'un dégradé s\'écrit à la précision de son étendue', () => {
+    // Banc B7, T7 : « de 0 à 149, médiane 23,3 » pour des résidences secondaires estimées par le recensement.
+    const legende = (valeurs) => {
+      const ov = valeurs.map((v, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[i, 0], [i + 1, 0], [i + 1, 1], [i, 0]]] }, properties: { layer: 'carte_1', v } }));
+      const r = { ov, zones: [], labels: {}, carte: [{ key: 'carte_1', titre: 'Résidences secondaires', couleur_par: 'v' }], pres: {}, reglages: {} }, T = { nom: (k) => k };
+      return legendeDe(r, planDeCarte(r, T), T).map((x) => x.texte).join(' | ');
+    };
+    expect(legende([0, 2.4, 5.1, 9.8, 14.2, 23.1, 23.45, 40.7, 66.3, 80.2, 110.6, 149])).toContain('de 0 à 149, médiane 23');
+    expect(legende([0, 2.4, 5.1, 9.8, 14.2, 23.1, 23.45, 40.7, 66.3, 80.2, 110.6, 149])).not.toContain('23,3');
+    // Une petite étendue garde sa décimale (des parts de 1,2 % à 11,1 %)
+    expect(legende([1.2, 1.5, 1.8, 2.2, 2.5, 3.0, 3.6, 4.2, 5.1, 5.9, 6.6, 11.1])).toContain('médiane 3,6');
   });
 
   test('0.111.5 - L\'unité d\'un nom de champ suit ses valeurs, sans couper un mot comme dB(A)', () => {
