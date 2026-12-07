@@ -135,6 +135,7 @@ identifiants techniques, des comptes, des durées, des états et les clés des c
 | Événement | Ce qu'il sert à décider |
 |---|---|
 | `diagnostic_territory_opened` | Les espaces couverts par l'assistant, et ceux qui ouvrent la page sans territoire (`state`) |
+| `diagnostic_territory_preparation_started`, `diagnostic_territory_preparation_finished` | Les territoires préparés depuis la page d'un espace sans territoire (super administrateur), et combien de temps la préparation a pris (`succeeded`, `duration_ms`, mesurés quand la page la voit finir) |
 | `diagnostic_territory_loaded` | Le moteur avait-il le territoire en mémoire (`cold`), et combien de temps son chargement fait attendre |
 | `diagnostic_idea_picked` | Les thèmes d'idées de l'accueil réellement choisis |
 | `diagnostic_question_asked` | Le volume de questions et d'où elles partent (`origin` : écrite, idée telle quelle ou retouchée, suite proposée, nouvel essai, lieu choisi, autre commune, panneau ou rapport de la zone), avec ce qui les accompagne (fichiers, zone, lieu, note, web) |

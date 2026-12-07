@@ -24,6 +24,8 @@
  *   POST /api/diagnostic/prechauffer           charge le territoire avant la première question
  *   GET  /api/diagnostic/job?ville=&job=       suit un calcul sans question (zone, préchauffage)
  *   POST /api/diagnostic/waze                  relie le flux Waze for Cities de l'espace ({ feed })
+ *   GET  /api/diagnostic/preparation?ville=    préparation des données d'un espace qu'aucun territoire ne couvre ({ preparation, peutLancer })
+ *   POST /api/diagnostic/preparation           la lance (super administrateur, lib/fabrique-territoire.mjs)
  *   GET  /api/diagnostic/couche?ville=&id=     pour le moteur seul (clé partagée) : un flux de l'espace en GeoJSON
  *   GET  /api/diagnostic/questions             essai : les questions du visiteur (?conversation= pour une conversation)
  *   GET  /api/diagnostic/essai/territoires     essai : les territoires couverts, rangés par département
@@ -35,7 +37,7 @@
  */
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, isValidCityCode, errResp, getAuthedUser, isAdminForVille } from './lib/http.mjs';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, isValidCityCode, errResp, getAuthedUser, isAdminForVille, isGlobalAdmin } from './lib/http.mjs';
 import { svcSelect, svcInsert, svcUpdate, svcDelete, svcRpc, storageUpload, storageDownload, storageSignedUrl, isStoredFile } from './lib/supabase-service.mjs';
 import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-feed.mjs';
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
@@ -46,6 +48,7 @@ import {
 } from './lib/assistant-diagnostic.mjs';
 import { ESSAI, LIMITS, temoin, visiteurDuTemoin, lireJetonAdresse, creditDe, limiteDe, demanderConfirmation } from './lib/essai-diagnostic.mjs';
 import { communesCouvertes, territoiresRanges } from './lib/essai-territoires.mjs';
+import { creerFabrique, fabriqueConfiguree, preparationDemandee } from './lib/fabrique-territoire.mjs';
 import { ipHashOf, reservePublicMail } from './lib/public-mail.mjs';
 import { envoyerEmail } from './lib/mail.mjs';
 
@@ -114,9 +117,11 @@ async function retenu(cle, calcul) {
   const vu = memo.get(cle);
   if (vu && vu.jusqua > Date.now()) return vu.valeur;
   const valeur = await calcul();
-  memo.set(cle, { valeur, jusqua: Date.now() + 3_600_000 });
+  memo.set(cle, { valeur, depuis: Date.now(), jusqua: Date.now() + 3_600_000 });
   return valeur;
 }
+/** La valeur gardée a-t-elle plus de `age` ms ? */
+const ancien = (cle, age) => Date.now() - (memo.get(cle)?.depuis ?? 0) > age;
 
 /**
  * La commune d'un espace : son code INSEE (city_branding.insee), sinon la
@@ -143,7 +148,11 @@ async function territoireDe(moteur, { ville, essai, territoire }) {
     retenu(`commune:${ville}`, () => communeDe(ville)),
     retenu('territoires', () => moteur.territoires()),
   ]);
-  return territoireDeLaCommune(commune, territoires);
+  const t = territoireDeLaCommune(commune, territoires);
+  // Aucun territoire : il vient peut-être d'être préparé (lib/fabrique-territoire.mjs). La liste est relue, une fois par minute au plus.
+  if (t || !commune?.code || !ancien('territoires', 60_000)) return t;
+  memo.delete('territoires');
+  return territoireDeLaCommune(commune, await retenu('territoires', () => moteur.territoires()));
 }
 
 /** Couches de l'espace pour le moteur : ses fichiers et flux, puis ses modules Open Projets. */
@@ -347,6 +356,29 @@ const ROUTES = {
     await svcInsert('diagnostic_layers', couchesWaze(feed).map((c) => ({ ...c, ville, enabled: true, created_by: user.id })));
     if (anciennes.length) await svcDelete('diagnostic_layers', { id: `in.(${anciennes.map((l) => l.id).join(',')})`, ville: `eq.${ville}` });
     return json({ alertes: alertsToGeoJSON(data).features.length, ralentissements: jamsToGeoJSON(data).features.length });
+  },
+
+  // La préparation des données d'un espace qu'aucun territoire ne couvre (lib/fabrique-territoire.mjs) : la dernière
+  // lancée pour sa commune, que tous ses administrateurs suivent, et si le compte peut en lancer une.
+  async 'GET preparation'({ ville, user }) {
+    const commune = fabriqueConfiguree() ? await retenu(`commune:${ville}`, () => communeDe(ville)) : null;
+    if (!commune?.code) return json({ preparation: null, peutLancer: false });
+    const [preparation, peutLancer] = await Promise.all([creerFabrique().derniere(commune.code), isGlobalAdmin(user)]);
+    return json({ preparation, peutLancer });
+  },
+
+  // La lance : un super administrateur, pour un espace qu'aucun territoire ne couvre ; une préparation qui tourne déjà est rendue telle quelle.
+  async 'POST preparation'({ moteur, ville, user, qui }) {
+    if (!fabriqueConfiguree()) return erreur(503, 'La préparation des territoires n\'est pas branchée sur ce site.');
+    if (!await isGlobalAdmin(user)) return erreur(403, 'Seul un super administrateur d\'Open Projets prépare les données d\'un territoire.');
+    const commune = await retenu(`commune:${ville}`, () => communeDe(ville));
+    if (!commune?.code) return erreur(409, 'La commune de cet espace est introuvable : son code INSEE manque.');
+    if (await territoireDe(moteur, qui)) return erreur(409, 'Un territoire de l\'assistant couvre déjà cet espace. Rechargez la page.');
+    const fabrique = creerFabrique();
+    const derniere = await fabrique.derniere(commune.code);
+    if (derniere && (derniere.etat === 'attente' || derniere.etat === 'en_cours')) return json({ preparation: derniere });
+    await fabrique.lancer(commune.code);
+    return json({ preparation: preparationDemandee() }, 202);
   },
 
   // Les questions d'un visiteur de l'essai sur le territoire ouvert (l'administration les lit dans la base, avec la session du compte).

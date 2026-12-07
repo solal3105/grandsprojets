@@ -217,6 +217,26 @@ couche nouvelle ou modifiée, et la page relit l'aperçu quand le préchauffage
 est prêt (`useTerritoire.js`). À la première ouverture après un dépôt, une
 couche arrive donc sur la carte quelques secondes après les autres.
 
+## Un espace qu'aucun territoire ne couvre
+
+Le relais cherche le territoire de l'espace par sa commune (la commune seule, puis son intercommunalité, puis son
+département). Sans territoire, la page le dit (`EtatAbsent.vue`). Un super administrateur en prépare alors les données
+d'un geste, « Préparer les données de … » : `POST /api/diagnostic/preparation` lance la tâche GitHub « Ajouter un
+territoire » du dépôt du moteur (`ajouter-territoire.yml`, `docs/fabrique.md` de ce dépôt) avec le code INSEE de la
+commune. Elle déclare le territoire (l'intercommunalité de la commune), le fabrique, le range dans la base, le publie,
+puis met sa déclaration sur main : le moteur se redéploie avec lui.
+
+La page suit la préparation (`usePreparation.js`, `GET /api/diagnostic/preparation` toutes les quinze secondes) :
+l'exécution de la commune se retrouve par son titre, et ses étapes se traduisent en trois étapes lisibles
+(`lib/fabrique-territoire.mjs`). Tous les administrateurs de l'espace la voient avancer ; seul un super administrateur
+la lance, la relance après un échec et ouvre son journal sur GitHub. Les données prêtes, la page relit le territoire
+jusqu'à ce que le moteur redéployé le propose, puis s'ouvre sur l'assistant. Le relais relit la liste des territoires
+du moteur, une fois par minute au plus, tant qu'un espace n'en a pas.
+
+Le relais lance et lit la tâche avec `FABRIQUE_GITHUB_TOKEN` (jeton GitHub à grain fin : droits Actions en lecture et
+écriture sur le seul dépôt du moteur), variable du site sur Netlify, jamais envoyée au navigateur. Sans elle, la page
+garde son message d'avant : écrire à l'équipe.
+
 ## Les anciens dossiers de zone
 
 Les dossiers de l'ancien Diagnostic terrain (table `diagnostic_reports`, images

@@ -116,6 +116,12 @@ export async function isAdminForVille(user, ville) {
   return adminOf(await getProfile(user), ville);
 }
 
+/** L'utilisateur est-il super administrateur d'Open Projets (administrateur de « global ») ? */
+export async function isGlobalAdmin(user) {
+  const profile = await getProfile(user);
+  return profile?.role === 'admin' && profile.villes.includes('global');
+}
+
 /**
  * L'utilisateur fait-il partie de l'équipe de cette ville : un de ses
  * administrateurs, ou un contributeur invité dans cette ville ?

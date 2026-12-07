@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { DG_CONVERSATION, ouvrirAdministration, ecrits, depose, journal, messages } from './fixtures/administration-simulee.js';
-import { reponseParDefaut, simulerRelaisDiagnostic } from './fixtures/diagnostic-simule.js';
+import { TERRITOIRE, reponseParDefaut, simulerRelaisDiagnostic } from './fixtures/diagnostic-simule.js';
 import { cleDeCouche } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 import { SEQUENCE } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 import * as XLSX from 'xlsx';
@@ -440,6 +440,86 @@ test.describe('20.10 - Diagnostic terrain', () => {
     const etat = page.locator('[data-etat="absent"]');
     await expect(etat).toContainText('ne sont pas encore prêtes');
     await expect(etat.locator('[data-action="ecrire"]')).toHaveAttribute('href', /^mailto:solal@vazy\.app\?subject=Diagnostic%20terrain%20pour%20/);
+    await expect(etat.locator('[data-action="preparer"]')).toHaveCount(0);
+  });
+
+  // La préparation des données d'un espace sans territoire (netlify/functions/lib/fabrique-territoire.mjs) : une tâche
+  // GitHub, que le relais lance et suit ; la page la relit toutes les quinze secondes.
+  const etapes = (declarer, fabriquer, publier) => [{ cle: 'declarer', etat: declarer }, { cle: 'fabriquer', etat: fabriquer }, { cle: 'publier', etat: publier }];
+  const JOURNAL = 'https://github.com/solal3105/diagnostic-assistant/actions/runs/1';
+
+  test('20.10.56 - Territoire pas encore prêt : un super administrateur en prépare les données, la page en suit les étapes puis s\'ouvre sur l\'assistant', async ({ page }) => {
+    await page.clock.install();
+    const debut = new Date(Date.now() - 4 * 60_000).toISOString();
+    const relais = await ouvrir(page, '/admin/diagnostic/', {
+      role: 'global',
+      relais: {
+        // Le territoire arrive avec le moteur redéployé, après la préparation
+        territoire: (lecture) => (lecture >= 2 ? TERRITOIRE : null),
+        preparation: {
+          peutLancer: true,
+          etats: [
+            null,
+            { etat: 'en_cours', debut, fin: null, etapes: etapes('fait', 'en_cours', 'a_venir'), journal: JOURNAL },
+            { etat: 'termine', debut, fin: new Date().toISOString(), etapes: etapes('fait', 'fait', 'fait'), journal: JOURNAL },
+          ],
+        },
+      },
+    });
+    const etat = page.locator('[data-etat="absent"]');
+    await expect(etat).toHaveAttribute('data-preparation', 'libre');
+    await expect(etat).toContainText('La préparation tourne dans le cloud');
+    await expect(etat.locator('[data-action="ecrire"]')).toHaveCount(0);
+    const preparer = etat.locator('[data-action="preparer"]');
+    await expect(preparer).toHaveText(/Préparer les données de/);
+    await preparer.click();
+    // Lancée : la page attend une machine, puis montre l'étape en cours et son journal
+    await expect(etat).toHaveAttribute('data-preparation', 'attente');
+    await expect(etat.getByRole('list', { name: 'Étapes de la préparation' }).getByRole('listitem')).toHaveCount(3);
+    expect(relais.demandes.filter((d) => d.route === 'preparation' && d.methode === 'POST')).toHaveLength(1);
+    await page.clock.runFor(15_000);
+    await expect(etat).toHaveAttribute('data-preparation', 'en_cours');
+    await expect(etat).toContainText('Préparation commencée il y a 4 minutes');
+    await expect(etat.locator('[data-etape="declarer"]')).toHaveAttribute('data-etat-etape', 'fait');
+    await expect(etat.locator('[data-etape="fabriquer"]')).toHaveAttribute('data-etat-etape', 'en_cours');
+    await expect(etat.locator('[data-action="journal"]')).toHaveAttribute('href', JOURNAL);
+    // Les données prêtes : la mise en ligne attend le moteur, puis l'assistant s'ouvre
+    await page.clock.runFor(15_000);
+    await expect(etat).toHaveAttribute('data-preparation', 'en_ligne');
+    await expect(etat.locator('[data-etape="publier"]')).toHaveAttribute('data-etat-etape', 'en_cours');
+    await page.clock.runFor(15_000);
+    await expect(champQuestion(page)).toBeVisible();
+    await expect(page.locator('[data-etat="absent"]')).toHaveCount(0);
+  });
+
+  test('20.10.57 - Une préparation en cours se montre à tous les administrateurs de l\'espace, sans bouton ni journal', async ({ page }) => {
+    await ouvrir(page, '/admin/diagnostic/', {
+      relais: { territoire: null, preparation: { etats: [{ etat: 'en_cours', debut: new Date().toISOString(), fin: null, etapes: etapes('fait', 'en_cours', 'a_venir'), journal: JOURNAL }] } },
+    });
+    const etat = page.locator('[data-etat="absent"]');
+    await expect(etat).toHaveAttribute('data-preparation', 'en_cours');
+    await expect(etat.getByRole('heading', { level: 2 })).toContainText('se préparent');
+    await expect(etat.locator('[data-action]')).toHaveCount(0);
+  });
+
+  test('20.10.58 - Une préparation qui échoue : la page le dit, un super administrateur la relance, un autre compte écrit à Solal', async ({ page }) => {
+    const echec = { etat: 'echec', debut: new Date(Date.now() - 600_000).toISOString(), fin: new Date().toISOString(), etapes: etapes('fait', 'echec', 'a_venir'), journal: JOURNAL };
+    const relais = await ouvrir(page, '/admin/diagnostic/', { role: 'global', relais: { territoire: null, preparation: { peutLancer: true, etats: [echec] } } });
+    const etat = page.locator('[data-etat="absent"]');
+    await expect(etat).toHaveAttribute('data-preparation', 'echec');
+    await expect(etat.getByRole('heading', { level: 2 })).toContainText('n\'a pas abouti');
+    await expect(etat.locator('[data-etape="fabriquer"]')).toHaveAttribute('data-etat-etape', 'echec');
+    await expect(etat.locator('[data-action="journal"]')).toHaveAttribute('href', JOURNAL);
+    await etat.locator('[data-action="relancer"]').click();
+    await expect(etat).toHaveAttribute('data-preparation', 'attente');
+    expect(relais.demandes.filter((d) => d.route === 'preparation' && d.methode === 'POST')).toHaveLength(1);
+
+    const autre = await page.context().newPage();
+    await ouvrir(autre, '/admin/diagnostic/', { relais: { territoire: null, preparation: { etats: [echec] } } });
+    const vu = autre.locator('[data-etat="absent"]');
+    await expect(vu).toHaveAttribute('data-preparation', 'echec');
+    await expect(vu.locator('[data-action="ecrire"]')).toBeVisible();
+    await expect(vu.locator('[data-action="relancer"], [data-action="journal"]')).toHaveCount(0);
   });
 });
 
