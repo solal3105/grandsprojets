@@ -95,7 +95,7 @@ const posee = () => {
   <TooltipProvider :delay-duration="200">
     <div class="flex h-svh min-h-0 flex-col bg-background">
       <header class="flex h-14 shrink-0 items-center gap-2 border-b px-2.5 sm:gap-3 md:px-4">
-        <MarqueEssai :compacte="petit" />
+        <MarqueEssai :compacte="petit" class="shrink-0" />
         <span class="h-5 w-px shrink-0 bg-border" aria-hidden="true" />
         <Tooltip>
           <TooltipTrigger as-child>
