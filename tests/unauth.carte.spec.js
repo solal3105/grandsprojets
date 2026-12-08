@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from './fixtures/mapbox-simule.js';
+import { test, expect, PLAN_SIMULE } from './fixtures/mapbox-simule.js';
 
 /**
  * La carte publique (application Vue de carte-src/, servie sous
@@ -41,6 +41,16 @@ async function ouvrirCarte(page, chemin = CARTE) {
 
 /** Les boutons de la liste des projets (une ligne par projet). */
 const lignesProjets = (page) => page.getByLabel('Panneau de la carte').locator('ul > li > button');
+
+/** Ce que tient la carte Mapbox elle-même, lu depuis son conteneur. */
+const lireCarte = (page, lire) => page.getByRole('region', { name: 'Carte', exact: true }).evaluate(lire);
+
+/** Les familles de nos couches posées (projets, signalements...), ou null tant que le style se charge. */
+const couchesPosees = (page) => lireCarte(page, (el) => {
+  try {
+    return [...new Set(el.__carte.getStyle().layers.map((c) => c.id).filter((id) => id.startsWith('op-')).map((id) => id.split('-')[1]))];
+  } catch { return null; }
+});
 
 // ─── Signalement simulé ────────────────────────────────────────────────
 
@@ -348,6 +358,30 @@ test.describe('0.6 - Carte : réglages', () => {
     expect(fonds.filter((f) => f.startsWith('api.mapbox.com/styles/'))).toEqual(['api.mapbox.com/styles/v1/mapbox/standard']);
     expect(fonds.filter((f) => !/^(api|events)\.mapbox\.com\//.test(f))).toEqual([]);
   });
+  /* Le 08/12/2026 à Crémieu : la vue du ciel se chargeait encore quand on a
+     quitté Signalement pour la Carte. Le nouveau fond a reposé les couches de
+     la vue fermée, et celles de la vue ouverte ne se sont pas posées. */
+  test('0.6.5 - RÉGRESSION : changer de module pendant qu\'un autre fond se charge montre le module ouvert', async ({ page }) => {
+    const erreurs = erreursDe(page);
+    await simulerSignalement(page);
+    let fondServi = false;
+    await page.route(/api\.mapbox\.com\/styles\/v1\/mapbox\/standard-satellite/, async (route) => {
+      await new Promise((fin) => setTimeout(fin, 1500));
+      fondServi = true;
+      await route.fulfill({ json: PLAN_SIMULE });
+    });
+    await ouvrirCarte(page, SIGNALEMENT);
+    await expect.poll(() => couchesPosees(page), { timeout: 20000 }).toContain('signalements');
+    await page.getByRole('button', { name: /^Fond/ }).click();
+    await page.getByRole('button', { name: 'Satellite', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Modules de la carte' }).locator(`a[href="${CARTE}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${CARTE}$`));
+    await expect.poll(() => fondServi, { timeout: 20000 }).toBe(true);
+    await expect.poll(() => lireCarte(page, (el) => el.__carte.isStyleLoaded()), { timeout: 20000 }).toBe(true);
+    await expect.poll(() => couchesPosees(page), { timeout: 20000 }).toContain('projets');
+    expect(await couchesPosees(page)).not.toContain('signalements');
+    expect(erreurs).toEqual([]);
+  });
 });
 
 // ─────────────────────────────────────────────────────────
@@ -496,5 +530,31 @@ test.describe('0.7 - Carte : Signalement', () => {
     await expect(page.getByRole('button', { name: 'Poser le repère ici' })).toBeEnabled({ timeout: 20000 });
     expect(erreurs).toEqual([]);
     expect(consoleErreurs.filter((t) => /getZoom|getCenter/.test(t))).toEqual([]);
+  });
+
+  /* Le 08/12/2026 à Crémieu : un repère survolé, puis un signalement choisi,
+     et Mapbox abandonnait le dessin de la carte image après image (le grand
+     repère du choix s'ajoutait au style pendant qu'une entité portait l'état
+     du survol). Les repères des deux tailles sont dessinés avant la couche. */
+  test('0.7.9 - RÉGRESSION : choisir un signalement après un survol garde la carte dessinée', async ({ page }) => {
+    const erreurs = erreursDe(page);
+    await simulerSignalement(page);
+    await ouvrirCarte(page, SIGNALEMENT);
+    await expect.poll(() => couchesPosees(page), { timeout: 20000 }).toContain('signalements');
+    const reperes = () => lireCarte(page, (el) => el.__carte.listImages().filter((n) => n.startsWith('op-picto|')).sort());
+    const avant = await reperes();
+    // Chaque catégorie et le repli, en petit et en grand
+    expect(avant.filter((n) => n.startsWith('op-picto|g|'))).toHaveLength(REGLAGE.categories.length + 1);
+    // Le survol d'un repère, tel que le pose le pointeur
+    await lireCarte(page, (el) => el.__carte.setFeatureState({ source: 'op-signalements', id: 0 }, { survol: true }));
+    await page.getByRole('button', { name: /tout voir/ }).click();
+    for (const nom of ['Éclairage en panne', 'Voirie abîmée']) {
+      await page.getByLabel('Panneau de la carte').locator('ul > li > button', { hasText: nom }).click();
+      await expect(page.getByRole('region', { name: 'Suivi du signalement' })).toBeVisible();
+      await page.getByRole('button', { name: 'Tous les signalements' }).click();
+    }
+    await page.waitForTimeout(500);
+    expect(await reperes()).toEqual(avant);
+    expect(erreurs).toEqual([]);
   });
 });

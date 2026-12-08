@@ -69,13 +69,12 @@ const entitesDe = (id) => (traces.value?.features || []).filter((f) => f.propert
 
 useCouches((m) => poserProjets(m, traces.value, categories.value, repli), () => traces.value)
 
-const { montrer, relier } = useInteraction({
+const { montrer } = useInteraction({
   couches: () => coucheInteractives(categories.value),
   source: SOURCE,
   apercu: (f) => apercuProjet(f, projets.value?.find((p) => p.id === f.properties.id), categorie(f.properties.category), repli, 'Voir le projet'),
   cliquer: (f) => ouvrir(f.properties.id),
 })
-watch(traces, (t) => { if (t) requestAnimationFrame(relier) })
 
 // Survoler une tuile allume son tracé tout de suite, et y rapproche la carte si l'on s'attarde
 const approche = useApproche(map, entitesDe, sansAnimation)

@@ -4,6 +4,7 @@
  * depuis OpenStreetMap) : jamais de table de couleurs dans le code. */
 import { couleurDonnee } from '@admin/presentation.js'
 import { unefois } from '@/lib/donnees/memoire.js'
+import { retirerCouches } from '@admin/carte/nouvelle.js'
 import { CONTEXTE, pointilles, poserCouche, poserSource } from '@admin/carte/outils.js'
 
 const lireCouche = (adresse) => unefois(`couche:${adresse}`, async () => {
@@ -62,8 +63,5 @@ export async function poserCoucheDonnees(map, couche, toujours = () => true) {
 
 /** Retire une couche de contexte. */
 export function retirerCoucheDonnees(map, couche) {
-  if (!map?.style) return
-  const ids = idsCouche(couche)
-  for (const id of ids.slice(0, 3)) if (map.getLayer(id)) map.removeLayer(id)
-  if (map.getSource(ids[3])) map.removeSource(ids[3])
+  if (map?.style) retirerCouches(map, idsCouche(couche))
 }

@@ -6,7 +6,7 @@ import { couleurCategorie, nomCategorie, styleCategorie } from '@/lib/categories
 import { pluriel } from '@/lib/nombres.js'
 import { useCarteEspace } from '@/lib/carte-espace.js'
 import { dessinerLigne, faireEntrer } from '@/lib/carte/animer.js'
-import { mapboxgl, sansAnimation } from '@/lib/carte/nouvelle.js'
+import { mapboxgl, retirerCouches, sansAnimation } from '@/lib/carte/nouvelle.js'
 import { cadrer } from '@/lib/carte/outils.js'
 import { CHOISI, SOURCE, coucheInteractives, mettreEnAvant, poserProjets } from '@/lib/carte/projets.js'
 import { cn } from '@/lib/utils.js'
@@ -68,7 +68,7 @@ async function dessiner(m, liste, { anime = true } = {}) {
   const nouvelles = categoriesDe(liste)
   // Une catégorie nouvelle demande ses couches : on les repose toutes
   if (nouvelles.some((c) => !posees.has(c.cle)) || !m.getSource(SOURCE)) {
-    for (const id of retirables) { if (m.getLayer(id)) m.removeLayer(id); else if (m.getSource(id)) m.removeSource(id) }
+    retirerCouches(m, retirables)
     categories = nouvelles
     categories.forEach((c) => posees.add(c.cle))
     retirables = poserProjets(m, collection, categories, REPLI, { avecAValider: true })

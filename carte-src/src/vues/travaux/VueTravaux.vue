@@ -80,7 +80,7 @@ useIntersectionObserver(suite, ([e]) => { if (e?.isIntersecting) montres.value +
 const choisi = computed(() => donnees.value?.chantiers.find((c) => c.cle === choix.valeur.value) || null)
 
 useCouches((m) => poserChantiers(m, donnees.value.geojson, couleur, jour.value), () => donnees.value)
-const { montrer, relier } = useInteraction({
+const { montrer } = useInteraction({
   couches: () => INTERACTIVES,
   source: SOURCE,
   apercu: (f) => {
@@ -100,7 +100,6 @@ const { montrer, relier } = useInteraction({
   },
   cliquer: (f) => choix.ouvrir(donnees.value.chantiers[f.id].cle),
 })
-watch(donnees, (d) => { if (d) requestAnimationFrame(relier) })
 
 watch(jour, (j) => { if (map.value?.getSource(SOURCE)) filtrerParJour(map.value, j) })
 watch(familles, (f) => {
