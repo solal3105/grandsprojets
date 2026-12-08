@@ -1,6 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { AU_SOL, CONTEXTE, SOUS_LES_NOMS, poserCouche } from '../admin-src/src/lib/carte/outils.js';
+import { AU_SOL, CONTEXTE, SOUS_LES_NOMS, approcher, poserCouche } from '../admin-src/src/lib/carte/outils.js';
+import { enTrace } from '../admin-src/src/lib/carte/animer.js';
 
 /**
  * La place de nos couches sur un fond, essayée en pur JS sur une carte
@@ -73,5 +74,39 @@ test.describe('0.106 - Carte : place des couches', () => {
     poserCouche(photo, { id: 'op-projets-ligne', type: 'line', metadata: SOUS_LES_NOMS });
     poserCouche(photo, { id: 'op-emprise-sol', type: 'fill', metadata: AU_SOL });
     expect(ids(photo)).toEqual(['fond', 'op-emprise-sol', 'op-projets-ligne']);
+  });
+
+  /* Le 08/12/2026 à Crémieu : le contour d'un projet en plusieurs surfaces
+     restait un polygone, et le dégradé du dessin, qui ne court que le long
+     d'une ligne, le peignait en noir. */
+  test('0.106.5 - RÉGRESSION : le tracé dessiné d\'une surface est son contour en lignes, toutes parties comprises', () => {
+    const carre = (x) => [[x, 0], [x + 1, 0], [x + 1, 1], [x, 0]];
+    expect(enTrace({ type: 'Polygon', coordinates: [carre(0), carre(5)] })).toEqual({ type: 'MultiLineString', coordinates: [carre(0), carre(5)] });
+    expect(enTrace({ type: 'MultiPolygon', coordinates: [[carre(0)], [carre(2), carre(3)]] })).toEqual({ type: 'MultiLineString', coordinates: [carre(0), carre(2), carre(3)] });
+    const ligne = { type: 'LineString', coordinates: [[0, 0], [1, 1]] };
+    expect(enTrace(ligne)).toBe(ligne);
+    expect(enTrace({ type: 'Point', coordinates: [0, 0] })).toBeNull();
+    expect(enTrace(null)).toBeNull();
+  });
+
+  /* Le 08/12/2026 : choisir un projet faisait reculer la carte de qui
+     regardait de près. Elle s'en approche, sans reculer tant qu'il tient dans la vue. */
+  test('0.106.6 - Choisir rapproche la carte sans la faire reculer, sauf si le choix déborde', () => {
+    const carteA = (zoom, zoomQuiCadre) => {
+      const vu = [];
+      return { vu, getZoom: () => zoom, cameraForBounds: () => ({ center: [4, 45], zoom: zoomQuiCadre }), easeTo: (o) => vu.push(o.zoom) };
+    };
+    const projet = [{ geometry: { type: 'Point', coordinates: [4, 45] } }];
+    const cas = [
+      [15, 22, 17], // un petit projet vu de loin : on s'approche franchement, pas jusqu'au bout
+      [15, 16, 16], // un projet qui remplit la vue à 16
+      [18, 22, 18], // déjà plus près : on garde son zoom
+      [15, 12.2, 12.2], // une ligne de tram qui déborde : on recule pour la voir entière
+    ];
+    for (const [actuel, cadre, attendu] of cas) {
+      const carte = carteA(actuel, cadre);
+      approcher(carte, projet);
+      expect(carte.vu).toEqual([attendu]);
+    }
   });
 });

@@ -10,7 +10,7 @@ import { useSansAnimation } from '@/composables/ecran.js'
 import { useInteraction } from '@/composables/interaction.js'
 import { useChoix, usePage } from '@/composables/page.js'
 import { dessinerLigne } from '@admin/carte/animer.js'
-import { cadrer } from '@admin/carte/outils.js'
+import { approcher } from '@admin/carte/outils.js'
 import { accord } from '@admin/nombres.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireProjets, lireTraces } from '@/lib/donnees/projets.js'
@@ -23,7 +23,7 @@ import { CHOISI, SOURCE, coucheInteractives, filtrerProjets, mettreEnAvant, pose
 
 /* Le module Carte : les projets de l'espace, en tuiles et en tracés. Les
  * catégories filtrent les deux à la fois ; survoler une tuile allume son
- * tracé, et y rapproche la carte si l'on s'y attarde ; choisir un projet efface les autres, dessine le sien et ouvre sa
+ * tracé, et y rapproche la carte si l'on s'y attarde ; choisir un projet dessine le sien, en rapproche la carte et ouvre sa
  * présentation, d'où l'on gagne sa fiche. */
 defineProps({ module: { type: Object, required: true } })
 
@@ -100,7 +100,7 @@ watch(actives, (cles) => {
 }, { immediate: true })
 onBeforeUnmount(() => { contexte.parCategories.value = new Set() })
 
-// Choisir : les autres s'effacent, le tracé se dessine, la carte s'y pose
+// Choisir : le tracé se dessine et la carte s'en approche
 let arreterDessin = () => {}
 watch([choisi, () => map.value, () => traces.value], ([p, m, t]) => {
   if (!m || !t || !m.getSource(CHOISI)) return
@@ -111,7 +111,7 @@ watch([choisi, () => map.value, () => traces.value], ([p, m, t]) => {
   if (!p || !entites.length) return
   deplier('milieu').then(() => {
     if (choisi.value !== p) return
-    cadrer(m, entites, { maxZoom: 16, duree: sansAnimation.value ? 0 : 1300 })
+    approcher(m, entites, { duree: sansAnimation.value ? 0 : 1300 })
     arreterDessin = dessinerLigne(m, trace, couleur, { duree: 1400, sansAnimation: sansAnimation.value })
   })
 }, { flush: 'post' })

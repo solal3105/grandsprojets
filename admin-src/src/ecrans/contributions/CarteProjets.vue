@@ -16,8 +16,8 @@ import { lireTrace } from './traces.js'
  * que la carte publique (lib/carte/projets.js) : chaque tracé au style de sa
  * catégorie, chaque point en pastille. Un projet qui attend sa validation a
  * son tracé pâli et son point évidé. Survoler une ligne de la liste met son
- * projet en avant, comme le choisir sur la carte publique : les autres
- * s'effacent et son tracé se dessine ; survoler un tracé éclaire sa ligne
+ * projet en avant, comme le choisir sur la carte publique : son tracé se
+ * dessine à sa couleur, les autres restent visibles ; survoler un tracé éclaire sa ligne
  * (`survol`) et dit son nom, cliquer dessus ouvre la page du projet. La carte
  * se recadre sur les projets montrés à chaque changement de page ou de filtre. */
 const props = defineProps({
@@ -80,8 +80,8 @@ async function dessiner(m, liste, { anime = true } = {}) {
   cadrer(m, entites, { maxZoom: 15, duree: anime && !sansAnimation() ? 700 : 0, marge: 56 })
 }
 
-/* Un projet en avant (sa ligne de la liste est survolée) : les autres
- * s'effacent et son tracé se dessine ; personne, tout revient. */
+/* Un projet en avant (sa ligne de la liste est survolée) : son tracé se
+ * dessine ; personne, tout revient. */
 function eclairer(id) {
   const m = carte.value
   if (!m?.getSource(CHOISI)) return

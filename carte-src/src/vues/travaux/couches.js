@@ -2,7 +2,7 @@
  * Travaux : les emprises remplies sous les noms du fond, les tracés, et les
  * chantiers ponctuels en repères (pastilles de loin, gouttes à l'icône du
  * chantier de près). La date choisie filtre tout sans relire la liste. */
-import { degradeJusqua } from '@admin/carte/animer.js'
+import { degradeJusqua, enTrace } from '@admin/carte/animer.js'
 import { SOUS_LES_NOMS, poserCouche, poserSource } from '@admin/carte/outils.js'
 import { decalagePicto, nomPicto, preparerPictos } from '@admin/carte/pictos.js'
 
@@ -90,13 +90,8 @@ export function mettreEnAvant(map, id, entite, couleur) {
     map.setPaintProperty(PASTILLES, 'circle-stroke-opacity', eteint(1))
   }
   if (map.getLayer(REPERES)) map.setPaintProperty(REPERES, 'icon-opacity', eteint(1))
-  const g = entite?.geometry
-  const lignes = !g || /Point/.test(g.type) ? [] : [g.type === 'Polygon'
-    ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: g.coordinates[0] } }
-    : g.type === 'MultiPolygon'
-      ? { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: g.coordinates.map((p) => p[0]) } }
-      : { type: 'Feature', properties: {}, geometry: g }]
-  map.getSource(CHOISI)?.setData({ type: 'FeatureCollection', features: lignes })
+  const trace = enTrace(entite?.geometry)
+  map.getSource(CHOISI)?.setData({ type: 'FeatureCollection', features: trace ? [{ type: 'Feature', properties: {}, geometry: trace }] : [] })
   if (map.getLayer(TRACE)) map.setPaintProperty(TRACE, 'line-gradient', degradeJusqua(couleur, 0))
   return TRACE
 }
