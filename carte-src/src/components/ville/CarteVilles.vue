@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import ApercuSurvol from '@/components/carte/ApercuSurvol.vue'
 import { pickBasemap } from '@admin/carte/fonds.js'
-import { GESTES_DANS_LA_PAGE, changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
+import { GESTES_DANS_LA_PAGE, changerFond, nouvelleCarte, retirerCouches } from '@admin/carte/nouvelle.js'
 import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import { useTheme } from '@admin/theme.js'
 import { faireEntrer } from '@admin/carte/animer.js'
@@ -163,8 +163,7 @@ watch(theme, async () => {
   if (!carte) return
   // Le point prend l'encre du nouveau thème
   changerFond(carte, await fondVoulu(), () => {
-    for (const id of [POINTS, HALO]) if (carte.getLayer(id)) carte.removeLayer(id)
-    if (carte.getSource(SOURCE)) carte.removeSource(SOURCE)
+    retirerCouches(carte, [POINTS, HALO, SOURCE])
     poserVilles()
     filtrer()
   })

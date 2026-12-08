@@ -2,7 +2,7 @@
  * (chacune garde son épaisseur et ses pointillés), les zones remplies sous les
  * noms du fond, un halo au survol, et le tracé du projet choisi qui se
  * dessine. Les couleurs et styles sont ceux que la collectivité a réglés. */
-import { degradeJusqua } from './animer.js'
+import { degradeJusqua, enTrace } from './animer.js'
 import { SOUS_LES_NOMS, pointilles, poserCouche, poserSource } from './outils.js'
 
 export const SOURCE = 'op-projets'
@@ -121,27 +121,21 @@ export function filtrerProjets(map, categories, actives, ids = null) {
   }
 }
 
-/** Met un projet en avant (les autres s'effacent) et dessine son tracé ; `null` rend tout. */
+/** Met un projet en avant (son tracé redessiné à sa couleur, sa surface plus
+ * pleine ; les autres restent tels quels) ; `null` rend tout. */
 export function mettreEnAvant(map, categories, id, entites, couleur) {
   const familles = [...categories.map((_, i) => ligne(i)), ligne('autres')]
   for (const f of familles) {
     if (!map.getLayer(f)) continue
     const base = map.getLayer(f).metadata?.['op:opacite'] ?? 0.9
     // Le tracé choisi est redessiné au-dessus, en entier : sa ligne de base s'efface
-    map.setPaintProperty(f, 'line-opacity', id == null ? base : ['case', ['==', ['get', 'id'], id], 0, 0.16])
+    map.setPaintProperty(f, 'line-opacity', id == null ? base : ['case', ['==', ['get', 'id'], id], 0, base])
   }
   if (map.getLayer(ZONES)) {
-    map.setPaintProperty(ZONES, 'fill-opacity', id == null
-      ? map.getLayer(ZONES).metadata['op:opacite']
-      : ['case', ['==', ['get', 'id'], id], 0.34, 0.05])
+    const base = map.getLayer(ZONES).metadata['op:opacite']
+    map.setPaintProperty(ZONES, 'fill-opacity', id == null ? base : ['case', ['==', ['get', 'id'], id], 0.34, base])
   }
-  if (map.getLayer(POINTS)) {
-    const opacite = id == null ? 1 : ['case', ['==', ['get', 'id'], id], 1, 0.3]
-    map.setPaintProperty(POINTS, 'circle-opacity', opacite)
-    map.setPaintProperty(POINTS, 'circle-stroke-opacity', opacite)
-  }
-  const lignes = id == null ? [] : entites.filter((f) => f.geometry.type !== 'Point' && f.geometry.type !== 'MultiPoint')
-    .map((f) => (f.geometry.type === 'Polygon' ? { ...f, geometry: { type: 'LineString', coordinates: f.geometry.coordinates[0] } } : f))
+  const lignes = id == null ? [] : entites.map((f) => ({ type: 'Feature', properties: {}, geometry: enTrace(f.geometry) })).filter((f) => f.geometry)
   map.getSource(CHOISI)?.setData({ type: 'FeatureCollection', features: lignes })
   if (map.getLayer(TRACE)) map.setPaintProperty(TRACE, 'line-gradient', degradeJusqua(couleur, 0))
   return TRACE

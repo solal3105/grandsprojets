@@ -4,7 +4,7 @@
  * grossit et se détache des autres. */
 import { POLICE } from './nouvelle.js'
 import { poserCouche, poserSource } from './outils.js'
-import { decalagePicto, nomPicto } from './pictos.js'
+import { decalagePicto, nomPicto, preparerPictos } from './pictos.js'
 
 export const SOURCE = 'op-signalements'
 const GROUPES = 'op-signalements-groupes'
@@ -26,6 +26,7 @@ export const teintesGroupes = (theme) => (theme === 'dark'
 
 export function poserSignalements(map, geojson, categories, theme) {
   const t = teintesGroupes(theme)
+  preparerPictos(map, [...categories, REPLI].flatMap((c) => [nomPicto(c.couleur, c.icone), nomPicto(c.couleur, c.icone, true)]))
   poserSource(map, SOURCE, geojson, { cluster: true, clusterRadius: 48, clusterMaxZoom: 14 })
   const taille = ['step', ['get', 'point_count'], 17, 10, 21, 50, 26, 200, 32]
   poserCouche(map, {

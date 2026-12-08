@@ -43,13 +43,17 @@ onMounted(() => {
     maxPitch: 70,
     ...props.options,
   })
-  // En développement, la carte se consulte depuis la console
-  if (import.meta.env.DEV) window.__carte = m
+  // Pour les essais pilotés et la console : la carte se retrouve depuis son conteneur
+  conteneur.value.__carte = m
+  // Les vues posent leurs couches dès que le style est là, sans attendre que
+  // toutes les tuiles du fond soient arrivées : on voit les projets plus tôt
+  m.once('style.load', () => {
+    map.value = m
+    prete.value = true
+  })
   m.once('load', () => {
     replierAttribution(m)
     relief(m, true)
-    map.value = m
-    prete.value = true
     // La place du panneau est prise en compte dès l'arrivée : la ville se pose au centre de ce qu'on voit
     if (sansAnimation.value) m.jumpTo({ pitch: INCLINAISON, padding: props.marges })
     else m.easeTo({ zoom: props.espace.zoom, pitch: INCLINAISON, bearing: 0, padding: props.marges, duration: 2600, easing: (t) => 1 - (1 - t) ** 4 })

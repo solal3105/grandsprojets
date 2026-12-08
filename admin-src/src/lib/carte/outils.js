@@ -94,6 +94,20 @@ export function cadrer(map, entites, { maxZoom = 16, duree = 1200, marge = 60 } 
   map.fitBounds(boite, { padding: marge, maxZoom, duration: duree, essential: true })
 }
 
+/**
+ * Rapproche la carte de ce qu'on vient de choisir, sans jamais reculer : on
+ * s'en approche jusqu'au zoom donné, on garde le zoom de qui regardait déjà de
+ * plus près, et la carte ne recule que si le choix déborde de la vue.
+ */
+export function approcher(map, entites, { zoom = 17, duree = 1200, marge = 60 } = {}) {
+  const boite = emprise(entites)
+  const camera = boite && map.cameraForBounds(boite, { padding: marge, maxZoom: 22 })
+  if (!camera) return
+  const actuel = map.getZoom()
+  const cible = camera.zoom < actuel ? camera.zoom : Math.max(actuel, Math.min(camera.zoom, zoom))
+  map.easeTo({ center: camera.center, zoom: cible, duration: duree, essential: true })
+}
+
 /* Les bâtiments en relief : les volumes du plan Mapbox, qu'on allume en mode
  * 3D (une photo n'en a pas). */
 export function relief(map, actif) {

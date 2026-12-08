@@ -16,7 +16,7 @@ const ATTENTE = 90
  * @param {(f, e) => void} options.cliquer
  */
 export function useInteraction({ couches, source, apercu, cliquer }) {
-  const { map, prete, survol } = useCarte()
+  const { map, prete, survol, posees } = useCarte()
   let survole = null
   let liees = null
   let montre = false
@@ -87,12 +87,17 @@ export function useInteraction({ couches, source, apercu, cliquer }) {
   /** Allume une entité depuis la liste (survol d'une ligne du panneau). */
   const montrer = (id) => (id == null ? eteindre() : map.value?.getSource(source) && allumer(id))
 
-  watch(prete, (ok) => { if (ok) requestAnimationFrame(lier) }, { immediate: true })
+  // Les couches arrivent avec leurs données, parfois après un changement de fond
+  watch([prete, posees], ([ok]) => {
+    if (!ok) return
+    delier()
+    lier()
+  }, { immediate: true })
   onBeforeUnmount(() => {
     delier()
     if (map.value) map.value.getCanvas().style.cursor = ''
     eteindre()
     cacher()
   })
-  return { montrer, relier: () => { delier(); lier() } }
+  return { montrer }
 }

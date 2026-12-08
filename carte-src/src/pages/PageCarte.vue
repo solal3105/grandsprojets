@@ -4,17 +4,28 @@ import { useRoute } from 'vue-router'
 import EcranCarte from '@/components/coque/EcranCarte.vue'
 import EspaceIntrouvable from '@/components/coque/EspaceIntrouvable.vue'
 import { Skeleton } from '@/components/ui/skeleton'
-import { lireEspace } from '@/lib/donnees/espace.js'
+import { estCodeVille, lireEspace } from '@/lib/donnees/espace.js'
+import { lireReglage, lireSignalements } from '@/lib/donnees/participer.js'
+import { lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 
 /* La carte d'un espace, à son adresse : on lit l'espace, puis son écran
  * prend toute la page. Passer à un autre espace refait l'écran entier. */
 const route = useRoute()
+
+// Ce que lit le module ouvert part avec l'espace, sans l'attendre : chaque
+// lecture est faite une fois par visite, la vue reçoit celle déjà en route
+const PRECHARGER = {
+  carte: (ville) => [lireProjets(ville), lireTraces(ville)],
+  participer: (ville) => [lireReglage(ville), lireSignalements(ville)],
+}
 
 // undefined : en lecture ; null : introuvable ; 'panne' : la base ne répond pas
 const espace = shallowRef(undefined)
 watch(() => route.params.ville, async (ville) => {
   if (espace.value?.ville === ville) return
   espace.value = undefined
+  // La vue dira elle-même une lecture en échec
+  if (estCodeVille(ville)) PRECHARGER[route.params.module]?.(ville).forEach((p) => p.catch(() => {}))
   espace.value = await lireEspace(ville).catch(() => 'panne')
 }, { immediate: true })
 </script>

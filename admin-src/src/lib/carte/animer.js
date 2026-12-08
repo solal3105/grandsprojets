@@ -7,6 +7,18 @@ export const degradeJusqua = (couleur, t) => (t >= 1
   ? ['interpolate', ['linear'], ['line-progress'], 0, couleur, 1, couleur]
   : ['interpolate', ['linear'], ['line-progress'], 0, couleur, Math.max(0.0001, t), couleur, Math.max(0.0002, t + 0.0001), 'rgba(0,0,0,0)'])
 
+/** Le tracé qui se dessine pour une géométrie : la ligne elle-même, ou le
+ * contour d'une surface ; rien pour un point. Le dégradé du dessin
+ * (line-progress) ne court que le long d'une ligne, jamais sur le bord d'un
+ * polygone, que Mapbox peindrait alors en noir. */
+export function enTrace(geometrie) {
+  const g = geometrie
+  if (!g || /Point/.test(g.type)) return null
+  if (g.type === 'Polygon') return { type: 'MultiLineString', coordinates: g.coordinates }
+  if (g.type === 'MultiPolygon') return { type: 'MultiLineString', coordinates: g.coordinates.flat() }
+  return g
+}
+
 /**
  * Anime le dessin d'une couche de ligne ; rend la fonction qui l'arrête.
  * @param {boolean} sansAnimation - la ligne paraît d'un coup

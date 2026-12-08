@@ -6,7 +6,7 @@ import { couleurCategorie, nomCategorie, styleCategorie } from '@/lib/categories
 import { pluriel } from '@/lib/nombres.js'
 import { useCarteEspace } from '@/lib/carte-espace.js'
 import { dessinerLigne, faireEntrer } from '@/lib/carte/animer.js'
-import { mapboxgl, sansAnimation } from '@/lib/carte/nouvelle.js'
+import { mapboxgl, retirerCouches, sansAnimation } from '@/lib/carte/nouvelle.js'
 import { cadrer } from '@/lib/carte/outils.js'
 import { CHOISI, SOURCE, coucheInteractives, mettreEnAvant, poserProjets } from '@/lib/carte/projets.js'
 import { cn } from '@/lib/utils.js'
@@ -16,8 +16,8 @@ import { lireTrace } from './traces.js'
  * que la carte publique (lib/carte/projets.js) : chaque tracé au style de sa
  * catégorie, chaque point en pastille. Un projet qui attend sa validation a
  * son tracé pâli et son point évidé. Survoler une ligne de la liste met son
- * projet en avant, comme le choisir sur la carte publique : les autres
- * s'effacent et son tracé se dessine ; survoler un tracé éclaire sa ligne
+ * projet en avant, comme le choisir sur la carte publique : son tracé se
+ * dessine à sa couleur, les autres restent visibles ; survoler un tracé éclaire sa ligne
  * (`survol`) et dit son nom, cliquer dessus ouvre la page du projet. La carte
  * se recadre sur les projets montrés à chaque changement de page ou de filtre. */
 const props = defineProps({
@@ -68,7 +68,7 @@ async function dessiner(m, liste, { anime = true } = {}) {
   const nouvelles = categoriesDe(liste)
   // Une catégorie nouvelle demande ses couches : on les repose toutes
   if (nouvelles.some((c) => !posees.has(c.cle)) || !m.getSource(SOURCE)) {
-    for (const id of retirables) { if (m.getLayer(id)) m.removeLayer(id); else if (m.getSource(id)) m.removeSource(id) }
+    retirerCouches(m, retirables)
     categories = nouvelles
     categories.forEach((c) => posees.add(c.cle))
     retirables = poserProjets(m, collection, categories, REPLI, { avecAValider: true })
@@ -80,8 +80,8 @@ async function dessiner(m, liste, { anime = true } = {}) {
   cadrer(m, entites, { maxZoom: 15, duree: anime && !sansAnimation() ? 700 : 0, marge: 56 })
 }
 
-/* Un projet en avant (sa ligne de la liste est survolée) : les autres
- * s'effacent et son tracé se dessine ; personne, tout revient. */
+/* Un projet en avant (sa ligne de la liste est survolée) : son tracé se
+ * dessine ; personne, tout revient. */
 function eclairer(id) {
   const m = carte.value
   if (!m?.getSource(CHOISI)) return

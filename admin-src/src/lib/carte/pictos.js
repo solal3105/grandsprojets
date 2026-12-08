@@ -1,7 +1,7 @@
 /* Les repères des points (signalements) : une goutte pleine de la couleur de la
  * catégorie, cerclée de blanc, l'icône de la catégorie en blanc. Dessinés à la
- * demande de Mapbox (« styleimagemissing »), une fois par couleur et par
- * icône, en double définition. L'icône est une classe Font Awesome saisie par
+ * demande de Mapbox (« styleimagemissing ») ou d'avance (preparerPictos), une
+ * fois par couleur et par icône, en double définition. L'icône est une classe Font Awesome saisie par
  * la collectivité : son caractère est lu dans la feuille de Font Awesome, sans
  * table de correspondance. */
 const DEFINITION = 2
@@ -85,9 +85,21 @@ export function dessinerPicto(nom) {
 /** Le décalage qui pose la pointe du repère sur le point (`icon-offset`, ancre en bas). */
 export const decalagePicto = (grand = false) => [0, MARGE * (grand ? 1.3 : 1)]
 
+const ajouter = (map, nom) => { if (!map.hasImage(nom)) map.addImage(nom, dessinerPicto(nom), { pixelRatio: DEFINITION }) }
+
 /** Dessine les repères que le style demande (« styleimagemissing »), une fois chacun. */
 export function brancherPictos(map) {
-  map.on('styleimagemissing', (e) => {
-    if (estPicto(e.id) && !map.hasImage(e.id)) map.addImage(e.id, dessinerPicto(e.id), { pixelRatio: DEFINITION })
-  })
+  map.on('styleimagemissing', (e) => { if (estPicto(e.id)) ajouter(map, e.id) })
+}
+
+/**
+ * Dessine d'avance les repères qu'une couche peut montrer, à sa pose. Mapbox
+ * (3.36) abandonne une image de la carte par tuile quand une image s'ajoute au
+ * style alors qu'une entité de la source porte un état (le survol) et que la
+ * source a des repères : la carte resterait figée. Dessinés ici, ils ne
+ * s'ajoutent plus sous le pointeur (le grand repère d'un signalement ouvert,
+ * l'icône d'un chantier qui paraît en zoomant).
+ */
+export function preparerPictos(map, noms) {
+  for (const nom of new Set(noms)) ajouter(map, nom)
 }

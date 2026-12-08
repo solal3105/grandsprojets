@@ -12,7 +12,7 @@ import { useSansAnimation } from '@/composables/ecran.js'
 import { useInteraction } from '@/composables/interaction.js'
 import { useChoix, usePage } from '@/composables/page.js'
 import { dessinerLigne } from '@admin/carte/animer.js'
-import { cadrer } from '@admin/carte/outils.js'
+import { approcher, cadrer } from '@admin/carte/outils.js'
 import { attendrePoliceIcones } from '@admin/carte/pictos.js'
 import { accord } from '@admin/nombres.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
@@ -80,7 +80,7 @@ useIntersectionObserver(suite, ([e]) => { if (e?.isIntersecting) montres.value +
 const choisi = computed(() => donnees.value?.chantiers.find((c) => c.cle === choix.valeur.value) || null)
 
 useCouches((m) => poserChantiers(m, donnees.value.geojson, couleur, jour.value), () => donnees.value)
-const { montrer, relier } = useInteraction({
+const { montrer } = useInteraction({
   couches: () => INTERACTIVES,
   source: SOURCE,
   apercu: (f) => {
@@ -100,7 +100,6 @@ const { montrer, relier } = useInteraction({
   },
   cliquer: (f) => choix.ouvrir(donnees.value.chantiers[f.id].cle),
 })
-watch(donnees, (d) => { if (d) requestAnimationFrame(relier) })
 
 watch(jour, (j) => { if (map.value?.getSource(SOURCE)) filtrerParJour(map.value, j) })
 watch(familles, (f) => {
@@ -111,7 +110,7 @@ watch(familles, (f) => {
   m.getSource(SOURCE).setData({ ...donnees.value.geojson, features: donnees.value.geojson.features.filter((x) => garder.has(x.id)) })
 })
 
-// Choisir : les autres s'effacent, l'emprise se dessine, la carte s'y pose
+// Choisir : les autres s'effacent, l'emprise se dessine, la carte s'en approche
 let arreterDessin = () => {}
 let repere = null
 watch([choisi, () => map.value, donnees], ([c, m, d]) => {
@@ -126,7 +125,7 @@ watch([choisi, () => map.value, donnees], ([c, m, d]) => {
   if (c.fin != null && c.fin < jour.value * JOUR) jour.value = Math.floor(c.fin / JOUR)
   deplier('milieu').then(() => {
     if (choisi.value !== c) return
-    cadrer(m, [entite], { maxZoom: 17, duree: sansAnimation.value ? 0 : 1200 })
+    approcher(m, [entite], { duree: sansAnimation.value ? 0 : 1200 })
     if (/Point/.test(entite.geometry.type)) {
       const el = document.createElement('span')
       el.className = 'repere-choisi'

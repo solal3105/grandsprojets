@@ -113,7 +113,7 @@ const fermerDetail = () => {
 const signaler = computed(() => flux.valeur.value === '1' && reglage.value && !enPause.value)
 
 useCouches((m) => poserSignalements(m, donnees.value.geojson, reglage.value.categories, theme.value), () => donnees.value && reglage.value)
-const { montrer, relier } = useInteraction({
+const { montrer } = useInteraction({
   couches: () => INTERACTIVES,
   source: SOURCE,
   apercu: (f) => {
@@ -137,7 +137,6 @@ const { montrer, relier } = useInteraction({
   },
   cliquer: (f) => (f.properties.point_count ? ouvrirGroupe(map.value, f) : choix.ouvrir(donnees.value.liste[f.id].id)),
 })
-watch(donnees, (d) => { if (d) requestAnimationFrame(relier) })
 
 watch(theme, (t) => {
   const m = map.value

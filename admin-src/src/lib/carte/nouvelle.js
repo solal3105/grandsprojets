@@ -2,7 +2,8 @@
  * français et les repères dessinés à la demande (pictos.js). Toutes les cartes
  * de l'administration et des pages publiques passent par ici. Le fond se change
  * par changerFond : un plan Mapbox se règle sans recharger la carte, un autre
- * fond recharge le style et nos couches (préfixe « op- ») sont reposées. */
+ * fond recharge le style et nos couches (préfixe « op- ») sont reposées, sauf
+ * celles que la page retire pendant qu'il se charge (retirerCouches). */
 // La version classique : son travailleur est fabriqué dans la page, ce que tous
 // les navigateurs savent faire, Safari compris
 import mapboxgl from 'mapbox-gl'
@@ -79,6 +80,10 @@ export function nouvelleCarte(conteneur, fond, { navigation = 'bottom-right', bo
   return map
 }
 
+// Les cartes dont le fond se charge, avec les couches que la page a retirées
+// entre-temps : le nouveau fond ne les reprend pas
+const enChargement = new WeakMap()
+
 /** Passe la carte sur un autre fond ; nos sources et nos couches restent. `apres` suit une fois le fond posé. */
 export function changerFond(map, fond, apres = () => {}) {
   const adresse = adresseDe(fond)
@@ -93,16 +98,39 @@ export function changerFond(map, fond, apres = () => {}) {
     map.once('style.load', () => changerFond(map, fond, apres))
     return
   }
-  const sources = Object.entries(style.sources || {}).filter(([id]) => id.startsWith('op-'))
-  const couches = (style.layers || []).filter((c) => c.id.startsWith('op-'))
+  const retirees = new Set()
+  const gardee = (id) => id.startsWith('op-') && !retirees.has(id)
+  enChargement.set(map, retirees)
   poses.set(map, adresse)
   map.setStyle(styleDe(fond), { config: configDe(fond) })
   map.once('style.load', () => {
-    for (const [id, source] of sources) if (!map.getSource(id)) map.addSource(id, source)
+    enChargement.delete(map)
+    for (const [id, source] of Object.entries(style.sources || {})) if (gardee(id) && !map.getSource(id)) map.addSource(id, source)
     // Chacune reprend sa place dans le nouveau style (étages d'un plan, ordre sur une photo)
-    for (const couche of couches) poserCouche(map, couche)
+    for (const couche of style.layers || []) if (gardee(couche.id) && !retirees.has(couche.source)) poserCouche(map, couche)
     apres()
   })
+}
+
+/** Fait `poser` dès que la carte accepte des couches : tout de suite, ou une fois le nouveau fond posé. */
+export function quandFondPose(map, poser) {
+  if (enChargement.has(map)) map.once('style.load', poser)
+  else poser()
+}
+
+/**
+ * Retire nos couches et leurs sources, les couches d'abord : Mapbox refuse de
+ * retirer une source qu'une couche lit encore. Pendant qu'un fond se charge,
+ * elles ne sont déjà plus sur la carte, et le nouveau fond ne les reprend pas.
+ */
+export function retirerCouches(map, ids) {
+  const retirees = enChargement.get(map)
+  if (retirees) {
+    for (const id of ids) retirees.add(id)
+    return
+  }
+  for (const id of ids) if (map.getLayer(id)) map.removeLayer(id)
+  for (const id of ids) if (map.getSource(id)) map.removeSource(id)
 }
 
 /** Repose le fond de zéro, sans rien garder : la page repose ses couches à « style.load ». */
