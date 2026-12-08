@@ -63,6 +63,15 @@ export const preuves = [
   },
 ]
 
+/* Les collectivités qui ont accepté d'être citées comme partenaires. Chaque
+ * logo est celui que la collectivité publie sur son propre site ; sa hauteur
+ * équilibre les trois à l'œil, un logo en longueur se pose plus bas. */
+export const partenaires = [
+  { cle: 'annemasse-agglo', nom: 'Annemasse Agglo', logo: 'img/partners/annemasse-agglo.png', largeur: 676, hauteur: 82, hauteurLogo: 'h-6 sm:h-7' },
+  { cle: 'ville-la-grand', nom: 'Ville-la-Grand', logo: 'img/partners/ville-la-grand.png', largeur: 881, hauteur: 255, hauteurLogo: 'h-10 sm:h-11' },
+  { cle: 'pays-de-l-ozon', nom: "Communauté de communes du Pays de l’Ozon", logo: 'img/partners/pays-de-l-ozon.png', largeur: 263, hauteur: 99, hauteurLogo: 'h-11 sm:h-12' },
+]
+
 // Ce qu'une collectivité vérifie avant de signer : chaque phrase se retrouve
 // sur la page À propos et dans le produit.
 export const garanties = [

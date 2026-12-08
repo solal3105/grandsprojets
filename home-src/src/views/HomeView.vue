@@ -2,6 +2,7 @@
   <div>
     <AccueilOuverture />
     <BandeauPreuves />
+    <CollectivitesPartenaires />
     <SuiteModules />
     <ModulesOnglets />
     <PresseSection />
@@ -14,6 +15,7 @@
 <script setup>
 import AccueilOuverture from '../sections/AccueilOuverture.vue'
 import BandeauPreuves from '../sections/BandeauPreuves.vue'
+import CollectivitesPartenaires from '../sections/CollectivitesPartenaires.vue'
 import SuiteModules from '../sections/SuiteModules.vue'
 import ModulesOnglets from '../sections/ModulesOnglets.vue'
 import PresseSection from '../sections/PresseSection.vue'
