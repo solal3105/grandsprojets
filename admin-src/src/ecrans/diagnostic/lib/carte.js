@@ -100,6 +100,8 @@ const oklab = (h) => {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
 }
 const HEX = /^#[0-9a-f]{6}$/i
+// Une couleur sans teinte qu'on voie (chroma d’OKLab sous 0,045) : un gris, du presque blanc au presque noir.
+const grisDeContexte = (h) => { const [, a, b] = oklab(h); return Math.hypot(a, b) < 0.045 }
 // Deux pastilles qu'on ne sépare pas d'un coup d'œil : des teintes trop proches, ou deux gris (un gris et un presque noir
 // se lisent tous deux « sombre » en petit sur la carte).
 export const confondues = (a, b) => {
@@ -348,7 +350,11 @@ export function planDeCarte(r, T) {
     if (parChamp(x) && !voulue) continue
     // Une couleur choisie par la personne est gardée telle quelle ; celle de l'assistant aussi, sauf si la carte porte
     // déjà sa teinte : des quartiers en bleu pétrole sur les temps de trajet en bleu ne se voyaient plus (banc B9, V10).
-    if (voulue && (r.reglages[x]?.couleur || parChamp(x) || !dejaPrise(voulue))) { couleurs[x] = voulue; prises.push(voulue); continue }
+    // Un gris n'est gardé qu'à une couche de fond : c'est la couleur du contexte, et une couche que la réponse met en avant
+    // s'y perdait sur le plan (Thonon, nuit du 09/12/2026 : les rues sans trottoir, sujet de la réponse, en gris, moins
+    // visibles que les écoles autour).
+    const grise = voulue && !r.reglages[x]?.couleur && !styles[x].fond && grisDeContexte(voulue)
+    if (voulue && !grise && (r.reglages[x]?.couleur || parChamp(x) || !dejaPrise(voulue))) { couleurs[x] = voulue; prises.push(voulue); continue }
     // Une couche que la réponse compose prend la première couleur libre de la palette, dans son ordre : tirée de son nom,
     // elle tombait au hasard sur un vert (des accidents comptés en vert, aperçu du 06/12/2026).
     const libre = () => PALETTE.find((p) => !prises.some((u) => voisines(u, p)))

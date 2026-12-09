@@ -207,7 +207,7 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     expect(legende.every((x) => x.fond)).toBe(true);
   });
 
-  test('0.111.11 - Une couche dont les points tombent tous sur ceux d\'une autre se dessine au-dessus d\'elle', () => {
+  test('0.111.13 - Une couche dont les points tombent tous sur ceux d\'une autre se dessine au-dessus d\'elle', () => {
     // Essai public de Dijon, 09/12/2026 : les extrémités des trous entre bancs, en rouge, étaient posées sur les bancs,
     // en bleu, dessinés au-dessus. La légende annonçait du rouge que la carte ne montrait pas.
     const point = (layer, i, p = {}) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [5 + i / 1000, 47] }, properties: { layer, ref: `osm:node/${i}`, ...p } });
@@ -222,5 +222,20 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     const ailleurs = [...ov, point('carte_2', 42)];
     const plan2 = planDeCarte({ ov: ailleurs, labels: {}, carte: [{ key: 'carte_1', titre: 'Bancs' }, { key: 'carte_2', titre: 'Extrémités' }], pres: {}, reglages: {} }, { nom: (k) => k });
     expect(plan2.ordreDessin).toEqual(['carte_1', 'carte_2']);
+  });
+
+  test('0.111.14 - Un gris de l\'assistant ne reste qu\'à une couche de fond', () => {
+    // Essai public de Thonon, 09/12/2026 : les rues sans trottoir, sujet de la réponse, en gris sur le plan gris, moins
+    // visibles que les écoles et les équipements de santé autour d'elles.
+    const ligne = (layer, i) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[6.47 + i / 1000, 46.37], [6.471 + i / 1000, 46.371]] }, properties: { layer, ref: `rue:${i}` } });
+    const point = (layer, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [6.47 + i / 1000, 46.372] }, properties: { layer, ref: `ecole:${i}` } });
+    const ov = [ligne('carte_1', 1), ligne('carte_1', 2), point('carte_2', 3)];
+    const plan = (rues, reglages = {}) => planDeCarte({ ov, labels: {}, carte: [{ key: 'carte_1', titre: 'Rues sans trottoir', ...rues }, { key: 'carte_2', titre: 'Écoles', couleur: '#d95f02' }], pres: {}, reglages }, { nom: (k) => k });
+    expect(plan({ couleur: '#6b7280' }).couleur('carte_1')).not.toBe('#6b7280');
+    expect(plan({ couleur: '#6b7280' }).couleur('carte_2')).toBe('#d95f02');
+    // En fond, ou choisi par la personne, le gris reste ; une couleur qui a sa teinte aussi
+    expect(plan({ couleur: '#6b7280', fond: true }).couleur('carte_1')).toBe('#6b7280');
+    expect(plan({ couleur: '#6b7280' }, { carte_1: { couleur: '#6b7280' } }).couleur('carte_1')).toBe('#6b7280');
+    expect(plan({ couleur: '#1677b8' }).couleur('carte_1')).toBe('#1677b8');
   });
 });
