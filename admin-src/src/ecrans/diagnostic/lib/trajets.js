@@ -209,8 +209,8 @@ export function creerTrajets({ jeton, fetch: f = (...a) => globalThis.fetch(...a
 }
 
 const minutes = (s) => (s == null ? null : s < 600 ? Math.round(s / 6) / 10 : Math.round(s / 60))
-/** Des minutes écrites comme dans la réponse : « 12 min », « 4,5 min ». */
-export const enMinutes = (m) => `${String(m).replace('.', ',')} min`
+/** Des minutes écrites comme dans la réponse : « 12 min », « 4,5 min », et « moins d'1 min » plutôt que « 0,4 min ». */
+export const enMinutes = (m) => (m < 1 ? 'moins d\'1 min' : `${String(m).replace('.', ',')} min`)
 
 /**
  * Les minutes de chaque lieu d'une couche de temps de trajet : un départ prend

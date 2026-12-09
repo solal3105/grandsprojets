@@ -182,6 +182,8 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     expect(etiquettes.map((f) => [f.geometry.coordinates, f.properties.etiquette, f.properties.text])).toEqual([[points[0], '4,5 min', 'Centre'], [points[1], '21 min', 'Gare']]);
     expect(echelle).toEqual({ min: 4.5, max: 21 });
     expect(enMinutes(12)).toBe('12 min');
+    // Le médecin de la commune même : « de moins d'1 min à 25 min » en légende, plutôt que « de 0,4 min » (Pays Châtillonnais).
+    expect(enMinutes(0.4)).toBe('moins d\'1 min');
 
     // Un départ et ses arrivées : les arrivées se colorient
     const depuisLaGare = tempsDesLieux(couche, { lecture: 'arrivees', points }, new Map([['1|3', 600]]));
