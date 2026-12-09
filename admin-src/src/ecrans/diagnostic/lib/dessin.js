@@ -187,11 +187,11 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   const rampe = rampeTemps(sombre), ech = r.echelleTemps
   const couleurTemps = !ech ? GRIS_CONTEXTE : ech.max <= ech.min ? rampe[3] : ['interpolate', ['linear'], ['get', 'minutes'], ...rampe.flatMap((c, i) => [ech.min + (i * (ech.max - ech.min)) / (rampe.length - 1), c])]
   // Au-delà de la durée que la personne a dite, les lieux restent en retrait, gris et plus petits.
-  const auDela = ['has', 'au_dela']
-  map.setPaintProperty('dg-temps-fond', 'fill-color', ['case', auDela, GRIS_CONTEXTE, couleurTemps])
-  map.setPaintProperty('dg-temps-fond', 'fill-opacity', ['case', auDela, 0.25, 0.62])
-  map.setPaintProperty('dg-temps-point', 'circle-color', ['case', auDela, GRIS_CONTEXTE, ['has', 'minutes'], couleurTemps, E.texte])
-  map.setPaintProperty('dg-temps-point', 'circle-radius', ['interpolate', ['linear'], ['zoom'], 11, ['case', auDela, 3, ['has', 'minutes'], 5, 4.5], 16, ['case', auDela, 5, ['has', 'minutes'], 9, 7]])
+  const hors = ['has', 'hors']
+  map.setPaintProperty('dg-temps-fond', 'fill-color', ['case', hors, GRIS_CONTEXTE, couleurTemps])
+  map.setPaintProperty('dg-temps-fond', 'fill-opacity', ['case', hors, 0.25, 0.62])
+  map.setPaintProperty('dg-temps-point', 'circle-color', ['case', hors, GRIS_CONTEXTE, ['has', 'minutes'], couleurTemps, E.texte])
+  map.setPaintProperty('dg-temps-point', 'circle-radius', ['interpolate', ['linear'], ['zoom'], 11, ['case', hors, 3, ['has', 'minutes'], 5, 4.5], 16, ['case', hors, 5, ['has', 'minutes'], 9, 7]])
   // Les objets ne repartent vers la carte que s'ils ont changé (jusqu'à 3 000 par couche de contexte).
   const signature = `${r.id}:${r.versionCarte}:${JSON.stringify(retenu)}`
   if (map.__signature !== signature) {
@@ -405,7 +405,7 @@ export function sujetDuCadre(r, plan) {
   const vus = r.ov.filter((f) => montre(r, plan, f)), devant = vus.filter((f) => !plan.styles[f.properties.layer].fond)
   // Les lieux d'un temps de trajet au-delà de la durée dite n'entrent dans le cadre que si la réponse ne montre rien
   // d'autre : quand elle a composé son sujet, ils restent autour, en retrait.
-  const calcules = r.ov.filter((f) => ['temps_trajet', 'trafic'].includes(f.properties.layer) && !(devant.length && f.properties.au_dela))
+  const calcules = r.ov.filter((f) => ['temps_trajet', 'trafic'].includes(f.properties.layer) && !(devant.length && f.properties.hors))
   const contexte = vus.filter((f) => plan.styles[f.properties.layer].fond)
   const objets = objetsDuCadre({ zones: r.zones, sujet: classement.length ? classement : [...devant, ...calcules], contexte })
   return { objets: [...objets, ...r.pins], zoneVue: r.zones.some((z) => objets.includes(z)) }

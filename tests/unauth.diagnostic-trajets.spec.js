@@ -192,22 +192,29 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     expect(tempsDesLieux(couche, { lecture: null, points }, durees).echelle).toBeNull();
   });
 
-  test('0.107.15 - Avec la durée dite, l\'échelle et les minutes vont aux lieux en deçà, ceux d\'au-delà restent en retrait', () => {
+  test('0.107.15 - Avec la durée dite, l\'échelle et les minutes vont aux lieux du côté dont parle la réponse, les autres restent en retrait', () => {
     // Office de tourisme de Nuits-Saint-Georges (09/12/2026) : les monuments à 15 min à vélo se perdaient parmi tous ceux du
     // territoire, coloriés jusqu'à 110 min, et la carte se cadrait sur tout le territoire.
     const points = [[4.95, 47.13], [4.96, 47.13], [4.97, 47.14], [4.83, 47.27]]
     const monument = (j, text) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: points[j] }, properties: { layer: 'temps_trajet', role: 'arrivee', j, text } })
     const couche = [{ type: 'Feature', geometry: { type: 'Point', coordinates: points[0] }, properties: { layer: 'temps_trajet', role: 'depart', i: 0, text: 'Gare' } }, monument(1, 'Beffroi'), monument(2, 'Château'), monument(3, 'Abbaye')]
     const durees = new Map([['0|1', 330], ['0|2', 780], ['0|3', 6600]])
-    const { lieux, etiquettes, echelle } = tempsDesLieux(couche, { lecture: 'arrivees', points, seuil_minutes: 15 }, durees)
-    expect(lieux.map((f) => f.properties.au_dela)).toEqual([undefined, undefined, undefined, true])
+    const { lieux, etiquettes, echelle } = tempsDesLieux(couche, { lecture: 'arrivees', points, seuil_minutes: 15, retenus: 'en_deca' }, durees)
+    expect(lieux.map((f) => f.properties.hors)).toEqual([undefined, undefined, undefined, true])
     expect(lieux[3].properties.minutes).toBe(110)
     expect(etiquettes.map((f) => f.properties.text)).toEqual(['Beffroi', 'Château'])
-    expect(echelle).toEqual({ min: 5.5, max: 13, seuil: 15, auDela: 1 })
-    // Tous au-delà : le seuil ne trie rien, l'échelle les reprend tous
-    const loin = tempsDesLieux(couche, { lecture: 'arrivees', points, seuil_minutes: 3 }, durees)
-    expect(loin.lieux.some((f) => f.properties.au_dela)).toBe(false)
-    expect(loin.echelle).toEqual({ min: 5.5, max: 110 })
+    expect(echelle).toEqual({ min: 5.5, max: 13, seuil: 15, hors: 1, retenus: 'en_deca' })
+    // « À plus de 15 minutes » (Is-sur-Tille, nuit du 09/12/2026) : ceux d'au-delà sont ceux qu'on regarde
+    const plus = tempsDesLieux(couche, { lecture: 'arrivees', points, seuil_minutes: 15, retenus: 'au_dela' }, durees)
+    expect(plus.lieux.map((f) => f.properties.hors)).toEqual([undefined, true, true, undefined])
+    expect(plus.etiquettes.map((f) => f.properties.text)).toEqual(['Abbaye'])
+    expect(plus.echelle).toEqual({ min: 110, max: 110, seuil: 15, hors: 2, retenus: 'au_dela' })
+    // Aucun lieu du côté retenu, ou le côté pas dit : le seuil ne trie rien, l'échelle les reprend tous
+    for (const c of [{ seuil_minutes: 3, retenus: 'en_deca' }, { seuil_minutes: 15 }]) {
+      const tous = tempsDesLieux(couche, { lecture: 'arrivees', points, ...c }, durees)
+      expect(tous.lieux.some((f) => f.properties.hors)).toBe(false)
+      expect(tous.echelle).toEqual({ min: 5.5, max: 110 })
+    }
   });
 
   test('0.107.9 - Chaque calcul d\'une réponse se pose à sa place : contours, tracé et trafic, minutes des lieux', async () => {

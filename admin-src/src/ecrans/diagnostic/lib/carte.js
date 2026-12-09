@@ -462,8 +462,8 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
   if (r.echelleTemps) {
     const { min, max } = r.echelleTemps, nom = r.labels.temps_trajet || 'Temps de trajet'
     items.push({ texte: min === max ? `${nom} : ${enMinutes(min)}` : `${nom}, de ${enMinutes(min)} à ${enMinutes(max)}`, forme: 'degrade', degrade: rampeTemps(sombre) })
-    const { seuil, auDela } = r.echelleTemps
-    if (auDela) items.push({ texte: `Au-delà de ${enMinutes(seuil)} (${pluriel(auDela, 'lieu', 'lieux')})`, forme: 'point', couleur: GRIS_CONTEXTE })
+    const { seuil, hors, retenus } = r.echelleTemps
+    if (hors) items.push({ texte: `${retenus === 'au_dela' ? `À ${enMinutes(seuil)} ou moins` : `Au-delà de ${enMinutes(seuil)}`} (${pluriel(hors, 'lieu', 'lieux')})`, forme: 'point', couleur: GRIS_CONTEXTE })
     const neutres = r.ov.filter((f) => f.properties.layer === 'temps_trajet' && f.properties.minutes == null && f.properties.etiquette)
     if (neutres.length) items.push({ texte: neutres.length === 1 ? neutres[0].properties.text : neutres[0].properties.role === 'arrivee' ? 'Lieux d\'arrivée' : 'Lieux de départ', forme: 'point', couleur: encreDesLieux(sombre) })
   }
