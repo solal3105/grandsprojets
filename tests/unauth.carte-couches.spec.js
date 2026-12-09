@@ -2,6 +2,9 @@
 import { test, expect } from '@playwright/test';
 import { AU_SOL, CONTEXTE, SOUS_LES_NOMS, approcher, poserCouche } from '../admin-src/src/lib/carte/outils.js';
 import { enTrace } from '../admin-src/src/lib/carte/animer.js';
+import { ouvrirGroupe } from '../admin-src/src/lib/carte/groupes.js';
+import { reperesDe } from '../admin-src/src/lib/carte/reperes.js';
+import { pointRepresentatif } from '../admin-src/src/lib/geo.js';
 
 /**
  * La place de nos couches sur un fond, essayée en pur JS sur une carte
@@ -108,5 +111,47 @@ test.describe('0.106 - Carte : place des couches', () => {
       approcher(carte, projet);
       expect(carte.vu).toEqual([attendu]);
     }
+  });
+
+  test('0.106.7 - Chaque projet a son repère : sur ses points, sinon un seul dans sa zone ou sur sa ligne', () => {
+    const f = (id, geometry) => ({ type: 'Feature', geometry, properties: { id, category: 'c' } });
+    // Une zone en croissant : son centre de gravité tombe dehors, le repère reste dedans
+    const croissant = [[0, 0], [4, 0], [4, 4], [0, 4], [0, 3], [3, 3], [3, 1], [0, 1], [0, 0]];
+    const traces = { type: 'FeatureCollection', features: [
+      f(1, { type: 'Point', coordinates: [5, 45] }),
+      f(1, { type: 'LineString', coordinates: [[5, 45], [6, 45]] }),
+      f(2, { type: 'LineString', coordinates: [[0, 0], [2, 0]] }),
+      f(2, { type: 'LineString', coordinates: [[10, 0], [10, 0.1]] }),
+      f(3, { type: 'Polygon', coordinates: [croissant] }),
+      f(3, { type: 'LineString', coordinates: [[20, 20], [30, 30]] }),
+      f(4, { type: 'MultiPoint', coordinates: [[1, 1], [2, 2]] }),
+    ] };
+    const reperes = reperesDe(traces).features.map((r) => [r.properties.id, r.geometry.coordinates.map((x) => +x.toFixed(3))]);
+    expect(reperes.filter(([id]) => id === 1)).toEqual([[1, [5, 45]]]);
+    expect(reperes.filter(([id]) => id === 2)).toEqual([[2, [1, 0]]]);
+    const [[, dansZone]] = reperes.filter(([id]) => id === 3);
+    expect(dansZone[0] > 3 || dansZone[1] < 1 || dansZone[1] > 3).toBe(true);
+    expect(reperes.filter(([id]) => id === 4)).toEqual([[4, [1, 1]], [4, [2, 2]]]);
+  });
+
+  test('0.106.8 - Le point d\'une géométrie vide ou inconnue est absent, sans erreur', () => {
+    expect(pointRepresentatif(null)).toBe(null);
+    expect(pointRepresentatif({ type: 'LineString', coordinates: [] })).toBe(null);
+    expect(pointRepresentatif({ type: 'Polygon', coordinates: [] })).toBe(null);
+    expect(pointRepresentatif({ type: 'MultiLineString', coordinates: [[[0, 0], [1, 0]], [[0, 0], [0, 3]]] })).toEqual([0, 1.5]);
+  });
+
+  test('0.106.9 - RÉGRESSION : ouvrir une pastille de groupe zoome sur un nombre, et la carte reste vivante', () => {
+    // Mapbox rend le zoom d'un groupe à un rappel : attendre sa valeur de retour donnait la source, et un zoom NaN figeait la carte
+    const vu = [];
+    const source = { getClusterExpansionZoom(id, rappel) { setTimeout(() => rappel(null, id === 7 ? 11 : NaN)); return source; } };
+    const carte = { getSource: () => source, easeTo: (o) => vu.push(o) };
+    ouvrirGroupe(carte, 'op-signalements', { properties: { cluster_id: 7 }, geometry: { coordinates: [6.4, 46] } });
+    ouvrirGroupe(carte, 'op-signalements', { properties: { cluster_id: 8 }, geometry: { coordinates: [6.4, 46] } });
+    return new Promise((fini) => setTimeout(fini, 20)).then(() => {
+      expect(vu).toHaveLength(1);
+      expect(vu[0].zoom).toBeCloseTo(11.3);
+      expect(Number.isFinite(vu[0].zoom)).toBe(true);
+    });
   });
 });

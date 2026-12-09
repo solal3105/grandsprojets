@@ -1,10 +1,12 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useCouches } from '@/composables/carte.js'
 import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import { useInteraction } from '@/composables/interaction.js'
 import { cadrer } from '@admin/carte/outils.js'
-import { SOURCE, coucheInteractives, filtrerProjets, poserProjets } from '@admin/carte/projets.js'
+import { attendrePoliceIcones } from '@admin/carte/pictos.js'
+import { useTheme } from '@admin/theme.js'
+import { SOURCE, coucheInteractives, filtrerProjets, ouvrirGroupeProjets, poserProjets, projetDe, teinterReperes } from '@admin/carte/projets.js'
 import { apercuProjet } from '@/vues/projets/apercu.js'
 
 /* Les tracés des projets sur la carte de la page d'une ville, ceux de la
@@ -29,12 +31,18 @@ const telephone = useTelephone()
 const categorie = (cle) => props.categories.find((c) => c.cle === cle)
 const parId = computed(() => new Map(props.projets.map((p) => [p.id, p])))
 
-const { map, prete } = useCouches((m) => poserProjets(m, props.traces, props.categories, props.repli))
+const { theme } = useTheme()
+// Les repères attendent la police de leurs icônes : dessinés avant, ils resteraient vides
+const police = ref(false)
+attendrePoliceIcones().then(() => { police.value = true })
+const { map, prete } = useCouches((m) => poserProjets(m, props.traces, props.categories, props.repli, { theme: theme.value }), () => police.value)
+watch(theme, (t) => map.value?.once('idle', () => teinterReperes(map.value, t)))
 const { montrer } = useInteraction({
   couches: () => coucheInteractives(props.categories),
   source: SOURCE,
+  cle: projetDe,
   apercu: (f) => apercuProjet(f, parId.value.get(f.properties.id), categorie(f.properties.category), props.repli, 'Ouvrir la fiche'),
-  cliquer: (f) => emit('ouvrir', f.properties.id),
+  cliquer: (f) => (f.properties.cluster ? ouvrirGroupeProjets(map.value, f) : emit('ouvrir', f.properties.id)),
 })
 
 watch(() => props.survole, (id) => montrer(id))
