@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import Icone from '@/components/Icone.vue'
 import { stylePose } from '@/lib/carte/outils.js'
 import { poserTrace, traceAuDessus } from '../lib/accueil.js'
-import { nomDeZoneAffiche } from '../lib/carte.js'
+import { nomDeZoneAffiche, sujetDeLaCarte } from '../lib/carte.js'
 import { descriptionDeCarte, inscrireCarte } from '../lib/carte-affichee.js'
 import { allerAuRenvoi, cadrer, calquesInteractifs, dessiner, eventail, marquerRenvois, preparer, sujetDuCadre, viderReponse } from '../lib/dessin.js'
 import { ficheDObjet, ficheDeCalcul, ficheDeRenvoi } from '../lib/fiche.js'
@@ -248,7 +248,7 @@ const lecture = computed(() => {
   // La carte se nomme comme ce qu'elle montre, sa première couche ; la zone étudiée, quand on la voit, se dit
   // au-dessus (banc B5, R10 : « Commune de Besançon » titrait la carte des quartiers où les accidents ont baissé).
   // Une zone bien plus grande que ce que la réponse montre reste hors du cadre et ne se nomme pas.
-  const sujet = plan.ordre.map((k) => plan.styles[k]).find((s) => !s.fond && s.forme !== 'masquee' && s.titre)?.titre
+  const sujet = sujetDeLaCarte(plan)
   const zone = nomDeZoneAffiche(r.zoneLabel), zoneVue = sujetDuCadre(r, plan).zoneVue
   const rang = props.total > 1 ? `Réponse ${props.rang + 1} sur ${props.total}` : 'Réponse'
   return {

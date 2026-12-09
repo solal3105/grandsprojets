@@ -68,11 +68,15 @@ async function telecharger(f) {
 </script>
 
 <template>
-  <div v-if="doc" class="flex flex-col gap-4 rounded-3xl bg-card p-4 ring-1 ring-foreground/8 sm:flex-row sm:items-center" data-note :data-format="format">
-    <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-muted text-foreground/80"><Icone :icone="ICONES[format]" class="size-5" /></span>
-    <div class="min-w-0 flex-1">
-      <p class="leading-snug font-medium text-balance">{{ doc.titre }}</p>
-      <p class="mt-0.5 text-sm text-muted-foreground">{{ resume }}</p>
+  <!-- Les boutons passent sous le titre quand la carte est étroite (la colonne de la conversation), pas seulement sur un téléphone. -->
+  <div v-if="doc" class="@container" data-note :data-format="format">
+    <div class="flex flex-col gap-4 rounded-3xl bg-card p-4 ring-1 ring-foreground/8 @xl:flex-row @xl:items-center">
+    <div class="flex min-w-0 flex-1 items-center gap-4">
+      <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-muted text-foreground/80"><Icone :icone="ICONES[format]" class="size-5" /></span>
+      <div class="min-w-0 flex-1">
+        <p class="leading-snug font-medium text-balance">{{ doc.titre }}</p>
+        <p class="mt-0.5 text-sm text-muted-foreground">{{ resume }}</p>
+      </div>
     </div>
     <div class="flex shrink-0 items-center gap-2">
       <Button :disabled="Boolean(attente)" data-action="telecharger-note" @click="telecharger(format)">
@@ -90,6 +94,7 @@ async function telecharger(f) {
           <DropdownMenuItem v-for="f in autres" :key="f" :data-format="f" @select="telecharger(f)"><Icone :icone="ICONES[f]" />{{ FORMATS[f].nom }}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+    </div>
     </div>
   </div>
 </template>
