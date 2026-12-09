@@ -1,6 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { SEQUENCE, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { sansRedite } from '../admin-src/src/ecrans/diagnostic/lib/document.js';
 
 /**
  * 0.111 - Diagnostic terrain : la légende et l'échelle de couleur de la carte d'une réponse
@@ -241,5 +242,16 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     expect(plan({ couleur: '#6b7280', fond: true }).couleur('carte_1')).toBe('#6b7280');
     expect(plan({ couleur: '#6b7280' }, { carte_1: { couleur: '#6b7280' } }).couleur('carte_1')).toBe('#6b7280');
     expect(plan({ couleur: '#1677b8' }).couleur('carte_1')).toBe('#1677b8');
+  });
+  test('0.111.15 - La figure d\'un document ne dit pas deux fois la même chose sous sa carte', () => {
+    // Talant, nuit du 09/12/2026 : « Rues de Talant avec accident impliquant un piéton » en titre de la figure, puis en
+    // titre de la légende.
+    const titre = 'Rues de Talant avec accident impliquant un piéton';
+    const echelle = [{ texte: titre, titre: true }, { couleur: '#1677b8', texte: 'Tué' }, { couleur: '#c62828', texte: 'Blessé hospitalisé' }];
+    expect(sansRedite(echelle, titre)).toEqual({ titre, legende: echelle.slice(1) });
+    // Une couche qui le redit garde sa couleur : c'est le titre qui s'efface
+    const couche = [{ couleur: '#1677b8', texte: titre }, { couleur: '#c62828', texte: 'Accidents impliquant un piéton' }];
+    expect(sansRedite(couche, titre)).toEqual({ titre: null, legende: couche });
+    expect(sansRedite(couche, 'Autre titre').titre).toBe('Autre titre');
   });
 });

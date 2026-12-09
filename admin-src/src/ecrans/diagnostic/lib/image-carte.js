@@ -15,6 +15,7 @@ import { nouvelleCarte } from '@/lib/carte/nouvelle.js'
 import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte, sujetDeLaCarte } from './carte.js'
 import { cadrer, dessiner, preparer } from './dessin.js'
 import { CREDIT, FOND_DOCUMENT, GRIS_DOCUMENT } from './fond.js'
+import { sansRedite } from './document.js'
 
 const LARGEUR = 990, HAUTEUR = 620
 const attendre = (map, evenement, ms) => new Promise((resolu) => {
@@ -86,8 +87,8 @@ export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
     cadrer(map, r, plan, { marges: { top: 40, bottom: 40, left: 40, right: 40 } })
     await attendre(map, 'idle', 15000)
     // Le titre d'une échelle (« Résidences, bancs à moins de 400 m ») reste devant ses valeurs : « 0 » et « 1 » seuls ne disent rien.
-    const legende = legendeDe(r, plan, T).map((x) => (x.forme === 'titre' ? { texte: x.texte, titre: true } : { couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
-    return { image: photographier(map.getCanvas()), legende, titre: r.composition?.pourquoi || sujetDeLaCarte(plan) || nomDeZoneAffiche(r.zoneLabel) || r.labels?.temps_trajet || r.question }
+    const entrees = legendeDe(r, plan, T).map((x) => (x.forme === 'titre' ? { texte: x.texte, titre: true } : { couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
+    return { image: photographier(map.getCanvas()), ...sansRedite(entrees, r.composition?.pourquoi || sujetDeLaCarte(plan) || nomDeZoneAffiche(r.zoneLabel) || r.labels?.temps_trajet || r.question) }
   } catch (e) {
     console.warn('[diagnostic] image de carte', e)
     return null

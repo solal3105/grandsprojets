@@ -36,6 +36,16 @@ export async function cartesDuDocument(doc, carteDe) {
   return cartes
 }
 
+/**
+ * La légende et le titre d'une figure, sans dire deux fois la même chose : un titre d'échelle qui redit celui de la figure
+ * s'efface, et une couche qui le redit garde sa couleur à la place du titre (Talant, nuit du 09/12/2026 : « Rues de Talant
+ * avec accident impliquant un piéton » écrit deux fois sous la carte).
+ */
+export function sansRedite(entrees, titre) {
+  const legende = entrees.filter((x) => !(x.titre && x.texte === titre))
+  return { legende, titre: legende.some((x) => x.texte === titre) ? null : titre }
+}
+
 /** Le tableau d'une partie, lu comme un tableau de réponse (texte.js) : cellules en morceaux, colonnes de nombres repérées. */
 export function tableauDe(t) {
   if (!t?.colonnes?.length) return null
