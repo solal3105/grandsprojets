@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { SEQUENCE, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { SEQUENCE, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps, tempsRecouverts, etiquettesDe, retenuDuClassement } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 import { sansRedite } from '../admin-src/src/ecrans/diagnostic/lib/document.js';
 
 /**
@@ -253,5 +253,33 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     const couche = [{ couleur: '#1677b8', texte: titre }, { couleur: '#c62828', texte: 'Accidents impliquant un piéton' }];
     expect(sansRedite(couche, titre)).toEqual({ titre: null, legende: couche });
     expect(sansRedite(couche, 'Autre titre').titre).toBe('Autre titre');
+  });
+
+  test('0.111.16 - Un lieu d\'un temps de trajet qu\'une couche colorie déjà ne prend pas un second aplat', () => {
+    // Nuit du 09/12/2026, Q34 : les villages à plus de 15 minutes de la gare d'Is-sur-Tille, coloriés par leurs habitants,
+    // posés sur leurs minutes en bleu : deux bleus mêlés sur chaque village.
+    const carre = (x) => ({ type: 'Polygon', coordinates: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 1], [x, 0]]] });
+    const temps = [9, 17, 22].map((minutes, i) => ({ type: 'Feature', geometry: carre(i), properties: { layer: 'temps_trajet', role: 'depart', i, minutes, ...(minutes <= 15 ? { hors: true } : {}) } }));
+    const villages = [1, 2].map((x) => ({ type: 'Feature', geometry: carre(x), properties: { layer: 'carte_1', ref: `c${x}`, nom: `Village ${x}`, population: 100 * x } }));
+    // Une zone d'activités qui ne couvre qu'un coin du premier lieu n'est pas ce lieu
+    const coin = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0.1, 0.1], [0.3, 0.1], [0.3, 0.3], [0.1, 0.3], [0.1, 0.1]]] }, properties: { layer: 'carte_1', ref: 'za', nom: 'Zone', population: 0 } };
+    const T = { nom: (k) => k, champ: (k) => k, valeur: (k, v) => v };
+    const r = { ov: [...temps, ...villages, coin], zones: [], labels: { temps_trajet: 'Temps en voiture jusqu\'à la gare' }, carte: [{ key: 'carte_1', titre: 'Villages à plus de 15 minutes', forme: 'surfaces', couleur_par: 'population' }], pres: {}, reglages: {}, echelleTemps: { min: 17, max: 22, seuil: 15, hors: 1, retenus: 'au_dela' } };
+    const plan = planDeCarte(r, T);
+    expect(tempsRecouverts(r, plan)).toEqual(['depart:1', 'depart:2']);
+    // Aucun lieu retenu ne reste en bleu : la légende dit que les minutes sont écrites, sans dégradé
+    const legende = legendeDe(r, plan, T);
+    expect(legende.find((x) => x.texte.startsWith('Temps en voiture'))).toEqual({ texte: 'Temps en voiture jusqu\'à la gare, écrit sur la carte : de 17 min à 22 min', forme: 'texte' });
+    expect(legende.some((x) => x.texte.startsWith('À 15 min ou moins'))).toBe(true);
+    // Les minutes s'écrivent bien, et le nom de l'arrivée aussi : depuis le 06/12, les étiquettes des calques fixes de la
+    // carte étaient écartées comme celles d'une couche absente du plan, et aucune n'était dessinée.
+    const minutes = [17, 22].map((m, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [1.5 + i, 0.5] }, properties: { layer: 'temps_trajet_label', text: `Village ${i + 1}`, etiquette: `${m} min` } }));
+    const gare = { type: 'Feature', geometry: { type: 'Point', coordinates: [0.5, 0.5] }, properties: { layer: 'temps_trajet', role: 'arrivee', j: 3, text: 'Gare', etiquette: 'Gare' } };
+    const avecMinutes = { ...r, ov: [...r.ov, ...minutes, gare] };
+    expect(etiquettesDe(avecMinutes, planDeCarte(avecMinutes, T), retenuDuClassement(avecMinutes)).map((f) => f.properties.etiquette)).toEqual(expect.arrayContaining(['17 min', '22 min', 'Gare']));
+    // Une couche en fond, ou masquée, ne prend pas la place des minutes
+    const enFond = { ...r, carte: [{ ...r.carte[0], fond: true }] };
+    expect(tempsRecouverts(enFond, planDeCarte(enFond, T))).toEqual([]);
+    expect(legendeDe(enFond, planDeCarte(enFond, T), T).find((x) => x.texte.startsWith('Temps en voiture')).forme).toBe('degrade');
   });
 });

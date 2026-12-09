@@ -13,7 +13,7 @@
 import { POLICE } from '@/lib/carte/nouvelle.js'
 import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
-import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesRepetees, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba } from './carte.js'
+import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesRepetees, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba, tempsRecouverts } from './carte.js'
 import { repere } from './texte.js'
 import { cameraVoulue, marquerVolumes } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
@@ -188,8 +188,11 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   const couleurTemps = !ech ? GRIS_CONTEXTE : ech.max <= ech.min ? rampe[3] : ['interpolate', ['linear'], ['get', 'minutes'], ...rampe.flatMap((c, i) => [ech.min + (i * (ech.max - ech.min)) / (rampe.length - 1), c])]
   // Au-delà de la durée que la personne a dite, les lieux restent en retrait, gris et plus petits.
   const hors = ['has', 'hors']
+  // Un lieu qu'une couche du premier plan colorie déjà garde son contour et ses minutes écrites, sans second aplat.
+  const sous = tempsRecouverts(r, plan)
+  const recouvert = sous.length ? ['in', ['concat', ['get', 'role'], ':', ['to-string', ['case', ['==', ['get', 'role'], 'arrivee'], ['get', 'j'], ['get', 'i']]]], ['literal', sous]] : false
   map.setPaintProperty('dg-temps-fond', 'fill-color', ['case', hors, GRIS_CONTEXTE, couleurTemps])
-  map.setPaintProperty('dg-temps-fond', 'fill-opacity', ['case', hors, 0.25, 0.62])
+  map.setPaintProperty('dg-temps-fond', 'fill-opacity', ['case', recouvert, 0, hors, 0.25, 0.62])
   map.setPaintProperty('dg-temps-point', 'circle-color', ['case', hors, GRIS_CONTEXTE, ['has', 'minutes'], couleurTemps, E.texte])
   map.setPaintProperty('dg-temps-point', 'circle-radius', ['interpolate', ['linear'], ['zoom'], 11, ['case', hors, 3, ['has', 'minutes'], 5, 4.5], 16, ['case', hors, 5, ['has', 'minutes'], 9, 7]])
   // Les objets ne repartent vers la carte que s'ils ont changé (jusqu'à 3 000 par couche de contexte).

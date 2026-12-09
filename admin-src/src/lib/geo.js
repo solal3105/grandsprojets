@@ -88,6 +88,15 @@ function dedans([x, y], anneau) {
   return oui
 }
 
+/** Le point [lon, lat] est-il dans la surface (Polygon ou MultiPolygon, trous compris) ? */
+export function contient(geometrie, point) {
+  if (!point) return false
+  const dansPolygone = (anneaux) => dedans(point, anneaux[0]) && !anneaux.slice(1).some((trou) => dedans(point, trou))
+  if (geometrie?.type === 'Polygon') return dansPolygone(geometrie.coordinates)
+  if (geometrie?.type === 'MultiPolygon') return geometrie.coordinates.some(dansPolygone)
+  return false
+}
+
 // Un point dans la zone : son centre de gravité, ou, pour une zone en croissant
 // qui ne le contient pas, le milieu de la plus longue corde horizontale qui la traverse
 function dansLaZone(anneau) {

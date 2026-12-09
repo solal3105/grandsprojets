@@ -87,7 +87,8 @@ export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
     cadrer(map, r, plan, { marges: { top: 40, bottom: 40, left: 40, right: 40 } })
     await attendre(map, 'idle', 15000)
     // Le titre d'une échelle (« Résidences, bancs à moins de 400 m ») reste devant ses valeurs : « 0 » et « 1 » seuls ne disent rien.
-    const entrees = legendeDe(r, plan, T).map((x) => (x.forme === 'titre' ? { texte: x.texte, titre: true } : { couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
+    // Une entrée sans pastille (des minutes écrites sur la carte) s'écrit comme un titre, sans carré de couleur.
+    const entrees = legendeDe(r, plan, T).map((x) => (['titre', 'texte'].includes(x.forme) ? { texte: x.texte, titre: true } : { couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
     return { image: photographier(map.getCanvas()), ...sansRedite(entrees, r.composition?.pourquoi || sujetDeLaCarte(plan) || nomDeZoneAffiche(r.zoneLabel) || r.labels?.temps_trajet || r.question) }
   } catch (e) {
     console.warn('[diagnostic] image de carte', e)

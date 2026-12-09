@@ -19,6 +19,7 @@ import { SPECIALES } from './reponse.js'
 import { blocs } from './texte.js'
 import { enMinutes } from './trajets.js'
 import { pluriel } from '../../../lib/nombres.js'
+import { contient, pointRepresentatif } from '../../../lib/geo.js'
 
 export const VIOLET = '#7546cc' // la zone étudiée, et rien d'autre
 // Le violet est pris (la zone étudiée) : aucune couche ne le reçoit.
@@ -179,6 +180,25 @@ export const miseEnAvant = (r, k, style) => actives(r, k, conditions(style.mettr
 export function montre(r, plan, f) {
   const k = f.properties.layer, s = plan.styles[k]
   return Boolean(s) && s.forme !== 'masquee' && remplit(f, gardees(r, k, s))
+}
+
+// Ce qui nomme un lieu d'un temps de trajet sur la carte : son rôle et son rang dans les points du calcul.
+export const cleTemps = (f) => `${f.properties.role}:${f.properties.role === 'arrivee' ? f.properties.j : f.properties.i}`
+
+/**
+ * Les lieux d'un temps de trajet qu'une couche du premier plan colorie déjà : deux aplats sur une même commune se mêlent
+ * (banc de nuit du 09/12, Q34 : des villages coloriés par leurs habitants, posés sur leurs minutes en bleu, en d'autres
+ * bleus). Le même lieu, c'est l'un qui contient le point de l'autre, et réciproquement. Ses minutes s'y écrivent seulement.
+ */
+export function tempsRecouverts(r, plan) {
+  const aplat = (f) => /Polygon/.test(f.geometry?.type || '')
+  const dessus = r.ov.filter((f) => aplat(f) && f.properties.layer !== 'temps_trajet' && plan.styles[f.properties.layer]?.forme === 'surfaces' && !plan.styles[f.properties.layer].fond && montre(r, plan, f))
+  if (!dessus.length) return []
+  const points = dessus.map((g) => [g, pointRepresentatif(g.geometry)])
+  return r.ov.filter((f) => f.properties.layer === 'temps_trajet' && f.properties.minutes != null && aplat(f)).filter((f) => {
+    const p = pointRepresentatif(f.geometry)
+    return points.some(([g, q]) => contient(g.geometry, p) && contient(f.geometry, q))
+  }).map(cleTemps)
 }
 
 // Une étiquette nomme un objet : un texte que porte un quart des objets de la couche ou plus (cinq au moins) n'en nomme
@@ -461,7 +481,11 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
   // Les temps de trajet, une fois refaits : leur échelle, puis les lieux qui n'en portent pas.
   if (r.echelleTemps) {
     const { min, max } = r.echelleTemps, nom = r.labels.temps_trajet || 'Temps de trajet'
-    items.push({ texte: min === max ? `${nom} : ${enMinutes(min)}` : `${nom}, de ${enMinutes(min)} à ${enMinutes(max)}`, forme: 'degrade', degrade: rampeTemps(sombre) })
+    const duree = min === max ? enMinutes(min) : `de ${enMinutes(min)} à ${enMinutes(max)}`
+    // Des lieux qu'une autre couche colorie déjà ne portent que leurs minutes écrites : aucun bleu ne les dit.
+    const sous = new Set(tempsRecouverts(r, plan))
+    const enBleu = r.ov.some((f) => f.properties.layer === 'temps_trajet' && f.properties.minutes != null && !f.properties.hors && !sous.has(cleTemps(f)))
+    items.push(enBleu ? { texte: min === max ? `${nom} : ${duree}` : `${nom}, ${duree}`, forme: 'degrade', degrade: rampeTemps(sombre) } : { texte: `${nom}, écrit sur la carte : ${duree}`, forme: 'texte' })
     const { seuil, hors, retenus } = r.echelleTemps
     if (hors) items.push({ texte: `${retenus === 'au_dela' ? `À ${enMinutes(seuil)} ou moins` : `Au-delà de ${enMinutes(seuil)}`} (${pluriel(hors, 'lieu', 'lieux')})`, forme: 'point', couleur: GRIS_CONTEXTE })
     const neutres = r.ov.filter((f) => f.properties.layer === 'temps_trajet' && f.properties.minutes == null && f.properties.etiquette)
@@ -659,7 +683,8 @@ export function etiquettesDe(r, plan, retenu) {
     const p = f.properties
     if (p.layer === 'hotspots_label') return retenu.rangsCites.length ? retenu.rangsCites.includes(Number(p.rang)) : Number(p.rang) <= 5
     if (p.layer === 'area_rank_label') return !(retenu.unitesCitees.length && !retenu.unitesCitees.includes(p.text)) && !p.muet
-    return ['compteurs', 'named_label'].includes(p.layer) || (p.etiquette && montre(r, plan, f))
+    // Les minutes d'un temps de trajet et le nom de son arrivée sont dessinés par les calques fixes de la carte, hors du plan.
+    return ['compteurs', 'named_label'].includes(p.layer) || (p.etiquette && (SPECIALES.includes(p.layer) || montre(r, plan, f)))
   }
   const vues = new Set()
   return r.ov.filter(garde).map((f) => (f.properties.layer === 'hotspots_label' && retenu.rangsAffiches[f.properties.rang]
