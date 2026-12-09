@@ -34,6 +34,12 @@ dans le dépôt.
   montre l'assistant sur une vraie carte Mapbox, voix de Solal, et vient de
   `Diagnostic-assistant-IA-v10c-1080p.mp4` (décembre 2026), aux mêmes réglages ;
   ses sous-titres sont incrustés dans l'image, il n'a donc pas de `.vtt`.
+- `modules/diagnostic-apercu.mp4` et `.webp` : l'aperçu muet du film du
+  Diagnostic qui tourne en boucle sur la page de l'essai public
+  (`admin-src/src/essai/FilmEssai.vue`) : cinq passages de 5 s du film
+  (Grenoble, Villeurbanne, Besançon, Lyon de nuit, puis en relief), fondus
+  d'une demi-seconde, 23 s, 1280 x 720, sans son, crf 30, 3,6 Mo ; l'affiche
+  est son image à 0,4 s. Le clic lance le film entier, avec le son.
 
 La page qui l'embarque (bloc d'accueil du site) porte les données
 structurées VideoObject et la transcription intégrale, dans

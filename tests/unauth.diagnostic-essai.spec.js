@@ -221,6 +221,27 @@ test.describe('0.109 - Diagnostic terrain : l\'essai public', () => {
     expect(tout).not.toContain('Beaune');
     expect(tout).not.toContain('accidents autour');
   });
+  test('0.109.12 - L\'accueil montre le film du module : un aperçu muet tourne, le clic lance le film entier avec le son', async ({ page }) => {
+    await ecouterMesure(page);
+    await simulerEssai(page);
+    await page.goto('/diagnostic/essai/');
+    // La commune reste l'entrée de la page : son champ vient avant le film
+    const champ = page.locator('[data-champ="commune"]');
+    const film = page.locator('[data-film]');
+    expect((await champ.boundingBox()).y).toBeLessThan((await film.boundingBox()).y);
+    const apercu = film.locator('[data-film-apercu]');
+    await expect(apercu).toHaveAttribute('src', '/video/modules/diagnostic-apercu.mp4');
+    await expect.poll(() => apercu.evaluate((v) => v.muted && v.loop)).toBe(true);
+    const entier = film.locator('[data-film-entier]');
+    await expect(entier).toBeHidden();
+    await film.getByRole('button', { name: /Regarder le film de Diagnostic terrain, 2 min 24, avec le son/ }).click();
+    await expect(entier).toBeVisible();
+    await expect(entier).toHaveAttribute('src', '/video/modules/diagnostic.mp4');
+    expect(await entier.evaluate((v) => v.muted)).toBe(false);
+    const mesures = await page.evaluate(() => window.__mesures.map((m) => m.evenement));
+    expect(mesures).toContain('diagnostic_trial_film_played');
+  });
+
   test('0.109.10 - Un nom de territoire très long se coupe dans l\'en-tête, jamais le nom du module', async ({ page }) => {
     const LONG = 'CA Beaune, Côte et Sud - Communauté Beaune-Chagny-Nolay';
     await simulerEssai(page, { visiteur: { engage: 0 }, nomTerritoire: LONG });

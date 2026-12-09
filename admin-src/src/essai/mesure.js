@@ -31,3 +31,6 @@ export const adresseConfirmee = () => mesurer('email_confirmed')
 
 /** Le visiteur part demander une démonstration. `depuis` : header, offer, uncovered, refused, footer. */
 export const demoDemandee = (depuis) => mesurer('demo_clicked', { from: depuis })
+
+/** Le film du module est lancé depuis la page de choix de la commune. */
+export const filmLance = () => mesurer('film_played')
