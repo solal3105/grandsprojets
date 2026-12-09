@@ -502,7 +502,9 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     // Ce que le titre de l'assistant dit déjà (« Arrêts, taille selon les habitants ») ne se répète pas derrière lui.
     const nomTaille = s.taille_par && m.nombres[s.taille_par] ? enMinuscule(nomDeChamp(s.taille_par, T, s.noms)) : null
     // Un même champ en couleur et en taille se dit une fois, à la fin de l'échelle.
-    const taille = (champ) => (!nomTaille ? '' : s.taille_par === champ ? ', en couleur et en taille' : titreDitDeja(s.titre, nomTaille) ? '' : `, taille selon ${nomTaille}`)
+    // Des aires dressées en volume (dessin.js) disent leur hauteur, pas leur taille.
+    const mot = s.forme === 'surfaces' && !s.fond && m.surface && m.nombres[s.taille_par]?.max > 0 ? 'hauteur' : 'taille'
+    const taille = (champ) => (!nomTaille ? '' : s.taille_par === champ ? `, en couleur et en ${mot}` : titreDitDeja(s.titre, nomTaille) ? '' : `, ${mot} selon ${nomTaille}`)
     // Une couche de fond coloriée par un de ses champs l'est aussi sur la carte (dessin.js) : la légende dit son échelle,
     // en retrait (banc B11, X2 : le bruit routier en jaune, orange et rouge, et une seule pastille bleu-vert dans la légende).
     const dg = s.forme !== 'chaleur' && plan.degrade(k)
@@ -682,6 +684,12 @@ export function famillesDeTemps(noms) {
 }
 
 /** Le nom de la zone étudiée tel qu'on l'affiche : les mots de fabrication des outils deviennent des mots d'usage. */
+/**
+ * Ce que montre la carte d'une réponse : le titre de sa première couche au premier plan. La carte se nomme ainsi, et sa
+ * figure dans un document aussi (une note Word légendait sa carte par la demande « Fais-moi un document Word… »).
+ */
+export const sujetDeLaCarte = (plan) => plan.ordre.map((k) => plan.styles[k]).find((s) => !s.fond && s.forme !== 'masquee' && s.titre)?.titre
+
 export function nomDeZoneAffiche(label) {
   const parties = famillesDeTemps(String(label || '').split(' ; ').filter(Boolean)).map((f) => f.texte)
   const t = parties.length > 2 ? `${parties[0]}, et ${parties.length - 1} autres zones` : parties.join(' et ')

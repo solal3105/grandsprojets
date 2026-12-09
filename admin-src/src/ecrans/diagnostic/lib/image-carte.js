@@ -12,7 +12,7 @@
  * n'a plus rien à montrer : le document part alors sans elle.
  */
 import { nouvelleCarte } from '@/lib/carte/nouvelle.js'
-import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte } from './carte.js'
+import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte, sujetDeLaCarte } from './carte.js'
 import { cadrer, dessiner, preparer } from './dessin.js'
 import { CREDIT, FOND_DOCUMENT, GRIS_DOCUMENT } from './fond.js'
 
@@ -80,12 +80,14 @@ export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
     if (!map.isStyleLoaded()) return null
     for (const [propriete, valeur] of Object.entries(GRIS_DOCUMENT)) map.setPaintProperty('fond', propriete, valeur)
     preparer(map, { sombre: false })
+    // Vue d'en haut, même pour des aires dressées en volume : sur le papier, la carte se lit en entier.
+    map.__plate = true
     dessiner(map, r, plan)
     cadrer(map, r, plan, { marges: { top: 40, bottom: 40, left: 40, right: 40 } })
     await attendre(map, 'idle', 15000)
     // Le titre d'une échelle (« Résidences, bancs à moins de 400 m ») reste devant ses valeurs : « 0 » et « 1 » seuls ne disent rien.
     const legende = legendeDe(r, plan, T).map((x) => (x.forme === 'titre' ? { texte: x.texte, titre: true } : { couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
-    return { image: photographier(map.getCanvas()), legende, titre: r.composition?.pourquoi || nomDeZoneAffiche(r.zoneLabel) || r.question }
+    return { image: photographier(map.getCanvas()), legende, titre: r.composition?.pourquoi || sujetDeLaCarte(plan) || nomDeZoneAffiche(r.zoneLabel) || r.labels?.temps_trajet || r.question }
   } catch (e) {
     console.warn('[diagnostic] image de carte', e)
     return null

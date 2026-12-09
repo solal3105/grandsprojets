@@ -1403,4 +1403,28 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(r.discrets).toBe(n)
     expect(JSON.stringify(r.filtre)).toContain('discret')
   });
+  test('20.10.60 - Des aires chiffrées par leur taille se dressent en volume, la carte s\'incline, puis revient à plat', async ({ page }) => {
+    // Nuit du 09/12/2026 : des habitants par carreau « en relief » ; taille_par sur des surfaces n'avait aucun effet.
+    const carreaux = Array.from({ length: 6 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[4.88 + 0.003 * i, 45.77], [4.883 + 0.003 * i, 45.77], [4.883 + 0.003 * i, 45.773], [4.88 + 0.003 * i, 45.773], [4.88 + 0.003 * i, 45.77]]] }, properties: { ref: `carreau#${i}`, layer: 'carte_1', habitants: 100 * (i + 1) } }));
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: () => (++tour === 1 ? repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Habitants', carte: true, features: carreaux },
+        { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'carreaux', titre: 'Habitants par carreau de 200 m', nombre: 6, forme: 'surfaces', couleur_par: 'habitants', taille_par: 'habitants', degrade_neutre: true, noms: { habitants: 'habitants' } }] },
+      ], 'Les habitants se tassent à l\'est.') : repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Habitants', carte: true, features: carreaux },
+        { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'carreaux', titre: 'Habitants par carreau de 200 m', nombre: 6, forme: 'surfaces', couleur_par: 'habitants', degrade_neutre: true, noms: { habitants: 'habitants' } }] },
+      ], 'Les mêmes, à plat.'))(),
+    } });
+    await poserEtAttendre(page, 'Où vivent les habitants ? En relief.', 'se tassent');
+    await expect.poll(() => etatCarte(page, (m) => [m.getLayoutProperty('carte_1~vol', 'visibility'), m.getLayoutProperty('carte_1~fill', 'visibility')].join())).toBe('visible,none');
+    const hauteur = await etatCarte(page, (m) => JSON.stringify(m.getPaintProperty('carte_1~vol', 'fill-extrusion-height')));
+    expect(hauteur).toContain('habitants');
+    await expect.poll(() => etatCarte(page, (m) => m.getPitch())).toBeGreaterThan(40);
+    await expect(legende(page)).toContainText('en couleur et en hauteur');
+    // La réponse suivante, sans volume, remet la carte à plat.
+    await poserEtAttendre(page, 'Et à plat ?', 'Les mêmes, à plat.');
+    await expect.poll(() => etatCarte(page, (m) => m.getLayoutProperty('carte_1~vol', 'visibility'))).toBe('none');
+    await expect.poll(() => etatCarte(page, (m) => m.getPitch())).toBeLessThan(1);
+  });
 });
