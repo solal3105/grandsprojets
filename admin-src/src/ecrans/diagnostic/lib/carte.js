@@ -383,6 +383,7 @@ export function couleurRenvoi(plan, ref) {
 // Un nombre de légende : les milliers séparés à partir de cinq chiffres, pour qu'une année reste 2020 et pas « 2 020 ».
 const nombreCourt = (x) => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(x) >= 100 ? 0 : 1, useGrouping: 'min2' })
 const enMinuscule = (x) => (/^[A-ZÀ-Ý][a-zà-ÿ]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)
+const enMajuscule = (x) => (x ? x[0].toUpperCase() + x.slice(1) : x)
 // « vélo », « sans piste cyclable sur le lieu », « 2021 ou 2024 », « Tué »
 // `noms` : les noms que l'assistant a donnés aux champs de sa couche, qui passent avant ceux du territoire.
 export function texteCondition(c, T, noms) {
@@ -515,7 +516,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     }
     // Des objets de la couche n'ont pas de valeur dans le champ qui la colorie : ils sont en gris, et la légende le dit.
     const sansValeur = (champ) => {
-      if (gardes.some((f) => f.properties[champ] == null || f.properties[champ] === '')) items.push({ texte: `Sans valeur : ${enMinuscule(nomDeChamp(champ, T, s.noms))}`, forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: rgba(SANS_VALEUR, 0.35), fond: s.fond })
+      if (gardes.some((f) => f.properties[champ] == null || f.properties[champ] === '')) items.push({ texte: `${enMajuscule(nomDeChamp(champ, T, s.noms))} : non renseigné`, forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: rgba(SANS_VALEUR, 0.35), fond: s.fond })
     }
     if (dg) {
       // Les teintes suivent le rang des valeurs : la médiane dit où tombe la teinte du milieu.

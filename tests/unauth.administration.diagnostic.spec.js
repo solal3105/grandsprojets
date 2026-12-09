@@ -1242,7 +1242,7 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     // Les marches partent de la plus petite vraie valeur, pas de zéro.
     expect(couleur[3][3]).toBe(900);
     await expect(legende(page)).toContainText('de 900 à');
-    await expect(legende(page)).toContainText('Sans valeur : habitants par équipement');
+    await expect(legende(page)).toContainText('Habitants par équipement : non renseigné');
   });
 
   test('20.10.52 - Trop de quartiers cités et déjà peints en aplat : pas de point sombre en leur centre, le repère revient au survol de son renvoi', async ({ page }) => {
