@@ -201,6 +201,30 @@ const depuisLaCarte = (c, m) => ({
 })
 
 /**
+ * L'ordre de dessin des couches : celui du plan (la première finit au-dessus), sauf pour une couche dont chaque point
+ * tombe sur un point d'une couche dessinée au-dessus d'elle. Elle disparaissait dessous, et sa légende annonçait des
+ * points qu'on ne voyait pas (essai de Dijon, 09/12/2026 : les extrémités des trous entre bancs, en rouge, sous les
+ * bancs en bleu). Elle passe juste au-dessus de cette couche.
+ */
+export function dessusDessous(ordre, styles, ov) {
+  const positions = new Map()
+  for (const f of ov) {
+    const k = f.properties.layer
+    if (f.geometry?.type !== 'Point' || !styles[k] || styles[k].forme === 'masquee') continue
+    if (!positions.has(k)) positions.set(k, new Set())
+    positions.get(k).add(f.geometry.coordinates.map((n) => Number(n).toFixed(5)).join(','))
+  }
+  const o = [...ordre]
+  for (let i = 0; i < o.length; i++) {
+    const haut = positions.get(o[i])
+    if (!haut) continue
+    const j = o.findIndex((k, x) => x > i && positions.get(k)?.size < haut.size && [...positions.get(k)].every((p) => haut.has(p)))
+    if (j > i) { o.splice(i, 0, ...o.splice(j, 1)); i-- }
+  }
+  return o
+}
+
+/**
  * Le plan de la carte d'une réponse, calculé une fois par dessin.
  * @returns {{ couches, styles, ordre, couleur: (k) => string, echelle: (k, champ?) => [string, string][], degrade: (k) => object|null, classement: boolean, encreRenvois: boolean }}
  */
@@ -253,6 +277,7 @@ export function planDeCarte(r, T) {
   const retenues = composee ? Object.keys(composee) : (composees || []).map((c) => c.key)
   const rangOrdre = (k) => (retenues.includes(k) ? retenues.indexOf(k) : retenues.length)
   const ordre = Object.keys(couches).sort((a, b) => rangOrdre(a) - rangOrdre(b))
+  const ordreDessin = dessusDessous(ordre, styles, r.ov)
 
   // Une même valeur garde sa couleur d'une couche à l'autre de la carte (une zone en rouge partout).
   const registre = {}
@@ -339,8 +364,13 @@ export function planDeCarte(r, T) {
   const encreRenvois = Object.values(styles).some((x) => x.couleur_par && x.forme !== 'masquee' && !x.fond)
   // La couche visible où se trouve chaque objet : un renvoi prend la couleur de l'objet tel que la carte le montre.
   const ouEst = {}
-  for (const f of r.ov) { const p = f.properties; if (p.ref && styles[p.layer] && styles[p.layer].forme !== 'masquee') ouEst[p.ref] ??= p.layer }
-  return { couches, styles, ordre, couleur, echelle, degrade, classement, encreRenvois, ouEst }
+  // Un objet de deux couches est vu dans celle qui est dessinée au-dessus.
+  const rang = new Map(ordreDessin.map((k, i) => [k, i]))
+  for (const f of r.ov) {
+    const p = f.properties
+    if (p.ref && styles[p.layer] && styles[p.layer].forme !== 'masquee' && (!ouEst[p.ref] || rang.get(p.layer) < rang.get(ouEst[p.ref]))) ouEst[p.ref] = p.layer
+  }
+  return { couches, styles, ordre, ordreDessin, couleur, echelle, degrade, classement, encreRenvois, ouEst }
 }
 
 /** La couleur d'un renvoi : celle que son objet prend sur la carte, pour que la pastille du texte et le repère se ressemblent. */

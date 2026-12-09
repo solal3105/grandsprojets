@@ -290,7 +290,7 @@ function dessinerCouches(map, r, plan, E) {
   // Ordre de dessin : la première couche du plan finit au-dessus, les chaleurs sous les pastilles et les lignes. Les lieux
   // d'un temps de trajet calculé pour la réponse restent au-dessus : des collèges posés d'une seule couleur sur les mêmes
   // points cachaient leurs minutes (banc B21, AH12).
-  for (const k of [...plan.ordre].reverse()) {
+  for (const k of [...plan.ordreDessin].reverse()) {
     map.moveLayer(`${k}~heat`, 'dg-classe')
     map.moveLayer(`${k}~fill`, 'dg-classe')
     map.moveLayer(`${k}~line`, 'dg-temps-point')

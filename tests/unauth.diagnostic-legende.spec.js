@@ -206,4 +206,21 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     // En retrait, comme tout fond
     expect(legende.every((x) => x.fond)).toBe(true);
   });
+
+  test('0.111.11 - Une couche dont les points tombent tous sur ceux d\'une autre se dessine au-dessus d\'elle', () => {
+    // Essai public de Dijon, 09/12/2026 : les extrémités des trous entre bancs, en rouge, étaient posées sur les bancs,
+    // en bleu, dessinés au-dessus. La légende annonçait du rouge que la carte ne montrait pas.
+    const point = (layer, i, p = {}) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [5 + i / 1000, 47] }, properties: { layer, ref: `osm:node/${i}`, ...p } });
+    const ov = [...Array.from({ length: 10 }, (_, i) => point('carte_1', i)), point('carte_2', 3, { ecart_m: 675 }), point('carte_2', 7, { ecart_m: 58 })];
+    const plan = planDeCarte({ ov, labels: {}, carte: [{ key: 'carte_1', titre: 'Bancs', couleur: '#1677b8' }, { key: 'carte_2', titre: 'Extrémités des trous', couleur: '#d1495b' }], pres: {}, reglages: {} }, { nom: (k) => k });
+    // L'ordre du plan (la légende) ne change pas ; le dessin met les extrémités au-dessus, et leur renvoi prend leur couleur.
+    expect(plan.ordre).toEqual(['carte_1', 'carte_2']);
+    expect(plan.ordreDessin).toEqual(['carte_2', 'carte_1']);
+    expect(plan.ouEst['osm:node/3']).toBe('carte_2');
+    expect(plan.ouEst['osm:node/4']).toBe('carte_1');
+    // Des points qui ne tombent pas tous sur l'autre couche gardent l'ordre du plan
+    const ailleurs = [...ov, point('carte_2', 42)];
+    const plan2 = planDeCarte({ ov: ailleurs, labels: {}, carte: [{ key: 'carte_1', titre: 'Bancs' }, { key: 'carte_2', titre: 'Extrémités' }], pres: {}, reglages: {} }, { nom: (k) => k });
+    expect(plan2.ordreDessin).toEqual(['carte_1', 'carte_2']);
+  });
 });
