@@ -6,7 +6,8 @@
  * Le rapport de zone (doc.rapport) a sa propre mise en page (rapport.js). Le
  * PDF est fait dans le navigateur : rien n'est calculé ni gardé ailleurs.
  */
-import { ACCENT, GRIS, chargerPdf, enLigne, figure, nomDuFichier, pages, tableau, texteRiche } from './pdf.js'
+import { ACCENT, GRIS, chargerPdf, enLigne, figure, pages, tableau, texteRiche } from './pdf.js'
+import { cartesDuDocument, nomDuFichier } from './document.js'
 import { definitionRapport } from './rapport.js'
 import { geometrieDesBarres } from './graphique.js'
 import { nombre, pluriel } from '@/lib/nombres.js'
@@ -45,9 +46,11 @@ function barres(g) {
 
 /**
  * Le PDF d'une note. `carteDe(section.carte)` rend la figure de la carte
- * citée : { image, legende: [{ couleur, texte }], titre }, ou null.
+ * citée : { image, legende: [{ couleur, texte }], titre }, ou null ; chaque
+ * carte se fait une fois, même citée par plusieurs parties.
  */
 async function definition(doc, { territoire, date, carteDe }) {
+  const cartes = await cartesDuDocument(doc, carteDe)
   const toutes = [doc.objet, ...doc.sections.map((s) => `${s.texte}\n${(s.tableau?.lignes || []).flat().join(' ')}`), doc.limites].join('\n')
   const connues = (doc.refs || []).map((r) => r.ref)
   const ordre = [...new Set([...toutes.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]))].filter((r) => connues.includes(r))
@@ -61,7 +64,7 @@ async function definition(doc, { territoire, date, carteDe }) {
     content.push({ text: s.titre, style: 'section' }, ...texteRiche(s.texte, ordre))
     if (s.graphique?.barres?.length) content.push(barres(s.graphique))
     if (s.tableau?.colonnes?.length) content.push(tableau(s.tableau.colonnes, s.tableau.lignes || [], ordre))
-    const f = s.carte != null ? await carteDe(s.carte) : null
+    const f = cartes.get(s.carte)
     if (f) content.push(figure(f))
   }
   if (doc.suites?.length) content.push({ text: 'Ces constats appellent les suites suivantes', style: 'section' }, { ul: doc.suites.map((t) => ({ text: t, margin: [0, 0, 0, 4] })) })

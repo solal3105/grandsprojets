@@ -83,7 +83,8 @@ export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
     dessiner(map, r, plan)
     cadrer(map, r, plan, { marges: { top: 40, bottom: 40, left: 40, right: 40 } })
     await attendre(map, 'idle', 15000)
-    const legende = legendeDe(r, plan, T).filter((x) => x.forme !== 'titre').map((x) => ({ couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
+    // Le titre d'une échelle (« Résidences, bancs à moins de 400 m ») reste devant ses valeurs : « 0 » et « 1 » seuls ne disent rien.
+    const legende = legendeDe(r, plan, T).map((x) => (x.forme === 'titre' ? { texte: x.texte, titre: true } : { couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
     return { image: photographier(map.getCanvas()), legende, titre: r.composition?.pourquoi || nomDeZoneAffiche(r.zoneLabel) || r.question }
   } catch (e) {
     console.warn('[diagnostic] image de carte', e)

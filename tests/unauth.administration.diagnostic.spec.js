@@ -5,6 +5,7 @@ import { TERRITOIRE, reponseParDefaut, simulerRelaisDiagnostic } from './fixture
 import { cleDeCouche } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 import { SEQUENCE } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 import * as XLSX from 'xlsx';
+import JSZip from 'jszip';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -599,6 +600,50 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     await Promise.all([page.waitForEvent('download'), bouton.click()]);
     expect(demandes.some((u) => u.includes('data.geopf.fr/wmts') && u.includes('PLANIGNV2'))).toBe(true);
     expect(demandes.filter((u) => /api\.mapbox\.com\/styles\//.test(u))).toEqual([]);
+  });
+
+  test('20.10.59 - Une présentation demandée se télécharge en PowerPoint, et le même document en PDF, en Word et en Excel', async ({ page }) => {
+    // Nuit du 09/12/2026 : « fais-moi une courte présentation PowerPoint pour l'élu » donnait une note PDF.
+    // Titre sans accent : le Chromium des essais nomme « download » tout fichier dont le nom porte un accent.
+    const note = {
+      titre: 'Bancs autour des maisons de retraite', objet: 'Les résidences pour personnes âgées et les bancs à moins de 400 m à pied.', format: 'powerpoint',
+      chiffres_cles: [{ valeur: '6', libelle: 'résidences sans banc' }], en_bref: ['Six résidences ne comptent aucun banc à moins de 400 m à pied.'],
+      sections: [
+        { titre: 'Six résidences ne comptent aucun banc', texte: 'Les six résidences sont à Dijon et autour.', diapo: ['Deux sont à Dijon.'],
+          tableau: { colonnes: ['Résidence', 'Bancs'], lignes: [['Les Cassissines', '0'], ['Le Panorama', '0']] } },
+        { titre: 'Fontaine-lès-Dijon vient ensuite', texte: 'Un seul banc.', graphique: { titre: 'Bancs à moins de 400 m', barres: [{ libelle: 'Fontaine-lès-Dijon', valeur: 1, accent: true }, { libelle: 'Talant', valeur: 3 }] } },
+      ],
+      suites: ['Poser des bancs devant les six résidences.'], limites: 'Les bancs viennent d’OpenStreetMap.', jeux: ['Base permanente des équipements'],
+    };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.splice(evenements.length - 1, 0, { type: 'document', doc: note });
+      return evenements;
+    } } });
+    await poser(page);
+    await expect(page.locator('[data-note]')).toContainText('Présentation PowerPoint');
+    const telecharger = async (declencher) => { const [f] = await Promise.all([page.waitForEvent('download'), declencher()]); return { nom: f.suggestedFilename(), octets: readFileSync(await f.path()) }; };
+    const pptx = await telecharger(() => page.getByRole('button', { name: 'Télécharger la présentation' }).click());
+    expect(pptx.nom).toBe('Bancs autour des maisons de retraite.pptx');
+    const diapos = await JSZip.loadAsync(pptx.octets);
+    const xml = await Promise.all(Object.keys(diapos.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).map((n) => diapos.file(n).async('string')));
+    // Couverture, l'essentiel, la partie au tableau, la partie au graphique, les suites, les limites et les sources
+    expect(xml).toHaveLength(6);
+    expect(xml.join(' ')).toContain('Fontaine-lès-Dijon vient ensuite');
+    expect(Object.keys(diapos.files).some((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n))).toBe(true);
+    const autre = async (format, nom) => telecharger(async () => { await page.getByRole('button', { name: 'Télécharger dans un autre format' }).click(); await page.getByRole('menuitem', { name: nom }).click(); });
+    const pdf = await autre('pdf', 'PDF');
+    expect(pdf.octets.subarray(0, 5).toString()).toBe('%PDF-');
+    const word = await autre('word', 'Word');
+    expect(word.nom).toBe('Bancs autour des maisons de retraite.docx');
+    const corps = await (await JSZip.loadAsync(word.octets)).file('word/document.xml').async('string');
+    expect(corps).toContain('Six résidences ne comptent aucun banc');
+    const excel = await autre('excel', 'Excel');
+    expect(excel.nom).toBe('Bancs autour des maisons de retraite.xlsx');
+    const classeur = XLSX.read(excel.octets);
+    expect(classeur.SheetNames[0]).toBe('Synthèse');
+    // Les nombres d'un tableau s'écrivent en nombres
+    expect(XLSX.utils.sheet_to_json(classeur.Sheets[classeur.SheetNames[1]], { header: 1 })[1]).toEqual(['Les Cassissines', 0]);
   });
 });
 

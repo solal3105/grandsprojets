@@ -57,7 +57,7 @@ export function reponseFinie(r, { issue = null, statut = null } = {}) {
 /** La carte d'une réponse, composée par le moteur après le texte (`composee` faux : elle garde les couches de la recherche). */
 export const carteComposee = (r, composee, debut) => mesurer('answer_map_composed', { question_id: r.id, composed: composee, duration_ms: duree(debut) })
 
-/** Ce qu'on emporte d'une réponse. `format` : copy, csv, geojson, pdf_note, zone_report. */
+/** Ce qu'on emporte d'une réponse. `format` : copy, csv, geojson, pdf_note, powerpoint, word, excel, zone_report. */
 export const reponseEmportee = (r, format, reussi = true) => mesurer('answer_exported', { question_id: r.id, format, succeeded: reussi })
 
 /** Un renvoi choisi pour le voir sur la carte. `depuis` : text, sources ou map. */

@@ -141,7 +141,7 @@ identifiants techniques, des comptes, des durées, des états et les clés des c
 | `diagnostic_question_asked` | Le volume de questions et d'où elles partent (`origin` : écrite, idée telle quelle ou retouchée, suite proposée, nouvel essai, lieu choisi, autre commune, panneau ou rapport de la zone), avec ce qui les accompagne (fichiers, zone, lieu, note, web) |
 | `diagnostic_answer_finished` | L'issue de chaque réponse posée dans la page (`outcome` : complete, clarification, failed, stopped, refused avec son `http_status`, abandoned), sa durée, son coût en dollars, ce qu'elle contient (dont `mapbox_calculation_count`, les calculs de Mapbox refaits dans la page) |
 | `diagnostic_answer_map_composed` | Le moteur compose-t-il la carte, et en combien de temps |
-| `diagnostic_answer_exported` | Ce qu'on emporte d'une réponse : copie, CSV, GeoJSON, note PDF, rapport de zone |
+| `diagnostic_answer_exported` | Ce qu'on emporte d'une réponse : copie, CSV, GeoJSON, note PDF, présentation PowerPoint, document Word, classeur Excel, rapport de zone |
 | `diagnostic_reference_opened` | Les renvois suivis, depuis le texte, la liste des sources ou la carte |
 | `diagnostic_map_object_opened`, `diagnostic_map_styled`, `diagnostic_map_layer_toggled`, `diagnostic_map_expanded` | La carte est-elle lue et réglée, et sur quelles couches |
 | `diagnostic_map_view_changed` | La vue de la carte d'une conversation (fond, relief, volumes, lumière, trafic du moment, inclinaison, orientation, couleurs du plan, noms affichés) et ses gestes de caméra (tour, survol, rapprochement) : demandée à l'assistant (`source` : assistant) ou réglée à la main (`panel`) |
