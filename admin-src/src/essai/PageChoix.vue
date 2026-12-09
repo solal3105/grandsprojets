@@ -3,21 +3,20 @@ import { ArrowRight01Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-ic
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
 import ChoixCommune from './ChoixCommune.vue'
+import FilmEssai from './FilmEssai.vue'
 import MarqueEssai from './MarqueEssai.vue'
 import TerritoiresCouverts from './TerritoiresCouverts.vue'
 import { DEMANDE_DEMO, PRESENTATION } from './liens.js'
 import * as mesure from './mesure.js'
 
-/* L'entrée de l'essai : ce qu'est l'assistant en deux phrases, la commune du
- * visiteur (couverte ou non), une vraie réponse en capture, puis les
- * territoires déjà couverts. Rien n'est créé ici : l'essai du visiteur
- * s'ouvre avec son premier territoire. */
-// Une capture servie par le site (home-src), prise sur l'espace de démonstration de la Métropole de Lyon
-const CAPTURE = '/img/assistant/reponse.webp'
+/* L'entrée de l'essai : la commune du visiteur d'abord, au centre de la page
+ * (couverte ou non), ce qu'est l'assistant en une phrase, puis le film du
+ * module et les territoires déjà couverts. Rien n'est créé ici : l'essai du
+ * visiteur s'ouvre avec son premier territoire. */
 const POINTS = [
-  'Sans compte : quelques questions offertes.',
-  'Un essai dix fois plus long en confirmant votre adresse e-mail.',
-  'Les réponses citent leurs sources et se lisent sur la carte.',
+  'Sans compte, quelques questions offertes',
+  'Dix fois plus en confirmant votre adresse e-mail',
+  'Des réponses sourcées, lues sur la carte',
 ]
 </script>
 
@@ -34,33 +33,29 @@ const POINTS = [
     </header>
 
     <main class="mx-auto flex w-full max-w-6xl flex-col gap-20 px-5 pt-10 pb-24 sm:px-8 sm:pt-16 lg:gap-28 lg:pt-24">
-      <section class="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-16">
-        <div class="flex min-w-0 flex-col gap-6">
-          <p class="entree flex items-center gap-2 text-sm font-medium text-mod-diagnostic">
-            <span class="size-1.5 rounded-full bg-mod-diagnostic" aria-hidden="true" />Essai gratuit de Diagnostic terrain
-          </p>
-          <h1 class="entree font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.4rem] lg:leading-[1.05]">Posez vos questions sur votre commune</h1>
-          <p class="entree max-w-xl text-lg leading-8 text-pretty text-muted-foreground">
-            L'assistant lit les données publiques de votre territoire : accidents, comptages, transports, population, équipements. Il vous répond le plus souvent en moins d'une minute, chiffres et carte à l'appui.
-          </p>
-          <ChoixCommune class="entree mt-2" />
-          <ul class="entree flex flex-col gap-2.5">
-            <li v-for="p in POINTS" :key="p" class="flex items-start gap-2.5 text-[15px] text-pretty text-muted-foreground">
-              <Icone :icone="CheckmarkCircle02Icon" class="mt-0.5 size-4 shrink-0 text-foreground/70" />{{ p }}
-            </li>
-          </ul>
+      <section class="flex flex-col items-center text-center">
+        <p class="entree flex items-center gap-2 text-sm font-medium text-mod-diagnostic">
+          <span class="size-1.5 rounded-full bg-mod-diagnostic" aria-hidden="true" />Essai gratuit de Diagnostic terrain
+        </p>
+        <h1 class="entree mt-5 max-w-3xl font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl lg:leading-[1.04]">Posez vos questions sur votre commune</h1>
+        <p class="entree mt-5 max-w-2xl text-lg leading-8 text-pretty text-muted-foreground">
+          L'assistant lit les données publiques de votre territoire : accidents, comptages, transports, population, équipements. Il répond le plus souvent en moins d'une minute, chiffres et carte à l'appui.
+        </p>
+        <div class="entree mt-9 w-full max-w-2xl text-left">
+          <p id="choix-commune" class="mb-3 text-center text-[15px] font-medium">Commencez par le nom de votre commune</p>
+          <ChoixCommune />
         </div>
-
-        <figure class="entree relative max-lg:hidden">
-          <div class="overflow-hidden rounded-[28px] bg-muted ring-1 ring-foreground/8 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)]">
-            <img
-              :src="CAPTURE" width="1800" height="1125" class="block h-auto w-full" loading="eager"
-              alt="Une réponse de l'assistant sur la Métropole de Lyon : à la question sur les quartiers où la part de ménages sans voiture est la plus forte, il répond Moncey, compare les quartiers en barres et les numérote sur la carte."
-            >
-          </div>
-          <figcaption class="mt-3 text-sm text-muted-foreground">Une vraie réponse, sur la Métropole de Lyon.</figcaption>
-        </figure>
+        <ul class="entree mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2.5">
+          <li v-for="p in POINTS" :key="p" class="flex items-center gap-2 text-sm text-muted-foreground">
+            <Icone :icone="CheckmarkCircle02Icon" class="size-4 shrink-0 text-foreground/70" />{{ p }}
+          </li>
+        </ul>
       </section>
+
+      <figure class="entree -mt-6 lg:-mt-10">
+        <FilmEssai />
+        <figcaption class="mt-3 text-center text-sm text-muted-foreground">L'assistant sur de vraies questions, à Grenoble, Villeurbanne, Besançon et Lyon.</figcaption>
+      </figure>
 
       <TerritoiresCouverts />
 
@@ -84,6 +79,7 @@ const POINTS = [
 .entree:nth-child(3) { animation-delay: 0.12s; }
 .entree:nth-child(4) { animation-delay: 0.18s; }
 .entree:nth-child(5) { animation-delay: 0.24s; }
+.entree:nth-child(6) { animation-delay: 0.3s; }
 @keyframes sortie-du-flou { from { opacity: 0; filter: blur(10px); transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .entree { animation: none; } }
 </style>

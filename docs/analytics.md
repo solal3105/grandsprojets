@@ -158,6 +158,7 @@ mêmes `diagnostic_*` depuis les écrans partagés, et les siens par
 | Événement | Ce qu'il dit |
 |---|---|
 | `diagnostic_trial_commune_picked` | La commune choisie est-elle couverte (`covered`, `commune_code`, `territory`) : la demande des territoires qui manquent |
+| `diagnostic_trial_film_played` | Le film du module lancé, avec le son, depuis la page de choix de la commune |
 | `diagnostic_trial_territory_picked` | Le territoire ouvert, et par quel chemin (`from` : search, nearby, list) |
 | `diagnostic_trial_started` | Un essai ouvert pour un nouveau visiteur ; `stand` vrai sur la tablette d'un stand (`?stand=1`) |
 | `diagnostic_trial_credit_exhausted` | Le crédit épuisé, avant ou après l'adresse (`confirmed`) |
