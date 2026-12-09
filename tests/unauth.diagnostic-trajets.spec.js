@@ -192,6 +192,21 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     expect(tempsDesLieux(couche, { lecture: null, points }, durees).echelle).toBeNull();
   });
 
+  test('0.107.16 - Une zone atteinte en N minutes montre son point de départ, nommé, tant que la zone reste', () => {
+    // Alise-Sainte-Reine, nuit du 09/12/2026 : le contour à 10 minutes à pied du MuséoParc, sans le MuséoParc
+    const r = nouvelleReponse({ id: 'q', question: 'Autour du MuséoParc' });
+    for (const [id, label, m] of [['z1', 'À 5 min à pied d\'Alésia Muséoparc (Alise-Sainte-Reine)', 5], ['z2', 'À 10 min à pied d\'Alésia Muséoparc (Alise-Sainte-Reine)', 10], ['z3', 'À 20 min en voiture de la gare, mardi à 8 h', 20]]) {
+      appliquer(r, { type: 'zone', id, label, calcul: [isochrone(m)] });
+    }
+    const departs = r.ov.filter((f) => f.properties.layer === 'depart_zone');
+    // Un point par lieu de départ, pas un par durée ; l'heure de départ ne fait pas partie du nom
+    expect(departs.map((f) => f.properties.etiquette)).toEqual(['Alésia Muséoparc (Alise-Sainte-Reine)', 'la gare']);
+    expect(departs[0].geometry.coordinates).toEqual(GARE);
+    // Les zones retirées emportent leur point
+    appliquer(r, { type: 'zones_keep', ids: ['z2'] });
+    expect(r.ov.filter((f) => f.properties.layer === 'depart_zone').map((f) => f.properties.text)).toEqual(['Alésia Muséoparc (Alise-Sainte-Reine)']);
+  });
+
   test('0.107.15 - Avec la durée dite, l\'échelle et les minutes vont aux lieux du côté dont parle la réponse, les autres restent en retrait', () => {
     // Office de tourisme de Nuits-Saint-Georges (09/12/2026) : les monuments à 15 min à vélo se perdaient parmi tous ceux du
     // territoire, coloriés jusqu'à 110 min, et la carte se cadrait sur tout le territoire.

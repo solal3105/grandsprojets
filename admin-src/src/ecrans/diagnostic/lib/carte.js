@@ -636,7 +636,7 @@ export function descriptionPourComposer(r, plan, T) {
       ...(Object.keys(noms).length ? { noms } : {}), ...(filtres[key] && !m.ctx ? { filtres_recherche: filtres[key] } : {}),
     }
   })
-  const dessines = [...new Set(r.ov.filter((f) => SPECIALES.includes(f.properties.layer) && !f.properties.layer.endsWith('_label')).map((f) => r.labels[f.properties.layer] || T.nom(f.properties.layer)))]
+  const dessines = [...new Set(r.ov.filter((f) => SPECIALES.includes(f.properties.layer) && !f.properties.layer.endsWith('_label') && f.properties.layer !== 'depart_zone').map((f) => r.labels[f.properties.layer] || T.nom(f.properties.layer)))]
   return {
     reponse: String(r.answer || '').replace(/\s*\[\[[^\]]+\]\]/g, '').slice(0, 4000),
     cites: [...String(r.answer || '').matchAll(/\[\[([a-z0-9_]+)#/g)].map((x) => x[1]),
