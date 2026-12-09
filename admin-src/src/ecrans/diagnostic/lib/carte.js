@@ -18,6 +18,7 @@
 import { SPECIALES } from './reponse.js'
 import { blocs } from './texte.js'
 import { enMinutes } from './trajets.js'
+import { pluriel } from '../../../lib/nombres.js'
 
 export const VIOLET = '#7546cc' // la zone étudiée, et rien d'autre
 // Le violet est pris (la zone étudiée) : aucune couche ne le reçoit.
@@ -461,6 +462,8 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
   if (r.echelleTemps) {
     const { min, max } = r.echelleTemps, nom = r.labels.temps_trajet || 'Temps de trajet'
     items.push({ texte: min === max ? `${nom} : ${enMinutes(min)}` : `${nom}, de ${enMinutes(min)} à ${enMinutes(max)}`, forme: 'degrade', degrade: rampeTemps(sombre) })
+    const { seuil, auDela } = r.echelleTemps
+    if (auDela) items.push({ texte: `Au-delà de ${enMinutes(seuil)} (${pluriel(auDela, 'lieu', 'lieux')})`, forme: 'point', couleur: GRIS_CONTEXTE })
     const neutres = r.ov.filter((f) => f.properties.layer === 'temps_trajet' && f.properties.minutes == null && f.properties.etiquette)
     if (neutres.length) items.push({ texte: neutres.length === 1 ? neutres[0].properties.text : neutres[0].properties.role === 'arrivee' ? 'Lieux d\'arrivée' : 'Lieux de départ', forme: 'point', couleur: encreDesLieux(sombre) })
   }

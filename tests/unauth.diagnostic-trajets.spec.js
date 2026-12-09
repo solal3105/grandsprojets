@@ -192,6 +192,24 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     expect(tempsDesLieux(couche, { lecture: null, points }, durees).echelle).toBeNull();
   });
 
+  test('0.107.15 - Avec la durée dite, l\'échelle et les minutes vont aux lieux en deçà, ceux d\'au-delà restent en retrait', () => {
+    // Office de tourisme de Nuits-Saint-Georges (09/12/2026) : les monuments à 15 min à vélo se perdaient parmi tous ceux du
+    // territoire, coloriés jusqu'à 110 min, et la carte se cadrait sur tout le territoire.
+    const points = [[4.95, 47.13], [4.96, 47.13], [4.97, 47.14], [4.83, 47.27]]
+    const monument = (j, text) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: points[j] }, properties: { layer: 'temps_trajet', role: 'arrivee', j, text } })
+    const couche = [{ type: 'Feature', geometry: { type: 'Point', coordinates: points[0] }, properties: { layer: 'temps_trajet', role: 'depart', i: 0, text: 'Gare' } }, monument(1, 'Beffroi'), monument(2, 'Château'), monument(3, 'Abbaye')]
+    const durees = new Map([['0|1', 330], ['0|2', 780], ['0|3', 6600]])
+    const { lieux, etiquettes, echelle } = tempsDesLieux(couche, { lecture: 'arrivees', points, seuil_minutes: 15 }, durees)
+    expect(lieux.map((f) => f.properties.au_dela)).toEqual([undefined, undefined, undefined, true])
+    expect(lieux[3].properties.minutes).toBe(110)
+    expect(etiquettes.map((f) => f.properties.text)).toEqual(['Beffroi', 'Château'])
+    expect(echelle).toEqual({ min: 5.5, max: 13, seuil: 15, auDela: 1 })
+    // Tous au-delà : le seuil ne trie rien, l'échelle les reprend tous
+    const loin = tempsDesLieux(couche, { lecture: 'arrivees', points, seuil_minutes: 3 }, durees)
+    expect(loin.lieux.some((f) => f.properties.au_dela)).toBe(false)
+    expect(loin.echelle).toEqual({ min: 5.5, max: 110 })
+  });
+
   test('0.107.9 - Chaque calcul d\'une réponse se pose à sa place : contours, tracé et trafic, minutes des lieux', async () => {
     const { demandes, trajets } = mapbox();
     const r = reponse([isochrone(5), isochrone(10), itineraire('2026-12-08T08:00')]);
