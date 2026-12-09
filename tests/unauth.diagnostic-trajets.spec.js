@@ -313,6 +313,9 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     expect(famillesDeTemps(colleges.slice(0, 3)).map((f) => f.texte)).toEqual(colleges.slice(0, 3));
     expect(famillesDeTemps(['À 5 min à pied de la gare', 'À 10 min à pied de la gare'])).toEqual([{ texte: 'À 5 et 10 min à pied de la gare', n: 2 }]);
     expect(nomDeZoneAffiche(colleges.join(' ; '))).toBe('À 10 min à pied d’un des 8 lieux');
+    // Des noms élidés (« d'Alésia ») se réunissent de même
+    const eli = ['Alésia', 'Ancy', 'Étais', 'Is'].map((n) => `À 10 min à pied d'${n}`);
+    expect(famillesDeTemps(eli)).toEqual([{ texte: 'À 10 min à pied d’un des 4 lieux', n: 1 }]);
   });
 
   test('0.107.14 - La partie de la carte affichée, prise comme zone par l\'assistant, n\'est ni tracée ni nommée', () => {

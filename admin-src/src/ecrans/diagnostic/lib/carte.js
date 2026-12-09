@@ -695,7 +695,7 @@ export function etiquettesDe(r, plan, retenu) {
 // Les zones atteintes en N minutes depuis un même lieu, de la même façon : une famille, nommée une fois.
 const RE_TEMPS = /^À (\d+) min (.+)$/
 // Le moyen (« à pied », « en voiture ») avant le lieu de départ, tel que le moteur nomme ces zones.
-const RE_MODE = /^(.+?) de .+$/
+const RE_MODE = /^(.+?) (?:de |d['’]).+$/
 const enumerer = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} et ${xs.at(-1)}` : String(xs[0]))
 
 /** Des noms de zones, ceux d'une même famille de temps réunis : « À 5, 10 et 15 min à pied de la gare » ; n : le nombre de durées. */
