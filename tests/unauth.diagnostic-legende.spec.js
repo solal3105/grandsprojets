@@ -186,7 +186,11 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     const plan = planDeCarte(r, T);
     expect(PALETTE).toContain(plan.couleur('analyse_1'));
     expect(plan.echelle('analyse_1')).toEqual([['0.8', plan.couleur('analyse_1')]]);
-    expect(legendeDe(r, plan, T).map((x) => x.texte).join(' | ')).toContain('0,8');
+    // Une seule entrée, qui dit ce que vaut le champ : pas un « 0,8 » seul sous le titre (Talant, nuit du 09/12/2026 : un
+    // « 1 » seul sous les rues où un piéton a été renversé)
+    const legende = legendeDe(r, plan, T);
+    expect(legende).toHaveLength(1);
+    expect(legende[0]).toMatchObject({ texte: 'Points de charge pour 1 000 habitants (v : 0,8)', forme: 'surface', couleur: plan.couleur('analyse_1') });
     // Deux valeurs se comparent : l'échelle de couleurs revient
     const deux = { ...r, ov: [commune, { ...commune, properties: { ...commune.properties, ref: '69029', v: 1.7 } }] };
     expect(planDeCarte(deux, T).echelle('analyse_1').map(([, c]) => c)).toEqual([SEQUENCE[0], SEQUENCE.at(-1)]);

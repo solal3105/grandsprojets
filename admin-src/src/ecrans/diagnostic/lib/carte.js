@@ -556,6 +556,16 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       const chiffrees = champ !== 'annee' && valeurs.every((v) => /^-?\d+(\.\d+)?$/.test(v)), unite = uniteDe(nomDeChamp(champ, T, s.noms))
       // Le nom du champ, sans son unité, que chaque valeur porte ; rien quand le titre le dit déjà.
       const nomChamp = nomDeChamp(champ, T, s.noms), ditQuoi = !s.titre ? mesure(champ) : titreDitDeja(s.titre, nomChamp) ? '' : ` : ${enMinuscule(nomChamp.replace(UNITE, ''))}`
+      // Une seule valeur chiffrée : une seule entrée, à la couleur de la couche, qui dit ce que vaut le champ (Talant, nuit
+      // du 09/12/2026 : un « 1 » seul sous le titre des rues où un piéton a été renversé).
+      const unique = chiffrees && plan.echelle(k).length === 1 ? plan.echelle(k)[0] : null
+      if (unique) {
+        const valeur = `${enMinuscule(nomChamp.replace(UNITE, '').trim())} : ${nombreCourt(unique[0])}${unite ? ` ${unite}` : ''}`
+        items.push({ texte: `${nom}${seules.length ? `, ${texteDe(seules)}` : ''} (${valeur})${taille(champ)}`, forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: unique[1], fond: s.fond })
+        estompees(unique[1])
+        sansValeur(champ)
+        continue
+      }
       items.push({ texte: `${chiffrees ? `${nom}${ditQuoi}` : r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre', fond: s.fond })
       plan.echelle(k).forEach(([v, x]) => items.push({ texte: chiffrees ? `${nombreCourt(v)}${unite ? ` ${unite}` : ''}` : texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x, fond: s.fond }))
       if (plan.echelle(k).length) estompees(plan.echelle(k)[0][1])
