@@ -14,8 +14,9 @@ const ATTENTE = 90
  * @param {string} options.source - leur source (pour l'état des entités)
  * @param {(f) => object | null} options.apercu - ce que montre l'aperçu (contenu d'ApercuSurvol)
  * @param {(f, e) => void} options.cliquer
+ * @param {(f) => unknown} [options.cle] - l'entité de `source` qu'allume celle survolée (null : aucune)
  */
-export function useInteraction({ couches, source, apercu, cliquer }) {
+export function useInteraction({ couches, source, apercu, cliquer, cle = (f) => f.id }) {
   const { map, prete, survol, posees } = useCarte()
   let survole = null
   let liees = null
@@ -30,7 +31,7 @@ export function useInteraction({ couches, source, apercu, cliquer }) {
     if (id === survole) return
     eteindre()
     survole = id
-    if (id != null) map.value.setFeatureState({ source, id }, { survol: true })
+    if (id != null && map.value?.getSource(source)) map.value.setFeatureState({ source, id }, { survol: true })
   }
   const cacher = () => {
     clearTimeout(minuteur)
@@ -43,7 +44,7 @@ export function useInteraction({ couches, source, apercu, cliquer }) {
     if (!f) return
     clearTimeout(minuteur)
     map.value.getCanvas().style.cursor = 'pointer'
-    allumer(f.id)
+    allumer(cle(f))
     const contenu = matchMedia('(hover: hover)').matches ? apercu(f) : null
     if (!contenu) return cacher()
     montre = true

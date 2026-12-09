@@ -2,20 +2,21 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { MapsOffIcon } from '@hugeicons/core-free-icons'
 import EtatVide from '@/components/EtatVide.vue'
-import { couleurCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
+import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@/lib/categories.js'
 import { pluriel } from '@/lib/nombres.js'
 import { useCarteEspace } from '@/lib/carte-espace.js'
 import { dessinerLigne, faireEntrer } from '@/lib/carte/animer.js'
 import { mapboxgl, retirerCouches, sansAnimation } from '@/lib/carte/nouvelle.js'
 import { cadrer } from '@/lib/carte/outils.js'
-import { CHOISI, SOURCE, coucheInteractives, mettreEnAvant, poserProjets } from '@/lib/carte/projets.js'
+import { attendrePoliceIcones } from '@/lib/carte/pictos.js'
+import { CHOISI, SOURCE, coucheInteractives, mettreEnAvant, ouvrirGroupeProjets, poserProjets, projetDe, teinterReperes } from '@/lib/carte/projets.js'
 import { cn } from '@/lib/utils.js'
 import { lireTrace } from './traces.js'
 
 /* Les projets de la liste sur la carte de l'espace, dessinés par le même code
  * que la carte publique (lib/carte/projets.js) : chaque tracé au style de sa
- * catégorie, chaque point en pastille. Un projet qui attend sa validation a
- * son tracé pâli et son point évidé. Survoler une ligne de la liste met son
+ * catégorie, chaque projet a son repère. Un projet qui attend sa validation a
+ * son tracé et son repère pâlis. Survoler une ligne de la liste met son
  * projet en avant, comme le choisir sur la carte publique : son tracé se
  * dessine à sa couleur, les autres restent visibles ; survoler un tracé éclaire sa ligne
  * (`survol`) et dit son nom, cliquer dessus ouvre la page du projet. La carte
@@ -30,8 +31,9 @@ const emit = defineEmits(['ouvrir'])
 
 const REPLI = '#52525B'
 const conteneur = ref(null)
-const { carte, indisponible } = useCarteEspace(conteneur, {
+const { carte, indisponible, theme } = useCarteEspace(conteneur, {
   reglages: () => ({ cooperativeGestures: true, dragRotate: false, pitchWithRotate: false }),
+  surTheme: (m, t) => teinterReperes(m, t),
 })
 
 let categories = []
@@ -47,7 +49,7 @@ function categoriesDe(liste) {
   const vues = new Map()
   for (const p of liste) {
     if (p.categorie && !vues.has(p.categorie.category)) {
-      vues.set(p.categorie.category, { cle: p.categorie.category, couleur: couleurCategorie(p.categorie, REPLI), style: styleCategorie(p.categorie), nom: nomCategorie(p.categorie) })
+      vues.set(p.categorie.category, { cle: p.categorie.category, couleur: couleurCategorie(p.categorie, REPLI), icone: iconeCategorie(p.categorie), style: styleCategorie(p.categorie), nom: nomCategorie(p.categorie) })
     }
   }
   return [...vues.values()]
@@ -57,7 +59,8 @@ const couleurDe = (p) => (p?.categorie ? couleurCategorie(p.categorie, REPLI) : 
 let jeton = 0
 async function dessiner(m, liste, { anime = true } = {}) {
   const n = ++jeton
-  const traces = await Promise.all(liste.map((p) => lireTrace(p.trace)))
+  // Les repères attendent la police de leurs icônes : dessinés avant, ils resteraient vides
+  const [traces] = await Promise.all([Promise.all(liste.map((p) => lireTrace(p.trace))), attendrePoliceIcones()])
   if (n !== jeton || carte.value !== m) return
   entites = liste.flatMap((p, i) => traces[i].filter((f) => f.geometry).map((f) => ({
     type: 'Feature',
@@ -71,7 +74,7 @@ async function dessiner(m, liste, { anime = true } = {}) {
     retirerCouches(m, retirables)
     categories = nouvelles
     categories.forEach((c) => posees.add(c.cle))
-    retirables = poserProjets(m, collection, categories, REPLI, { avecAValider: true })
+    retirables = poserProjets(m, collection, categories, REPLI, { avecAValider: true, theme: theme.value })
     if (!sansAnimation()) faireEntrer(m, retirables)
   } else {
     m.getSource(SOURCE).setData(collection)
@@ -113,8 +116,8 @@ watch(carte, (m) => {
   }
   m.on('mousemove', (e) => {
     const f = projetSous(e)
-    const id = f?.properties.id ?? null
-    m.getCanvas().style.cursor = id != null ? 'pointer' : ''
+    const id = f ? projetDe(f) : null
+    m.getCanvas().style.cursor = f ? 'pointer' : ''
     if (survole != null && survole !== id) m.setFeatureState({ source: SOURCE, id: survole }, { survol: false })
     if (id != null) {
       m.setFeatureState({ source: SOURCE, id }, { survol: true })
@@ -131,7 +134,11 @@ watch(carte, (m) => {
     bulle.remove()
     survol.value = null
   })
-  m.on('click', (e) => { const id = projetSous(e)?.properties.id; if (id != null) emit('ouvrir', id) })
+  m.on('click', (e) => {
+    const f = projetSous(e)
+    if (f?.properties.cluster) ouvrirGroupeProjets(m, f)
+    else if (f) emit('ouvrir', f.properties.id)
+  })
   dessiner(m, props.projets, { anime: false })
 })
 

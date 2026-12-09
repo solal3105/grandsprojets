@@ -7,7 +7,7 @@
 // La version classique : son travailleur est fabriqué dans la page, ce que tous
 // les navigateurs savent faire, Safari compris
 import mapboxgl from 'mapbox-gl'
-import { MOTS_DES_GESTES, poserCouche, stylePose } from './outils.js'
+import { MOTS_DES_GESTES, POLICE, poserCouche, stylePose } from './outils.js'
 import { brancherPictos } from './pictos.js'
 
 // Le jeton public du compte Mapbox d'Open Projets, posé à la construction
@@ -17,8 +17,7 @@ mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN
 
 export { mapboxgl }
 
-/** Les polices que Mapbox sert pour nos étiquettes. */
-export const POLICE = ['DIN Pro Bold']
+export { POLICE }
 const GLYPHES = 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf'
 
 /** Les mots des commandes et des gestes, en français. */

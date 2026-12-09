@@ -58,3 +58,86 @@ export function resumeTrace(entites) {
   if (morceaux.length <= 1) return morceaux[0] || ''
   return `${morceaux.slice(0, -1).join(', ')} et ${morceaux.at(-1)}`
 }
+
+const distance = ([x1, y1], [x2, y2]) => Math.hypot((x2 - x1) * Math.cos((y1 * Math.PI) / 180), y2 - y1)
+const longueur = (ligne) => ligne.reduce((t, p, i) => (i ? t + distance(ligne[i - 1], p) : 0), 0)
+
+// Le point à mi-longueur d'une ligne
+function milieu(ligne) {
+  let reste = longueur(ligne) / 2
+  for (let i = 1; i < ligne.length; i++) {
+    const d = distance(ligne[i - 1], ligne[i])
+    if (d >= reste && d > 0) {
+      const k = reste / d
+      return [ligne[i - 1][0] + (ligne[i][0] - ligne[i - 1][0]) * k, ligne[i - 1][1] + (ligne[i][1] - ligne[i - 1][1]) * k]
+    }
+    reste -= d
+  }
+  return ligne[0]
+}
+
+const aire = (anneau) => anneau.reduce((a, p, i) => a + (i ? anneau[i - 1][0] * p[1] - p[0] * anneau[i - 1][1] : 0), 0) / 2
+
+function dedans([x, y], anneau) {
+  let oui = false
+  for (let i = 0, j = anneau.length - 1; i < anneau.length; j = i++) {
+    const [xi, yi] = anneau[i]
+    const [xj, yj] = anneau[j]
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) oui = !oui
+  }
+  return oui
+}
+
+// Un point dans la zone : son centre de gravité, ou, pour une zone en croissant
+// qui ne le contient pas, le milieu de la plus longue corde horizontale qui la traverse
+function dansLaZone(anneau) {
+  const a = aire(anneau)
+  if (a) {
+    let cx = 0
+    let cy = 0
+    for (let i = 1; i < anneau.length; i++) {
+      const f = anneau[i - 1][0] * anneau[i][1] - anneau[i][0] * anneau[i - 1][1]
+      cx += (anneau[i - 1][0] + anneau[i][0]) * f
+      cy += (anneau[i - 1][1] + anneau[i][1]) * f
+    }
+    const centre = [cx / (6 * a), cy / (6 * a)]
+    if (dedans(centre, anneau)) return centre
+  }
+  const [[, s], [, n]] = emprise([{ geometry: { type: 'Polygon', coordinates: [anneau] } }])
+  let meilleur = anneau[0]
+  let corde = 0
+  for (let k = 1; k < 10; k++) {
+    const y = s + ((n - s) * k) / 10
+    const x = []
+    for (let i = 1; i < anneau.length; i++) {
+      const [[x1, y1], [x2, y2]] = [anneau[i - 1], anneau[i]]
+      if ((y1 > y) !== (y2 > y)) x.push(x1 + ((y - y1) * (x2 - x1)) / (y2 - y1))
+    }
+    x.sort((p, q) => p - q)
+    for (let i = 1; i < x.length; i += 2) {
+      if (x[i] - x[i - 1] > corde) {
+        corde = x[i] - x[i - 1]
+        meilleur = [(x[i] + x[i - 1]) / 2, y]
+      }
+    }
+  }
+  return meilleur
+}
+
+/**
+ * Où poser le repère d'une géométrie : le point lui-même, le milieu de la plus
+ * longue ligne, un point à l'intérieur de la plus grande zone ; null sans coordonnées.
+ */
+export function pointRepresentatif(geometrie) {
+  const c = geometrie?.coordinates
+  switch (geometrie?.type) {
+    case 'Point': return c
+    case 'MultiPoint': return c[0] ?? null
+    case 'LineString': return c.length ? milieu(c) : null
+    case 'MultiLineString': return c.length ? milieu(c.reduce((a, l) => (longueur(l) > longueur(a) ? l : a))) : null
+    case 'Polygon': return c[0]?.length ? dansLaZone(c[0]) : null
+    case 'MultiPolygon': return c.length ? dansLaZone(c.reduce((a, p) => (Math.abs(aire(p[0])) > Math.abs(aire(a[0])) ? p : a))[0]) : null
+    case 'GeometryCollection': return pointRepresentatif(geometrie.geometries?.[0])
+    default: return null
+  }
+}

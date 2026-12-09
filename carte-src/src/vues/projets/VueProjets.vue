@@ -10,6 +10,7 @@ import { useSansAnimation } from '@/composables/ecran.js'
 import { useInteraction } from '@/composables/interaction.js'
 import { useChoix, usePage } from '@/composables/page.js'
 import { dessinerLigne } from '@admin/carte/animer.js'
+import { attendrePoliceIcones } from '@admin/carte/pictos.js'
 import { approcher } from '@admin/carte/outils.js'
 import { accord } from '@admin/nombres.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
@@ -19,7 +20,10 @@ import DetailProjet from './DetailProjet.vue'
 import TuileProjet from './TuileProjet.vue'
 import { useApproche } from './approche.js'
 import { apercuProjet } from './apercu.js'
-import { CHOISI, SOURCE, coucheInteractives, filtrerProjets, mettreEnAvant, poserProjets } from '@admin/carte/projets.js'
+import { useTheme } from '@admin/theme.js'
+import {
+  CHOISI, SOURCE, coucheInteractives, filtrerProjets, mettreEnAvant, ouvrirGroupeProjets, poserProjets, projetDe, teinterReperes,
+} from '@admin/carte/projets.js'
 
 /* Le module Carte : les projets de l'espace, en tuiles et en tracés. Les
  * catégories filtrent les deux à la fois ; survoler une tuile allume son
@@ -35,7 +39,8 @@ const choix = useChoix('projet')
 const projets = shallowRef(null)
 const traces = shallowRef(null)
 const erreur = ref(false)
-Promise.all([lireProjets(espace.value.ville), lireTraces(espace.value.ville)])
+// Les repères attendent la police de leurs icônes : dessinés avant, ils resteraient vides
+Promise.all([lireProjets(espace.value.ville), lireTraces(espace.value.ville), attendrePoliceIcones()])
   .then(([p, t]) => { projets.value = p; traces.value = t })
   .catch(() => { erreur.value = true })
 
@@ -67,13 +72,16 @@ watch(actives, (cles, avant) => {
 })
 const entitesDe = (id) => (traces.value?.features || []).filter((f) => f.properties.id === id)
 
-useCouches((m) => poserProjets(m, traces.value, categories.value, repli), () => traces.value)
+const { theme } = useTheme()
+useCouches((m) => poserProjets(m, traces.value, categories.value, repli, { theme: theme.value }), () => traces.value)
+watch(theme, (t) => map.value?.once('idle', () => teinterReperes(map.value, t)))
 
 const { montrer } = useInteraction({
   couches: () => coucheInteractives(categories.value),
   source: SOURCE,
+  cle: projetDe,
   apercu: (f) => apercuProjet(f, projets.value?.find((p) => p.id === f.properties.id), categorie(f.properties.category), repli, 'Voir le projet'),
-  cliquer: (f) => ouvrir(f.properties.id),
+  cliquer: (f) => (f.properties.cluster ? ouvrirGroupeProjets(map.value, f) : ouvrir(f.properties.id)),
 })
 
 // Survoler une tuile allume son tracé tout de suite, et y rapproche la carte si l'on s'attarde

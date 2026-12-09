@@ -298,9 +298,9 @@ test.describe('20.2 - Carte', () => {
     const etat = await carte.evaluate((el) => {
       const m = el.__carte;
       const entites = m.getStyle().sources['op-projets'].data.features;
-      return { aValider: new Set(entites.filter((f) => f.properties.aValider).map((f) => f.properties.id)).size, points: !!m.getLayer('op-projets-points'), trace: !!m.getLayer('op-projet-trace') };
+      return { aValider: new Set(entites.filter((f) => f.properties.aValider).map((f) => f.properties.id)).size, reperes: !!m.getLayer('op-projets-repere') && !!m.getSource('op-projets-reperes'), trace: !!m.getLayer('op-projet-trace') };
     });
-    expect(etat).toEqual({ aValider: 2, points: true, trace: true });
+    expect(etat).toEqual({ aValider: 2, reperes: true, trace: true });
     // Survoler une ligne de la liste dessine le tracé de son projet par-dessus les autres
     await lignes(page).first().hover();
     await expect.poll(() => carte.evaluate((el) => el.__carte.getStyle().sources['op-projet-choisi'].data.features.length)).toBeGreaterThan(0);

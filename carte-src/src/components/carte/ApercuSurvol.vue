@@ -2,7 +2,7 @@
 import { AnimatePresence, Motion } from 'motion-v'
 import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import { useElementSize } from '@vueuse/core'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import Icone from '@/components/Icone.vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
 import PastilleStatut from '@/components/PastilleStatut.vue'
@@ -33,6 +33,9 @@ const calque = ref()
 const mesure = ref()
 const { width: largeurCalque, height: hauteurCalque } = useElementSize(calque)
 const { height: hauteur } = useElementSize(mesure)
+// Le dernier contenu montré : l'aperçu qui s'efface (etat passé à null) le garde jusqu'au bout
+const contenu = shallowRef(null)
+watch(() => props.etat?.contenu, (c) => { if (c) contenu.value = c }, { immediate: true })
 // Une photo n'apparaît qu'une fois chargée, sans carré blanc avant elle
 const chargees = reactive(new Set())
 
@@ -78,21 +81,21 @@ const transition = computed(() => (sansAnimation.value ? { duration: 0 } : {
         <div ref="mesure" class="relative">
           <AnimatePresence mode="popLayout" :initial="false">
             <Motion
-              :key="etat.contenu.cle"
+              :key="contenu.cle"
               class="w-72"
               :initial="{ opacity: 0 }"
               :animate="{ opacity: 1 }"
               :exit="{ opacity: 0, transition: { duration: sansAnimation ? 0 : 0.1 } }"
               :transition="{ duration: sansAnimation ? 0 : 0.22 }"
             >
-              <div v-if="etat.contenu.image" class="relative h-36 overflow-hidden bg-muted">
+              <div v-if="contenu.image" class="relative h-36 overflow-hidden bg-muted">
                 <img
-                  :src="etat.contenu.image"
+                  :src="contenu.image"
                   alt=""
                   decoding="async"
                   class="size-full object-cover transition-[opacity,scale] duration-700 ease-sortie"
-                  :class="chargees.has(etat.contenu.image) ? 'scale-100 opacity-100' : 'scale-[1.06] opacity-0'"
-                  @load="chargees.add(etat.contenu.image)"
+                  :class="chargees.has(contenu.image) ? 'scale-100 opacity-100' : 'scale-[1.06] opacity-0'"
+                  @load="chargees.add(contenu.image)"
                 />
                 <span class="absolute inset-x-0 bottom-0 h-px bg-foreground/[0.06]" />
               </div>
@@ -100,41 +103,41 @@ const transition = computed(() => (sansAnimation.value ? { duration: 0 } : {
               <div class="p-3.5">
                 <div class="flex items-start gap-3">
                   <IconeDonnee
-                    v-if="!etat.contenu.image && etat.contenu.etiquette?.icone"
-                    :icone="etat.contenu.etiquette.icone"
-                    :couleur="etat.contenu.etiquette.couleur"
+                    v-if="!contenu.image && contenu.etiquette?.icone"
+                    :icone="contenu.etiquette.icone"
+                    :couleur="contenu.etiquette.couleur"
                     class="size-10 rounded-xl text-sm"
                   />
                   <div class="min-w-0 flex-1">
-                    <p v-if="etat.contenu.etiquette?.nom" class="mb-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <p v-if="contenu.etiquette?.nom" class="mb-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <span
-                        v-if="etat.contenu.image && etat.contenu.etiquette.couleur"
+                        v-if="contenu.image && contenu.etiquette.couleur"
                         class="size-1.5 shrink-0 rounded-full"
-                        :style="{ backgroundColor: etat.contenu.etiquette.couleur }"
+                        :style="{ backgroundColor: contenu.etiquette.couleur }"
                       />
-                      <span class="truncate">{{ etat.contenu.etiquette.nom }}</span>
+                      <span class="truncate">{{ contenu.etiquette.nom }}</span>
                     </p>
-                    <p class="line-clamp-2 text-[0.9375rem] leading-snug font-semibold text-pretty">{{ etat.contenu.titre }}</p>
+                    <p class="line-clamp-2 text-[0.9375rem] leading-snug font-semibold text-pretty">{{ contenu.titre }}</p>
                   </div>
                 </div>
 
-                <p v-if="etat.contenu.texte" class="mt-1.5 line-clamp-2 text-[0.8125rem] leading-relaxed text-muted-foreground">{{ etat.contenu.texte }}</p>
+                <p v-if="contenu.texte" class="mt-1.5 line-clamp-2 text-[0.8125rem] leading-relaxed text-muted-foreground">{{ contenu.texte }}</p>
 
-                <div v-if="etat.contenu.avancement != null" class="mt-2.5 flex items-center gap-2">
+                <div v-if="contenu.avancement != null" class="mt-2.5 flex items-center gap-2">
                   <span class="h-1 flex-1 overflow-hidden rounded-full bg-foreground/10">
-                    <span class="block h-full rounded-full bg-foreground/70" :style="{ width: `${etat.contenu.avancement * 100}%` }" />
+                    <span class="block h-full rounded-full bg-foreground/70" :style="{ width: `${contenu.avancement * 100}%` }" />
                   </span>
-                  <span v-if="etat.contenu.precision" class="shrink-0 text-[0.6875rem] text-muted-foreground tabular-nums">{{ etat.contenu.precision }}</span>
+                  <span v-if="contenu.precision" class="shrink-0 text-[0.6875rem] text-muted-foreground tabular-nums">{{ contenu.precision }}</span>
                 </div>
-                <p v-else-if="etat.contenu.precision" class="mt-1.5 truncate text-xs text-muted-foreground tabular-nums first-letter:uppercase">{{ etat.contenu.precision }}</p>
+                <p v-else-if="contenu.precision" class="mt-1.5 truncate text-xs text-muted-foreground tabular-nums first-letter:uppercase">{{ contenu.precision }}</p>
 
                 <div
-                  v-if="etat.contenu.etat || etat.contenu.action"
+                  v-if="contenu.etat || contenu.action"
                   class="mt-3 flex items-center gap-2 border-t border-foreground/[0.07] pt-2.5"
                 >
-                  <PastilleStatut v-if="etat.contenu.etat" :libelle="etat.contenu.etat.nom" :couleur="etat.contenu.etat.couleur" class="h-5 px-2 text-[0.6875rem]" />
-                  <span v-if="etat.contenu.action" class="ml-auto inline-flex items-center gap-1 text-xs font-medium">
-                    {{ etat.contenu.action }}
+                  <PastilleStatut v-if="contenu.etat" :libelle="contenu.etat.nom" :couleur="contenu.etat.couleur" class="h-5 px-2 text-[0.6875rem]" />
+                  <span v-if="contenu.action" class="ml-auto inline-flex items-center gap-1 text-xs font-medium">
+                    {{ contenu.action }}
                     <Icone :icone="ArrowRight02Icon" class="size-3.5" />
                   </span>
                 </div>

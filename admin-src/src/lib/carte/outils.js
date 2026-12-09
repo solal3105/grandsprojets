@@ -1,6 +1,9 @@
 /* Petits gestes sur la carte, communs aux trois modules. */
 import { emprise } from '../geo.js'
 
+/** Les polices que Mapbox sert pour nos étiquettes. */
+export const POLICE = ['DIN Pro Bold']
+
 /** Ce que dit une carte posée dans une page qui défile à qui la touche d'un doigt ou tourne la
  * molette sans touche (GESTES_DANS_LA_PAGE, nouvelle.js) : les mêmes mots sous Mapbox et sous
  * MapLibre, qui dessine la carte postale. */
