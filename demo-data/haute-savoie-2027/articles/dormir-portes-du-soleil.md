@@ -1,0 +1,27 @@
+La zone dessinée sur la carte réunit les communes dont la mairie est à moins de 30 minutes en voiture du site (VTT cross-country et descente), routes ouvertes et sans trafic. Elle compte 14 communes.
+
+## Ce que l’Insee y recense en 2026
+
+| Hébergement | Nombre | Capacité |
+|---|---|---|
+| Hôtels | 56 | 1 458 chambres |
+| Campings | 5 | 320 emplacements |
+| Autres hébergements collectifs (résidences de tourisme, villages vacances, auberges de jeunesse) | | 8 947 lits |
+
+## Les communes de la zone
+
+Châtillon-sur-Cluses, Essert-Romand, La Côte-d'Arbroz, La Rivière-Enverse, Les Gets, Mieussy, Montriond, Morillon, Morzine, Saint-Jean-d'Aulps, Saint-Sigismond, Taninges, Thyez, Verchaix.
+
+## Comment lire ces chiffres
+
+Les meublés de tourisme et les chambres d’hôtes ne sont pas comptés par cette source. Les communes suisses proches ne le sont pas non plus. Les jours de course, les fermetures de routes allongeront certains trajets : à vérifier dans l’onglet **Travaux**.
+
+*Zone calculée par le service d’isochrone de l’IGN, à partir du site ; capacités de l’Insee au 1er janvier 2026.*
+
+## Sources
+
+- [Capacité des communes en hébergement touristique en 2026, Insee](https://www.insee.fr/fr/statistiques/2021703)
+- [Calcul d’itinéraire et d’isochrone de l’IGN, Géoplateforme](https://geoservices.ign.fr/documentation/services/services-geoplateforme/itineraire)
+- [Programme des compétitions, calendrier officiel mis à jour le 5 novembre 2026](https://www.hautesavoie2027.com/programme-des-competitions)
+
+*Vue aérienne : IGN, photographies aériennes de la Géoplateforme.*
