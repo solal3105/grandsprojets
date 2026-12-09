@@ -55,4 +55,14 @@ test.describe('0.110 - Cadrage de la carte d\'une réponse', () => {
       expect(Math.abs(y + 0.005 - 45.757) * 111000).toBeLessThan(3000);
     }
   });
+
+  test('0.110.6 - Un sujet hors de la zone (les compteurs les plus proches d\'une avenue) se cadre avec elle', () => {
+    // Avenue Rockefeller, 09/12/2026 : le compteur cité, à 1,3 km, et l'avenue n'étaient jamais ensemble dans le cadre.
+    const avenue = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[4.878, 45.743], [4.900, 45.736]] } }
+    const compteur = point(4.9008, 45.7363), voisins = [point(4.9015, 45.7368), point(4.9001, 45.7359)]
+    expect(objetsDuCadre({ zones: [avenue], sujet: [compteur], contexte: voisins })).toContain(avenue)
+    // Loin de tout (un objet à 30 km), le sujet seul
+    const loin = point(5.25, 45.9)
+    expect(objetsDuCadre({ zones: [avenue], sujet: [loin] })).not.toContain(avenue)
+  })
 });

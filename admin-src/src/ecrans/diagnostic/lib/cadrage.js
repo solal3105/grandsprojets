@@ -31,5 +31,11 @@ export function objetsDuCadre({ zones = [], sujet = [], contexte = [] }) {
   const s0 = places(sujet), s = unSeulPoint(s0) ? [...s0, ...autour(s0[0].geometry.coordinates, places(contexte))] : s0, z = places(zones)
   if (!s.length) return z
   if (!z.length) return s
-  return aire(emprise(z)) <= 4 * aire(emprise(s)) ? [...s, ...z] : s
+  const bz = emprise(z), bs = emprise(s0)
+  // Un sujet tout entier hors de la zone (les compteurs les plus proches d'une avenue qui n'en a pas) se lit par rapport à
+  // elle : les deux entrent dans le cadre, tant que l'ensemble reste à l'échelle de l'un d'eux (avenue Rockefeller,
+  // 09/12/2026 : la légende citait des lieux hors du cadre).
+  const disjoints = bs[1][0] < bz[0][0] || bs[0][0] > bz[1][0] || bs[1][1] < bz[0][1] || bs[0][1] > bz[1][1]
+  if (disjoints) return aire(emprise([...s, ...z])) <= 16 * Math.max(aire(bz), aire(emprise(s))) ? [...s, ...z] : s
+  return aire(bz) <= 4 * aire(emprise(s)) ? [...s, ...z] : s
 }
