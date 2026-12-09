@@ -1,4 +1,4 @@
-La zone dessinée sur la carte réunit les communes dont la mairie est à moins de 30 minutes en voiture du site (arrivée du Gran Fondo), routes ouvertes et sans trafic. Elle compte 6 communes dont 1 hors de Haute-Savoie.
+La zone en photo ci-dessus réunit les communes dont la mairie est à moins de 30 minutes en voiture du site (arrivée du Gran Fondo), routes ouvertes et sans trafic. Elle compte 6 communes dont 1 hors de Haute-Savoie.
 
 ## Ce que l’Insee y recense en 2026
 
@@ -17,6 +17,8 @@ La Clusaz, La Giettaz, Le Grand-Bornand, Les Villards-sur-Thônes, Manigod, Sain
 Les meublés de tourisme et les chambres d’hôtes ne sont pas comptés par cette source. Les communes suisses proches ne le sont pas non plus. Les jours de course, les fermetures de routes allongeront certains trajets : à vérifier dans l’onglet **Travaux**.
 
 *Zone calculée par le service d’isochrone de l’IGN, à partir du site ; capacités de l’Insee au 1er janvier 2026.*
+
+Sur la carte, la couche « Lits touristiques par commune » montre où sont ces lits : plus une commune est foncée, plus elle en compte.
 
 ## Sources
 

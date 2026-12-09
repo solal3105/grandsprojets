@@ -5,7 +5,7 @@ H='/tmp/hs27/'
 cap=json.load(open(H+'insee_cap.json')); iso=json.load(open(H+'isochrones30.json'))
 zone=unary_union([shape(g) for g in iso.values()])
 def lits(c): return c['ch_hotel']*2+c['empl_camping']*3+c['lits_collectifs']
-CL=[(5000,'#7F2704'),(2000,'#C2410C'),(500,'#F97316'),(100,'#FDBA74'),(1,'#FFEDD5')]
+CL=[(5000,'#C2410C'),(2000,'#EA580C'),(500,'#FB923C'),(100,'#FDBA74'),(1,'#FED7AA')]
 F=[];tot=0
 for dep in ('74','73','01'):
   mairies={f['properties']['insee_com']:Point(f['geometry']['coordinates']) for f in json.load(open(H+f'cl{dep}.json'))['features']}
