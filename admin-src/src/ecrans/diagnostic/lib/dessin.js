@@ -13,7 +13,7 @@
 import { POLICE } from '@/lib/carte/nouvelle.js'
 import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
-import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesEnDouble, etiquettesRepetees, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba, tailleDEmpreinte, tempsRecouverts } from './carte.js'
+import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesEnDouble, etiquettesRepetees, gardees, miseEnAvant, montre, ordreDesNoms, rampeTemps, remplit, retenuDuClassement, rgba, tailleDEmpreinte, tempsRecouverts } from './carte.js'
 import { repere } from './texte.js'
 import { cameraVoulue, marquerVolumes } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
@@ -260,7 +260,9 @@ function dessinerCouches(map, r, plan, E) {
       poser(map, { id: id('pt'), type: 'circle', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']] }, 'dg-temps-point')
       if (!map.hasImage(EMPREINTE)) map.addImage(EMPREINTE, { width: 24, height: 24, data: new Uint8Array(24 * 24 * 4) })
       poser(map, { id: id('garde'), type: 'symbol', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']], layout: { 'icon-image': EMPREINTE, 'icon-allow-overlap': true, 'icon-padding': 0 } })
-      poser(map, { id: id('lab'), type: 'symbol', source: 'dg-ov', filter: est, layout: { 'text-font': POLICE, 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 0.8], 'text-padding': 4, 'text-max-width': 10, 'text-field': '' }, paint: { 'text-color': E.texte, 'text-halo-color': E.halo, 'text-halo-width': 2 } })
+      // Un nom que l'empreinte d'une pastille gêne essaie les quatre côtés de son point avant de se taire : posé d'office
+      // sous lui, celui d'Is-sur-Tille tombait sur ses commerces et disparaissait (nuit du 10/12/2026).
+      poser(map, { id: id('lab'), type: 'symbol', source: 'dg-ov', filter: est, layout: { 'text-font': POLICE, 'text-size': 12, 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.8, 'text-padding': 4, 'text-max-width': 10, 'text-field': '' }, paint: { 'text-color': E.texte, 'text-halo-color': E.halo, 'text-halo-width': 2 } })
       map.__donnees.add(k)
     }
     map.setPaintProperty(id('heat'), 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], 0, rgba(c, 0), 0.2, rgba(c, 0.12), 0.5, rgba(c, 0.5), 0.8, rgba(c, 0.8), 1, c])
@@ -347,6 +349,7 @@ function dessinerCouches(map, r, plan, E) {
       const nomme = doubles.length ? ['case', ['in', texte, ['literal', doubles]], ['format', texte, {}, '\n', {}, ['to-string', ['get', 'commune']], { 'font-scale': 0.92 }], ['format', texte, {}]] : texte
       map.setLayoutProperty(id('lab'), 'text-field', chiffre ? ['number-format', ['to-number', ['get', ecrit], 0], { locale: 'fr-FR', 'max-fraction-digits': 1 }] : nomme)
       map.setLayoutProperty(id('lab'), 'symbol-placement', m.ligne && !m.surface ? 'line-center' : 'point')
+      map.setLayoutProperty(id('lab'), 'symbol-sort-key', ordreDesNoms(s, m))
       const repetees = chiffre ? [] : etiquettesRepetees(r, k, ecrit)
       map.setFilter(id('lab'), ['all', est, ['has', ecrit], ...(repetees.length ? [['!', ['in', ['to-string', ['get', ecrit]], ['literal', repetees]]]] : []), ...(seul ? [seul] : [])])
     }

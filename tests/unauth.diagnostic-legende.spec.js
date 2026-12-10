@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { SEQUENCE, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps, tempsRecouverts, etiquettesDe, etiquettesEnDouble, retenuDuClassement, tailleDEmpreinte } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { SEQUENCE, ordreDesNoms, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps, tempsRecouverts, etiquettesDe, etiquettesEnDouble, retenuDuClassement, tailleDEmpreinte } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 import { sansRedite } from '../admin-src/src/ecrans/diagnostic/lib/document.js';
 import { masquerNomsEnDouble } from '../admin-src/src/ecrans/diagnostic/lib/noms-en-double.js';
 
@@ -381,5 +381,27 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     rendus.forEach((fn) => fn());
     expect(etats.get(1)).toEqual({ hide: false });
     expect(etats.has(2)).toBe(false);
+  });
+
+  test('0.111.22 - Quand deux noms se chevauchent, celui de l\'objet que l\'échelle dit défavorable passe le premier', () => {
+    // Nuit du 10/12/2026 : des villages de la Tille sans aucun commerce alimentaire perdaient leur nom devant des
+    // voisins mieux dotés. Mapbox place d'abord la plus petite clé ; un objet sans valeur passe en dernier.
+    const couche = { nombres: { commerces: { min: 0, max: 12 } } };
+    const cle = (style, props) => {
+      const lire = (e) => !Array.isArray(e) ? e : e[0] === 'get' ? props[e[1]] ?? null : e[0] === 'literal' ? e[1]
+        : e[0] === 'to-number' ? Number(lire(e[1]) ?? lire(e[2])) : e[0] === '-' ? lire(e[1]) - lire(e[2])
+          : e[0] === '==' ? lire(e[1]) === lire(e[2]) : e[0] === 'any' ? e.slice(1).some((x) => lire(x))
+            : e[0] === 'case' ? (lire(e[1]) ? lire(e[2]) : lire(e[3])) : null;
+      return lire(ordreDesNoms(style, couche));
+    };
+    const petites = { couleur_par: 'commerces', degrade_inverse: true };
+    expect(cle(petites, { commerces: 0 })).toBeLessThan(cle(petites, { commerces: 12 }));
+    expect(cle(petites, { commerces: null })).toBeGreaterThan(cle(petites, { commerces: 12 }));
+    const grandes = { couleur_par: 'commerces' };
+    expect(cle(grandes, { commerces: 12 })).toBeLessThan(cle(grandes, { commerces: 0 }));
+    // Aucun côté défavorable, une couleur par catégorie, ou pas de couleur : Mapbox garde son ordre.
+    expect(ordreDesNoms({ couleur_par: 'commerces', degrade_neutre: true }, couche)).toBeNull();
+    expect(ordreDesNoms({ couleur_par: 'sorte' }, couche)).toBeNull();
+    expect(ordreDesNoms({}, couche)).toBeNull();
   });
 });

@@ -1370,6 +1370,21 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~lab', 'visibility'))).toBe('visible');
   });
 
+  test('20.10.61 - Les noms d\'une carte en dégradé essaient les quatre côtés de leur point, les moins bien dotés d\'abord', async ({ page }) => {
+    // Nuit du 10/12/2026, villages de la Tille : le nom d'une commune, posé d'office sous son point, tombait sur ses
+    // commerces et se taisait (8 noms sur 23), et ceux des villages sans aucun commerce n'avaient pas la priorité.
+    const carre = (x) => [[[x, 47.5], [x + 0.03, 47.5], [x + 0.03, 47.52], [x, 47.52], [x, 47.5]]];
+    const communes = Array.from({ length: 10 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: carre(5.0 + 0.03 * i) }, properties: { ref: `2100${i}`, layer: 'carte_1', nom: `Village ${i}`, commerces: i } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([
+      { type: 'overlay', layer: 'carte_1', label: 'Commerces par commune', carte: true, features: communes },
+      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'analyse_1', titre: 'Commerces par commune', nombre: 10, couleur_par: 'commerces', etiquette_par: 'nom', degrade_inverse: true }] },
+    ]) } });
+    await poserEtAttendre(page, 'Quels villages n\'ont aucun commerce ?');
+    await expect.poll(async () => etatCarte(page, (m) => m.getLayoutProperty('carte_1~lab', 'visibility'))).toBe('visible');
+    expect(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~lab', 'text-variable-anchor'))).toEqual(['top', 'bottom', 'left', 'right']);
+    expect(JSON.stringify(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~lab', 'symbol-sort-key')))).toContain('["to-number",["get","commerces"],0]');
+  });
+
   test('20.10.48 - La légende parle avec les noms de l\'assistant, nomme son unique zone, et trop de repères ne couvrent pas la carte', async ({ page }) => {
     // Banc B2 du 6 décembre : « prix median eur m2 : 408 » (B10), des années écrites 2 020 (B4), un itinéraire appelé
     // « Zone étudiée » (L10), 33 pastilles numérotées sur les quartiers (B10, B6).

@@ -52,6 +52,21 @@ export const SANS_VALEUR = '#9a9aa6'
 // (des arbres, des places), les hausses en orange quand aucune ne l'est. Une baisse ne se lit donc jamais en rouge par
 // défaut, ni ne change de couleur selon qu'il y a plus ou moins de huit valeurs (banc B5, R10).
 const sensDe = (style) => (style?.degrade_neutre === true ? 'neutre' : style?.degrade_inverse === true ? 'petites' : 'grandes')
+
+/**
+ * L'ordre dans lequel la carte place les noms d'une couche coloriée par un nombre, quand deux se chevauchent : ceux des
+ * objets que l'échelle dit défavorables d'abord (Mapbox place la plus petite clé la première), les objets sans valeur en
+ * dernier. Des villages de la Tille sans aucun commerce alimentaire perdaient leur nom devant des voisins mieux dotés
+ * (nuit du 10/12/2026). Null quand l'échelle ne dit aucun côté défavorable.
+ * @param {object} style le style de la couche (couleur_par, degrade_inverse, degrade_neutre)
+ * @param {object} couche la couche du plan (ses champs chiffrés dans nombres)
+ */
+export function ordreDesNoms(style, couche) {
+  const champ = style?.couleur_par, sens = sensDe(style)
+  if (!champ || !couche?.nombres?.[champ] || sens === 'neutre') return null
+  const v = ['to-number', ['get', champ], 0]
+  return ['case', ['any', ['==', ['get', champ], null], ['==', ['get', champ], '']], 1e12, sens === 'petites' ? v : ['-', 0, v]]
+}
 const rampesDe = (min, sens) => {
   const inverse = sens === 'petites'
   if (min < 0) return { bas: inverse ? [...SEQUENCE].reverse() : BAISSE, haut: inverse ? [...BAISSE].reverse() : sens === 'neutre' ? HAUSSE_NEUTRE : SEQUENCE }
