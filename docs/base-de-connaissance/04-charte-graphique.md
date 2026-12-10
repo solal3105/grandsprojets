@@ -74,7 +74,7 @@ Elles valent pour le site, les courriels, les présentations et les messages aux
 - Chaque phrase dit ce que voit l'habitant ou ce que fait l'agent, jamais une formule abstraite.
 - Les titres d'un document client sont de vraies phrases qui portent leur contexte, et une légende se comprend sans le reste de la page.
 - Aucun chiffre sans source, aucun texte de remplissage.
-- Pas de tirets longs (« — » ou « – ») : un tiret simple, ou mieux, deux phrases.
+- Pas de tirets longs (ni cadratin ni demi-cadratin) : un tiret simple, ou mieux, deux phrases.
 - Dans Chantiers et OpenArrêté, l'apostrophe est typographique (’).
 
 Source : [`charte/charte.css`](../../charte/charte.css), les règles en tête de `admin-src/src/style.css` et de `carte-src/src/style.css`, et les consignes de Solal.
