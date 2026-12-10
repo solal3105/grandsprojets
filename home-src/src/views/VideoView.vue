@@ -187,6 +187,23 @@ import SalonModules from '../components/SalonModules.vue'
  * montre les films des modules, sans cadre. `fond` est
  * la couleur sous le cadre pendant qu'il se charge. */
 
+// La clé du stand suit jusqu'à l'écran de génération, où elle lève le quota de
+// constructions par adresse IP (docs/demo.md), et jusqu'à l'essai du
+// Diagnostic, où elle donne à chaque visiteur le crédit du stand. Ouvrir une
+// fois /video?k=... sur la tablette suffit : elle la garde, et la clé quitte
+// l'adresse (onMounted) pour ne pas finir dans la mesure d'audience.
+const CLE_STAND = 'op-salon-cle-stand'
+const cleStand = (() => {
+  const recue = (new URLSearchParams(window.location.search).get('k') || '').slice(0, 80)
+  try {
+    if (recue) localStorage.setItem(CLE_STAND, recue)
+    return recue || localStorage.getItem(CLE_STAND) || ''
+  } catch {
+    return recue
+  }
+})()
+const avecCle = (url) => (cleStand ? `${url}&k=${encodeURIComponent(cleStand)}` : url)
+
 // Le Diagnostic n'a pas d'espace de démonstration public : sur le salon, son
 // bouton ouvre son essai public, neuf pour chaque visiteur.
 const demosSalon = {
@@ -195,7 +212,7 @@ const demosSalon = {
     consigne: "Les signalements publiés sur l'espace de démonstration de la Métropole de Lyon. Ouvrez-en un, ou signalez un problème.",
   },
   diagnostic: {
-    url: DIAGNOSTIC_ESSAI_STAND_URL,
+    url: avecCle(DIAGNOSTIC_ESSAI_STAND_URL),
     consigne: "Cherchez votre commune, puis posez votre question : l'assistant répond avec les données publiques du territoire, ses sources et la carte.",
   },
 }
@@ -214,12 +231,9 @@ const vuesModules = modules.map((m) => ({ ...m, demo: demosSalon[m.key] || m.dem
   fond: 'clair',
 }))
 
-// La clé du stand (/video?k=...) suit jusqu'à l'écran de génération : c'est
-// elle qui lève le quota de constructions par adresse IP (demo/README.md).
-const cleStand = (new URLSearchParams(window.location.search).get('k') || '').slice(0, 80)
 const commune = {
   key: 'commune', court: 'Ma commune', titre: 'Voir la carte de votre commune', icone: Location01Icon,
-  url: cleStand ? `${SALON_COMMUNES_PATH}&k=${encodeURIComponent(cleStand)}` : SALON_COMMUNES_PATH,
+  url: avecCle(SALON_COMMUNES_PATH),
   lien: KIOSK_URL, liens: 'communes', fond: 'sombre',
 }
 const films = {
@@ -598,6 +612,11 @@ onMounted(() => {
   } catch { /* stockage indisponible */ }
   // Rechargée avec un écran dans son adresse, la page repart de l'accueil
   demarquerEcran()
+  if (route.query.k) {
+    const query = { ...route.query }
+    delete query.k
+    router.replace({ query })
+  }
   document.addEventListener('visibilitychange', reprendre)
   document.addEventListener('keydown', toucheClavier)
   window.addEventListener('click', retablirPleinEcran, true)

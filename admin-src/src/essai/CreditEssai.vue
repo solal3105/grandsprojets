@@ -12,7 +12,7 @@ defineProps({ compacte: { type: Boolean, default: false } })
 const R = 7, TOUR = 2 * Math.PI * R
 const credit = computed(() => visiteur.credit)
 const reste = computed(() => Math.max(0, Math.min(1, 1 - (credit.value?.part || 0))))
-const libelle = computed(() => (credit.value?.epuise ? 'Essai terminé' : credit.value?.confirme ? 'Essai prolongé' : 'Essai gratuit'))
+const libelle = computed(() => (credit.value?.epuise ? 'Essai terminé' : credit.value?.confirme || credit.value?.stand ? 'Essai prolongé' : 'Essai gratuit'))
 const detail = computed(() => (credit.value?.epuise ? 'Votre essai est terminé' : `Il vous reste ${Math.round(reste.value * 100)} % de votre essai`))
 
 function ouvrir() {

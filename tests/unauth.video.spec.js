@@ -347,6 +347,17 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect(page.locator('video')).toBeVisible();
     await page.getByRole('link', { name: 'Ma commune', exact: true }).click();
     await expect(barre(page).locator('iframe')).toHaveAttribute('src', '/cartes/?kiosk=1&salon=1&k=stand');
+    // Elle quitte l'adresse de l'écran, qui la garde pour les ouvertures suivantes
+    expect(new URL(page.url()).searchParams.get('k')).toBeNull();
+  });
+
+  test("0.76.26 la clé du stand, gardée par la tablette, suit aussi jusqu'à l'essai du Diagnostic", async ({ page }) => {
+    await page.goto('/video?k=stand', { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => new URL(page.url()).searchParams.get('k')).toBeNull();
+    // Rechargée sans la clé, la tablette s'en souvient
+    await page.goto('/video', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('link', { name: 'Diagnostic' }).first().click();
+    await expect(barre(page).locator('iframe')).toHaveAttribute('src', '/diagnostic/essai/?stand=1&k=stand');
   });
 
   test("0.76.14 ouvert seul, l'écran des communes garde son en-tête et ses retours", async ({ page }) => {
