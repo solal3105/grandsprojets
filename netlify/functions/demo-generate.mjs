@@ -21,14 +21,17 @@
    llms.txt, noindex (voir docs/demo.md pour la désinstallation complète).
    ============================================================================ */
 
-import { ageDuBrouillonMin } from './lib/demo-tranches.mjs';
+import { ageDuBrouillonMin, verrouVivant } from './lib/demo-tranches.mjs';
 import {
   closeRun, countToday, createRun, deleteWhere, fichesDeLEspace, getInstance, patchRun, sweepStaleRuns,
   updateInstance,
 } from './lib/demo/base.mjs';
 import { runCreate } from './lib/demo/creation.mjs';
 import { resetTokens } from './lib/demo/openai.mjs';
-import { lireRejeu, runAi, runLocate, runMedia, runRedact, runSources } from './lib/demo/phases.mjs';
+import {
+  REPRISE_DU_VERROU, SUITE_DU_BROUILLON, lireRejeu, runAi, runLocate, runMedia, runRedact, runSources,
+} from './lib/demo/phases.mjs';
+import { adresseDuRelais, entierPositif, relaisSuivant, relayer } from './lib/demo/relais.mjs';
 import { sha256Hex } from './lib/http.mjs';
 
 // Code INSEE d'une commune : 5 caracteres. Metropole (69244), Corse (2A004,
@@ -45,6 +48,9 @@ export default async (req, context) => {
   const phase = url.searchParams.get('phase') || 'analyse';
   const insee = (url.searchParams.get('commune') || '').toUpperCase();
   const villeParam = url.searchParams.get('ville') || '';
+  // Invocation ouverte par le serveur lui-même, sans page qui l'écoute : lib/demo/relais.mjs
+  const relais = entierPositif(url.searchParams.get('relais'));
+  const essai = entierPositif(url.searchParams.get('essai'));
 
   // La lettre des codes corses est en DEUXIEME position (2A004, 2B033), pas en
   // troisieme : l'ancien motif \d{2}[0-9AB]\d{2} refusait les 360 communes de
@@ -67,23 +73,32 @@ export default async (req, context) => {
   resetTokens();
 
   const encoder = new TextEncoder();
+  /* Suivi de la generation en cours dans le journal demo_runs. Il est
+     partage par toutes les branches : le `finally` s'en sert pour clore un
+     run reste ouvert, ce qui est precisement le cas des echecs qu'on ne
+     voyait pas. `issue` retient ce que l'invocation a annonce (la phase
+     suivante, une reprise demandee) : sans page pour l'entendre, c'est au
+     serveur de relayer. */
+  const runState = {
+    id: null, startedAt: Date.now(), debutInvocation: Date.now(), closed: false, lastError: null, definitif: false,
+    issue: { suite: null, repriseDemandee: false, occupe: false },
+  };
   const stream = new ReadableStream({
     async start(controller) {
-      /* Suivi de la generation en cours dans le journal demo_runs. Il est
-         partage par toutes les branches : le `finally` s'en sert pour clore un
-         run reste ouvert, ce qui est precisement le cas des echecs qu'on ne
-         voyait pas. */
-      const runState = { id: null, startedAt: Date.now(), debutInvocation: Date.now(), closed: false, lastError: null, definitif: false };
-
       const send = (obj) => {
         // Toute erreur envoyee au client est aussi tracee serveur : plus aucun
         // echec silencieux (meme ceux qui ne passent pas par le catch)
         if (obj.type === 'error') {
           runState.lastError = obj.message;
           if (obj.retryable !== true) runState.definitif = true;
+          // Une phase tenue par une autre invocation n'est pas a rejouer : elle avance
+          else if (obj.kind === 'occupe') runState.issue.occupe = true;
+          else runState.issue.repriseDemandee = true;
           console.warn(`[demo-generate] ERREUR envoyee (${obj.retryable ? 'retry' : 'definitive'}) :: ${obj.message}${obj.debug ? ' :: ' + obj.debug : ''}`);
         }
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+        if (obj.type === 'phase') runState.issue.suite = { next: obj.next, ville: obj.ville };
+        // Personne n'ecoute plus : le travail continue, seul le recit se perd
+        try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`)); } catch { /* flux fermé */ }
       };
       const step = (id, status, label, detail = '') => send({ type: 'step', id, status, label, detail });
       const t0 = Date.now();
@@ -91,7 +106,7 @@ export default async (req, context) => {
         try { controller.enqueue(encoder.encode(`: ping ${Date.now() - t0}\n\n`)); } catch { /* flux fermé */ }
       }, 5000);
 
-      console.log(`[demo-generate] >>> phase=${phase} cible=${villeParam || insee}`);
+      console.log(`[demo-generate] >>> phase=${phase} cible=${villeParam || insee}${relais ? ` relais=${relais}` : ''}`);
       try {
         // Le plafond quotidien ne gardait que la premiere phase. Les cinq
         // suivantes, qui portent l'essentiel du cout IA, etaient appelables sans
@@ -129,21 +144,16 @@ export default async (req, context) => {
              espace de prospection sans changer le lien deja envoye. */
           const regen = url.searchParams.get('regen') === '1';
           const already = await getInstance({ commune_insee: insee });
-          const RESUME = { 'draft-sources': 'ai', 'draft-ai': 'locate', 'draft-locate': 'media', 'draft-media': 'redact', 'draft': 'create' };
-          // Une phase interrompue en plein vol laisse un statut de transit
-          // (verrou de runPhase). On la rejoue depuis son etat d'entree.
-          const REPRISE_TRANSIT = {
-            'running-draft-ai': ['draft-sources', 'ai'],
-            'running-draft-locate': ['draft-ai', 'locate'],
-            'running-draft-media': ['draft-locate', 'media'],
-            'running-draft': ['draft-media', 'redact'],
-          };
           const ageMin = ageDuBrouillonMin(already);
-          if (already && REPRISE_TRANSIT[already.status] && ageMin < 15) {
-            const [etat] = REPRISE_TRANSIT[already.status];
-            await updateInstance(already.ville, { status: etat });
-            already.status = etat;
+          const transit = already && ageMin < 15 ? REPRISE_DU_VERROU[already.status] : null;
+          /* Un verrou frais est tenu par une invocation vivante, celle que le
+             serveur a relayee apres le depart du visiteur : on l'y renvoie, la
+             phase lui repondra d'attendre. Un verrou rassis, lui, se relache. */
+          if (transit && !verrouVivant(already)) {
+            await updateInstance(already.ville, { status: transit[0] });
+            already.status = transit[0];
           }
+          const phaseEnCours = SUITE_DU_BROUILLON[already?.status] || transit?.[1];
 
           /* Une carte EN LIGNE dont la dernière régénération n'a pas abouti.
              La relance efface la ligne d'état et repart en brouillon, mais
@@ -154,7 +164,7 @@ export default async (req, context) => {
              05/12/2026 sur onze espaces, dont Lyon, Villeurbanne, Rouen et
              Thoiry. Une commune dont l'espace a des fiches, sans génération en
              cours, redevient donc une carte prête. `regen=1` relance toujours. */
-          const enCours = already && RESUME[already.status] && ageMin < 15;
+          const enCours = Boolean(phaseEnCours) && ageMin < 15;
           if (already && already.status !== 'ready' && !enCours && !regen) {
             const enLigne = await fichesDeLEspace(already.ville, 'id').catch(() => []);
             if (enLigne.length) {
@@ -183,7 +193,7 @@ export default async (req, context) => {
           } else if (enCours && !regen) {
             step('resolve', 'done', 'Commune reconnue', already.commune_nom);
             step('exists', 'done', 'Analyse déjà engagée', 'Reprise là où elle s\'était arrêtée');
-            send({ type: 'phase', next: RESUME[already.status], ville: already.ville });
+            send({ type: 'phase', next: phaseEnCours, ville: already.ville });
           } else {
             // Échec, brouillon abandonné, ou relance volontaire : on efface la
             // ligne d'état pour repartir proprement. Le journal demo_runs, lui,
@@ -294,7 +304,24 @@ export default async (req, context) => {
              pouvoir aboutir.
            Un run laisse en `running` sans suite est lui-meme une information :
            c'est le visiteur qui a ferme l'onglet. */
-        if (runState.id && !runState.closed && runState.definitif) {
+        /* Une invocation relayee n'a pas de page : elle ouvre elle-meme la
+           suivante, jusqu'a la carte publiee. */
+        const suite = relais && !runState.definitif
+          ? relaisSuivant(runState.issue, { phase, ville: villeParam, relais, essai })
+          : null;
+        const relaye = suite ? await relayer(adresseDuRelais(url.origin, suite)) : false;
+        if (relaye) console.log(`[demo-generate] phase ${suite.phase} relayee par le serveur (${suite.relais})`);
+        /* La plateforme refuse au-dela d'une dizaine d'invocations enchainees
+           l'une par l'autre (508, boucle presumee) : le brouillon reste alors
+           silencieux, et la tache de reprise relance une chaine neuve dans la
+           minute. Rien a clore ici. */
+        if (suite && !relaye) console.warn(`[demo-generate] relais vers ${suite.phase} refuse : la tache de reprise prendra la suite`);
+        /* Rien ne reprendra ce run : une erreur definitive, ou une premiere
+           invocation qui n'a rien transmis (le navigateur rouvrira un run neuf).
+           Sans cette cloture, le run restait `running` jusqu'au balayage d'une
+           generation suivante. */
+        const orphelin = runState.definitif || (phase === 'analyse' && !runState.issue.suite);
+        if (runState.id && !runState.closed && orphelin) {
           runState.closed = true;
           await closeRun(runState.id, 'failed', {
             phase,

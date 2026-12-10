@@ -6,7 +6,7 @@
    ============================================================================ */
 
 import { slugify } from '../../../../admin-src/src/lib/securite.js';
-import { ageDuBrouillonMin, echeanceDeLInvocation, ecrituresEnSerie } from '../demo-tranches.mjs';
+import { ageDuBrouillonMin, echeanceDeLInvocation, ecrituresEnSerie, verrouVivant } from '../demo-tranches.mjs';
 import { SUPABASE_URL } from '../http.mjs';
 import { corpsJson } from '../supabase-service.mjs';
 import { coreRedact } from './articles.mjs';
@@ -23,6 +23,20 @@ import { fetchWithTimeout, lireJson } from './reseau.mjs';
 import { inChunks } from './texte.mjs';
 
 const VILLE_PREFIX = 'essai-';
+
+/* La phase qui suit chaque état du brouillon, et celle qu'un verrou de transit
+   (`running-…`, posé par runPhase) laisse en cours avec son état d'entrée.
+   La route d'analyse s'en sert pour reprendre une génération, la tâche de
+   reprise (demo-reprise-scheduled) pour la poursuivre quand la page est partie. */
+export const SUITE_DU_BROUILLON = {
+  'draft-sources': 'ai', 'draft-ai': 'locate', 'draft-locate': 'media', 'draft-media': 'redact', 'draft': 'create',
+};
+export const REPRISE_DU_VERROU = {
+  'running-draft-ai': ['draft-sources', 'ai'],
+  'running-draft-locate': ['draft-ai', 'locate'],
+  'running-draft-media': ['draft-locate', 'media'],
+  'running-draft': ['draft-media', 'redact'],
+};
 
 /* Wrappers de phase : chargent le brouillon, exécutent un cœur, sauvegardent,
    annoncent la phase suivante. Chaque invocation reste courte. */
@@ -206,6 +220,13 @@ async function runPhase(send, step, ville, { expect, core, nextStatus, nextPhase
      payée. Le découpage en tranches multiplie les occasions : une métropole
      enchaîne dix à trente invocations au lieu de six. */
   if (instance?.payload && statut === `running-${nextStatus}` && ageMin < 15) {
+    /* Sauf quand le verrou est frais : une invocation travaille dessus, celle
+       que le serveur a relayée après le départ du visiteur. Le visiteur revenu
+       attend qu'elle finisse au lieu de lancer la même phase une seconde fois. */
+    if (verrouVivant(instance)) {
+      send({ type: 'error', kind: 'occupe', retryable: true, message: 'La génération continue…', debug: `phase=${route} en cours dans une autre invocation` });
+      return;
+    }
     console.warn(`[demo-generate] verrou de transit relâché sur ${ville} (${statut})`);
     await updateInstance(ville, { status: expect });
     statut = expect;
@@ -252,6 +273,10 @@ async function runPhase(send, step, ville, { expect, core, nextStatus, nextPhase
   }
   instance.payload[cleSansAvancee] = sansAvancee + 1;
   await updateInstance(ville, { status: enCours, payload: instance.payload });
+  /* Le journal suit l'activité : son balayage juge une génération perdue à son
+     silence, pas à son âge (une métropole dépasse dix minutes). Un run que le
+     balayage aurait clos trop tôt redevient en cours. */
+  if (runState?.id) await patchRun(runState.id, { status: 'running', ended_at: null });
 
   /* Ce que le cœur sait de son invocation : l'heure à laquelle il doit avoir
      fini, de quoi enregistrer son avancée sans attendre la fin de sa tranche,

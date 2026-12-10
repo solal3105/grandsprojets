@@ -18,8 +18,13 @@ const REPRISES_PAR_PHASE = 4
  * l'analyse pouvait sinon tourner sans fin en repayant l'IA. */
 const REPRISES_EN_TOUT = 12
 const ATTENTE_REPRISE_MS = 1800
+/* La phase est tenue par une autre invocation : celle que le serveur a
+ * relayée quand la page s'est fermée. On revient la voir sans compter de
+ * reprise, le temps qu'elle finisse (une invocation dure au plus une minute). */
+const ATTENTE_OCCUPEE_MS = 5000
+const ATTENTES_OCCUPEES_MAX = 36
 
-export function creerGeneration({ cleStand = '', surMessage, surFin, surEchec, surReprise }) {
+export function creerGeneration({ cleStand = '', surMessage, surFin, surEchec, surReprise, surAttente }) {
   let flux = null
   let commune = null
   let phase = null
@@ -27,6 +32,7 @@ export function creerGeneration({ cleStand = '', surMessage, surFin, surEchec, s
   let reprises = 0
   let reprisesEnTout = 0
   let repriseCibleeTentee = false
+  let attentesOccupees = 0
   let attente = 0
   let actif = false
 
@@ -54,6 +60,7 @@ export function creerGeneration({ cleStand = '', surMessage, surFin, surEchec, s
         // Une phase franchie recharge son crédit de reprises, jamais le plafond global
         reprises = 0
         repriseCibleeTentee = false
+        attentesOccupees = 0
         phase = msg.next
         ville = msg.ville
         ouvrir(adresseDePhase())
@@ -62,7 +69,8 @@ export function creerGeneration({ cleStand = '', surMessage, surFin, surEchec, s
       if (msg.type === 'done') { fermer(); actif = false; surFin(msg); return }
       if (msg.type === 'error') {
         fermer()
-        if (msg.retryable) reprendre(msg.debug)
+        if (msg.kind === 'occupe') attendreLaPhase()
+        else if (msg.retryable) reprendre(msg.debug)
         else echouer(msg.kind, msg.message, msg.debug)
         return
       }
@@ -95,6 +103,19 @@ export function creerGeneration({ cleStand = '', surMessage, surFin, surEchec, s
     }, ATTENTE_REPRISE_MS)
   }
 
+  function attendreLaPhase() {
+    if (!actif) return
+    if (++attentesOccupees > ATTENTES_OCCUPEES_MAX) {
+      echouer('technique', 'La génération n\'a pas abouti malgré plusieurs tentatives.')
+      return
+    }
+    surAttente?.()
+    clearTimeout(attente)
+    attente = setTimeout(() => {
+      if (actif && !flux) ouvrir(adresseDePhase())
+    }, ATTENTE_OCCUPEE_MS)
+  }
+
   function echouer(motif, message, debug) {
     if (debug) console.error('[demo-generate]', debug)
     // Le message technique reste dans la console : il est illisible pour un maire
@@ -112,6 +133,7 @@ export function creerGeneration({ cleStand = '', surMessage, surFin, surEchec, s
       reprises = 0
       reprisesEnTout = 0
       repriseCibleeTentee = false
+      attentesOccupees = 0
       actif = true
       ouvrir(adresseDeDepart(regen))
     },

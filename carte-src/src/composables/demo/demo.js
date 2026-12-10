@@ -77,6 +77,7 @@ export function useDemo({ mesure }) {
       ecran.value = 'fin'
     },
     surReprise: (n, max) => plateau.activite('reprise', 'Reconnexion…', `reprise automatique (${n}/${max})`),
+    surAttente: () => plateau.activite('reprise', 'La génération continue', 'reprise là où elle en est'),
   })
 
   /* ─── Le récit du serveur ─── */

@@ -94,11 +94,12 @@ export function marqueDeLEspace(ville, delai = FETCH_TIMEOUT_MS) {
    journal indisponible ne doit pas coûter une génération. */
 
 /* Une invocation tuee en vol (mur de duree, coupure reseau) n'atteint jamais
-   closeRun : sa ligne reste `running` pour toujours et le journal ment, en
-   melangeant les onglets fermes en cours de route et les generations que la
-   plateforme a interrompues. Balayage a l'ouverture de chaque generation, sur
-   les lignes assez vieilles pour qu'aucune invocation ne puisse encore les
-   tenir. Comme tout le journal : jamais bloquant. */
+   closeRun : sa ligne reste `running` pour toujours et le journal ment.
+   Balayage a l'ouverture de chaque generation, sur les lignes SILENCIEUSES
+   depuis assez longtemps pour qu'aucune invocation ne puisse encore les tenir.
+   Le silence se lit a `updated_at`, que chaque phase rafraichit : juge sur
+   `started_at`, une metropole qui travaillait depuis plus de dix minutes etait
+   declaree perdue en pleine course. Comme tout le journal : jamais bloquant. */
 const RUN_PERIME_MIN = 10;
 /* Marqueur des runs clos par le balayage. Il sert AUSSI de filtre au quota :
    une invocation tuee par la plateforme n'a rien consomme (zero appel modele)
@@ -112,10 +113,10 @@ const RUN_PHASE_INTERROMPU = 'interrompu';
 export async function sweepStaleRuns() {
   try {
     const limite = new Date(Date.now() - RUN_PERIME_MIN * 60000).toISOString();
-    const rows = await svcUpdate('demo_runs', { status: 'eq.running', started_at: `lt.${limite}`, select: 'id' }, {
+    const rows = await svcUpdate('demo_runs', { status: 'eq.running', updated_at: `lt.${limite}`, select: 'id' }, {
       status: 'failed',
       phase: RUN_PHASE_INTERROMPU,
-      error_message: 'generation interrompue : invocation terminee avant la fin de la phase',
+      error_message: `generation sans nouvelle depuis ${RUN_PERIME_MIN} minutes`,
       ended_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }, BORNE).catch(siLaBaseRefuse([]));
