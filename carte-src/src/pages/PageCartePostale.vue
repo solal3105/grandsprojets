@@ -57,6 +57,8 @@ const bandeau = ref(true)
 const occupe = ref('')
 const erreur = ref('')
 const webgl = webglDisponible()
+// Dans l'écran du salon (/video, ?salon=1), la marque ne mène pas au site
+const salon = new URLSearchParams(window.location.search).has('salon')
 
 /* La comparaison : sa forme (`null` tant que la carte n'a qu'une époque), la
  * seconde époque, la partie que la frise change, et la part de chaque forme,
@@ -338,7 +340,7 @@ const AIDE = 'text-xs leading-relaxed text-pretty text-muted-foreground'
 
     <div class="relative flex flex-col gap-4 p-4 sm:p-6 lg:grid lg:h-full lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-0 lg:p-6">
       <Motion as="header" v-bind="entree(0)" class="order-first flex min-h-11 min-w-0 items-center gap-3 lg:col-start-1 lg:row-start-1">
-        <Marque class="shrink-0 whitespace-nowrap" />
+        <Marque class="shrink-0 whitespace-nowrap" :lien="salon ? '' : '/'" />
         <span class="h-5 w-px shrink-0 bg-foreground/20" aria-hidden="true" />
         <span class="shrink-0 text-sm text-muted-foreground" :class="commune && 'max-sm:hidden'">Carte postale</span>
         <AnimatePresence mode="wait">

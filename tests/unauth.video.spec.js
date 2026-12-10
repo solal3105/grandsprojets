@@ -21,7 +21,7 @@ import { deLaCommune } from '../admin-src/src/lib/texte.js';
  *  - chaque icône ouvre la chose elle-même sur tout l'écran, sous une seule
  *    barre : l'outil d'un module (jamais sa page de présentation), la
  *    l'essai du Diagnostic (neuf pour chaque visiteur), l'écran des
- *    communes, la roue, les prix ;
+ *    communes, la carte postale, la roue, les prix ;
  *  - le seul bouton de retour remonte d'un cran, jusque dans l'écran des
  *    communes (carte ouverte, emport, construction d'une carte), dont les
  *    propres retours et l'en-tête disparaissent ;
@@ -362,6 +362,18 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     const ecran = page.getByRole('dialog', { name: 'Générer un arrêté de circulation ou de voirie' });
     await expect(ecran.locator('iframe')).toHaveAttribute('src', 'https://openprojets-chantiers.com/arrete/?stand=1');
     await expect(ecran).toContainText('Créer mon arrêté gratuitement');
+  });
+
+  test("0.76.25 la carte postale s'ouvre sous la barre du salon, et sa marque ne mène pas au site", async ({ page }) => {
+    await page.getByRole('navigation', { name: 'Sur le stand' }).getByRole('link', { name: 'Carte postale' }).click();
+    const ecran = page.getByRole('dialog', { name: 'Imprimer la carte postale de votre commune' });
+    await expect(ecran.locator('iframe')).toHaveAttribute('src', '/carte-postale/?salon=1');
+    await expect(ecran).toContainText('remontez le temps sur la frise');
+    const cadre = page.frameLocator('.vue iframe');
+    await expect(cadre.getByText('Open Projets', { exact: true })).toBeVisible();
+    await expect(cadre.getByRole('link', { name: 'Open Projets' })).toHaveCount(0);
+    await retour(page).click();
+    await expect(ecran).toHaveCount(0);
   });
 
   test("0.76.16 une sortie imposée du plein écran se répare au geste suivant, et seul son bouton le quitte", async ({ page }) => {
