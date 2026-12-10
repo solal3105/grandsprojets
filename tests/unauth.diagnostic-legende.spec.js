@@ -77,6 +77,12 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     const positives = Object.fromEntries(plan([1, 2, 5], true).echelle('carte_1'));
     expect(positives['1']).toBe(SEQUENCE.at(-1));
     expect(positives['5']).toBe(SEQUENCE[0]);
+    // Des ex aequo nombreux comptent pour leur nombre d'objets (Pays d'Alésia, nuit du 10/12/2026 : 17 communes à 0 % des
+    // habitants desservis, sept entre 50 et 100 %) : 88,6 % se colorie près de 100 %, loin du rouge de 0 %.
+    const desservis = Object.fromEntries(plan([...Array(17).fill(0), 50.8, 88.6, 91.4, 94.7, 96.5, 100], true).echelle('carte_1'));
+    expect(desservis['0']).toBe(SEQUENCE.at(-1));
+    expect(desservis['100']).toBe(SEQUENCE[0]);
+    expect(SEQUENCE.indexOf(desservis['88.6'])).toBeLessThanOrEqual(1);
   });
 
   test('0.111.11 - Un chiffre ni bon ni mauvais se colorie en un seul bleu, du clair au foncé, sans rouge', () => {

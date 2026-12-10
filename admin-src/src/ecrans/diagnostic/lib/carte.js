@@ -342,7 +342,17 @@ export function planDeCarte(r, T) {
       vs.sort((a, b) => a - b)
       const ns = vs.map(Number), { bas, haut } = rampesDe(ns[0], sens)
       const negatives = ns.filter((v) => v < 0), autres = ns.filter((v) => (ns[0] < 0 ? v > 0 : true))
-      const auRang = (liste, v, rampe) => rampe[Math.round((liste.indexOf(v) * (rampe.length - 1)) / Math.max(1, liste.length - 1))]
+      // La teinte d'une valeur suit le nombre d'objets qui la précèdent, au milieu de ses ex aequo ; la plus petite et la plus
+      // grande restent aux deux bouts. Au seul rang des valeurs, 17 communes à 0 % et sept entre 50 et 100 % donnaient à
+      // 88,6 % un rouge à peine plus pâle que celui de 0 % (Pays d'Alésia, nuit du 10/12/2026).
+      const compte = new Map(Object.entries(valeurs).map(([x, c]) => [Number(x), Number(c) || 1]))
+      const auRang = (liste, v, rampe) => {
+        const i = liste.indexOf(v), dernier = liste.length - 1
+        if (dernier < 1) return rampe[0]
+        const poids = liste.map((x) => compte.get(x) || 1), total = poids.reduce((a, b) => a + b, 0), avant = poids.slice(0, i).reduce((a, b) => a + b, 0)
+        const t = i === 0 ? 0 : i === dernier ? 1 : (avant + (poids[i] - 1) / 2) / Math.max(1, total - 1)
+        return rampe[Math.round(t * (rampe.length - 1))]
+      }
       return vs.map((x, i) => [x, ns[i] < 0 ? auRang(negatives, ns[i], bas) : ns[0] < 0 && ns[i] === 0 ? ZERO : auRang(autres, ns[i], haut)])
     }
     const reg = registre[champ] ||= {}
