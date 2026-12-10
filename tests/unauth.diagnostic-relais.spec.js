@@ -4,7 +4,7 @@ import {
   CARTE_MICRO, ENVELOPPE_MICRO, enveloppeDuJour, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
   clesDeLespace, depasseSaReserve, estLue, jobSigne, jobValide, legendeDeLespace, lireCommune, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
 } from '../netlify/functions/lib/assistant-diagnostic.mjs';
-import { ESSAI, creditDe, demanderConfirmation, garderLEssai, jetonAdresse, limiteDe, lireJetonAdresse, temoin, visiteurDuTemoin } from '../netlify/functions/lib/essai-diagnostic.mjs';
+import { ESSAI, creditDe, demanderConfirmation, estCleDuStand, garderLEssai, jetonAdresse, limiteDe, lireJetonAdresse, temoin, visiteurDuTemoin } from '../netlify/functions/lib/essai-diagnostic.mjs';
 import { communesCouvertes, territoiresRanges } from '../netlify/functions/lib/essai-territoires.mjs';
 import { alertsToGeoJSON, isAllowedFeedUrl, jamsToGeoJSON } from '../netlify/functions/lib/waze-feed.mjs';
 import { creerMoteur } from '../netlify/functions/lib/assistant-moteur.mjs';
@@ -230,7 +230,7 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais pour l\'essai p
     expect(t).toContain('Secure');
     expect(temoin(SECRET, VISITEUR, { local: true })).not.toContain('Secure');
     const valeur = t.split(';')[0];
-    expect(visiteurDuTemoin(SECRET, `theme=dark; ${valeur}; autre=1`)).toBe(VISITEUR);
+    expect(visiteurDuTemoin(SECRET, `theme=dark; ${valeur}; autre=1`)).toEqual({ id: VISITEUR, stand: false });
     expect(visiteurDuTemoin(`${SECRET}-autre`, valeur)).toBeNull();
     expect(visiteurDuTemoin(SECRET, valeur.replace(VISITEUR, '5c4b3a29-1807-4f6e-9d5c-4b3a29180717'))).toBeNull();
     expect(visiteurDuTemoin(SECRET, `${valeur.slice(0, -2)}xx`)).toBeNull();
@@ -256,11 +256,11 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais pour l\'essai p
   test('0.101.17 - Le crédit vu par le visiteur : une jauge, jamais un montant, et la limite qui suit son adresse', () => {
     const anonyme = { id: VISITEUR, email: null, email_confirme_at: null };
     const confirme = { id: VISITEUR, email: 'camille@ville.fr', email_confirme_at: '2026-12-07T10:00:00Z' };
-    expect(creditDe(anonyme, 0)).toEqual({ part: 0, epuise: false, confirme: false, email: null });
+    expect(creditDe(anonyme, 0)).toEqual({ part: 0, epuise: false, confirme: false, email: null, stand: false });
     expect(creditDe(anonyme, ESSAI.credit / 2)).toMatchObject({ part: 0.5, epuise: false });
     // Une première réponse de 21 centimes dépasse le crédit sans adresse : il est épuisé, la réponse reste
-    expect(creditDe(anonyme, 210_000)).toEqual({ part: 1.05, epuise: true, confirme: false, email: null });
-    expect(creditDe(confirme, 210_000)).toEqual({ part: 0.105, epuise: false, confirme: true, email: 'camille@ville.fr' });
+    expect(creditDe(anonyme, 210_000)).toEqual({ part: 1.05, epuise: true, confirme: false, email: null, stand: false });
+    expect(creditDe(confirme, 210_000)).toEqual({ part: 0.105, epuise: false, confirme: true, email: 'camille@ville.fr', stand: false });
     expect(limiteDe(anonyme)).toBe(ESSAI.credit);
     expect(limiteDe(confirme)).toBe(ESSAI.creditConfirme);
     expect(ESSAI.creditConfirme).toBe(10 * ESSAI.credit);
@@ -336,5 +336,39 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais pour l\'essai p
     expect(garderLEssai({ neuf: true, visiteur: v, questions: 0 })).toBe(true);
     // Un essai dont l'adresse est connue n'est jamais repris par le stand : le visiteur suivant la verrait.
     expect(garderLEssai({ neuf: true, visiteur: { ...v, email: 'a@exemple.fr', email_confirme_at: '2026-12-10T08:00:00Z' }, questions: 0 })).toBe(false);
+  });
+
+  test('0.101.21 - Le stand : reconnu à sa seule clé, signé dans le témoin, avec plus de crédit mais la même réserve par question', () => {
+    const CLE = 'cle-du-stand-assez-longue';
+    expect(estCleDuStand(CLE, CLE)).toBe(true);
+    expect(estCleDuStand('autre-cle-de-la-meme-long', CLE)).toBe(false);
+    expect(estCleDuStand('', CLE)).toBe(false);
+    expect(estCleDuStand(undefined, CLE)).toBe(false);
+    // Sans clé posée sur le site, ou trop courte, personne n'est le stand (?stand=1 seul ne suffit jamais)
+    expect(estCleDuStand('', undefined)).toBe(false);
+    expect(estCleDuStand('courte', 'courte')).toBe(false);
+
+    const valeur = temoin(SECRET, VISITEUR, { stand: true }).split(';')[0];
+    expect(visiteurDuTemoin(SECRET, valeur)).toEqual({ id: VISITEUR, stand: true });
+    // On ne fait pas d'un témoin ordinaire celui du stand, ni l'inverse
+    const ordinaire = temoin(SECRET, VISITEUR).split(';')[0];
+    const [, sig] = ordinaire.split('=')[1].split('.');
+    expect(visiteurDuTemoin(SECRET, `op_essai_diagnostic=${VISITEUR}.s.${sig}`)).toBeNull();
+    const sigStand = valeur.split('.').at(-1);
+    expect(visiteurDuTemoin(SECRET, `op_essai_diagnostic=${VISITEUR}.${sigStand}`)).toBeNull();
+
+    const stand = { id: VISITEUR, email: null, email_confirme_at: null, stand: true };
+    expect(limiteDe(stand)).toBe(ESSAI.creditStand);
+    expect(creditDe(stand, 0)).toEqual({ part: 0, epuise: false, confirme: false, email: null, stand: true });
+    expect(ESSAI.creditStand).toBeGreaterThan(ESSAI.creditConfirme);
+    expect(ESSAI.parOrigineStand).toBeGreaterThan(ESSAI.parOrigine);
+    // Le plafond par question et l'enveloppe du jour tiennent
+    expect(RESERVE_MICRO).toBeLessThan(ESSAI.creditStand);
+    expect(ESSAI.enveloppe).toBeGreaterThan(ESSAI.creditStand);
+    // La tablette du stand ne reprend pas un essai ordinaire resté sur l'appareil, ni l'inverse
+    const ordinaireLibre = { id: VISITEUR, email: null, stand: false };
+    expect(garderLEssai({ neuf: true, stand: true, visiteur: ordinaireLibre, questions: 0 })).toBe(false);
+    expect(garderLEssai({ neuf: true, stand: true, visiteur: stand, questions: 0 })).toBe(true);
+    expect(garderLEssai({ neuf: true, stand: false, visiteur: stand, questions: 0 })).toBe(false);
   });
 });

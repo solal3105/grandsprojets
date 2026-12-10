@@ -21,6 +21,12 @@
 /login/*
   Content-Security-Policy: frame-ancestors 'self' https://phaos.groupe-helios.com https://phaos-qa.groupe-helios.com
 
+# Le travailleur de l'écran du stand (/video) : installé pour tout le site
+# depuis /modules/, et relu à chaque visite pour que sa nouvelle version arrive
+/modules/salon-sw.js
+  Service-Worker-Allowed: /
+  Cache-Control: no-cache
+
 # Images : les logos et la couverture ne changent jamais (règles ci-dessous),
 # les captures d'écran du site si, sous le même nom : une semaine, pas un an
 /img/*

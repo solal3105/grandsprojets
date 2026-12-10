@@ -46,7 +46,7 @@ import {
   couchesDesModules, couchesDuTerritoire, legendeDeLespace, clesDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
   depasseSaReserve,
 } from './lib/assistant-diagnostic.mjs';
-import { ESSAI, LIMITS, temoin, visiteurDuTemoin, lireJetonAdresse, creditDe, limiteDe, demanderConfirmation, garderLEssai } from './lib/essai-diagnostic.mjs';
+import { ESSAI, LIMITS, temoin, visiteurDuTemoin, lireJetonAdresse, creditDe, limiteDe, demanderConfirmation, garderLEssai, estCleDuStand } from './lib/essai-diagnostic.mjs';
 import { communesCouvertes, territoiresRanges } from './lib/essai-territoires.mjs';
 import { creerFabrique, fabriqueConfiguree, preparationDemandee } from './lib/fabrique-territoire.mjs';
 import { ipHashOf, reservePublicMail } from './lib/public-mail.mjs';
@@ -81,14 +81,16 @@ async function administrateur(req, ville) {
 // (`frais`) : la limite de son crédit dépend de son adresse, qu'il vient peut-être de confirmer.
 const visiteurs = new Map();
 async function visiteur(req, { frais = false } = {}) {
-  const id = visiteurDuTemoin(cleAdministration(), req.headers.get('cookie'));
-  if (!id) return null;
+  const lu = visiteurDuTemoin(cleAdministration(), req.headers.get('cookie'));
+  if (!lu) return null;
+  const { id, stand } = lu;
   const vu = visiteurs.get(id);
-  if (!frais && vu && vu.jusqua > Date.now()) return vu.ligne;
+  if (!frais && vu && vu.jusqua > Date.now()) return vu.ligne && { ...vu.ligne, stand };
   const [ligne = null] = await svcSelect('diagnostic_essais', { select: 'id,email,email_confirme_at', id: `eq.${id}` });
   if (visiteurs.size > 2000) visiteurs.clear();
   visiteurs.set(id, { ligne, jusqua: Date.now() + 30_000 });
-  return ligne;
+  // Le stand est dans le témoin, signé : la base ne le garde pas
+  return ligne && { ...ligne, stand };
 }
 
 /** Ce que la page de l'essai montre du crédit d'un visiteur. */
@@ -245,7 +247,7 @@ const ROUTES = {
       ...(essai ? { p_essai: essai.id, p_limit_essai: limiteDe(essai) } : {}),
     });
     if (reserve.status === 'credit') {
-      return erreur(402, essai.email_confirme_at ? 'Vous avez utilisé tout votre essai. Pour aller plus loin, demandez une démonstration.'
+      return erreur(402, essai.email_confirme_at || essai.stand ? 'Vous avez utilisé tout votre essai. Pour aller plus loin, demandez une démonstration.'
         : 'Votre essai gratuit est terminé. Confirmez votre adresse e-mail pour continuer.');
     }
     if (reserve.status === 'budget') {
@@ -440,14 +442,20 @@ const ESSAI_ROUTES = {
   },
 
   // `neuf` (la tablette d'un stand) : un nouvel essai, sauf si celui de l'appareil n'a encore servi à personne
-  // (garderLEssai). La limite par réseau et l'enveloppe du jour tiennent.
+  // (garderLEssai). Avec la clé du stand (`cle`, l'écran du salon ouvert par /video?k=), l'essai est celui du
+  // stand : plus de crédit et son propre compte par réseau. Sans la clé, ?stand=1 ne donne rien de plus.
+  // L'enveloppe du jour tient pour tous.
   async 'POST essai/commencer'({ req, body, context, local }) {
     const neuf = body?.neuf === true, deja = await visiteur(req, { frais: true });
+    const stand = neuf && estCleDuStand(body?.cle, process.env.DEMO_KIOSK_KEY);
     const questions = neuf && deja ? (await svcSelect('diagnostic_questions', { select: 'id', essai_id: `eq.${deja.id}`, limit: '1' })).length : 0;
-    if (garderLEssai({ neuf, visiteur: deja, questions })) return json({ credit: await creditDuVisiteur(deja) });
-    const id = await svcRpc('commencer_essai_diagnostic', { p_origine: await ipHashOf(context?.ip), p_max_origine: ESSAI.parOrigine });
+    if (garderLEssai({ neuf, stand, visiteur: deja, questions })) return json({ credit: await creditDuVisiteur(deja) });
+    const origine = await ipHashOf(context?.ip);
+    const id = await svcRpc('commencer_essai_diagnostic', stand
+      ? { p_origine: `stand:${origine}`, p_max_origine: ESSAI.parOrigineStand }
+      : { p_origine: origine, p_max_origine: ESSAI.parOrigine });
     if (!id) return erreur(429, 'Beaucoup d\'essais ont été ouverts depuis ce réseau aujourd\'hui. Revenez demain, ou demandez une démonstration.');
-    return json({ credit: creditDe({ id }, 0) }, 200, { 'Set-Cookie': temoin(cleAdministration(), id, { local }) });
+    return json({ credit: creditDe({ id, stand }, 0) }, 200, { 'Set-Cookie': temoin(cleAdministration(), id, { local, stand }) });
   },
 
   async 'POST essai/adresse'({ req, body, context }) {

@@ -172,6 +172,8 @@ import { ArrowLeft02Icon, CalculatorIcon, FullScreenIcon, Loading03Icon, Locatio
 import { modules, ARRETE_URL, ARRETE_STAND_URL, DIAGNOSTIC_ESSAI_STAND_URL } from '../data/modules.js'
 import { lotsRoue } from '../data/roue.js'
 import { videoAvantApres } from '../data/videoAvantApres.js'
+import { filmsModules } from '../data/filmsModules.js'
+import { useGardeHorsLigne } from '../composables/useGardeHorsLigne.js'
 import { CARTE_POSTALE_URL, KIOSK_URL, SALON_CARTE_POSTALE_PATH, SALON_COMMUNES_PATH, SITE_URL, spaceUrl } from '@/data/siteUrls.js'
 import SalonFilms from '../components/SalonFilms.vue'
 import LecteurSalon from '../components/LecteurSalon.vue'
@@ -187,6 +189,23 @@ import SalonModules from '../components/SalonModules.vue'
  * montre les films des modules, sans cadre. `fond` est
  * la couleur sous le cadre pendant qu'il se charge. */
 
+// La clé du stand suit jusqu'à l'écran de génération, où elle lève le quota de
+// constructions par adresse IP (docs/demo.md), et jusqu'à l'essai du
+// Diagnostic, où elle donne à chaque visiteur le crédit du stand. Ouvrir une
+// fois /video?k=... sur la tablette suffit : elle la garde, et la clé quitte
+// l'adresse (onMounted) pour ne pas finir dans la mesure d'audience.
+const CLE_STAND = 'op-salon-cle-stand'
+const cleStand = (() => {
+  const recue = (new URLSearchParams(window.location.search).get('k') || '').slice(0, 80)
+  try {
+    if (recue) localStorage.setItem(CLE_STAND, recue)
+    return recue || localStorage.getItem(CLE_STAND) || ''
+  } catch {
+    return recue
+  }
+})()
+const avecCle = (url) => (cleStand ? `${url}&k=${encodeURIComponent(cleStand)}` : url)
+
 // Le Diagnostic n'a pas d'espace de démonstration public : sur le salon, son
 // bouton ouvre son essai public, neuf pour chaque visiteur.
 const demosSalon = {
@@ -195,7 +214,7 @@ const demosSalon = {
     consigne: "Les signalements publiés sur l'espace de démonstration de la Métropole de Lyon. Ouvrez-en un, ou signalez un problème.",
   },
   diagnostic: {
-    url: DIAGNOSTIC_ESSAI_STAND_URL,
+    url: avecCle(DIAGNOSTIC_ESSAI_STAND_URL),
     consigne: "Cherchez votre commune, puis posez votre question : l'assistant répond avec les données publiques du territoire, ses sources et la carte.",
   },
 }
@@ -214,12 +233,9 @@ const vuesModules = modules.map((m) => ({ ...m, demo: demosSalon[m.key] || m.dem
   fond: 'clair',
 }))
 
-// La clé du stand (/video?k=...) suit jusqu'à l'écran de génération : c'est
-// elle qui lève le quota de constructions par adresse IP (demo/README.md).
-const cleStand = (new URLSearchParams(window.location.search).get('k') || '').slice(0, 80)
 const commune = {
   key: 'commune', court: 'Ma commune', titre: 'Voir la carte de votre commune', icone: Location01Icon,
-  url: cleStand ? `${SALON_COMMUNES_PATH}&k=${encodeURIComponent(cleStand)}` : SALON_COMMUNES_PATH,
+  url: avecCle(SALON_COMMUNES_PATH),
   lien: KIOSK_URL, liens: 'communes', fond: 'sombre',
 }
 const films = {
@@ -246,6 +262,17 @@ const vuesStand = [
     url: '/tarification?salon=1', lien: '/tarification', liens: 'page', fond: 'clair',
   },
 ]
+
+// Tout ce que montre le stand reste sur la tablette : la vidéo de l'accueil
+// d'abord, puis les films des modules, et chaque écran qu'on y ouvre.
+useGardeHorsLigne({
+  films: [
+    videoAvantApres.fichier,
+    videoAvantApres.affiche,
+    ...Object.values(filmsModules).flatMap((f) => [f.affiche, f.sousTitres, f.fichier]),
+  ],
+  pages: ['/video', ...[...vuesModules, ...vuesStand].map((v) => v.url)],
+})
 
 /* L'icône de la roue : huit quartiers aux couleurs des lots. */
 const quartiersRoue = Array.from({ length: 8 }, (_, i) => {
@@ -598,6 +625,11 @@ onMounted(() => {
   } catch { /* stockage indisponible */ }
   // Rechargée avec un écran dans son adresse, la page repart de l'accueil
   demarquerEcran()
+  if (route.query.k) {
+    const query = { ...route.query }
+    delete query.k
+    router.replace({ query })
+  }
   document.addEventListener('visibilitychange', reprendre)
   document.addEventListener('keydown', toucheClavier)
   window.addEventListener('click', retablirPleinEcran, true)

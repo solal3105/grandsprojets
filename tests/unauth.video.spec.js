@@ -347,6 +347,17 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect(page.locator('video')).toBeVisible();
     await page.getByRole('link', { name: 'Ma commune', exact: true }).click();
     await expect(barre(page).locator('iframe')).toHaveAttribute('src', '/cartes/?kiosk=1&salon=1&k=stand');
+    // Elle quitte l'adresse de l'écran, qui la garde pour les ouvertures suivantes
+    expect(new URL(page.url()).searchParams.get('k')).toBeNull();
+  });
+
+  test("0.76.26 la clé du stand, gardée par la tablette, suit aussi jusqu'à l'essai du Diagnostic", async ({ page }) => {
+    await page.goto('/video?k=stand', { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => new URL(page.url()).searchParams.get('k')).toBeNull();
+    // Rechargée sans la clé, la tablette s'en souvient
+    await page.goto('/video', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('link', { name: 'Diagnostic' }).first().click();
+    await expect(barre(page).locator('iframe')).toHaveAttribute('src', '/diagnostic/essai/?stand=1&k=stand');
   });
 
   test("0.76.14 ouvert seul, l'écran des communes garde son en-tête et ses retours", async ({ page }) => {
@@ -540,5 +551,31 @@ test.describe("0.76 Écran de salon - le retour à la vidéo", () => {
     await page.clock.fastForward(71_000);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect.poll(() => page.locator('video').evaluate((v) => v.paused)).toBe(false);
+  });
+});
+
+test.describe("0.76 Écran de salon - gardé sur la tablette", () => {
+  // Le travailleur du salon passe devant page.route : ici, rien n'est simulé
+  test("0.76.27 la tablette garde la vidéo, les films et les écrans du stand, et l'accueil se rouvre sans réseau", async ({ page, context }) => {
+    test.setTimeout(120_000);
+    await page.addInitScript(() => localStorage.setItem('op-salon-sw-essai', '1'));
+    await page.goto('/video', { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => page.evaluate(async () => {
+      const films = await caches.open('salon-films-1').then((c) => c.keys());
+      return films.filter((r) => r.url.endsWith('.mp4')).length;
+    }), { timeout: 90_000 }).toBe(6);
+    const pages = await page.evaluate(async () => (await caches.open('salon-pages-1').then((c) => c.keys())).map((r) => new URL(r.url).pathname));
+    expect(pages).toEqual(expect.arrayContaining(['/video', '/carte-postale/', '/roue']));
+    // Rien de ce qui passe par les fonctions ni la mesure n'est gardé
+    const fichiers = await page.evaluate(async () => (await caches.open('salon-fichiers-1').then((c) => c.keys())).map((r) => new URL(r.url).pathname));
+    expect(fichiers.some((p) => /^\/(api|ph)\//.test(p))).toBe(false);
+    expect(fichiers.some((p) => p.startsWith('/carte-publique/assets/'))).toBe(true);
+
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('link', { name: 'Carte postale' })).toBeVisible();
+    // La vidéo de l'accueil se lit depuis l'appareil, par morceaux
+    await expect.poll(() => page.locator('video').first().evaluate((v) => v.readyState), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+    await context.setOffline(false);
   });
 });

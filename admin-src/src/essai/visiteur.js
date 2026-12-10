@@ -11,6 +11,9 @@ import * as mesure from './mesure.js'
  * aujourd'hui) ou erreur. `credit` : { part, epuise, confirme, email }.
  * `offre` : la fenêtre de l'essai est ouverte (OffreEssai.vue). `stand` : la
  * page tourne sur la tablette d'un stand (main.js, `?stand=1`). */
+/** La clé du stand, lue dans l'adresse : jamais montrée, envoyée une fois à l'ouverture de l'essai. */
+export const cleStand = { valeur: '' }
+
 export const visiteur = reactive({ etat: 'attente', credit: null, message: '', offre: false, stand: false })
 
 const { relais } = clientDuRelais({ parametres: () => ({}) })
@@ -33,7 +36,7 @@ export async function demarrer() {
     const { credit } = visiteur.stand ? { credit: null } : await relais('essai/etat')
     if (credit) recevoir(credit)
     else {
-      recevoir((await relais('essai/commencer', { method: 'POST', body: visiteur.stand ? { neuf: true } : {} })).credit)
+      recevoir((await relais('essai/commencer', { method: 'POST', body: visiteur.stand ? { neuf: true, ...(cleStand.valeur ? { cle: cleStand.valeur } : {}) } : {} })).credit)
       mesure.essaiOuvert(visiteur.stand)
     }
     visiteur.etat = 'pret'
