@@ -96,11 +96,11 @@ test.describe('0.6 - Fiche : l\'application', () => {
     await expect(retour).toHaveAttribute('href', new RegExp(`^/ville/${VALID_CITY}/carte\\?projet=\\d+$`));
   });
 
-  test('0.6.4 - Ouverte depuis la page des projets d\'une ville, la fiche y ramène', async ({ page }) => {
+  test('0.6.4 - Ouverte depuis la page des projets d\'une ville, la fiche y ramène', async ({ page, baseURL }) => {
     test.skip(!VALID_PROJECT, 'Aucun projet trouvé en base');
     await page.goto(ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY), {
       waitUntil: 'domcontentloaded',
-      referer: `http://localhost:3001/ville/${VALID_CITY}`,
+      referer: new URL(`/ville/${VALID_CITY}`, baseURL).href,
     });
     await expect(page.getByRole('link', { name: 'Retour aux projets' })).toHaveAttribute('href', `/ville/${VALID_CITY}`, { timeout: 20000 });
   });

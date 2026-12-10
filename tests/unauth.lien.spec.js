@@ -1,6 +1,7 @@
 // @ts-check
 import { test, expect } from './fixtures/mapbox-simule.js';
 import { analyserCible, validerCible } from '../home-src/src/lib/utm.mjs';
+import lienCourt from '../netlify/edge-functions/lien-court.js';
 
 /**
  * La fabrique de liens de l'équipe commerciale - /lien
@@ -144,10 +145,24 @@ test.describe('0.74 Fabrique de liens - les adresses courtes', () => {
     await expect(page.getByRole('link', { name: "Trouver la carte d'une ville" })).toHaveAttribute('href', '/ville/');
   });
 
-  test('0.74.14 RÉGRESSION : un % mal formé dans l\'adresse courte reste une page inconnue, pas une erreur', async ({ page }) => {
-    const reponse = await page.goto('/l/%E0%A4%A', { waitUntil: 'domcontentloaded' });
-    expect(reponse?.status()).toBe(404);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText("Ce lien n'existe pas");
+  // La fonction elle-même, appelée sans réseau : en ligne, le frontal de
+  // Netlify refuse une adresse au % mal formé (400 nu) avant toute fonction,
+  // ce qu'aucune page ne peut changer ; si un jour il la laisse passer, c'est
+  // ce code qui répond.
+  test('0.74.14 RÉGRESSION : un % mal formé dans l\'adresse courte reste une page inconnue, pas une erreur', async () => {
+    const fetchReel = globalThis.fetch;
+    let appels = 0;
+    globalThis.fetch = async () => { appels += 1; return new Response('[]'); };
+    try {
+      const contexte = { next: async () => new Response('<h1>page inconnue</h1>', { status: 200 }) };
+      const reponse = await lienCourt(new Request('https://openprojets.com/l/%E0%A4%A'), contexte);
+      expect(reponse.status).toBe(404);
+      expect(reponse.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+      expect(await reponse.text()).toContain('page inconnue');
+      expect(appels, 'aucune lecture de la base pour un code illisible').toBe(0);
+    } finally {
+      globalThis.fetch = fetchReel;
+    }
   });
 
   test('0.74.9 ni la fabrique ni les adresses courtes ne sont dans le plan du site', async ({ request }) => {
