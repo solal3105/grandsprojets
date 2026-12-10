@@ -13,7 +13,7 @@
 import { POLICE } from '@/lib/carte/nouvelle.js'
 import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
-import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesRepetees, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba, tempsRecouverts } from './carte.js'
+import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesEnDouble, etiquettesRepetees, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba, tempsRecouverts } from './carte.js'
 import { repere } from './texte.js'
 import { cameraVoulue, marquerVolumes } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
@@ -315,7 +315,9 @@ function dessinerCouches(map, r, plan, E) {
     visible('lab', Boolean(ecrit))
     if (ecrit) {
       const chiffre = Boolean(m.nombres[ecrit])
-      map.setLayoutProperty(id('lab'), 'text-field', chiffre ? ['number-format', ['to-number', ['get', ecrit], 0], { locale: 'fr-FR', 'max-fraction-digits': 1 }] : ['to-string', ['get', ecrit]])
+      const texte = ['to-string', ['get', ecrit]], doubles = chiffre ? [] : etiquettesEnDouble(r, k, ecrit)
+      const nomme = doubles.length ? ['case', ['in', texte, ['literal', doubles]], ['format', texte, {}, '\n', {}, ['to-string', ['get', 'commune']], { 'font-scale': 0.92 }], ['format', texte, {}]] : texte
+      map.setLayoutProperty(id('lab'), 'text-field', chiffre ? ['number-format', ['to-number', ['get', ecrit], 0], { locale: 'fr-FR', 'max-fraction-digits': 1 }] : nomme)
       map.setLayoutProperty(id('lab'), 'symbol-placement', m.ligne && !m.surface ? 'line-center' : 'point')
       const repetees = chiffre ? [] : etiquettesRepetees(r, k, ecrit)
       map.setFilter(id('lab'), ['all', est, ['has', ecrit], ...(repetees.length ? [['!', ['in', ['to-string', ['get', ecrit]], ['literal', repetees]]]] : []), ...(seul ? [seul] : [])])

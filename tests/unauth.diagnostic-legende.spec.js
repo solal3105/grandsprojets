@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { SEQUENCE, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps, tempsRecouverts, etiquettesDe, retenuDuClassement } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { SEQUENCE, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps, tempsRecouverts, etiquettesDe, etiquettesEnDouble, retenuDuClassement } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 import { sansRedite } from '../admin-src/src/ecrans/diagnostic/lib/document.js';
 
 /**
@@ -281,5 +281,14 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     const enFond = { ...r, carte: [{ ...r.carte[0], fond: true }] };
     expect(tempsRecouverts(enFond, planDeCarte(enFond, T))).toEqual([]);
     expect(legendeDe(enFond, planDeCarte(enFond, T), T).find((x) => x.texte.startsWith('Temps en voiture')).forme).toBe('degrade');
+  });
+
+  test('0.111.17 - Un nom que portent des objets de plusieurs communes s\'écrit avec sa commune', () => {
+    // Forêts, Seine et Suzon (nuit du 09/12/2026) : trois « Château » et cinq « Croix » parmi les monuments historiques.
+    const f = (nom, commune) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [5, 47] }, properties: { layer: 'carte_1', nom, commune } });
+    const r = { ov: [f('Château', 'Turcey'), f('Château', 'Villotte-Saint-Seine'), f('Croix', 'Léry'), f('Croix', 'Léry'), f('Église Saint-Vallier', 'Messigny-et-Vantoux'), f('Niche', '21408'), f('Niche', '21409')] };
+    expect(etiquettesEnDouble(r, 'carte_1', 'nom')).toEqual(['Château']);
+    // Le nom d'une commune étiquetée par son nom ne se double pas.
+    expect(etiquettesEnDouble(r, 'carte_1', 'commune')).toEqual([]);
   });
 });

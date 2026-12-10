@@ -216,6 +216,21 @@ export function etiquettesRepetees(r, k, champ) {
   return [...n].filter(([, c]) => c >= 5 && c >= total / 4).map(([v]) => v)
 }
 
+// Un nom que portent des objets de la couche dans des communes différentes ne dit pas lequel est lequel : l'étiquette y
+// ajoute la commune, en petit (Forêts, Seine et Suzon, nuit du 09/12/2026 : trois « Château » et cinq « Croix » parmi les
+// monuments historiques). Les textes concernés, pour un champ qui n'est pas un nombre ; une commune écrite en code n'en
+// dit rien.
+export function etiquettesEnDouble(r, k, champ) {
+  const communes = new Map()
+  for (const f of r.ov) {
+    if (f.properties.layer !== k) continue
+    const v = f.properties[champ], c = f.properties.commune
+    if (v == null || v === '' || typeof c !== 'string' || !/\p{L}/u.test(c) || c === String(v)) continue
+    communes.set(String(v), (communes.get(String(v)) || new Set()).add(c))
+  }
+  return [...communes].filter(([, s]) => s.size >= 2).map(([v]) => v)
+}
+
 // Le réglage d'une couche que l'assistant a composée : ce qu'il a dit, la forme de ses objets sinon.
 const formeDe = (m) => (m.surface ? 'surfaces' : m.ligne ? 'lignes' : 'pastilles')
 const depuisLaCarte = (c, m) => ({
