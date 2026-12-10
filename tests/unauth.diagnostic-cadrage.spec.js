@@ -76,4 +76,15 @@ test.describe('0.110 - Cadrage de la carte d\'une réponse', () => {
     const pres = [point(5.000, 47.3001), point(5.006, 47.3002)]
     expect(objetsDuCadre({ zones: [route], sujet: pres })).toEqual(pres)
   })
+
+  test('0.110.8 - Des lignes qui filent loin de la zone ne font pas le cadre quand le sujet a des arrêts à son échelle', () => {
+    // CHU de Dijon, 10/12/2026 : les arrêts autour de l'hôpital et les lignes de car qui vont jusqu'à Gray.
+    const hopital = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[5.066, 47.318], [5.074, 47.318], [5.074, 47.322], [5.066, 47.322], [5.066, 47.318]]] } }
+    const arrets = [point(5.067, 47.3195), point(5.0735, 47.3205)]
+    const ligne = (x) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[5.02, 47.30], [5.07, 47.32], [x, 47.45]] } })
+    expect(objetsDuCadre({ zones: [hopital], sujet: [...arrets, ligne(5.59)] })).toEqual([...arrets, hopital])
+    // Une ligne à l'échelle de ses arrêts (le tram et ses stations) reste dans le cadre.
+    const tram = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[5.066, 47.319], [5.074, 47.321]] } }
+    expect(objetsDuCadre({ zones: [hopital], sujet: [...arrets, tram] })).toEqual([...arrets, tram, hopital])
+  })
 });

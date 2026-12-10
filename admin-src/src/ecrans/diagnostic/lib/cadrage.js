@@ -33,6 +33,12 @@ export function objetsDuCadre({ zones = [], sujet = [], contexte = [] }) {
   const s0 = places(sujet), s = unSeulPoint(s0) ? [...s0, ...autour(s0[0].geometry.coordinates, places(contexte))] : s0, z = places(zones)
   if (!s.length) return z
   if (!z.length) return s
+  // Des lignes qui passent par la zone et filent bien au-delà (les lignes de car qui desservent un hôpital de Dijon et
+  // vont jusqu'à Gray) ne font pas le cadre quand le sujet a aussi des objets à l'échelle de la zone (ses arrêts) : le
+  // cadre se tient à ces objets et à la zone, les lignes en sortent (CHU de Dijon, nuit du 10/12/2026 : l'hôpital tenait
+  // en quelques pixels au milieu de 60 km de lignes).
+  const locaux = s0.filter((f) => !/LineString$/.test(f.geometry.type))
+  if (locaux.length && locaux.length < s0.length && diagonale(emprise(s0)) > 4 * diagonale(emprise([...locaux, ...z]))) return [...locaux, ...z]
   const bz = emprise(z), bs = emprise(s0)
   // Un sujet tout entier hors de la zone (les compteurs les plus proches d'une avenue qui n'en a pas) se lit par rapport à
   // elle : les deux entrent dans le cadre, tant que l'ensemble reste à l'échelle de l'un d'eux (avenue Rockefeller,
