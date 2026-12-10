@@ -42,7 +42,7 @@ import { svcSelect, svcInsert, svcUpdate, svcDelete, svcRpc, storageUpload, stor
 import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-feed.mjs';
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
 import {
-  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, enveloppeDuJour, CAPACITES_CARTE, estUuid, territoireDeLaCommune, lireCommune, cleDeCouche, coucheDeLespace,
+  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, enveloppeDuJour, CAPACITES_CARTE, estUuid, territoireDeLaCommune, lireCommune, cleDeCouche, coucheDeLespace, jeuxDuTerritoire,
   couchesDesModules, couchesDuTerritoire, legendeDeLespace, clesDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
   depasseSaReserve,
 } from './lib/assistant-diagnostic.mjs';
@@ -208,7 +208,7 @@ const ROUTES = {
     ]);
     const cles = modules.map((m) => m.module_key);
     return json({
-      territoire: { ...description, layers: { ...couchesDuTerritoire(description.layers), ...legendeDeLespace(lignes, cles, ville) } },
+      territoire: { ...description, layers: { ...couchesDuTerritoire(description.layers), ...legendeDeLespace(lignes, cles, ville) }, jeux: jeuxDuTerritoire(description) },
       // L'adresse d'une couche reste ici : celle d'un flux Waze porte le jeton de la collectivité.
       espace: { couches: lignes.map(({ source_ref: _ref, ...l }) => ({ ...l, cle: cleDeCouche(l.id), lue: estLue({ ...l, source_ref: _ref }) })), modules },
     });

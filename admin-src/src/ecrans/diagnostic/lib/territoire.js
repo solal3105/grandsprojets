@@ -28,6 +28,32 @@ const CALCUL = new Set(['named', 'hotspots', 'hotspots_label', 'ranked_places', 
 /** Les couches de données du territoire : [cle, description], celles de l'espace comprises. */
 export const couchesDeDonnees = (t) => Object.entries(t?.layers || {}).filter(([k, l]) => (l.kind ? l.kind === 'donnees' : !CALCUL.has(k)))
 
+/**
+ * Tous les jeux de données que lit l'assistant, rangés par thème : [{ theme, jeux }]. Ceux du territoire viennent du
+ * moteur (t.jeux : ses couches et chaque source nationale chargée, déjà dans l'ordre des thèmes ; un moteur qui ne les
+ * donne pas encore laisse ses couches de données, sans thème). Avec `espace`, les données de l'espace (fichiers de la
+ * collectivité, modules publiés) les précèdent sous leur propre titre. Un jeu vide n'est pas lu : il n'est pas listé.
+ * Un jeu s'écrit { cle, nom, producteur, periode, n, theme }.
+ */
+export function jeuxParTheme(t, { espace = false } = {}) {
+  const jeu = ([cle, l], theme) => ({ cle, nom: l.label, producteur: l.source || null, periode: l.periode || null, n: l.count ?? null, theme })
+  const couches = couchesDeDonnees(t).filter(([, l]) => l.enabled !== false)
+  const propres = espace ? couches.filter(([, l]) => l.origine === 'espace').map((c) => jeu(c, 'Données de l\'espace')) : []
+  const territoire = Array.isArray(t?.jeux) ? t.jeux : couches.filter(([, l]) => l.origine !== 'espace').map((c) => jeu(c, c[1].group || null))
+  const groupes = []
+  for (const j of [...propres, ...territoire]) {
+    if (j.n === 0) continue
+    const theme = j.theme || 'Autres données'
+    const g = groupes.find((x) => x.theme === theme)
+    if (g) g.jeux.push(j)
+    else groupes.push({ theme, jeux: [j] })
+  }
+  return groupes
+}
+
+/** Combien de jeux comptent ces groupes (jeuxParTheme). */
+export const totalDesJeux = (groupes) => groupes.reduce((n, g) => n + g.jeux.length, 0)
+
 /* ── Idées de questions ───────────────────────────────────────────────────── */
 
 const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')

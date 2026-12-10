@@ -70,8 +70,9 @@ test.describe('20.10 - Diagnostic terrain', () => {
   test('20.10.1 - Accueil : le territoire, la dernière question de l\'espace et son auteur, les idées', async ({ page }) => {
     const relais = await ouvrir(page);
     await expect(page.getByRole('heading', { name: 'Que voulez-vous savoir sur Ville exemple ?' })).toBeVisible();
-    // Sept jeux de données : quatre suivis pour le territoire, deux modules publiés, un fichier allumé de l'espace
-    await expect(page.getByText(/L'assistant lit \d+ jeux de données sur Ville exemple/)).toBeVisible();
+    // Dix jeux de données : deux modules publiés et un fichier allumé de l'espace, sept suivis pour le territoire
+    // (ni les projets que l'espace remplace, ni une source vide)
+    await expect(page.getByText('L\'assistant lit 10 jeux de données sur Ville exemple')).toBeVisible();
     const recente = page.locator('[data-recente]');
     await expect(recente).toHaveCount(1);
     await expect(recente).toContainText('Combien d\'accidents impliquant un vélo près de la gare');
@@ -133,12 +134,42 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(modules).toHaveCount(2);
     await expect(page.locator('[data-module-lu="carte"]')).toBeVisible();
     await expect(page.locator('[data-module-lu="travaux"]')).toBeVisible();
-    const suivies = page.locator('[data-couche-territoire]');
-    await expect(page.locator('[data-couche-territoire="accidents"]')).toContainText('128');
-    await expect(page.locator('[data-couche-territoire="compteurs"]')).toContainText('Lu à la demande');
-    // La copie confiée au moteur, ses projets et ses couches de calcul ne sont pas des données suivies
-    for (const cle of ['remontees', 'projets', 'named', 'hotspots']) await expect(page.locator(`[data-couche-territoire="${cle}"]`)).toHaveCount(0);
-    await expect(suivies).toHaveCount(4);
+    const territoire = page.locator('[data-section="territoire"]');
+    const suivies = territoire.locator('[data-jeu]');
+    await expect(territoire.getByRole('heading', { level: 3 })).toHaveText('Suivies par Open Projets pour le territoire : 7 jeux de données');
+    await expect(territoire.locator('[data-jeu="accidents"]')).toContainText('128');
+    await expect(territoire.locator('[data-jeu="compteurs"]')).toContainText('Lu à la demande');
+    await expect(territoire.locator('[data-jeu="dpe_logements"]')).toContainText('ADEME, 2026-12-09');
+    // La copie confiée au moteur, ses projets, ses couches de calcul et une source vide ne sont pas des données suivies
+    for (const cle of ['remontees', 'projets', 'named', 'hotspots', 'zfe']) await expect(territoire.locator(`[data-jeu="${cle}"]`)).toHaveCount(0);
+    await expect(suivies).toHaveCount(7);
+    // Rangées par thème, dans l'ordre du moteur
+    await expect(territoire.locator('[data-theme-jeux]')).toHaveCount(5);
+    expect(await territoire.locator('[data-theme-jeux]').evaluateAll((xs) => xs.map((x) => x.dataset.themeJeux))).toEqual(['Baromètre vélo', 'Mobilité', 'Sécurité', 'Logement', 'Équipements']);
+    await expect(territoire.locator('[data-theme-jeux="Sécurité"] [data-jeu]')).toHaveCount(2);
+  });
+
+  test('20.10.62 - Accueil : le nombre de jeux de données ouvre leur liste entière, l\'espace d\'abord, puis par thème', async ({ page }) => {
+    await ouvrir(page);
+    await page.locator('header [data-action="voir-jeux"]').click();
+    const dialogue = page.getByRole('dialog');
+    await expect(dialogue.getByRole('heading', { name: 'Les 10 jeux de données de l\'assistant' })).toBeVisible();
+    await expect(dialogue).toContainText('Tout ce qu\'il lit pour répondre sur Ville exemple.');
+    expect(await dialogue.locator('[data-theme-jeux]').evaluateAll((xs) => xs.map((x) => x.dataset.themeJeux)))
+      .toEqual(['Données de l\'espace', 'Baromètre vélo', 'Mobilité', 'Sécurité', 'Logement', 'Équipements']);
+    await expect(dialogue.locator('[data-theme-jeux="Données de l\'espace"] [data-jeu]')).toHaveCount(3);
+    await expect(dialogue.locator('[data-jeu="delinquance"]')).toContainText('SSMSI, 2024');
+    await page.keyboard.press('Escape');
+    await expect(dialogue).toHaveCount(0);
+  });
+
+  test('20.10.63 - Un moteur qui ne donne pas encore ses jeux de données : la page compte et range ses couches', async ({ page }) => {
+    const { jeux: _jeux, ...ancien } = TERRITOIRE;
+    await ouvrir(page, '/admin/diagnostic/donnees/', { relais: { territoire: ancien } });
+    const territoire = page.locator('[data-section="territoire"]');
+    await expect(territoire.locator('[data-jeu]')).toHaveCount(4);
+    await expect(territoire.locator('[data-jeu="accidents"]')).toContainText('128');
+    await expect(territoire.locator('[data-jeu="projets"]')).toHaveCount(0);
   });
 
   test('20.10.6 - Ajouter un fichier : le tableau est lu dans le navigateur, réglé, puis déposé dans l\'espace', async ({ page }) => {
@@ -388,6 +419,9 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(liste).toContainText('Accidents');
     // Une donnée éteinte n'est ni lue par l'assistant ni montrée sur la carte
     await expect(liste).not.toContainText('Remontées des agents');
+    // La phrase sous la liste ouvre tous les jeux de données que lisent les réponses
+    await liste.locator('[data-action="voir-jeux"]').click();
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Les 10 jeux de données de l\'assistant' })).toBeVisible();
   });
   test('20.10.17 - Module éteint : un administrateur voit ce que fait l\'assistant et comment demander son ouverture', async ({ page }) => {
     const relais = await ouvrir(page, '/admin/diagnostic/', { relais: { module: false } });
