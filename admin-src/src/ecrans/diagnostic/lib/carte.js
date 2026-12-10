@@ -93,7 +93,10 @@ const teinte = (h) => {
   const x = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4
   return (x * 60 + 360) % 360
 }
-export const voisines = (a, b) => { const d = Math.abs(teinte(a) - teinte(b)); return Math.min(d, 360 - d) < 28 }
+// Une couleur sans teinte (noir, gris, blanc) n'est voisine d'aucune couleur qui en a une : sa teinte conventionnelle
+// (-99) la rendait voisine des roses et des violets, et le noir que l'assistant donnait aux écoles des secteurs scolaires
+// de Chevigny-Saint-Sauveur devenait un vert olive à peine visible (nuit du 10/12/2026).
+export const voisines = (a, b) => { const x = teinte(a), y = teinte(b); if ((x < 0) !== (y < 0)) return false; const d = Math.abs(x - y); return Math.min(d, 360 - d) < 28 }
 // Une couleur dans OKLab, où l'écart entre deux couleurs suit ce que voit l'œil.
 const lineaire = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
 const oklab = (h) => {
@@ -146,8 +149,12 @@ function couchesDe(r, T, voulus = {}) {
     if (/Polygon/.test(f.geometry?.type)) { m.surface = true; m.aires++ }
     if (/Point/.test(f.geometry?.type)) m.points++
     if (!f.properties._ctx) m.ctx = false
+    // Un texte long (une description) ne partage pas les objets en groupes, sauf dans un champ que l'assistant a choisi :
+    // l'école « Ecole primaire privée Elisabeth de La Trinité » (45 signes) restait grise et hors de la légende des
+    // secteurs scolaires de Chevigny-Saint-Sauveur (nuit du 10/12/2026).
+    const choisis = voulus[k] || []
     for (const [c, v] of Object.entries(f.properties)) {
-      if (PROTOCOLE.has(c) || v == null || v === '' || typeof v === 'object' || String(v).length > 40) continue
+      if (PROTOCOLE.has(c) || v == null || v === '' || typeof v === 'object' || (String(v).length > 40 && !choisis.includes(c))) continue
       const vs = m.champs[c] ||= {}
       vs[v] = (vs[v] || 0) + 1
       if (estNombre(v)) { const x = Number(v), e = m.nombres[c] ||= { min: x, max: x, n: 0 }; e.min = Math.min(e.min, x); e.max = Math.max(e.max, x); e.n++ }

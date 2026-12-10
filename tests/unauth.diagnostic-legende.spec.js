@@ -112,6 +112,23 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     expect(plan(Array.from({ length: 12 }, (_, i) => i), false).degrade('carte_1').couleurs).toEqual(SEQUENCE);
   });
 
+  test('0.111.22 - Une catégorie au nom long garde sa couleur et sa ligne de légende quand l\'assistant colorie par ce champ', () => {
+    // Secteurs scolaires de Chevigny-Saint-Sauveur, nuit du 10/12/2026 : « Ecole primaire privée Elisabeth de La Trinité »
+    // (45 signes) restait grise et hors de la légende, les quatre autres écoles coloriées.
+    const ecoles = ['École élémentaire des Allouères', 'École primaire du Breuil', 'École élémentaire Henri-Marc', 'Ecole primaire privée Elisabeth de La Trinité'];
+    const ov = ecoles.flatMap((e, i) => [0, 1].map((j) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[i, j], [i + 1, j], [i + 1, j + 1], [i, j]]] }, properties: { layer: 'carte_1', ecole: e } })));
+    const plan = planDeCarte({ ov, labels: {}, carte: [{ key: 'carte_1', titre: 'Secteur de chaque école', couleur_par: 'ecole' }], pres: {}, reglages: {} }, { nom: (k) => k });
+    const ech = Object.fromEntries(plan.echelle('carte_1'));
+    expect(Object.keys(ech).sort()).toEqual([...ecoles].sort());
+    expect(new Set(Object.values(ech)).size).toBe(4);
+    // Les écoles elles-mêmes, en noir par l'assistant, restent noires : un noir n'a pas de teinte voisine du rose
+    const avecEcoles = planDeCarte({ ov: [...ov, ...ecoles.map((e, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [i + 0.5, 1] }, properties: { layer: 'carte_2', nom: e } }))], labels: {},
+      carte: [{ key: 'carte_1', titre: 'Secteur de chaque école', couleur_par: 'ecole' }, { key: 'carte_2', titre: 'Écoles élémentaires', couleur: '#111111', etiquette_par: 'nom', fond: true }], pres: {}, reglages: {} }, { nom: (k) => k });
+    expect(avecEcoles.couleur('carte_2')).toBe('#111111');
+    expect(voisines('#111111', '#e11d48')).toBe(false);
+    expect(voisines('#111111', '#9a9a9a')).toBe(true);
+  });
+
   test('0.111.7 - La médiane d\'un dégradé s\'écrit à la précision de son étendue', () => {
     // Banc B7, T7 : « de 0 à 149, médiane 23,3 » pour des résidences secondaires estimées par le recensement.
     const legende = (valeurs) => {
