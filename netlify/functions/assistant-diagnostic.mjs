@@ -238,9 +238,12 @@ const ROUTES = {
     const t = await territoireDe(moteur, qui);
     if (!t) return erreur(409, 'L\'assistant n\'a pas encore de données pour le territoire de cet espace.');
     const essai = qui.essai && await visiteur(req, { frais: true });
-    const tours = await svcSelect('diagnostic_questions', { select: 'ville,essai_id,territoire,tour,question,status,zone,answer', conversation_id: `eq.${d.conversation}` });
+    const tours = await svcSelect('diagnostic_questions', { select: 'id,ville,essai_id,territoire,tour,question,status,zone,answer', conversation_id: `eq.${d.conversation}` });
     if (tours.some((r) => r.ville !== ville || (r.essai_id || null) !== (essai?.id || null))) return erreur(403, 'Cette conversation appartient à un autre espace.');
     if (essai && tours.some((r) => r.territoire !== t.ville)) return erreur(409, 'Cette conversation porte sur un autre territoire. Posez votre question dans une nouvelle conversation.');
+    // La même question renvoyée (le navigateur rejoue l'envoi quand la réponse s'est perdue en route, Dijon 10/12) :
+    // elle est déjà réservée et lancée, la page n'a plus qu'à la suivre.
+    if (tours.some((r) => r.id === d.id)) return json({ id: d.id }, 202);
     const reserve = await svcRpc('reserve_diagnostic_question', {
       p_id: d.id, p_conversation: d.conversation, p_tour: d.tour, p_ville: ville, p_user: user?.id || null,
       p_question: d.question, p_territoire: t.ville, p_reserve: RESERVE_MICRO, p_limit: enveloppeDe(ville),

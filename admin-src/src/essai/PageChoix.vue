@@ -8,16 +8,17 @@ import MarqueEssai from './MarqueEssai.vue'
 import TerritoiresCouverts from './TerritoiresCouverts.vue'
 import { DEMANDE_DEMO, PRESENTATION } from './liens.js'
 import * as mesure from './mesure.js'
+import { visiteur } from './visiteur.js'
 
 /* L'entrée de l'essai : la commune du visiteur d'abord, au centre de la page
  * (couverte ou non), ce qu'est l'assistant en une phrase, puis le film du
  * module et les territoires déjà couverts. Rien n'est créé ici : l'essai du
  * visiteur s'ouvre avec son premier territoire. */
-const POINTS = [
-  'Sans compte, quelques questions offertes',
-  'Dix fois plus en confirmant votre adresse e-mail',
-  'Des réponses sourcées, lues sur la carte',
-]
+const SOURCEES = 'Des réponses sourcées, lues sur la carte'
+// Sur un stand, l'essai est déjà prolongé sans adresse : rien à confirmer (OffreEssai.vue, offre « stand »)
+const POINTS = visiteur.stand
+  ? ['Sans compte ni adresse à donner', SOURCEES]
+  : ['Sans compte, quelques questions offertes', 'Dix fois plus en confirmant votre adresse e-mail', SOURCEES]
 </script>
 
 <template>
