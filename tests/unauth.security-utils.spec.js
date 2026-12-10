@@ -359,37 +359,32 @@ test.describe('0.8 - Garde-fous : importés, jamais lus sur window', () => {
  */
 test.describe('0.9 - Slugification alignée sur Postgres', () => {
 
-  test('0.9.1 slugify reproduit la colonne slug sur les données réelles', async ({ page }) => {
-    // Les lignes viennent de la vraie base, par le client de la carte
+  test('0.9.1 slugify rend ce que rend slugify() de Postgres sur les noms réels', async ({ page }) => {
+    // Les noms viennent de la vraie base, par le client de la carte, et chacun
+    // passe par la fonction de base elle-même (rpc slugify, celle du trigger
+    // set_contribution_slugs). On ne compare pas à la colonne slug : un projet
+    // renommé garde son adresse, son slug ne suit donc plus son nom (fiches
+    // enrichies du 07/12/2026, « Restauration du Grand Palais » sous
+    // renovation-du-grand-palais).
     await page.goto('/ville/metropole-lyon/carte', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.__supabaseClient, { timeout: 15000 });
-    const data = await page.evaluate(async () => (await window.__supabaseClient
-      .from('contribution_uploads')
-      .select('project_name, slug, category, category_slug')
-      .not('slug', 'is', null)
-      .limit(200)).data);
+    const paires = await page.evaluate(async () => {
+      const client = window.__supabaseClient;
+      const { data } = await client
+        .from('contribution_uploads')
+        .select('project_name, category')
+        .not('slug', 'is', null)
+        .limit(120);
+      const noms = [...new Set((data || []).flatMap((r) => [r.project_name, r.category]).filter(Boolean))];
+      return Promise.all(noms.map(async (nom) => ({ nom, base: (await client.rpc('slugify', { input: nom })).data })));
+    });
 
-    const r = (() => {
-      const ecarts = [];
-      for (const row of data || []) {
-        // Le trigger suffixe `-{id}` en cas de collision : on ignore ces lignes,
-        // le suffixe n'est pas produit par slugify() elle-même.
-        const attendu = S.slugify(row.project_name);
-        if (row.slug !== attendu && !row.slug.startsWith(attendu + '-')) {
-          ecarts.push({ nom: row.project_name, base: row.slug, js: attendu });
-        }
-        if (row.category_slug) {
-          const attenduCat = S.slugify(row.category);
-          if (row.category_slug !== attenduCat) {
-            ecarts.push({ nom: row.category, base: row.category_slug, js: attenduCat });
-          }
-        }
-      }
-      return { total: (data || []).length, ecarts: ecarts.slice(0, 10) };
-    })();
-
-    expect(r.total, 'aucune ligne à comparer').toBeGreaterThan(10);
-    expect(r.ecarts, `écarts JS vs Postgres : ${JSON.stringify(r.ecarts, null, 2)}`).toHaveLength(0);
+    const ecarts = paires
+      .map(({ nom, base }) => ({ nom, base, js: S.slugify(nom) }))
+      .filter(({ base, js }) => base !== js);
+    expect(paires.length, 'aucun nom à comparer').toBeGreaterThan(10);
+    expect(paires.every((p) => typeof p.base === 'string'), 'slugify() de la base injoignable').toBe(true);
+    expect(ecarts, `écarts JS vs Postgres : ${JSON.stringify(ecarts.slice(0, 10), null, 2)}`).toHaveLength(0);
   });
 
   test('0.9.2 les cas qui faisaient diverger les variantes', () => {

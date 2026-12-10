@@ -84,8 +84,11 @@ test.describe('0.67 - Titres et descriptions dans les résultats de recherche', 
     test.skip(!FICHE_URL, 'aucune fiche dans le plan du site');
     const { titre, desc } = await metas(request, FICHE_URL);
     expect(titre.length).toBeGreaterThan(0);
-    expect(titre.length).toBeLessThanOrEqual(TITRE_MAX);
     expect(titre.split('|').length).toBeLessThanOrEqual(2);
+    // Un nom de projet plus long que la limite reste entier, sans sa
+    // collectivité (fitTitle, essai 0.48.12) : couper le nom lui ferait perdre
+    // ce que l'internaute a cherché (« … de la RD 700 »).
+    if (titre.includes('|')) expect(titre.length, `titre « ${titre} »`).toBeLessThanOrEqual(TITRE_MAX);
     expect(desc.length).toBeLessThanOrEqual(DESC_MAX);
   });
 

@@ -4,14 +4,14 @@ import { envoyerMessageTarif, resumer } from '../netlify/functions/lib/tarif-mai
 import { estimer, euros } from '../home-src/src/data/tarification.mjs';
 
 /**
- * Composition du message envoyé à qui demande le tarif exact sur l'estimateur.
+ * Composition du message envoyé à qui demande son estimation par e-mail sur l'estimateur.
  *
  * Ni navigateur ni serveur : le module est importé directement et `fetch` est
  * remplacé, donc AUCUN message ne part réellement pendant ces tests.
  *
  * Ce qui compte : le demandeur est seul destinataire, l'équipe est en copie
- * invisible (c'est sa notification), le message rappelle la fourchette vue à
- * l'écran et ne donne jamais le tarif exact, que l'équipe annonce elle-même.
+ * invisible (c'est sa notification), le message reprend les montants vus à
+ * l'écran (la grille est publique) et dit que ce n'est pas un devis.
  *
  * Section : 0.40 - Estimateur de prix / message au demandeur
  */
@@ -67,10 +67,10 @@ test.describe('0.40 - L\'estimateur de prix : le message au demandeur', () => {
     expect(appels).toHaveLength(1);
     expect(appels[0].corps.to).toEqual(['dgs@trifouillis.fr']);
     expect(appels[0].corps.bcc).toEqual(['solal@vazy.app', 'loic@vazy.app', 'arnaud@vazy.app']);
-    expect(appels[0].corps.subject).toBe('Votre demande de tarif Open Projets');
+    expect(appels[0].corps.subject).toBe('Votre estimation Open Projets');
   });
 
-  test('0.40.2 - le message rappelle les réglages et la fourchette, jamais le tarif exact', async () => {
+  test('0.40.2 - le message rappelle les réglages et les montants vus à l\'écran, sans valoir devis', async () => {
     const appels = interceptor();
     await envoyerMessageTarif(DEMANDE);
     const { text, html } = appels[0].corps;
@@ -80,12 +80,13 @@ test.describe('0.40 - L\'estimateur de prix : le message au demandeur', () => {
       expect(corps).toMatch(/12\D000 habitants/);
       expect(corps).toContain('Carte des projets urbains, Travaux du quotidien');
       expect(corps).toContain('3 ans');
-      expect(corps).toContain(resume.mensuel);
-      expect(corps).toContain(resume.total);
-      expect(corps).not.toContain(euros(e.mensuel));
-      expect(corps).not.toContain(euros(e.total));
-      // En HTML, l'esperluette du lien est échappée
-      expect(corps).toMatch(/population=12000&(amp;)?modules=carte,travaux&(amp;)?annees=3/);
+      expect(corps).toContain(euros(e.mensuel));
+      expect(corps).toContain(euros(e.setup));
+      expect(corps).toContain(euros(e.total));
+      expect(corps).toContain('pas un devis');
+      expect(corps).toContain(resume.document.replaceAll('&', corps === html ? '&amp;' : '&'));
+      // En HTML, l'esperluette du lien est échappée ; la virgule voyage encodée
+      expect(corps).toMatch(/population=12000&(amp;)?modules=carte(,|%2C)travaux&(amp;)?annees=3/);
       expect(corps).toContain('Répondez simplement à ce message');
     }
   });
