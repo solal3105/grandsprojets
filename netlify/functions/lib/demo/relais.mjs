@@ -15,7 +15,10 @@
    de chaque minute (demo-reprise-scheduled) ouvre alors la phase elle-même,
    avec `relais=1`, et raccroche. Une invocation relayée sait que personne ne
    l'écoute : à sa fin, elle ouvre la suivante de la même façon, jusqu'à la
-   carte publiée. Le visiteur qui revient la voit se reconstruire.
+   carte publiée. La plateforme coupe une chaîne d'appels d'une fonction à
+   elle-même au-delà d'une dizaine (vu le 10/12/2026 : le onzième refusé) ; le
+   brouillon redevient alors silencieux et la tâche relance une chaîne neuve.
+   Le visiteur qui revient voit la carte se reconstruire.
    ============================================================================ */
 
 import { ageDuBrouillonMin, verrouVivant } from '../demo-tranches.mjs';
@@ -98,6 +101,7 @@ export async function relayer(adresse, fetchImpl = fetch) {
   try {
     const res = await fetchImpl(adresse, { headers: { Accept: 'text/event-stream' }, signal: controle.signal });
     await res.body?.cancel().catch(() => {});
+    if (!res.ok) console.warn(`[demo-generate] relais refuse (${res.status}) vers ${adresse}`);
     return res.ok;
   } catch (e) {
     console.warn(`[demo-generate] relais impossible vers ${adresse} :: ${e?.message}`);

@@ -429,7 +429,9 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
   lit au silence du brouillon. La tâche `demo-reprise-scheduled` (chaque
   minute) ouvre la phase d'un brouillon qui attend sa suite depuis 45 s, avec
   `?relais=1` ; une invocation relayée ouvre elle-même la suivante à sa fin
-  (60 au plus), jusqu'à la carte publiée. Un verrou de phase écrit depuis moins
+  (60 au plus), jusqu'à la carte publiée. La plateforme coupe une chaîne
+  d'appels d'un site à lui-même vers le dixième : le relais refusé ne ferme
+  rien, la tâche de la minute suivante repart sur une chaîne neuve. Un verrou de phase écrit depuis moins
   d'une invocation (65 s) n'est jamais relâché (`verrouVivant`) : le visiteur
   revenu reçoit `occupe`, et l'écran attend la fin de la phase au lieu de la
   relancer

@@ -311,18 +311,21 @@ export default async (req, context) => {
           : null;
         const relaye = suite ? await relayer(adresseDuRelais(url.origin, suite)) : false;
         if (relaye) console.log(`[demo-generate] phase ${suite.phase} relayee par le serveur (${suite.relais})`);
-        /* Rien ne reprendra ce run : une erreur definitive, une premiere
-           invocation qui n'a rien transmis (le navigateur rouvrira un run neuf),
-           ou un relais rompu. Sans cette cloture, le run restait `running`
-           jusqu'au balayage d'une generation suivante. */
-        const orphelin = runState.definitif
-          || (phase === 'analyse' && !runState.issue.suite)
-          || (relais && !relaye && !runState.issue.occupe);
+        /* La plateforme refuse au-dela d'une dizaine d'invocations enchainees
+           l'une par l'autre (508, boucle presumee) : le brouillon reste alors
+           silencieux, et la tache de reprise relance une chaine neuve dans la
+           minute. Rien a clore ici. */
+        if (suite && !relaye) console.warn(`[demo-generate] relais vers ${suite.phase} refuse : la tache de reprise prendra la suite`);
+        /* Rien ne reprendra ce run : une erreur definitive, ou une premiere
+           invocation qui n'a rien transmis (le navigateur rouvrira un run neuf).
+           Sans cette cloture, le run restait `running` jusqu'au balayage d'une
+           generation suivante. */
+        const orphelin = runState.definitif || (phase === 'analyse' && !runState.issue.suite);
         if (runState.id && !runState.closed && orphelin) {
           runState.closed = true;
           await closeRun(runState.id, 'failed', {
-            phase: relais && !runState.definitif ? 'abandon' : phase,
-            error: runState.crashMessage || runState.lastError || (relais ? `relais du serveur arrete a la phase ${phase}` : null),
+            phase,
+            error: runState.crashMessage || runState.lastError,
             startedAt: runState.startedAt,
           });
         }
