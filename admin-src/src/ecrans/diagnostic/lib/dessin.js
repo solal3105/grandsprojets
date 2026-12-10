@@ -278,7 +278,8 @@ function dessinerCouches(map, r, plan, E) {
     const champHauteur = s.forme === 'surfaces' && !s.fond && m.surface && s.taille_par && m.nombres[s.taille_par]?.max > 0 ? s.taille_par : null
     volumes ||= Boolean(champHauteur)
     visible('line', (m.ligne || (m.surface && !champHauteur)) && s.forme !== 'masquee')
-    visible('pt', s.forme === 'pastilles' || (s.forme === 'chaleur' && H))
+    // Un point ne se dessine ni en aire ni en trait : ceux d'une couche d'aires ou de tracés restent des pastilles.
+    visible('pt', s.forme === 'pastilles' || (m.points > 0 && (s.forme === 'surfaces' || s.forme === 'lignes')) || (s.forme === 'chaleur' && H))
     map.setFilter(id('pt'), ['all', est, ['==', ['geometry-type'], 'Point'], ...(s.forme === 'chaleur' && H ? [H] : []), ...(seul ? [seul] : [])])
     map.setFilter(id('line'), ['all', est, ['!=', ['geometry-type'], 'Point'], ...(seul ? [seul] : [])])
     map.setFilter(id('heat'), ['all', est, ['==', ['geometry-type'], 'Point'], ...(seul ? [seul] : [])])

@@ -140,10 +140,11 @@ function couchesDe(r, T, voulus = {}) {
   for (const f of r.ov) {
     const k = f.properties.layer
     if (!k || SPECIALES.includes(k)) continue
-    const m = out[k] ||= { label: r.labels[k] || T.nom(k), n: 0, ligne: false, surface: false, ctx: true, champs: {}, nombres: {}, distinctes: {} }
+    const m = out[k] ||= { label: r.labels[k] || T.nom(k), n: 0, ligne: false, surface: false, points: 0, traits: 0, aires: 0, ctx: true, champs: {}, nombres: {}, distinctes: {} }
     m.n++
-    if (/Line/.test(f.geometry?.type)) m.ligne = true
-    if (/Polygon/.test(f.geometry?.type)) m.surface = true
+    if (/Line/.test(f.geometry?.type)) { m.ligne = true; m.traits++ }
+    if (/Polygon/.test(f.geometry?.type)) { m.surface = true; m.aires++ }
+    if (/Point/.test(f.geometry?.type)) m.points++
     if (!f.properties._ctx) m.ctx = false
     for (const [c, v] of Object.entries(f.properties)) {
       if (PROTOCOLE.has(c) || v == null || v === '' || typeof v === 'object' || String(v).length > 40) continue
@@ -232,7 +233,10 @@ export function etiquettesEnDouble(r, k, champ) {
 }
 
 // Le réglage d'une couche que l'assistant a composée : ce qu'il a dit, la forme de ses objets sinon.
-const formeDe = (m) => (m.surface ? 'surfaces' : m.ligne ? 'lignes' : 'pastilles')
+// La forme d'une couche est celle de la plupart de ses objets : 26 abris à vélos dessinés en surface parmi 1 157
+// stationnements de Dijon Métropole en faisaient une couche d'aires, et ses 1 131 points ne se voyaient plus (nuit du
+// 10/12/2026).
+const formeDe = (m) => (m.surface && m.aires >= m.points ? 'surfaces' : m.ligne && m.traits >= m.points ? 'lignes' : m.points ? 'pastilles' : m.surface ? 'surfaces' : m.ligne ? 'lignes' : 'pastilles')
 const depuisLaCarte = (c, m) => ({
   forme: c.forme || formeDe(m), fond: Boolean(c.fond), seulement: null, mettre_en_avant: null, titre: c.titre,
   ...Object.fromEntries(['couleur', 'couleur_par', 'couleurs', 'taille_par', 'etiquette_par', 'effectif_par', 'noms', 'degrade_inverse', 'degrade_neutre'].filter((x) => c[x]).map((x) => [x, c[x]])),

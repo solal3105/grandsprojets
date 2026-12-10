@@ -298,4 +298,19 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     expect(tailleDEmpreinte(['interpolate', ['linear'], ['zoom'], 12, selon, 17, 10]))
       .toEqual(['interpolate', ['linear'], ['zoom'], 12, ['/', selon, 12], 17, ['/', 10, 12]]);
   });
+
+  test('0.111.19 - Une couche faite surtout de points se dessine en pastilles, même avec quelques aires', () => {
+    // Dijon (nuit du 10/12/2026) : 26 abris à vélos dessinés en surface parmi 1 157 stationnements faisaient de la couche
+    // une couche d'aires, et ses 1 131 points ne se dessinaient plus sous les collèges qui en manquent.
+    const point = (i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [i / 100, 0] }, properties: { layer: 'carte_2', ref: `osm${i}` } });
+    const abri = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0, 0], [0.001, 0], [0.001, 0.001], [0, 0]]] }, properties: { layer: 'carte_2', ref: 'osm-abri' } };
+    const T = { nom: (k) => k, champ: (k) => k, valeur: (k, v) => v };
+    const r = { ov: [abri, point(1), point(2), point(3)], zones: [], labels: {}, carte: [{ key: 'carte_2', titre: 'Stationnements vélo existants', fond: true }], pres: {}, reglages: {} };
+    const plan = planDeCarte(r, T);
+    expect(plan.styles.carte_2.forme).toBe('pastilles');
+    expect(legendeDe(r, plan, T)[0]).toMatchObject({ texte: 'Stationnements vélo existants', forme: 'point' });
+    // Surtout des aires : la couche reste une couche d'aires
+    const aires = { ...r, ov: [abri, { ...abri, properties: { ...abri.properties, ref: 'osm-abri-2' } }, point(1)] };
+    expect(planDeCarte(aires, T).styles.carte_2.forme).toBe('surfaces');
+  });
 });
