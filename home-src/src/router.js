@@ -138,8 +138,8 @@ const routes = [
     name: 'a-propos',
     component: () => import('./views/AboutView.vue'),
     meta: {
-      title: 'Open Projets, un outil français et open source',
-      description: 'Open Projets est édité à Lyon par VAZY, Société à Mission. Code ouvert, hébergement en Europe, données sous le contrôle de votre collectivité.',
+      title: 'Open Projets, un outil français au code public',
+      description: 'Open Projets est édité à Lyon par VAZY, Société à Mission. Code public, hébergement en Europe, données sous le contrôle de votre collectivité.',
       canonical: `${BASE}/a-propos`,
     },
   },

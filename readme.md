@@ -1,200 +1,59 @@
-# Grands Projets - Plateforme de cartographie urbaine
+# Open Projets
 
-[![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](https://opensource.org/licenses/ISC) [![Leaflet](https://img.shields.io/badge/Leaflet-1.9.x-brightgreen)](#) [![Tests](https://img.shields.io/badge/Tests-Playwright-45ba4b)](#)
+Open Projets est une suite d'outils en ligne pour les collectivités : une carte publique de leurs projets d'aménagement, de leurs chantiers et des signalements de leurs habitants, une administration pour leurs agents, et un assistant d'intelligence artificielle qui répond à leurs questions sur leur territoire. Le service est en ligne sur [openprojets.com](https://openprojets.com/).
 
-> **Visualisez et explorez les grands projets d'urbanisme et de mobilité en France**
+Il est édité par VAZY, société à mission installée à Villeurbanne, référencée à l'UGAP.
 
----
+> **Vous travaillez avec Open Projets sans écrire de code ?** La [base de connaissance](docs/base-de-connaissance/README.md) réunit tout ce qu'il faut pour le quotidien : les modules, les adresses, la charte graphique, les prix, les démonstrations, le stand de salon, les supports et les partenaires.
 
-## 📖 Sommaire
+## Les modules
 
-- [🌍 À propos de la plateforme](#-à-propos-de-la-plateforme)
-  - [Qu'est-ce que Grands Projets ?](#quest-ce-que-grands-projets-)
-  - [Pour qui ?](#pour-qui-)
-  - [Ce que vous pouvez faire avec la carte](#ce-que-vous-pouvez-faire-avec-la-carte)
-  - [Exemples de cas d’usage](#exemples-de-cas-dusage)
-- [🚀 Utilisation en 3 étapes](#-utilisation-en-3-étapes)
-- [🏙️ Villes couvertes](#️-villes-couvertes)
-- [👥 Contribuer aux projets](#-contribuer-aux-projets)
-- [💻 Pour les développeurs](#-pour-les-développeurs)
-- [📧 Contact](#-contact)
+| Module | Ce qu'il fait | Où il vit |
+|---|---|---|
+| Carte | Les projets d'aménagement sur une carte publique, chacun avec sa page référencée | `/ville/{ville}/carte`, `/fiche/{ville}/{catégorie}/{projet}` |
+| Travaux | Les chantiers en cours, avec leurs dates, saisis ou lus dans un flux de données ouvertes | `/ville/{ville}/travaux` |
+| Signalement | Les habitants signalent un problème sans compte et suivent la réponse | `/ville/{ville}/participer` |
+| Diagnostic terrain | L'assistant qui répond aux administrateurs sur leur territoire, en texte, tableaux, graphiques et sur la carte | `/admin/diagnostic/`, essai public `/diagnostic/essai/` |
+| Chantiers | L'instruction en ligne des permissions de voirie et des arrêtés, et le générateur OpenArrêté | dépôt à part, [solal3105/ozon](https://github.com/solal3105/ozon), sur [openprojets-chantiers.com](https://openprojets-chantiers.com/) |
 
----
+## Les applications du dépôt
 
-## 🌍 À propos de la plateforme
+Tout le dépôt est en Vue 3, construit par Vite, sur Tailwind 4 et la bibliothèque shadcn-vue (style Luma, icônes Hugeicons). Un seul jeu de composants sert aux trois applications, dans `admin-src/src/components/ui/`.
 
-### Qu'est-ce que Grands Projets ?
+| Dossier | Application | Adresses |
+|---|---|---|
+| `home-src/` | Le site vitrine, prérendu (accueil, pages de modules, tarification, ressources, aide, écran du salon `/video`, roue `/roue`, fabrique de liens `/lien`) | `/`, `/carte`, `/tarification`, `/aide`… |
+| `carte-src/` | Les pages publiques : la carte et ses modules, les fiches, l'index des villes, la connexion, la démonstration en direct, l'écran des communes du stand, la carte postale | `/ville/…`, `/fiche/…`, `/login/`, `/demo/`, `/cartes/?kiosk=1`, `/carte-postale/` |
+| `admin-src/` | L'administration d'un espace (Carte, Signalement, Travaux, Diagnostic terrain, Utilisateurs, Structure, Modules, Villes, Référencement) et l'essai public de Diagnostic terrain | `/admin/`, `/diagnostic/essai/` |
+| `charte/` | La charte de la gamme : police Geist, encre et gris, couleur de chaque module, thème clair et sombre, arrondis. Chantiers en garde une copie exacte | `/charte/` |
+| `netlify/functions/` | Les fonctions serveur (Node, ESM) : formulaires, invitations, connexion, génération des cartes de démonstration, relais de Diagnostic terrain, signalements, flux GeoJSON, plan du site | `/api/…` |
+| `netlify/edge-functions/` | Le référencement : titres, descriptions et contenu prérendu pour les robots, anciennes adresses, liens courts | voir `netlify.toml` |
+| `supabase/` | Les migrations de la base et leurs essais sur base locale | |
+| `tests/` | La suite Playwright | |
+| `docs/` | Le fonctionnement détaillé de chaque sujet, et la base de connaissance | |
 
-**Grands Projets** est une carte interactive qui rassemble, au même endroit, les grands projets d'aménagement urbain et de mobilité : nouvelles lignes de tramway, pistes cyclables, projets d’urbanisme, grands chantiers, etc.
+Les cartes sont dessinées par Mapbox GL JS 3 (plan Standard), sauf la carte postale, dessinée par MapLibre avec les seules tuiles de l'IGN. Les données vivent dans Supabase (PostgreSQL, PostGIS, stockage), protégées par les règles de la base. Le moteur de Diagnostic terrain est un service à part, dans un dépôt privé, que l'administration n'appelle que par son relais (`netlify/functions/assistant-diagnostic.mjs`). La mesure d'audience passe par PostHog (`modules/analytics.js`).
 
-L’objectif : rendre ces informations **compréhensibles et accessibles** pour tous, en montrant concrètement *où* se situent les projets, *ce qu’ils changent* et *où en est leur avancement*.
-
-### Pour qui ?
-
-- **Citoyens et riverains**  
-  Comprendre les projets qui impactent votre quartier, anticiper les travaux, suivre les évolutions dans le temps.
-
-- **Élus et collectivités**  
-  Disposer d’une vision consolidée des projets à l’échelle d’une ville ou d’une métropole, faciliter la concertation et le dialogue avec les habitants.
-
-- **Services techniques et bureaux d’études**  
-  Centraliser les informations, vérifier les cohérences entre projets, partager une base cartographique commune avec vos partenaires.
-
-- **Journalistes, chercheurs, étudiants**  
-  Explorer les grands chantiers, analyser les dynamiques urbaines et illustrer des articles ou études avec des cartes lisibles.
-
----
-
-## ⭐ Fonctionnalités principales
-
-- **Carte interactive multi‑villes**  
-  Navigation fluide (zoom, déplacement), géolocalisation, fonds de carte variés (OSM, satellite, historiques) et changement de ville en un clic.
-
-- **Catégories de projets**  
-  Affichage par grands thèmes : transport/mobilité (tram, métro, bus, vélo…), urbanisme, grands projets d’aménagement, travaux et chantiers.
-
-- **Filtres avancés**  
-  Filtrage par type de projet, par statut (en cours, planifié, terminé, concertation), par ligne (T6, T9…), par secteur ou commune selon les données disponibles.
-
-- **Fiches projet détaillées**  
-  Pour chaque projet : description, calendrier, acteurs, visuels (plans, rendus, photos), liens vers les documents officiels et tracé mis en avant sur la carte.
-
-- **Vue dédiée aux travaux**  
-  Liste des chantiers, filtrage par nature de travaux, état d’avancement et période, avec localisation précise sur la carte.
-
-- **Contribution**  
-  Pour les utilisateurs habilités : proposition de nouveaux projets ou mises à jour (tracé, description, documents), avec un flux de validation par les admins.
-
-- **Mode sombre et ergonomie mobile**  
-  Interface adaptée automatiquement au thème clair/sombre, navigation optimisée sur mobile (panneaux plein écran, boutons accessibles au pouce).
-
----
-
-## 🗺️ Ce que vous pouvez faire avec la carte
-
-- **Voir en un coup d’œil les grands projets**  
-  Tramway, métro, bus, vélo, urbanisme, travaux : chaque type de projet a son style et sa couleur.
-
-- **Filtrer les informations selon vos besoins**  
-  Afficher seulement les projets en cours, une ligne spécifique (ex. T6, T9), ou les chantiers dans un secteur donné.
-
-- **Ouvrir la fiche détaillée d’un projet**  
-  Description, calendrier, acteurs, documents officiels, visuels… Chaque projet dispose d’une fiche claire qui explique l’essentiel.
-
-- **Explorer les travaux en cours**  
-  Une vue dédiée permet de lister les chantiers, de voir leur état d’avancement et les périodes d’intervention.
-
-- **Changer de ville ou de territoire**  
-  La plateforme est pensée pour être **multi‑villes** : on peut passer d’une agglomération à une autre sans changer d’outil.
-
----
-
-## 💡 Exemples de cas d’usage
-
-- **Préparer une réunion publique**  
-  Afficher sur la carte l’ensemble des projets d’un secteur, ouvrir les fiches projet, et partager l’URL correspondante avec les participants.
-
-- **Informer les riverains d’un chantier**  
-  Pointer directement sur la carte le périmètre des travaux, les dates clés et les impacts principaux.
-
-- **Comparer plusieurs scénarios de mobilité**  
-  Visualiser, pour une même ville, les lignes de tramway, les projets vélo et les projets d’urbanisme pour comprendre les interactions.
-
-- **Documenter un article ou un rapport**  
-  Utiliser la carte pour illustrer un sujet (nouvelle ligne, requalification d’axe, etc.) et renvoyer vers les fiches pour plus de détails.
-
----
-
-## 🚀 Utilisation en 3 étapes
-
-1. **Choisir la ville**  
-   Sélectionnez la ville ou le territoire qui vous intéresse dans le menu dédié.
-
-2. **Choisir un type de projet**  
-   Cliquez sur une catégorie (transport, vélo, urbanisme, travaux…) pour afficher la couche correspondante sur la carte.
-
-3. **Explorer les projets**  
-   - Cliquez sur un projet sur la carte pour voir un résumé rapide.
-   - Ouvrez la fiche détaillée pour accéder à la description, aux documents et aux visuels.
-
-Sur mobile, la navigation est optimisée pour un usage tactile : panneaux superposés, vue carte plein écran, boutons accessibles au pouce.
-
----
-
-## 🏙️ Villes couvertes
-
-La plateforme est conçue pour être **multi‑territoires**. Chaque ville dispose :
-
-- De ses propres fonds de carte et couleurs d’interface.
-- De ses données de projets (transport, urbanisme, travaux…).
-- D’un paramétrage spécifique (filtres, couches, branding).
-
-La liste des villes actuellement disponibles peut évoluer. Pour connaître l’état des lieux ou ajouter un nouveau territoire, n’hésitez pas à prendre contact.
-
----
-
-## 👥 Contribuer aux projets
-
-Grands Projets n’est pas seulement une carte “en lecture seule” :
-
-- **Les utilisateurs habilités** peuvent proposer de nouveaux projets ou mettre à jour des informations (tracé, description, documents…).
-- Les contributions sont **modérées** avant publication afin de garantir la qualité des données.
-- Il est possible de gérer les contributions **ville par ville**, avec des droits adaptés (ex. administrateurs d’une agglomération).
-
-Si vous représentez une collectivité et souhaitez ouvrir un espace de contribution pour vos projets, contactez‑nous pour définir les modalités (types de projets, validation, flux de données, etc.).
-
----
-
-## 💻 Pour les développeurs
-
-Même si ce README est volontairement orienté “fonctionnel”, la plateforme reste pensée pour être **simple à héberger et à faire évoluer**.
-
-- **Type d’application** : site web statique, côté client uniquement.
-- **Cartographie** : [Leaflet](https://leafletjs.com/) pour l’affichage de la carte et des couches.
-- **Backend & données** : [Supabase](https://supabase.com/) (PostgreSQL + stockage de fichiers) pour les projets, les filtres, les villes, etc.
-- **Tests** : suite de tests end‑to‑end avec Playwright.
-
-### Démarrage rapide
+## Développer
 
 ```bash
-# 1. Cloner le repository
-git clone https://github.com/your-org/grandsprojets.git
-cd grandsprojets
-
-# 2. Installer les dépendances (tests et outils)
-npm install
-
-# 3. Lancer le serveur de développement
-npm run start
-# → Ouvre http://localhost:3000
+npm ci                                  # une seule installation, à la racine (espaces de travail npm)
+npm run dev                             # Netlify Dev sur :3001 : site, fonctions et edge functions
+npm run build -w home-src               # le site, prérendu dans home/
+npm run build -w carte-src              # les pages publiques, dans carte-publique/
+npm run build -w admin-src              # l'administration, dans admin/
+npm run lint                            # oxlint : 0 avertissement, 0 erreur
+npx playwright test tests/<fichier>.spec.js --no-deps   # un fichier d'essais
 ```
 
-### Tests
+Les cartes demandent le jeton public de Mapbox à la construction (`VITE_MAPBOX_TOKEN`, dans un fichier `.env.local` à la racine, jamais dans le code).
 
-```bash
-# Lancer les tests en mode UI (flux de contribution)
-npm run test:contrib:ui
+Les conventions du dépôt (architecture, sécurité, essais, écriture) sont dans [`CLAUDE.md`](CLAUDE.md). Le fonctionnement détaillé de chaque sujet est dans [`docs/`](docs/) : la démonstration en direct ([`demo.md`](docs/demo.md)), l'écran du stand ([`cartes.md`](docs/cartes.md)), Diagnostic terrain ([`diagnostic-terrain.md`](docs/diagnostic-terrain.md)), les signalements ([`participer.md`](docs/participer.md)), le référencement ([`seo.md`](docs/seo.md)) et la mesure d'audience ([`analytics.md`](docs/analytics.md)).
 
-# Lancer l’ensemble des tests
-npm test
-```
+## Déployer
 
-Pour une description détaillée de l’architecture (modules JavaScript, structure Supabase, design system CSS), se référer aux commentaires dans le code et aux fichiers de documentation internes.
+Netlify construit les trois applications à chaque fusion sur `main` (commande dans `netlify.toml`), et chaque demande de modification a son aperçu. Netlify ne publie pas le dépôt entier mais le dossier `publication/`, que `scripts/publier.mjs` remplit en fin de construction à partir d'une liste d'entrées autorisées (`scripts/publication-entrees.mjs`). Les migrations de la base (`supabase/migrations/`) s'appliquent à part, après leurs essais sur une base locale.
 
----
+## Licence
 
-## 📧 Contact
-
-Pour toute question, pour référencer une nouvelle ville ou pour organiser une démonstration :
-
-- Email : solal.gendrin@gmail.com
-
----
-
-## 📄 Licence
-
-ISC License - Voir le fichier [Licence.md](./Licence.md)
-
----
-
-**Dernière mise à jour** : Octobre 2025
+Open Projets est un logiciel propriétaire. Son code est visible publiquement pour être lu et vérifié, mais il n'est ni libre ni « open source » : sa copie, son exécution, sa modification, sa distribution et tout usage commercial sont interdits sans autorisation écrite. Voir [`Licence.md`](Licence.md).
