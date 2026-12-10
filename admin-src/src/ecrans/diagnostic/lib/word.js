@@ -8,7 +8,7 @@
  * se fait dans le navigateur, avec la bibliothèque docx, chargée au premier
  * document ; `composerWord` la reçoit pour se faire aussi hors de la page.
  */
-import { cartesDuDocument, nomDuFichier, tableauDe } from './document.js'
+import { RESSERREE, cartesDuDocument, nomDuFichier, tableauDe } from './document.js'
 import { imageDeGraphique } from './graphique-image.js'
 import { telecharger } from './emporter.js'
 import { blocs, ordreDesRenvois, texteSimple } from './texte.js'
@@ -55,8 +55,11 @@ export function composerWord(docx, doc, { territoire, date, cartes = new Map(), 
   const intertitre = (t) => new Paragraph({ heading: HeadingLevel.HEADING_1, keepNext: true, children: [new TextRun(t)] })
   const image = (data, type, largeur, hauteur) => new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120, after: 80, line: 240, lineRule: LineRuleType.AUTO },
     children: [new ImageRun({ type, data: octets(data), transformation: { width: largeur, height: hauteur } })] })
+  // Une note d'une page resserre ses cartes à la moitié de la largeur : en pleine largeur, une carte prenait la
+  // moitié de la page (Talant, nuit du 09/12/2026 : une note « d'une page » rendue en trois).
+  const largeurCarte = doc.pages === 1 ? Math.round(LARGEUR * RESSERREE) : LARGEUR
   const carte = (f) => [
-    image(f.image, 'jpg', LARGEUR, Math.round((LARGEUR * 620) / 990)),
+    image(f.image, 'jpg', largeurCarte, Math.round((largeurCarte * 620) / 990)),
     ...(f.titre ? [new Paragraph({ keepNext: f.legende.length > 0, spacing: { after: 40 }, children: [new TextRun({ text: f.titre, italics: true, size: 18, color: GRIS })] })] : []),
     ...f.legende.map((x, i) => new Paragraph({ keepNext: i < f.legende.length - 1, spacing: { after: 20 }, children: x.titre ? [new TextRun({ text: x.texte, size: 17, bold: true })] : [new TextRun({ text: '■  ', color: String(x.couleur || GRIS).replace('#', '').slice(0, 6), size: 20 }), new TextRun({ text: x.texte, size: 17, color: GRIS })] })),
     new Paragraph({ spacing: { after: 120 } }),

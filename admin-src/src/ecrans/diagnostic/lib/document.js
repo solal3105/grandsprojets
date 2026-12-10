@@ -27,6 +27,10 @@ export const nomDuFichier = (titre, extension = 'pdf') => `${String(titre).repla
  * clé de carte => { image, legende, titre }, sans les cartes qui n'ont pas pu
  * se faire.
  */
+// La part de la largeur que prend une carte dans une note d'une page (doc.pages, la longueur demandée) : l'assistant
+// compte sa place ainsi (longueur-document.mjs du moteur).
+export const RESSERREE = 0.5
+
 export async function cartesDuDocument(doc, carteDe) {
   const cartes = new Map()
   for (const k of new Set(doc.sections.map((s) => s.carte).filter((k) => k != null))) {

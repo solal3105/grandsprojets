@@ -7,7 +7,7 @@
  * PDF est fait dans le navigateur : rien n'est calculé ni gardé ailleurs.
  */
 import { ACCENT, GRIS, chargerPdf, enLigne, figure, pages, tableau, texteRiche } from './pdf.js'
-import { cartesDuDocument, nomDuFichier } from './document.js'
+import { RESSERREE, cartesDuDocument, nomDuFichier } from './document.js'
 import { definitionRapport } from './rapport.js'
 import { geometrieDesBarres } from './graphique.js'
 import { nombre, pluriel } from '@/lib/nombres.js'
@@ -65,7 +65,7 @@ async function definition(doc, { territoire, date, carteDe }) {
     if (s.graphique?.barres?.length) content.push(barres(s.graphique))
     if (s.tableau?.colonnes?.length) content.push(tableau(s.tableau.colonnes, s.tableau.lignes || [], ordre))
     const f = cartes.get(s.carte)
-    if (f) content.push(figure(f))
+    if (f) content.push(doc.pages === 1 ? figure(f, Math.round(495 * RESSERREE)) : figure(f))
   }
   if (doc.suites?.length) content.push({ text: 'Ces constats appellent les suites suivantes', style: 'section' }, { ul: doc.suites.map((t) => ({ text: t, margin: [0, 0, 0, 4] })) })
   if (doc.limites) content.push({ text: 'Ce que ces données ne permettent pas d’établir', style: 'section' }, ...texteRiche(doc.limites, ordre))
