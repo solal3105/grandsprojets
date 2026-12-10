@@ -8,11 +8,16 @@
 import { SPECIALES } from './reponse.js'
 import { blocs, tableauCsv, texteSimple } from './texte.js'
 
-/** Donne un fichier à enregistrer au navigateur. */
+/**
+ * Donne un fichier à enregistrer au navigateur (`contenu` : un texte ou un
+ * Blob). Safari sur iPhone demande d'abord s'il faut le télécharger, et ne lit
+ * le fichier qu'après la réponse : son adresse reste donc valable dix minutes,
+ * pas une seconde (un téléchargement accepté après coup échouait).
+ */
 export function telecharger(nom, contenu, type) {
-  const adresse = URL.createObjectURL(new Blob([contenu], { type }))
+  const adresse = URL.createObjectURL(contenu instanceof Blob ? contenu : new Blob([contenu], { type }))
   Object.assign(document.createElement('a'), { href: adresse, download: nom }).click()
-  setTimeout(() => URL.revokeObjectURL(adresse), 1000)
+  setTimeout(() => URL.revokeObjectURL(adresse), 600000)
 }
 
 const nomDe = (r, extension) => `${String(r.question).replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'reponse'}.${extension}`
