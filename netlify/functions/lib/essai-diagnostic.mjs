@@ -8,7 +8,7 @@
  * e-mail confirmée par un lien porte ce crédit plus haut ; le lien vaut pour
  * le visiteur qui l'a demandé, sur n'importe quel appareil.
  */
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { adresseDeRetour } from './inviter.mjs';
 import { EMAIL_RE, domainesDeRetour } from './lien-connexion.mjs';
 import { courriel, texte, bouton } from '../../../supabase/functions/_shared/courriel.mjs';
@@ -73,6 +73,13 @@ export function visiteurDuTemoin(secret, enteteCookie) {
   if (!UUID.test(id || '') || !sig || secret.length < 32 || (!stand && parts.length !== 2)) return null;
   return egales(sig, signer(secret, stand ? 'temoin-stand' : 'temoin', id)) ? { id, stand } : null;
 }
+
+/**
+ * L'empreinte sous laquelle se comptent les essais du stand ouverts depuis un réseau : une autre que celle du
+ * réseau, de la même forme (la base n'accepte que 24 signes hexadécimaux), pour que le stand et les téléphones
+ * des visiteurs sur le même Wi-Fi ne se prennent pas leurs essais.
+ */
+export const origineDuStand = (origine) => createHash('sha256').update(`stand:${origine}`).digest('hex').slice(0, 24);
 
 /** La clé reçue est celle du stand. Sans clé du stand posée sur le site (au moins 16 signes), rien ne l'est. */
 export function estCleDuStand(cle, attendue) {

@@ -4,7 +4,7 @@ import {
   CARTE_MICRO, ENVELOPPE_MICRO, enveloppeDuJour, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
   clesDeLespace, depasseSaReserve, estLue, jobSigne, jobValide, legendeDeLespace, lireCommune, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
 } from '../netlify/functions/lib/assistant-diagnostic.mjs';
-import { ESSAI, creditDe, demanderConfirmation, estCleDuStand, garderLEssai, jetonAdresse, limiteDe, lireJetonAdresse, temoin, visiteurDuTemoin } from '../netlify/functions/lib/essai-diagnostic.mjs';
+import { ESSAI, creditDe, demanderConfirmation, estCleDuStand, garderLEssai, origineDuStand, jetonAdresse, limiteDe, lireJetonAdresse, temoin, visiteurDuTemoin } from '../netlify/functions/lib/essai-diagnostic.mjs';
 import { communesCouvertes, territoiresRanges } from '../netlify/functions/lib/essai-territoires.mjs';
 import { alertsToGeoJSON, isAllowedFeedUrl, jamsToGeoJSON } from '../netlify/functions/lib/waze-feed.mjs';
 import { creerMoteur } from '../netlify/functions/lib/assistant-moteur.mjs';
@@ -362,6 +362,11 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais pour l\'essai p
     expect(creditDe(stand, 0)).toEqual({ part: 0, epuise: false, confirme: false, email: null, stand: true });
     expect(ESSAI.creditStand).toBeGreaterThan(ESSAI.creditConfirme);
     expect(ESSAI.parOrigineStand).toBeGreaterThan(ESSAI.parOrigine);
+    // Le stand se compte sous une autre empreinte du même réseau, de la forme que la base accepte
+    const reseau = 'a1b2c3d4e5f6a7b8c9d0e1f2';
+    expect(origineDuStand(reseau)).toMatch(/^[0-9a-f]{24}$/);
+    expect(origineDuStand(reseau)).not.toBe(reseau);
+    expect(origineDuStand(reseau)).toBe(origineDuStand(reseau));
     // Le plafond par question et l'enveloppe du jour tiennent
     expect(RESERVE_MICRO).toBeLessThan(ESSAI.creditStand);
     expect(ESSAI.enveloppe).toBeGreaterThan(ESSAI.creditStand);
