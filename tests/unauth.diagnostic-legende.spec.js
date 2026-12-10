@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { SEQUENCE, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps, tempsRecouverts, etiquettesDe, etiquettesEnDouble, retenuDuClassement } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
+import { SEQUENCE, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps, tempsRecouverts, etiquettesDe, etiquettesEnDouble, retenuDuClassement, tailleDEmpreinte } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 import { sansRedite } from '../admin-src/src/ecrans/diagnostic/lib/document.js';
 
 /**
@@ -290,5 +290,12 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     expect(etiquettesEnDouble(r, 'carte_1', 'nom')).toEqual(['Château']);
     // Le nom d'une commune étiquetée par son nom ne se double pas.
     expect(etiquettesEnDouble(r, 'carte_1', 'commune')).toEqual([]);
+  });
+
+  test('0.111.18 - L\'empreinte d\'une pastille a la taille de son cercle à chaque zoom, pour que les noms des rues s\'en écartent', () => {
+    // Chenôve (nuit du 10/12/2026) : le nom de la rue couvrait le seul accident de nuit de la carte.
+    const selon = ['case', ['has', 'cite'], 6, 4];
+    expect(tailleDEmpreinte(['interpolate', ['linear'], ['zoom'], 12, selon, 17, 10]))
+      .toEqual(['interpolate', ['linear'], ['zoom'], 12, ['/', selon, 12], 17, ['/', 10, 12]]);
   });
 });

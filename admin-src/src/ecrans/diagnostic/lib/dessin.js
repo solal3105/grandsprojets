@@ -13,7 +13,7 @@
 import { POLICE } from '@/lib/carte/nouvelle.js'
 import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
-import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesEnDouble, etiquettesRepetees, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba, tempsRecouverts } from './carte.js'
+import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesEnDouble, etiquettesRepetees, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba, tailleDEmpreinte, tempsRecouverts } from './carte.js'
 import { repere } from './texte.js'
 import { cameraVoulue, marquerVolumes } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
@@ -117,6 +117,18 @@ export function preparer(map, { sombre = false } = {}) {
   map.__renvois = []
 }
 
+/**
+ * Le nom d'une rue posé sur le seul accident de la carte le cachait (Chenôve, accidents de nuit) : Mapbox écarte des
+ * étiquettes l'une de l'autre, jamais d'un cercle. Chaque pastille a donc une empreinte invisible de sa taille, et Mapbox
+ * place les étiquettes du calque le plus haut d'abord : les empreintes passent au-dessus des étiquettes des lignes et des
+ * aires, qui s'en écartent ou se taisent, et sous celles des points, qui restent collées à leur pastille.
+ */
+function garderLesPastilles(map, plan) {
+  const points = Object.keys(plan.couches).filter((k) => map.getLayoutProperty(`${k}~garde`, 'visibility') !== 'none')
+  for (const k of Object.keys(plan.couches)) map.moveLayer(`${k}~garde`)
+  for (const id of [...ETIQUETTES_DE_POINTS, ...points.map((k) => `${k}~lab`)]) if (map.getLayer(id)) map.moveLayer(id)
+}
+
 /** Retire ce qu'une réponse a posé sur la carte : elle revient à l'accueil. */
 export function viderReponse(map) {
   const style = stylePose(map)
@@ -136,7 +148,12 @@ export function marquerRenvois(map, refs) {
 }
 
 // Les calques d'une couche de données : chaleur, aplats, volumes, lignes, pastilles, étiquettes.
-const COUCHE = ['heat', 'fill', 'vol', 'line', 'pt', 'lab']
+const COUCHE = ['heat', 'fill', 'vol', 'line', 'pt', 'garde', 'lab']
+// L'empreinte invisible d'une pastille (carré transparent de 24 px), mise à la taille de son cercle : garderLesPastilles.
+const EMPREINTE = 'dg-empreinte'
+// Les étiquettes fixes posées à côté d'un point (rang d'un lieu classé, nom d'un objet, minutes d'un trajet, numéro d'un
+// renvoi) : placées avant les empreintes, elles ne s'écartent pas de leur propre point.
+const ETIQUETTES_DE_POINTS = ['dg-classe-rang', 'dg-etiquette-point', 'dg-temps-minutes', 'dg-renvois-n']
 // La hauteur de la plus haute aire dressée en volume : une part de l'étendue de sa couche, pour que les écarts se lisent
 // à l'échelle où on la regarde (des carreaux de 200 m sur toute une métropole comme des quartiers d'une ville).
 const PART_DE_L_ETENDUE = 0.15
@@ -238,6 +255,8 @@ function dessinerCouches(map, r, plan, E) {
       poser(map, { id: id('vol'), type: 'fill-extrusion', source: 'dg-ov', filter: ['all', est, SURFACE], paint: { 'fill-extrusion-emissive-strength': 0.6 } }, 'dg-classe')
       poser(map, { id: id('line'), type: 'line', source: 'dg-ov', filter: ['all', est, ['!=', ['geometry-type'], 'Point']], layout: { 'line-cap': 'round' } }, 'dg-temps-point')
       poser(map, { id: id('pt'), type: 'circle', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']] }, 'dg-temps-point')
+      if (!map.hasImage(EMPREINTE)) map.addImage(EMPREINTE, { width: 24, height: 24, data: new Uint8Array(24 * 24 * 4) })
+      poser(map, { id: id('garde'), type: 'symbol', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']], layout: { 'icon-image': EMPREINTE, 'icon-allow-overlap': true, 'icon-padding': 0 } })
       poser(map, { id: id('lab'), type: 'symbol', source: 'dg-ov', filter: est, layout: { 'text-font': POLICE, 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 0.8], 'text-padding': 4, 'text-max-width': 10, 'text-field': '' }, paint: { 'text-color': E.texte, 'text-halo-color': E.halo, 'text-halo-width': 2 } })
       map.__donnees.add(k)
     }
@@ -280,9 +299,14 @@ function dessinerCouches(map, r, plan, E) {
     const vmax = champVolume ? Math.max(0, m.nombres[champVolume].max) : 0
     const volume = champVolume ? ['sqrt', ['/', ['max', 0, ['to-number', ['coalesce', ['get', champVolume], 0], 0]], vmax || 1]] : 0
     const selonVolume = (x) => ['+', 2, ['*', x, volume]]
-    map.setPaintProperty(id('pt'), 'circle-radius', vmax > 0 && !s.fond
+    const rayon = vmax > 0 && !s.fond
       ? ['interpolate', ['linear'], ['zoom'], 9, selonVolume(5), 12, selonVolume(10), 17, selonVolume(20)]
-      : zoom(selon(6, 2, s.fond ? 2 : peu ? 6 : 4), selon(10, 4, s.fond ? 3.5 : peu ? 10 : 7)))
+      : zoom(selon(6, 2, s.fond ? 2 : peu ? 6 : 4), selon(10, 4, s.fond ? 3.5 : peu ? 10 : 7))
+    map.setPaintProperty(id('pt'), 'circle-radius', rayon)
+    // Les pastilles du premier plan réservent leur place : les étiquettes des lignes et des aires s'en écartent.
+    visible('garde', s.forme === 'pastilles' && !s.fond)
+    map.setFilter(id('garde'), ['all', est, ['==', ['geometry-type'], 'Point'], ...(seul ? [seul] : [])])
+    map.setLayoutProperty(id('garde'), 'icon-size', tailleDEmpreinte(rayon))
     // Position approchée (seule la rue ou la commune de l'adresse est connue) : un cercle vide, pour ne pas la prendre pour un lieu exact.
     const approchee = ['all', ['has', 'precision_localisation'], ['!=', ['get', 'precision_localisation'], 'adresse']]
     // Une valeur fondée sur trop peu d'observations (le champ qui les compte vient de l'assistant) est estompée.
@@ -324,6 +348,7 @@ function dessinerCouches(map, r, plan, E) {
     }
   }
   marquerVolumes(map, volumes)
+  garderLesPastilles(map, plan)
   // Ordre de dessin : la première couche du plan finit au-dessus, les chaleurs sous les pastilles et les lignes. Les lieux
   // d'un temps de trajet calculé pour la réponse restent au-dessus : des collèges posés d'une seule couleur sur les mêmes
   // points cachaient leurs minutes (banc B21, AH12).

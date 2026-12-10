@@ -748,3 +748,12 @@ export function nomDeZoneAffiche(label) {
   const t = parties.length > 2 ? `${parties[0]}, et ${parties.length - 1} autres zones` : parties.join(' et ')
   return t.replace(/zones approchées/g, 'contours approximatifs').replace(/zone approchée/g, 'contour approximatif').replace(/^Territoire : /, '')
 }
+
+/**
+ * La taille de l'empreinte d'une pastille : son diamètre en part des 24 px du carré, pour un rayon donné en expression de
+ * Mapbox (une interpolation sur le zoom, dont chaque palier peut dépendre de l'objet).
+ */
+export function tailleDEmpreinte(rayon) {
+  const [op, interp, entree, ...paliers] = rayon
+  return [op, interp, entree, ...paliers.map((v, i) => (i % 2 ? ['/', v, 12] : v))]
+}
