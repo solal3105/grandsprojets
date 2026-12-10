@@ -17,7 +17,10 @@
 import { ordreDesRenvois } from './texte.js'
 
 // Couches calculées par les outils (classements, lieux, lignes, temps de trajet, trafic d'un itinéraire) : elles ont leur propre dessin.
-export const SPECIALES = ['hotspots', 'hotspots_label', 'named', 'named_label', 'route_heat', 'transit_line', 'place_outline', 'area_rank', 'area_rank_label', 'temps_trajet', 'temps_trajet_label', 'trafic']
+export const SPECIALES = ['hotspots', 'hotspots_label', 'named', 'named_label', 'route_heat', 'transit_line', 'place_outline', 'area_rank', 'area_rank_label', 'temps_trajet', 'temps_trajet_label', 'trafic', 'depart_zone']
+// Le lieu d'où part une zone atteinte en N minutes, dans le libellé du moteur : « À 10 min à pied d'Alésia Muséoparc
+// (Alise-Sainte-Reine), mardi à 8 h » (navigation.mjs, libelleIsochrone).
+const RE_DEPART = /^À \d+ min (?:à pied|à vélo|en voiture) (?:de |d['’])(.+?)(?:, [a-z]+ à \d+ h(?: \d+)?)?$/
 // Une réponse n'a qu'une numérotation : un nouveau classement remplace le précédent.
 const CLASSEMENTS = ['hotspots', 'hotspots_label', 'area_rank', 'area_rank_label']
 
@@ -62,6 +65,12 @@ export function appliquer(r, e) {
         const zone = { type: 'Feature', geometry: null, properties: { ...proprietes, meters: e.meters ?? 0, mapbox: true, ...(calcul.service === 'isochrone' ? { minutes: calcul.contour } : {}) } }
         r.zones.push(zone)
         r.calculs.push({ calcul, zone })
+        // Une zone atteinte en N minutes ne se lit qu'avec son point de départ : un point à l'encre, nommé (Alise-Sainte-Reine,
+        // nuit du 09/12/2026 : le contour à 10 minutes à pied du MuséoParc, sans le MuséoParc).
+        const depart = calcul.service === 'isochrone' && calcul.points?.[0], nom = String(e.label || '').match(RE_DEPART)?.[1]
+        const deja = depart && nom && r.ov.find((f) => f.properties.layer === 'depart_zone' && f.properties.text === nom)
+        if (deja) deja.properties.zones = [...new Set([...deja.properties.zones, e.id])]
+        else if (depart && nom) r.ov.push({ type: 'Feature', geometry: { type: 'Point', coordinates: depart }, properties: { layer: 'depart_zone', zones: [e.id], text: nom, etiquette: nom, mapbox: true } })
       }
       // Le tracé de la zone, ou de ce qui, dans une réunion, ne vient pas de Mapbox.
       if (e.geojson) {
@@ -75,6 +84,7 @@ export function appliquer(r, e) {
     // Zones de calcul retirées après coup (la commune mesurée pour comparer) : la carte ne garde que celles-ci.
     case 'zones_keep':
       r.zones = r.zones.filter((z) => e.ids?.includes(z.properties.id))
+      r.ov = r.ov.filter((f) => f.properties.layer !== 'depart_zone' || f.properties.zones.some((id) => e.ids?.includes(id)))
       r.zoneLabel = [...new Set(r.zones.map((z) => z.properties.label).filter(Boolean))].join(' ; ')
       break
     case 'overlay': ajouterCouche(r, e); break

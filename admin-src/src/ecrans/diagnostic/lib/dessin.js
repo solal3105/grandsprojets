@@ -13,11 +13,12 @@
 import { POLICE } from '@/lib/carte/nouvelle.js'
 import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
-import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesRepetees, gardees, miseEnAvant, montre, rampeTemps, remplit, retenuDuClassement, rgba } from './carte.js'
+import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesEnDouble, etiquettesRepetees, gardees, miseEnAvant, montre, ordreDesNoms, rampeTemps, remplit, retenuDuClassement, rgba, tailleDEmpreinte, tempsRecouverts } from './carte.js'
 import { repere } from './texte.js'
-import { cameraVoulue } from './vue-carte.js'
+import { cameraVoulue, marquerVolumes } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
 import { intensiteDeChaleur, rayonDeChaleur } from './chaleur.js'
+import { masquerNomsEnDouble } from './noms-en-double.js'
 
 const VIDE = { type: 'FeatureCollection', features: [] }
 const SURFACE = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
@@ -44,6 +45,7 @@ const CHANGEANTES = {
   circle: ['circle-color', 'circle-radius', 'circle-opacity', 'circle-stroke-color', 'circle-stroke-width'],
   symbol: ['text-color', 'text-halo-color', 'text-opacity'],
   heatmap: ['heatmap-intensity', 'heatmap-radius', 'heatmap-opacity'],
+  'fill-extrusion': ['fill-extrusion-color', 'fill-extrusion-height', 'fill-extrusion-opacity'],
 }
 const sansTransition = (calque) => ({ ...calque, paint: { ...Object.fromEntries((CHANGEANTES[calque.type] || []).map((p) => [`${p}-transition`, { duration: 0, delay: 0 }])), ...calque.paint } })
 const poser = (map, calque, avant) => poserCouche(map, sansTransition(calque), avant)
@@ -55,7 +57,7 @@ const TRAIT = ['interpolate', ['linear'], ['zoom'], 11, ['case', ['==', ['get', 
 const BANDE = ['interpolate', ['linear'], ['zoom'], 11, 9, 17, 18]
 
 /** Les calques interactifs d'une carte (renvois et objets), pour le clic et le pointeur. */
-export const calquesInteractifs = (map) => (stylePose(map)?.layers || []).map((l) => l.id).filter((id) => CLIQUABLES.includes(id) || /~(pt|line|fill)$/.test(id))
+export const calquesInteractifs = (map) => (stylePose(map)?.layers || []).map((l) => l.id).filter((id) => CLIQUABLES.includes(id) || /~(pt|line|fill|vol)$/.test(id))
 
 /** Pose les sources et les calques fixes de la carte d'une réponse. */
 export function preparer(map, { sombre = false } = {}) {
@@ -88,6 +90,8 @@ export function preparer(map, { sombre = false } = {}) {
   ajouter({ id: 'dg-chaleur-km', type: 'line', source: 'dg-ov', filter: ['==', ['get', 'layer'], 'route_heat'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 4, 16, 8], 'line-color': ['interpolate', ['linear'], ['coalesce', ['get', 'per_km'], 0], 0, '#f3e79b', 20, '#f59e0b', 60, '#dc2626', 150, '#5c0011'] } })
   ajouter({ id: 'dg-lignes-tc', type: 'line', source: 'dg-ov', filter: ['==', ['get', 'layer'], 'transit_line'], paint: { 'line-color': ['coalesce', ['get', 'couleur'], ['get', 'color'], '#1d3557'], 'line-width': 3, 'line-opacity': 0.8 } })
   ajouter({ id: 'dg-rues', type: 'line', source: 'dg-ov', filter: ['==', ['get', 'layer'], 'named'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': E.rues, 'line-opacity': 0.4, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.5, 16, 4] } })
+  // Le point d'où part une zone atteinte en N minutes, à l'encre comme une arrivée de temps de trajet.
+  ajouter({ id: 'dg-depart-zone', type: 'circle', source: 'dg-ov', filter: ['==', ['get', 'layer'], 'depart_zone'], paint: { 'circle-color': E.texte, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 4.5, 16, 7], 'circle-stroke-color': E.trait, 'circle-stroke-width': 2 } })
   // Les lieux d'un temps de trajet : coloriés de leurs minutes, ou à l'encre pour ceux qui n'en portent pas (l'arrivée commune).
   ajouter({ id: 'dg-temps-point', type: 'circle', source: 'dg-ov', filter: ['all', temps, ['==', ['geometry-type'], 'Point']], paint: { 'circle-color': E.texte, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, ['case', aDesMinutes, 5, 4.5], 16, ['case', aDesMinutes, 9, 7]], 'circle-stroke-color': E.trait, 'circle-stroke-width': 2 } })
   ajouter({ id: 'dg-classe-point', type: 'circle', source: 'dg-ov', filter: ['all', ['==', ['get', 'layer'], 'hotspots'], ['==', ['geometry-type'], 'Point']], paint: { 'circle-radius': 8, 'circle-color': E.texte, 'circle-stroke-color': E.trait, 'circle-stroke-width': 2 } })
@@ -114,10 +118,23 @@ export function preparer(map, { sombre = false } = {}) {
   map.__renvois = []
 }
 
+/**
+ * Le nom d'une rue posé sur le seul accident de la carte le cachait (Chenôve, accidents de nuit) : Mapbox écarte des
+ * étiquettes l'une de l'autre, jamais d'un cercle. Chaque pastille a donc une empreinte invisible de sa taille, et Mapbox
+ * place les étiquettes du calque le plus haut d'abord : les empreintes passent au-dessus des étiquettes des lignes et des
+ * aires, qui s'en écartent ou se taisent, et sous celles des points, qui restent collées à leur pastille.
+ */
+function garderLesPastilles(map, plan) {
+  const points = Object.keys(plan.couches).filter((k) => map.getLayoutProperty(`${k}~garde`, 'visibility') !== 'none')
+  for (const k of Object.keys(plan.couches)) map.moveLayer(`${k}~garde`)
+  for (const id of [...ETIQUETTES_DE_POINTS, ...points.map((k) => `${k}~lab`)]) if (map.getLayer(id)) map.moveLayer(id)
+}
+
 /** Retire ce qu'une réponse a posé sur la carte : elle revient à l'accueil. */
 export function viderReponse(map) {
   const style = stylePose(map)
   if (!style) return
+  masquerNomsEnDouble(map, [])
   for (const l of [...style.layers].reverse()) if (l.id.startsWith('dg-') || l.id.includes('~')) map.removeLayer(l.id)
   for (const s of Object.keys(style.sources)) if (s.startsWith('dg-')) map.removeSource(s)
   map.__donnees = new Set()
@@ -132,8 +149,23 @@ export function marquerRenvois(map, refs) {
   eventail(map)
 }
 
-// Les calques d'une couche de données : chaleur, aplats, lignes, pastilles, étiquettes.
-const COUCHE = ['heat', 'fill', 'line', 'pt', 'lab']
+// Les calques d'une couche de données : chaleur, aplats, volumes, lignes, pastilles, étiquettes.
+const COUCHE = ['heat', 'fill', 'vol', 'line', 'pt', 'garde', 'lab']
+// L'empreinte invisible d'une pastille (carré transparent de 24 px), mise à la taille de son cercle : garderLesPastilles.
+const EMPREINTE = 'dg-empreinte'
+// Les étiquettes fixes posées à côté d'un point (rang d'un lieu classé, nom d'un objet, minutes d'un trajet, numéro d'un
+// renvoi) : placées avant les empreintes, elles ne s'écartent pas de leur propre point.
+const ETIQUETTES_DE_POINTS = ['dg-classe-rang', 'dg-etiquette-point', 'dg-temps-minutes', 'dg-renvois-n']
+// La hauteur de la plus haute aire dressée en volume : une part de l'étendue de sa couche, pour que les écarts se lisent
+// à l'échelle où on la regarde (des carreaux de 200 m sur toute une métropole comme des quartiers d'une ville).
+const PART_DE_L_ETENDUE = 0.15
+function hauteurDesVolumes(r, k) {
+  const b = emprise(r.ov.filter((f) => f.properties.layer === k))
+  if (!b) return 0
+  const [[o, s], [e, n]] = b, m = 111320
+  const diagonale = Math.hypot((e - o) * m * Math.cos((((s + n) / 2) * Math.PI) / 180), (n - s) * m)
+  return Math.min(8000, Math.max(300, diagonale * PART_DE_L_ETENDUE))
+}
 
 /** Retire les calques des couches de données d'une réponse précédente. */
 function retirerCouches(map, gardees) {
@@ -175,8 +207,15 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   // Les temps de trajet sur l'échelle de la réponse : du plus court au plus long, les six bleus répartis.
   const rampe = rampeTemps(sombre), ech = r.echelleTemps
   const couleurTemps = !ech ? GRIS_CONTEXTE : ech.max <= ech.min ? rampe[3] : ['interpolate', ['linear'], ['get', 'minutes'], ...rampe.flatMap((c, i) => [ech.min + (i * (ech.max - ech.min)) / (rampe.length - 1), c])]
-  map.setPaintProperty('dg-temps-fond', 'fill-color', couleurTemps)
-  map.setPaintProperty('dg-temps-point', 'circle-color', ['case', ['has', 'minutes'], couleurTemps, E.texte])
+  // Au-delà de la durée que la personne a dite, les lieux restent en retrait, gris et plus petits.
+  const hors = ['has', 'hors']
+  // Un lieu qu'une couche du premier plan colorie déjà garde son contour et ses minutes écrites, sans second aplat.
+  const sous = tempsRecouverts(r, plan)
+  const recouvert = sous.length ? ['in', ['concat', ['get', 'role'], ':', ['to-string', ['case', ['==', ['get', 'role'], 'arrivee'], ['get', 'j'], ['get', 'i']]]], ['literal', sous]] : false
+  map.setPaintProperty('dg-temps-fond', 'fill-color', ['case', hors, GRIS_CONTEXTE, couleurTemps])
+  map.setPaintProperty('dg-temps-fond', 'fill-opacity', ['case', recouvert, 0, hors, 0.25, 0.62])
+  map.setPaintProperty('dg-temps-point', 'circle-color', ['case', hors, GRIS_CONTEXTE, ['has', 'minutes'], couleurTemps, E.texte])
+  map.setPaintProperty('dg-temps-point', 'circle-radius', ['interpolate', ['linear'], ['zoom'], 11, ['case', hors, 3, ['has', 'minutes'], 5, 4.5], 16, ['case', hors, 5, ['has', 'minutes'], 9, 7]])
   // Les objets ne repartent vers la carte que s'ils ont changé (jusqu'à 3 000 par couche de contexte).
   const signature = `${r.id}:${r.versionCarte}:${JSON.stringify(retenu)}`
   if (map.__signature !== signature) {
@@ -201,6 +240,7 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   map.setFilter('dg-groupe', ['all', ['==', ['geometry-type'], 'Point'], membres])
   map.setFilter('dg-groupe-ligne', ['all', ['!=', ['geometry-type'], 'Point'], membres])
   dessinerCouches(map, r, plan, E)
+  masquerNomsEnDouble(map, calquesDeNoms(plan))
 }
 
 function dessinerCouches(map, r, plan, E) {
@@ -208,14 +248,21 @@ function dessinerCouches(map, r, plan, E) {
   const st = plan.styles
   // Des pastilles au premier plan sur un itinéraire : le tracé des remarques s'efface un peu.
   map.setPaintProperty('dg-chaleur-km', 'line-opacity', Object.entries(plan.couches).some(([k, m]) => !m.ligne && !st[k].fond && st[k].forme === 'pastilles') ? 0.4 : 1)
+  let volumes = false
   for (const [k, m] of Object.entries(plan.couches)) {
     const s = st[k], c = plan.couleur(k), id = (x) => `${k}~${x}`, est = ['==', ['get', 'layer'], k]
     if (!map.getLayer(id('pt'))) {
       poser(map, { id: id('heat'), type: 'heatmap', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']], paint: { 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, rgba(c, 0), 0.2, rgba(c, 0.12), 0.5, rgba(c, 0.5), 0.8, rgba(c, 0.8), 1, c] } }, 'dg-classe')
       poser(map, { id: id('fill'), type: 'fill', source: 'dg-ov', filter: ['all', est, SURFACE] }, 'dg-classe')
+      // Éclairés à demi : leurs côtés prennent l'ombre de la lumière du plan, et leur couleur reste celle de l'échelle.
+      poser(map, { id: id('vol'), type: 'fill-extrusion', source: 'dg-ov', filter: ['all', est, SURFACE], paint: { 'fill-extrusion-emissive-strength': 0.6 } }, 'dg-classe')
       poser(map, { id: id('line'), type: 'line', source: 'dg-ov', filter: ['all', est, ['!=', ['geometry-type'], 'Point']], layout: { 'line-cap': 'round' } }, 'dg-temps-point')
       poser(map, { id: id('pt'), type: 'circle', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']] }, 'dg-temps-point')
-      poser(map, { id: id('lab'), type: 'symbol', source: 'dg-ov', filter: est, layout: { 'text-font': POLICE, 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 0.8], 'text-padding': 4, 'text-max-width': 10, 'text-field': '' }, paint: { 'text-color': E.texte, 'text-halo-color': E.halo, 'text-halo-width': 2 } })
+      if (!map.hasImage(EMPREINTE)) map.addImage(EMPREINTE, { width: 24, height: 24, data: new Uint8Array(24 * 24 * 4) })
+      poser(map, { id: id('garde'), type: 'symbol', source: 'dg-ov', filter: ['all', est, ['==', ['geometry-type'], 'Point']], layout: { 'icon-image': EMPREINTE, 'icon-allow-overlap': true, 'icon-padding': 0 } })
+      // Un nom que l'empreinte d'une pastille gêne essaie les quatre côtés de son point avant de se taire : posé d'office
+      // sous lui, celui d'Is-sur-Tille tombait sur ses commerces et disparaissait (nuit du 10/12/2026).
+      poser(map, { id: id('lab'), type: 'symbol', source: 'dg-ov', filter: est, layout: { 'text-font': POLICE, 'text-size': 12, 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.8, 'text-padding': 4, 'text-max-width': 10, 'text-field': '' }, paint: { 'text-color': E.texte, 'text-halo-color': E.halo, 'text-halo-width': 2 } })
       map.__donnees.add(k)
     }
     map.setPaintProperty(id('heat'), 'heatmap-color', ['interpolate', ['linear'], ['heatmap-density'], 0, rgba(c, 0), 0.2, rgba(c, 0.12), 0.5, rgba(c, 0.5), 0.8, rgba(c, 0.8), 1, c])
@@ -231,8 +278,13 @@ function dessinerCouches(map, r, plan, E) {
       map.setPaintProperty(id('heat'), 'heatmap-radius', rayonDeChaleur())
     }
     map.setPaintProperty(id('heat'), 'heatmap-opacity', 0.7)
-    visible('line', (m.ligne || m.surface) && s.forme !== 'masquee')
-    visible('pt', s.forme === 'pastilles' || (s.forme === 'chaleur' && H))
+    // Des aires dressées en volume par un champ chiffré (des habitants par carreau, des accidents par quartier) : chacune
+    // monte à la hauteur de sa valeur, dans sa couleur, et la carte s'incline pour les lire (vue-carte.js).
+    const champHauteur = s.forme === 'surfaces' && !s.fond && m.surface && s.taille_par && m.nombres[s.taille_par]?.max > 0 ? s.taille_par : null
+    volumes ||= Boolean(champHauteur)
+    visible('line', (m.ligne || (m.surface && !champHauteur)) && s.forme !== 'masquee')
+    // Un point ne se dessine ni en aire ni en trait : ceux d'une couche d'aires ou de tracés restent des pastilles.
+    visible('pt', s.forme === 'pastilles' || (m.points > 0 && (s.forme === 'surfaces' || s.forme === 'lignes')) || (s.forme === 'chaleur' && H))
     map.setFilter(id('pt'), ['all', est, ['==', ['geometry-type'], 'Point'], ...(s.forme === 'chaleur' && H ? [H] : []), ...(seul ? [seul] : [])])
     map.setFilter(id('line'), ['all', est, ['!=', ['geometry-type'], 'Point'], ...(seul ? [seul] : [])])
     map.setFilter(id('heat'), ['all', est, ['==', ['geometry-type'], 'Point'], ...(seul ? [seul] : [])])
@@ -253,9 +305,14 @@ function dessinerCouches(map, r, plan, E) {
     const vmax = champVolume ? Math.max(0, m.nombres[champVolume].max) : 0
     const volume = champVolume ? ['sqrt', ['/', ['max', 0, ['to-number', ['coalesce', ['get', champVolume], 0], 0]], vmax || 1]] : 0
     const selonVolume = (x) => ['+', 2, ['*', x, volume]]
-    map.setPaintProperty(id('pt'), 'circle-radius', vmax > 0 && !s.fond
+    const rayon = vmax > 0 && !s.fond
       ? ['interpolate', ['linear'], ['zoom'], 9, selonVolume(5), 12, selonVolume(10), 17, selonVolume(20)]
-      : zoom(selon(6, 2, s.fond ? 2 : peu ? 6 : 4), selon(10, 4, s.fond ? 3.5 : peu ? 10 : 7)))
+      : zoom(selon(6, 2, s.fond ? 2 : peu ? 6 : 4), selon(10, 4, s.fond ? 3.5 : peu ? 10 : 7))
+    map.setPaintProperty(id('pt'), 'circle-radius', rayon)
+    // Les pastilles du premier plan réservent leur place : les étiquettes des lignes et des aires s'en écartent.
+    visible('garde', s.forme === 'pastilles' && !s.fond)
+    map.setFilter(id('garde'), ['all', est, ['==', ['geometry-type'], 'Point'], ...(seul ? [seul] : [])])
+    map.setLayoutProperty(id('garde'), 'icon-size', tailleDEmpreinte(rayon))
     // Position approchée (seule la rue ou la commune de l'adresse est connue) : un cercle vide, pour ne pas la prendre pour un lieu exact.
     const approchee = ['all', ['has', 'precision_localisation'], ['!=', ['get', 'precision_localisation'], 'adresse']]
     // Une valeur fondée sur trop peu d'observations (le champ qui les compte vient de l'assistant) est estompée.
@@ -270,7 +327,14 @@ function dessinerCouches(map, r, plan, E) {
     map.setPaintProperty(id('line'), 'line-width', vmax > 0 && m.ligne && !s.fond ? zoom(['+', 1, ['*', 6, volume]], ['+', 2, ['*', 12, volume]]) : r.pres[k]?.toujours && !s.fond ? zoom(4.5, 8) : zoom(selon(3, 1, 1.5), selon(7, 2.5, 4.5)))
     map.setPaintProperty(id('line'), 'line-opacity', repere ? 0.75 : selon(0.95, 0.18, s.fond ? 0.3 : 0.8))
     // Des aires coloriées : un aplat translucide, bordé d'un filet du fond pour séparer deux aires voisines.
-    visible('fill', s.forme === 'surfaces')
+    visible('fill', s.forme === 'surfaces' && !champHauteur)
+    visible('vol', Boolean(champHauteur))
+    if (champHauteur) {
+      map.setFilter(id('vol'), ['all', est, SURFACE, ...(seul ? [seul] : [])])
+      map.setPaintProperty(id('vol'), 'fill-extrusion-color', parValeur || c)
+      map.setPaintProperty(id('vol'), 'fill-extrusion-height', ['*', hauteurDesVolumes(r, k), ['/', ['max', 0, ['to-number', ['coalesce', ['get', champHauteur], 0], 0]], m.nombres[champHauteur].max]])
+      map.setPaintProperty(id('vol'), 'fill-extrusion-opacity', 0.9)
+    }
     map.setFilter(id('fill'), ['all', est, SURFACE, ...(seul ? [seul] : [])])
     map.setPaintProperty(id('fill'), 'fill-color', parValeur || c)
     // Des aires coloriées par une valeur couvrent davantage : à 55 %, le fond de carte délavait l'échelle de couleur.
@@ -281,22 +345,36 @@ function dessinerCouches(map, r, plan, E) {
     visible('lab', Boolean(ecrit))
     if (ecrit) {
       const chiffre = Boolean(m.nombres[ecrit])
-      map.setLayoutProperty(id('lab'), 'text-field', chiffre ? ['number-format', ['to-number', ['get', ecrit], 0], { locale: 'fr-FR', 'max-fraction-digits': 1 }] : ['to-string', ['get', ecrit]])
+      const texte = ['to-string', ['get', ecrit]], doubles = chiffre ? [] : etiquettesEnDouble(r, k, ecrit)
+      const nomme = doubles.length ? ['case', ['in', texte, ['literal', doubles]], ['format', texte, {}, '\n', {}, ['to-string', ['get', 'commune']], { 'font-scale': 0.92 }], ['format', texte, {}]] : texte
+      map.setLayoutProperty(id('lab'), 'text-field', chiffre ? ['number-format', ['to-number', ['get', ecrit], 0], { locale: 'fr-FR', 'max-fraction-digits': 1 }] : nomme)
       map.setLayoutProperty(id('lab'), 'symbol-placement', m.ligne && !m.surface ? 'line-center' : 'point')
+      map.setLayoutProperty(id('lab'), 'symbol-sort-key', ordreDesNoms(s, m))
       const repetees = chiffre ? [] : etiquettesRepetees(r, k, ecrit)
       map.setFilter(id('lab'), ['all', est, ['has', ecrit], ...(repetees.length ? [['!', ['in', ['to-string', ['get', ecrit]], ['literal', repetees]]]] : []), ...(seul ? [seul] : [])])
     }
   }
+  marquerVolumes(map, volumes)
+  garderLesPastilles(map, plan)
   // Ordre de dessin : la première couche du plan finit au-dessus, les chaleurs sous les pastilles et les lignes. Les lieux
   // d'un temps de trajet calculé pour la réponse restent au-dessus : des collèges posés d'une seule couleur sur les mêmes
   // points cachaient leurs minutes (banc B21, AH12).
-  for (const k of [...plan.ordre].reverse()) {
+  for (const k of [...plan.ordreDessin].reverse()) {
     map.moveLayer(`${k}~heat`, 'dg-classe')
     map.moveLayer(`${k}~fill`, 'dg-classe')
+    map.moveLayer(`${k}~vol`, 'dg-classe')
     map.moveLayer(`${k}~line`, 'dg-temps-point')
     map.moveLayer(`${k}~pt`, 'dg-temps-point')
   }
 }
+
+// Les calques où la réponse écrit des noms, et le champ de chacun : les étiquettes d'un champ de texte de ses couches (les
+// communes d'une carte en dégradé) et les noms des aires classées. Le fond de carte ne les écrit pas une seconde fois
+// (noms-en-double.js).
+const calquesDeNoms = (plan) => [
+  ...Object.entries(plan.styles).filter(([k, s]) => s.etiquette_par && s.forme !== 'masquee' && !plan.couches[k]?.nombres?.[s.etiquette_par]).map(([k, s]) => ({ calque: `${k}~lab`, champ: s.etiquette_par })),
+  { calque: 'dg-aires-rang', champ: 'text' },
+]
 
 /**
  * Les repères qui se recouvrent à l'échelle de la carte (moins de 22 pixels)
@@ -372,7 +450,9 @@ export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom
 export function sujetDuCadre(r, plan) {
   const classement = r.ov.filter((f) => ['hotspots', 'route_heat', 'area_rank'].includes(f.properties.layer))
   const vus = r.ov.filter((f) => montre(r, plan, f)), devant = vus.filter((f) => !plan.styles[f.properties.layer].fond)
-  const calcules = r.ov.filter((f) => ['temps_trajet', 'trafic'].includes(f.properties.layer))
+  // Les lieux d'un temps de trajet au-delà de la durée dite n'entrent dans le cadre que si la réponse ne montre rien
+  // d'autre : quand elle a composé son sujet, ils restent autour, en retrait.
+  const calcules = r.ov.filter((f) => ['temps_trajet', 'trafic'].includes(f.properties.layer) && !(devant.length && f.properties.hors))
   const contexte = vus.filter((f) => plan.styles[f.properties.layer].fond)
   const objets = objetsDuCadre({ zones: r.zones, sujet: classement.length ? classement : [...devant, ...calcules], contexte })
   return { objets: [...objets, ...r.pins], zoneVue: r.zones.some((z) => objets.includes(z)) }

@@ -1,0 +1,73 @@
+/**
+ * Ce que partagent les formats d'un document de l'assistant (note PDF,
+ * diaporama PowerPoint, document Word, classeur Excel) : ses formats, les
+ * cartes qu'il cite, faites une fois chacune, ses tableaux lus comme ceux
+ * d'une réponse et les phrases qui portent une partie. Fonctions pures, sauf
+ * la carte, que la page fournit (`carteDe`).
+ */
+import { blocs, texteSimple } from './texte.js'
+
+/** Les formats proposés, dans l'ordre de la carte du document ; le moteur dit lequel a été demandé (doc.format).
+ * `pret` : le bouton d'un fichier prêt qui attend un second geste (Safari sur iPhone, DocumentReponse.vue). */
+export const FORMATS = {
+  pdf: { nom: 'PDF', extension: 'pdf', objet: 'Note PDF', bouton: 'Télécharger la note', pret: 'Enregistrer le PDF' },
+  powerpoint: { nom: 'PowerPoint', extension: 'pptx', objet: 'Présentation PowerPoint', bouton: 'Télécharger la présentation', pret: 'Enregistrer la présentation' },
+  word: { nom: 'Word', extension: 'docx', objet: 'Document Word', bouton: 'Télécharger le document', pret: 'Enregistrer le document Word' },
+  excel: { nom: 'Excel', extension: 'xlsx', objet: 'Classeur Excel', bouton: 'Télécharger le classeur', pret: 'Enregistrer le classeur' },
+}
+
+/** Le format demandé pour ce document : un rapport de zone ne se fait qu'en PDF. */
+export const formatDe = (doc) => (!doc.rapport && FORMATS[doc.format] ? doc.format : 'pdf')
+
+export const nomDuFichier = (titre, extension = 'pdf') => `${String(titre).replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Note'}.${extension}`
+
+/**
+ * Les cartes que cite le document, chacune faite une fois et l'une après
+ * l'autre : une carte posée est un chargement facturé par Mapbox, et
+ * plusieurs à la fois se disputent le processeur graphique. Rend une Map
+ * clé de carte => { image, legende, titre }, sans les cartes qui n'ont pas pu
+ * se faire.
+ */
+// La part de la largeur que prend une carte dans une note d'une page (doc.pages, la longueur demandée) : l'assistant
+// compte sa place ainsi (longueur-document.mjs du moteur).
+export const RESSERREE = 0.5
+
+export async function cartesDuDocument(doc, carteDe) {
+  const cartes = new Map()
+  for (const k of new Set(doc.sections.map((s) => s.carte).filter((k) => k != null))) {
+    const f = await carteDe(k)
+    if (f) cartes.set(k, f)
+  }
+  return cartes
+}
+
+/**
+ * La légende et le titre d'une figure, sans dire deux fois la même chose : un titre d'échelle qui redit celui de la figure
+ * s'efface, et une couche qui le redit garde sa couleur à la place du titre (Talant, nuit du 09/12/2026 : « Rues de Talant
+ * avec accident impliquant un piéton » écrit deux fois sous la carte).
+ */
+export function sansRedite(entrees, titre) {
+  const legende = entrees.filter((x) => !(x.titre && x.texte === titre))
+  return { legende, titre: legende.some((x) => x.texte === titre) ? null : titre }
+}
+
+/** Le tableau d'une partie, lu comme un tableau de réponse (texte.js) : cellules en morceaux, colonnes de nombres repérées. */
+export function tableauDe(t) {
+  if (!t?.colonnes?.length) return null
+  const ligne = (r) => `| ${r.map((c) => String(c ?? '').replace(/\|/g, '/')).join(' | ')} |`
+  return blocs([ligne(t.colonnes), `|${t.colonnes.map(() => '---').join('|')}|`, ...(t.lignes || []).map(ligne)].join('\n')).blocs[0] || null
+}
+
+/** Le texte d'une cellule ou d'une ligne, ses morceaux mis bout à bout. */
+export const texteDesMorceaux = (morceaux) => morceaux.map((m) => m.texte || '').join('').trim()
+
+/**
+ * Les phrases qui portent une partie sur une diapositive : celles que
+ * l'assistant a écrites pour elle (diapo), sinon les trois premières phrases
+ * de son texte, hors tableaux et renvois.
+ */
+export function phrasesDe(section) {
+  if (section.diapo?.length) return section.diapo.map(texteSimple)
+  const prose = String(section.texte || '').split('\n').filter((l) => l.trim() && !/^\s*\|/.test(l)).map((l) => l.replace(/^\s*([-•*]|\d+[.)])\s+/, '')).join(' ')
+  return texteSimple(prose).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý«])/).filter(Boolean).slice(0, 3)
+}

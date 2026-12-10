@@ -38,7 +38,8 @@ const ouvert = ref(props.ouverte)
           <p v-if="lecture.pourquoi" class="text-pretty text-muted-foreground">{{ lecture.pourquoi }}</p>
           <ul class="flex flex-col gap-1.5">
             <li v-for="x in lecture.entrees" :key="x.texte" :class="['flex items-start gap-2.5', x.forme === 'titre' && 'pt-1 font-medium', x.fond && 'text-muted-foreground']">
-              <span v-if="x.forme !== 'titre'" class="mt-1.5 flex w-4 shrink-0 justify-center" aria-hidden="true">
+              <span v-if="x.forme === 'texte'" class="w-4 shrink-0" aria-hidden="true" />
+              <span v-else-if="x.forme !== 'titre'" class="mt-1.5 flex w-4 shrink-0 justify-center" aria-hidden="true">
                 <span v-if="x.forme === 'ligne'" class="h-1 w-4 rounded-full" :style="{ background: x.couleur, opacity: x.fond ? 0.5 : 1 }" />
                 <span v-else-if="x.forme === 'surface'" class="h-2.5 w-4 rounded-[3px]" :style="{ background: x.couleur, opacity: 0.45 }" />
                 <span v-else-if="x.forme === 'degrade'" class="h-2 w-4 rounded-full" :style="{ background: `linear-gradient(90deg, ${x.degrade.join(', ')})` }" />

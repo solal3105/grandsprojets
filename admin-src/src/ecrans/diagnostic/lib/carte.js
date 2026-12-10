@@ -18,6 +18,8 @@
 import { SPECIALES } from './reponse.js'
 import { blocs } from './texte.js'
 import { enMinutes } from './trajets.js'
+import { pluriel } from '../../../lib/nombres.js'
+import { contient, pointRepresentatif } from '../../../lib/geo.js'
 
 export const VIOLET = '#7546cc' // la zone étudiée, et rien d'autre
 // Le violet est pris (la zone étudiée) : aucune couche ne le reçoit.
@@ -50,6 +52,21 @@ export const SANS_VALEUR = '#9a9aa6'
 // (des arbres, des places), les hausses en orange quand aucune ne l'est. Une baisse ne se lit donc jamais en rouge par
 // défaut, ni ne change de couleur selon qu'il y a plus ou moins de huit valeurs (banc B5, R10).
 const sensDe = (style) => (style?.degrade_neutre === true ? 'neutre' : style?.degrade_inverse === true ? 'petites' : 'grandes')
+
+/**
+ * L'ordre dans lequel la carte place les noms d'une couche coloriée par un nombre, quand deux se chevauchent : ceux des
+ * objets que l'échelle dit défavorables d'abord (Mapbox place la plus petite clé la première), les objets sans valeur en
+ * dernier. Des villages de la Tille sans aucun commerce alimentaire perdaient leur nom devant des voisins mieux dotés
+ * (nuit du 10/12/2026). Null quand l'échelle ne dit aucun côté défavorable.
+ * @param {object} style le style de la couche (couleur_par, degrade_inverse, degrade_neutre)
+ * @param {object} couche la couche du plan (ses champs chiffrés dans nombres)
+ */
+export function ordreDesNoms(style, couche) {
+  const champ = style?.couleur_par, sens = sensDe(style)
+  if (!champ || !couche?.nombres?.[champ] || sens === 'neutre') return null
+  const v = ['to-number', ['get', champ], 0]
+  return ['case', ['any', ['==', ['get', champ], null], ['==', ['get', champ], '']], 1e12, sens === 'petites' ? v : ['-', 0, v]]
+}
 const rampesDe = (min, sens) => {
   const inverse = sens === 'petites'
   if (min < 0) return { bas: inverse ? [...SEQUENCE].reverse() : BAISSE, haut: inverse ? [...BAISSE].reverse() : sens === 'neutre' ? HAUSSE_NEUTRE : SEQUENCE }
@@ -91,7 +108,10 @@ const teinte = (h) => {
   const x = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4
   return (x * 60 + 360) % 360
 }
-export const voisines = (a, b) => { const d = Math.abs(teinte(a) - teinte(b)); return Math.min(d, 360 - d) < 28 }
+// Une couleur sans teinte (noir, gris, blanc) n'est voisine d'aucune couleur qui en a une : sa teinte conventionnelle
+// (-99) la rendait voisine des roses et des violets, et le noir que l'assistant donnait aux écoles des secteurs scolaires
+// de Chevigny-Saint-Sauveur devenait un vert olive à peine visible (nuit du 10/12/2026).
+export const voisines = (a, b) => { const x = teinte(a), y = teinte(b); if ((x < 0) !== (y < 0)) return false; const d = Math.abs(x - y); return Math.min(d, 360 - d) < 28 }
 // Une couleur dans OKLab, où l'écart entre deux couleurs suit ce que voit l'œil.
 const lineaire = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
 const oklab = (h) => {
@@ -100,6 +120,8 @@ const oklab = (h) => {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
 }
 const HEX = /^#[0-9a-f]{6}$/i
+// Une couleur sans teinte qu'on voie (chroma d’OKLab sous 0,045) : un gris, du presque blanc au presque noir.
+const grisDeContexte = (h) => { const [, a, b] = oklab(h); return Math.hypot(a, b) < 0.045 }
 // Deux pastilles qu'on ne sépare pas d'un coup d'œil : des teintes trop proches, ou deux gris (un gris et un presque noir
 // se lisent tous deux « sombre » en petit sur la carte).
 export const confondues = (a, b) => {
@@ -136,13 +158,18 @@ function couchesDe(r, T, voulus = {}) {
   for (const f of r.ov) {
     const k = f.properties.layer
     if (!k || SPECIALES.includes(k)) continue
-    const m = out[k] ||= { label: r.labels[k] || T.nom(k), n: 0, ligne: false, surface: false, ctx: true, champs: {}, nombres: {}, distinctes: {} }
+    const m = out[k] ||= { label: r.labels[k] || T.nom(k), n: 0, ligne: false, surface: false, points: 0, traits: 0, aires: 0, ctx: true, champs: {}, nombres: {}, distinctes: {} }
     m.n++
-    if (/Line/.test(f.geometry?.type)) m.ligne = true
-    if (/Polygon/.test(f.geometry?.type)) m.surface = true
+    if (/Line/.test(f.geometry?.type)) { m.ligne = true; m.traits++ }
+    if (/Polygon/.test(f.geometry?.type)) { m.surface = true; m.aires++ }
+    if (/Point/.test(f.geometry?.type)) m.points++
     if (!f.properties._ctx) m.ctx = false
+    // Un texte long (une description) ne partage pas les objets en groupes, sauf dans un champ que l'assistant a choisi :
+    // l'école « Ecole primaire privée Elisabeth de La Trinité » (45 signes) restait grise et hors de la légende des
+    // secteurs scolaires de Chevigny-Saint-Sauveur (nuit du 10/12/2026).
+    const choisis = voulus[k] || []
     for (const [c, v] of Object.entries(f.properties)) {
-      if (PROTOCOLE.has(c) || v == null || v === '' || typeof v === 'object' || String(v).length > 40) continue
+      if (PROTOCOLE.has(c) || v == null || v === '' || typeof v === 'object' || (String(v).length > 40 && !choisis.includes(c))) continue
       const vs = m.champs[c] ||= {}
       vs[v] = (vs[v] || 0) + 1
       if (estNombre(v)) { const x = Number(v), e = m.nombres[c] ||= { min: x, max: x, n: 0 }; e.min = Math.min(e.min, x); e.max = Math.max(e.max, x); e.n++ }
@@ -178,6 +205,25 @@ export function montre(r, plan, f) {
   return Boolean(s) && s.forme !== 'masquee' && remplit(f, gardees(r, k, s))
 }
 
+// Ce qui nomme un lieu d'un temps de trajet sur la carte : son rôle et son rang dans les points du calcul.
+export const cleTemps = (f) => `${f.properties.role}:${f.properties.role === 'arrivee' ? f.properties.j : f.properties.i}`
+
+/**
+ * Les lieux d'un temps de trajet qu'une couche du premier plan colorie déjà : deux aplats sur une même commune se mêlent
+ * (banc de nuit du 09/12, Q34 : des villages coloriés par leurs habitants, posés sur leurs minutes en bleu, en d'autres
+ * bleus). Le même lieu, c'est l'un qui contient le point de l'autre, et réciproquement. Ses minutes s'y écrivent seulement.
+ */
+export function tempsRecouverts(r, plan) {
+  const aplat = (f) => /Polygon/.test(f.geometry?.type || '')
+  const dessus = r.ov.filter((f) => aplat(f) && f.properties.layer !== 'temps_trajet' && plan.styles[f.properties.layer]?.forme === 'surfaces' && !plan.styles[f.properties.layer].fond && montre(r, plan, f))
+  if (!dessus.length) return []
+  const points = dessus.map((g) => [g, pointRepresentatif(g.geometry)])
+  return r.ov.filter((f) => f.properties.layer === 'temps_trajet' && f.properties.minutes != null && aplat(f)).filter((f) => {
+    const p = pointRepresentatif(f.geometry)
+    return points.some(([g, q]) => contient(g.geometry, p) && contient(f.geometry, q))
+  }).map(cleTemps)
+}
+
 // Une étiquette nomme un objet : un texte que porte un quart des objets de la couche ou plus (cinq au moins) n'en nomme
 // aucun, et s'écrivait autant de fois sur la carte (banc B22, AI3 : « Aire de jeux sans nom » sous 40 des 46 aires). Les
 // textes à ne pas écrire, pour un champ qui n'est pas un nombre.
@@ -193,12 +239,54 @@ export function etiquettesRepetees(r, k, champ) {
   return [...n].filter(([, c]) => c >= 5 && c >= total / 4).map(([v]) => v)
 }
 
+// Un nom que portent des objets de la couche dans des communes différentes ne dit pas lequel est lequel : l'étiquette y
+// ajoute la commune, en petit (Forêts, Seine et Suzon, nuit du 09/12/2026 : trois « Château » et cinq « Croix » parmi les
+// monuments historiques). Les textes concernés, pour un champ qui n'est pas un nombre ; une commune écrite en code n'en
+// dit rien.
+export function etiquettesEnDouble(r, k, champ) {
+  const communes = new Map()
+  for (const f of r.ov) {
+    if (f.properties.layer !== k) continue
+    const v = f.properties[champ], c = f.properties.commune
+    if (v == null || v === '' || typeof c !== 'string' || !/\p{L}/u.test(c) || c === String(v)) continue
+    communes.set(String(v), (communes.get(String(v)) || new Set()).add(c))
+  }
+  return [...communes].filter(([, s]) => s.size >= 2).map(([v]) => v)
+}
+
 // Le réglage d'une couche que l'assistant a composée : ce qu'il a dit, la forme de ses objets sinon.
-const formeDe = (m) => (m.surface ? 'surfaces' : m.ligne ? 'lignes' : 'pastilles')
+// La forme d'une couche est celle de la plupart de ses objets : 26 abris à vélos dessinés en surface parmi 1 157
+// stationnements de Dijon Métropole en faisaient une couche d'aires, et ses 1 131 points ne se voyaient plus (nuit du
+// 10/12/2026).
+const formeDe = (m) => (m.surface && m.aires >= m.points ? 'surfaces' : m.ligne && m.traits >= m.points ? 'lignes' : m.points ? 'pastilles' : m.surface ? 'surfaces' : m.ligne ? 'lignes' : 'pastilles')
 const depuisLaCarte = (c, m) => ({
   forme: c.forme || formeDe(m), fond: Boolean(c.fond), seulement: null, mettre_en_avant: null, titre: c.titre,
   ...Object.fromEntries(['couleur', 'couleur_par', 'couleurs', 'taille_par', 'etiquette_par', 'effectif_par', 'noms', 'degrade_inverse', 'degrade_neutre'].filter((x) => c[x]).map((x) => [x, c[x]])),
 })
+
+/**
+ * L'ordre de dessin des couches : celui du plan (la première finit au-dessus), sauf pour une couche dont chaque point
+ * tombe sur un point d'une couche dessinée au-dessus d'elle. Elle disparaissait dessous, et sa légende annonçait des
+ * points qu'on ne voyait pas (essai de Dijon, 09/12/2026 : les extrémités des trous entre bancs, en rouge, sous les
+ * bancs en bleu). Elle passe juste au-dessus de cette couche.
+ */
+export function dessusDessous(ordre, styles, ov) {
+  const positions = new Map()
+  for (const f of ov) {
+    const k = f.properties.layer
+    if (f.geometry?.type !== 'Point' || !styles[k] || styles[k].forme === 'masquee') continue
+    if (!positions.has(k)) positions.set(k, new Set())
+    positions.get(k).add(f.geometry.coordinates.map((n) => Number(n).toFixed(5)).join(','))
+  }
+  const o = [...ordre]
+  for (let i = 0; i < o.length; i++) {
+    const haut = positions.get(o[i])
+    if (!haut) continue
+    const j = o.findIndex((k, x) => x > i && positions.get(k)?.size < haut.size && [...positions.get(k)].every((p) => haut.has(p)))
+    if (j > i) { o.splice(i, 0, ...o.splice(j, 1)); i-- }
+  }
+  return o
+}
 
 /**
  * Le plan de la carte d'une réponse, calculé une fois par dessin.
@@ -253,6 +341,7 @@ export function planDeCarte(r, T) {
   const retenues = composee ? Object.keys(composee) : (composees || []).map((c) => c.key)
   const rangOrdre = (k) => (retenues.includes(k) ? retenues.indexOf(k) : retenues.length)
   const ordre = Object.keys(couches).sort((a, b) => rangOrdre(a) - rangOrdre(b))
+  const ordreDessin = dessusDessous(ordre, styles, r.ov)
 
   // Une même valeur garde sa couleur d'une couche à l'autre de la carte (une zone en rouge partout).
   const registre = {}
@@ -275,7 +364,17 @@ export function planDeCarte(r, T) {
       vs.sort((a, b) => a - b)
       const ns = vs.map(Number), { bas, haut } = rampesDe(ns[0], sens)
       const negatives = ns.filter((v) => v < 0), autres = ns.filter((v) => (ns[0] < 0 ? v > 0 : true))
-      const auRang = (liste, v, rampe) => rampe[Math.round((liste.indexOf(v) * (rampe.length - 1)) / Math.max(1, liste.length - 1))]
+      // La teinte d'une valeur suit le nombre d'objets qui la précèdent, au milieu de ses ex aequo ; la plus petite et la plus
+      // grande restent aux deux bouts. Au seul rang des valeurs, 17 communes à 0 % et sept entre 50 et 100 % donnaient à
+      // 88,6 % un rouge à peine plus pâle que celui de 0 % (Pays d'Alésia, nuit du 10/12/2026).
+      const compte = new Map(Object.entries(valeurs).map(([x, c]) => [Number(x), Number(c) || 1]))
+      const auRang = (liste, v, rampe) => {
+        const i = liste.indexOf(v), dernier = liste.length - 1
+        if (dernier < 1) return rampe[0]
+        const poids = liste.map((x) => compte.get(x) || 1), total = poids.reduce((a, b) => a + b, 0), avant = poids.slice(0, i).reduce((a, b) => a + b, 0)
+        const t = i === 0 ? 0 : i === dernier ? 1 : (avant + (poids[i] - 1) / 2) / Math.max(1, total - 1)
+        return rampe[Math.round(t * (rampe.length - 1))]
+      }
       return vs.map((x, i) => [x, ns[i] < 0 ? auRang(negatives, ns[i], bas) : ns[0] < 0 && ns[i] === 0 ? ZERO : auRang(autres, ns[i], haut)])
     }
     const reg = registre[champ] ||= {}
@@ -323,7 +422,11 @@ export function planDeCarte(r, T) {
     if (parChamp(x) && !voulue) continue
     // Une couleur choisie par la personne est gardée telle quelle ; celle de l'assistant aussi, sauf si la carte porte
     // déjà sa teinte : des quartiers en bleu pétrole sur les temps de trajet en bleu ne se voyaient plus (banc B9, V10).
-    if (voulue && (r.reglages[x]?.couleur || parChamp(x) || !dejaPrise(voulue))) { couleurs[x] = voulue; prises.push(voulue); continue }
+    // Un gris n'est gardé qu'à une couche de fond : c'est la couleur du contexte, et une couche que la réponse met en avant
+    // s'y perdait sur le plan (Thonon, nuit du 09/12/2026 : les rues sans trottoir, sujet de la réponse, en gris, moins
+    // visibles que les écoles autour).
+    const grise = voulue && !r.reglages[x]?.couleur && !styles[x].fond && grisDeContexte(voulue)
+    if (voulue && !grise && (r.reglages[x]?.couleur || parChamp(x) || !dejaPrise(voulue))) { couleurs[x] = voulue; prises.push(voulue); continue }
     // Une couche que la réponse compose prend la première couleur libre de la palette, dans son ordre : tirée de son nom,
     // elle tombait au hasard sur un vert (des accidents comptés en vert, aperçu du 06/12/2026).
     const libre = () => PALETTE.find((p) => !prises.some((u) => voisines(u, p)))
@@ -339,8 +442,13 @@ export function planDeCarte(r, T) {
   const encreRenvois = Object.values(styles).some((x) => x.couleur_par && x.forme !== 'masquee' && !x.fond)
   // La couche visible où se trouve chaque objet : un renvoi prend la couleur de l'objet tel que la carte le montre.
   const ouEst = {}
-  for (const f of r.ov) { const p = f.properties; if (p.ref && styles[p.layer] && styles[p.layer].forme !== 'masquee') ouEst[p.ref] ??= p.layer }
-  return { couches, styles, ordre, couleur, echelle, degrade, classement, encreRenvois, ouEst }
+  // Un objet de deux couches est vu dans celle qui est dessinée au-dessus.
+  const rang = new Map(ordreDessin.map((k, i) => [k, i]))
+  for (const f of r.ov) {
+    const p = f.properties
+    if (p.ref && styles[p.layer] && styles[p.layer].forme !== 'masquee' && (!ouEst[p.ref] || rang.get(p.layer) < rang.get(ouEst[p.ref]))) ouEst[p.ref] = p.layer
+  }
+  return { couches, styles, ordre, ordreDessin, couleur, echelle, degrade, classement, encreRenvois, ouEst }
 }
 
 /** La couleur d'un renvoi : celle que son objet prend sur la carte, pour que la pastille du texte et le repère se ressemblent. */
@@ -353,6 +461,7 @@ export function couleurRenvoi(plan, ref) {
 // Un nombre de légende : les milliers séparés à partir de cinq chiffres, pour qu'une année reste 2020 et pas « 2 020 ».
 const nombreCourt = (x) => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(x) >= 100 ? 0 : 1, useGrouping: 'min2' })
 const enMinuscule = (x) => (/^[A-ZÀ-Ý][a-zà-ÿ]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)
+const enMajuscule = (x) => (x ? x[0].toUpperCase() + x.slice(1) : x)
 // « vélo », « sans piste cyclable sur le lieu », « 2021 ou 2024 », « Tué »
 // `noms` : les noms que l'assistant a donnés aux champs de sa couche, qui passent avant ceux du territoire.
 export function texteCondition(c, T, noms) {
@@ -401,6 +510,10 @@ export function nomCourt(k, label, T) {
   return n && n !== b ? (b === k ? n : `${n}, reste de la zone`) : court(label || k)
 }
 
+// L'échantillon d'une couche dans la légende a la forme qu'elle prend sur la carte : des bancs surtout ponctuels, dont
+// quelques-uns sont tracés, s'y dessinent en points et ne se légendent pas d'un trait (Dijon Métropole, nuit du 10/12/2026).
+const echantillon = (m, s) => (m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne && s.forme !== 'pastilles' && s.forme !== 'chaleur' ? 'ligne' : 'point')
+
 /**
  * La légende de la carte : une entrée par ce qui se voit, neuf au plus.
  * Entrée : { texte, forme: 'point' | 'ligne' | 'surface' | 'degrade' | 'titre', couleur?, degrade?, fond? }
@@ -423,7 +536,13 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
   // Les temps de trajet, une fois refaits : leur échelle, puis les lieux qui n'en portent pas.
   if (r.echelleTemps) {
     const { min, max } = r.echelleTemps, nom = r.labels.temps_trajet || 'Temps de trajet'
-    items.push({ texte: min === max ? `${nom} : ${enMinutes(min)}` : `${nom}, de ${enMinutes(min)} à ${enMinutes(max)}`, forme: 'degrade', degrade: rampeTemps(sombre) })
+    const duree = min === max ? enMinutes(min) : `de ${enMinutes(min)} à ${enMinutes(max)}`
+    // Des lieux qu'une autre couche colorie déjà ne portent que leurs minutes écrites : aucun bleu ne les dit.
+    const sous = new Set(tempsRecouverts(r, plan))
+    const enBleu = r.ov.some((f) => f.properties.layer === 'temps_trajet' && f.properties.minutes != null && !f.properties.hors && !sous.has(cleTemps(f)))
+    items.push(enBleu ? { texte: min === max ? `${nom} : ${duree}` : `${nom}, ${duree}`, forme: 'degrade', degrade: rampeTemps(sombre) } : { texte: `${nom}, écrit sur la carte : ${duree}`, forme: 'texte' })
+    const { seuil, hors, retenus } = r.echelleTemps
+    if (hors) items.push({ texte: `${retenus === 'au_dela' ? `À ${enMinutes(seuil)} ou moins` : `Au-delà de ${enMinutes(seuil)}`} (${pluriel(hors, 'lieu', 'lieux')})`, forme: 'point', couleur: GRIS_CONTEXTE })
     const neutres = r.ov.filter((f) => f.properties.layer === 'temps_trajet' && f.properties.minutes == null && f.properties.etiquette)
     if (neutres.length) items.push({ texte: neutres.length === 1 ? neutres[0].properties.text : neutres[0].properties.role === 'arrivee' ? 'Lieux d\'arrivée' : 'Lieux de départ', forme: 'point', couleur: encreDesLieux(sombre) })
   }
@@ -465,7 +584,9 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     // Ce que le titre de l'assistant dit déjà (« Arrêts, taille selon les habitants ») ne se répète pas derrière lui.
     const nomTaille = s.taille_par && m.nombres[s.taille_par] ? enMinuscule(nomDeChamp(s.taille_par, T, s.noms)) : null
     // Un même champ en couleur et en taille se dit une fois, à la fin de l'échelle.
-    const taille = (champ) => (!nomTaille ? '' : s.taille_par === champ ? ', en couleur et en taille' : titreDitDeja(s.titre, nomTaille) ? '' : `, taille selon ${nomTaille}`)
+    // Des aires dressées en volume (dessin.js) disent leur hauteur, pas leur taille.
+    const mot = s.forme === 'surfaces' && !s.fond && m.surface && m.nombres[s.taille_par]?.max > 0 ? 'hauteur' : 'taille'
+    const taille = (champ) => (!nomTaille ? '' : s.taille_par === champ ? `, en couleur et en ${mot}` : titreDitDeja(s.titre, nomTaille) ? '' : `, ${mot} selon ${nomTaille}`)
     // Une couche de fond coloriée par un de ses champs l'est aussi sur la carte (dessin.js) : la légende dit son échelle,
     // en retrait (banc B11, X2 : le bruit routier en jaune, orange et rouge, et une seule pastille bleu-vert dans la légende).
     const dg = s.forme !== 'chaleur' && plan.degrade(k)
@@ -485,7 +606,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     }
     // Des objets de la couche n'ont pas de valeur dans le champ qui la colorie : ils sont en gris, et la légende le dit.
     const sansValeur = (champ) => {
-      if (gardes.some((f) => f.properties[champ] == null || f.properties[champ] === '')) items.push({ texte: `Sans valeur : ${enMinuscule(nomDeChamp(champ, T, s.noms))}`, forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: rgba(SANS_VALEUR, 0.35), fond: s.fond })
+      if (gardes.some((f) => f.properties[champ] == null || f.properties[champ] === '')) items.push({ texte: `${enMajuscule(nomDeChamp(champ, T, s.noms))} : non renseigné`, forme: echantillon(m, s), couleur: rgba(SANS_VALEUR, 0.35), fond: s.fond })
     }
     if (dg) {
       // Les teintes suivent le rang des valeurs : la médiane dit où tombe la teinte du milieu.
@@ -514,8 +635,18 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       const chiffrees = champ !== 'annee' && valeurs.every((v) => /^-?\d+(\.\d+)?$/.test(v)), unite = uniteDe(nomDeChamp(champ, T, s.noms))
       // Le nom du champ, sans son unité, que chaque valeur porte ; rien quand le titre le dit déjà.
       const nomChamp = nomDeChamp(champ, T, s.noms), ditQuoi = !s.titre ? mesure(champ) : titreDitDeja(s.titre, nomChamp) ? '' : ` : ${enMinuscule(nomChamp.replace(UNITE, ''))}`
+      // Une seule valeur chiffrée : une seule entrée, à la couleur de la couche, qui dit ce que vaut le champ (Talant, nuit
+      // du 09/12/2026 : un « 1 » seul sous le titre des rues où un piéton a été renversé).
+      const unique = chiffrees && plan.echelle(k).length === 1 ? plan.echelle(k)[0] : null
+      if (unique) {
+        const valeur = `${enMinuscule(nomChamp.replace(UNITE, '').trim())} : ${nombreCourt(unique[0])}${unite ? ` ${unite}` : ''}`
+        items.push({ texte: `${nom}${seules.length ? `, ${texteDe(seules)}` : ''} (${valeur})${taille(champ)}`, forme: echantillon(m, s), couleur: unique[1], fond: s.fond })
+        estompees(unique[1])
+        sansValeur(champ)
+        continue
+      }
       items.push({ texte: `${chiffrees ? `${nom}${ditQuoi}` : r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre', fond: s.fond })
-      plan.echelle(k).forEach(([v, x]) => items.push({ texte: chiffrees ? `${nombreCourt(v)}${unite ? ` ${unite}` : ''}` : texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x, fond: s.fond }))
+      plan.echelle(k).forEach(([v, x]) => items.push({ texte: chiffrees ? `${nombreCourt(v)}${unite ? ` ${unite}` : ''}` : texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: echantillon(m, s), couleur: x, fond: s.fond, categorie_de: nom }))
       if (plan.echelle(k).length) estompees(plan.echelle(k)[0][1])
       sansValeur(champ)
       continue
@@ -526,12 +657,33 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       if (vues.length <= 8) { vues.forEach(([t, x]) => items.push({ texte: t, forme: 'ligne', couleur: x, fond: s.fond })); continue }
     }
     if (s.forme === 'chaleur') items.push({ texte: `${nom}${suffixe}`, forme: 'degrade', degrade: [rgba(c, 0.15), c], fond: s.fond })
-    else items.push({ texte: `${nom}${suffixe}${taille()}`, forme: s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: c, fond: s.fond })
+    else items.push({ texte: `${nom}${suffixe}${taille()}`, forme: echantillon(m, s), couleur: c, fond: s.fond })
   }
   // Une entrée en double (une ligne tracée par deux outils) n'apparaît qu'une fois ; un titre sans entrée après lui disparaît.
   const vus = new Set()
   const uniques = items.filter((x) => { if (vus.has(x.texte)) return false; vus.add(x.texte); return true })
-  return uniques.filter((x, i) => !(x.forme === 'titre' && (i === uniques.length - 1 || uniques[i + 1].forme === 'titre'))).slice(0, 9)
+  return resserree(uniques.filter((x, i) => !(x.forme === 'titre' && (i === uniques.length - 1 || uniques[i + 1].forme === 'titre'))))
+}
+
+// Une légende tient en LEGENDE_MAX entrées (elle défile au-delà) : les catégories de la couche qui en a le plus se
+// resserrent, les dernières dites en une ligne, et aucune couche n'en sort. Coupée à neuf entrées, la légende des
+// commerces d'Is-sur-Tille faisait disparaître les services, les parkings et les locaux vacants de la carte (nuit du
+// 10/12/2026). Au-delà de deux catégories par couche, elle ne se resserre plus.
+const LEGENDE_MAX = 12
+function resserree(items) {
+  const out = items.map((x) => ({ ...x }))
+  while (out.length > LEGENDE_MAX) {
+    const tailles = new Map()
+    for (const x of out) if (x.categorie_de && !x.autres) tailles.set(x.categorie_de, (tailles.get(x.categorie_de) || 0) + 1)
+    const [groupe, n] = [...tailles].sort((a, b) => b[1] - a[1])[0] || []
+    if (!groupe || n <= 2) break
+    const i = out.findLastIndex((x) => x.categorie_de === groupe && !x.autres)
+    out.splice(i, 1)
+    const autres = out.find((x) => x.categorie_de === groupe && x.autres)
+    if (autres) autres.n++
+    else out.splice(i, 0, { categorie_de: groupe, autres: true, n: 1, forme: 'texte' })
+  }
+  return out.map(({ categorie_de: groupe, autres, n, ...x }) => (autres ? { ...x, texte: `${groupe} : ${pluriel(n, 'autre catégorie', 'autres catégories')}` } : x))
 }
 
 /** Les filtres posés par la recherche sur chaque couche (where des outils). */
@@ -560,7 +712,7 @@ export function descriptionPourComposer(r, plan, T) {
       ...(Object.keys(noms).length ? { noms } : {}), ...(filtres[key] && !m.ctx ? { filtres_recherche: filtres[key] } : {}),
     }
   })
-  const dessines = [...new Set(r.ov.filter((f) => SPECIALES.includes(f.properties.layer) && !f.properties.layer.endsWith('_label')).map((f) => r.labels[f.properties.layer] || T.nom(f.properties.layer)))]
+  const dessines = [...new Set(r.ov.filter((f) => SPECIALES.includes(f.properties.layer) && !f.properties.layer.endsWith('_label') && f.properties.layer !== 'depart_zone').map((f) => r.labels[f.properties.layer] || T.nom(f.properties.layer)))]
   return {
     reponse: String(r.answer || '').replace(/\s*\[\[[^\]]+\]\]/g, '').slice(0, 4000),
     cites: [...String(r.answer || '').matchAll(/\[\[([a-z0-9_]+)#/g)].map((x) => x[1]),
@@ -607,7 +759,8 @@ export function etiquettesDe(r, plan, retenu) {
     const p = f.properties
     if (p.layer === 'hotspots_label') return retenu.rangsCites.length ? retenu.rangsCites.includes(Number(p.rang)) : Number(p.rang) <= 5
     if (p.layer === 'area_rank_label') return !(retenu.unitesCitees.length && !retenu.unitesCitees.includes(p.text)) && !p.muet
-    return ['compteurs', 'named_label'].includes(p.layer) || (p.etiquette && montre(r, plan, f))
+    // Les minutes d'un temps de trajet et le nom de son arrivée sont dessinés par les calques fixes de la carte, hors du plan.
+    return ['compteurs', 'named_label'].includes(p.layer) || (p.etiquette && (SPECIALES.includes(p.layer) || montre(r, plan, f)))
   }
   const vues = new Set()
   return r.ov.filter(garde).map((f) => (f.properties.layer === 'hotspots_label' && retenu.rangsAffiches[f.properties.rang]
@@ -618,7 +771,7 @@ export function etiquettesDe(r, plan, retenu) {
 // Les zones atteintes en N minutes depuis un même lieu, de la même façon : une famille, nommée une fois.
 const RE_TEMPS = /^À (\d+) min (.+)$/
 // Le moyen (« à pied », « en voiture ») avant le lieu de départ, tel que le moteur nomme ces zones.
-const RE_MODE = /^(.+?) de .+$/
+const RE_MODE = /^(.+?) (?:de |d['’]).+$/
 const enumerer = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} et ${xs.at(-1)}` : String(xs[0]))
 
 /** Des noms de zones, ceux d'une même famille de temps réunis : « À 5, 10 et 15 min à pied de la gare » ; n : le nombre de durées. */
@@ -645,8 +798,23 @@ export function famillesDeTemps(noms) {
 }
 
 /** Le nom de la zone étudiée tel qu'on l'affiche : les mots de fabrication des outils deviennent des mots d'usage. */
+/**
+ * Ce que montre la carte d'une réponse : le titre de sa première couche au premier plan. La carte se nomme ainsi, et sa
+ * figure dans un document aussi (une note Word légendait sa carte par la demande « Fais-moi un document Word… »).
+ */
+export const sujetDeLaCarte = (plan) => plan.ordre.map((k) => plan.styles[k]).find((s) => !s.fond && s.forme !== 'masquee' && s.titre)?.titre
+
 export function nomDeZoneAffiche(label) {
   const parties = famillesDeTemps(String(label || '').split(' ; ').filter(Boolean)).map((f) => f.texte)
   const t = parties.length > 2 ? `${parties[0]}, et ${parties.length - 1} autres zones` : parties.join(' et ')
   return t.replace(/zones approchées/g, 'contours approximatifs').replace(/zone approchée/g, 'contour approximatif').replace(/^Territoire : /, '')
+}
+
+/**
+ * La taille de l'empreinte d'une pastille : son diamètre en part des 24 px du carré, pour un rayon donné en expression de
+ * Mapbox (une interpolation sur le zoom, dont chaque palier peut dépendre de l'objet).
+ */
+export function tailleDEmpreinte(rayon) {
+  const [op, interp, entree, ...paliers] = rayon
+  return [op, interp, entree, ...paliers.map((v, i) => (i % 2 ? ['/', v, 12] : v))]
 }

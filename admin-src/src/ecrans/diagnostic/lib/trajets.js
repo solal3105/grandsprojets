@@ -209,15 +209,21 @@ export function creerTrajets({ jeton, fetch: f = (...a) => globalThis.fetch(...a
 }
 
 const minutes = (s) => (s == null ? null : s < 600 ? Math.round(s / 6) / 10 : Math.round(s / 60))
-/** Des minutes écrites comme dans la réponse : « 12 min », « 4,5 min ». */
-export const enMinutes = (m) => `${String(m).replace('.', ',')} min`
+/** Des minutes écrites comme dans la réponse : « 12 min », « 4,5 min », et « moins d'1 min » plutôt que « 0,4 min ». */
+export const enMinutes = (m) => (m < 1 ? 'moins d\'1 min' : `${String(m).replace('.', ',')} min`)
 
 /**
  * Les minutes de chaque lieu d'une couche de temps de trajet : un départ prend
  * son trajet le plus court (lecture « departs »), une arrivée le trajet depuis
  * le départ (lecture « arrivees »). Rend les objets à poser sur la carte : les
  * lieux coloriés avec leurs minutes, une étiquette au point de calcul de
- * chacun, et l'échelle { min, max }.
+ * chacun, et l'échelle { min, max }. Avec la durée que la personne a dite
+ * (seuil_minutes) et le côté dont parle la réponse (retenus : en_deca ou
+ * au_dela), l'échelle et les étiquettes vont aux lieux de ce côté, et les autres
+ * sont marqués (hors) : la carte les montre en retrait (office de tourisme de
+ * Nuits-Saint-Georges, 09/12/2026 : les monuments à 15 min à vélo se perdaient
+ * parmi tous ceux du territoire, jusqu'à 110 min ; Is-sur-Tille : les villages à
+ * plus de 15 min de la gare sont ceux qu'on regarde).
  */
 export function tempsDesLieux(features, c, dureesParPaire) {
   // Les départs (`i`) et les arrivées (`j`) portent leur rang dans les points du calcul.
@@ -230,16 +236,21 @@ export function tempsDesLieux(features, c, dureesParPaire) {
     if (!parLieu.has(k) || parLieu.get(k) > s) parLieu.set(k, s)
   }
   const colorie = c.lecture === 'arrivees' ? 'arrivee' : c.lecture === 'departs' ? 'depart' : null
+  const temps = (f) => (f.properties.role === colorie ? minutes(parLieu.get(rang(f))) : null)
+  // Le seuil ne trie que si des lieux sont du côté retenu : aucun, l'échelle les reprend tous.
+  const retenu = (m) => (c.retenus === 'au_dela' ? m > c.seuil_minutes : m <= c.seuil_minutes)
+  const seuil = c.seuil_minutes > 0 && ['en_deca', 'au_dela'].includes(c.retenus) && features.some((f) => temps(f) != null && retenu(temps(f))) ? c.seuil_minutes : null
   const lieux = features.map((f) => {
-    const m = f.properties.role === colorie ? minutes(parLieu.get(rang(f))) : null
-    return { ...f, properties: { ...f.properties, mapbox: true, ...(m != null ? { minutes: m } : {}), ...(f.properties.role !== colorie ? { etiquette: f.properties.text } : {}) } }
+    const m = temps(f)
+    return { ...f, properties: { ...f.properties, mapbox: true, ...(m != null ? { minutes: m } : {}), ...(seuil && m != null && !retenu(m) ? { hors: true } : {}), ...(f.properties.role !== colorie ? { etiquette: f.properties.text } : {}) } }
   })
   // Le temps s'écrit au point d'où il a été calculé (le centre des habitants d'un quartier, pas le milieu de son contour).
-  const etiquettes = lieux.filter((f) => f.properties.minutes != null).map((f) => ({
+  const dansLEchelle = lieux.filter((f) => f.properties.minutes != null && !f.properties.hors)
+  const etiquettes = dansLEchelle.map((f) => ({
     type: 'Feature', geometry: { type: 'Point', coordinates: c.points[rang(f)] }, properties: { layer: 'temps_trajet_label', mapbox: true, text: f.properties.text, etiquette: enMinutes(f.properties.minutes) },
   }))
-  const ms = lieux.map((f) => f.properties.minutes).filter((m) => m != null)
-  return { lieux, etiquettes, echelle: ms.length ? { min: Math.min(...ms), max: Math.max(...ms) } : null }
+  const ms = dansLEchelle.map((f) => f.properties.minutes), hors = lieux.filter((f) => f.properties.hors).length
+  return { lieux, etiquettes, echelle: ms.length ? { min: Math.min(...ms), max: Math.max(...ms), ...(hors ? { seuil, hors, retenus: c.retenus } : {}) } : null }
 }
 
 // Ce que donne un calcul : le tracé d'une zone (et les tronçons d'un trajet en voiture), ou les minutes des lieux d'une couche.

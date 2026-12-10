@@ -12,9 +12,10 @@
  * se faire ou n'a plus rien à montrer : le document part alors sans elle.
  */
 import { nouvelleCarte } from '@/lib/carte/nouvelle.js'
-import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte } from './carte.js'
+import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte, sujetDeLaCarte } from './carte.js'
 import { cadrer, dessiner, preparer } from './dessin.js'
 import { CREDIT, FOND_DOCUMENT, GRIS_DOCUMENT } from './fond.js'
+import { sansRedite } from './document.js'
 
 const LARGEUR = 990, HAUTEUR = 620
 const attendre = (map, evenement, ms) => new Promise((resolu) => {
@@ -82,6 +83,8 @@ export function atelierDeCartes({ limite = Infinity } = {}) {
     if (!map.isStyleLoaded()) return false
     for (const [propriete, valeur] of Object.entries(GRIS_DOCUMENT)) map.setPaintProperty('fond', propriete, valeur)
     preparer(map, { sombre: false })
+    // Vue d'en haut, même pour des aires dressées en volume : sur le papier, la carte se lit en entier.
+    map.__plate = true
     return true
   }
 
@@ -106,8 +109,10 @@ export function atelierDeCartes({ limite = Infinity } = {}) {
       dessiner(map, r, plan)
       cadrer(map, r, plan, { marges: { top: 40, bottom: 40, left: 40, right: 40 } })
       await attendre(map, 'idle', reste(15000))
-      const legende = legendeDe(r, plan, T).filter((x) => x.forme !== 'titre').map((x) => ({ couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
-      return { image: photographier(map.getCanvas()), legende, titre: r.composition?.pourquoi || nomDeZoneAffiche(r.zoneLabel) || r.question }
+      // Le titre d'une échelle (« Résidences, bancs à moins de 400 m ») reste devant ses valeurs : « 0 » et « 1 » seuls ne disent rien.
+      // Une entrée sans pastille (des minutes écrites sur la carte) s'écrit comme un titre, sans carré de couleur.
+      const entrees = legendeDe(r, plan, T).map((x) => (['titre', 'texte'].includes(x.forme) ? { texte: x.texte, titre: true } : { couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
+      return { image: photographier(map.getCanvas()), ...sansRedite(entrees, r.composition?.pourquoi || sujetDeLaCarte(plan) || nomDeZoneAffiche(r.zoneLabel) || r.labels?.temps_trajet || r.question) }
     } catch (e) {
       console.warn('[diagnostic] image de carte', e)
       return null

@@ -62,13 +62,13 @@ export function texteRiche(texte, ordre) {
   return blocs
 }
 
-/** La figure d'une carte : son image, son titre et sa légende, une ligne par couleur. */
+/** La figure d'une carte : son image, son titre et sa légende, une ligne par couleur, le titre d'une échelle en gras. */
 export function figure({ image, titre, legende }, largeur = 495) {
   return {
     stack: [
       { image, width: largeur, alignment: 'center', margin: [0, 4, 0, 6] },
       ...(titre ? [{ text: titre, style: 'legende' }] : []),
-      ...legende.map((x) => ({ columns: [{ width: 14, canvas: [{ type: 'rect', x: 0, y: 3, w: 9, h: 6, color: x.couleur }] }, { text: x.texte, style: 'legende' }], margin: [0, 1, 0, 0] })),
+      ...legende.map((x) => (x.titre ? { text: x.texte, style: 'legende', bold: true, margin: [0, 3, 0, 0] } : { columns: [{ width: 14, canvas: [{ type: 'rect', x: 0, y: 3, w: 9, h: 6, color: x.couleur }] }, { text: x.texte, style: 'legende' }], margin: [0, 1, 0, 0] })),
     ],
     unbreakable: true, margin: [0, 2, 0, 14],
   }
@@ -93,5 +93,3 @@ export function pages({ titre, pied, content }) {
     },
   }
 }
-
-export const nomDuFichier = (titre) => `${String(titre).replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Note'}.pdf`

@@ -66,12 +66,32 @@ function poserCamera(map, vue, anime) {
   const voulue = { pitch: vue.inclinaison ?? 0, bearing: vue.orientation ?? 0 }
   const avant = map.__camera
   map.__camera = voulue
-  const enVolume = voulue.pitch > 0 || voulue.bearing !== 0
+  map.__inclinaisonDemandee = vue.inclinaison != null
+  gestes(map)
+  if (avant && avant.pitch === voulue.pitch && avant.bearing === voulue.bearing) return
+  const cible = cameraVoulue(map)
+  if (Math.abs(map.getPitch() - cible.pitch) < 0.5 && ecart(map.getBearing(), cible.bearing) < 0.5) return
+  map.easeTo({ ...cible, duration: anime && !sansAnimation() ? 900 : 0 })
+}
+
+// Une carte inclinée ou tournée se tourne et s'incline aussi à la main ; à plat, elle reste à plat.
+function gestes(map) {
+  const c = cameraVoulue(map), enVolume = c.pitch > 0 || c.bearing !== 0
   for (const geste of [map.dragRotate, map.touchPitch]) geste?.[enVolume ? 'enable' : 'disable']()
   map.touchZoomRotate?.[enVolume ? 'enableRotation' : 'disableRotation']()
-  if (avant && avant.pitch === voulue.pitch && avant.bearing === voulue.bearing) return
-  if (Math.abs(map.getPitch() - voulue.pitch) < 0.5 && ecart(map.getBearing(), voulue.bearing) < 0.5) return
-  map.easeTo({ ...voulue, duration: anime && !sansAnimation() ? 900 : 0 })
+}
+
+// L'inclinaison qui fait lire des aires dressées en volume, quand la conversation n'en a pas demandé une autre.
+const INCLINAISON_DES_VOLUMES = 52
+
+/**
+ * La carte montre-t-elle des aires dressées en volume (dessin.js) : elle
+ * s'incline alors pour qu'on les lise, sauf une carte figée dans un document
+ * (`map.__plate`, image-carte.js), qui reste vue d'en haut.
+ */
+export function marquerVolumes(map, oui) {
+  map.__volumes = oui && !map.__plate
+  gestes(map)
 }
 
 /**
@@ -85,4 +105,7 @@ export function poserVue(map, vue = {}, { sombre = false, anime = true } = {}) {
 }
 
 /** L'inclinaison et l'orientation qu'un cadrage garde (dessin.js). */
-export const cameraVoulue = (map) => map.__camera || { pitch: map.getPitch(), bearing: map.getBearing() }
+export function cameraVoulue(map) {
+  const c = map.__camera || { pitch: map.getPitch(), bearing: map.getBearing() }
+  return map.__volumes && !map.__inclinaisonDemandee ? { ...c, pitch: Math.max(c.pitch, INCLINAISON_DES_VOLUMES) } : c
+}

@@ -17,8 +17,19 @@ celles des autres dans « Questions posées », avec leur auteur. Un contributeu
 invité ne voit qu'un message qui lui dit à qui demander le rôle.
 
 Une réponse se lit en texte, en tableaux, en graphiques et sur la carte. Elle
-s'emporte de deux façons : la note PDF de la réponse, et le rapport de la zone
-étudiée (`lib/note.js`, `lib/rapport.js`, mise en page dans `lib/pdf.js`).
+s'emporte de deux façons : le document de la réponse, et le rapport de la zone
+étudiée (`lib/note.js`, `lib/rapport.js`, mise en page dans `lib/pdf.js`). Le
+document sort dans le format que la personne a demandé à l'assistant (note PDF
+par défaut, présentation PowerPoint, document Word, classeur Excel), et le même
+document se prend dans les trois autres par le menu à côté du bouton : le
+diaporama (`lib/diaporama.js`, pptxgenjs : une diapositive par partie, un seul
+visuel, graphiques que PowerPoint retouche, texte entier dans les notes), le
+document Word (`lib/word.js`, docx), le classeur (`lib/classeur.js`, SheetJS :
+une feuille de synthèse puis une par tableau et par graphique, nombres en
+nombres). Les quatre se font dans le navigateur, chacun chargé au premier
+document de son format ; ce qu'ils partagent est dans `lib/document.js`. La
+carte d'un document est la même image que celle de la note PDF, sur les tuiles
+de l'IGN.
 
 ## Les calculs de Mapbox et la vue de la carte
 

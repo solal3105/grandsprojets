@@ -55,4 +55,36 @@ test.describe('0.110 - Cadrage de la carte d\'une réponse', () => {
       expect(Math.abs(y + 0.005 - 45.757) * 111000).toBeLessThan(3000);
     }
   });
+
+  test('0.110.6 - Un sujet hors de la zone (les compteurs les plus proches d\'une avenue) se cadre avec elle', () => {
+    // Avenue Rockefeller, 09/12/2026 : le compteur cité, à 1,3 km, et l'avenue n'étaient jamais ensemble dans le cadre.
+    const avenue = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[4.878, 45.743], [4.900, 45.736]] } }
+    const compteur = point(4.9008, 45.7363), voisins = [point(4.9015, 45.7368), point(4.9001, 45.7359)]
+    expect(objetsDuCadre({ zones: [avenue], sujet: [compteur], contexte: voisins })).toContain(avenue)
+    // Loin de tout (un objet à 30 km), le sujet seul
+    const loin = point(5.25, 45.9)
+    expect(objetsDuCadre({ zones: [avenue], sujet: [loin] })).not.toContain(avenue)
+  })
+
+  test('0.110.7 - Une zone faite d\'une ligne (un trajet) se cadre avec ses objets tant qu\'elle reste à leur échelle', () => {
+    // Gare de Dijon - place de la Libération, 10/12/2026 : les bancs tous au bout du trajet de 1,1 km, cadrés sans lui.
+    const trajet = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[5.0275, 47.3233], [5.0353, 47.3225], [5.0415, 47.3215]] } }
+    const bancs = [point(5.0372, 47.3222), point(5.0401, 47.3218), point(5.0414, 47.3216)]
+    expect(objetsDuCadre({ zones: [trajet], sujet: bancs })).toEqual([...bancs, trajet])
+    // Une route départementale de 30 km et quelques objets sur 500 m : les objets seuls
+    const route = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[4.80, 47.30], [5.20, 47.30]] } }
+    const pres = [point(5.000, 47.3001), point(5.006, 47.3002)]
+    expect(objetsDuCadre({ zones: [route], sujet: pres })).toEqual(pres)
+  })
+
+  test('0.110.8 - Des lignes qui filent loin de la zone ne font pas le cadre quand le sujet a des arrêts à son échelle', () => {
+    // CHU de Dijon, 10/12/2026 : les arrêts autour de l'hôpital et les lignes de car qui vont jusqu'à Gray.
+    const hopital = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[5.066, 47.318], [5.074, 47.318], [5.074, 47.322], [5.066, 47.322], [5.066, 47.318]]] } }
+    const arrets = [point(5.067, 47.3195), point(5.0735, 47.3205)]
+    const ligne = (x) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[5.02, 47.30], [5.07, 47.32], [x, 47.45]] } })
+    expect(objetsDuCadre({ zones: [hopital], sujet: [...arrets, ligne(5.59)] })).toEqual([...arrets, hopital])
+    // Une ligne à l'échelle de ses arrêts (le tram et ses stations) reste dans le cadre.
+    const tram = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[5.066, 47.319], [5.074, 47.321]] } }
+    expect(objetsDuCadre({ zones: [hopital], sujet: [...arrets, tram] })).toEqual([...arrets, tram, hopital])
+  })
 });

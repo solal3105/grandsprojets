@@ -182,12 +182,54 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     expect(etiquettes.map((f) => [f.geometry.coordinates, f.properties.etiquette, f.properties.text])).toEqual([[points[0], '4,5 min', 'Centre'], [points[1], '21 min', 'Gare']]);
     expect(echelle).toEqual({ min: 4.5, max: 21 });
     expect(enMinutes(12)).toBe('12 min');
+    // Le médecin de la commune même : « de moins d'1 min à 25 min » en légende, plutôt que « de 0,4 min » (Pays Châtillonnais).
+    expect(enMinutes(0.4)).toBe('moins d\'1 min');
 
     // Un départ et ses arrivées : les arrivées se colorient
     const depuisLaGare = tempsDesLieux(couche, { lecture: 'arrivees', points }, new Map([['1|3', 600]]));
     expect(depuisLaGare.lieux.map((f) => f.properties.minutes)).toEqual([undefined, undefined, undefined, 10]);
     // Un tableau croisé ne se colorie pas
     expect(tempsDesLieux(couche, { lecture: null, points }, durees).echelle).toBeNull();
+  });
+
+  test('0.107.16 - Une zone atteinte en N minutes montre son point de départ, nommé, tant que la zone reste', () => {
+    // Alise-Sainte-Reine, nuit du 09/12/2026 : le contour à 10 minutes à pied du MuséoParc, sans le MuséoParc
+    const r = nouvelleReponse({ id: 'q', question: 'Autour du MuséoParc' });
+    for (const [id, label, m] of [['z1', 'À 5 min à pied d\'Alésia Muséoparc (Alise-Sainte-Reine)', 5], ['z2', 'À 10 min à pied d\'Alésia Muséoparc (Alise-Sainte-Reine)', 10], ['z3', 'À 20 min en voiture de la gare, mardi à 8 h', 20]]) {
+      appliquer(r, { type: 'zone', id, label, calcul: [isochrone(m)] });
+    }
+    const departs = r.ov.filter((f) => f.properties.layer === 'depart_zone');
+    // Un point par lieu de départ, pas un par durée ; l'heure de départ ne fait pas partie du nom
+    expect(departs.map((f) => f.properties.etiquette)).toEqual(['Alésia Muséoparc (Alise-Sainte-Reine)', 'la gare']);
+    expect(departs[0].geometry.coordinates).toEqual(GARE);
+    // Les zones retirées emportent leur point
+    appliquer(r, { type: 'zones_keep', ids: ['z2'] });
+    expect(r.ov.filter((f) => f.properties.layer === 'depart_zone').map((f) => f.properties.text)).toEqual(['Alésia Muséoparc (Alise-Sainte-Reine)']);
+  });
+
+  test('0.107.15 - Avec la durée dite, l\'échelle et les minutes vont aux lieux du côté dont parle la réponse, les autres restent en retrait', () => {
+    // Office de tourisme de Nuits-Saint-Georges (09/12/2026) : les monuments à 15 min à vélo se perdaient parmi tous ceux du
+    // territoire, coloriés jusqu'à 110 min, et la carte se cadrait sur tout le territoire.
+    const points = [[4.95, 47.13], [4.96, 47.13], [4.97, 47.14], [4.83, 47.27]]
+    const monument = (j, text) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: points[j] }, properties: { layer: 'temps_trajet', role: 'arrivee', j, text } })
+    const couche = [{ type: 'Feature', geometry: { type: 'Point', coordinates: points[0] }, properties: { layer: 'temps_trajet', role: 'depart', i: 0, text: 'Gare' } }, monument(1, 'Beffroi'), monument(2, 'Château'), monument(3, 'Abbaye')]
+    const durees = new Map([['0|1', 330], ['0|2', 780], ['0|3', 6600]])
+    const { lieux, etiquettes, echelle } = tempsDesLieux(couche, { lecture: 'arrivees', points, seuil_minutes: 15, retenus: 'en_deca' }, durees)
+    expect(lieux.map((f) => f.properties.hors)).toEqual([undefined, undefined, undefined, true])
+    expect(lieux[3].properties.minutes).toBe(110)
+    expect(etiquettes.map((f) => f.properties.text)).toEqual(['Beffroi', 'Château'])
+    expect(echelle).toEqual({ min: 5.5, max: 13, seuil: 15, hors: 1, retenus: 'en_deca' })
+    // « À plus de 15 minutes » (Is-sur-Tille, nuit du 09/12/2026) : ceux d'au-delà sont ceux qu'on regarde
+    const plus = tempsDesLieux(couche, { lecture: 'arrivees', points, seuil_minutes: 15, retenus: 'au_dela' }, durees)
+    expect(plus.lieux.map((f) => f.properties.hors)).toEqual([undefined, true, true, undefined])
+    expect(plus.etiquettes.map((f) => f.properties.text)).toEqual(['Abbaye'])
+    expect(plus.echelle).toEqual({ min: 110, max: 110, seuil: 15, hors: 2, retenus: 'au_dela' })
+    // Aucun lieu du côté retenu, ou le côté pas dit : le seuil ne trie rien, l'échelle les reprend tous
+    for (const c of [{ seuil_minutes: 3, retenus: 'en_deca' }, { seuil_minutes: 15 }]) {
+      const tous = tempsDesLieux(couche, { lecture: 'arrivees', points, ...c }, durees)
+      expect(tous.lieux.some((f) => f.properties.hors)).toBe(false)
+      expect(tous.echelle).toEqual({ min: 5.5, max: 110 })
+    }
   });
 
   test('0.107.9 - Chaque calcul d\'une réponse se pose à sa place : contours, tracé et trafic, minutes des lieux', async () => {
@@ -286,6 +328,9 @@ test.describe('0.107 - Diagnostic terrain : calculs de Mapbox refaits dans la pa
     expect(famillesDeTemps(colleges.slice(0, 3)).map((f) => f.texte)).toEqual(colleges.slice(0, 3));
     expect(famillesDeTemps(['À 5 min à pied de la gare', 'À 10 min à pied de la gare'])).toEqual([{ texte: 'À 5 et 10 min à pied de la gare', n: 2 }]);
     expect(nomDeZoneAffiche(colleges.join(' ; '))).toBe('À 10 min à pied d’un des 8 lieux');
+    // Des noms élidés (« d'Alésia ») se réunissent de même
+    const eli = ['Alésia', 'Ancy', 'Étais', 'Is'].map((n) => `À 10 min à pied d'${n}`);
+    expect(famillesDeTemps(eli)).toEqual([{ texte: 'À 10 min à pied d’un des 4 lieux', n: 1 }]);
   });
 
   test('0.107.14 - La partie de la carte affichée, prise comme zone par l\'assistant, n\'est ni tracée ni nommée', () => {

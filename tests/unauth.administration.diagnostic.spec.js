@@ -5,6 +5,7 @@ import { TERRITOIRE, reponseParDefaut, simulerRelaisDiagnostic } from './fixture
 import { cleDeCouche } from '../netlify/functions/lib/assistant-diagnostic.mjs';
 import { SEQUENCE } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 import * as XLSX from 'xlsx';
+import JSZip from 'jszip';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -599,6 +600,60 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     await Promise.all([page.waitForEvent('download'), bouton.click()]);
     expect(demandes.some((u) => u.includes('data.geopf.fr/wmts') && u.includes('PLANIGNV2'))).toBe(true);
     expect(demandes.filter((u) => /api\.mapbox\.com\/styles\//.test(u))).toEqual([]);
+  });
+
+  test('20.10.59 - Une présentation demandée se télécharge en PowerPoint, et le même document en PDF, en Word et en Excel', async ({ page }) => {
+    // Nuit du 09/12/2026 : « fais-moi une courte présentation PowerPoint pour l'élu » donnait une note PDF.
+    // Titre sans accent : le Chromium des essais nomme « download » tout fichier dont le nom porte un accent.
+    const note = {
+      titre: 'Bancs autour des maisons de retraite', objet: 'Les résidences pour personnes âgées et les bancs à moins de 400 m à pied.', format: 'powerpoint',
+      chiffres_cles: [{ valeur: '6', libelle: 'résidences sans banc' }], en_bref: ['Six résidences ne comptent aucun banc à moins de 400 m à pied.'],
+      sections: [
+        { titre: 'Six résidences ne comptent aucun banc', texte: 'Les six résidences sont à Dijon et autour [[r1]] :\n\n1. Deux à Dijon.\n2. Quatre autour.', diapo: ['Deux sont à Dijon.'],
+          tableau: { colonnes: ['Résidence', 'Bancs'], lignes: [['Les Cassissines', '0'], ['Le Panorama', '0']] } },
+        { titre: 'Fontaine-lès-Dijon vient ensuite', texte: 'Un seul banc :\n\n1. Le poser.\n2. Le compter.', graphique: { titre: 'Bancs à moins de 400 m', barres: [{ libelle: 'Fontaine-lès-Dijon', valeur: 1, accent: true }, { libelle: 'Talant', valeur: 3 }] } },
+      ],
+      suites: ['Poser des bancs devant les six résidences.'], limites: 'Les bancs viennent d’OpenStreetMap.', jeux: ['Base permanente des équipements'],
+      refs: [{ ref: 'r1', text: 'EHPAD Les Cassissines', layer: 'Base permanente des équipements' }],
+    };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.splice(evenements.length - 1, 0, { type: 'document', doc: note });
+      return evenements;
+    } } });
+    await poser(page);
+    await expect(page.locator('[data-note]')).toContainText('Présentation PowerPoint');
+    const telecharger = async (declencher) => { const [f] = await Promise.all([page.waitForEvent('download'), declencher()]); return { nom: f.suggestedFilename(), octets: readFileSync(await f.path()) }; };
+    const pptx = await telecharger(() => page.getByRole('button', { name: 'Télécharger la présentation' }).click());
+    expect(pptx.nom).toBe('Bancs autour des maisons de retraite.pptx');
+    const diapos = await JSZip.loadAsync(pptx.octets);
+    const xml = await Promise.all(Object.keys(diapos.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).map((n) => diapos.file(n).async('string')));
+    // Couverture, l'essentiel, la partie au tableau, la partie au graphique, les suites, les limites et les sources
+    expect(xml).toHaveLength(6);
+    expect(xml.join(' ')).toContain('Fontaine-lès-Dijon vient ensuite');
+    // Une suite courte s'écrit en grand sur sa diapositive, pas en 16 points au haut d'une page vide (Talant, même nuit).
+    expect(xml.find((x) => x.includes('Poser des bancs devant les six résidences.'))).toContain('sz="2400"');
+    expect(Object.keys(diapos.files).some((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n))).toBe(true);
+    const autre = async (format, nom) => telecharger(async () => { await page.getByRole('button', { name: 'Télécharger dans un autre format' }).click(); await page.getByRole('menuitem', { name: nom }).click(); });
+    const pdf = await autre('pdf', 'PDF');
+    expect(pdf.octets.subarray(0, 5).toString()).toBe('%PDF-');
+    const word = await autre('word', 'Word');
+    expect(word.nom).toBe('Bancs autour des maisons de retraite.docx');
+    const corps = await (await JSZip.loadAsync(word.octets)).file('word/document.xml').async('string');
+    expect(corps).toContain('Six résidences ne comptent aucun banc');
+    // Chaque liste a sa numérotation : Word continuait d'une liste à l'autre, la deuxième commençait à 3 et la
+    // source, numérotée comme son renvoi, devenait la 5e (même nuit).
+    const liste = (texte) => corps.split('</w:p>').find((p) => p.includes(texte))?.match(/<w:numId w:val="(\d+)"\/>/)?.[1];
+    expect(liste('Quatre autour.')).toBe(liste('Deux à Dijon.'));
+    expect(new Set([liste('Deux à Dijon.'), liste('Le poser.'), liste('EHPAD Les Cassissines')]).size).toBe(3);
+    const excel = await autre('excel', 'Excel');
+    expect(excel.nom).toBe('Bancs autour des maisons de retraite.xlsx');
+    const classeur = XLSX.read(excel.octets);
+    expect(classeur.SheetNames[0]).toBe('Synthèse');
+    // Un nom de feuille trop long se coupe à la fin d'un mot, et la feuille d'un graphique porte son titre.
+    expect(classeur.SheetNames).toEqual(['Synthèse', '1. Six résidences ne comptent', '2. Bancs à moins de 400 m']);
+    // Les nombres d'un tableau s'écrivent en nombres
+    expect(XLSX.utils.sheet_to_json(classeur.Sheets[classeur.SheetNames[1]], { header: 1 })[1]).toEqual(['Les Cassissines', 0]);
   });
 });
 
@@ -1242,7 +1297,7 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     // Les marches partent de la plus petite vraie valeur, pas de zéro.
     expect(couleur[3][3]).toBe(900);
     await expect(legende(page)).toContainText('de 900 à');
-    await expect(legende(page)).toContainText('Sans valeur : habitants par équipement');
+    await expect(legende(page)).toContainText('Habitants par équipement : non renseigné');
   });
 
   test('20.10.52 - Trop de quartiers cités et déjà peints en aplat : pas de point sombre en leur centre, le repère revient au survol de son renvoi', async ({ page }) => {
@@ -1315,6 +1370,21 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~lab', 'visibility'))).toBe('visible');
   });
 
+  test('20.10.61 - Les noms d\'une carte en dégradé essaient les quatre côtés de leur point, les moins bien dotés d\'abord', async ({ page }) => {
+    // Nuit du 10/12/2026, villages de la Tille : le nom d'une commune, posé d'office sous son point, tombait sur ses
+    // commerces et se taisait (8 noms sur 23), et ceux des villages sans aucun commerce n'avaient pas la priorité.
+    const carre = (x) => [[[x, 47.5], [x + 0.03, 47.5], [x + 0.03, 47.52], [x, 47.52], [x, 47.5]]];
+    const communes = Array.from({ length: 10 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: carre(5.0 + 0.03 * i) }, properties: { ref: `2100${i}`, layer: 'carte_1', nom: `Village ${i}`, commerces: i } }));
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([
+      { type: 'overlay', layer: 'carte_1', label: 'Commerces par commune', carte: true, features: communes },
+      { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'analyse_1', titre: 'Commerces par commune', nombre: 10, couleur_par: 'commerces', etiquette_par: 'nom', degrade_inverse: true }] },
+    ]) } });
+    await poserEtAttendre(page, 'Quels villages n\'ont aucun commerce ?');
+    await expect.poll(async () => etatCarte(page, (m) => m.getLayoutProperty('carte_1~lab', 'visibility'))).toBe('visible');
+    expect(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~lab', 'text-variable-anchor'))).toEqual(['top', 'bottom', 'left', 'right']);
+    expect(JSON.stringify(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~lab', 'symbol-sort-key')))).toContain('["to-number",["get","commerces"],0]');
+  });
+
   test('20.10.48 - La légende parle avec les noms de l\'assistant, nomme son unique zone, et trop de repères ne couvrent pas la carte', async ({ page }) => {
     // Banc B2 du 6 décembre : « prix median eur m2 : 408 » (B10), des années écrites 2 020 (B4), un itinéraire appelé
     // « Zone étudiée » (L10), 33 pastilles numérotées sur les quartiers (B10, B6).
@@ -1357,5 +1427,29 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(r.n).toBe(n)
     expect(r.discrets).toBe(n)
     expect(JSON.stringify(r.filtre)).toContain('discret')
+  });
+  test('20.10.60 - Des aires chiffrées par leur taille se dressent en volume, la carte s\'incline, puis revient à plat', async ({ page }) => {
+    // Nuit du 09/12/2026 : des habitants par carreau « en relief » ; taille_par sur des surfaces n'avait aucun effet.
+    const carreaux = Array.from({ length: 6 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[4.88 + 0.003 * i, 45.77], [4.883 + 0.003 * i, 45.77], [4.883 + 0.003 * i, 45.773], [4.88 + 0.003 * i, 45.773], [4.88 + 0.003 * i, 45.77]]] }, properties: { ref: `carreau#${i}`, layer: 'carte_1', habitants: 100 * (i + 1) } }));
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: {
+      reponse: () => (++tour === 1 ? repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Habitants', carte: true, features: carreaux },
+        { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'carreaux', titre: 'Habitants par carreau de 200 m', nombre: 6, forme: 'surfaces', couleur_par: 'habitants', taille_par: 'habitants', degrade_neutre: true, noms: { habitants: 'habitants' } }] },
+      ], 'Les habitants se tassent à l\'est.') : repondre([
+        { type: 'overlay', layer: 'carte_1', label: 'Habitants', carte: true, features: carreaux },
+        { type: 'carte_composee', remplacer: true, couches: [{ key: 'carte_1', source: 'carreaux', titre: 'Habitants par carreau de 200 m', nombre: 6, forme: 'surfaces', couleur_par: 'habitants', degrade_neutre: true, noms: { habitants: 'habitants' } }] },
+      ], 'Les mêmes, à plat.'))(),
+    } });
+    await poserEtAttendre(page, 'Où vivent les habitants ? En relief.', 'se tassent');
+    await expect.poll(() => etatCarte(page, (m) => [m.getLayoutProperty('carte_1~vol', 'visibility'), m.getLayoutProperty('carte_1~fill', 'visibility')].join())).toBe('visible,none');
+    const hauteur = await etatCarte(page, (m) => JSON.stringify(m.getPaintProperty('carte_1~vol', 'fill-extrusion-height')));
+    expect(hauteur).toContain('habitants');
+    await expect.poll(() => etatCarte(page, (m) => m.getPitch())).toBeGreaterThan(40);
+    await expect(legende(page)).toContainText('en couleur et en hauteur');
+    // La réponse suivante, sans volume, remet la carte à plat.
+    await poserEtAttendre(page, 'Et à plat ?', 'Les mêmes, à plat.');
+    await expect.poll(() => etatCarte(page, (m) => m.getLayoutProperty('carte_1~vol', 'visibility'))).toBe('none');
+    await expect.poll(() => etatCarte(page, (m) => m.getPitch())).toBeLessThan(1);
   });
 });
