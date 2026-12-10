@@ -1,10 +1,10 @@
 # Licence Open Projets
 
-**Copyright © 2025-2026 Solal Gendrin. Tous droits réservés.**
+**Copyright © 2025-2026 VAZY. Tous droits réservés.**
 
 Open Projets (anciennement GrandsProjets) est un logiciel propriétaire. Il est protégé par le droit d'auteur (Code de la propriété intellectuelle, France). Le fait que son code source soit visible publiquement sur GitHub n'en fait pas un logiciel libre ni un logiciel « open source », et ne vaut cession ni concession d'aucun droit au-delà de ce qui est écrit ci-dessous.
 
-Le titulaire des droits, Solal Gendrin, est seul à décider de ce qui est permis. Toute autorisation qui n'est pas écrite dans cette licence doit être donnée par lui, par écrit, avant tout usage. Aucune autorisation n'est jamais implicite.
+Les droits appartiennent à VAZY, éditrice d'Open Projets. Solal Gendrin, directeur produit et technique de VAZY, est seul à décider de ce qui est permis au-delà de cette licence : toute autorisation qui n'y est pas écrite doit être donnée par lui, par écrit, avant tout usage. Aucune autorisation n'est jamais implicite.
 
 ---
 
@@ -39,7 +39,7 @@ Une collectivité ou une organisation qui souhaite utiliser Open Projets le fait
 
 ## 4. Contributions
 
-Une contribution proposée au dépôt officiel est acceptée ou refusée librement par Solal Gendrin. En proposant une contribution, son auteur garantit qu'il en a le droit et cède à Solal Gendrin, à titre gratuit, pour le monde entier et pour toute la durée des droits d'auteur, l'ensemble des droits patrimoniaux sur cette contribution (reproduction, représentation, adaptation, distribution, exploitation commerciale), afin qu'elle puisse être intégrée au logiciel et exploitée sous la présente licence ou sous toute autre licence. Contribuer ne donne aucun droit sur le logiciel.
+Une contribution proposée au dépôt officiel est acceptée ou refusée librement par Solal Gendrin, pour VAZY. En proposant une contribution, son auteur garantit qu'il en a le droit et cède à VAZY, à titre gratuit, pour le monde entier et pour toute la durée des droits d'auteur, l'ensemble des droits patrimoniaux sur cette contribution (reproduction, représentation, adaptation, distribution, exploitation commerciale), afin qu'elle puisse être intégrée au logiciel et exploitée sous la présente licence ou sous toute autre licence. Contribuer ne donne aucun droit sur le logiciel.
 
 ## 5. Noms et identité visuelle
 
