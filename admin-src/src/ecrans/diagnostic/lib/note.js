@@ -75,15 +75,15 @@ async function definition(doc, { territoire, date, carteDe }) {
 }
 
 /**
- * Prépare et télécharge la note ou le rapport. `carteDe(k, couches)` rend la
- * figure d'une carte de la conversation. Lève une erreur au message lisible si
- * le document n'a pas pu être fait.
+ * Prépare la note ou le rapport en PDF : { fichier (Blob), nom }. `carteDe(k,
+ * couches)` rend la figure d'une carte de la conversation, ou null : c'est
+ * elle qui borne le temps des cartes, le document part sans celles qu'elle
+ * n'a pas pu faire.
  */
-export async function telechargerNote(doc, options) {
+export async function preparerNote(doc, options) {
   const pdfMake = await chargerPdf()
-  const def = await Promise.race([(doc.rapport ? definitionRapport : definition)(doc, options), new Promise((resolu) => setTimeout(resolu, 60000))])
-  if (!def) throw new Error('Le document a pris plus d\'une minute à préparer. Réessayez.')
-  pdfMake.createPdf(def).download(nomDuFichier(doc.titre))
+  const def = await (doc.rapport ? definitionRapport : definition)(doc, options)
+  return { fichier: await pdfMake.createPdf(def).getBlob(), nom: nomDuFichier(doc.titre) }
 }
 
 /** Ce que le document contient, en quelques mots : parties, cartes, enjeux, sources. */

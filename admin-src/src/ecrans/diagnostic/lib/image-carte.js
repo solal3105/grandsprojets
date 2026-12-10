@@ -8,8 +8,8 @@
  * thème du rapport ; une liste vide : la zone seule). Ce que Mapbox a calculé
  * (zones atteintes en N minutes, itinéraires, temps de trajet : `mapbox: true`)
  * n'y figure pas non plus : ses conditions interdisent d'en garder le résultat.
- * Rend { image, legende, titre }, ou null si la carte n'a pas pu se faire ou
- * n'a plus rien à montrer : le document part alors sans elle.
+ * Chaque image est { image, legende, titre }, ou null si la carte n'a pas pu
+ * se faire ou n'a plus rien à montrer : le document part alors sans elle.
  */
 import { nouvelleCarte } from '@/lib/carte/nouvelle.js'
 import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte } from './carte.js'
@@ -18,6 +18,7 @@ import { CREDIT, FOND_DOCUMENT, GRIS_DOCUMENT } from './fond.js'
 
 const LARGEUR = 990, HAUTEUR = 620
 const attendre = (map, evenement, ms) => new Promise((resolu) => {
+  if (!ms) return resolu()
   const t = setTimeout(resolu, ms)
   map.once(evenement, () => { clearTimeout(t); resolu() })
 })
@@ -56,40 +57,67 @@ function photographier(carte) {
   return image.toDataURL('image/jpeg', 0.86)
 }
 
-export async function imageDeCarte(r, plan, T, { couches = null } = {}) {
-  const imprimable = sansMapbox(r)
-  if (imprimable !== r) {
-    r = imprimable
-    if (!r.zones.length && !r.ov.length) return null
-    plan = planDeCarte(r, T)
-  }
-  if (couches) {
-    r = reduite(r, T, couches)
-    if (couches.length ? !r.ov.length : !r.zones.length) return null
-    plan = planDeCarte(r, T)
-  }
-  const hote = document.createElement('div')
-  Object.assign(hote.style, { position: 'fixed', left: '-20000px', top: '0', width: `${LARGEUR}px`, height: `${HAUTEUR}px` })
-  document.body.appendChild(hote)
-  let map = null
-  try {
+/**
+ * L'atelier des cartes d'un document : une seule carte hors de l'écran, créée
+ * à la première image et reprise pour chacune des suivantes, puis retirée par
+ * `fermer()`. Un rapport compte une carte par thème : en créer une par image
+ * coûtait un chargement facturé chaque fois, et sur un téléphone jusqu'à
+ * trente secondes chacune (Salon des maires, 10/12/2026 : un rapport de six
+ * cartes dépassait la minute et ne se téléchargeait jamais). Passé `limite`
+ * (une heure en millisecondes), plus aucune carte ne se fait : le document part
+ * sans celles qui restent, plutôt que pas du tout.
+ */
+export function atelierDeCartes({ limite = Infinity } = {}) {
+  const reste = (ms) => Math.max(0, Math.min(ms, limite - Date.now()))
+  let hote = null, map = null, prete = null
+
+  async function ouvrir() {
+    hote = document.createElement('div')
+    Object.assign(hote.style, { position: 'fixed', left: '-20000px', top: '0', width: `${LARGEUR}px`, height: `${HAUTEUR}px` })
+    document.body.appendChild(hote)
     map = nouvelleCarte(hote, FOND_DOCUMENT, {
       navigation: false, interactive: false, preserveDrawingBuffer: true, fadeDuration: 0, pixelRatio: 2, center: [2.4, 46.6], zoom: 5,
     })
-    await attendre(map, 'load', 15000)
-    if (!map.isStyleLoaded()) return null
+    await attendre(map, 'load', reste(15000))
+    if (!map.isStyleLoaded()) return false
     for (const [propriete, valeur] of Object.entries(GRIS_DOCUMENT)) map.setPaintProperty('fond', propriete, valeur)
     preparer(map, { sombre: false })
-    dessiner(map, r, plan)
-    cadrer(map, r, plan, { marges: { top: 40, bottom: 40, left: 40, right: 40 } })
-    await attendre(map, 'idle', 15000)
-    const legende = legendeDe(r, plan, T).filter((x) => x.forme !== 'titre').map((x) => ({ couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
-    return { image: photographier(map.getCanvas()), legende, titre: r.composition?.pourquoi || nomDeZoneAffiche(r.zoneLabel) || r.question }
-  } catch (e) {
-    console.warn('[diagnostic] image de carte', e)
-    return null
-  } finally {
-    map?.remove()
-    hote.remove()
+    return true
   }
+
+  async function image(r, plan, T, { couches = null } = {}) {
+    const imprimable = sansMapbox(r)
+    if (imprimable !== r) {
+      r = imprimable
+      if (!r.zones.length && !r.ov.length) return null
+      plan = planDeCarte(r, T)
+    }
+    if (couches) {
+      r = reduite(r, T, couches)
+      if (couches.length ? !r.ov.length : !r.zones.length) return null
+      plan = planDeCarte(r, T)
+    }
+    if (!reste(1)) return null
+    try {
+      prete ??= ouvrir()
+      if (!(await prete)) return null
+      // Une même réponse se dessine plusieurs fois, réduite à un thème chaque fois : ses objets repartent toujours.
+      map.__signature = null
+      dessiner(map, r, plan)
+      cadrer(map, r, plan, { marges: { top: 40, bottom: 40, left: 40, right: 40 } })
+      await attendre(map, 'idle', reste(15000))
+      const legende = legendeDe(r, plan, T).filter((x) => x.forme !== 'titre').map((x) => ({ couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
+      return { image: photographier(map.getCanvas()), legende, titre: r.composition?.pourquoi || nomDeZoneAffiche(r.zoneLabel) || r.question }
+    } catch (e) {
+      console.warn('[diagnostic] image de carte', e)
+      return null
+    }
+  }
+
+  function fermer() {
+    map?.remove()
+    hote?.remove()
+  }
+
+  return { image, fermer }
 }
