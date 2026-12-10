@@ -295,3 +295,4 @@ test.describe('0.109 - Diagnostic terrain : l\'essai public', () => {
     await expect(cadre.getByText(QUESTION)).toHaveCount(0);
   });
 });
+

@@ -11,6 +11,7 @@ import * as mesure from './mesure.js'
  * aujourd'hui) ou erreur. `credit` : { part, epuise, confirme, email }.
  * `offre` : la fenêtre de l'essai est ouverte (OffreEssai.vue). `stand` : la
  * page tourne sur la tablette d'un stand (main.js, `?stand=1`). */
+
 export const visiteur = reactive({ etat: 'attente', credit: null, message: '', offre: false, stand: false })
 
 const { relais } = clientDuRelais({ parametres: () => ({}) })

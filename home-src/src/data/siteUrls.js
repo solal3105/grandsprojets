@@ -22,6 +22,11 @@ export const KIOSK_URL = `${SITE_URL}/kiosk`
  * elle partage son origine. */
 export const SALON_COMMUNES_PATH = '/cartes/?kiosk=1&salon=1'
 
+/* La carte postale, outil de salon de carte-src : seule, puis dans l'écran du
+ * salon, où sa marque ne mène plus au site. */
+export const CARTE_POSTALE_URL = '/carte-postale/'
+export const SALON_CARTE_POSTALE_PATH = `${CARTE_POSTALE_URL}?salon=1`
+
 /* L'application d'une collectivité : /ville/{ville}/{module}.
  *
  * Les trois modules publics ont chacun leur adresse, et la carte est le

@@ -30,6 +30,7 @@ const erreur = ref('')
 // L'étape montrée : ouvert (crédit restant, adresse à confirmer), epuise, envoye, confirme, termine
 const etape = computed(() => {
   if (credit.value.confirme) return credit.value.epuise ? 'termine' : 'confirme'
+  if (credit.value.stand) return credit.value.epuise ? 'termine' : 'stand'
   if (envoye.value) return 'envoye'
   return credit.value.epuise ? 'epuise' : 'ouvert'
 })
@@ -46,6 +47,10 @@ const TEXTES = {
   confirme: {
     titre: 'Votre essai continue',
     texte: 'Votre adresse est confirmée. Pour voir l\'assistant sur les données de votre collectivité, demandez une démonstration.',
+  },
+  stand: {
+    titre: 'Votre essai sur le stand',
+    texte: 'Sur notre stand, votre essai est prolongé, sans adresse à donner. Pour voir l\'assistant sur les données de votre collectivité, demandez une démonstration.',
   },
   termine: {
     titre: 'Vous avez fait le tour de l\'essai',
@@ -89,7 +94,7 @@ async function envoyer() {
 
       <div class="flex flex-col gap-2" data-jauge>
         <div class="flex items-baseline justify-between text-sm">
-          <span class="font-medium">{{ credit.confirme ? 'Essai prolongé' : 'Essai gratuit' }}</span>
+          <span class="font-medium">{{ credit.confirme || credit.stand ? 'Essai prolongé' : 'Essai gratuit' }}</span>
           <span class="text-muted-foreground tabular-nums">{{ credit.epuise ? 'Terminé' : `Utilisé à ${utilise} %` }}</span>
         </div>
         <Progress :model-value="utilise" class="h-2" :aria-label="`Essai utilisé à ${utilise} %`" />

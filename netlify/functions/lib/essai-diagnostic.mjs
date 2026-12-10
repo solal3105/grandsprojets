@@ -8,7 +8,7 @@
  * e-mail confirmée par un lien porte ce crédit plus haut ; le lien vaut pour
  * le visiteur qui l'a demandé, sur n'importe quel appareil.
  */
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { adresseDeRetour } from './inviter.mjs';
 import { EMAIL_RE, domainesDeRetour } from './lien-connexion.mjs';
 import { courriel, texte, bouton } from '../../../supabase/functions/_shared/courriel.mjs';
@@ -30,6 +30,14 @@ export const ESSAI = {
   enveloppe: 100_000_000,
   /** Essais ouverts depuis un même réseau en vingt-quatre heures : assez pour le Wi-Fi d'un salon ou d'une mairie. */
   parOrigine: 50,
+  /**
+   * La tablette de notre stand, reconnue à la clé du stand (`DEMO_KIOSK_KEY`, celle qui lève déjà le quota de
+   * constructions de cartes) : chaque visiteur y a le crédit d'une adresse confirmée deux fois et demie, sans
+   * l'écrire, et les essais du stand ont leur propre compte par réseau. Le plafond par question (RESERVE_MICRO)
+   * et l'enveloppe du jour de l'espace tiennent comme partout.
+   */
+  creditStand: 5_000_000,
+  parOrigineStand: 500,
 };
 
 /** Les liens de confirmation demandés : par réseau et par adresse, sur vingt-quatre heures (reserve_public_mail). */
@@ -47,18 +55,31 @@ const egales = (a, b) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-/** Le témoin du visiteur `id`, à poser par Set-Cookie. Lu par le relais seul : ni script, ni autre site. */
-export function temoin(secret, id, { local = false } = {}) {
-  return `${TEMOIN}=${id}.${signer(secret, 'temoin', id)}; Path=/api/diagnostic/; Max-Age=${TEMOIN_DUREE}; HttpOnly; SameSite=Lax${local ? '' : '; Secure'}`;
+/**
+ * Le témoin du visiteur `id`, à poser par Set-Cookie. Lu par le relais seul : ni script, ni autre site. Celui d'un
+ * essai du stand porte une autre signature : on ne fait pas d'un témoin ordinaire celui du stand.
+ */
+export function temoin(secret, id, { local = false, stand = false } = {}) {
+  const valeur = stand ? `${id}.s.${signer(secret, 'temoin-stand', id)}` : `${id}.${signer(secret, 'temoin', id)}`;
+  return `${TEMOIN}=${valeur}; Path=/api/diagnostic/; Max-Age=${TEMOIN_DUREE}; HttpOnly; SameSite=Lax${local ? '' : '; Secure'}`;
 }
 
-/** Le visiteur que désigne le témoin de la requête, s'il porte notre signature ; null sinon. */
+/** { id, stand } du visiteur que désigne le témoin de la requête, s'il porte notre signature ; null sinon. */
 export function visiteurDuTemoin(secret, enteteCookie) {
   const brut = String(enteteCookie || '').split(/;\s*/).find((c) => c.startsWith(`${TEMOIN}=`))?.slice(TEMOIN.length + 1) || '';
-  const [id, sig] = brut.split('.');
-  if (!UUID.test(id || '') || !sig || secret.length < 32) return null;
-  return egales(sig, signer(secret, 'temoin', id)) ? id : null;
+  const parts = brut.split('.');
+  const stand = parts.length === 3 && parts[1] === 's';
+  const [id, sig] = stand ? [parts[0], parts[2]] : parts;
+  if (!UUID.test(id || '') || !sig || secret.length < 32 || (!stand && parts.length !== 2)) return null;
+  return egales(sig, signer(secret, stand ? 'temoin-stand' : 'temoin', id)) ? { id, stand } : null;
 }
+
+/**
+ * L'empreinte sous laquelle se comptent les essais du stand ouverts depuis un réseau : une autre que celle du
+ * réseau, de la même forme (la base n'accepte que 24 signes hexadécimaux), pour que le stand et les téléphones
+ * des visiteurs sur le même Wi-Fi ne se prennent pas leurs essais.
+ */
+export const origineDuStand = (origine) => createHash('sha256').update(`stand:${origine}`).digest('hex').slice(0, 24);
 
 /** Le jeton du lien de confirmation : le visiteur, l'adresse, et l'heure où il expire. */
 export function jetonAdresse(secret, { essai, email }, maintenant = Date.now()) {
@@ -83,8 +104,8 @@ export function lireJetonAdresse(secret, jeton, maintenant = Date.now()) {
  */
 export function creditDe(visiteur, engage) {
   const confirme = Boolean(visiteur?.email_confirme_at);
-  const limite = confirme ? ESSAI.creditConfirme : ESSAI.credit;
-  return { part: Math.round((engage / limite) * 1000) / 1000, epuise: engage >= limite, confirme, email: confirme ? visiteur.email : null };
+  const limite = limiteDe(visiteur);
+  return { part: Math.round((engage / limite) * 1000) / 1000, epuise: engage >= limite, confirme, email: confirme ? visiteur.email : null, stand: Boolean(visiteur?.stand) };
 }
 
 /**
@@ -94,10 +115,11 @@ export function creditDe(visiteur, engage) {
  * qu'il atteindrait sinon dans la journée et refuserait l'essai aux visiteurs suivants. Un essai qui porte une
  * adresse n'est jamais repris : le visiteur suivant verrait celle du précédent.
  */
-export const garderLEssai = ({ neuf = false, visiteur = null, questions = 0 } = {}) => Boolean(visiteur) && (!neuf || (questions === 0 && !visiteur.email));
+export const garderLEssai = ({ neuf = false, stand = false, visiteur = null, questions = 0 } = {}) => Boolean(visiteur)
+  && (!neuf || (questions === 0 && !visiteur.email && Boolean(visiteur.stand) === stand));
 
-/** La limite que la base applique au visiteur, selon que son adresse est confirmée. */
-export const limiteDe = (visiteur) => (visiteur?.email_confirme_at ? ESSAI.creditConfirme : ESSAI.credit);
+/** La limite que la base applique au visiteur : celle du stand, ou selon que son adresse est confirmée. */
+export const limiteDe = (visiteur) => (visiteur?.stand ? ESSAI.creditStand : visiteur?.email_confirme_at ? ESSAI.creditConfirme : ESSAI.credit);
 
 /** Le lien du message : la page de l'essai, sur le territoire où l'on était, avec le jeton. */
 export function lienDeConfirmation(retour, jeton) {
