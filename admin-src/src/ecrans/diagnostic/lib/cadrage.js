@@ -7,6 +7,8 @@ import { emprise } from '../../../lib/geo.js'
 
 const aire = (b) => (b ? Math.max(1e-12, (b[1][0] - b[0][0]) * (b[1][1] - b[0][1])) : 0)
 const places = (objets) => objets.filter((f) => f?.geometry?.coordinates)
+// La diagonale d'une emprise, en mètres.
+const diagonale = (b) => Math.hypot((b[1][0] - b[0][0]) * 111320 * Math.cos((((b[0][1] + b[1][1]) / 2) * Math.PI) / 180), (b[1][1] - b[0][1]) * 110540)
 
 // Un sujet fait d'un seul point (le total d'une commune posé en son centre) ne dit rien de l'échelle : le cadre prend
 // aussi ce que la carte montre autour, sinon il se serrait sur une rue (banc B10, W4 : les dix bornes de Caluire-et-Cuire
@@ -37,5 +39,9 @@ export function objetsDuCadre({ zones = [], sujet = [], contexte = [] }) {
   // 09/12/2026 : la légende citait des lieux hors du cadre).
   const disjoints = bs[1][0] < bz[0][0] || bs[0][0] > bz[1][0] || bs[1][1] < bz[0][1] || bs[0][1] > bz[1][1]
   if (disjoints) return aire(emprise([...s, ...z])) <= 16 * Math.max(aire(bz), aire(emprise(s))) ? [...s, ...z] : s
+  // Une zone faite d'une ligne (un trajet, une rue) n'a pas de surface : c'est le fil de la question, comparé au sujet
+  // par sa longueur. Des bancs tous au bout d'un trajet à pied de 1,1 km se cadraient sans le trajet, et sans les 784 m
+  // sans banc qu'il fallait voir (de la gare de Dijon à la place de la Libération, nuit du 10/12/2026).
+  if (z.every((f) => /LineString$/.test(f.geometry.type))) return diagonale(bz) <= 4 * diagonale(emprise(s)) ? [...s, ...z] : s
   return aire(bz) <= 4 * aire(emprise(s)) ? [...s, ...z] : s
 }

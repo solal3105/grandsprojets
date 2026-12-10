@@ -65,4 +65,15 @@ test.describe('0.110 - Cadrage de la carte d\'une réponse', () => {
     const loin = point(5.25, 45.9)
     expect(objetsDuCadre({ zones: [avenue], sujet: [loin] })).not.toContain(avenue)
   })
+
+  test('0.110.7 - Une zone faite d\'une ligne (un trajet) se cadre avec ses objets tant qu\'elle reste à leur échelle', () => {
+    // Gare de Dijon - place de la Libération, 10/12/2026 : les bancs tous au bout du trajet de 1,1 km, cadrés sans lui.
+    const trajet = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[5.0275, 47.3233], [5.0353, 47.3225], [5.0415, 47.3215]] } }
+    const bancs = [point(5.0372, 47.3222), point(5.0401, 47.3218), point(5.0414, 47.3216)]
+    expect(objetsDuCadre({ zones: [trajet], sujet: bancs })).toEqual([...bancs, trajet])
+    // Une route départementale de 30 km et quelques objets sur 500 m : les objets seuls
+    const route = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[4.80, 47.30], [5.20, 47.30]] } }
+    const pres = [point(5.000, 47.3001), point(5.006, 47.3002)]
+    expect(objetsDuCadre({ zones: [route], sujet: pres })).toEqual(pres)
+  })
 });
