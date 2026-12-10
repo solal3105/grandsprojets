@@ -274,6 +274,7 @@ La suite couvre l'**admin**, la **carte publique** (`unauth.carte.spec.js` : dé
 ## Pièges courants
 - Éditer `carte-src/**`, jamais `carte-publique/**` (build non suivi)
 - `modules/theme-init.js` et `modules/analytics.js` sont les deux seuls scripts classiques : ils tournent avant l'application et ne peuvent rien importer
+- `modules/salon-sw.js` est le travailleur (service worker) de l'écran du stand : seule `/video` l'installe (`useGardeHorsLigne`), sur l'appareil qui l'ouvre, pour garder films, fichiers construits et écrans du stand ; il ne touche ni `/api/`, ni `/ph/`, ni un autre site, et les pages passent toujours par le réseau d'abord. Les essais ne l'installent pas (il passerait devant `page.route`), sauf avec `op-salon-sw-essai` dans le stockage local
 - Éditer `admin-src/**`, jamais `admin/**` (build non suivi)
 - Éditer `/home-src/**`, jamais `/home/**` (build)
 - La racine `/` est le site vitrine (réécriture forcée vers `/home/index.html`) : la carte n'est joignable que sous `/ville/{ville}/{module}`. Dans les tests, ouvrir la carte sur `/ville/metropole-lyon/carte` (ou `/ville/test-e2e/carte`), jamais sur `/`

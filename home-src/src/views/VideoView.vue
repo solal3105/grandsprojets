@@ -172,6 +172,8 @@ import { ArrowLeft02Icon, CalculatorIcon, FullScreenIcon, Loading03Icon, Locatio
 import { modules, ARRETE_URL, ARRETE_STAND_URL, DIAGNOSTIC_ESSAI_STAND_URL } from '../data/modules.js'
 import { lotsRoue } from '../data/roue.js'
 import { videoAvantApres } from '../data/videoAvantApres.js'
+import { filmsModules } from '../data/filmsModules.js'
+import { useGardeHorsLigne } from '../composables/useGardeHorsLigne.js'
 import { CARTE_POSTALE_URL, KIOSK_URL, SALON_CARTE_POSTALE_PATH, SALON_COMMUNES_PATH, SITE_URL, spaceUrl } from '@/data/siteUrls.js'
 import SalonFilms from '../components/SalonFilms.vue'
 import LecteurSalon from '../components/LecteurSalon.vue'
@@ -260,6 +262,17 @@ const vuesStand = [
     url: '/tarification?salon=1', lien: '/tarification', liens: 'page', fond: 'clair',
   },
 ]
+
+// Tout ce que montre le stand reste sur la tablette : la vidéo de l'accueil
+// d'abord, puis les films des modules, et chaque écran qu'on y ouvre.
+useGardeHorsLigne({
+  films: [
+    videoAvantApres.fichier,
+    videoAvantApres.affiche,
+    ...Object.values(filmsModules).flatMap((f) => [f.affiche, f.sousTitres, f.fichier]),
+  ],
+  pages: ['/video', ...[...vuesModules, ...vuesStand].map((v) => v.url)],
+})
 
 /* L'icône de la roue : huit quartiers aux couleurs des lots. */
 const quartiersRoue = Array.from({ length: 8 }, (_, i) => {
