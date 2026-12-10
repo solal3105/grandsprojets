@@ -334,5 +334,7 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais pour l\'essai p
     // Le stand : l'essai du visiteur précédent qui a posé une question est laissé, celui que personne n'a questionné sert au suivant.
     expect(garderLEssai({ neuf: true, visiteur: v, questions: 1 })).toBe(false);
     expect(garderLEssai({ neuf: true, visiteur: v, questions: 0 })).toBe(true);
+    // Un essai dont l'adresse est connue n'est jamais repris par le stand : le visiteur suivant la verrait.
+    expect(garderLEssai({ neuf: true, visiteur: { ...v, email: 'a@exemple.fr', email_confirme_at: '2026-12-10T08:00:00Z' }, questions: 0 })).toBe(false);
   });
 });
