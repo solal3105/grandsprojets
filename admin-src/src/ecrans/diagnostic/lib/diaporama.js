@@ -23,6 +23,19 @@ const L = 13.333, H = 7.5, X = 0.6, LARGE = L - 2 * X
 
 // Une taille de police qui laisse tenir un texte : la plus grande des tailles dont le seuil de longueur n'est pas dépassé.
 const taillePour = (texte, paliers) => (paliers.find(([n]) => String(texte).length <= n) || paliers.at(-1))[1]
+
+// La plus grande taille (en points, de `max` à 14) à laquelle des paragraphes tiennent dans un cadre de w x h pouces : un
+// caractère de Calibri prend au plus une demi-cadratin, une ligne 1,2 fois la taille, et chaque paragraphe se suit d'un
+// blanc de 0,7 fois la taille. Une liste de deux suites courte s'écrivait en 16 points sur une diapositive vide aux trois
+// quarts (Talant, nuit du 09/12/2026) ; une longue garde une taille qui tient.
+export function tailleQuiTient(paragraphes, w, h, max = 28) {
+  for (let t = max; t > 14; t -= 1) {
+    const ligne = (t * 1.2) / 72, parLigne = Math.max(1, Math.floor(w / ((t * 0.5) / 72)))
+    const haut = paragraphes.reduce((a, p) => a + Math.ceil((String(p).length + 4) / parLigne) * ligne + (t * 0.7) / 72, 0)
+    if (haut <= h) return t
+  }
+  return 14
+}
 const sansDiese = (c) => String(c || GRIS).replace('#', '').slice(0, 6).toUpperCase()
 
 // Les morceaux d'une cellule en morceaux de texte de pptxgenjs, gras compris.
@@ -33,9 +46,10 @@ function titre(s, texte, { y = 0.5, w = LARGE } = {}) {
   s.addText(texte, { x: X, y, w, h: 1.15, fontFace: POLICE, fontSize: taillePour(texte, [[70, 28], [110, 24], [160, 21], [Infinity, 19]]), bold: true, color: ENCRE, valign: 'top', margin: 0 })
 }
 
-// Des phrases numérotées, le numéro à l'accent : l'essentiel, les suites.
+// Des phrases numérotées, le numéro à l'accent : l'essentiel, les suites. Le texte prend la plus grande taille qui
+// tient dans son cadre, 24 points au plus sur toute la largeur, 20 dans la colonne d'une diapositive à visuel.
 function liste(s, phrases, { x = X, y, w = LARGE, h, numeros = true }) {
-  const taille = taillePour(phrases.join(' '), [[260, 20], [420, 18], [620, 16], [Infinity, 14]])
+  const taille = tailleQuiTient(phrases, w, h, w > 8 ? 24 : 20)
   s.addText(phrases.flatMap((p, i) => [
     ...(numeros ? [{ text: `${i + 1}   `, options: { bold: true, color: ACCENT } }] : [{ text: '■   ', options: { color: ACCENT, fontSize: taille * 0.6 } }]),
     { text: p, options: { color: ENCRE, breakLine: true } },
@@ -108,14 +122,19 @@ function tableau(s, t, { x, y, w }) {
     { x, y, w, colW: largeurs.map((l) => (w * l) / somme), fontFace: POLICE, fontSize: taille, margin: [0.06, 0.1, 0.06, 0.1], autoPage: false })
 }
 
+// La carte d'une partie, aussi grande que son cadre le permet, et sa légende dessous, ses entrées à la suite sur une ou
+// deux lignes : une entrée par ligne prenait un quart de la hauteur à la carte (Talant, nuit du 09/12/2026).
 function figureDeCarte(s, f, { x, y, w, h }) {
-  const items = f.legende.slice(0, 4), place = items.length ? 0.3 * items.length + 0.1 : 0
-  const hi = Math.min(h - place, (w * 620) / 990), wi = (hi * 990) / 620
-  s.addImage({ data: f.image, x: x + (w - wi) / 2, y, w: wi, h: hi, sizing: { type: 'cover', w: wi, h: hi } })
-  if (items.length) {
-    s.addText(items.flatMap((it) => (it.titre ? [{ text: it.texte, options: { color: ENCRE, bold: true, breakLine: true } }] : [{ text: '■  ', options: { color: sansDiese(it.couleur), fontSize: 13 } }, { text: it.texte, options: { color: GRIS, breakLine: true } }])),
-      { x: x + (w - wi) / 2, y: y + hi + 0.1, w: wi, h: place, fontFace: POLICE, fontSize: 10.5, valign: 'top', margin: 0 })
-  }
+  const items = f.legende.slice(0, 5), titres = items.filter((it) => it.titre), entrees = items.filter((it) => !it.titre)
+  const longueur = entrees.reduce((a, it) => a + it.texte.length + 6, 0)
+  const lignes = titres.length + (entrees.length ? Math.min(3, Math.ceil((longueur * 0.085) / w)) : 0), place = lignes ? 0.27 * lignes + 0.15 : 0
+  const hi = Math.min(h - place, (w * 620) / 990), wi = (hi * 990) / 620, x0 = x + (w - wi) / 2
+  s.addImage({ data: f.image, x: x0, y, w: wi, h: hi, sizing: { type: 'cover', w: wi, h: hi } })
+  if (!lignes) return
+  s.addText([
+    ...titres.map((it) => ({ text: it.texte, options: { color: ENCRE, bold: true, breakLine: true } })),
+    ...entrees.flatMap((it, i) => [{ text: '■ ', options: { color: sansDiese(it.couleur), fontSize: 14 } }, { text: `${it.texte}${i < entrees.length - 1 ? '      ' : ''}`, options: { color: GRIS } }]),
+  ], { x: x0, y: y + hi + 0.12, w: wi, h: place, fontFace: POLICE, fontSize: 12, valign: 'top', margin: 0 })
 }
 
 // Une partie : son message en titre, ses phrases à gauche, son visuel à droite. Une partie qui a une carte et un
@@ -128,7 +147,7 @@ function partie(p, sec, cartes) {
   if (!visuels.length) {
     const s = p.addSlide({ masterName: 'contenu' })
     titre(s, sec.titre)
-    liste(s, phrases, { y: 1.85, h: 4.85, numeros: false })
+    liste(s, phrases, { y: 1.95, h: 4.75, numeros: false })
     s.addNotes(notes)
     return
   }
@@ -136,8 +155,8 @@ function partie(p, sec, cartes) {
     const s = p.addSlide({ masterName: 'contenu' })
     titre(s, sec.titre)
     const seul = i > 0 || !phrases.length
-    if (!seul) liste(s, phrases, { y: 1.9, w: 4.35, h: 4.8, numeros: false })
-    const cadre = seul ? { x: X, y: 1.85, w: LARGE, h: 4.9 } : { x: 5.35, y: 1.85, w: L - X - 5.35, h: 4.9 }
+    if (!seul) liste(s, phrases, { y: 1.95, w: 4.15, h: 4.75, numeros: false })
+    const cadre = seul ? { x: X, y: 1.8, w: LARGE, h: 5.0 } : { x: 5.05, y: 1.8, w: L - X - 5.05, h: 5.0 }
     if (genre === 'carte') figureDeCarte(s, v, cadre)
     else if (genre === 'graphique') graphique(p, s, v, cadre)
     else tableau(s, v, cadre)
@@ -149,17 +168,23 @@ function fin(p, doc) {
   if (doc.suites?.length) {
     const s = p.addSlide({ masterName: 'contenu' })
     titre(s, 'Ces constats appellent les suites suivantes')
-    liste(s, doc.suites.map(texteSimple), { y: 1.85, h: 4.85 })
+    liste(s, doc.suites.map(texteSimple), { y: 1.95, h: 4.75 })
   }
   const sources = [...new Set([...(doc.jeux || []), ...(doc.refs || []).map((r) => (r.group ? r.label : r.layer)).filter(Boolean)])].slice(0, 12)
   if (!doc.limites && !sources.length) return
   const s = p.addSlide({ masterName: 'contenu' })
   titre(s, doc.limites ? 'Ce que ces données ne permettent pas d’établir' : 'Les données lues pour ce document')
-  if (doc.limites) s.addText(texteSimple(doc.limites), { x: X, y: 1.85, w: LARGE, h: 2.4, fontFace: POLICE, fontSize: taillePour(doc.limites, [[300, 20], [500, 17], [Infinity, 15]]), color: ENCRE, valign: 'top', margin: 0 })
+  // Les sources se posent au pied de la diapositive, les limites prennent le reste en aussi grand qu'elles tiennent.
+  const bas = sources.length ? Math.min(3.2, 0.5 + 0.27 * sources.length) : 0, y = 6.75 - bas
+  if (doc.limites) {
+    const limites = texteSimple(doc.limites), h = (sources.length ? y - 0.3 : 6.75) - 1.95
+    s.addText(limites, { x: X, y: 1.95, w: LARGE, h, fontFace: POLICE, fontSize: tailleQuiTient([limites], LARGE, h, 24), color: ENCRE, valign: 'top', margin: 0 })
+  }
   if (sources.length) {
-    const y = doc.limites ? 4.45 : 1.85
-    s.addText('Sources', { x: X, y, w: LARGE, h: 0.4, fontFace: POLICE, fontSize: 14, bold: true, color: ENCRE, margin: 0 })
-    s.addText(sources.map((x) => ({ text: x, options: { breakLine: true } })), { x: X, y: y + 0.45, w: LARGE, h: 6.75 - y - 0.45, fontFace: POLICE, fontSize: 12, color: GRIS, valign: 'top', margin: 0, paraSpaceAfter: 4 })
+    const debut = doc.limites ? y : 1.95
+    s.addShape('line', { x: X, y: debut - 0.12, w: LARGE, h: 0, line: { color: FILET, width: 0.75 } })
+    s.addText('Sources', { x: X, y: debut, w: LARGE, h: 0.35, fontFace: POLICE, fontSize: 13, bold: true, color: ENCRE, margin: 0 })
+    s.addText(sources.map((x) => ({ text: x, options: { breakLine: true } })), { x: X, y: debut + 0.4, w: LARGE, h: 6.75 - debut - 0.4, fontFace: POLICE, fontSize: 12, color: GRIS, valign: 'top', margin: 0, paraSpaceAfter: 4 })
   }
 }
 

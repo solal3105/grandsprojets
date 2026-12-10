@@ -630,6 +630,8 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     // Couverture, l'essentiel, la partie au tableau, la partie au graphique, les suites, les limites et les sources
     expect(xml).toHaveLength(6);
     expect(xml.join(' ')).toContain('Fontaine-lès-Dijon vient ensuite');
+    // Une suite courte s'écrit en grand sur sa diapositive, pas en 16 points au haut d'une page vide (Talant, même nuit).
+    expect(xml.find((x) => x.includes('Poser des bancs devant les six résidences.'))).toContain('sz="2400"');
     expect(Object.keys(diapos.files).some((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n))).toBe(true);
     const autre = async (format, nom) => telecharger(async () => { await page.getByRole('button', { name: 'Télécharger dans un autre format' }).click(); await page.getByRole('menuitem', { name: nom }).click(); });
     const pdf = await autre('pdf', 'PDF');
