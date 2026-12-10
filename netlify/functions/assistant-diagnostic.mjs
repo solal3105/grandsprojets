@@ -46,7 +46,7 @@ import {
   couchesDesModules, couchesDuTerritoire, legendeDeLespace, clesDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
   depasseSaReserve,
 } from './lib/assistant-diagnostic.mjs';
-import { ESSAI, LIMITS, temoin, visiteurDuTemoin, lireJetonAdresse, creditDe, limiteDe, demanderConfirmation } from './lib/essai-diagnostic.mjs';
+import { ESSAI, LIMITS, temoin, visiteurDuTemoin, lireJetonAdresse, creditDe, limiteDe, demanderConfirmation, garderLEssai } from './lib/essai-diagnostic.mjs';
 import { communesCouvertes, territoiresRanges } from './lib/essai-territoires.mjs';
 import { creerFabrique, fabriqueConfiguree, preparationDemandee } from './lib/fabrique-territoire.mjs';
 import { ipHashOf, reservePublicMail } from './lib/public-mail.mjs';
@@ -439,11 +439,12 @@ const ESSAI_ROUTES = {
     return json({ credit: v ? await creditDuVisiteur(v) : null });
   },
 
-  // `neuf` (la tablette d'un stand) : un nouvel essai, même si l'appareil en porte déjà un.
-  // Rien de plus qu'effacer son témoin : la limite par réseau et l'enveloppe du jour tiennent.
+  // `neuf` (la tablette d'un stand) : un nouvel essai, sauf si celui de l'appareil n'a encore servi à personne
+  // (garderLEssai). La limite par réseau et l'enveloppe du jour tiennent.
   async 'POST essai/commencer'({ req, body, context, local }) {
-    const deja = body?.neuf === true ? null : await visiteur(req, { frais: true });
-    if (deja) return json({ credit: await creditDuVisiteur(deja) });
+    const neuf = body?.neuf === true, deja = await visiteur(req, { frais: true });
+    const questions = neuf && deja ? (await svcSelect('diagnostic_questions', { select: 'id', essai_id: `eq.${deja.id}`, limit: '1' })).length : 0;
+    if (garderLEssai({ neuf, visiteur: deja, questions })) return json({ credit: await creditDuVisiteur(deja) });
     const id = await svcRpc('commencer_essai_diagnostic', { p_origine: await ipHashOf(context?.ip), p_max_origine: ESSAI.parOrigine });
     if (!id) return erreur(429, 'Beaucoup d\'essais ont été ouverts depuis ce réseau aujourd\'hui. Revenez demain, ou demandez une démonstration.');
     return json({ credit: creditDe({ id }, 0) }, 200, { 'Set-Cookie': temoin(cleAdministration(), id, { local }) });
