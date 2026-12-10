@@ -609,11 +609,12 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
       titre: 'Bancs autour des maisons de retraite', objet: 'Les résidences pour personnes âgées et les bancs à moins de 400 m à pied.', format: 'powerpoint',
       chiffres_cles: [{ valeur: '6', libelle: 'résidences sans banc' }], en_bref: ['Six résidences ne comptent aucun banc à moins de 400 m à pied.'],
       sections: [
-        { titre: 'Six résidences ne comptent aucun banc', texte: 'Les six résidences sont à Dijon et autour.', diapo: ['Deux sont à Dijon.'],
+        { titre: 'Six résidences ne comptent aucun banc', texte: 'Les six résidences sont à Dijon et autour [[r1]] :\n\n1. Deux à Dijon.\n2. Quatre autour.', diapo: ['Deux sont à Dijon.'],
           tableau: { colonnes: ['Résidence', 'Bancs'], lignes: [['Les Cassissines', '0'], ['Le Panorama', '0']] } },
-        { titre: 'Fontaine-lès-Dijon vient ensuite', texte: 'Un seul banc.', graphique: { titre: 'Bancs à moins de 400 m', barres: [{ libelle: 'Fontaine-lès-Dijon', valeur: 1, accent: true }, { libelle: 'Talant', valeur: 3 }] } },
+        { titre: 'Fontaine-lès-Dijon vient ensuite', texte: 'Un seul banc :\n\n1. Le poser.\n2. Le compter.', graphique: { titre: 'Bancs à moins de 400 m', barres: [{ libelle: 'Fontaine-lès-Dijon', valeur: 1, accent: true }, { libelle: 'Talant', valeur: 3 }] } },
       ],
       suites: ['Poser des bancs devant les six résidences.'], limites: 'Les bancs viennent d’OpenStreetMap.', jeux: ['Base permanente des équipements'],
+      refs: [{ ref: 'r1', text: 'EHPAD Les Cassissines', layer: 'Base permanente des équipements' }],
     };
     await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
       const evenements = reponseParDefaut();
@@ -640,6 +641,11 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     expect(word.nom).toBe('Bancs autour des maisons de retraite.docx');
     const corps = await (await JSZip.loadAsync(word.octets)).file('word/document.xml').async('string');
     expect(corps).toContain('Six résidences ne comptent aucun banc');
+    // Chaque liste a sa numérotation : Word continuait d'une liste à l'autre, la deuxième commençait à 3 et la
+    // source, numérotée comme son renvoi, devenait la 5e (même nuit).
+    const liste = (texte) => corps.split('</w:p>').find((p) => p.includes(texte))?.match(/<w:numId w:val="(\d+)"\/>/)?.[1];
+    expect(liste('Quatre autour.')).toBe(liste('Deux à Dijon.'));
+    expect(new Set([liste('Deux à Dijon.'), liste('Le poser.'), liste('EHPAD Les Cassissines')]).size).toBe(3);
     const excel = await autre('excel', 'Excel');
     expect(excel.nom).toBe('Bancs autour des maisons de retraite.xlsx');
     const classeur = XLSX.read(excel.octets);

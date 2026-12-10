@@ -46,10 +46,14 @@ export function composerWord(docx, doc, { territoire, date, cartes = new Map(), 
     const rang = (r, entete) => new TableRow({ tableHeader: entete, cantSplit: true, children: Array.from({ length: n }, (_, j) => cellule(r[j] || [], j, entete)) })
     return new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, layout: TableLayoutType.AUTOFIT, rows: [...(t.entetes ? [rang(t.entetes, true)] : []), ...t.rangees.map((r) => rang(r, false))] })
   }
+  // Chaque liste a sa numérotation : sans elle, Word continue d'une liste à l'autre (une deuxième liste numérotée
+  // commençait à 4, et les sources, numérotées comme leurs renvois, ne leur répondaient plus).
+  let listes = 0
+  const numerotation = (reference) => { const instance = ++listes; return { reference, level: 0, instance } }
   // Le texte d'une partie : paragraphes, listes et tableaux, comme à l'écran.
   const texte = (t) => blocs(t, { refs: doc.refs || [] }).blocs.flatMap((b) => {
     if (b.type === 'tableau') return [tableau(b), new Paragraph({ spacing: { after: 120 } })]
-    if (b.type === 'liste') return b.items.map((it) => new Paragraph({ numbering: { reference: b.ordonnee ? 'numeros' : 'puces', level: 0 }, children: enLigne(it) }))
+    if (b.type === 'liste') { const n = numerotation(b.ordonnee ? 'numeros' : 'puces'); return b.items.map((it) => new Paragraph({ numbering: n, children: enLigne(it) })) }
     return [new Paragraph({ children: enLigne(b.morceaux) })]
   })
   const intertitre = (t) => new Paragraph({ heading: HeadingLevel.HEADING_1, keepNext: true, children: [new TextRun(t)] })
@@ -81,7 +85,7 @@ export function composerWord(docx, doc, { territoire, date, cartes = new Map(), 
       })) })],
     }), new Paragraph({ spacing: { after: 120 } }))
   }
-  if (doc.en_bref?.length) corps.push(intertitre('Ce qu’il faut retenir'), ...doc.en_bref.map((t) => new Paragraph({ numbering: { reference: 'essentiel', level: 0 }, children: [new TextRun(texteSimple(t))] })))
+  if (doc.en_bref?.length) { const n = numerotation('essentiel'); corps.push(intertitre('Ce qu’il faut retenir'), ...doc.en_bref.map((t) => new Paragraph({ numbering: n, children: [new TextRun(texteSimple(t))] }))) }
   for (const s of doc.sections) {
     corps.push(intertitre(s.titre), ...texte(s.texte))
     const g = graphiques.get(s)
@@ -91,11 +95,13 @@ export function composerWord(docx, doc, { territoire, date, cartes = new Map(), 
     const f = cartes.get(s.carte)
     if (f) corps.push(...carte(f))
   }
-  if (doc.suites?.length) corps.push(intertitre('Ces constats appellent les suites suivantes'), ...doc.suites.map((t) => new Paragraph({ numbering: { reference: 'puces', level: 0 }, children: [new TextRun(texteSimple(t))] })))
+  // Les suites se numérotent comme l'essentiel, ainsi que dans la note PDF.
+  if (doc.suites?.length) { const n = numerotation('essentiel'); corps.push(intertitre('Ces constats appellent les suites suivantes'), ...doc.suites.map((t) => new Paragraph({ numbering: n, children: [new TextRun(texteSimple(t))] }))) }
   if (doc.limites) corps.push(intertitre('Ce que ces données ne permettent pas d’établir'), ...texte(doc.limites))
   const refs = ordre.map((r) => doc.refs.find((x) => x.ref === r)).filter(Boolean)
   if (refs.length || doc.jeux?.length) corps.push(intertitre('Sources'))
-  if (refs.length) corps.push(...refs.map((r) => new Paragraph({ numbering: { reference: 'numeros', level: 0 }, children: [new TextRun({ text: r.group ? r.label : r.text || r.ref, size: 18 }), new TextRun({ text: r.group ? '' : `  ${r.layer || ''}`, size: 18, color: GRIS })] })))
+  const sources = numerotation('numeros')
+  if (refs.length) corps.push(...refs.map((r) => new Paragraph({ numbering: sources, children: [new TextRun({ text: r.group ? r.label : r.text || r.ref, size: 18 }), new TextRun({ text: r.group ? '' : `  ${r.layer || ''}`, size: 18, color: GRIS })] })))
   if (doc.jeux?.length) corps.push(new Paragraph({ children: [new TextRun({ text: `Données lues : ${doc.jeux.join(', ')}.`, size: 18, color: GRIS })] }))
 
   const liste = (reference, format, texteDuNiveau, couleur) => ({ reference, levels: [{ level: 0, format, text: texteDuNiveau, alignment: AlignmentType.START, style: { run: { color: couleur, bold: format !== LevelFormat.BULLET }, paragraph: { indent: { left: 400, hanging: 300 } } } }] })
