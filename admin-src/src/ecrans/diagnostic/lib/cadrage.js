@@ -37,7 +37,7 @@ export function objetsDuCadre({ zones = [], sujet = [], contexte = [] }) {
   // vont jusqu'à Gray) ne font pas le cadre quand le sujet a aussi des objets à l'échelle de la zone (ses arrêts) : le
   // cadre se tient à ces objets et à la zone, les lignes en sortent (CHU de Dijon, nuit du 10/12/2026 : l'hôpital tenait
   // en quelques pixels au milieu de 60 km de lignes).
-  const locaux = s0.filter((f) => !/LineString$/.test(f.geometry.type))
+  const locaux = s0.filter((f) => !f.geometry.type.endsWith('LineString'))
   if (locaux.length && locaux.length < s0.length && diagonale(emprise(s0)) > 4 * diagonale(emprise([...locaux, ...z]))) return [...locaux, ...z]
   const bz = emprise(z), bs = emprise(s0)
   // Un sujet tout entier hors de la zone (les compteurs les plus proches d'une avenue qui n'en a pas) se lit par rapport à
@@ -48,6 +48,6 @@ export function objetsDuCadre({ zones = [], sujet = [], contexte = [] }) {
   // Une zone faite d'une ligne (un trajet, une rue) n'a pas de surface : c'est le fil de la question, comparé au sujet
   // par sa longueur. Des bancs tous au bout d'un trajet à pied de 1,1 km se cadraient sans le trajet, et sans les 784 m
   // sans banc qu'il fallait voir (de la gare de Dijon à la place de la Libération, nuit du 10/12/2026).
-  if (z.every((f) => /LineString$/.test(f.geometry.type))) return diagonale(bz) <= 4 * diagonale(emprise(s)) ? [...s, ...z] : s
+  if (z.every((f) => f.geometry.type.endsWith('LineString'))) return diagonale(bz) <= 4 * diagonale(emprise(s)) ? [...s, ...z] : s
   return aire(bz) <= 4 * aire(emprise(s)) ? [...s, ...z] : s
 }
