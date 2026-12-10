@@ -7,14 +7,18 @@ import { Progress } from '@/components/ui/progress'
 import Icone from '@/components/Icone.vue'
 import { couleurDeCle } from '../lib/carte.js'
 import { bilanChargement, duree, objetsDe, texteChargement } from '../lib/chargement.js'
-import { couchesDeDonnees } from '../lib/territoire.js'
+import { couchesDeDonnees, jeuxParTheme, totalDesJeux } from '../lib/territoire.js'
 import { nombre } from '@/lib/nombres.js'
+import DialogueJeux from '../donnees/DialogueJeux.vue'
+import LienJeux from '../donnees/LienJeux.vue'
 import Flottant from './Flottant.vue'
 
 /* Le cadre de la carte d'accueil. Pendant que le moteur lit le territoire :
  * l'étape en cours, l'avancement et la liste des couches, qui sert de
- * légende. Une fois prêt : le bilan, quelques secondes. Au repos : la liste
- * des données sur la carte, chacune avec sa case pour la montrer ou non. */
+ * légende, puis les autres jeux de données, lus à la demande. Une fois
+ * prêt : le bilan, quelques secondes. Au repos : la liste des données sur la
+ * carte, chacune avec sa case pour la montrer ou non. Le détail de tous les
+ * jeux s'ouvre d'ici comme de l'accueil (DialogueJeux). */
 const props = defineProps({
   territoire: { type: Object, required: true },
   mode: { type: String, required: true },
@@ -40,6 +44,15 @@ const entrees = computed(() => {
     ligne: x.voies || ap?.couches[x.k]?.g === 'lignes',
   }))
 })
+
+// Tous les jeux que lit l'assistant ; ceux qui ne sont pas sur la carte se listent après ses couches.
+const groupes = computed(() => jeuxParTheme(T.territoire.value, { espace: true }))
+const total = computed(() => totalDesJeux(groupes.value))
+const autres = computed(() => {
+  const sur = new Set(entrees.value.map((x) => x.k))
+  return groupes.value.flatMap((g) => g.jeux).filter((j) => !sur.has(j.cle))
+})
+const detail = ref(false)
 
 const av = computed(() => T.avance.value)
 const etape = computed(() => texteChargement(T.chargement.value, av.value, { apercu: T.apercu.value, layers: T.territoire.value?.layers }))
@@ -78,7 +91,16 @@ watch(() => props.replie, (r) => { if (r) ouvert.value = false })
         <Icone v-if="mode === 'pret' || etatDe(x) === 'fait'" :icone="Tick02Icon" class="size-3.5 text-muted-foreground" />
         <span v-else-if="x.n" class="text-xs text-muted-foreground tabular-nums">{{ nombre(x.n) }}</span>
       </li>
+      <template v-if="autres.length">
+        <li class="px-1 pt-3 pb-1 text-xs font-medium text-muted-foreground">Lus à la demande</li>
+        <li v-for="j in autres" :key="j.cle" class="flex items-center gap-2.5 rounded-lg px-1 py-1" :data-jeu-cadre="j.cle">
+          <span class="size-1.5 shrink-0 rounded-full bg-muted-foreground/50" aria-hidden="true" />
+          <span class="min-w-0 flex-1 truncate">{{ j.nom }}</span>
+          <span v-if="j.n" class="text-xs text-muted-foreground tabular-nums">{{ nombre(j.n) }}</span>
+        </li>
+      </template>
     </ul>
+    <LienJeux v-if="total" class="self-start" @click="detail = true">Voir le détail des {{ nombre(total) }} jeux de données</LienJeux>
   </Flottant>
 
   <Flottant v-else-if="mode === 'repos' && entrees.length" class="w-80 max-w-full p-1.5" data-legende-accueil>
@@ -100,10 +122,15 @@ watch(() => props.replie, (r) => { if (r) ouvert.value = false })
             </label>
           </li>
         </ul>
-        <p class="px-2.5 pt-2 pb-1.5 text-xs leading-5 text-pretty text-muted-foreground">La carte montre un aperçu allégé de chaque couche. Les réponses lisent toutes les données.</p>
+        <p class="px-2.5 pt-2 pb-1.5 text-xs leading-5 text-pretty text-muted-foreground">
+          La carte montre un aperçu allégé de chaque couche. Les réponses lisent tout le détail<template v-if="total"> des
+            <LienJeux @click="detail = true">{{ nombre(total) }} jeux de données</LienJeux></template>.
+        </p>
       </CollapsibleContent>
     </Collapsible>
   </Flottant>
+
+  <DialogueJeux v-model="detail" :groupes="groupes" :nom="nom" />
 </template>
 
 <style scoped>

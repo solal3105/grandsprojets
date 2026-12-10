@@ -2,19 +2,20 @@
 import { computed, inject, reactive, ref, watch } from 'vue'
 import { Add01Icon, Upload04Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item'
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item'
 import CarteListe from '@/components/CarteListe.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import { TEINTES, pageDuModule } from '@/cadre/sections.js'
 import * as mesure from '../lib/mesure.js'
-import { accord, nombre } from '@/lib/nombres.js'
-import { couchesDeDonnees } from '../lib/territoire.js'
+import { nombre } from '@/lib/nombres.js'
+import { couchesDeDonnees, jeuxParTheme, totalDesJeux } from '../lib/territoire.js'
 import EtatTerritoire from '../EtatTerritoire.vue'
 import AjoutDonnees from './AjoutDonnees.vue'
 import FormulaireFichier from './FormulaireFichier.vue'
 import FormulaireWaze from './FormulaireWaze.vue'
 import LigneCouche from './LigneCouche.vue'
+import ListeJeux from './ListeJeux.vue'
 import ReglageCouche from './ReglageCouche.vue'
 import * as api from '@/lib/api.js'
 import { toast, confirm } from '@/lib/messages.js'
@@ -28,7 +29,8 @@ const { territoire } = inject('diagnostic')
 const fichiers = computed(() => territoire.espace.value?.couches || [])
 const donnees = computed(() => couchesDeDonnees(territoire.territoire.value))
 const modules = computed(() => donnees.value.filter(([, l]) => l.module).map(([cle, l]) => ({ cle, ...l, page: pageDuModule(l.module) })))
-const suivies = computed(() => donnees.value.filter(([, l]) => l.origine !== 'espace' && l.enabled !== false).map(([cle, l]) => ({ cle, ...l })))
+const suivies = computed(() => jeuxParTheme(territoire.territoire.value))
+const nombreSuivies = computed(() => totalDesJeux(suivies.value))
 const waze = computed(() => fichiers.value.some((c) => c.popup?.source === 'waze'))
 
 const ajout = ref(false)
@@ -146,21 +148,10 @@ async function retirer(c) {
 
         <section class="flex flex-col gap-3" aria-labelledby="dg-titre-territoire" data-section="territoire">
           <div>
-            <h3 id="dg-titre-territoire" class="text-sm font-medium">Suivies par Open Projets pour le territoire</h3>
+            <h3 id="dg-titre-territoire" class="text-sm font-medium">Suivies par Open Projets pour le territoire<template v-if="nombreSuivies"> : {{ nombre(nombreSuivies) }} jeux de données</template></h3>
             <p class="text-sm text-pretty text-muted-foreground">Recueillies et mises à jour pour toutes les communes du territoire, sans rien à faire de votre côté.</p>
           </div>
-          <CarteListe :chargement="territoire.etat.value === 'lecture'" :lignes="4" etiquette="Données suivies pour le territoire">
-            <Item v-for="l in suivies" :key="l.cle" role="listitem" :data-couche-territoire="l.cle">
-              <ItemContent class="min-w-0">
-                <ItemTitle class="font-sans">{{ l.label }}</ItemTitle>
-                <ItemDescription class="text-[0.8rem]">{{ [l.source, l.periode].filter(Boolean).join(', ') }}</ItemDescription>
-              </ItemContent>
-              <ItemActions class="shrink-0 text-right text-sm tabular-nums">
-                <template v-if="l.count"><span class="font-medium">{{ nombre(l.count) }}</span>&nbsp;<span class="text-muted-foreground">{{ accord(l.count, 'élément', 'éléments') }}</span></template>
-                <span v-else class="text-muted-foreground">Lu à la demande</span>
-              </ItemActions>
-            </Item>
-          </CarteListe>
+          <ListeJeux :groupes="suivies" :chargement="territoire.etat.value === 'lecture'" />
         </section>
       </template>
     </div>

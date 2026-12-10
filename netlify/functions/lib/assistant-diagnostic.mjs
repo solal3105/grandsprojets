@@ -168,6 +168,13 @@ const remplaceeParEspace = (cle, l) => l?.origine === 'espace' || cle === 'proje
 export const couchesDuTerritoire = (layers) => Object.fromEntries(Object.entries(layers || {}).filter(([k, l]) => !remplaceeParEspace(k, l)));
 
 /**
+ * Les jeux de données du territoire (jeux de sa description : ses couches et
+ * les sources nationales chargées), sans ceux que l'espace remplace. Un moteur
+ * qui ne les donne pas encore laisse undefined : la page liste alors ses couches.
+ */
+export const jeuxDuTerritoire = (d) => d?.jeux?.filter((j) => !remplaceeParEspace(j.cle, d.layers?.[j.cle]));
+
+/**
  * Les couches que l'espace apporte au moteur, décrites comme celles du
  * territoire (layers de sa description) : la page nomme ainsi ses étapes, sa
  * légende et ses sources sans connaître la clé que le moteur leur donne.

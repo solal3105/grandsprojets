@@ -23,7 +23,7 @@
  * - `territoire` : null si aucun territoire du moteur ne couvre l'espace.
  * Les demandes reçues sont notées dans `relais.demandes`.
  */
-import { cleDeCouche, couchesDuTerritoire, couchesWaze, estLue, legendeDeLespace } from '../../netlify/functions/lib/assistant-diagnostic.mjs';
+import { cleDeCouche, couchesDuTerritoire, couchesWaze, estLue, jeuxDuTerritoire, legendeDeLespace } from '../../netlify/functions/lib/assistant-diagnostic.mjs';
 import { isAllowedFeedUrl } from '../../netlify/functions/lib/waze-feed.mjs';
 import { preparationDemandee } from '../../netlify/functions/lib/fabrique-territoire.mjs';
 
@@ -46,6 +46,19 @@ export const TERRITOIRE = {
     named: { label: 'Rues et itinéraires cités dans la réponse', short: 'Lieux cités', source: 'OpenStreetMap', kind: 'calcul', enabled: true, count: null },
     hotspots: { label: 'Rues ou lieux classés', kind: 'calcul', enabled: true, count: null },
   },
+  // Tous les jeux de données que lit le moteur, rangés par thème comme il les donne : ses couches, puis les sources
+  // nationales chargées. Les projets sont retirés par le relais (l'espace les remplace), une source vide par la page.
+  jeux: [
+    { cle: 'barometre_points_noirs', nom: 'Points à améliorer en priorité · Baromètre vélo 2025', producteur: 'Baromètre vélo FUB', periode: '2025', n: 54, theme: 'Baromètre vélo' },
+    { cle: 'projets', nom: 'Projets publiés sur Open Projets', producteur: 'Open Projets', periode: null, n: 9, theme: 'Open Projets' },
+    { cle: 'amenagements', nom: 'Aménagements cyclables (OpenStreetMap)', producteur: 'OpenStreetMap', periode: null, n: 312, theme: 'Mobilité' },
+    { cle: 'compteurs', nom: 'Compteurs vélo', producteur: 'Eco-Visio', periode: null, n: null, theme: 'Mobilité' },
+    { cle: 'zfe', nom: 'Zones à faibles émissions', producteur: 'transport.data.gouv.fr', periode: null, n: 0, theme: 'Mobilité' },
+    { cle: 'accidents', nom: 'Accidents corporels 2020 à 2024 (fichier national)', producteur: 'Fichier national des accidents (BAAC)', periode: '2020-2024', n: 128, theme: 'Sécurité' },
+    { cle: 'delinquance', nom: 'Crimes et délits enregistrés', producteur: 'SSMSI', periode: '2024', n: 230, theme: 'Sécurité' },
+    { cle: 'dpe_logements', nom: 'Diagnostics de performance énergétique des logements', producteur: 'ADEME', periode: '2026-12-09', n: 2038, theme: 'Logement' },
+    { cle: 'bpe', nom: 'Base permanente des équipements', producteur: 'Insee', periode: '2024', n: 415, theme: 'Équipements' },
+  ],
   fields: { gravite: 'Gravité', annee: 'Année', text: 'Texte' },
   values: {},
   lieux: [{ nom: 'Gare de Ville exemple', type: 'gare' }, { nom: 'Rue de la République', type: 'rue' }, { nom: 'Place de la Mairie', type: 'place' }],
@@ -102,7 +115,7 @@ export async function simulerRelaisDiagnostic(page, { territoire = TERRITOIRE, a
       const lignes = await dansLaPage(() => window.__base.tables.diagnostic_layers);
       const modules = ['carte', 'travaux'];
       return route.fulfill(json({
-        territoire: { ...t, layers: { ...couchesDuTerritoire(t.layers), ...legendeDeLespace(lignes, modules, 'ville-exemple') } },
+        territoire: { ...t, layers: { ...couchesDuTerritoire(t.layers), ...legendeDeLespace(lignes, modules, 'ville-exemple') }, jeux: jeuxDuTerritoire(t) },
         espace: { couches: lignes.map(({ source_ref, ...l }) => ({ ...l, cle: cleDeCouche(l.id), lue: estLue({ ...l, source_ref }) })), modules: modules.map((m) => ({ module_key: m, label: m })) },
       }));
     }

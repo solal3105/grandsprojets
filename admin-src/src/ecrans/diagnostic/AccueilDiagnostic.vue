@@ -7,8 +7,10 @@ import Icone from '@/components/Icone.vue'
 import { nomDuCompte } from '@/lib/texte.js'
 import * as mesure from './lib/mesure.js'
 import { nombre } from '@/lib/nombres.js'
-import { couchesDeDonnees, ideesDeQuestions } from './lib/territoire.js'
+import { ideesDeQuestions, jeuxParTheme, totalDesJeux } from './lib/territoire.js'
 import ZoneQuestion from './ZoneQuestion.vue'
+import DialogueJeux from './donnees/DialogueJeux.vue'
+import LienJeux from './donnees/LienJeux.vue'
 import { formatDate } from '@/lib/dates.js'
 
 /* L'accueil des questions : ce que l'assistant lit sur le territoire, la
@@ -30,13 +32,12 @@ const ICONES = { velo: BicycleIcon, marche: WalkingIcon, tc: Bus01Icon, securite
 const themes = computed(() => ideesDeQuestions(territoire.value))
 const theme = ref(themes.value[0]?.cle || '')
 const idees = computed(() => themes.value.find((t) => t.cle === theme.value)?.questions || [])
-const jeux = computed(() => couchesDeDonnees(territoire.value).length)
+// Tous les jeux de données lus, ceux de l'espace compris : leur nombre ouvre leur liste.
+const groupes = computed(() => jeuxParTheme(territoire.value, { espace: true }))
+const jeux = computed(() => totalDesJeux(groupes.value))
+const listeJeux = ref(false)
 const communes = computed(() => territoire.value?.donnees?.communes || contour.value?.features?.length || 0)
-const presentation = computed(() => {
-  const t = territoire.value
-  const ou = communes.value > 1 ? `les ${nombre(communes.value)} communes de ${t.nom}` : t.nom
-  return `L'assistant lit ${nombre(jeux.value)} jeux de données sur ${ou}, et répond chiffres à l'appui, sur la carte.`
-})
+const ou = computed(() => (communes.value > 1 ? `les ${nombre(communes.value)} communes de ${territoire.value.nom}` : territoire.value.nom))
 
 // Les dernières conversations (de l'espace, ou du visiteur de l'essai) : leur question la plus récente.
 const recentes = ref([])
@@ -65,7 +66,12 @@ defineExpose({ focaliser: () => zone.value?.focaliser() })
   <div class="flex flex-col gap-10">
     <header class="accueil-bloc flex flex-col gap-3">
       <h2 class="font-heading text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Que voulez-vous savoir sur {{ territoire.nom }} ?</h2>
-      <p class="max-w-xl text-[15px] leading-7 text-pretty text-muted-foreground">{{ presentation }}</p>
+      <p class="max-w-xl text-[15px] leading-7 text-pretty text-muted-foreground">
+        L'assistant lit
+        <LienJeux @click="listeJeux = true">{{ nombre(jeux) }} jeux de données</LienJeux>
+        sur {{ ou }}, et répond chiffres à l'appui, sur la carte.
+      </p>
+      <DialogueJeux v-model="listeJeux" :groupes="groupes" :nom="territoire.nom" />
     </header>
 
     <ZoneQuestion
