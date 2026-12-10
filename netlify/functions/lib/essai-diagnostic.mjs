@@ -87,6 +87,14 @@ export function creditDe(visiteur, engage) {
   return { part: Math.round((engage / limite) * 1000) / 1000, epuise: engage >= limite, confirme, email: confirme ? visiteur.email : null };
 }
 
+/**
+ * L'essai que garde l'appareil quand on ouvre la page. Un visiteur garde le sien. La tablette d'un stand (`neuf`)
+ * en commence un par visiteur, mais seulement quand le sien a servi : rouvrir l'écran sans rien demander, ce que
+ * fait l'écran du salon à chaque passage, ne compte pas un essai de plus dans la limite du réseau (parOrigine),
+ * qu'il atteindrait sinon dans la journée et refuserait l'essai aux visiteurs suivants.
+ */
+export const garderLEssai = ({ neuf = false, visiteur = null, questions = 0 } = {}) => Boolean(visiteur) && (!neuf || questions === 0);
+
 /** La limite que la base applique au visiteur, selon que son adresse est confirmée. */
 export const limiteDe = (visiteur) => (visiteur?.email_confirme_at ? ESSAI.creditConfirme : ESSAI.credit);
 

@@ -4,7 +4,7 @@ import {
   CARTE_MICRO, ENVELOPPE_MICRO, enveloppeDuJour, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
   clesDeLespace, depasseSaReserve, estLue, jobSigne, jobValide, legendeDeLespace, lireCommune, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
 } from '../netlify/functions/lib/assistant-diagnostic.mjs';
-import { ESSAI, creditDe, demanderConfirmation, jetonAdresse, limiteDe, lireJetonAdresse, temoin, visiteurDuTemoin } from '../netlify/functions/lib/essai-diagnostic.mjs';
+import { ESSAI, creditDe, demanderConfirmation, garderLEssai, jetonAdresse, limiteDe, lireJetonAdresse, temoin, visiteurDuTemoin } from '../netlify/functions/lib/essai-diagnostic.mjs';
 import { communesCouvertes, territoiresRanges } from '../netlify/functions/lib/essai-territoires.mjs';
 import { alertsToGeoJSON, isAllowedFeedUrl, jamsToGeoJSON } from '../netlify/functions/lib/waze-feed.mjs';
 import { creerMoteur } from '../netlify/functions/lib/assistant-moteur.mjs';
@@ -323,5 +323,16 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais pour l\'essai p
       { code: '21054', nom: 'Beaune', departement: 'Côte-d\'Or', territoire: { ville: 'beaune-cote-et-sud', nom: 'Beaune Côte et Sud' } },
       { code: '43025', nom: 'Beaune-sur-Arzon', departement: 'Haute-Loire', territoire: null },
     ]);
+  });
+
+  test('0.101.20 - La tablette d\'un stand rouverte sans question garde son essai : la limite du réseau compte les visiteurs', () => {
+    const v = { id: '00000000-0000-4000-8000-000000000001' };
+    // Un visiteur qui revient garde le sien, questionné ou non ; un appareil sans témoin en commence un.
+    expect(garderLEssai({ visiteur: v, questions: 3 })).toBe(true);
+    expect(garderLEssai({ visiteur: null })).toBe(false);
+    expect(garderLEssai({ neuf: true, visiteur: null })).toBe(false);
+    // Le stand : l'essai du visiteur précédent qui a posé une question est laissé, celui que personne n'a questionné sert au suivant.
+    expect(garderLEssai({ neuf: true, visiteur: v, questions: 1 })).toBe(false);
+    expect(garderLEssai({ neuf: true, visiteur: v, questions: 0 })).toBe(true);
   });
 });

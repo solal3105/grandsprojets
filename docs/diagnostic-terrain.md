@@ -188,7 +188,10 @@ seuls changent qui demande et ce que la page montre autour.
   `/diagnostic/essai/?stand=1` : chaque ouverture demande un essai neuf
   (`POST essai/commencer` avec `{ neuf: true }`), avec son propre crédit et
   sans les questions du visiteur précédent, même si la tablette porte déjà un
-  témoin. Les cinquante essais par réseau et l'enveloppe du jour tiennent. Un
+  témoin. Un essai où personne n'a encore posé de question reste celui de la
+  tablette (`garderLEssai`) : l'écran du salon se rouvre à chaque passage, et
+  les cinquante essais par réseau compteraient sinon les passages, pas les
+  visiteurs. Cette limite et l'enveloppe du jour tiennent. Un
   visiteur qui confirme son adresse depuis le stand reprend son essai sur son
   téléphone, au clic sur le lien. Tant qu'une réponse s'écrit, la page le dit
   à l'écran du salon (message `salon:etat` avec `attente`), qui ne la referme
