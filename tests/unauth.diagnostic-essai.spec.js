@@ -294,19 +294,5 @@ test.describe('0.109 - Diagnostic terrain : l\'essai public', () => {
     await expect(cadre.locator('[data-action="credit"]')).toHaveAttribute('data-reste', '100');
     await expect(cadre.getByText(QUESTION)).toHaveCount(0);
   });
-
-  test('0.109.12 - La clé du stand part au relais à l\'ouverture de l\'essai, puis quitte l\'adresse ; ?stand=1 seul n\'en envoie aucune', async ({ page }) => {
-    const relais = await simulerEssai(page);
-    await page.goto(`${ESSAI}?stand=1&k=cle-du-stand-essai`);
-    await expect(page.locator('[data-action="credit"]')).toHaveAttribute('data-reste', '100');
-    expect(routes(relais, 'essai/commencer').map((d) => d.corps)).toEqual([{ neuf: true, cle: 'cle-du-stand-essai' }]);
-    expect(page.url()).not.toContain('cle-du-stand');
-
-    // Une clé sans le mode stand n'est jamais envoyée
-    await page.goto(`${ESSAI}?k=cle-du-stand-essai`);
-    await expect(page.locator('[data-action="credit"]')).toBeVisible();
-    expect(routes(relais, 'essai/commencer').slice(1).map((d) => d.corps)).not.toContainEqual(expect.objectContaining({ cle: expect.anything() }));
-    expect(page.url()).not.toContain('cle-du-stand');
-  });
 });
 

@@ -190,8 +190,8 @@ import SalonModules from '../components/SalonModules.vue'
  * la couleur sous le cadre pendant qu'il se charge. */
 
 // La clé du stand suit jusqu'à l'écran de génération, où elle lève le quota de
-// constructions par adresse IP (docs/demo.md), et jusqu'à l'essai du
-// Diagnostic, où elle donne à chaque visiteur le crédit du stand. Ouvrir une
+// constructions par adresse IP (docs/demo.md). L'essai du Diagnostic n'en a pas
+// besoin : ouvert d'ici, il a le crédit du stand. Ouvrir une
 // fois /video?k=... sur la tablette suffit : elle la garde, et la clé quitte
 // l'adresse (onMounted) pour ne pas finir dans la mesure d'audience.
 const CLE_STAND = 'op-salon-cle-stand'
@@ -214,7 +214,7 @@ const demosSalon = {
     consigne: "Les signalements publiés sur l'espace de démonstration de la Métropole de Lyon. Ouvrez-en un, ou signalez un problème.",
   },
   diagnostic: {
-    url: avecCle(DIAGNOSTIC_ESSAI_STAND_URL),
+    url: DIAGNOSTIC_ESSAI_STAND_URL,
     consigne: "Cherchez votre commune, puis posez votre question : l'assistant répond avec les données publiques du territoire, ses sources et la carte.",
   },
 }

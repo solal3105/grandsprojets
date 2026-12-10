@@ -46,7 +46,7 @@ import {
   couchesDesModules, couchesDuTerritoire, legendeDeLespace, clesDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
   depasseSaReserve,
 } from './lib/assistant-diagnostic.mjs';
-import { ESSAI, LIMITS, temoin, visiteurDuTemoin, lireJetonAdresse, creditDe, limiteDe, demanderConfirmation, garderLEssai, estCleDuStand, origineDuStand } from './lib/essai-diagnostic.mjs';
+import { ESSAI, LIMITS, temoin, visiteurDuTemoin, lireJetonAdresse, creditDe, limiteDe, demanderConfirmation, garderLEssai, origineDuStand } from './lib/essai-diagnostic.mjs';
 import { communesCouvertes, territoiresRanges } from './lib/essai-territoires.mjs';
 import { creerFabrique, fabriqueConfiguree, preparationDemandee } from './lib/fabrique-territoire.mjs';
 import { ipHashOf, reservePublicMail } from './lib/public-mail.mjs';
@@ -442,12 +442,12 @@ const ESSAI_ROUTES = {
   },
 
   // `neuf` (la tablette d'un stand) : un nouvel essai, sauf si celui de l'appareil n'a encore servi à personne
-  // (garderLEssai). Avec la clé du stand (`cle`, l'écran du salon ouvert par /video?k=), l'essai est celui du
-  // stand : plus de crédit et son propre compte par réseau. Sans la clé, ?stand=1 ne donne rien de plus.
-  // L'enveloppe du jour tient pour tous.
+  // (garderLEssai). Un essai ouvert par l'écran du salon est celui du stand : plus de crédit et son propre
+  // compte par réseau (choix de Solal, 10/12/2026 : pas de clé à penser sur ses tablettes). L'arrêt de chaque
+  // question à sa réserve et l'enveloppe du jour de l'essai tiennent pour tous.
   async 'POST essai/commencer'({ req, body, context, local }) {
     const neuf = body?.neuf === true, deja = await visiteur(req, { frais: true });
-    const stand = neuf && estCleDuStand(body?.cle, process.env.DEMO_KIOSK_KEY);
+    const stand = neuf;
     const questions = neuf && deja ? (await svcSelect('diagnostic_questions', { select: 'id', essai_id: `eq.${deja.id}`, limit: '1' })).length : 0;
     if (garderLEssai({ neuf, stand, visiteur: deja, questions })) return json({ credit: await creditDuVisiteur(deja) });
     const origine = await ipHashOf(context?.ip);

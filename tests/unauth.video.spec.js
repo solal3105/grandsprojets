@@ -351,13 +351,13 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     expect(new URL(page.url()).searchParams.get('k')).toBeNull();
   });
 
-  test("0.76.26 la clé du stand, gardée par la tablette, suit aussi jusqu'à l'essai du Diagnostic", async ({ page }) => {
+  test("0.76.26 l'essai du Diagnostic s'ouvre en mode stand sans clé, et la clé gardée par la tablette n'y va pas", async ({ page }) => {
     await page.goto('/video?k=stand', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => new URL(page.url()).searchParams.get('k')).toBeNull();
     // Rechargée sans la clé, la tablette s'en souvient
     await page.goto('/video', { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: 'Diagnostic' }).first().click();
-    await expect(barre(page).locator('iframe')).toHaveAttribute('src', '/diagnostic/essai/?stand=1&k=stand');
+    await expect(barre(page).locator('iframe')).toHaveAttribute('src', '/diagnostic/essai/?stand=1');
   });
 
   test("0.76.14 ouvert seul, l'écran des communes garde son en-tête et ses retours", async ({ page }) => {

@@ -180,7 +180,11 @@ seuls changent qui demande et ce que la page montre autour.
   témoin. Un essai où personne n'a encore posé de question reste celui de la
   tablette (`garderLEssai`) : l'écran du salon se rouvre à chaque passage, et
   les cinquante essais par réseau compteraient sinon les passages, pas les
-  visiteurs. Cette limite et l'enveloppe du jour tiennent. Un
+  visiteurs. Un essai ouvert ainsi est celui du stand, sans clé (choix de
+  Solal le 10/12/2026, pour ne rien avoir à penser sur ses tablettes) : 5 $
+  par visiteur, cinq cents essais par réseau et par jour, comptés à part des
+  téléphones du même Wi-Fi (`origineDuStand`). L'arrêt de chaque question à
+  sa réserve de 0,50 $ et l'enveloppe du jour de l'essai tiennent. Un
   visiteur qui confirme son adresse depuis le stand reprend son essai sur son
   téléphone, au clic sur le lien. Tant qu'une réponse s'écrit, la page le dit
   à l'écran du salon (message `salon:etat` avec `attente`), qui ne la referme
