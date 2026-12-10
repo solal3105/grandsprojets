@@ -610,7 +610,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
         continue
       }
       items.push({ texte: `${chiffrees ? `${nom}${ditQuoi}` : r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre', fond: s.fond })
-      plan.echelle(k).forEach(([v, x]) => items.push({ texte: chiffrees ? `${nombreCourt(v)}${unite ? ` ${unite}` : ''}` : texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x, fond: s.fond }))
+      plan.echelle(k).forEach(([v, x]) => items.push({ texte: chiffrees ? `${nombreCourt(v)}${unite ? ` ${unite}` : ''}` : texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x, fond: s.fond, categorie_de: nom }))
       if (plan.echelle(k).length) estompees(plan.echelle(k)[0][1])
       sansValeur(champ)
       continue
@@ -626,7 +626,28 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
   // Une entrée en double (une ligne tracée par deux outils) n'apparaît qu'une fois ; un titre sans entrée après lui disparaît.
   const vus = new Set()
   const uniques = items.filter((x) => { if (vus.has(x.texte)) return false; vus.add(x.texte); return true })
-  return uniques.filter((x, i) => !(x.forme === 'titre' && (i === uniques.length - 1 || uniques[i + 1].forme === 'titre'))).slice(0, 9)
+  return resserree(uniques.filter((x, i) => !(x.forme === 'titre' && (i === uniques.length - 1 || uniques[i + 1].forme === 'titre'))))
+}
+
+// Une légende tient en LEGENDE_MAX entrées (elle défile au-delà) : les catégories de la couche qui en a le plus se
+// resserrent, les dernières dites en une ligne, et aucune couche n'en sort. Coupée à neuf entrées, la légende des
+// commerces d'Is-sur-Tille faisait disparaître les services, les parkings et les locaux vacants de la carte (nuit du
+// 10/12/2026). Au-delà de deux catégories par couche, elle ne se resserre plus.
+const LEGENDE_MAX = 12
+function resserree(items) {
+  const out = items.map((x) => ({ ...x }))
+  while (out.length > LEGENDE_MAX) {
+    const tailles = new Map()
+    for (const x of out) if (x.categorie_de && !x.autres) tailles.set(x.categorie_de, (tailles.get(x.categorie_de) || 0) + 1)
+    const [groupe, n] = [...tailles].sort((a, b) => b[1] - a[1])[0] || []
+    if (!groupe || n <= 2) break
+    const i = out.findLastIndex((x) => x.categorie_de === groupe && !x.autres)
+    out.splice(i, 1)
+    const autres = out.find((x) => x.categorie_de === groupe && x.autres)
+    if (autres) autres.n++
+    else out.splice(i, 0, { categorie_de: groupe, autres: true, n: 1, forme: 'texte' })
+  }
+  return out.map(({ categorie_de: groupe, autres, n, ...x }) => (autres ? { ...x, texte: `${groupe} : ${pluriel(n, 'autre catégorie', 'autres catégories')}` } : x))
 }
 
 /** Les filtres posés par la recherche sur chaque couche (where des outils). */

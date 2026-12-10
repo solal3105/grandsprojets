@@ -313,4 +313,20 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     const aires = { ...r, ov: [abri, { ...abri, properties: { ...abri.properties, ref: 'osm-abri-2' } }, point(1)] };
     expect(planDeCarte(aires, T).styles.carte_2.forme).toBe('surfaces');
   });
+
+  test('0.111.20 - Une légende trop longue resserre les catégories d\'une couche, et ne perd aucune couche', () => {
+    // Is-sur-Tille (nuit du 10/12/2026) : huit sortes de commerces coupaient les services et les parkings de la légende.
+    const T = { nom: (k) => k, champ: (k) => k, valeur: (k, v) => v };
+    const pt = (layer, i, props = {}) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [i / 1000, 0] }, properties: { layer, ref: `${layer}-${i}`, ...props } });
+    const sortes = ['Alimentation', 'Santé', 'Habillement', 'Maison', 'Presse', 'Garage', 'Local vacant', 'CBD'];
+    const couches = ['carte_2', 'carte_3', 'carte_4', 'carte_5', 'carte_6'];
+    const ov = [...sortes.map((sorte, i) => pt('carte_1', i, { sorte })), ...couches.map((k, i) => pt(k, 100 + i))];
+    const carte = [{ key: 'carte_1', titre: 'Commerces', couleur_par: 'sorte' }, ...couches.map((k, i) => ({ key: k, titre: `Couche ${i + 2}` }))];
+    const r = { ov, zones: [], labels: {}, carte, pres: {}, reglages: {} };
+    const legende = legendeDe(r, planDeCarte(r, T), T);
+    expect(legende).toHaveLength(12);
+    expect(legende.map((x) => x.texte)).toEqual(expect.arrayContaining(['Couche 2', 'Couche 3', 'Couche 4', 'Couche 5', 'Couche 6', 'Commerces : 3 autres catégories']));
+    expect(legende.filter((x) => x.couleur && sortes.includes(x.texte))).toHaveLength(5);
+    expect(legende.some((x) => 'categorie_de' in x || 'autres' in x)).toBe(false);
+  });
 });
