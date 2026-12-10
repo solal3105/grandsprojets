@@ -8,14 +8,18 @@
    quittée au bout de trois minutes sur les six à huit annoncées, la génération
    en parfait état.
 
-   Quand le visiteur n'est plus là, l'invocation ouvre elle-même la suivante,
-   à la même adresse publique. Elle n'attend que le début de la réponse : la
-   suivante, voyant à son tour que personne ne l'écoute, relaiera la sienne. La
-   carte est prête au retour du visiteur, qui la voit se reconstruire.
-
-   Ce module ne décide que du relais : la suite annoncée, ou la même phase
-   rejouée après un incident passager, toujours bornée.
+   La plateforme ne dit pas à une fonction que sa page est partie : le flux
+   continue d'accepter ce qu'on lui écrit. Le départ se lit donc au silence du
+   brouillon. Une page présente ouvre la phase suivante dans la seconde ; un
+   brouillon qui attend sa suite depuis `SILENCE_MS` n'a plus de page. La tâche
+   de chaque minute (demo-reprise-scheduled) ouvre alors la phase elle-même,
+   avec `relais=1`, et raccroche. Une invocation relayée sait que personne ne
+   l'écoute : à sa fin, elle ouvre la suivante de la même façon, jusqu'à la
+   carte publiée. Le visiteur qui revient la voit se reconstruire.
    ============================================================================ */
+
+import { ageDuBrouillonMin, verrouVivant } from '../demo-tranches.mjs';
+import { REPRISE_DU_VERROU, SUITE_DU_BROUILLON } from './phases.mjs';
 
 /* Invocations relayées de suite au plus. Une métropole en enchaîne une
    trentaine ; au-delà, c'est une boucle et on s'arrête. */
@@ -24,11 +28,18 @@ export const RELAIS_MAX = 60;
    fois de suite : ses propres compteurs d'échecs bornent déjà la dépense,
    celui-ci borne les erreurs qui n'en ont pas (brouillon introuvable). */
 export const ESSAIS_MAX = 2;
+/* Le silence au-delà duquel un brouillon n'a plus de page. Une page ouvre la
+   suite dans la seconde, ou après une reprise de deux secondes ; une phase en
+   cours tient son verrou, qui a sa propre règle (verrouVivant). */
+export const SILENCE_MS = 45000;
+/* Au-delà, la route d'analyse tient le brouillon pour abandonné et repart de
+   zéro au prochain visiteur : la reprise ne le touche plus. */
+const ABANDON_MIN = 15;
 // Le relais attend seulement que l'invocation suivante ait démarré
 const ATTENTE_DEMARRAGE_MS = 15000;
 
 /**
- * Ce que l'invocation qui se termine doit relayer, ou null.
+ * Ce que l'invocation relayée qui se termine doit relayer à son tour, ou null.
  * @param {{suite?: {next: string, ville: string} | null, repriseDemandee?: boolean}} issue
  *   ce que l'invocation a annoncé : la phase suivante, ou une reprise demandée
  * @param {{phase: string, ville: string, relais: number, essai: number}} courant
@@ -39,11 +50,34 @@ export function relaisSuivant(issue, courant) {
   if (issue.suite?.next && issue.suite.ville) {
     return { phase: issue.suite.next, ville: issue.suite.ville, relais: courant.relais + 1, essai: 0 };
   }
-  // La première invocation n'a pas de ville : sans le visiteur, rien à reprendre
-  if (issue.repriseDemandee && courant.ville && courant.phase !== 'analyse' && courant.essai < ESSAIS_MAX) {
+  if (issue.repriseDemandee && courant.ville && courant.essai < ESSAIS_MAX) {
     return { phase: courant.phase, ville: courant.ville, relais: courant.relais + 1, essai: courant.essai + 1 };
   }
   return null;
+}
+
+/**
+ * Les générations que plus aucune page ne fait avancer, et la phase à ouvrir
+ * pour chacune.
+ * @param {Array<{ville: string, status: string, created_at: string, vu?: number, run?: {id?: string}}>} brouillons
+ * @param {number} [maintenant]
+ * @returns {Array<{ville: string, phase: string, runId: string | null}>}
+ */
+export function generationsSansPage(brouillons, maintenant = Date.now()) {
+  const aReprendre = [];
+  for (const b of brouillons) {
+    const instance = { created_at: b.created_at, payload: { _vuLe: Number(b.vu) || 0 } };
+    const ageMin = ageDuBrouillonMin(instance, maintenant);
+    if (ageMin >= ABANDON_MIN) continue;
+    const suite = SUITE_DU_BROUILLON[b.status];
+    const verrou = REPRISE_DU_VERROU[b.status];
+    // Une phase dont le verrou est rassis a été tuée en vol : on la rejoue
+    const phase = suite && ageMin * 60000 >= SILENCE_MS ? suite
+      : verrou && !verrouVivant(instance, maintenant) ? verrou[1]
+        : null;
+    if (phase) aReprendre.push({ ville: b.ville, phase, runId: b.run?.id || null });
+  }
+  return aReprendre;
 }
 
 /** L'adresse de l'invocation relayée, sur le même déploiement que celle qui relaie. */
@@ -55,7 +89,7 @@ export function adresseDuRelais(origine, { phase, ville, relais, essai }) {
 
 /**
  * Ouvre l'invocation suivante et la laisse travailler seule : on attend
- * qu'elle réponde, puis on raccroche, ce qui lui dit que personne n'écoute.
+ * qu'elle réponde, puis on raccroche.
  * @returns {Promise<boolean>} vrai si elle a démarré
  */
 export async function relayer(adresse, fetchImpl = fetch) {

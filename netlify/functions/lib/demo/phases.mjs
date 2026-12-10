@@ -24,6 +24,20 @@ import { inChunks } from './texte.mjs';
 
 const VILLE_PREFIX = 'essai-';
 
+/* La phase qui suit chaque état du brouillon, et celle qu'un verrou de transit
+   (`running-…`, posé par runPhase) laisse en cours avec son état d'entrée.
+   La route d'analyse s'en sert pour reprendre une génération, la tâche de
+   reprise (demo-reprise-scheduled) pour la poursuivre quand la page est partie. */
+export const SUITE_DU_BROUILLON = {
+  'draft-sources': 'ai', 'draft-ai': 'locate', 'draft-locate': 'media', 'draft-media': 'redact', 'draft': 'create',
+};
+export const REPRISE_DU_VERROU = {
+  'running-draft-ai': ['draft-sources', 'ai'],
+  'running-draft-locate': ['draft-ai', 'locate'],
+  'running-draft-media': ['draft-locate', 'media'],
+  'running-draft': ['draft-media', 'redact'],
+};
+
 /* Wrappers de phase : chargent le brouillon, exécutent un cœur, sauvegardent,
    annoncent la phase suivante. Chaque invocation reste courte. */
 

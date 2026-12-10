@@ -28,7 +28,9 @@ import {
 } from './lib/demo/base.mjs';
 import { runCreate } from './lib/demo/creation.mjs';
 import { resetTokens } from './lib/demo/openai.mjs';
-import { lireRejeu, runAi, runLocate, runMedia, runRedact, runSources } from './lib/demo/phases.mjs';
+import {
+  REPRISE_DU_VERROU, SUITE_DU_BROUILLON, lireRejeu, runAi, runLocate, runMedia, runRedact, runSources,
+} from './lib/demo/phases.mjs';
 import { adresseDuRelais, entierPositif, relaisSuivant, relayer } from './lib/demo/relais.mjs';
 import { sha256Hex } from './lib/http.mjs';
 
@@ -46,7 +48,7 @@ export default async (req, context) => {
   const phase = url.searchParams.get('phase') || 'analyse';
   const insee = (url.searchParams.get('commune') || '').toUpperCase();
   const villeParam = url.searchParams.get('ville') || '';
-  // Invocation ouverte par le serveur lui-même, la page partie : lib/demo/relais.mjs
+  // Invocation ouverte par le serveur lui-même, sans page qui l'écoute : lib/demo/relais.mjs
   const relais = entierPositif(url.searchParams.get('relais'));
   const essai = entierPositif(url.searchParams.get('essai'));
 
@@ -75,15 +77,12 @@ export default async (req, context) => {
      partage par toutes les branches : le `finally` s'en sert pour clore un
      run reste ouvert, ce qui est precisement le cas des echecs qu'on ne
      voyait pas. `issue` retient ce que l'invocation a annonce (la phase
-     suivante, une reprise demandee), `pageQuittee` que personne ne l'ecoutait
-     plus quand elle l'a fait : c'est alors au serveur de relayer. */
+     suivante, une reprise demandee) : sans page pour l'entendre, c'est au
+     serveur de relayer. */
   const runState = {
     id: null, startedAt: Date.now(), debutInvocation: Date.now(), closed: false, lastError: null, definitif: false,
-    issue: { suite: null, repriseDemandee: false, occupe: false }, annonce: false, pageQuittee: false,
+    issue: { suite: null, repriseDemandee: false, occupe: false },
   };
-  // La page qui raccroche APRES l'annonce de la suite fait son travail normal
-  const raccroche = () => { if (!runState.annonce) runState.pageQuittee = true; };
-  req.signal?.addEventListener?.('abort', raccroche);
   const stream = new ReadableStream({
     async start(controller) {
       const send = (obj) => {
@@ -98,8 +97,7 @@ export default async (req, context) => {
           console.warn(`[demo-generate] ERREUR envoyee (${obj.retryable ? 'retry' : 'definitive'}) :: ${obj.message}${obj.debug ? ' :: ' + obj.debug : ''}`);
         }
         if (obj.type === 'phase') runState.issue.suite = { next: obj.next, ville: obj.ville };
-        if (['phase', 'done', 'error'].includes(obj.type)) runState.annonce = true;
-        // La page partie, le flux est ferme : le travail continue, seul le recit se perd
+        // Personne n'ecoute plus : le travail continue, seul le recit se perd
         try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`)); } catch { /* flux fermé */ }
       };
       const step = (id, status, label, detail = '') => send({ type: 'step', id, status, label, detail });
@@ -146,17 +144,8 @@ export default async (req, context) => {
              espace de prospection sans changer le lien deja envoye. */
           const regen = url.searchParams.get('regen') === '1';
           const already = await getInstance({ commune_insee: insee });
-          const RESUME = { 'draft-sources': 'ai', 'draft-ai': 'locate', 'draft-locate': 'media', 'draft-media': 'redact', 'draft': 'create' };
-          // Une phase interrompue en plein vol laisse un statut de transit
-          // (verrou de runPhase). On la rejoue depuis son etat d'entree.
-          const REPRISE_TRANSIT = {
-            'running-draft-ai': ['draft-sources', 'ai'],
-            'running-draft-locate': ['draft-ai', 'locate'],
-            'running-draft-media': ['draft-locate', 'media'],
-            'running-draft': ['draft-media', 'redact'],
-          };
           const ageMin = ageDuBrouillonMin(already);
-          const transit = already && ageMin < 15 ? REPRISE_TRANSIT[already.status] : null;
+          const transit = already && ageMin < 15 ? REPRISE_DU_VERROU[already.status] : null;
           /* Un verrou frais est tenu par une invocation vivante, celle que le
              serveur a relayee apres le depart du visiteur : on l'y renvoie, la
              phase lui repondra d'attendre. Un verrou rassis, lui, se relache. */
@@ -164,7 +153,7 @@ export default async (req, context) => {
             await updateInstance(already.ville, { status: transit[0] });
             already.status = transit[0];
           }
-          const phaseEnCours = RESUME[already?.status] || transit?.[1];
+          const phaseEnCours = SUITE_DU_BROUILLON[already?.status] || transit?.[1];
 
           /* Une carte EN LIGNE dont la dernière régénération n'a pas abouti.
              La relance efface la ligne d'état et repart en brouillon, mais
@@ -315,28 +304,25 @@ export default async (req, context) => {
              pouvoir aboutir.
            Un run laisse en `running` sans suite est lui-meme une information :
            c'est le visiteur qui a ferme l'onglet. */
-        /* La page est partie avant l'annonce de la suite : le serveur la
-           relaie lui-meme, la carte sera prete au retour du visiteur. */
-        const suite = runState.pageQuittee && !runState.definitif
+        /* Une invocation relayee n'a pas de page : elle ouvre elle-meme la
+           suivante, jusqu'a la carte publiee. */
+        const suite = relais && !runState.definitif
           ? relaisSuivant(runState.issue, { phase, ville: villeParam, relais, essai })
           : null;
-        if (runState.pageQuittee && !relais && runState.id) {
-          await patchRun(runState.id, { error_message: `page quittee pendant la phase ${phase}${suite ? ', generation poursuivie par le serveur' : ''}` });
-        }
         const relaye = suite ? await relayer(adresseDuRelais(url.origin, suite)) : false;
-        if (relaye) console.log(`[demo-generate] page partie : phase ${suite.phase} relayee par le serveur (${suite.relais})`);
+        if (relaye) console.log(`[demo-generate] phase ${suite.phase} relayee par le serveur (${suite.relais})`);
         /* Rien ne reprendra ce run : une erreur definitive, une premiere
            invocation qui n'a rien transmis (le navigateur rouvrira un run neuf),
-           ou une page partie sans relais possible. Sans cette cloture, le run
-           restait `running` jusqu'au balayage d'une generation suivante. */
+           ou un relais rompu. Sans cette cloture, le run restait `running`
+           jusqu'au balayage d'une generation suivante. */
         const orphelin = runState.definitif
           || (phase === 'analyse' && !runState.issue.suite)
-          || (runState.pageQuittee && !relaye && !runState.issue.occupe);
+          || (relais && !relaye && !runState.issue.occupe);
         if (runState.id && !runState.closed && orphelin) {
           runState.closed = true;
           await closeRun(runState.id, 'failed', {
-            phase: runState.pageQuittee && !runState.definitif ? 'abandon' : phase,
-            error: runState.crashMessage || runState.lastError || (runState.pageQuittee ? `page quittee pendant la phase ${phase}` : null),
+            phase: relais && !runState.definitif ? 'abandon' : phase,
+            error: runState.crashMessage || runState.lastError || (relais ? `relais du serveur arrete a la phase ${phase}` : null),
             startedAt: runState.startedAt,
           });
         }
@@ -344,7 +330,6 @@ export default async (req, context) => {
         try { controller.close(); } catch { /* déjà fermé */ }
       }
     },
-    cancel: raccroche,
   });
 
   return new Response(stream, {

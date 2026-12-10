@@ -303,8 +303,8 @@ scène change et tout ce qu'elle a posé (préfixe `op-`) reste en place.
 - **Journal des générations** : table `demo_runs`, une ligne par tentative,
   ouverte en `running` puis close en `ready` ou `failed`, avec l'étape atteinte,
   le motif d'échec, la durée RÉELLE (de la première invocation à la dernière) et
-  les tokens consommés. Une page quittée en route est notée sur le moment
-  (« page quittee pendant la phase X ») ; une ligne silencieuse depuis dix
+  les tokens consommés. Une génération poursuivie sans sa page le note
+  (« page quittee avant la phase X ») ; une ligne silencieuse depuis dix
   minutes (`updated_at`, rafraîchi à chaque phase) est close en `interrompu` à
   l'ouverture de la génération suivante. Avant, `demo_instances` ne gardait que
   les succès et effaçait tout le reste.
@@ -424,12 +424,15 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
   mémorisé en statut `failed` (aucun re-coût IA)
 - **La génération va au bout sans la page** (`lib/demo/relais.mjs`) : c'est le
   navigateur qui ouvre chaque invocation suivante, et une page fermée arrêtait
-  tout (Saint-Denis, 10/12/2026, quittée au bout de trois minutes). Une
-  invocation dont personne n'écoute plus l'annonce ouvre elle-même la suivante
-  sur le même déploiement (`?relais=N`, 60 au plus), et la carte est prête au
-  retour. Un verrou de phase écrit depuis moins d'une invocation (65 s) n'est
-  jamais relâché (`verrouVivant`) : le visiteur revenu reçoit `occupe`, et
-  l'écran attend la fin de la phase au lieu de la relancer
+  tout (Saint-Denis, 10/12/2026, quittée au bout de trois minutes). La
+  plateforme ne prévient pas une fonction que sa page est partie : le départ se
+  lit au silence du brouillon. La tâche `demo-reprise-scheduled` (chaque
+  minute) ouvre la phase d'un brouillon qui attend sa suite depuis 45 s, avec
+  `?relais=1` ; une invocation relayée ouvre elle-même la suivante à sa fin
+  (60 au plus), jusqu'à la carte publiée. Un verrou de phase écrit depuis moins
+  d'une invocation (65 s) n'est jamais relâché (`verrouVivant`) : le visiteur
+  revenu reçoit `occupe`, et l'écran attend la fin de la phase au lieu de la
+  relancer
 - **Phases découpées en tranches** : `locate` et `media` travaillent pendant un
   budget borné (22 s) puis rendent la main en redemandant LA MÊME phase, qui
   reprend à son curseur. Sans cela, le déplafonnement du nombre de projets

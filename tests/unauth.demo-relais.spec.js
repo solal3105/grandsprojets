@@ -1,9 +1,10 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import demoGenerate from '../netlify/functions/demo-generate.mjs';
+import { reprendreLesGenerations } from '../netlify/functions/demo-reprise-scheduled.mjs';
 import { LIMITE_INVOCATION_MS, verrouVivant } from '../netlify/functions/lib/demo-tranches.mjs';
 import {
-  ESSAIS_MAX, RELAIS_MAX, adresseDuRelais, entierPositif, relaisSuivant, relayer,
+  ESSAIS_MAX, RELAIS_MAX, SILENCE_MS, adresseDuRelais, entierPositif, generationsSansPage, relaisSuivant, relayer,
 } from '../netlify/functions/lib/demo/relais.mjs';
 
 /**
@@ -13,7 +14,8 @@ import {
  * commencées, puis la page quittée au bout de trois minutes. C'était le
  * navigateur qui ouvrait chaque invocation suivante : plus de page, plus de
  * suite, et le run attendait une heure qu'une autre génération le déclare
- * « interrompu ». Le serveur relaie désormais lui-même l'invocation suivante.
+ * « interrompu ». Un brouillon resté silencieux est désormais repris par la
+ * tâche de chaque minute, et l'invocation relayée ouvre elle-même la suivante.
  *
  * La base est simulée au niveau HTTP (PostgREST), comme le relais : aucun
  * appel au réseau, à OpenAI ni à la vraie base.
@@ -25,7 +27,7 @@ const RUN = '828dd7a5-ccce-41f9-a46b-d1e0aecfebcb';
 
 /** Une base PostgREST et un déploiement simulés : tout ce que la fonction appelle. */
 function simuler(instance) {
-  const journal = { runs: [], instances: [], relais: [] };
+  const journal = { runs: [], instances: [], relais: [], lectures: [] };
   const fetchReel = globalThis.fetch;
   globalThis.fetch = async (entree, init = {}) => {
     const url = new URL(String(entree));
@@ -38,7 +40,14 @@ function simuler(instance) {
     }
     const table = url.pathname.split('/rest/v1/')[1];
     const corps = init.body ? JSON.parse(String(init.body)) : null;
-    if (table === 'demo_instances' && methode === 'GET') return Response.json(instance ? [structuredClone(instance)] : []);
+    if (table === 'demo_instances' && methode === 'GET') {
+      journal.lectures.push(url.search);
+      // La tâche de reprise ne lit que l'heure et le run du brouillon
+      if (url.searchParams.get('select')?.includes('vu:')) {
+        return Response.json([{ ville: instance.ville, status: instance.status, created_at: instance.created_at, vu: instance.payload._vuLe, run: instance.payload.run }]);
+      }
+      return Response.json(instance ? [structuredClone(instance)] : []);
+    }
     if (table === 'demo_instances' && methode === 'PATCH') {
       journal.instances.push(corps);
       Object.assign(instance, corps);
@@ -68,31 +77,12 @@ function brouillon(status, vuIlYaMs = 0) {
   };
 }
 
-/** Appelle la fonction et lit le flux jusqu'à `quitterApres` messages (0 : la page part aussitôt). */
-async function invoquer(adresse, { quitterApres = Infinity } = {}) {
+/** Appelle la fonction comme une page qui reste ouverte, et rend ses messages. */
+async function invoquer(adresse) {
   const res = await demoGenerate(new Request(`${ORIGINE}${adresse}`), {});
-  const lecteur = res.body.getReader();
-  const messages = [];
-  let tampon = '';
-  if (quitterApres === 0) {
-    await lecteur.cancel();
-  } else {
-    for (;;) {
-      const { value, done } = await lecteur.read();
-      if (done) break;
-      tampon += new TextDecoder().decode(value);
-      for (const bloc of tampon.split('\n\n').slice(0, -1)) {
-        if (bloc.startsWith('data: ')) messages.push(JSON.parse(bloc.slice(6)));
-      }
-      tampon = tampon.slice(tampon.lastIndexOf('\n\n') + 2);
-      if (messages.length >= quitterApres) { await lecteur.cancel(); break; }
-    }
-  }
-  return messages;
+  const texte = await res.text();
+  return texte.split('\n\n').filter((b) => b.startsWith('data: ')).map((b) => JSON.parse(b.slice(6)));
 }
-
-// Le travail continue après le départ de la page : on attend qu'il ait fini
-const finDuTravail = (journal, predicat) => expect.poll(() => predicat(journal), { timeout: 5000 }).toBeTruthy();
 
 test.describe('0.114 - Démo : la génération continue quand la page se ferme', () => {
   test.beforeAll(() => { process.env.SUPABASE_SERVICE_ROLE_KEY = 'cle-de-service-simulee'; });
@@ -107,8 +97,6 @@ test.describe('0.114 - Démo : la génération continue quand la page se ferme',
       .toEqual({ phase: 'media', ville: VILLE, relais: 1, essai: 0 });
     expect(relaisSuivant({ repriseDemandee: true }, courant)).toEqual({ phase: 'media', ville: VILLE, relais: 1, essai: 1 });
     expect(relaisSuivant({ repriseDemandee: true }, { ...courant, essai: ESSAIS_MAX })).toBeNull();
-    // La première invocation n'a pas de ville : un incident y attend le visiteur
-    expect(relaisSuivant({ repriseDemandee: true }, { phase: 'analyse', ville: '', relais: 0, essai: 0 })).toBeNull();
     expect(relaisSuivant({}, courant)).toBeNull();
     // Une boucle s'arrête d'elle-même
     expect(relaisSuivant({ suite: { next: 'redact', ville: VILLE } }, { ...courant, relais: RELAIS_MAX })).toBeNull();
@@ -132,35 +120,60 @@ test.describe('0.114 - Démo : la génération continue quand la page se ferme',
     expect(verrouVivant(brouillon('running-draft-media', LIMITE_INVOCATION_MS + 30000), maintenant)).toBe(false);
   });
 
-  test('0.114.4 - RÉGRESSION Saint-Denis : page quittée en pleine phase, le serveur ouvre la suivante', async () => {
+  test('0.114.4 - Un brouillon silencieux n\'a plus de page : la reprise ouvre sa phase, un verrou vivant attend', () => {
+    const maintenant = Date.now();
+    const ligne = (status, silenceMs) => ({
+      ville: `essai-${status}`, status, created_at: new Date(maintenant - silenceMs - 60000).toISOString(), vu: maintenant - silenceMs, run: { id: RUN },
+    });
+    expect(generationsSansPage([
+      ligne('draft-locate', SILENCE_MS + 1000), // la page n'a pas ouvert les illustrations
+      ligne('draft-ai', 3000), // la page vient d'annoncer, elle ouvre la suite
+      ligne('running-draft-media', 20000), // une invocation travaille
+      ligne('running-draft', LIMITE_INVOCATION_MS + 30000), // une invocation tuée en vol
+      ligne('draft', 20 * 60000), // abandonné : le prochain visiteur repart de zéro
+      ligne('ready', SILENCE_MS + 1000),
+    ], maintenant)).toEqual([
+      { ville: 'essai-draft-locate', phase: 'media', runId: RUN },
+      { ville: 'essai-running-draft', phase: 'redact', runId: RUN },
+    ]);
+  });
+
+  test('0.114.5 - RÉGRESSION Saint-Denis : page quittée, le serveur reprend puis enchaîne seul', async () => {
+    // Localisation finie, la page partie depuis une minute : personne n'a ouvert les illustrations
+    const { journal, retablir } = simuler(brouillon('draft-locate', 60000));
+    try {
+      const repris = await reprendreLesGenerations(ORIGINE);
+      expect(repris).toEqual([{ ville: VILLE, phase: 'media', runId: RUN }]);
+      expect(journal.relais).toEqual([`/api/demo-generate?phase=media&ville=${VILLE}&relais=1`]);
+      expect(journal.runs.at(-1).error_message).toBe('page quittee avant la phase media, generation poursuivie par le serveur');
+      // La tâche ne lit que l'heure et le run, jamais le brouillon entier
+      expect(new URLSearchParams(journal.lectures[0]).get('select')).toBe('ville,status,created_at,vu:payload->_vuLe,run:payload->run');
+    } finally {
+      retablir();
+    }
+  });
+
+  test('0.114.6 - Une invocation relayée ouvre la suivante ; celle d\'une page, jamais', async () => {
     // L'annonce s'était perdue : la phase est déjà faite, elle annonce aussitôt la suivante
-    const { journal, retablir } = simuler(brouillon('draft-locate', 3000));
+    let simulation = simuler(brouillon('draft-locate', 3000));
     try {
-      await invoquer(`/api/demo-generate?phase=locate&ville=${VILLE}`, { quitterApres: 0 });
-      await finDuTravail(journal, (j) => j.relais.length === 1);
-      expect(journal.relais[0]).toBe(`/api/demo-generate?phase=media&ville=${VILLE}&relais=1`);
-      // Le journal dit ce qui s'est passé, sans clore le run : la génération continue
-      expect(journal.runs.some((r) => /page quittee pendant la phase locate, generation poursuivie/.test(r.error_message))).toBe(true);
-      expect(journal.runs.some((r) => r.status === 'failed')).toBe(false);
-    } finally {
-      retablir();
-    }
-  });
-
-  test('0.114.5 - Une page qui reste ouverte enchaîne elle-même : le serveur ne relaie rien', async () => {
-    const { journal, retablir } = simuler(brouillon('draft-locate', 3000));
-    try {
-      const messages = await invoquer(`/api/demo-generate?phase=locate&ville=${VILLE}`, { quitterApres: 1 });
+      const messages = await invoquer(`/api/demo-generate?phase=locate&ville=${VILLE}&relais=4`);
       expect(messages).toEqual([{ type: 'phase', next: 'media', ville: VILLE }]);
-      await new Promise((r) => setTimeout(r, 300));
-      expect(journal.relais).toEqual([]);
-      expect(journal.runs).toEqual([]);
+      expect(simulation.journal.relais).toEqual([`/api/demo-generate?phase=media&ville=${VILLE}&relais=5`]);
     } finally {
-      retablir();
+      simulation.retablir();
+    }
+    simulation = simuler(brouillon('draft-locate', 3000));
+    try {
+      await invoquer(`/api/demo-generate?phase=locate&ville=${VILLE}`);
+      expect(simulation.journal.relais).toEqual([]);
+      expect(simulation.journal.runs).toEqual([]);
+    } finally {
+      simulation.retablir();
     }
   });
 
-  test('0.114.6 - Le visiteur revenu attend la phase que mène le serveur, sans la relancer', async () => {
+  test('0.114.7 - Le visiteur revenu attend la phase que mène le serveur, sans la relancer', async () => {
     // Le serveur travaille sur les illustrations depuis vingt secondes
     const instance = brouillon('running-draft-media', 20000);
     const { journal, retablir } = simuler(instance);
@@ -177,7 +190,7 @@ test.describe('0.114 - Démo : la génération continue quand la page se ferme',
     }
   });
 
-  test('0.114.7 - Un verrou rassis se relâche toujours (invocation tuée en vol)', async () => {
+  test('0.114.8 - Un verrou rassis se relâche toujours (invocation tuée en vol)', async () => {
     const instance = brouillon('running-draft-media', LIMITE_INVOCATION_MS + 30000);
     const { journal, retablir } = simuler(instance);
     try {
