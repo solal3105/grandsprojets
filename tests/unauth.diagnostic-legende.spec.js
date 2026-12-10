@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { SEQUENCE, NEUTRE, PALETTE, confondues, lisibles, titreDitDeja, planDeCarte, legendeDe, texteCondition, voisines, rampeTemps, tempsRecouverts, etiquettesDe, etiquettesEnDouble, retenuDuClassement, tailleDEmpreinte } from '../admin-src/src/ecrans/diagnostic/lib/carte.js';
 import { sansRedite } from '../admin-src/src/ecrans/diagnostic/lib/document.js';
+import { masquerNomsEnDouble } from '../admin-src/src/ecrans/diagnostic/lib/noms-en-double.js';
 
 /**
  * 0.111 - Diagnostic terrain : la légende et l'échelle de couleur de la carte d'une réponse
@@ -337,5 +338,25 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     expect(legende.map((x) => x.texte)).toEqual(expect.arrayContaining(['Couche 2', 'Couche 3', 'Couche 4', 'Couche 5', 'Couche 6', 'Commerces : 3 autres catégories']));
     expect(legende.filter((x) => x.couleur && sortes.includes(x.texte))).toHaveLength(5);
     expect(legende.some((x) => 'categorie_de' in x || 'autres' in x)).toBe(false);
+  });
+  test('0.111.21 - Le fond de carte n\'écrit pas une seconde fois un nom que la réponse écrit, et ne l\'efface pas quand elle ne l\'écrit pas', () => {
+    // Vallées de la Tille (nuit du 10/12/2026) : Til-Châtel écrit deux fois ; Marey-sur-Tille, que la réponse n'arrivait
+    // pas à poser entre ses voisines, ne devait pas perdre aussi le nom du fond.
+    const fond = [{ id: 1, properties: { name: 'Til-Châtel' } }, { id: 2, properties: { name: 'Marey-sur-Tille' } }, { id: 3, properties: { name: 'Selongey' } }];
+    let ecrits = [{ layer: { id: 'carte_1~lab' }, properties: { commune: 'Til-Châtel' } }];
+    const etats = new Map(), rendus = [];
+    const map = {
+      on: (evt, fn) => { if (evt === 'idle') rendus.push(fn); },
+      getLayer: (id) => id === 'carte_1~lab',
+      queryRenderedFeatures: (o) => (o.target ? fond.filter((f) => !etats.get(f.id)?.hide) : ecrits),
+      setFeatureState: (f, etat) => etats.set(f.id, etat),
+    };
+    masquerNomsEnDouble(map, [{ calque: 'carte_1~lab', champ: 'commune' }, { calque: 'dg-aires-rang', champ: 'text' }]);
+    expect([...etats].filter(([, e]) => e.hide).map(([id]) => id)).toEqual([1]);
+    // La réponse n'écrit plus Til-Châtel (on a zoomé) : le fond le reprend au rendu suivant.
+    ecrits = [];
+    rendus.forEach((fn) => fn());
+    expect(etats.get(1)).toEqual({ hide: false });
+    expect(etats.has(2)).toBe(false);
   });
 });

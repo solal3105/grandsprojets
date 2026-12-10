@@ -18,6 +18,7 @@ import { repere } from './texte.js'
 import { cameraVoulue, marquerVolumes } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
 import { intensiteDeChaleur, rayonDeChaleur } from './chaleur.js'
+import { masquerNomsEnDouble } from './noms-en-double.js'
 
 const VIDE = { type: 'FeatureCollection', features: [] }
 const SURFACE = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
@@ -133,6 +134,7 @@ function garderLesPastilles(map, plan) {
 export function viderReponse(map) {
   const style = stylePose(map)
   if (!style) return
+  masquerNomsEnDouble(map, [])
   for (const l of [...style.layers].reverse()) if (l.id.startsWith('dg-') || l.id.includes('~')) map.removeLayer(l.id)
   for (const s of Object.keys(style.sources)) if (s.startsWith('dg-')) map.removeSource(s)
   map.__donnees = new Set()
@@ -238,6 +240,7 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   map.setFilter('dg-groupe', ['all', ['==', ['geometry-type'], 'Point'], membres])
   map.setFilter('dg-groupe-ligne', ['all', ['!=', ['geometry-type'], 'Point'], membres])
   dessinerCouches(map, r, plan, E)
+  masquerNomsEnDouble(map, calquesDeNoms(plan))
 }
 
 function dessinerCouches(map, r, plan, E) {
@@ -361,6 +364,14 @@ function dessinerCouches(map, r, plan, E) {
     map.moveLayer(`${k}~pt`, 'dg-temps-point')
   }
 }
+
+// Les calques où la réponse écrit des noms, et le champ de chacun : les étiquettes d'un champ de texte de ses couches (les
+// communes d'une carte en dégradé) et les noms des aires classées. Le fond de carte ne les écrit pas une seconde fois
+// (noms-en-double.js).
+const calquesDeNoms = (plan) => [
+  ...Object.entries(plan.styles).filter(([k, s]) => s.etiquette_par && s.forme !== 'masquee' && !plan.couches[k]?.nombres?.[s.etiquette_par]).map(([k, s]) => ({ calque: `${k}~lab`, champ: s.etiquette_par })),
+  { calque: 'dg-aires-rang', champ: 'text' },
+]
 
 /**
  * Les repères qui se recouvrent à l'échelle de la carte (moins de 22 pixels)
