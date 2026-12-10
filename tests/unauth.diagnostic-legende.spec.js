@@ -383,7 +383,7 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     expect(etats.has(2)).toBe(false);
   });
 
-  test('0.111.22 - Quand deux noms se chevauchent, celui de l\'objet que l\'échelle dit défavorable passe le premier', () => {
+  test('0.111.23 - Quand deux noms se chevauchent, celui de l\'objet que l\'échelle dit défavorable passe le premier', () => {
     // Nuit du 10/12/2026 : des villages de la Tille sans aucun commerce alimentaire perdaient leur nom devant des
     // voisins mieux dotés. Mapbox place d'abord la plus petite clé ; un objet sans valeur passe en dernier.
     const couche = { nombres: { commerces: { min: 0, max: 12 } } };
