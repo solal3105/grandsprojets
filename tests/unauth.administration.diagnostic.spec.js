@@ -650,6 +650,8 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     expect(excel.nom).toBe('Bancs autour des maisons de retraite.xlsx');
     const classeur = XLSX.read(excel.octets);
     expect(classeur.SheetNames[0]).toBe('Synthèse');
+    // Un nom de feuille trop long se coupe à la fin d'un mot, et la feuille d'un graphique porte son titre.
+    expect(classeur.SheetNames).toEqual(['Synthèse', '1. Six résidences ne comptent', '2. Bancs à moins de 400 m']);
     // Les nombres d'un tableau s'écrivent en nombres
     expect(XLSX.utils.sheet_to_json(classeur.Sheets[classeur.SheetNames[1]], { header: 1 })[1]).toEqual(['Les Cassissines', 0]);
   });

@@ -20,11 +20,21 @@ function enCellule(texte) {
   return t.endsWith('%') ? { v: n / 100, t: 'n', z: '0.0%' } : n
 }
 
-// Un nom de feuille : 31 caractères au plus, sans les signes qu'Excel refuse, jamais deux fois le même.
+// Un nom de feuille : 31 caractères au plus, sans les signes qu'Excel refuse, jamais deux fois le même. Un nom
+// trop long se coupe à la fin d'un mot, sans laisser en dernier un mot d'une ou deux lettres (« à », « de »), comme
+// une ligne de texte bien composée, ni la ponctuation qui le suit : « 1. Six résidences ne dispose » (nuit du
+// 09/12/2026).
+function couper(texte, max) {
+  if (texte.length <= max) return texte.replace(/[\s.,;:!’'-]+$/, '')
+  const mots = texte.slice(0, max + 1).split(' ').slice(0, -1)
+  if (mots.length > 2 && /^\p{L}{1,2}$/u.test(mots.at(-1))) mots.pop()
+  const coupe = mots.join(' ').replace(/[\s.,;:!’'-]+$/, '')
+  return coupe.length >= 12 ? coupe : texte.slice(0, max)
+}
 function nomDeFeuille(nom, pris) {
-  const base = String(nom).replace(/[[\]:*?/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 28) || 'Feuille'
-  let n = base
-  for (let i = 2; pris.has(n.toLowerCase()); i++) n = `${base.slice(0, 26)} ${i}`
+  const entier = String(nom).replace(/[[\]:*?/\\]/g, ' ').replace(/\s+/g, ' ').trim()
+  let n = couper(entier, 31) || 'Feuille'
+  for (let i = 2; pris.has(n.toLowerCase()); i++) n = `${couper(entier, 28)} ${i}`
   pris.add(n.toLowerCase())
   return n
 }
@@ -55,7 +65,7 @@ export function composerClasseur(XLSX, doc, { territoire, date }) {
     const g = s.graphique
     if (g?.barres?.length) {
       const series = g.series?.length >= 2 ? g.series : null
-      ajouter(`${i + 1}. Graphique`, [
+      ajouter(`${i + 1}. ${g.titre || 'Graphique'}`, [
         [g.titre ? `${g.titre}${g.unite ? ` (${g.unite})` : ''}` : s.titre],
         ['', ...(series || [g.unite || 'Valeur'])],
         ...g.barres.map((b) => [b.libelle, ...(series ? b.valeurs : [b.valeur]).map(Number)]),
