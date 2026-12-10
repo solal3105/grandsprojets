@@ -1,6 +1,7 @@
 {
   "name": "grandsprojets",
   "private": true,
+  "license": "SEE LICENSE IN Licence.md",
   "version": "1.0.0",
   "description": "Carte interactive des grands projets urbains",
   "workspaces": [

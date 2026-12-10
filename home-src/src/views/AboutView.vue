@@ -129,9 +129,9 @@ const fiche = [
  *    collectivites de plus de 3 500 habitants employant plus de 50 agents ;
  *  - l'audit du code avant signature est ce que demande une DSI.
  *
- * Chaque phrase doit rester verifiable. La licence du depot autorise la
- * lecture, l'etude et la contribution, pas le redeploiement du service par un
- * tiers : la page dit donc « depot public », jamais « open source ». */
+ * Chaque phrase doit rester verifiable. La licence du depot (Licence.md)
+ * n'autorise que la lecture du code, ni sa copie ni le redeploiement du
+ * service : la page dit donc « depot public », jamais « open source ». */
 const verifications = [
   {
     icon: SecurityCheckIcon,
@@ -159,7 +159,7 @@ const verifications = [
     forme: 'arche',
     tone: { text: 'text-mod-participer', bg: 'bg-mod-participer-soft', socle: 'bg-mod-participer' },
     titre: 'Ce que fait le logiciel, ligne à ligne',
-    texte: "Le dépôt est public : votre direction des systèmes d'information peut lire comment les données sont traitées avant que vous signiez. La licence couvre la lecture, l'étude et la contribution, pas le redéploiement du service par un tiers.",
+    texte: "Le dépôt est public : votre direction des systèmes d'information peut lire comment les données sont traitées avant que vous signiez. La licence en permet la lecture, pas la copie ni le redéploiement du service.",
   },
 ]
 </script>

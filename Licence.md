@@ -1,121 +1,64 @@
-# Licence GrandsProjets
+# Licence Open Projets
 
-**Copyright © 2025 - Solal Gendrin**  
-**Tous droits réservés**, sauf autorisation expresse prévue ci-dessous.
+**Copyright © 2025-2026 VAZY. Tous droits réservés.**
 
-Le projet **GrandsProjets** est un projet civic-tech de cartographie et de diffusion d’informations sur les projets urbains.  
-Il est protégé par le droit d’auteur (Code de la propriété intellectuelle - France).
+Open Projets (anciennement GrandsProjets) est un logiciel propriétaire. Il est protégé par le droit d'auteur (Code de la propriété intellectuelle, France). Le fait que son code source soit visible publiquement sur GitHub n'en fait pas un logiciel libre ni un logiciel « open source », et ne vaut cession ni concession d'aucun droit au-delà de ce qui est écrit ci-dessous.
 
----
-
-## 1. Autorisations générales (usage libre et sans risque)
-
-Sont **autorisés sans autorisation préalable** :
-
-- la consultation du code et du site ;
-- le clonage ou fork du dépôt **à des fins de test, d’étude, d’expérimentation ou de contribution** ;
-- l’exécution du projet **en local** ou dans un environnement de test **non accessible au public** ;
-- la proposition de corrections ou améliorations via issues ou pull requests sur le dépôt officiel.
-
-Dépôt officiel :  
-https://github.com/solal3105/grandsprojets
-
-> Ces usages **n’emportent aucun droit de déploiement public**.
+Les droits appartiennent à VAZY, éditrice d'Open Projets. Solal Gendrin, directeur produit et technique de VAZY, est seul à décider de ce qui est permis au-delà de cette licence : toute autorisation qui n'y est pas écrite doit être donnée par lui, par écrit, avant tout usage. Aucune autorisation n'est jamais implicite.
 
 ---
 
-## 2. Interdiction de déploiement public non autorisé
+## 1. Ce qui est permis
 
-Sauf autorisation écrite préalable de l’auteur, il est **strictement interdit** :
+Est seulement permis, sans autre autorisation :
 
-- de déployer une instance publique du site ou du service GrandsProjets ;
-- de mettre en ligne une version accessible à des utilisateurs externes (même gratuite) ;
-- de publier un site équivalent, dérivé, miroir ou concurrent ;
-- de créer un service public autonome basé sur tout ou partie du projet.
+- **lire le code source sur GitHub**, notamment pour qu'une collectivité, un client ou un prospect vérifie ce que fait le logiciel avant ou pendant un contrat (audit de sécurité, de conformité ou de protection des données) ;
+- **utiliser le service en ligne Open Projets** dans les conditions du contrat conclu avec son éditeur, ou, pour les pages publiques, dans le cadre normal de leur consultation ;
+- **proposer une correction** par une demande de modification (pull request) sur le dépôt officiel https://github.com/solal3105/grandsprojets, dans les conditions de l'article 4.
 
-> Cette interdiction s’applique **même en l’absence de monétisation**.
+La copie d'un dépôt public que GitHub permet à ses utilisateurs de faire dans GitHub (« fork ») n'est admise que dans la mesure où les conditions d'utilisation de GitHub l'imposent, et uniquement pour proposer une modification au dépôt officiel. Elle n'emporte aucun autre droit.
 
-L’objectif est d’éviter :
-- la fragmentation de l’information ;
-- la perte de cohérence éditoriale ;
-- la création de plateformes parallèles non gouvernées.
+## 2. Ce qui est interdit sans autorisation écrite
 
----
+Sauf autorisation écrite préalable de Solal Gendrin, il est interdit, pour tout ou partie du logiciel (code source, code compilé, schéma de base de données, textes, images, captures, vidéos, documents, configuration, méthodes et architecture) :
 
-## 3. Collectivités territoriales et institutions publiques
+- de le **copier**, de le télécharger pour le conserver, ou de le reproduire sur quelque support que ce soit ;
+- de l'**exécuter**, de l'installer ou de le déployer, y compris en local, sur un serveur interne, dans un environnement de test ou de démonstration ;
+- de le **modifier**, de l'adapter, de le traduire, d'en créer une œuvre dérivée ou d'en reprendre des parties dans un autre logiciel ;
+- de le **distribuer**, de le publier, de le louer, de le prêter, de le céder ou de le mettre à la disposition de tiers, gratuitement ou non ;
+- d'en faire un **usage commercial** ou assimilé : intégration dans une offre, une prestation, un service ou un produit, revente, marque blanche, hébergement pour le compte d'autrui, réponse à un marché public ;
+- de **publier un service équivalent, dérivé, miroir ou concurrent**, même gratuit, même sans but lucratif ;
+- de l'utiliser pour **entraîner, évaluer ou alimenter un système d'intelligence artificielle**, ou de l'extraire de façon automatisée ;
+- de supprimer ou de modifier les mentions de droit d'auteur et la présente licence.
 
-Le modèle économique de GrandsProjets repose sur les collectivités locales.
+Ces interdictions valent pour toute personne, entreprise, association, collectivité territoriale, établissement public ou institution, quel que soit le but poursuivi.
 
-En conséquence :
+## 3. Collectivités et clients
 
-- ❌ **Les collectivités territoriales, établissements publics et institutions ne sont pas autorisés à déployer, exploiter ou utiliser GrandsProjets de manière autonome ou gratuite**, y compris à des fins institutionnelles, informatives ou non commerciales.
+Une collectivité ou une organisation qui souhaite utiliser Open Projets le fait par un contrat avec son éditeur, qui fixe le périmètre, les conditions et le prix. Ce contrat ne donne aucun droit sur le code source au-delà de sa lecture, sauf clause écrite contraire. La réversibilité promise aux clients porte sur leurs données (exportées dans des formats standards), pas sur le logiciel.
 
-- ✅ Je suis en revanche disposé à :
-  - ouvrir une **instance dédiée** pour une collectivité ;
-  - créer une **déclinaison territoriale officielle** ;
-  - définir un cadre clair d’exploitation (périmètre, gouvernance, accompagnement, conditions financières).
+## 4. Contributions
 
-> Toute utilisation par une collectivité **passe obligatoirement par un accord écrit** avec l’auteur.
+Une contribution proposée au dépôt officiel est acceptée ou refusée librement par Solal Gendrin, pour VAZY. En proposant une contribution, son auteur garantit qu'il en a le droit et cède à VAZY, à titre gratuit, pour le monde entier et pour toute la durée des droits d'auteur, l'ensemble des droits patrimoniaux sur cette contribution (reproduction, représentation, adaptation, distribution, exploitation commerciale), afin qu'elle puisse être intégrée au logiciel et exploitée sous la présente licence ou sous toute autre licence. Contribuer ne donne aucun droit sur le logiciel.
 
----
+## 5. Noms et identité visuelle
 
-## 4. Usage commercial (entreprises, prestataires, associations)
+Les noms « Open Projets », « GrandsProjets », « Open Projets Chantiers » et « OpenArrêté », les logos et l'identité visuelle ne peuvent être utilisés sans autorisation écrite, en dehors de la citation factuelle du service.
 
-Toute utilisation du projet GrandsProjets à des fins commerciales ou assimilées est **strictement interdite sans licence spécifique**, notamment :
+## 6. Versions antérieures
 
-- intégration dans une offre de service ou de conseil ;
-- prestation facturée (même indirectement) ;
-- utilisation par une entreprise dans le cadre de son activité ;
-- monétisation directe ou indirecte (abonnement, publicité, sponsoring, subvention fléchée produit, etc.).
-
-> Aucune autorisation implicite n’est accordée.
-
----
-
-## 5. Contributions
-
-Les contributions sont bienvenues **exclusivement** via le dépôt officiel.
-
-Le fait de contribuer :
-
-- n’entraîne aucune cession de propriété intellectuelle sur le projet ;
-- ne confère aucun droit de déploiement public ;
-- ne permet pas de créer ou justifier un site parallèle.
-
-Les contributions intégrées deviennent partie du projet principal, sous la présente licence.
-
----
-
-## 6. Propriété intellectuelle
-
-L’ensemble des droits de propriété intellectuelle relatifs au projet **GrandsProjets**, incluant notamment :
-
-- le code source ;
-- l’architecture technique ;
-- le concept et la méthodologie ;
-- le nom « GrandsProjets » ;
-- l’identité visuelle et éditoriale ;
-
-demeure la **propriété exclusive de Solal Gendrin**, sauf cession écrite expresse.
-
-> Aucune cession implicite de droits ne peut être déduite de l’accès au code, de son utilisation ou de contributions.
-
----
+Les versions du logiciel publiées sous une licence précédente restent régies par celle-ci pour les seuls droits qu'elle accordait expressément. Toute version publiée à partir de l'entrée en vigueur de la présente licence est régie par elle.
 
 ## 7. Absence de garantie
 
-Le projet est fourni **« en l’état »**, sans garantie d’aucune sorte.  
-L’auteur décline toute responsabilité en cas de dommage résultant de son utilisation.
+Le code source visible sur GitHub est fourni « en l'état », sans aucune garantie. Les engagements de service envers les clients sont ceux de leur contrat.
 
----
+## 8. Sanctions
 
-## 8. Contact - autorisations et licences
+Toute utilisation non autorisée constitue une contrefaçon au sens des articles L335-2 et suivants du Code de la propriété intellectuelle, et peut donner lieu à des poursuites civiles et pénales.
 
-Pour toute demande de :
+## 9. Demander une autorisation
 
-- déploiement public ;
-- instance collectivité ;
-- usage institutionnel ;
-- licence commerciale ou partenariat ;
+Toute demande d'autorisation, de licence, de partenariat ou de déploiement s'adresse à Solal Gendrin : solal.gendrin[at]gmail(.)com.
 
-📩 **Contact : Solal Gendrin (O6.77.89.93.O4) ou solal.gendrin[at]gmail(.)com**
+Licence en vigueur à compter du 10 décembre 2026.
