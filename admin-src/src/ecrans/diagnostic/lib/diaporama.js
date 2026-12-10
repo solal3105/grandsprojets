@@ -114,12 +114,17 @@ function tableau(s, t, { x, y, w }) {
   const n = t.rangees[0]?.length || t.entetes?.length || 0
   if (!n) return
   const rangees = t.rangees.slice(0, 9), taille = rangees.length <= 6 ? 14 : 12
-  const largeurs = Array.from({ length: n }, (_, j) => Math.max(4, ...[t.entetes?.[j], ...rangees.map((r) => r[j])].filter(Boolean).map((c) => Math.min(40, texteDesMorceaux(c).length))))
-  const somme = largeurs.reduce((a, b) => a + b, 0)
+  // Chaque colonne tient au moins son plus long mot sur une ligne (« Valeur » ne se coupe pas en « Vale ur ») ;
+  // la place qui reste se partage selon la longueur des textes, qui vont alors à la ligne.
+  const textes = Array.from({ length: n }, (_, j) => [t.entetes?.[j], ...rangees.map((r) => r[j])].filter(Boolean).map(texteDesMorceaux))
+  const largeurs = textes.map((ts) => Math.max(4, ...ts.map((c) => Math.min(40, c.length))))
+  const somme = largeurs.reduce((a, b) => a + b, 0), em = (taille / 72) * 0.6
+  const minimum = textes.map((ts) => Math.min(w / n, 0.22 + em * Math.max(0, ...ts.flatMap((c) => c.split(/\s+/).map((m) => m.length)))))
+  const reste = w - minimum.reduce((a, b) => a + b, 0)
   const filet = [{ type: 'none' }, { type: 'none' }, { type: 'solid', pt: 0.75, color: FILET }, { type: 'none' }]
   const cellule = (c, j, entete) => ({ text: enMorceaux(c), options: { bold: entete, color: entete ? GRIS : ENCRE, fill: entete ? { color: 'F3F5F8' } : undefined, align: t.numeriques[j] ? 'right' : 'left', border: filet, valign: 'middle' } })
   s.addTable([...(t.entetes ? [t.entetes.map((c, j) => cellule(c, j, true))] : []), ...rangees.map((r) => r.map((c, j) => cellule(c, j, false)))],
-    { x, y, w, colW: largeurs.map((l) => (w * l) / somme), fontFace: POLICE, fontSize: taille, margin: [0.06, 0.1, 0.06, 0.1], autoPage: false })
+    { x, y, w, colW: largeurs.map((l, j) => minimum[j] + (reste * l) / somme), fontFace: POLICE, fontSize: taille, margin: [0.06, 0.1, 0.06, 0.1], autoPage: false })
 }
 
 // La carte d'une partie, aussi grande que son cadre le permet, et sa légende dessous, ses entrées à la suite sur une ou
