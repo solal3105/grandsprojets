@@ -100,6 +100,20 @@ export function ecrituresEnSerie(ecrire) {
  * @param {{created_at?: string, payload?: {_vuLe?: number}} | null} instance
  * @param {number} [maintenant]
  */
+/**
+ * Le verrou de phase d'un brouillon (`running-…`) est-il tenu par une
+ * invocation encore en vie ? Une invocation ne dure pas plus que le mur de la
+ * plateforme : un verrou écrit depuis moins longtemps appartient à quelqu'un.
+ * Le relâcher lancerait la même phase deux fois, et la ferait payer deux fois :
+ * c'est ce qui arrive quand le visiteur revient pendant que le serveur
+ * poursuit seul (lib/demo/relais.mjs).
+ * @param {{created_at?: string, payload?: {_vuLe?: number}} | null} instance
+ * @param {number} [maintenant]
+ */
+export function verrouVivant(instance, maintenant = Date.now()) {
+  return ageDuBrouillonMin(instance, maintenant) * 60000 < LIMITE_INVOCATION_MS + MARGE_DE_FIN_MS;
+}
+
 export function ageDuBrouillonMin(instance, maintenant = Date.now()) {
   if (!instance) return Infinity;
   const cree = new Date(instance.created_at).getTime();
