@@ -478,6 +478,10 @@ export function nomCourt(k, label, T) {
   return n && n !== b ? (b === k ? n : `${n}, reste de la zone`) : court(label || k)
 }
 
+// L'échantillon d'une couche dans la légende a la forme qu'elle prend sur la carte : des bancs surtout ponctuels, dont
+// quelques-uns sont tracés, s'y dessinent en points et ne se légendent pas d'un trait (Dijon Métropole, nuit du 10/12/2026).
+const echantillon = (m, s) => (m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne && s.forme !== 'pastilles' && s.forme !== 'chaleur' ? 'ligne' : 'point')
+
 /**
  * La légende de la carte : une entrée par ce qui se voit, neuf au plus.
  * Entrée : { texte, forme: 'point' | 'ligne' | 'surface' | 'degrade' | 'titre', couleur?, degrade?, fond? }
@@ -570,7 +574,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
     }
     // Des objets de la couche n'ont pas de valeur dans le champ qui la colorie : ils sont en gris, et la légende le dit.
     const sansValeur = (champ) => {
-      if (gardes.some((f) => f.properties[champ] == null || f.properties[champ] === '')) items.push({ texte: `${enMajuscule(nomDeChamp(champ, T, s.noms))} : non renseigné`, forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: rgba(SANS_VALEUR, 0.35), fond: s.fond })
+      if (gardes.some((f) => f.properties[champ] == null || f.properties[champ] === '')) items.push({ texte: `${enMajuscule(nomDeChamp(champ, T, s.noms))} : non renseigné`, forme: echantillon(m, s), couleur: rgba(SANS_VALEUR, 0.35), fond: s.fond })
     }
     if (dg) {
       // Les teintes suivent le rang des valeurs : la médiane dit où tombe la teinte du milieu.
@@ -604,13 +608,13 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       const unique = chiffrees && plan.echelle(k).length === 1 ? plan.echelle(k)[0] : null
       if (unique) {
         const valeur = `${enMinuscule(nomChamp.replace(UNITE, '').trim())} : ${nombreCourt(unique[0])}${unite ? ` ${unite}` : ''}`
-        items.push({ texte: `${nom}${seules.length ? `, ${texteDe(seules)}` : ''} (${valeur})${taille(champ)}`, forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: unique[1], fond: s.fond })
+        items.push({ texte: `${nom}${seules.length ? `, ${texteDe(seules)}` : ''} (${valeur})${taille(champ)}`, forme: echantillon(m, s), couleur: unique[1], fond: s.fond })
         estompees(unique[1])
         sansValeur(champ)
         continue
       }
       items.push({ texte: `${chiffrees ? `${nom}${ditQuoi}` : r.pres[k]?.couleur_par === champ || s.titre ? nom : `${nom} par ${enMinuscule(nomDeChamp(champ, T, s.noms))}`}${seules.length ? `, ${texteDe(seules)}` : ''}${taille(champ)}`, forme: 'titre', fond: s.fond })
-      plan.echelle(k).forEach(([v, x]) => items.push({ texte: chiffrees ? `${nombreCourt(v)}${unite ? ` ${unite}` : ''}` : texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: m.surface && s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: x, fond: s.fond, categorie_de: nom }))
+      plan.echelle(k).forEach(([v, x]) => items.push({ texte: chiffrees ? `${nombreCourt(v)}${unite ? ` ${unite}` : ''}` : texteCondition({ champ, valeurs: [v] }, T, s.noms), forme: echantillon(m, s), couleur: x, fond: s.fond, categorie_de: nom }))
       if (plan.echelle(k).length) estompees(plan.echelle(k)[0][1])
       sansValeur(champ)
       continue
@@ -621,7 +625,7 @@ export function legendeDe(r, plan, T, { sombre = false, traficDuMoment = false }
       if (vues.length <= 8) { vues.forEach(([t, x]) => items.push({ texte: t, forme: 'ligne', couleur: x, fond: s.fond })); continue }
     }
     if (s.forme === 'chaleur') items.push({ texte: `${nom}${suffixe}`, forme: 'degrade', degrade: [rgba(c, 0.15), c], fond: s.fond })
-    else items.push({ texte: `${nom}${suffixe}${taille()}`, forme: s.forme === 'surfaces' ? 'surface' : m.ligne ? 'ligne' : 'point', couleur: c, fond: s.fond })
+    else items.push({ texte: `${nom}${suffixe}${taille()}`, forme: echantillon(m, s), couleur: c, fond: s.fond })
   }
   // Une entrée en double (une ligne tracée par deux outils) n'apparaît qu'une fois ; un titre sans entrée après lui disparaît.
   const vus = new Set()

@@ -312,6 +312,15 @@ test.describe('0.111 - Légende et dégradé de la carte d\'une réponse', () =>
     // Surtout des aires : la couche reste une couche d'aires
     const aires = { ...r, ov: [abri, { ...abri, properties: { ...abri.properties, ref: 'osm-abri-2' } }, point(1)] };
     expect(planDeCarte(aires, T).styles.carte_2.forme).toBe('surfaces');
+    // Quelques traits parmi des points (des bancs saisis comme une ligne, Dijon Métropole) : la couche, en pastilles,
+    // se légende d'un point ; surtout des traits, elle reste une ligne.
+    const banc = { type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [0.001, 0]] }, properties: { layer: 'carte_2', ref: 'osm-banc' } };
+    const bancs = { ...r, ov: [banc, point(1), point(2), point(3)] };
+    const planBancs = planDeCarte(bancs, T);
+    expect(planBancs.styles.carte_2.forme).toBe('pastilles');
+    expect(legendeDe(bancs, planBancs, T)[0]).toMatchObject({ forme: 'point' });
+    const traits = { ...r, ov: [banc, { ...banc, properties: { ...banc.properties, ref: 'osm-banc-2' } }, point(1)] };
+    expect(legendeDe(traits, planDeCarte(traits, T), T)[0]).toMatchObject({ forme: 'ligne' });
   });
 
   test('0.111.20 - Une légende trop longue resserre les catégories d\'une couche, et ne perd aucune couche', () => {
