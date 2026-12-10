@@ -69,6 +69,15 @@ test.describe('0.109 - Diagnostic terrain : l\'essai public', () => {
     await expect(page.getByRole('heading', { name: 'Que voulez-vous savoir sur Ville exemple ?' })).toBeVisible();
   });
 
+  test('0.109.13 - Sur la tablette d\'un stand, l\'accueil ne promet rien contre une adresse : l\'essai y est déjà prolongé', async ({ page }) => {
+    await simulerEssai(page);
+    await page.goto('/diagnostic/essai/');
+    await expect(page.getByText('Dix fois plus en confirmant votre adresse e-mail')).toBeVisible();
+    await page.goto('/diagnostic/essai/?stand=1');
+    await expect(page.getByText('Sans compte ni adresse à donner')).toBeVisible();
+    await expect(page.getByText(/adresse e-mail/)).toHaveCount(0);
+  });
+
   test('0.109.2 - Une commune pas encore couverte propose les territoires de son département et la demande du sien', async ({ page }) => {
     await simulerEssai(page);
     await page.goto('/diagnostic/essai/');
