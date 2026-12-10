@@ -8,7 +8,6 @@
  * déposés ; `composerClasseur` le reçoit pour se faire aussi hors de la page.
  */
 import { nomDuFichier, tableauDe, texteDesMorceaux } from './document.js'
-import { telecharger } from './emporter.js'
 import { texteSimple } from './texte.js'
 
 // Une cellule qui n'est qu'un nombre (« 1 941 », « 12,5 », « -3 ») s'écrit en nombre ; « 54 % » en fraction de 1.
@@ -76,9 +75,9 @@ export function composerClasseur(XLSX, doc, { territoire, date }) {
   return classeur
 }
 
-/** Fait et télécharge le classeur. */
-export async function telechargerClasseur(doc, { territoire, date }) {
+/** Prépare le classeur : { fichier (Blob), nom }. */
+export async function preparerClasseur(doc, { territoire, date }) {
   const XLSX = await import('xlsx')
   const octets = XLSX.write(composerClasseur(XLSX, doc, { territoire, date }), { type: 'array', bookType: 'xlsx', compression: true })
-  telecharger(nomDuFichier(doc.titre, 'xlsx'), octets, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+  return { fichier: new Blob([octets], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nom: nomDuFichier(doc.titre, 'xlsx') }
 }

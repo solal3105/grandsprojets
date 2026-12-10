@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
 import Icone from '@/components/Icone.vue'
-import { imageDeCarte } from '../lib/image-carte.js'
+import { atelierDeCartes } from '../lib/image-carte.js'
+import { telecharger as enregistrer } from '../lib/emporter.js'
 import * as mesure from '../lib/mesure.js'
 import { FORMATS, formatDe } from '../lib/document.js'
 import { resumeDiaporama } from '../lib/diaporama.js'
@@ -19,19 +20,27 @@ import { dateLongue } from '@/lib/dates.js'
  * format demandé, PDF par défaut, les autres formats dans le menu à côté
  * (lib/document.js). Il se fait dans le navigateur, avec les cartes des
  * réponses qu'il cite telles que la page les dessine (la sienne, ou celle
- * d'une question précédente de la conversation). Un rapport de zone ne se
- * fait qu'en PDF. */
+ * d'une question précédente de la conversation), toutes dessinées sur une
+ * seule carte hors de l'écran, en quarante-cinq secondes au plus : le
+ * document part sans celles qui restent. Un rapport de zone ne se fait qu'en
+ * PDF.
+ *
+ * Le geste qui a lancé la préparation ne vaut que quelques secondes : passé ce
+ * délai, Safari sur iPhone peut refuser le téléchargement. Le fichier prêt
+ * attend alors un second geste, sur le bouton principal (« Enregistrer le PDF »,
+ * « Enregistrer la présentation »...). */
+const DUREE_DES_CARTES = 45000
 const props = defineProps({ echange: { type: Object, required: true } })
 const { territoire, conversation } = inject('diagnostic')
 const planDe = inject('planDe')
 
 const ICONES = { pdf: Pdf01Icon, powerpoint: Ppt01Icon, word: Doc01Icon, excel: Xls01Icon }
-// Chaque format a sa fabrique, chargée au premier document de ce format.
+// Chaque format a sa fabrique, chargée au premier document de ce format ; elle rend { fichier, nom } sans rien télécharger.
 const FABRIQUES = {
-  pdf: () => import('../lib/note.js').then((m) => m.telechargerNote),
-  powerpoint: () => import('../lib/diaporama.js').then((m) => m.telechargerDiaporama),
-  word: () => import('../lib/word.js').then((m) => m.telechargerWord),
-  excel: () => import('../lib/classeur.js').then((m) => m.telechargerClasseur),
+  pdf: () => import('../lib/note.js').then((m) => m.preparerNote),
+  powerpoint: () => import('../lib/diaporama.js').then((m) => m.preparerDiaporama),
+  word: () => import('../lib/word.js').then((m) => m.preparerWord),
+  excel: () => import('../lib/classeur.js').then((m) => m.preparerClasseur),
 }
 
 const doc = computed(() => { void props.echange.v; return props.echange.r.document })
@@ -39,6 +48,8 @@ const format = computed(() => formatDe(doc.value))
 const autres = computed(() => (doc.value.rapport ? [] : Object.keys(FORMATS).filter((f) => f !== format.value)))
 const resume = computed(() => (doc.value.rapport ? `Rapport PDF, ${resumeNote(doc.value)}` : `${FORMATS[format.value].objet}, ${format.value === 'powerpoint' ? resumeDiaporama(doc.value) : resumeNote(doc.value)}`))
 const attente = ref(null)
+// Le fichier fait qui attend le second geste : { fichier, nom, format }.
+const pret = ref(null)
 
 // Les questions dont l'assistant se souvenait (les quatre dernières terminées) : une partie de la note peut citer leur carte.
 function memoire() {
@@ -46,22 +57,43 @@ function memoire() {
   return conversation.echanges.filter((e) => e.r.tour < tour && e.r.termine && !e.r.erreur && !e.r.arretee).sort((a, b) => a.r.tour - b.r.tour).slice(-4)
 }
 
+const mesureeDe = (f) => (doc.value.rapport ? 'zone_report' : f === 'pdf' ? 'pdf_note' : f)
+
+// Sur un écran tactile, un téléchargement lancé sans geste récent n'arrive pas toujours (Safari d'iPhone) ; un
+// ordinateur le donne sans geste.
+const gesteEchu = () => navigator.userActivation?.isActive === false && matchMedia('(pointer: coarse)').matches
+
+function donner({ fichier, nom, format: f }) {
+  enregistrer(nom, fichier)
+  mesure.reponseEmportee(props.echange.r, mesureeDe(f))
+}
+
+// Le bouton principal donne le fichier prêt, quel que soit son format ; sinon il fait le document au format demandé.
+function principal() {
+  if (!pret.value) return telecharger(format.value)
+  donner(pret.value)
+  pret.value = null
+}
+
 async function telecharger(f) {
   attente.value = f
+  pret.value = null
   const passees = memoire(), T = territoire.noms.value
-  const mesuree = doc.value.rapport ? 'zone_report' : f === 'pdf' ? 'pdf_note' : f
+  const atelier = atelierDeCartes({ limite: Date.now() + DUREE_DES_CARTES })
   const carteDe = (k, couches = null) => {
     const e = k === 'ici' ? props.echange : passees[k]
-    return e && aUneCarte(e.r) ? imageDeCarte(e.r, planDe(e), T, { couches }) : null
+    return e && aUneCarte(e.r) ? atelier.image(e.r, planDe(e), T, { couches }) : null
   }
   try {
-    const date = dateLongue(props.echange.r.finiLe || Date.now()), fabriquer = await FABRIQUES[f]()
-    await fabriquer(doc.value, { territoire: territoire.territoire.value?.nom || doc.value.territoire || '', date, carteDe })
-    mesure.reponseEmportee(props.echange.r, mesuree)
+    const date = dateLongue(props.echange.r.finiLe || Date.now()), preparer = await FABRIQUES[f]()
+    const fait = { ...(await preparer(doc.value, { territoire: territoire.territoire.value?.nom || doc.value.territoire || '', date, carteDe })), format: f }
+    if (gesteEchu()) pret.value = fait
+    else donner(fait)
   } catch (e) {
     toast(e.message || 'Le document n\'a pas pu être préparé.', 'error')
-    mesure.reponseEmportee(props.echange.r, mesuree, false)
+    mesure.reponseEmportee(props.echange.r, mesureeDe(f), false)
   } finally {
+    atelier.fermer()
     attente.value = null
   }
 }
@@ -79,9 +111,9 @@ async function telecharger(f) {
       </div>
     </div>
     <div class="flex shrink-0 items-center gap-2">
-      <Button :disabled="Boolean(attente)" data-action="telecharger-note" @click="telecharger(format)">
+      <Button :disabled="Boolean(attente)" data-action="telecharger-note" :data-pret="pret ? '' : null" @click="principal">
         <Spinner v-if="attente === format" data-icon="inline-start" /><Icone v-else :icone="Download04Icon" data-icon="inline-start" />
-        {{ attente === format ? 'Préparation du document' : doc.rapport ? 'Télécharger le rapport' : FORMATS[format].bouton }}
+        {{ attente === format ? 'Préparation du document' : pret ? FORMATS[pret.format].pret : doc.rapport ? 'Télécharger le rapport' : FORMATS[format].bouton }}
       </Button>
       <DropdownMenu v-if="autres.length">
         <DropdownMenuTrigger as-child>

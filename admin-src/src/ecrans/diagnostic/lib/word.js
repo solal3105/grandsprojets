@@ -10,7 +10,6 @@
  */
 import { RESSERREE, cartesDuDocument, nomDuFichier, tableauDe } from './document.js'
 import { imageDeGraphique } from './graphique-image.js'
-import { telecharger } from './emporter.js'
 import { blocs, ordreDesRenvois, texteSimple } from './texte.js'
 
 const ENCRE = '1C2430', GRIS = '5A6472', ACCENT = '5B33A8', DOUX = 'F4F1FB', FILET = 'D5DAE1', POLICE = 'Calibri'
@@ -126,10 +125,9 @@ export function composerWord(docx, doc, { territoire, date, cartes = new Map(), 
   })
 }
 
-/** Fait et télécharge le document Word. */
-export async function telechargerWord(doc, { territoire, date, carteDe }) {
+/** Prépare le document Word : { fichier (Blob), nom }. */
+export async function preparerWord(doc, { territoire, date, carteDe }) {
   const [docx, cartes] = await Promise.all([import('docx'), cartesDuDocument(doc, carteDe)])
   const graphiques = new Map(doc.sections.filter((s) => s.graphique?.barres?.length).map((s) => [s, imageDeGraphique(s.graphique)]).filter(([, g]) => g))
-  const fichier = await docx.Packer.toBlob(composerWord(docx, doc, { territoire, date, cartes, graphiques }))
-  telecharger(nomDuFichier(doc.titre, 'docx'), fichier, fichier.type)
+  return { fichier: await docx.Packer.toBlob(composerWord(docx, doc, { territoire, date, cartes, graphiques })), nom: nomDuFichier(doc.titre, 'docx') }
 }

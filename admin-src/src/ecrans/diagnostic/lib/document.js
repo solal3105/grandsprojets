@@ -7,12 +7,13 @@
  */
 import { blocs, texteSimple } from './texte.js'
 
-/** Les formats proposés, dans l'ordre de la carte du document ; le moteur dit lequel a été demandé (doc.format). */
+/** Les formats proposés, dans l'ordre de la carte du document ; le moteur dit lequel a été demandé (doc.format).
+ * `pret` : le bouton d'un fichier prêt qui attend un second geste (Safari sur iPhone, DocumentReponse.vue). */
 export const FORMATS = {
-  pdf: { nom: 'PDF', extension: 'pdf', objet: 'Note PDF', bouton: 'Télécharger la note' },
-  powerpoint: { nom: 'PowerPoint', extension: 'pptx', objet: 'Présentation PowerPoint', bouton: 'Télécharger la présentation' },
-  word: { nom: 'Word', extension: 'docx', objet: 'Document Word', bouton: 'Télécharger le document' },
-  excel: { nom: 'Excel', extension: 'xlsx', objet: 'Classeur Excel', bouton: 'Télécharger le classeur' },
+  pdf: { nom: 'PDF', extension: 'pdf', objet: 'Note PDF', bouton: 'Télécharger la note', pret: 'Enregistrer le PDF' },
+  powerpoint: { nom: 'PowerPoint', extension: 'pptx', objet: 'Présentation PowerPoint', bouton: 'Télécharger la présentation', pret: 'Enregistrer la présentation' },
+  word: { nom: 'Word', extension: 'docx', objet: 'Document Word', bouton: 'Télécharger le document', pret: 'Enregistrer le document Word' },
+  excel: { nom: 'Excel', extension: 'xlsx', objet: 'Classeur Excel', bouton: 'Télécharger le classeur', pret: 'Enregistrer le classeur' },
 }
 
 /** Le format demandé pour ce document : un rapport de zone ne se fait qu'en PDF. */

@@ -84,6 +84,20 @@ export default defineConfig({
         },
       },
       testMatch: /unauth\..*\.spec\.js/,
+      testIgnore: /\.telephone\.spec\.js$/,
+    },
+
+    // --- Sur un iPhone : WebKit, écran et toucher de Safari d'iPhone ---
+    // Un fichier `unauth.*.telephone.spec.js` y tourne : ce que Safari refuse
+    // (un téléchargement sans geste récent, une carte de trop) ne se voit pas
+    // dans Chrome.
+    {
+      name: 'unauth-iphone',
+      timeout: 60000,
+      retries: 1,
+      dependencies: ['setup'],
+      use: { ...devices['iPhone 15'] },
+      testMatch: /unauth\..*\.telephone\.spec\.js/,
     },
   ],
 

@@ -12,7 +12,6 @@
  */
 import { nombre } from '@/lib/nombres.js'
 import { cartesDuDocument, nomDuFichier, phrasesDe, tableauDe, texteDesMorceaux } from './document.js'
-import { telecharger } from './emporter.js'
 import { texteSimple } from './texte.js'
 
 // La charte des documents de l'assistant (pdf.js), sans dièse, et Calibri : la police que tout poste de bureau a.
@@ -222,9 +221,9 @@ export const resumeDiaporama = (doc) => {
   return `${nombre(n)} diapositives`
 }
 
-/** Fait et télécharge le diaporama. */
-export async function telechargerDiaporama(doc, { territoire, date, carteDe }) {
+/** Prépare le diaporama : { fichier (Blob), nom }. */
+export async function preparerDiaporama(doc, { territoire, date, carteDe }) {
   const [{ default: PptxGenJS }, cartes] = await Promise.all([import('pptxgenjs'), cartesDuDocument(doc, carteDe)])
   const fichier = await composerDiaporama(PptxGenJS, doc, { territoire, date, cartes }).write({ outputType: 'blob' })
-  telecharger(nomDuFichier(doc.titre, 'pptx'), fichier, 'application/vnd.openxmlformats-officedocument.presentationml.presentation')
+  return { fichier: new Blob([fichier], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), nom: nomDuFichier(doc.titre, 'pptx') }
 }
