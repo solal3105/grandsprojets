@@ -81,11 +81,6 @@ export function visiteurDuTemoin(secret, enteteCookie) {
  */
 export const origineDuStand = (origine) => createHash('sha256').update(`stand:${origine}`).digest('hex').slice(0, 24);
 
-/** La clé reçue est celle du stand. Sans clé du stand posée sur le site (au moins 16 signes), rien ne l'est. */
-export function estCleDuStand(cle, attendue) {
-  return typeof cle === 'string' && typeof attendue === 'string' && attendue.length >= 16 && egales(cle, attendue);
-}
-
 /** Le jeton du lien de confirmation : le visiteur, l'adresse, et l'heure où il expire. */
 export function jetonAdresse(secret, { essai, email }, maintenant = Date.now()) {
   const corps = Buffer.from(JSON.stringify({ e: essai, m: email, x: Math.floor(maintenant / 1000) + LIEN_DUREE })).toString('base64url');

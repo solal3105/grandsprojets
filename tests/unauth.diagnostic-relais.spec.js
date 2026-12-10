@@ -4,7 +4,7 @@ import {
   CARTE_MICRO, ENVELOPPE_MICRO, enveloppeDuJour, PLAFOND_REPONSE, RESERVE_MICRO, bilanDe, cleDeCouche, coucheDeLespace, couchesDesModules, couchesDuTerritoire, couchesWaze,
   clesDeLespace, depasseSaReserve, estLue, jobSigne, jobValide, legendeDeLespace, lireCommune, lireDemande, lireReferenceWaze, memoireDe, referenceWaze, territoireDeLaCommune,
 } from '../netlify/functions/lib/assistant-diagnostic.mjs';
-import { ESSAI, creditDe, demanderConfirmation, estCleDuStand, garderLEssai, origineDuStand, jetonAdresse, limiteDe, lireJetonAdresse, temoin, visiteurDuTemoin } from '../netlify/functions/lib/essai-diagnostic.mjs';
+import { ESSAI, creditDe, demanderConfirmation, garderLEssai, origineDuStand, jetonAdresse, limiteDe, lireJetonAdresse, temoin, visiteurDuTemoin } from '../netlify/functions/lib/essai-diagnostic.mjs';
 import { communesCouvertes, territoiresRanges } from '../netlify/functions/lib/essai-territoires.mjs';
 import { alertsToGeoJSON, isAllowedFeedUrl, jamsToGeoJSON } from '../netlify/functions/lib/waze-feed.mjs';
 import { creerMoteur } from '../netlify/functions/lib/assistant-moteur.mjs';
@@ -338,16 +338,7 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais pour l\'essai p
     expect(garderLEssai({ neuf: true, visiteur: { ...v, email: 'a@exemple.fr', email_confirme_at: '2026-12-10T08:00:00Z' }, questions: 0 })).toBe(false);
   });
 
-  test('0.101.21 - Le stand : reconnu à sa seule clé, signé dans le témoin, avec plus de crédit mais la même réserve par question', () => {
-    const CLE = 'cle-du-stand-assez-longue';
-    expect(estCleDuStand(CLE, CLE)).toBe(true);
-    expect(estCleDuStand('autre-cle-de-la-meme-long', CLE)).toBe(false);
-    expect(estCleDuStand('', CLE)).toBe(false);
-    expect(estCleDuStand(undefined, CLE)).toBe(false);
-    // Sans clé posée sur le site, ou trop courte, personne n'est le stand (?stand=1 seul ne suffit jamais)
-    expect(estCleDuStand('', undefined)).toBe(false);
-    expect(estCleDuStand('courte', 'courte')).toBe(false);
-
+  test('0.101.21 - Le stand : signé dans le témoin, avec plus de crédit mais la même réserve par question', () => {
     const valeur = temoin(SECRET, VISITEUR, { stand: true }).split(';')[0];
     expect(visiteurDuTemoin(SECRET, valeur)).toEqual({ id: VISITEUR, stand: true });
     // On ne fait pas d'un témoin ordinaire celui du stand, ni l'inverse
