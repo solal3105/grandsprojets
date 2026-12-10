@@ -6,7 +6,7 @@
  * Le rapport de zone (doc.rapport) a sa propre mise en page (rapport.js). Le
  * PDF est fait dans le navigateur : rien n'est calculé ni gardé ailleurs.
  */
-import { ACCENT, GRIS, chargerPdf, enLigne, figure, pages, tableau, texteRiche } from './pdf.js'
+import { ACCENT, ENCRE, GRIS, chargerPdf, enLigne, figure, pages, tableau, texteRiche } from './pdf.js'
 import { RESSERREE, cartesDuDocument, nomDuFichier } from './document.js'
 import { definitionRapport } from './rapport.js'
 import { geometrieDesBarres } from './graphique.js'
@@ -49,17 +49,28 @@ function barres(g) {
  * citée : { image, legende: [{ couleur, texte }], titre }, ou null ; chaque
  * carte se fait une fois, même citée par plusieurs parties.
  */
-async function definition(doc, { territoire, date, carteDe }) {
+export async function definitionNote(doc, { territoire, date, carteDe }) {
   const cartes = await cartesDuDocument(doc, carteDe)
   const toutes = [doc.objet, ...doc.sections.map((s) => `${s.texte}\n${(s.tableau?.lignes || []).flat().join(' ')}`), doc.limites].join('\n')
   const connues = (doc.refs || []).map((r) => r.ref)
   const ordre = [...new Set([...toutes.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]))].filter((r) => connues.includes(r))
-  const content = [{ text: `${territoire} · ${date}`, style: 'meta' }, { text: doc.titre, style: 'titre' }]
-  if (doc.objet) content.push({ text: enLigne(doc.objet, ordre), style: 'objet' })
+  // L'en-tête de la gamme, celui du document Word et du diaporama : la marque du module en capitales espacées, le titre,
+  // l'objet en gris, un filet, puis les chiffres clés dans leurs cases et l'essentiel numéroté à la couleur du module.
+  const content = [
+    { text: [{ text: 'DIAGNOSTIC TERRAIN', color: ACCENT, bold: true, characterSpacing: 1.6 }, { text: `    ${territoire} · ${date}`, color: GRIS }], fontSize: 8, margin: [0, 0, 0, 8] },
+    { text: doc.titre, style: 'titre', fontSize: 21 },
+  ]
+  if (doc.objet) content.push({ text: enLigne(doc.objet, ordre), style: 'objet', color: GRIS, margin: [0, 0, 0, 10] })
+  content.push({ canvas: [{ type: 'line', x1: 0, y1: 0, x2: 495, y2: 0, lineWidth: 0.8, lineColor: ENCRE }], margin: [0, 0, 0, 12] })
   if (doc.chiffres_cles?.length) {
-    content.push({ columns: doc.chiffres_cles.slice(0, 4).map((k) => ({ width: '*', stack: [{ text: k.valeur, fontSize: 19, bold: true, color: ACCENT }, { text: k.libelle, fontSize: 9, margin: [0, 2, 0, 0] }] })), columnGap: 14, margin: [0, 2, 0, 14] })
+    const cles = doc.chiffres_cles.slice(0, 4)
+    content.push({
+      table: { widths: cles.map(() => '*'), body: [cles.map((k) => ({ stack: [{ text: k.valeur, fontSize: 18, bold: true, color: ACCENT, lineHeight: 1.1 }, { text: k.libelle, fontSize: 8.5, color: GRIS, margin: [0, 3, 0, 0] }], fillColor: '#f4f1fb' }))] },
+      layout: { hLineWidth: () => 0, vLineWidth: (i, n) => (i === 0 || i === n.table.widths.length ? 0 : 5), vLineColor: () => '#ffffff', paddingLeft: () => 9, paddingRight: () => 9, paddingTop: () => 8, paddingBottom: () => 9 },
+      margin: [0, 0, 0, 14],
+    })
   }
-  if (doc.en_bref?.length) content.push({ text: 'Ce qu’il faut retenir', style: 'section' }, { ol: doc.en_bref.map((t) => ({ text: t, margin: [0, 0, 0, 5] })), margin: [0, 0, 0, 8] })
+  if (doc.en_bref?.length) content.push({ text: 'Ce qu’il faut retenir', style: 'section' }, { ol: doc.en_bref.map((t) => ({ text: t, margin: [0, 0, 0, 5] })), markerColor: ACCENT, margin: [0, 0, 0, 8] })
   for (const s of doc.sections) {
     content.push({ text: s.titre, style: 'section' }, ...texteRiche(s.texte, ordre))
     if (s.graphique?.barres?.length) content.push(barres(s.graphique))
@@ -67,7 +78,7 @@ async function definition(doc, { territoire, date, carteDe }) {
     const f = cartes.get(s.carte)
     if (f) content.push(doc.pages === 1 ? figure(f, Math.round(495 * RESSERREE)) : figure(f))
   }
-  if (doc.suites?.length) content.push({ text: 'Ces constats appellent les suites suivantes', style: 'section' }, { ul: doc.suites.map((t) => ({ text: t, margin: [0, 0, 0, 4] })) })
+  if (doc.suites?.length) content.push({ text: 'Ces constats appellent les suites suivantes', style: 'section' }, { ol: doc.suites.map((t) => ({ text: t, margin: [0, 0, 0, 4] })), markerColor: ACCENT })
   if (doc.limites) content.push({ text: 'Ce que ces données ne permettent pas d’établir', style: 'section' }, ...texteRiche(doc.limites, ordre))
   const refs = ordre.map((r) => doc.refs.find((x) => x.ref === r)).filter(Boolean)
   if (refs.length) {
@@ -84,7 +95,7 @@ async function definition(doc, { territoire, date, carteDe }) {
  */
 export async function telechargerNote(doc, options) {
   const pdfMake = await chargerPdf()
-  const def = await Promise.race([(doc.rapport ? definitionRapport : definition)(doc, options), new Promise((resolu) => setTimeout(resolu, 60000))])
+  const def = await Promise.race([(doc.rapport ? definitionRapport : definitionNote)(doc, options), new Promise((resolu) => setTimeout(resolu, 60000))])
   if (!def) throw new Error('Le document a pris plus d\'une minute à préparer. Réessayez.')
   pdfMake.createPdf(def).download(nomDuFichier(doc.titre))
 }
