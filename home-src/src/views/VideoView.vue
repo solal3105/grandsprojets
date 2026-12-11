@@ -11,7 +11,7 @@
        referme l'écran ouvert au lieu de quitter la page. Page hors du menu, du
        plan du site et des moteurs. -->
   <div class="page-video relative isolate min-h-dvh bg-ink text-white">
-    <h1 class="sr-only">{{ videoAvantApres.nom }}</h1>
+    <h1 class="sr-only">L'écran du stand d'Open Projets</h1>
 
     <!-- L'accueil, comme les autres écrans du stand : la marque en haut à
          gauche, le plein écran en haut à droite. Sur un écran en largeur, le
@@ -39,11 +39,11 @@
       <LecteurSalon
         ref="lecteur"
         class="lecteur"
-        :src="videoAvantApres.fichier"
-        :affiche="videoAvantApres.affiche"
-        :libelle="videoAvantApres.description"
+        :src="filmAccueil.fichier"
+        :affiche="filmAccueil.affiche"
+        libelle="Le film du Diagnostic terrain : l'assistant répond aux questions d'une collectivité sur son territoire, avec ses sources et la carte."
         nom="la vidéo"
-        :duree="videoAvantApres.duree"
+        :duree="filmAccueil.duree"
         boucle
       />
 
@@ -171,8 +171,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft02Icon, CalculatorIcon, FullScreenIcon, Loading03Icon, Location01Icon, Mail01Icon, MinimizeScreenIcon, StampIcon, Video01Icon } from '@hugeicons/core-free-icons'
 import { modules, ARRETE_URL, ARRETE_STAND_URL, DIAGNOSTIC_ESSAI_STAND_URL } from '../data/modules.js'
 import { lotsRoue } from '../data/roue.js'
-import { videoAvantApres } from '../data/videoAvantApres.js'
 import { filmsModules } from '../data/filmsModules.js'
+
+// La vidéo de l'accueil, en boucle et muette : le film du Diagnostic terrain,
+// dont les sous-titres sont dans l'image (salon de Dijon, décembre 2026).
+const filmAccueil = filmsModules.diagnostic
 import { useGardeHorsLigne } from '../composables/useGardeHorsLigne.js'
 import { CARTE_POSTALE_URL, KIOSK_URL, SALON_CARTE_POSTALE_PATH, SALON_COMMUNES_PATH, SITE_URL, spaceUrl } from '@/data/siteUrls.js'
 import SalonFilms from '../components/SalonFilms.vue'
@@ -264,11 +267,11 @@ const vuesStand = [
 ]
 
 // Tout ce que montre le stand reste sur la tablette : la vidéo de l'accueil
-// d'abord, puis les films des modules, et chaque écran qu'on y ouvre.
+// d'abord, puis les autres films des modules, et chaque écran qu'on y ouvre.
 useGardeHorsLigne({
   films: [
-    videoAvantApres.fichier,
-    videoAvantApres.affiche,
+    filmAccueil.fichier,
+    filmAccueil.affiche,
     ...Object.values(filmsModules).flatMap((f) => [f.affiche, f.sousTitres, f.fichier]),
   ],
   pages: ['/video', ...[...vuesModules, ...vuesStand].map((v) => v.url)],

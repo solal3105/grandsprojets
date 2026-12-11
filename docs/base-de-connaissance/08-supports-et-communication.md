@@ -15,7 +15,7 @@ Tous les films se regardent et se partagent depuis notre site, sans compte.
 
 Les films des modules sont aussi dans l'icône « Films » de l'écran du salon, et celui de Diagnostic terrain sur [sa page](https://openprojets.com/diagnostic). Le centre d'aide de Chantiers a, en plus, une vidéo chapitrée par rôle.
 
-Source : `home-src/src/data/filmsModules.js` et `videoAvantApres.js`.
+Source : `home-src/src/data/filmsModules.js`. Le film du Diagnostic terrain tourne aussi en boucle sur l'accueil de l'écran du salon.
 
 ## Les pages du site qui servent à vendre
 
