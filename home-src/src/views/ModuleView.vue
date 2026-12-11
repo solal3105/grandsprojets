@@ -40,9 +40,6 @@
       </div>
     </section>
 
-    <!-- Le prix qu'a reçu le module, sous son ouverture (Chantiers) -->
-    <BanniereTrophee v-if="mod.distinction" :suite="{ to: CONTACT_ANCRE, libelle: 'Demander une démo' }" />
-
     <!-- Le problème, puis ce que le module en fait -->
     <section class="py-24 sm:py-32">
       <div class="conteneur grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-20">
@@ -183,7 +180,6 @@
 </template>
 
 <script setup>
-import BanniereTrophee from '@/components/BanniereTrophee.vue'
 import Icone from '@/components/Icone.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'

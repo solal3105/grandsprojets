@@ -4,21 +4,16 @@ import FondTrame from '@/components/FondTrame.vue'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import { TROPHEE_IDEALCO as t } from '../data/distinctions.js'
 
-/* La bannière du Trophée idealCO, sur un fond d'encre, le seul où se pose le
- * bloc de marque d'idealCO (lettres blanches) : la statuette en grand, l'année
- * dans l'or de la statuette, la Communauté de communes avec son logo. L'accueil
- * la montre juste sous son ouverture et mène à Chantiers ; la page Chantiers la
- * porte sous la sienne, à l'ancre où mène le bandeau de tête. */
-defineProps({
-  // Le second bouton : la page Chantiers sur l'accueil, la démo sur la page Chantiers.
-  suite: { type: Object, required: true },
-})
+/* La bannière du Trophée idealCO, juste sous l'ouverture de l'accueil, une
+ * seule fois sur le site, sur un fond d'encre, le seul où se pose le bloc de
+ * marque d'idealCO (lettres blanches) : la statuette en grand, l'année dans
+ * l'or de la statuette, la Communauté de communes avec son logo. */
 
 const BASE = import.meta.env.BASE_URL
 </script>
 
 <template>
-  <section :id="t.ancre" class="relative overflow-hidden bg-ink py-20 text-white sm:py-28" aria-labelledby="trophee-titre">
+  <section :id="t.ancre" class="relative overflow-hidden bg-ink py-16 text-white sm:py-24" aria-labelledby="trophee-titre">
     <FondTrame sombre class="inset-0" foyer="60% 50%" etendue="75% 95%" />
 
     <div class="conteneur relative grid items-center gap-12 lg:grid-cols-[auto_1fr] lg:gap-24">
@@ -27,7 +22,7 @@ const BASE = import.meta.env.BASE_URL
         alt="La statuette des Trophées idealCO"
         width="243" height="467"
         loading="lazy"
-        class="mx-auto h-[260px] w-auto drop-shadow-sombre sm:h-[360px] lg:ml-8 lg:h-[460px]"
+        class="mx-auto h-[260px] w-auto drop-shadow-sombre sm:h-[320px] lg:ml-8 lg:h-[400px]"
       />
 
       <BlurReveal :delay="0.08">
@@ -56,7 +51,7 @@ const BASE = import.meta.env.BASE_URL
         </p>
         <div class="mt-10 flex flex-col gap-3 sm:flex-row">
           <Bouton :href="t.lien" variante="clair">Lire le dossier primé</Bouton>
-          <Bouton :to="suite.to" variante="sombre" fleche>{{ suite.libelle }}</Bouton>
+          <Bouton to="/chantiers" variante="sombre" fleche>Découvrir Chantiers</Bouton>
         </div>
       </BlurReveal>
     </div>

@@ -1,13 +1,8 @@
 <template>
   <header
-    class="fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter,translate] duration-300"
-    :class="[
-      defile || ouvert || mobile ? 'border-b border-line bg-white/80 backdrop-blur-xl backdrop-saturate-150' : 'border-b border-transparent bg-transparent',
-      // Le bandeau du Trophée glisse hors de l'écran dès qu'on défile : le menu reste seul en tête.
-      { '-translate-y-9': defile && !ouvert && !mobile },
-    ]"
+    class="fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300"
+    :class="defile || ouvert || mobile ? 'border-b border-line bg-white/80 backdrop-blur-xl backdrop-saturate-150' : 'border-b border-transparent bg-transparent'"
   >
-    <BandeauTrophee />
     <div class="conteneur flex h-16 items-center justify-between gap-6">
       <router-link to="/" class="shrink-0" aria-label="Open Projets, accueil">
         <LogoSvg :width="108" :height="42" />
@@ -94,7 +89,7 @@
     </div>
 
     <Transition name="menu">
-      <div v-if="mobile" id="menu-mobile" class="h-[calc(100dvh-6.25rem)] overflow-y-auto border-t border-line bg-white lg:hidden">
+      <div v-if="mobile" id="menu-mobile" class="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-white lg:hidden">
         <div class="conteneur py-6">
           <p class="chapeau">Les modules</p>
           <ul class="mt-3 divide-y divide-line">
@@ -129,7 +124,6 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowDown01Icon, Cancel01Icon, Menu01Icon } from '@hugeicons/core-free-icons'
 import LogoSvg from '@/components/LogoSvg.vue'
-import BandeauTrophee from '@/components/BandeauTrophee.vue'
 import Bouton from '@/components/Bouton.vue'
 import { modules } from '../data/modules.js'
 import { flatLinks, CONTACT_URL } from '../data/nav.js'

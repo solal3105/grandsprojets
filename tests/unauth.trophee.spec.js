@@ -5,46 +5,22 @@ import { test, expect } from './fixtures/mapbox-simule.js';
  * Le Trophée idealCO d'Open Projets Chantiers sur le site vitrine
  *
  * Ce que ces tests garantissent :
- *  - chaque page du site porte le bandeau d'encre du prix en tête, au-dessus
- *    du menu, qui mène à la bannière de la page Chantiers, et qui glisse hors
- *    de l'écran dès qu'on fait défiler la page ;
- *  - l'accueil annonce le prix au-dessus de son titre, sans retirer l'UGAP,
- *    et montre sa bannière juste sous l'ouverture, avec le bloc de marque et
- *    la statuette d'idealCO et le logo de la Communauté de communes ;
+ *  - l'accueil montre la bannière du prix juste sous son ouverture, avec le
+ *    bloc de marque et la statuette d'idealCO et le logo de la Communauté de
+ *    communes, et garde l'UGAP seule au-dessus de son titre ;
+ *  - la bannière n'est qu'une fois sur le site : la page Chantiers ne la
+ *    répète pas ;
  *  - le pied de page de toutes les pages mène à la page du projet primé.
  */
 
 const DOSSIER = 'https://trophees.idealco.fr/projet-2026/chantiers-de-voirie-un-seul-dossier-pour-7-communes/';
 
 test.describe('0.115 Site - le Trophée idealCO', () => {
-  test('0.115.1 le bandeau du prix est en tête de chaque page et mène à la bannière de Chantiers', async ({ page }) => {
-    for (const adresse of ['/', '/tarification', '/a-propos']) {
-      await page.goto(adresse);
-      const bandeau = page.getByRole('banner').getByRole('link', { name: /lauréat des Trophées idealCO 2026/ });
-      await expect(bandeau).toBeVisible();
-      await expect(bandeau).toHaveAttribute('href', '/chantiers#trophee-idealco');
-    }
-    await page.getByRole('banner').getByRole('link', { name: /lauréat des Trophées idealCO 2026/ }).click();
-    await expect(page).toHaveURL(/\/chantiers#trophee-idealco$/);
-    await expect(page.locator('#trophee-idealco')).toBeInViewport();
-  });
-
-  test('0.115.2 le bandeau glisse hors de l\'écran quand on fait défiler la page, et revient en haut', async ({ page }) => {
-    await page.goto('/');
-    const bandeau = page.getByRole('banner').getByRole('link', { name: /lauréat des Trophées idealCO 2026/ });
-    await expect(bandeau).toBeInViewport();
-    await page.mouse.wheel(0, 800);
-    await expect(bandeau).not.toBeInViewport();
-    await expect(page.getByRole('banner').getByRole('link', { name: 'Open Projets, accueil' })).toBeInViewport();
-    await page.mouse.wheel(0, -2000);
-    await expect(bandeau).toBeInViewport();
-  });
-
-  test('0.115.3 l\'accueil annonce le prix et l\'UGAP au-dessus du titre, puis montre la bannière', async ({ page }) => {
+  test('0.115.1 l\'accueil montre la bannière du prix sous son ouverture, l\'UGAP seule au-dessus du titre', async ({ page }) => {
     await page.goto('/');
     const main = page.getByRole('main');
-    await expect(main.getByRole('link', { name: 'Lauréat des Trophées idealCO 2026, Open Projets Chantiers' })).toHaveAttribute('href', '#trophee-idealco');
     await expect(main.getByRole('link', { name: /Au catalogue de l'UGAP/ })).toHaveAttribute('href', '#achat-public');
+    await expect(page.getByRole('banner').getByText(/idealCO/)).toHaveCount(0);
 
     const banniere = page.locator('#trophee-idealco');
     await expect(banniere.getByRole('heading', { level: 2 })).toHaveText(/Open Projets Chantiers,\s*Lauréat\s*2026\s*des Trophées idealCO/);
@@ -59,7 +35,13 @@ test.describe('0.115 Site - le Trophée idealCO', () => {
     await expect(banniere.getByRole('link', { name: 'Découvrir Chantiers' })).toHaveAttribute('href', '/chantiers');
   });
 
-  test('0.115.4 le pied de page mène à la page du projet primé', async ({ page }) => {
+  test('0.115.2 la page Chantiers ne répète pas la bannière', async ({ page }) => {
+    await page.goto('/chantiers');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('#trophee-idealco')).toHaveCount(0);
+  });
+
+  test('0.115.3 le pied de page mène à la page du projet primé', async ({ page }) => {
     await page.goto('/tarification');
     const lien = page.getByRole('contentinfo').getByRole('link', { name: /Lauréat des Trophées idealCO 2026/ });
     await expect(lien).toHaveAttribute('href', DOSSIER);

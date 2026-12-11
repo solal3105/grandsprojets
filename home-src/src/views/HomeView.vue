@@ -1,7 +1,7 @@
 <template>
   <div>
     <AccueilOuverture />
-    <BanniereTrophee :suite="{ to: '/chantiers', libelle: 'Découvrir Chantiers' }" />
+    <BanniereTrophee />
     <BandeauPreuves />
     <SuiteModules />
     <ModulesOnglets />
