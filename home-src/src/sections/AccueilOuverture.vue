@@ -4,19 +4,28 @@
 
     <div class="conteneur relative">
       <BlurReveal ouverture class="mx-auto flex max-w-[1040px] flex-col items-center text-center" :delay="0.1">
-        <!-- La distinction la plus récente, au-dessus du titre : le Trophée
-             idealCO de Chantiers, avec la statuette d'idealCO. L'achat par
-             l'UGAP reste dans les preuves, juste sous l'ouverture. -->
-        <a
-          :href="trophee.lien"
-          target="_blank"
-          rel="noopener"
-          class="group inline-flex items-center gap-2.5 rounded-full border border-line bg-white/80 py-1.5 pl-3 pr-4 text-legende text-ink-soft shadow-xs backdrop-blur-sm transition-colors hover:border-black/15 hover:text-ink"
-        >
-          <img :src="`${base}${trophee.statuette}`" alt="" width="243" height="467" class="h-6 w-auto" />
-          <span><span class="font-medium text-ink">{{ trophee.produit }}</span>, {{ trophee.mention }}</span>
-          <Icone :icone="ArrowUpRight01Icon" class="h-3.5 w-3.5 shrink-0 opacity-50 transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
-        </a>
+        <!-- Deux preuves au-dessus du titre : le Trophée idealCO de Chantiers, à
+             l'encre, mène à sa bannière juste sous l'ouverture ; l'UGAP mène à
+             l'achat public. -->
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <a
+            :href="`#${trophee.ancre}`"
+            class="group inline-flex items-center gap-2.5 rounded-full bg-ink py-1.5 pl-2.5 pr-4 text-legende text-white/75 shadow-pill transition-colors hover:bg-ink-hover hover:text-white"
+          >
+            <img :src="`${base}${trophee.statuette}`" alt="" width="243" height="467" class="h-7 w-auto" />
+            <span><span class="font-medium text-white">{{ trophee.titre }}</span><span class="hidden sm:inline">, {{ trophee.produit }}</span></span>
+            <Icone :icone="ArrowDown02Icon" class="h-3.5 w-3.5 opacity-60 transition-transform group-hover:translate-y-0.5" />
+          </a>
+          <a
+            href="#achat-public"
+            class="group inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-4 py-2 text-legende text-ink-soft shadow-xs backdrop-blur-sm transition-colors hover:border-black/15 hover:text-ink"
+          >
+            <span class="font-medium text-ink">Au catalogue de l'UGAP</span>
+            <span class="hidden h-3 w-px bg-black/15 sm:block" aria-hidden="true" />
+            <span class="hidden sm:inline">Votre collectivité commande sans consultation</span>
+            <Icone :icone="ArrowRight02Icon" class="h-3.5 w-3.5 opacity-50 transition-transform group-hover:translate-x-0.5" />
+          </a>
+        </div>
 
         <h1 class="titre-hero mt-8">
           Projets, chantiers, signalements.
@@ -69,7 +78,7 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
-import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons'
+import { ArrowDown02Icon, ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import ContainerScroll from '@/components/inspira/ContainerScroll.vue'
 import SafariMockup from '@/components/inspira/SafariMockup.vue'

@@ -41,6 +41,12 @@
   /* La même élévation sur un fond d'encre, où l'ombre doit être plus dense */
   --shadow-sombre: 0 30px 80px -20px rgba(0, 0, 0, 0.6);
 
+  /* L'or de la statuette des Trophées idealCO, pour l'année du prix sur un
+     fond d'encre (bannière du Trophée) : un dégradé du clair au foncé. */
+  --color-or-clair: #f6e2a6;
+  --color-or: #d9b061;
+  --color-or-fonce: #a8772c;
+
   /* Le téléphone dessiné, posé devant une capture ou sur le fond */
   --drop-shadow-telephone: 0 30px 40px rgba(0, 0, 0, 0.28);
 }

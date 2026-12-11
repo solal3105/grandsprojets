@@ -21,6 +21,17 @@
               <Icone :icone="r.icon" class="h-4 w-4" />
             </a>
           </div>
+          <!-- Le Trophée idealCO de Chantiers, sous la marque, sur toutes les pages -->
+          <a :href="trophee.lien" target="_blank" rel="noopener" class="group mt-8 inline-flex items-center gap-4 rounded-2xl bg-ink py-4 pl-5 pr-6 transition-colors hover:bg-ink-hover">
+            <img :src="`${base}${trophee.statuette}`" alt="" width="243" height="467" class="h-16 w-auto shrink-0" loading="lazy" />
+            <span class="flex flex-col gap-0.5 leading-snug">
+              <span class="flex items-center gap-1.5 text-petit font-medium text-white">
+                {{ trophee.titre }}
+                <Icone :icone="ArrowUpRight01Icon" class="h-3.5 w-3.5 text-white/50 transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
+              </span>
+              <span class="text-legende text-white/60">{{ trophee.produit }}, {{ trophee.porteurCourt }}</span>
+            </span>
+          </a>
         </div>
 
         <div class="lg:col-span-3">
@@ -96,6 +107,7 @@ import { modules, CHANTIERS_URL, ARRETE_URL } from '../data/modules.js'
 import { flatLinks, CONTACT_URL } from '../data/nav.js'
 import { DEMO_KIOSK_URL, MAP_LYON_URL } from '@/data/siteUrls.js'
 import { alternatives } from '@/data/alternatives.js'
+import { TROPHEE_IDEALCO as trophee } from '@/data/distinctions.js'
 
 const base = import.meta.env.BASE_URL
 const year = new Date().getFullYear()

@@ -24,7 +24,6 @@
             <Bouton v-if="mod.aussi" :href="mod.aussi.url" :sur-place="mod.aussi.surPlace" variante="contour" taille="lg">{{ mod.aussi.label }}</Bouton>
           </div>
           <p v-if="mod.note" class="mt-5 max-w-[560px] text-legende leading-relaxed text-ink-muted">{{ mod.note }}</p>
-          <Distinction v-if="mod.distinction" class="mt-10" />
         </BlurReveal>
 
         <ContainerScroll class="relative mx-auto mt-16 sm:mt-20" :angle="12">
@@ -40,6 +39,9 @@
         </ContainerScroll>
       </div>
     </section>
+
+    <!-- Le prix qu'a reçu le module, sous son ouverture (Chantiers) -->
+    <BanniereTrophee v-if="mod.distinction" :suite="{ to: CONTACT_ANCRE, libelle: 'Demander une démo' }" />
 
     <!-- Le problème, puis ce que le module en fait -->
     <section class="py-24 sm:py-32">
@@ -181,7 +183,7 @@
 </template>
 
 <script setup>
-import Distinction from '@/components/Distinction.vue'
+import BanniereTrophee from '@/components/BanniereTrophee.vue'
 import Icone from '@/components/Icone.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
