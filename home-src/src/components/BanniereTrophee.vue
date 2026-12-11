@@ -52,7 +52,7 @@ const BASE = import.meta.env.BASE_URL
         <p class="mt-8 max-w-[620px] text-pretty text-corps leading-relaxed text-white/60">
           Le jury a retenu le dossier «&nbsp;{{ t.dossier }}&nbsp;», porté par Nicolas Martinon à la
           Communauté de communes du Pays de l'Ozon, qui instruit ses chantiers de voirie avec
-          {{ t.produit }}. Le prix a été remis le 10 décembre 2026 à Paris.
+          {{ t.produit }}. Le prix a été remis le 10&nbsp;décembre 2026 à Paris.
         </p>
         <div class="mt-10 flex flex-col gap-3 sm:flex-row">
           <Bouton :href="t.lien" variante="clair">Lire le dossier primé</Bouton>
