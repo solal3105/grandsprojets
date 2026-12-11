@@ -16,8 +16,8 @@ dans le dépôt.
 - `open-projets-avant-apres.mp4` : la vidéo rétro « avant / après », 2 min
   (H.264 1080p à 30 i/s, crf 26, 17,5 Mo, son AAC). Dessinée en pixels et
   sonorisée par le code dans l'atelier `~/grandsprojets/video-retro-open-projets/`,
-  hors dépôt. Elle tourne en boucle sur la page `/video` (écran de salon,
-  hors des moteurs, `home-src/src/views/VideoView.vue`).
+  hors dépôt. Elle a tourné en boucle sur la page `/video` jusqu'au
+  11/12/2026 ; c'est depuis le film du Diagnostic terrain (`modules/diagnostic.mp4`).
 - `open-projets-avant-apres.webp` : son affiche, l'écran titre à 4,2 s.
 - `modules/` : les films des cinq modules,
   ouverts par l'icône Films de la page `/video`

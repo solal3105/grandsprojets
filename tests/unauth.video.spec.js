@@ -121,14 +121,14 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     expect(robots).toContain('noindex');
     const reponse = await request.get('/video');
     expect(reponse.headers()['x-robots-tag']).toContain('noindex');
-    await expect(page).toHaveTitle(/avant et après Open Projets/);
+    await expect(page).toHaveTitle(/écran du stand/);
     await expect(page.locator('header nav')).toHaveCount(0);
   });
 
-  test('0.76.2 la vidéo tourne en boucle et démarre muette', async ({ page }) => {
+  test('0.76.2 le film du Diagnostic tourne en boucle et démarre muet', async ({ page }) => {
     const video = page.locator('video');
-    await expect(video).toHaveAttribute('src', '/video/open-projets-avant-apres.mp4');
-    await expect(video).toHaveAttribute('poster', '/video/open-projets-avant-apres.webp');
+    await expect(video).toHaveAttribute('src', '/video/modules/diagnostic.mp4');
+    await expect(video).toHaveAttribute('poster', '/video/modules/diagnostic.webp');
     const etat = await video.evaluate((v) => ({ loop: v.loop, muted: v.muted, autoplay: v.autoplay }));
     expect(etat).toEqual({ loop: true, muted: true, autoplay: true });
   });

@@ -192,8 +192,8 @@ const routes = [
     name: 'video',
     component: () => import('./views/VideoView.vue'),
     meta: {
-      title: 'Une ville avant et après Open Projets | Open Projets',
-      description: 'Une vidéo de deux minutes montre une ville avant et après Open Projets, puis présente les cinq modules de la suite.',
+      title: "L'écran du stand | Open Projets",
+      description: "L'écran du stand d'Open Projets : le film du Diagnostic terrain en boucle, les cinq modules, les films et ce qu'on fait sur le stand.",
       robots: 'noindex, nofollow',
       ecran: true,
     },
