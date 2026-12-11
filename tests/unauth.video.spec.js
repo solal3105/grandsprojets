@@ -125,6 +125,16 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect(page.locator('header nav')).toHaveCount(0);
   });
 
+  test("0.76.28 l'en-tête porte le Trophée idealCO de Chantiers, avec le vrai logo et sans lien qui sorte du salon", async ({ page }) => {
+    const distinction = page.locator('.entete .distinction');
+    await expect(distinction).toContainText('Open Projets Chantiers, lauréat 2026');
+    await expect(distinction).toContainText("Pays de l'Ozon");
+    await expect(distinction.locator('a')).toHaveCount(0);
+    const logo = distinction.getByRole('img', { name: 'Les Trophées idealCO des héros territoriaux' });
+    await expect(logo).toBeVisible();
+    expect(await logo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+  });
+
   test('0.76.2 le film du Diagnostic tourne en boucle et démarre muet', async ({ page }) => {
     const video = page.locator('video');
     await expect(video).toHaveAttribute('src', '/video/modules/diagnostic.mp4');
