@@ -10,10 +10,11 @@ export const TROPHEE_IDEALCO = {
   porteurCourt: "avec le Pays de l'Ozon",
   dossier: 'Chantiers de voirie : un seul dossier pour 7 communes',
   statuette: 'img/distinctions/trophee-idealco.svg',
-  // Le trophée en verre modélisé dans Blender (sources : /mnt/project-files/trophee-idealco/3d/) :
-  // le modèle glTF que montre three.js, et son rendu détouré en attendant.
-  modele3d: 'img/distinctions/trophee-idealco.glb',
-  affiche3d: 'img/distinctions/trophee-idealco-3d.webp',
+  // Le trophée en verre lui-même, modélisé et calculé dans Blender d'après la
+  // photo (sources : /mnt/project-files/trophee-idealco/3d/) : 49 vues sur fond
+  // transparent, de 40° à gauche à 40° à droite, tous les 1,67°. La vue de
+  // repos (la 13e, 20° à gauche) est celle qu'on voit avant tout mouvement.
+  vues: { dossier: 'img/distinctions/trophee/', nombre: 49, repos: 13 },
   blocMarque: 'img/distinctions/trophees-idealco-bloc-marque.png',
   lien: 'https://trophees.idealco.fr/projet-2026/chantiers-de-voirie-un-seul-dossier-pour-7-communes/',
   ancre: 'trophee-idealco',

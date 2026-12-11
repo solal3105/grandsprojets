@@ -6,7 +6,7 @@ import { test, expect } from './fixtures/mapbox-simule.js';
  *
  * Ce que ces tests garantissent :
  *  - l'accueil montre la bannière du prix juste sous son ouverture, avec le
- *    bloc de marque d'idealCO, le trophée en verre en 3D qui pivote et le logo de la Communauté de
+ *    bloc de marque d'idealCO, le trophée en verre qui tourne avec la page et le logo de la Communauté de
  *    communes, et garde l'UGAP seule au-dessus de son titre ;
  *  - la bannière n'est qu'une fois sur le site : la page Chantiers ne la
  *    répète pas ;
@@ -27,17 +27,22 @@ test.describe('0.115 Site - le Trophée idealCO', () => {
     await expect(banniere.getByRole('img', { name: 'Les Trophées idealCO, des héros territoriaux' })).toBeVisible();
     const trophee = banniere.getByRole('img', { name: /Le trophée en verre des Trophées idealCO/ });
     await expect(trophee).toBeVisible();
-    // le trophée en 3D ne se charge qu'une fois la bannière approchée, puis remplace son image fixe
-    await trophee.scrollIntoViewIfNeeded();
-    const toile = trophee.locator('canvas');
-    await expect(toile).toHaveClass(/opacity-100/, { timeout: 20000 });
-    expect(await toile.evaluate((el) => /** @type {HTMLCanvasElement} */ (el).width)).toBeGreaterThan(0);
     await expect(banniere.getByRole('img', { name: "la Communauté de communes du Pays de l'Ozon" })).toBeVisible();
     for (const img of await banniere.locator('img').all()) {
       await img.scrollIntoViewIfNeeded();
       expect(await img.evaluate((el) => /** @type {HTMLImageElement} */ (el).naturalWidth)).toBeGreaterThan(0);
     }
     await expect(banniere.getByRole('link', { name: /Lire le dossier primé/ })).toHaveAttribute('href', DOSSIER);
+
+    // ses vues se chargent à l'approche, puis il tourne avec le défilement
+    const toile = trophee.locator('canvas');
+    await expect(toile).not.toHaveClass(/invisible/, { timeout: 20000 });
+    expect(await toile.evaluate((el) => /** @type {HTMLCanvasElement} */ (el).width)).toBeGreaterThan(0);
+    await trophee.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await expect(trophee).toHaveAttribute('data-vue', /\d+/);
+    const auMilieu = await trophee.getAttribute('data-vue');
+    await trophee.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await expect(trophee).not.toHaveAttribute('data-vue', auMilieu ?? '');
     await expect(banniere.getByRole('link', { name: 'Découvrir Chantiers' })).toHaveAttribute('href', '/chantiers');
   });
 
