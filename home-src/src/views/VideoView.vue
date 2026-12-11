@@ -14,10 +14,11 @@
     <h1 class="sr-only">L'écran du stand d'Open Projets</h1>
 
     <!-- L'accueil, comme les autres écrans du stand : la marque en haut à
-         gauche, le plein écran en haut à droite. Sur un écran en largeur, le
-         film à gauche et les cinq modules à droite ; sur un écran en hauteur,
-         les modules passent sous le film. En bas, toujours à la même place, ce
-         qu'on fait sur le stand. -->
+         gauche, le plein écran en haut à droite. Sur un écran en largeur, deux
+         colonnes alignées en haut comme en bas : le film, et juste dessous ce
+         qu'on fait sur le stand, à sa largeur ; à côté, les cinq modules sur
+         toute la hauteur. Sur un écran en hauteur, les modules passent sous le
+         film, et le stand sous les modules. -->
     <div class="scene" :inert="ouverte ? '' : null">
       <header class="entete">
         <span class="inline-flex items-center gap-2.5">
@@ -45,6 +46,7 @@
         nom="la vidéo"
         :duree="filmAccueil.duree"
         boucle
+        sans-barre
       />
 
       <!-- Les liens gardent une adresse : un appui ordinaire ouvre l'écran ici,
@@ -57,17 +59,18 @@
           :key="v.key"
           :href="v.lien"
           class="stand__lien"
-          :class="{ 'stand__lien--principal': v.key === 'commune' }"
           @click="ouvrir($event, v)"
         >
           <!-- L'icône de la roue est la roue elle-même, aux couleurs de ses lots -->
-          <svg v-if="v.key === 'roue'" class="w-6 h-6 shrink-0" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true">
-            <path v-for="q in quartiersRoue" :key="q.d" :d="q.d" :fill="q.teinte" />
-            <circle r="0.3" fill="#fff" />
-            <circle r="0.12" fill="#111" />
-          </svg>
-          <Icone v-else :icone="v.icone" class="w-5 h-5 shrink-0" aria-hidden="true" />
-          <span class="truncate">{{ v.court }}</span>
+          <span class="stand__contenu">
+            <svg v-if="v.key === 'roue'" class="stand__icone" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true">
+              <path v-for="q in quartiersRoue" :key="q.d" :d="q.d" :fill="q.teinte" />
+              <circle r="0.3" fill="#fff" />
+              <circle r="0.12" fill="#111" />
+            </svg>
+            <Icone v-else :icone="v.icone" class="stand__icone" aria-hidden="true" />
+            <span class="stand__nom">{{ v.court }}</span>
+          </span>
         </a>
       </nav>
     </div>
@@ -665,6 +668,7 @@ onBeforeUnmount(() => {
 .scene {
   --marge: 16px;
   --ecart: 20px;
+  --rayon: 20px;
   min-height: 100dvh;
   padding: var(--marge);
   display: grid;
@@ -687,8 +691,8 @@ onBeforeUnmount(() => {
 }
 .stand {
   grid-area: stand;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 @media (min-width: 640px) {
@@ -699,54 +703,58 @@ onBeforeUnmount(() => {
 }
 
 /* Sur un écran en largeur (tablette couchée, salon, ordinateur) : tout tient
-   sans défilement. Le film à gauche, aussi grand que la hauteur le permet, et
-   les cinq modules dans une colonne à droite, qui se partage la même
-   hauteur. */
+   sans défilement, au centre de l'écran, sur une seule grille. Le film prend
+   la largeur que la hauteur lui laisse, le stand se range dessous à la même
+   largeur, et les cinq modules occupent à côté la hauteur des deux. */
 @media (min-width: 900px) and (orientation: landscape) {
   .scene {
     --entete: 44px;
     --pied: 64px;
-    --commandes: 52px;
     --colonne: clamp(320px, 31vw, 520px);
+    /* La plus grande largeur que la hauteur de l'écran laisse au film */
+    --film: calc((100dvh - 2 * var(--marge) - var(--entete) - 2 * var(--ecart) - var(--pied)) * 16 / 9);
     height: 100dvh;
     min-height: 0;
-    grid-template-columns: minmax(0, 1fr) var(--colonne);
-    grid-template-rows: var(--entete) minmax(0, 1fr) var(--pied);
-    grid-template-areas: 'entete entete' 'lecteur modules' 'stand stand';
-    column-gap: calc(var(--ecart) + 8px);
-  }
-  .lecteur {
-    align-self: center;
-    justify-self: center;
-    width: min(100%, calc((100dvh - 2 * var(--marge) - var(--entete) - var(--pied) - 2 * var(--ecart) - var(--commandes)) * 16 / 9));
+    grid-template-columns: minmax(0, var(--film)) var(--colonne);
+    grid-template-rows: var(--entete) auto var(--pied);
+    grid-template-areas: 'entete entete' 'lecteur modules' 'stand modules';
+    justify-content: center;
+    align-content: center;
   }
   .modules {
     min-height: 0;
+  }
+  .stand {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+@media (min-width: 1536px) {
+  .scene {
+    --rayon: 24px;
   }
 }
 @media (min-width: 1536px) and (orientation: landscape) {
   .scene {
     --marge: 36px;
-    --ecart: 32px;
+    --ecart: 28px;
     --entete: 52px;
-    --pied: 76px;
+    --pied: 72px;
   }
 }
 
-/* Ce qu'on fait sur le stand : des boutons de verre, et la carte de sa
-   commune, le geste que le stand propose d'abord, en blanc. */
+/* Ce qu'on fait sur le stand : des cases égales, en verre, arrondies comme
+   les panneaux des modules. Aucune ne passe devant les autres : la couleur
+   reste aux modules. Une case étroite met son icône au-dessus du nom. */
 .stand__lien {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 0 16px;
-  border-radius: 999px;
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 64px;
+  border-radius: var(--rayon);
   background: rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  font-size: 15px;
   font-weight: 500;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.2s ease, transform 0.15s ease;
@@ -761,20 +769,52 @@ onBeforeUnmount(() => {
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
-.stand__lien--principal,
-.stand__lien--principal:hover {
-  background: #fff;
-  color: var(--color-ink);
-  box-shadow: none;
+.stand__contenu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.stand__icone {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.stand__nom {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 @media (min-width: 900px) and (orientation: landscape) {
   .stand__lien {
-    min-height: 100%;
+    min-height: 0;
   }
 }
 @media (min-width: 1536px) and (orientation: landscape) {
-  .stand__lien {
+  .stand__contenu {
+    gap: 12px;
     font-size: 17px;
+  }
+  .stand__icone {
+    width: 24px;
+    height: 24px;
+  }
+}
+/* Après les tailles d'écran : une case étroite l'emporte sur elles */
+@container (max-width: 170px) {
+  .stand__contenu {
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .stand__nom {
+    white-space: normal;
   }
 }
 

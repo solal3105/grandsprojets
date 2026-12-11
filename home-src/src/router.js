@@ -184,8 +184,8 @@ const routes = [
     },
   },
   {
-    /* L'écran de salon : la vidéo rétro « avant / après » en boucle, avec deux
-       sorties, le stand des cartes des communes et les pages des modules.
+    /* L'écran de salon : le film du Diagnostic terrain en boucle, les cinq
+       modules et ce qu'on fait sur le stand, chacun ouvert sur tout l'écran.
        Hors du menu, du plan du site et des moteurs ; pas d'en-tête ni de pied
        de page (meta.ecran). */
     path: '/video',

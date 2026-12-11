@@ -10,6 +10,11 @@ import { deLaCommune } from '../admin-src/src/lib/texte.js';
  *    l'en-tête ni le pied de page du site ;
  *  - la vidéo tourne en boucle et démarre muette (les navigateurs refusent la
  *    lecture automatique avec le son), et le bouton du son la fait parler ;
+ *  - sur un écran couché (la tablette du stand), tout tient sur une seule
+ *    grille, sans défilement : le film, ce qu'on fait sur le stand juste
+ *    dessous et à sa largeur, en cases égales, et les cinq modules à côté,
+ *    du haut du film au bas du stand ; le film n'a pas de barre de lecture,
+ *    seul le son est posé sur l'image ;
  *  - un clic sur l'image met la vidéo en pause et la relance, sans jamais
  *    passer en plein écran ; le seul plein écran vise la page entière, tient
  *    quand on ouvre un écran, revient au geste suivant après une sortie
@@ -174,6 +179,43 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     // Chaque panneau a sa couleur sous le nom, pas seulement le premier
     const teintes = await modules.locator('.panneau').evaluateAll((liens) => liens.map((l) => getComputedStyle(l).getPropertyValue('--teinte').trim() && getComputedStyle(l.querySelector('.panneau__voile')).backgroundImage));
     for (const fond of teintes) expect(fond).toMatch(/rgb/);
+  });
+
+  test("0.76.29 couché, l'écran tient sur une grille : le stand sous le film à sa largeur, les modules à côté sur la même hauteur", async ({ page }) => {
+    // La tablette du stand (1927 x 1084), puis un petit écran couché, où les noms passent sous leur icône
+    for (const taille of [{ width: 1927, height: 1084 }, { width: 1024, height: 768 }]) {
+      await page.setViewportSize(taille);
+      const film = await page.locator('.lecteur video').boundingBox();
+      const stand = await page.getByRole('navigation', { name: 'Sur le stand' }).boundingBox();
+      const modules = await page.getByRole('navigation', { name: 'Les cinq modules' }).boundingBox();
+      if (!film || !stand || !modules) throw new Error("l'accueil n'est pas affiché");
+      const pres = (a, b) => expect(Math.abs(a - b)).toBeLessThan(1);
+      // Le stand juste sous le film, exactement à sa largeur
+      pres(stand.x, film.x);
+      pres(stand.x + stand.width, film.x + film.width);
+      expect(stand.y).toBeGreaterThan(film.y + film.height);
+      // Les modules à côté, du haut du film au bas du stand
+      expect(modules.x).toBeGreaterThan(film.x + film.width);
+      pres(modules.y, film.y);
+      pres(modules.y + modules.height, stand.y + stand.height);
+      expect(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight)).toBe(true);
+      // Six cases égales, du même fond, et aucun nom coupé
+      const cases = await page.locator('.stand__lien').evaluateAll((liens) => liens.map((l) => ({
+        largeur: Math.round(l.getBoundingClientRect().width),
+        fond: getComputedStyle(l).backgroundColor,
+        coupe: l.querySelector('.stand__nom').scrollWidth > l.querySelector('.stand__nom').clientWidth + 1,
+      })));
+      expect(cases).toHaveLength(6);
+      expect(new Set(cases.map((c) => c.largeur)).size).toBe(1);
+      expect(new Set(cases.map((c) => c.fond)).size).toBe(1);
+      expect(cases.filter((c) => c.coupe)).toEqual([]);
+      // Pas de barre de lecture : le son est posé sur l'image
+      await expect(page.getByRole('slider')).toHaveCount(0);
+      const son = await page.getByRole('button', { name: 'Activer le son' }).boundingBox();
+      if (!son) throw new Error('le bouton du son manque');
+      expect(son.x > film.x && son.x + son.width < film.x + film.width).toBe(true);
+      expect(son.y > film.y && son.y + son.height < film.y + film.height).toBe(true);
+    }
   });
 
   test("0.76.5 un clic sur l'image met en pause sans passer en plein écran", async ({ page }) => {
@@ -570,10 +612,11 @@ test.describe("0.76 Écran de salon - gardé sur la tablette", () => {
     test.setTimeout(120_000);
     await page.addInitScript(() => localStorage.setItem('op-salon-sw-essai', '1'));
     await page.goto('/video', { waitUntil: 'domcontentloaded' });
+    // Les cinq films des modules : celui de l'accueil est celui du Diagnostic terrain
     await expect.poll(() => page.evaluate(async () => {
       const films = await caches.open('salon-films-1').then((c) => c.keys());
       return films.filter((r) => r.url.endsWith('.mp4')).length;
-    }), { timeout: 90_000 }).toBe(6);
+    }), { timeout: 90_000 }).toBe(5);
     const pages = await page.evaluate(async () => (await caches.open('salon-pages-1').then((c) => c.keys())).map((r) => new URL(r.url).pathname));
     expect(pages).toEqual(expect.arrayContaining(['/video', '/carte-postale/', '/roue']));
     // Rien de ce qui passe par les fonctions ni la mesure n'est gardé
