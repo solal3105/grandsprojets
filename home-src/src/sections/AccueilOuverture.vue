@@ -4,14 +4,18 @@
 
     <div class="conteneur relative">
       <BlurReveal ouverture class="mx-auto flex max-w-[1040px] flex-col items-center text-center" :delay="0.1">
+        <!-- La distinction la plus récente, au-dessus du titre : le Trophée
+             idealCO de Chantiers, avec la statuette d'idealCO. L'achat par
+             l'UGAP reste dans les preuves, juste sous l'ouverture. -->
         <a
-          href="#achat-public"
-          class="group inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-4 py-2 text-legende text-ink-soft shadow-xs backdrop-blur-sm transition-colors hover:border-black/15 hover:text-ink"
+          :href="trophee.lien"
+          target="_blank"
+          rel="noopener"
+          class="group inline-flex items-center gap-2.5 rounded-full border border-line bg-white/80 py-1.5 pl-3 pr-4 text-legende text-ink-soft shadow-xs backdrop-blur-sm transition-colors hover:border-black/15 hover:text-ink"
         >
-          <span class="font-medium text-ink">Au catalogue de l'UGAP</span>
-          <span class="hidden h-3 w-px bg-black/15 sm:block" aria-hidden="true" />
-          <span class="hidden sm:inline">Votre collectivité commande sans consultation</span>
-          <Icone :icone="ArrowRight02Icon" class="h-3.5 w-3.5 opacity-50 transition-transform group-hover:translate-x-0.5" />
+          <img :src="`${base}${trophee.statuette}`" alt="" width="243" height="467" class="h-6 w-auto" />
+          <span><span class="font-medium text-ink">{{ trophee.produit }}</span>, {{ trophee.mention }}</span>
+          <Icone :icone="ArrowUpRight01Icon" class="h-3.5 w-3.5 shrink-0 opacity-50 transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
         </a>
 
         <h1 class="titre-hero mt-8">
@@ -65,7 +69,7 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
-import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
+import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import ContainerScroll from '@/components/inspira/ContainerScroll.vue'
 import SafariMockup from '@/components/inspira/SafariMockup.vue'
@@ -76,6 +80,7 @@ import FondTrame from '@/components/FondTrame.vue'
 import { modules, moduleByKey } from '../data/modules.js'
 import { mobiles } from '../data/vitrine.js'
 import { CONTACT_ANCRE } from '../data/nav.js'
+import { TROPHEE_IDEALCO as trophee } from '../data/distinctions.js'
 
 const base = import.meta.env.BASE_URL
 const carte = moduleByKey.carte

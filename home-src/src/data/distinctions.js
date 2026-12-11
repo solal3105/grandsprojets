@@ -6,6 +6,7 @@
 // qui se pose sur un fond clair.
 export const TROPHEE_IDEALCO = {
   titre: 'Lauréat des Trophées idealCO 2026',
+  mention: 'lauréat des Trophées idealCO 2026',
   produit: 'Open Projets Chantiers',
   porteur: "avec la Communauté de communes du Pays de l'Ozon",
   porteurCourt: "avec le Pays de l'Ozon",

@@ -331,6 +331,8 @@ export const modules = [
       alt: "L'écran d'instruction : le gestionnaire de voirie lit une demande de permission et choisit de l'approuver, de demander une modification ou de la refuser.",
     },
     live: { url: CHANTIERS_URL, label: 'Ouvrir le site du module' },
+    // Le Trophée idealCO 2026 (data/distinctions.js), montré sous l'ouverture de sa page
+    distinction: true,
     aussi: { url: ARRETE_URL, label: 'Générer un arrêté, sans compte' },
     note: "Ce module a son propre site et son propre abonnement. Son espace de travail est réservé à vos services, à vos communes et aux entreprises.",
     /* L'espace de travail est derriere invitation, mais il s'ouvre aussi en

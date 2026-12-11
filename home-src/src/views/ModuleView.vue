@@ -24,6 +24,7 @@
             <Bouton v-if="mod.aussi" :href="mod.aussi.url" :sur-place="mod.aussi.surPlace" variante="contour" taille="lg">{{ mod.aussi.label }}</Bouton>
           </div>
           <p v-if="mod.note" class="mt-5 max-w-[560px] text-legende leading-relaxed text-ink-muted">{{ mod.note }}</p>
+          <Distinction v-if="mod.distinction" class="mt-10" />
         </BlurReveal>
 
         <ContainerScroll class="relative mx-auto mt-16 sm:mt-20" :angle="12">
@@ -180,6 +181,7 @@
 </template>
 
 <script setup>
+import Distinction from '@/components/Distinction.vue'
 import Icone from '@/components/Icone.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
