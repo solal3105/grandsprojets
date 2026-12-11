@@ -24,6 +24,7 @@ const BASE = import.meta.env.BASE_URL
         :nombre="t.vues.nombre"
         :repos="t.vues.repos"
         description="Le trophée en verre des Trophées idealCO remis à Open Projets Chantiers"
+        sizes="(min-width: 1024px) 480px, (min-width: 640px) 380px, 300px"
         class="mx-auto w-[300px] sm:w-[380px] lg:-my-8 lg:w-[480px]"
       />
 

@@ -10,19 +10,22 @@ import { useReducedMotion } from '../composables/useReducedMotion.js'
  * repos reste seule. */
 
 const props = defineProps({
-  // dossier des vues, nommées 01.webp, 02.webp…, de la plus à gauche à la plus à droite
+  // dossier des vues, nommées 01.webp, 02.webp…, de la plus à gauche à la plus à droite,
+  // en 960 px ; les mêmes en 640 px dans son sous-dossier 640/, pour les petits écrans
   dossier: { type: String, required: true },
   nombre: { type: Number, required: true },
   // la vue (numérotée depuis 1) montrée au repos, la page au milieu de l'écran
   repos: { type: Number, required: true },
   description: { type: String, required: true },
+  // largeur affichée, pour que le navigateur choisisse la vue de repos (attribut sizes)
+  sizes: { type: String, required: true },
 })
 
 const BALAYAGE_DEFILEMENT = 0.6 // part des vues parcourue en traversant l'écran
 const BALAYAGE_POINTEUR = 0.32 // part des vues parcourue d'un bord à l'autre de la section
 
-const adresse = (n) => `${props.dossier}${String(n).padStart(2, '0')}.webp`
-const vueRepos = computed(() => adresse(props.repos))
+const nom = (n) => `${String(n).padStart(2, '0')}.webp`
+const reposSrcset = computed(() => `${props.dossier}640/${nom(props.repos)} 640w, ${props.dossier}${nom(props.repos)} 960w`)
 
 const boite = ref(null)
 const toile = ref(null)
@@ -78,6 +81,9 @@ function surPointeur(e) {
 
 function charger() {
   if (chargement || calme.value) return
+  // 960 px quand la place affichée le demande (densité comptée jusqu'à 2), sinon 640 px
+  const fin = boite.value.getBoundingClientRect().width * Math.min(window.devicePixelRatio || 1, 2) > 640
+  const adresse = (n) => `${props.dossier}${fin ? '' : '640/'}${nom(n)}`
   images = Array.from({ length: props.nombre }, (_, i) => {
     const im = new Image()
     im.decoding = 'async'
@@ -110,7 +116,9 @@ onBeforeUnmount(() => {
 <template>
   <div ref="boite" class="relative aspect-square" role="img" :aria-label="description">
     <img
-      :src="vueRepos"
+      :src="`${dossier}640/${nom(repos)}`"
+      :srcset="reposSrcset"
+      :sizes="sizes"
       alt=""
       width="960" height="960"
       loading="lazy"

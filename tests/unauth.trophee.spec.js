@@ -10,6 +10,7 @@ import { test, expect } from './fixtures/mapbox-simule.js';
  *    communes, et garde l'UGAP seule au-dessus de son titre ;
  *  - la bannière n'est qu'une fois sur le site : la page Chantiers ne la
  *    répète pas ;
+ *  - un petit écran ne charge que les vues légères du trophée ;
  *  - le pied de page de toutes les pages mène à la page du projet primé.
  */
 
@@ -57,5 +58,17 @@ test.describe('0.115 Site - le Trophée idealCO', () => {
     const lien = page.getByRole('contentinfo').getByRole('link', { name: /Lauréat des Trophées idealCO 2026/ });
     await expect(lien).toHaveAttribute('href', DOSSIER);
     await expect(lien).toHaveAttribute('target', '_blank');
+  });
+
+  test('0.115.4 un petit écran ne charge que les vues légères du trophée', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const vues = [];
+    page.on('request', (r) => { const m = r.url().match(/\/img\/distinctions\/trophee\/(.*\.webp)$/); if (m) vues.push(m[1]); });
+    await page.goto('/');
+    const trophee = page.locator('#trophee-idealco').getByRole('img', { name: /Le trophée en verre des Trophées idealCO/ });
+    await trophee.scrollIntoViewIfNeeded();
+    await expect(trophee.locator('canvas')).not.toHaveClass(/invisible/, { timeout: 20000 });
+    expect(vues.length).toBeGreaterThanOrEqual(49);
+    expect(vues.filter((v) => !v.startsWith('640/'))).toEqual([]);
   });
 });
