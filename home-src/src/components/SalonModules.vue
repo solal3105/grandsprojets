@@ -2,6 +2,7 @@
 import Icone from '@/components/Icone.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
+import { TROPHEE_IDEALCO as trophee } from '../data/distinctions.js'
 
 /* Les cinq modules sur l'écran du stand, à la manière de l'Expandable Gallery
  * d'Inspira UI : un panneau par module, sur sa couleur, et l'un d'eux ouvert
@@ -36,13 +37,23 @@ onBeforeUnmount(() => clearInterval(minuteur))
       class="panneau"
       :class="[v.socle, { 'panneau--ouvert': i === ouvert }]"
       :style="{ '--teinte': `var(--mod-${v.key})`, '--rang': i }"
+      :aria-describedby="v.distinction ? `distinction-${v.key}` : null"
       @click="emit('ouvrir', $event, v)"
     >
       <img class="panneau__image" :src="`${BASE}${v.capture}`" alt="" decoding="async">
       <span class="panneau__voile" aria-hidden="true" />
       <span class="panneau__titre">
         <Icone :icone="v.icone" class="panneau__picto" aria-hidden="true" />
-        <span class="panneau__nom">{{ v.court }}</span>
+        <!-- Le Trophée idealCO, sur le module qui l'a reçu : sous son nom, la
+             statuette d'idealCO et le prix. Le lien garde le nom du module
+             pour nom, le prix le décrit. -->
+        <span class="panneau__libelle">
+          <span class="panneau__nom">{{ v.court }}</span>
+          <span v-if="v.distinction" :id="`distinction-${v.key}`" class="panneau__distinction" aria-hidden="true">
+            <img :src="`${BASE}${trophee.statuette}`" alt="" width="243" height="467" class="panneau__statuette">
+            <span class="truncate">{{ trophee.titre }}</span>
+          </span>
+        </span>
         <span class="panneau__fleche" aria-hidden="true">
           <Icone :icone="ArrowRight02Icon" class="w-5 h-5" />
         </span>
@@ -132,8 +143,14 @@ onBeforeUnmount(() => clearInterval(minuteur))
   height: 26px;
   flex-shrink: 0;
 }
-.panneau__nom {
+.panneau__libelle {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.panneau__nom {
   min-width: 0;
   font-family: var(--font-heading);
   font-weight: 600;
@@ -147,6 +164,22 @@ onBeforeUnmount(() => clearInterval(minuteur))
 }
 .panneau--ouvert .panneau__nom {
   font-size: 28px;
+}
+.panneau__distinction {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.9);
+}
+.panneau__statuette {
+  height: 22px;
+  width: auto;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
 }
 .panneau__fleche {
   display: grid;
@@ -170,6 +203,8 @@ onBeforeUnmount(() => clearInterval(minuteur))
   .panneau__titre { max-height: 92px; padding: 0 20px 0 28px; gap: 18px; }
   .panneau__picto { width: 32px; height: 32px; }
   .panneau__nom { font-size: 28px; }
+  .panneau__distinction { font-size: 17px; gap: 8px; }
+  .panneau__statuette { height: 28px; }
   .panneau--ouvert .panneau__nom { font-size: 38px; }
   .panneau__fleche { width: 56px; height: 56px; }
 }

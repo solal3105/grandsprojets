@@ -24,9 +24,6 @@
           <LogoSvg variant="symbole" alt="" :width="34" :height="32" class="h-8 w-auto" />
           <span class="text-accroche font-semibold tracking-tight">Open Projets</span>
         </span>
-        <!-- Le Trophée idealCO de Chantiers, au centre de l'en-tête, avec le
-             vrai logo : vu de loin, sans rien qui mène hors du salon. -->
-        <Distinction fond="sombre" :lien="false" class="entete__distinction" />
         <!-- Le seul plein écran du salon : il vise la page entière, et tient
              donc pour tous les écrans qu'on ouvre ensuite. -->
         <Bouton
@@ -168,7 +165,6 @@ import Icone from '@/components/Icone.vue'
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import Bouton from '@/components/Bouton.vue'
 import LogoSvg from '@/components/LogoSvg.vue'
-import Distinction from '@/components/Distinction.vue'
 import { pluriel } from '@admin/nombres.js'
 import { useCalme, useEcranAllume, usePleinEcran } from '@admin/tablette.js'
 import { useRoute, useRouter } from 'vue-router'
@@ -233,6 +229,7 @@ const vuesModules = modules.map((m) => ({ ...m, demo: demosSalon[m.key] || m.dem
   socle: m.tone.socle,
   icone: m.icon,
   capture: m.capture.src,
+  distinction: !!m.distinction,
   url: m.demo?.url || null,
   lien: m.demo?.url || `/${m.key}`,
   consigne: m.demo?.consigne || null,
@@ -682,15 +679,6 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
 }
-.entete__distinction {
-  --distinction-h: 34px;
-}
-/* Sur un écran étroit, le logo seul : le texte passerait sous la marque. */
-@media (max-width: 899px) {
-  .entete__distinction :deep(.distinction__texte) {
-    display: none;
-  }
-}
 .lecteur {
   grid-area: lecteur;
 }
@@ -735,9 +723,6 @@ onBeforeUnmount(() => {
   .modules {
     min-height: 0;
   }
-  .entete__distinction {
-    --distinction-h: 44px;
-  }
 }
 @media (min-width: 1536px) and (orientation: landscape) {
   .scene {
@@ -745,9 +730,6 @@ onBeforeUnmount(() => {
     --ecart: 32px;
     --entete: 52px;
     --pied: 76px;
-  }
-  .entete__distinction {
-    --distinction-h: 48px;
   }
 }
 
