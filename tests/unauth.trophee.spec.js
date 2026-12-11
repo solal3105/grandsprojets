@@ -6,7 +6,7 @@ import { test, expect } from './fixtures/mapbox-simule.js';
  *
  * Ce que ces tests garantissent :
  *  - l'accueil montre la bannière du prix juste sous son ouverture, avec le
- *    bloc de marque et la statuette d'idealCO et le logo de la Communauté de
+ *    bloc de marque d'idealCO, le trophée en verre qui pivote et le logo de la Communauté de
  *    communes, et garde l'UGAP seule au-dessus de son titre ;
  *  - la bannière n'est qu'une fois sur le site : la page Chantiers ne la
  *    répète pas ;
@@ -25,9 +25,14 @@ test.describe('0.115 Site - le Trophée idealCO', () => {
     const banniere = page.locator('#trophee-idealco');
     await expect(banniere.getByRole('heading', { level: 2 })).toHaveText(/Open Projets Chantiers,\s*Lauréat\s*2026\s*des Trophées idealCO/);
     await expect(banniere.getByRole('img', { name: 'Les Trophées idealCO, des héros territoriaux' })).toBeVisible();
-    await expect(banniere.getByRole('img', { name: 'La statuette des Trophées idealCO' })).toBeVisible();
+    const trophee = banniere.getByRole('img', { name: /Le trophée en verre des Trophées idealCO/ });
+    await expect(trophee).toBeVisible();
+    // la vidéo ne se charge qu'une fois la bannière à l'écran, et pivote en boucle
+    await trophee.scrollIntoViewIfNeeded();
+    await expect.poll(() => trophee.evaluate((el) => /** @type {HTMLVideoElement} */ (el).readyState)).toBeGreaterThan(1);
+    expect(await trophee.evaluate((el) => /** @type {HTMLVideoElement} */ (el).loop)).toBe(true);
     await expect(banniere.getByRole('img', { name: "la Communauté de communes du Pays de l'Ozon" })).toBeVisible();
-    for (const img of await banniere.getByRole('img').all()) {
+    for (const img of await banniere.locator('img').all()) {
       await img.scrollIntoViewIfNeeded();
       expect(await img.evaluate((el) => /** @type {HTMLImageElement} */ (el).naturalWidth)).toBeGreaterThan(0);
     }
