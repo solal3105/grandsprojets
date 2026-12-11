@@ -1,32 +1,18 @@
 <script setup>
-import { ref, watch } from 'vue'
-import { useIntersectionObserver } from '@vueuse/core'
 import Bouton from '@/components/Bouton.vue'
 import FondTrame from '@/components/FondTrame.vue'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import { TROPHEE_IDEALCO as t } from '../data/distinctions.js'
-import { useReducedMotion } from '../composables/useReducedMotion.js'
+import Trophee3D from '@/components/Trophee3D.vue'
 
 /* La bannière du Trophée idealCO, juste sous l'ouverture de l'accueil, une
  * seule fois sur le site, sur un fond d'encre, le seul où se pose le bloc de
- * marque d'idealCO (lettres blanches) : le trophée en verre qui pivote
- * lentement (vidéo calculée dans Blender, chargée seulement quand la bannière
- * arrive à l'écran, figée sur son affiche pour qui limite les animations),
- * l'année dans l'or de la statuette, la Communauté de communes avec son logo. */
+ * marque d'idealCO (lettres blanches) : le trophée en verre en 3D (modèle
+ * Blender rendu par three.js, qui oscille, suit le pointeur et se tourne au
+ * doigt), l'année dans l'or de la statuette, la Communauté de communes avec
+ * son logo. */
 
 const BASE = import.meta.env.BASE_URL
-const video = ref(null)
-const visible = ref(false)
-const calme = useReducedMotion()
-
-useIntersectionObserver(video, ([entree]) => { visible.value = entree?.isIntersecting ?? false }, { threshold: 0.25 })
-
-watch([visible, calme], ([vu, sansAnimation]) => {
-  const el = video.value
-  if (!el) return
-  if (vu && !sansAnimation) el.play().catch(() => {})
-  else el.pause()
-})
 </script>
 
 <template>
@@ -34,21 +20,12 @@ watch([visible, calme], ([vu, sansAnimation]) => {
     <FondTrame sombre class="inset-0" foyer="60% 50%" etendue="75% 95%" />
 
     <div class="conteneur relative grid items-center gap-12 lg:grid-cols-[auto_1fr] lg:gap-24">
-      <video
-        ref="video"
-        :poster="`${BASE}${t.trophee3d}.jpg`"
-        muted
-        loop
-        playsinline
-        preload="none"
-        width="720" height="900"
-        role="img"
-        aria-label="Le trophée en verre des Trophées idealCO remis à Open Projets Chantiers"
-        class="mx-auto h-[320px] w-auto rounded-3xl bg-ink sm:h-[380px] lg:h-[440px]"
-      >
-        <source :src="`${BASE}${t.trophee3d}.webm`" type="video/webm" />
-        <source :src="`${BASE}${t.trophee3d}.mp4`" type="video/mp4" />
-      </video>
+      <Trophee3D
+        :modele="`${BASE}${t.modele3d}`"
+        :affiche="`${BASE}${t.affiche3d}`"
+        description="Le trophée en verre des Trophées idealCO remis à Open Projets Chantiers"
+        class="mx-auto w-[300px] sm:w-[360px] lg:w-[440px]"
+      />
 
       <BlurReveal :delay="0.08">
         <img

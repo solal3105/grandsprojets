@@ -11,8 +11,9 @@ export const TROPHEE_IDEALCO = {
   dossier: 'Chantiers de voirie : un seul dossier pour 7 communes',
   statuette: 'img/distinctions/trophee-idealco.svg',
   // Le trophée en verre modélisé dans Blender (sources : /mnt/project-files/trophee-idealco/3d/) :
-  // une vidéo .webm et .mp4 et son affiche .jpg, sous ce nom.
-  trophee3d: 'img/distinctions/trophee-idealco-3d',
+  // le modèle glTF que montre three.js, et son rendu détouré en attendant.
+  modele3d: 'img/distinctions/trophee-idealco.glb',
+  affiche3d: 'img/distinctions/trophee-idealco-3d.webp',
   blocMarque: 'img/distinctions/trophees-idealco-bloc-marque.png',
   lien: 'https://trophees.idealco.fr/projet-2026/chantiers-de-voirie-un-seul-dossier-pour-7-communes/',
   ancre: 'trophee-idealco',
