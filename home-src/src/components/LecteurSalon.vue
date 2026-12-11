@@ -4,7 +4,9 @@
        dans tout lecteur ; les commandes restent sous l'image, pour ne pas cacher
        la fin des sous-titres. Le son d'abord : sur un stand, c'est le geste
        qu'on cherche. `remplir` lui fait prendre toute la hauteur de son parent
-       (un film), sinon l'image garde le format 16/9 (l'accueil). -->
+       (un film), sinon l'image garde le format 16/9 (l'accueil). `sansBarre`
+       (l'accueil, une boucle que personne ne parcourt) ne garde que le son, posé
+       en haut de l'image, loin des sous-titres. -->
   <div class="flex flex-col" :class="{ 'h-full': remplir }">
     <div class="ecran relative overflow-hidden bg-black" :class="remplir ? 'ecran--remplir' : 'ecran--cadre'">
       <video
@@ -37,9 +39,20 @@
       >
         <Icone :icone="PlayIcon" class="w-9 h-9 translate-x-0.5" />
       </button>
+      <button
+        v-if="sansBarre"
+        type="button"
+        class="son absolute inline-flex items-center gap-2 rounded-full bg-black/60 ring-1 ring-white/25 hover:bg-black/75 p-2.5 sm:px-4 font-medium whitespace-nowrap"
+        :aria-pressed="!muet"
+        @click="basculerSon"
+      >
+        <Icone :icone="muet ? VolumeOffIcon : VolumeHighIcon" class="w-4 h-4" />
+        <!-- Sur un téléphone, l'icône seule : le film y est petit -->
+        <span class="sr-only sm:not-sr-only">{{ muet ? 'Activer le son' : 'Couper le son' }}</span>
+      </button>
     </div>
 
-    <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap sm:gap-3">
+    <div v-if="!sansBarre" class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap sm:gap-3">
       <button
         type="button"
         :class="[BOUTON, 'size-11']"
@@ -96,6 +109,8 @@ const props = defineProps({
   // Lancé d'un geste du visiteur, le film peut partir avec le son
   avecSon: { type: Boolean, default: false },
   remplir: { type: Boolean, default: false },
+  // Pas de barre de lecture : le son seul, sur l'image
+  sansBarre: { type: Boolean, default: false },
 })
 // `avance` à chaque cran de lecture (la veille du salon le compte comme un
 // geste : un film qu'on regarde ne se referme pas), `fin` au bout du film
@@ -197,6 +212,12 @@ defineExpose({
   border-radius: 20px;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
 }
+/* Arrondi comme les panneaux des modules qui l'entourent */
+@media (min-width: 1536px) {
+  .ecran--cadre {
+    border-radius: 24px;
+  }
+}
 .ecran--remplir {
   flex: 1;
   min-height: 0;
@@ -208,8 +229,21 @@ defineExpose({
   line-height: 1.35;
   background: rgb(0 0 0 / 70%);
 }
-.reprise {
+.reprise,
+.son {
   transition: background-color 0.3s ease-in-out;
+}
+.son {
+  top: 16px;
+  right: 16px;
+  font-size: 14px;
+}
+@media (min-width: 1536px) {
+  .son {
+    top: 20px;
+    right: 20px;
+    font-size: 16px;
+  }
 }
 
 /* Le curseur de lecture : la part déjà lue en blanc plein, le reste en blanc
