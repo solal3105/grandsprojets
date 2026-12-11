@@ -1,13 +1,15 @@
 <script setup>
 import Bouton from '@/components/Bouton.vue'
 import FondTrame from '@/components/FondTrame.vue'
+import TropheeTournant from '@/components/TropheeTournant.vue'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import { TROPHEE_IDEALCO as t } from '../data/distinctions.js'
 
 /* La bannière du Trophée idealCO, juste sous l'ouverture de l'accueil, une
  * seule fois sur le site, sur un fond d'encre, le seul où se pose le bloc de
- * marque d'idealCO (lettres blanches) : la statuette en grand, l'année dans
- * l'or de la statuette, la Communauté de communes avec son logo. */
+ * marque d'idealCO (lettres blanches) : le trophée en verre, qui tourne avec la
+ * page, l'année dans l'or de la statuette, la Communauté de communes avec son
+ * logo. */
 
 const BASE = import.meta.env.BASE_URL
 </script>
@@ -17,12 +19,13 @@ const BASE = import.meta.env.BASE_URL
     <FondTrame sombre class="inset-0" foyer="60% 50%" etendue="75% 95%" />
 
     <div class="conteneur relative grid items-center gap-12 lg:grid-cols-[auto_1fr] lg:gap-24">
-      <img
-        :src="`${BASE}${t.statuette}`"
-        alt="La statuette des Trophées idealCO"
-        width="243" height="467"
-        loading="lazy"
-        class="mx-auto h-[260px] w-auto drop-shadow-sombre sm:h-[320px] lg:ml-8 lg:h-[400px]"
+      <TropheeTournant
+        :dossier="`${BASE}${t.vues.dossier}`"
+        :nombre="t.vues.nombre"
+        :repos="t.vues.repos"
+        description="Le trophée en verre des Trophées idealCO remis à Open Projets Chantiers"
+        sizes="(min-width: 1024px) 480px, (min-width: 640px) 380px, 300px"
+        class="mx-auto w-[300px] sm:w-[380px] lg:-my-8 lg:w-[480px]"
       />
 
       <BlurReveal :delay="0.08">
