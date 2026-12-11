@@ -125,6 +125,16 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect(page.locator('header nav')).toHaveCount(0);
   });
 
+  test("0.76.28 le panneau Chantiers porte le Trophée idealCO, avec la statuette d'idealCO, et rien d'autre ne l'annonce", async ({ page }) => {
+    const chantiers = page.getByRole('link', { name: 'Chantiers', exact: true });
+    await expect(chantiers).toContainText('Lauréat des Trophées idealCO 2026');
+    await expect(chantiers).toHaveAccessibleDescription('Lauréat des Trophées idealCO 2026');
+    const statuette = chantiers.locator('.panneau__statuette');
+    await expect(statuette).toBeVisible();
+    expect(await statuette.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect(page.getByText('Lauréat des Trophées idealCO 2026')).toHaveCount(1);
+  });
+
   test('0.76.2 le film du Diagnostic tourne en boucle et démarre muet', async ({ page }) => {
     const video = page.locator('video');
     await expect(video).toHaveAttribute('src', '/video/modules/diagnostic.mp4');

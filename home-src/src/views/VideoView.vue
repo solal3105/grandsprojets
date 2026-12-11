@@ -229,6 +229,7 @@ const vuesModules = modules.map((m) => ({ ...m, demo: demosSalon[m.key] || m.dem
   socle: m.tone.socle,
   icone: m.icon,
   capture: m.capture.src,
+  distinction: !!m.distinction,
   url: m.demo?.url || null,
   lien: m.demo?.url || `/${m.key}`,
   consigne: m.demo?.consigne || null,
