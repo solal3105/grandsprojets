@@ -5,7 +5,8 @@
  * rue : d'une largeur à l'autre, bordures et façades se raccordent en biais sur quelques mètres, ou dans la bouche
  * d'un carrefour quand la jointure y tombe ; aux carrefours (carrefours.js), la chaussée de chaque rue croisée ouvre le
  * trottoir de son côté, la bordure y tourne en arrondi pour longer la rue croisée, et les marquages de la chaussée
- * (couloir, terre-plein, séparation des voies) s'y interrompent. Une séquence dont la largeur de chaussée n'est pas
+ * (couloir, terre-plein, séparation des voies) s'y interrompent ; quand la rue y change de largeur, ils y changent de
+ * place et reprennent droits après. Une séquence dont la largeur de chaussée n'est pas
  * publiée ne se pose pas à l'échelle : elle n'est que son axe, en pointillé. La géométrie est calculée ici, en mètres
  * (trace-decale.js) ; la carte n'a plus qu'à remplir et tracer. Les teintes sont celles de la coupe et de la vue de haut (TEINTES de coupe.js).
  */
@@ -69,34 +70,50 @@ function tenues(spans) {
 }
 
 // Les largeurs le long d'une tenue, de chaque côté (k : -1 à gauche, 1 à droite) : bordure et façade en décalages,
-// la chaussée entre les deux bordures (C), et les abscisses où les biais commencent et finissent (plus, pour des biais
+// la place d'un marquage (marquage) et les abscisses où les biais commencent et finissent (plus, pour des biais
 // droits). D'une séquence à l'autre, un biais de RUE.raccord_m (au plus 40 % de la plus courte des deux) autour de la
 // jointure ; quand une rue croisée part de ce côté au droit de la jointure, le biais passe dans sa bouche, là où sa
 // chaussée traverse les trottoirs des deux séquences, de la bordure à la façade : ni bordure ni façade ne le montrent.
 function largeursDe(tenue, branches) {
-  const plus = [], cotes = {}
+  const jointures = tenue.slice(1).map((apres, i) => {
+    const avant = tenue[i], j = apres.a, la = 0.4 * (avant.b - avant.a), lb = 0.4 * (apres.b - apres.a)
+    return { avant, apres, j, de: j - la, a: j + lb, demi: Math.min(RUE.raccord_m, la, lb) / 2 }
+  })
+  const biais = {}
   for (const k of [-1, 1]) {
-    const tr = k < 0 ? 'tg' : 'td', C = [], T = []
-    const biais = tenue.slice(1).map((apres, i) => {
-      const avant = tenue[i], j = apres.a, la = 0.4 * (avant.b - avant.a), lb = 0.4 * (apres.b - apres.a), demi = Math.min(RUE.raccord_m, la, lb) / 2
+    const tr = k < 0 ? 'tg' : 'td'
+    biais[k] = jointures.map(({ avant, apres, j, de, a, demi }) => {
       const dedans = (k * Math.min(avant.profil.C, apres.profil.C)) / 2, dehors = k * Math.max(...[avant, apres].map((q) => q.profil.C / 2 + (q.profil[tr] ?? 0)))
       for (const b of branches) {
         if (b.cote !== k || j < b.bord(b.aretes[0], 0) - demi || j > b.bord(b.aretes[1], 0) + demi) continue
         const [lo, hi] = traversee(b, dedans, dehors), m = (lo + hi) / 2, l = Math.max(0.005, Math.min(hi - lo, 2 * demi) / 2)
-        if (m - l > j - la && m + l < j + lb) return [m - l, m + l]
+        if (m - l > de && m + l < a) return [m - l, m + l]
       }
       return [j - demi, j + demi]
     })
-    tenue.forEach((s, i) => {
-      const de = i ? biais[i - 1][1] : s.a, a = i < biais.length ? biais[i][0] : s.b
-      C.push([de, s.profil.C], [a, s.profil.C])
-      T.push([de, s.profil[tr] ?? 0], [a, s.profil[tr] ?? 0])
-      plus.push(de, a)
-    })
-    const c = parPaliers(C), t = parPaliers(T)
-    cotes[k] = { bordure: (x) => (k * c(x)) / 2, facade: (x) => k * (c(x) / 2 + t(x)) }
   }
-  return { bordure: (k) => cotes[k].bordure, facade: (k) => cotes[k].facade, C: (x) => cotes[1].bordure(x) - cotes[-1].bordure(x), plus }
+  // Une largeur du profil (w) de séquence en séquence, en paliers que relient les biais (un par jointure).
+  const paliers = (rampes, w) => parPaliers(tenue.flatMap((s, i) => [[i ? rampes[i - 1][1] : s.a, w(s.profil)], [i < rampes.length ? rampes[i][0] : s.b, w(s.profil)]]))
+  const cotes = {}
+  for (const k of [-1, 1]) {
+    const tr = k < 0 ? 'tg' : 'td', c = paliers(biais[k], (P) => P.C / 2), f = paliers(biais[k], (P) => P.C / 2 + (P[tr] ?? 0))
+    cotes[k] = { bordure: (x) => k * c(x), facade: (x) => k * f(x) }
+  }
+  // Un marquage à la part f de la chaussée, interrompu en cs (sansCoupures) : il suit la chaussée, sauf là où une
+  // interruption tombe sur les biais d'une jointure. Il y change de place, hors de la vue, et reprend droit de part et
+  // d'autre, à la place que lui donne chaque séquence. À une bordure (f à 0 ou 1), il est cette bordure.
+  const marquage = (f, cs) => {
+    if (f <= 0 || f >= 1) return cotes[f <= 0 ? -1 : 1].bordure
+    const caches = jointures.map(({ de, a }, i) => {
+      const u0 = Math.min(biais[-1][i][0], biais[1][i][0]), u1 = Math.max(biais[-1][i][1], biais[1][i][1])
+      const c = cs.find(([v0, v1]) => v0 < u1 && v1 > u0)
+      return c && [Math.max(c[0], de), Math.min(c[1], a)]
+    })
+    const [g, d] = [-1, 1].map((k) => paliers(biais[k].map((r, i) => caches[i] || r), (P) => (k * P.C) / 2))
+    return (x) => g(x) + (d(x) - g(x)) * f
+  }
+  const plus = [tenue[0].a, tenue.at(-1).b, ...biais[-1].flat(), ...biais[1].flat()]
+  return { bordure: (k) => cotes[k].bordure, facade: (k) => cotes[k].facade, marquage, plus }
 }
 
 /**
@@ -125,12 +142,16 @@ export function rueSurLaCarte(coupes) {
         poser('Polygon', bande(t, A, B, L.bordure(-1), L.bordure(1), plus), { usage: 'chaussee' })
         const coupes = marquagesCoupes(coupures.bordure)
         for (const s of tenue) {
-          const P = s.profil, ref = s.q.ref, dans = (f) => (x) => L.bordure(-1)(x) + L.C(x) * f
+          const P = s.profil, ref = s.q.ref
           for (const p of P.parts) {
             if (p.usage !== 'bus' && p.usage !== 'hors_circulation') continue
-            for (const [a, b] of sansCoupures([s.a, s.b], coupes(p.f0, p.f1))) poser('Polygon', bande(t, a, b, dans(p.f0), dans(p.f1), plus), { ref, usage: p.usage })
+            const cs = coupes(p.f0, p.f1)
+            for (const [a, b] of sansCoupures([s.a, s.b], cs)) poser('Polygon', bande(t, a, b, L.marquage(p.f0, cs), L.marquage(p.f1, cs), plus), { ref, usage: p.usage })
           }
-          for (const sep of P.separations) for (const [a, b] of sansCoupures([s.a, s.b], coupes(sep.f, sep.f))) poser('LineString', decalee(t, a, b, dans(sep.f), plus), { ref, usage: 'trait', plein: sep.plein })
+          for (const sep of P.separations) {
+            const cs = coupes(sep.f, sep.f)
+            for (const [a, b] of sansCoupures([s.a, s.b], cs)) poser('LineString', decalee(t, a, b, L.marquage(sep.f, cs), plus), { ref, usage: 'trait', plein: sep.plein })
+          }
           // Le contour de la séquence, à ses propres largeurs (sans les biais qui la raccordent à ses voisines).
           const gauche = -(P.C / 2 + (P.tg ?? 0)), droite = P.C / 2 + (P.td ?? 0)
           poser('LineString', bande(t, s.a, s.b, () => gauche, () => droite), { ref, usage: 'enveloppe' })

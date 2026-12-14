@@ -293,6 +293,22 @@ test.describe('0.116 - Coupe d\'une rue', () => {
     expect(bouches[1][1]).toBeCloseTo(9, 6);
   });
 
+  test('0.116.14 - Un marquage interrompu par le carrefour d\'une jointure y change de place : il reprend droit, à la place que lui donne la séquence suivante', () => {
+    // 7 m de chaussée en deux voies, puis 10 m en trois ; à la jointure, une rue croisée part en biais au nord (8 m), une
+    // autre droit au sud (6 m) : leurs bouches ne tombent pas au même endroit, ni les biais de chaque bordure
+    const large = { ...RUE.sequences[0], ref: 'p#1', trace: ligne(4.872, 4.8733), coupe: { non_mesure: [], bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 4 }, { usage: 'voies', largeur_m: 10, voies: 3 }, { usage: 'trottoir', cote: 'droit', largeur_m: 4 }] } };
+    const carrefour = { nom: 'Rue B', point: [4.872, 45.77], branches: [{ vers: [4.8723, 45.7703], chaussee_m: 8 }, { vers: [4.872, 45.7697], chaussee_m: 6 }] };
+    const fc = rueSurLaCarte([{ sequences: [RUE.sequences[0], large], carrefours: [carrefour] }]);
+    const traits = (ref) => fc.features.filter((f) => f.properties.usage === 'trait' && f.properties.ref === ref).map((f) => f.geometry.coordinates.map(nord));
+    const places = (ref) => traits(ref).map((t) => [...new Set(t.map((n) => Number(n.toFixed(6))))]);
+    // Chaque trait est droit d'un bout à l'autre, à la place que lui donne sa séquence : l'axe des deux voies, puis les
+    // séparations des trois voies au tiers et aux deux tiers des 10 m
+    expect(places('profil_1#0')).toEqual([[0]]);
+    expect(places('p#1').sort((a, b) => a[0] - b[0])).toEqual([[-5 / 3], [5 / 3]].map(([n]) => [Number(n.toFixed(6))]));
+    // Et chacun reprend après la rue croisée qui l'interrompt
+    expect(traits('p#1').every((t) => t.length >= 2)).toBe(true);
+  });
+
   test('0.116.13 - La vue de haut interrompt les marquages où une rue croisée traverse la chaussée, comme la carte', () => {
     // Rue X traverse la première séquence, Rue B y finit par le nord ; dans la troisième (couloir de bus au nord), une
     // rue part au nord, une autre au sud
