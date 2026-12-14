@@ -62,7 +62,7 @@ const repere = computed(() => (jalon.value ? { x: geo.value.x(jalon.value.s), y:
     </dl>
 
     <div ref="cadre" class="w-full">
-      <svg :viewBox="`0 0 ${largeur} ${hauteur + BANDE + 22}`" :width="largeur" :height="hauteur + BANDE + 22" class="block max-w-full touch-pan-y select-none" role="img" :aria-label="`Profil en long de ${profil.titre} : altitude du terrain le long de la voie, sur ${nombre(profil.longueur_m)} m`" @pointermove="pointer" @pointerdown="pointer" @pointerleave="quitter">
+      <svg :viewBox="`0 0 ${largeur} ${hauteur + BANDE + 22}`" :width="largeur" :height="hauteur + BANDE + 22" class="block max-w-full touch-pan-y select-none" role="img" :aria-label="`Profil en long de ${profil.titre} : altitude du terrain le long du tracé, sur ${nombre(profil.longueur_m)} m`" @pointermove="pointer" @pointerdown="pointer" @pointerleave="quitter">
         <defs>
           <pattern :id="`${id}-hachures`" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="6" class="stroke-muted-foreground/45" stroke-width="1.5" />
@@ -113,7 +113,7 @@ const repere = computed(() => (jalon.value ? { x: geo.value.x(jalon.value.s), y:
       <span v-if="legende.nonMesure" class="inline-flex items-center gap-1.5"><span class="hachures h-2.5 w-4 rounded-sm" />non mesurée</span>
     </div>
     <p class="text-xs leading-relaxed text-pretty text-muted-foreground">
-      Altitudes du terrain lues tous les {{ nombre(profil.pas_m || 10) }} m le long du tracé de la voie. Source : {{ profil.source || 'IGN, RGE ALTI' }}. Ce modèle décrit le sol, pas la chaussée : un pont, un tunnel ou une trémie n'y sont pas mesurés.<template v-if="legende.douteux"> Une pente douteuse tient à un creux ou à une bosse de quelques dizaines de mètres dans le modèle : elle se vérifie sur place.</template><template v-if="geo.exageration > 1"> Hauteurs exagérées {{ geo.exageration }} fois.</template>
+      Altitudes du terrain lues tous les {{ nombre(profil.pas_m || 10) }} m le long du tracé. Source : {{ profil.source || 'IGN, RGE ALTI' }}. Ce modèle décrit le sol, pas la chaussée : un pont, un tunnel ou une trémie n'y sont pas mesurés.<template v-if="legende.douteux"> Une pente douteuse tient à un creux ou à une bosse de quelques dizaines de mètres dans le modèle : elle se vérifie sur place.</template><template v-if="geo.exageration > 1"> Hauteurs exagérées {{ geo.exageration }} fois.</template>
     </p>
   </figure>
 </template>
