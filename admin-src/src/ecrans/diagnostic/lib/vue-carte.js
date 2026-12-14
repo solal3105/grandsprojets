@@ -1,19 +1,22 @@
 /**
  * La vue de la carte du diagnostic, réglée par l'assistant ou à la main
  * (useConversation) : le relief du terrain, le trafic du moment en couleurs
- * sur les routes, l'inclinaison et l'orientation. Le fond lui-même (plan ou
- * satellite, lumière, volumes) se règle dans fond.js. Ses sources et ses
- * calques portent le préfixe « vue- » : ils restent quand une réponse laisse
- * la place à une autre (viderReponse ne retire que « dg- »), et se reposent à
- * chaque fond posé.
+ * sur les routes, l'époque où elle remonte, l'inclinaison et l'orientation. Le
+ * fond lui-même (plan ou satellite, lumière, volumes) se règle dans fond.js.
+ * Ses sources et ses calques portent le préfixe « vue- » : ils restent quand
+ * une réponse laisse la place à une autre (viderReponse ne retire que
+ * « dg- »), et se reposent à chaque fond posé.
  */
-import { CONTEXTE, poserCouche } from '@/lib/carte/outils.js'
-import { sansAnimation } from '@/lib/carte/nouvelle.js'
+import { CONTEXTE, SUR_LE_FOND, poserCouche } from '@/lib/carte/outils.js'
+import { retirerCouches, sansAnimation } from '@/lib/carte/nouvelle.js'
+import { sourceEpoque } from '@/lib/carte/tuiles-ign.js'
 import { TRAFIC } from './carte.js'
+import { epoqueDeLaVue, partBornee } from './epoque.js'
 
 const RELIEF = 'vue-relief'
 const OMBRAGE = 'vue-ombrage'
 const DIRECT = 'vue-trafic'
+const EPOQUE = 'vue-epoque'
 // Le relief que le plan de Mapbox pose de lui-même : il s'efface en ville (à partir du zoom 13,7), là où l'on veut
 // justement le voir. Le relief demandé le garde à tous les zooms, un peu accentué pour que les pentes d'une ville se lisent.
 const RELIEF_DU_PLAN = ['interpolate', ['linear'], ['zoom'], 6, 0, 7, 1, 12, 1, 13.7, 0]
@@ -52,6 +55,33 @@ function poserTraficDuMoment(map, actif) {
     },
   })
   map.setLayoutProperty(DIRECT, 'visibility', actif ? 'visible' : 'none')
+}
+
+/*
+ * L'époque où la conversation remonte (epoque.js) : la photographie ou la
+ * carte ancienne de l'IGN, posée sur la photo d'aujourd'hui (fond.js), sous
+ * ses noms et sous tout ce que la réponse dessine. C'est une couche de la même
+ * carte, jamais une seconde carte : `part` dose ce qu'on en voit, de 0
+ * (aujourd'hui) à 1 (l'époque seule). Une autre époque remplace la source,
+ * et dit jusqu'où la carte s'approche : une carte dessinée n'est qu'agrandie
+ * au-delà du niveau où son trait reste net (`nette` du catalogue), la carte
+ * s'y arrête, comme la carte postale.
+ */
+function poserEpoque(map, vue, part) {
+  const e = epoqueDeLaVue(vue)
+  if (map.__epoque !== e?.id) {
+    retirerCouches(map, [EPOQUE])
+    map.setMaxZoom(e?.nette ?? null)
+  }
+  map.__epoque = e?.id
+  if (!e) return
+  if (!map.getSource(EPOQUE)) map.addSource(EPOQUE, sourceEpoque(e))
+  poserCouche(map, { id: EPOQUE, type: 'raster', source: EPOQUE, metadata: SUR_LE_FOND, paint: { 'raster-opacity': partBornee(part) } })
+}
+
+/** Dose l'époque sur la carte, au fil du curseur : rien ne se recharge. */
+export function doserEpoque(map, part) {
+  if (map.getLayer(EPOQUE)) map.setPaintProperty(EPOQUE, 'raster-opacity', partBornee(part))
 }
 
 const ecart = (a, b) => Math.abs(((a - b + 540) % 360) - 180)
@@ -96,10 +126,12 @@ export function marquerVolumes(map, oui) {
 
 /**
  * Pose la vue `vue` sur la carte : à chaque fond posé (anime faux), puis à
- * chaque réglage. `sombre` : les encres de la carte (fond.js, carteSombre).
+ * chaque réglage. `sombre` : les encres de la carte (fond.js, carteSombre) ;
+ * `part` : ce qu'on voit de l'époque, réglé au curseur de la carte.
  */
-export function poserVue(map, vue = {}, { sombre = false, anime = true } = {}) {
-  poserRelief(map, Boolean(vue.relief), { sombre, satellite: vue.fond === 'satellite' })
+export function poserVue(map, vue = {}, { sombre = false, anime = true, part = 1 } = {}) {
+  poserEpoque(map, vue, part)
+  poserRelief(map, Boolean(vue.relief), { sombre, satellite: vue.fond === 'satellite' || Boolean(epoqueDeLaVue(vue)) })
   poserTraficDuMoment(map, Boolean(vue.trafic))
   poserCamera(map, vue, anime)
 }

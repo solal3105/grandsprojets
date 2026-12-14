@@ -34,6 +34,7 @@ export const PLAN_SIMULE = {
     showPointOfInterestLabels: reglage(true),
     showTransitLabels: reglage(true),
     show3dObjects: reglage(true),
+    showRoadsAndTransit: reglage(true),
   },
   sources: {},
   layers: [

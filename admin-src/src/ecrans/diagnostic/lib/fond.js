@@ -6,8 +6,12 @@
  * conversation (useConversation) le change : la vue satellite (la photo
  * aérienne de Mapbox, avec les noms des rues), une lumière (aube, jour,
  * crépuscule, nuit), les bâtiments et les arbres en volume, les couleurs du
- * plan et les noms écrits sur la carte.
+ * plan et les noms écrits sur la carte. Quand elle remonte le temps
+ * (epoque.js), le fond est la photo d'aujourd'hui, sur laquelle l'image de
+ * l'époque se pose (vue-carte.js).
  */
+import { epoqueDeLaVue } from './epoque.js'
+
 const LUMIERES = { aube: 'dawn', jour: 'day', crepuscule: 'dusk', nuit: 'night' }
 // Les couleurs du plan : le gris habituel, qui s'efface derrière les données, les couleurs du plan de Mapbox, ou leur version pâle.
 const THEMES = { gris: 'monochrome', couleurs: 'default', douces: 'faded' }
@@ -18,13 +22,15 @@ function noms(choix) {
 }
 
 export function fondDiagnostic(sombre, vue = {}) {
-  if (vue.fond === 'satellite') {
+  const ancienne = epoqueDeLaVue(vue)
+  if (vue.fond === 'satellite' || ancienne) {
     // Une photo reste de jour quel que soit le thème : la nuit l'assombrirait jusqu'à ne plus rien y lire.
+    // Sous une époque, les routes d'aujourd'hui ne se tracent pas sur l'image d'hier ; les noms restent, pour s'y retrouver.
     return {
       name: 'diagnostic-satellite',
       kind: 'vector',
       style_url: 'mapbox://styles/mapbox/standard-satellite',
-      config: { lightPreset: LUMIERES[vue.lumiere] || 'day', ...noms(vue.noms) },
+      config: { lightPreset: LUMIERES[vue.lumiere] || 'day', ...noms(vue.noms), showRoadsAndTransit: !ancienne },
     }
   }
   return {
@@ -43,8 +49,13 @@ export function fondDiagnostic(sombre, vue = {}) {
 /**
  * Les encres de la carte (étiquettes, contours, halos) : claires sur un fond
  * sombre, c'est-à-dire de nuit, au crépuscule et sur une photo, foncées sinon.
+ * Une carte ancienne est dessinée sur un papier clair : ses encres sont foncées.
  */
-export const carteSombre = (sombre, vue = {}) => vue.fond === 'satellite' || (vue.lumiere ? ['crepuscule', 'nuit'].includes(vue.lumiere) : sombre)
+export function carteSombre(sombre, vue = {}) {
+  const ancienne = epoqueDeLaVue(vue)
+  if (ancienne) return ancienne.nature !== 'dessin'
+  return vue.fond === 'satellite' || (vue.lumiere ? ['crepuscule', 'nuit'].includes(vue.lumiere) : sombre)
+}
 
 /**
  * Le fond des images de carte posées dans un document (note PDF, rapport) : le

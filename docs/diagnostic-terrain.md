@@ -71,6 +71,22 @@ s'arrête dès que la personne touche la carte (`lib/mouvements.js`, boutons de
 la carte). Le style se règle par `lib/fond.js`, le relief, le trafic et la
 caméra par `lib/vue-carte.js`.
 
+La vue porte aussi une époque (`epoque` de l'événement `vue`, `lib/epoque.js`) :
+quand la question porte sur ce qu'un lieu était ou sur ce qui a changé,
+l'assistant remonte le temps de lui-même, sur une photographie aérienne ou une
+carte ancienne de l'IGN (Cassini, état-major, carte de 1950, vues aériennes de
+1950 à 1965, de 1965 à 1980, de 2000 à 2005, de 2011 à 2015 et de 2021 à 2023).
+Le catalogue est celui de la carte postale (`admin-src/src/lib/carte/epoques.js`),
+ses tuiles sont demandées de la même façon (`tuiles-ign.js` : WMTS, puis WMS
+quand un serveur refuse à tort). L'image se pose sur la même carte, en couche
+sous les noms et sous ce que la réponse dessine, jamais sur une seconde carte :
+le fond passe en vue satellite, sans ses routes, et un curseur
+(`carte/CurseurEpoque.vue`) fait passer de l'époque à aujourd'hui. C'est un
+témoin à regarder, pas une donnée : l'assistant ne voit pas l'image et n'en
+tire aucun chiffre, et chaque époque dit sa limite (couverture, finesse du
+trait, année de prise de vue qui varie d'un lieu à l'autre). La page annonce
+qu'elle sait le faire par la capacité `epoques` (`CAPACITES_CARTE` du relais).
+
 Ce que la carte montre, l'assistant le compose lui-même avant d'écrire sa
 réponse (outil `afficher_sur_la_carte` du moteur, événement `carte_composee`) :
 quelles couches (celles du territoire, un fichier déposé, OpenStreetMap), quels

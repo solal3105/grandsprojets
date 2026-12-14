@@ -802,6 +802,16 @@ function demandesMapbox(page) {
   page.on('request', (q) => { const u = new URL(q.url()); if (u.hostname === 'api.mapbox.com') urls.push(u); });
   return (service) => urls.filter((u) => u.pathname.startsWith(`/${service}/`));
 }
+/** L'IGN simulé : chaque tuile demandée à la Géoplateforme est notée et reçoit une image d'un pixel. */
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+async function simulerIgn(page) {
+  const tuiles = [];
+  await page.route(/^https:\/\/data\.geopf\.fr\//, (route) => {
+    tuiles.push(new URL(route.request().url()));
+    return route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL });
+  });
+  return tuiles;
+}
 /** Ce que la carte des questions a reçu à dessiner dans une de ses sources (dg-zone, dg-ov, dg-etiquettes). */
 const dessine = (page, source) => page.evaluate((s) => {
   try { return document.querySelector('[data-carte]').__carte.getStyle().sources[s].data.features.map((f) => ({ forme: f.geometry?.type, ...f.properties })); } catch { return null; }
@@ -1097,6 +1107,90 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await page.getByRole('button', { name: 'Réglages de la carte' }).click();
     await expect(page.locator('[data-reglages-vue]').getByRole('switch', { name: 'Bâtiments en volume' })).toBeDisabled();
     await expect(page.locator('[data-reglages-vue]')).toContainText('Les bâtiments en volume et les couleurs ne se règlent que sur le plan.');
+  });
+
+  test('20.10.70 - L\'assistant remonte le temps : l\'image de l\'époque se pose sur la même carte, sous la réponse, et un curseur ramène à aujourd\'hui', async ({ page }) => {
+    await ecouterMesure(page);
+    const mapbox = demandesMapbox(page), ign = await simulerIgn(page);
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => (++tour === 2 ? repondre([{ type: 'vue', epoque: 'photo-1950' }], 'Comparez les deux époques avec le curseur de la carte.')() : reponseParDefaut()) } });
+    await poser(page);
+    await expect(page.locator('[data-epoque]')).toHaveCount(0);
+    const creees = await page.evaluate(() => document.querySelectorAll('[data-carte]').length);
+    await poserEtAttendre(page, 'À quoi ressemblait le quartier de la gare avant ?', 'Comparez les deux époques avec le curseur de la carte.');
+    // Une couche de la même carte, jamais une seconde carte : l'image de l'IGN à l'étage du bas, entière, par une source qui demande ses tuiles elle-même
+    const epoque = () => etatCarte(page, (m) => (m.getLayer('vue-epoque') ? [m.getLayer('vue-epoque').type, m.getLayer('vue-epoque').slot, m.getSource('vue-epoque').type, m.getPaintProperty('vue-epoque', 'raster-opacity')] : null));
+    await expect.poll(epoque).toEqual(['raster', 'bottom', 'custom', 1]);
+    expect(await page.evaluate(() => document.querySelectorAll('[data-carte]').length)).toBe(creees);
+    // Le fond est la photo d'aujourd'hui, sans ses routes ; la réponse d'avant reste dessinée par-dessus
+    expect(mapbox('styles').some((u) => u.pathname.includes('/standard-satellite'))).toBe(true);
+    await expect.poll(() => etatCarte(page, (m) => m.getConfigProperty('basemap', 'showRoadsAndTransit'))).toBe(false);
+    await expect.poll(async () => (await dessine(page, 'dg-ov'))?.filter((f) => f.layer === 'accidents').length).toBe(3);
+    await expect.poll(() => ign.some((u) => u.searchParams.get('LAYER') === 'ORTHOIMAGERY.ORTHOPHOTOS.1950-1965')).toBe(true);
+    expect((await mesures(page, 'diagnostic_map_view_changed')).map((m) => m.proprietes)).toEqual(expect.arrayContaining([expect.objectContaining({ setting: 'era', value: 'photo-1950', source: 'assistant' })]));
+    // Le curseur nomme l'époque et son auteur, et se règle au clavier : chaque cran rend un peu d'aujourd'hui
+    const curseur = page.locator('[data-epoque]');
+    await expect(curseur).toContainText('Vue aérienne, 1950 - 1965 · © IGN');
+    const poignee = curseur.getByRole('slider', { name: 'De 1950 - 1965 à aujourd\'hui' });
+    await poignee.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await epoque())?.[3]).toBe(0.9);
+    await expect(curseur.getByRole('status')).toHaveText('Entre 1950 - 1965 et aujourd\'hui');
+    await page.keyboard.press('End');
+    await expect.poll(async () => (await epoque())?.[3]).toBe(0);
+    await expect(curseur.getByRole('status')).toHaveText('Aujourd\'hui');
+    await curseur.getByRole('button', { name: '1950 - 1965' }).click();
+    await expect.poll(async () => (await epoque())?.[3]).toBe(1);
+    // La question suivante, sans réglage : la carte reste à cette époque, comme pour les autres réglages de la vue
+    await curseur.getByRole('button', { name: 'Aujourd\'hui' }).click();
+    await poser(page, 'Et les accidents de vélo ?');
+    await expect(echanges(page)).toHaveCount(3);
+    await expect(curseur).toBeVisible();
+    expect((await epoque())?.[3]).toBe(0);
+    // Quitter l'époque rend la carte d'avant, sur la même carte
+    await curseur.getByRole('button', { name: 'Quitter cette époque' }).click();
+    await expect(curseur).toHaveCount(0);
+    await expect.poll(epoque).toBeNull();
+    await expect.poll(() => etatCarte(page, (m) => m.getConfigProperty('basemap', 'theme'))).toBe('monochrome');
+    expect(await page.evaluate(() => document.querySelectorAll('[data-carte]').length)).toBe(creees);
+    expect((await mesures(page, 'diagnostic_map_view_changed')).at(-1).proprietes).toMatchObject({ setting: 'era', value: 'today', source: 'panel' });
+  });
+
+  test('20.10.71 - Une époque se choisit aussi dans les réglages, qui disent sa limite ; une carte dessinée ne s\'approche pas plus que son trait', async ({ page }) => {
+    await simulerIgn(page);
+    // Une époque que la page ne connaît pas (un moteur plus récent qu'elle) : la carte reste celle d'aujourd'hui
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.splice(evenements.length - 1, 0, { type: 'vue', epoque: 'photo-1900' });
+      return evenements;
+    } } });
+    await poser(page);
+    await expect(page.locator('[data-epoque]')).toHaveCount(0);
+    expect(await etatCarte(page, (m) => Boolean(m.getLayer('vue-epoque')))).toBe(false);
+    await page.getByRole('button', { name: 'Réglages de la carte' }).click();
+    const reglages = page.locator('[data-reglages-vue]');
+    await expect(reglages.getByRole('combobox', { name: 'Époque de la carte' })).toContainText('Aujourd\'hui');
+    await reglages.getByRole('combobox', { name: 'Époque de la carte' }).click();
+    await expect(page.getByRole('option')).toHaveText([
+      'Aujourd\'hui', 'Carte de Cassini, XVIIIe siècle', 'Carte de l\'état-major, 1820 - 1866', 'Carte de 1950',
+      'Vue aérienne, 1950 - 1965', 'Vue aérienne, 1965 - 1980', 'Vue aérienne, 2000 - 2005', 'Vue aérienne, 2011 - 2015', 'Vue aérienne, 2021 - 2023',
+    ]);
+    await page.getByRole('option', { name: 'Carte de Cassini, XVIIIe siècle' }).click();
+    // Les réglages disent ce qu'est l'image et sa limite ; le fond ne se choisit plus tant que l'époque est là
+    await expect(reglages.locator('[data-epoque-limite]')).toContainText('rien n\'y est compté');
+    await expect(reglages.locator('[data-epoque-limite]')).toContainText('Elle ne couvre ni la Corse ni l\'outre-mer.');
+    await expect(reglages.getByRole('combobox', { name: 'Fond de la carte' })).toBeDisabled();
+    await expect(reglages.getByRole('switch', { name: 'Bâtiments en volume' })).toBeDisabled();
+    await expect.poll(() => etatCarte(page, (m) => [Boolean(m.getLayer('vue-epoque')), m.getMaxZoom()])).toEqual([true, 13]);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-epoque]')).toContainText('Carte de Cassini, XVIIIe siècle · © IGN');
+    await expect(page.locator('[data-epoque]').getByRole('slider', { name: 'De XVIIIe siècle à aujourd\'hui' })).toBeVisible();
+    // Revenir au choix de l'assistant retire l'époque choisie à la main, et la carte s'approche de nouveau
+    await page.getByRole('button', { name: 'Réglages de la carte' }).click();
+    await page.getByRole('button', { name: 'Revenir au choix de l\'assistant' }).click();
+    await expect.poll(() => etatCarte(page, (m) => [Boolean(m.getLayer('vue-epoque')), m.getMaxZoom()])).toEqual([false, 22]);
+    await expect(page.locator('[data-epoque]')).toHaveCount(0);
   });
 
   test('20.10.49 - Une suite qui ne place rien garde la carte de la réponse d\'avant, et le dit', async ({ page }) => {

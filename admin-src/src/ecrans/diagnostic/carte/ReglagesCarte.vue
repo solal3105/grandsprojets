@@ -5,13 +5,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { FORMES, conditions, nomCourt, remplit } from '../lib/carte.js'
+import { EPOQUES_PROPOSEES, epoqueDeLaVue } from '../lib/epoque.js'
 import * as mesure from '../lib/mesure.js'
 import { nombre } from '@/lib/nombres.js'
 
 /* Les réglages de la carte d'une réponse. D'abord la vue, commune à toute la
  * conversation (useConversation) : le fond (plan ou satellite), la lumière, les
- * couleurs du plan, les noms affichés, le relief, les bâtiments en volume, la
- * carte inclinée et le trafic du moment.
+ * couleurs du plan, les noms affichés, l'époque où la carte remonte (une
+ * photographie ou une carte ancienne de l'IGN, lib/epoque.js), le relief, les
+ * bâtiments en volume, la carte inclinée et le trafic du moment.
  * Puis, pour chaque couche, sa forme (pastilles, chaleur, lignes ou masquée),
  * sa couleur par valeur, les seuls objets qu'elle montre, ce qu'elle met en
  * avant parmi eux et si elle passe en fond. On
@@ -24,6 +26,7 @@ const { territoire, conversation } = inject('diagnostic')
 const planDe = inject('planDe')
 const AUCUN = 'aucun'
 const SELON_LE_THEME = 'theme'
+const AUJOURDHUI = 'aujourdhui'
 const LUMIERES = [[SELON_LE_THEME, 'Selon le thème'], ['aube', 'Aube'], ['jour', 'Jour'], ['crepuscule', 'Crépuscule'], ['nuit', 'Nuit']]
 const COULEURS = [['gris', 'Plan en gris'], ['couleurs', 'Plan en couleurs'], ['douces', 'Couleurs douces']]
 const NOMS = [['essentiels', 'Noms des rues et quartiers'], ['tous', 'Tous les noms'], ['aucun', 'Aucun nom']]
@@ -32,9 +35,11 @@ const INCLINAISON = 55
 
 const vue = computed(() => {
   const v = props.vue
-  const satellite = v.fond === 'satellite'
+  // Une époque se pose sur la photo d'aujourd'hui : le fond est alors la vue satellite, quel que soit le choix d'avant.
+  const ancienne = epoqueDeLaVue(v)
+  const satellite = v.fond === 'satellite' || Boolean(ancienne)
   return {
-    fond: satellite ? 'satellite' : 'plan', satellite, lumiere: v.lumiere || SELON_LE_THEME, couleurs: v.couleurs || 'gris', noms: v.noms || 'essentiels',
+    fond: satellite ? 'satellite' : 'plan', satellite, ancienne, epoque: ancienne?.id || AUJOURDHUI, lumiere: v.lumiere || SELON_LE_THEME, couleurs: v.couleurs || 'gris', noms: v.noms || 'essentiels',
     interrupteurs: [
       { cle: 'relief', texte: 'Relief du terrain', actif: Boolean(v.relief) },
       { cle: 'volumes', texte: 'Bâtiments en volume', actif: Boolean(v.volumes) && !satellite, inactif: satellite },
@@ -105,7 +110,7 @@ const lire = (v) => (v === AUCUN ? null : v.split('&').map((x) => { const [champ
       <section class="flex flex-col gap-2.5 px-4 py-3" aria-labelledby="reglages-vue" data-reglages-vue>
         <p id="reglages-vue" class="text-xs font-medium text-muted-foreground">Vue de la carte, pour toute la conversation</p>
         <div class="grid grid-cols-2 gap-2">
-          <Select :model-value="vue.fond" @update:model-value="(v) => conversation.reglerVue({ fond: v })">
+          <Select :model-value="vue.fond" :disabled="Boolean(vue.ancienne)" @update:model-value="(v) => conversation.reglerVue({ fond: v })">
             <SelectTrigger size="sm" class="w-full" aria-label="Fond de la carte" data-vue="fond"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="plan">Plan</SelectItem>
@@ -125,13 +130,23 @@ const lire = (v) => (v === AUCUN ? null : v.split('&').map((x) => { const [champ
             <SelectContent><SelectItem v-for="[v, l] in NOMS" :key="v" :value="v">{{ l }}</SelectItem></SelectContent>
           </Select>
         </div>
+        <Select :model-value="vue.epoque" @update:model-value="(v) => conversation.reglerVue({ epoque: v === AUJOURDHUI ? null : v })">
+          <SelectTrigger size="sm" class="w-full" aria-label="Époque de la carte" data-vue="epoque"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem :value="AUJOURDHUI">Aujourd'hui</SelectItem>
+            <SelectItem v-for="e in EPOQUES_PROPOSEES" :key="e.id" :value="e.id">{{ e.nom }}</SelectItem>
+          </SelectContent>
+        </Select>
         <div class="grid grid-cols-2 gap-x-3 gap-y-2">
           <div v-for="x in vue.interrupteurs" :key="x.cle" class="flex items-center gap-2">
             <Switch :id="`vue-${x.cle}`" size="sm" :model-value="x.actif" :disabled="x.inactif" :data-vue="x.cle" @update:model-value="(v) => basculer(x.cle, v)" />
             <Label :for="`vue-${x.cle}`" :class="['font-normal', x.inactif ? 'text-muted-foreground/60' : 'text-muted-foreground']">{{ x.texte }}</Label>
           </div>
         </div>
-        <p v-if="vue.satellite" class="text-xs text-pretty text-muted-foreground">Les bâtiments en volume et les couleurs ne se règlent que sur le plan.</p>
+        <p v-if="vue.ancienne" class="text-xs text-pretty text-muted-foreground" data-epoque-limite>
+          Une image de l'IGN, à regarder : rien n'y est compté. {{ vue.ancienne.limite }} Elle se compare à la photo d'aujourd'hui par le curseur de la carte.
+        </p>
+        <p v-else-if="vue.satellite" class="text-xs text-pretty text-muted-foreground">Les bâtiments en volume et les couleurs ne se règlent que sur le plan.</p>
       </section>
       <p v-if="!lecture.couches.length" class="px-4 py-3 text-muted-foreground">Cette carte n'a pas de couche de données à régler.</p>
       <ul v-else class="flex flex-col divide-y">
