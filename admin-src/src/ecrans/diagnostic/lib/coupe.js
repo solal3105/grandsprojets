@@ -19,6 +19,13 @@ const PART_PAR_LETTRE = 0.018
 
 export const metres = (v) => `${nombre(v, 2)} m`
 
+// Ce que le gestionnaire ne publie pas (clés non_mesure du moteur), dit en une phrase.
+const NON_PUBLIE = { chaussee: 'de la chaussée', chaussee_entiere: 'de la chaussée entière', trottoir_gauche: 'du trottoir de gauche', trottoir_droit: 'du trottoir de droite' }
+function phraseDuManque(cles) {
+  const parts = cles.map((k, i) => `${i ? 'celle' : 'la largeur'} ${NON_PUBLIE[k]}`)
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ni ${parts.at(-1)}` : parts[0]
+}
+
 function intitule(b) {
   if (b.usage === 'trottoir') return `Trottoir ${b.cote === 'gauche' ? 'de gauche' : 'de droite'}`
   if (b.usage === 'hors_circulation') return 'Chaussée hors circulation'
@@ -53,15 +60,16 @@ export function lectureDeLaCoupe(coupe) {
   })
   const notes = []
   if (bandes.filter((b) => b.dans_la_chaussee).length >= 2) notes.push('La place de chaque usage dans la chaussée n\'est pas publiée : ils sont posés côte à côte.')
-  if (coupe.non_mesure?.length) notes.push(`Non publié : ${coupe.non_mesure.join(', ')}.`)
+  const manque = (coupe.non_mesure || []).filter((k) => NON_PUBLIE[k])
+  if (manque.length) notes.push(`Le gestionnaire ne publie pas ${phraseDuManque(manque)}.`)
   for (const b of lues) if (b.aucun) notes.push(`Pas de trottoir ${b.intitule === 'Trottoir de gauche' ? 'à gauche' : 'à droite'}.`)
-  // Le côté dont le trottoir n'est pas publié, ou la chaussée qui ne l'est pas du tout : la page y pose une case vide,
-  // pour ne pas laisser croire qu'il n'y a rien. Le total n'est alors que celui de ce qui est mesuré.
-  const manque = coupe.non_mesure || []
-  const inconnu = { gauche: manque.includes('le trottoir de gauche'), droite: manque.includes('le trottoir de droite'), chaussee: manque.includes('la chaussée') }
-  // La case de la chaussée inconnue se pose avant la première bande qui n'est pas le trottoir de gauche.
-  const apresGauche = bandes.findIndex((b) => !(b.usage === 'trottoir' && b.cote === 'gauche'))
-  const avantChaussee = !inconnu.chaussee ? -1 : apresGauche < 0 ? bandes.length : apresGauche
+  // Le côté dont le trottoir n'est pas publié, ou la chaussée (entière ou en partie) : la page y pose une case en
+  // pointillé, pour ne pas laisser croire qu'il n'y a rien, ou que les usages mesurés font toute la chaussée. Le total
+  // n'est alors que celui de ce qui est mesuré.
+  const inconnu = { gauche: manque.includes('trottoir_gauche'), droite: manque.includes('trottoir_droit'), chaussee: manque.includes('chaussee') || manque.includes('chaussee_entiere') }
+  // La case de la chaussée inconnue se pose après ce qui en est mesuré, avant le trottoir de droite.
+  const droit = bandes.findIndex((b) => b.usage === 'trottoir' && b.cote === 'droit')
+  const avantChaussee = !inconnu.chaussee ? -1 : droit < 0 ? bandes.length : droit
   return { titre: coupe.titre || 'Rue', inconnu, avantChaussee, complete: !manque.length, total_m: Math.round(total * 100) / 100, bandes: lues, notes, source: coupe.source || null, vitesse: coupe.vitesse_kmh || null }
 }
 

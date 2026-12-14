@@ -36,7 +36,7 @@ const surLaCarte = () => renvois.choisir?.(props.echange, seq.value.ref, 'coupe'
 </script>
 
 <template>
-  <figure class="flex flex-col gap-3 rounded-3xl bg-card px-4 py-3.5 ring-1 ring-foreground/8" data-coupe>
+  <figure class="@container flex flex-col gap-3 rounded-3xl bg-card px-4 py-3.5 ring-1 ring-foreground/8" data-coupe>
     <template v-if="frise.length">
       <figcaption class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span class="text-sm font-medium">{{ coupe.titre }}</span>
@@ -46,21 +46,24 @@ const surLaCarte = () => renvois.choisir?.(props.echange, seq.value.ref, 'coupe'
       <div class="flex gap-0.5" role="group" :aria-label="`Séquences de ${coupe.titre}`" data-frise>
         <button
           v-for="(q, i) in frise" :key="q.ref" type="button"
-          :class="['flex h-6 min-w-2 items-center justify-center overflow-hidden rounded-sm text-[11px] tabular-nums transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                   i === choisie ? 'bg-foreground text-background' : q.mesuree ? 'bg-muted-foreground/25 text-muted-foreground hover:bg-muted-foreground/40' : 'border border-dashed border-muted-foreground/45 text-muted-foreground hover:bg-muted']"
+          :class="['flex h-6 items-center justify-center overflow-hidden rounded-sm text-[11px] tabular-nums transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                   i === choisie ? 'min-w-6 bg-foreground text-background' : q.mesuree ? 'min-w-2 bg-muted-foreground/25 text-muted-foreground hover:bg-muted-foreground/40' : 'min-w-2 border border-dashed border-muted-foreground/45 text-muted-foreground hover:bg-muted']"
           :style="{ flexGrow: q.part, flexBasis: 0 }"
           :aria-pressed="i === choisie" :aria-label="q.mesuree ? q.intitule : `${q.intitule}, pas de largeur mesurée`" :title="q.intitule"
           @click="choisie = i"
         >
-          <span v-if="q.part >= 0.05">{{ q.numero }}</span>
+          <span v-if="i === choisie || q.part >= 0.05">{{ q.numero }}</span>
         </button>
       </div>
 
-      <div class="flex items-center gap-1">
-        <Button variant="ghost" size="icon-sm" :disabled="choisie === 0" aria-label="Séquence précédente" @click="aller(-1)"><Icone :icone="ArrowLeft01Icon" class="size-4" /></Button>
-        <Button variant="ghost" size="icon-sm" :disabled="choisie === frise.length - 1" aria-label="Séquence suivante" @click="aller(1)"><Icone :icone="ArrowRight01Icon" class="size-4" /></Button>
-        <span class="min-w-0 flex-1 text-xs leading-snug text-pretty text-muted-foreground" aria-live="polite">{{ seq.intitule }}</span>
-        <Button v-if="echange && renvois.choisir" variant="outline" size="xs" data-action="sequence-sur-la-carte" @click="surLaCarte"><Icone :icone="Location01Icon" class="size-3" />Voir sur la carte</Button>
+      <!-- Large : flèches, nom de la séquence, carte sur une ligne. Étroit : le nom au-dessus, flèches et carte dessous. -->
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <div class="flex items-center">
+          <Button variant="ghost" size="icon-sm" :disabled="choisie === 0" aria-label="Séquence précédente" @click="aller(-1)"><Icone :icone="ArrowLeft01Icon" class="size-4" /></Button>
+          <Button variant="ghost" size="icon-sm" :disabled="choisie === frise.length - 1" aria-label="Séquence suivante" @click="aller(1)"><Icone :icone="ArrowRight01Icon" class="size-4" /></Button>
+        </div>
+        <span class="order-first basis-full text-xs leading-snug text-pretty text-muted-foreground @sm:order-none @sm:min-w-0 @sm:flex-1 @sm:basis-0" aria-live="polite">{{ seq.intitule }}</span>
+        <Button v-if="echange && renvois.choisir" variant="outline" size="xs" class="ml-auto" data-action="sequence-sur-la-carte" @click="surLaCarte"><Icone :icone="Location01Icon" class="size-3" />Voir sur la carte</Button>
       </div>
 
       <DessinCoupe v-if="seq.coupe" :key="seq.ref" :coupe="{ ...seq.coupe, titre: `Séquence ${seq.numero}` }" />
