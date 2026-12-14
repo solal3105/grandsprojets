@@ -3,6 +3,7 @@ import { computed, inject } from 'vue'
 import { couleurRenvoi } from '../lib/carte.js'
 import { enRelecture } from '../lib/reponse.js'
 import { blocs, brouillonPropre } from '../lib/texte.js'
+import CoupeReponse from './CoupeReponse.vue'
 import GraphiqueReponse from './GraphiqueReponse.vue'
 import MorceauxTexte from './MorceauxTexte.vue'
 import Renvoi from './Renvoi.vue'
@@ -10,7 +11,8 @@ import TableauReponse from './TableauReponse.vue'
 
 /* Le texte de la réponse, tel que l'assistant l'écrit, pendant qu'il s'écrit
  * puis une fois relu : paragraphes, listes, tableaux et renvois vers la
- * carte. Le graphique de la réponse se place après son premier paragraphe.
+ * carte. Le graphique de la réponse se place après son premier paragraphe,
+ * les coupes de rue à la fin du texte.
  * Un brouillon refusé par le contrôle des chiffres reste pâli jusqu'à sa
  * réécriture. */
 const props = defineProps({ echange: { type: Object, required: true } })
@@ -21,7 +23,7 @@ const lecture = computed(() => {
   const r = props.echange.r, plan = planDe(props.echange)
   const texte = r.answer ?? brouillonPropre(r.brouillon)
   const { blocs: b } = blocs(texte, { refs: r.refs, lettres: plan.classement })
-  return { blocs: b, plan, graphique: r.graphique, enCours: !r.termine && !r.arretee, pali: enRelecture(r), premier: b.findIndex((x) => x.type === 'paragraphe') }
+  return { blocs: b, plan, graphique: r.graphique, coupes: r.coupes || [], enCours: !r.termine && !r.arretee, pali: enRelecture(r), premier: b.findIndex((x) => x.type === 'paragraphe') }
 })
 const couleur = (ref) => couleurRenvoi(lecture.value.plan, ref)
 </script>
@@ -54,6 +56,7 @@ const couleur = (ref) => couleurRenvoi(lecture.value.plan, ref)
       <GraphiqueReponse v-if="lecture.graphique && i === lecture.premier" :graphique="lecture.graphique" />
     </template>
     <GraphiqueReponse v-if="lecture.graphique && lecture.premier < 0" :graphique="lecture.graphique" />
+    <CoupeReponse v-for="(c, i) in lecture.coupes" :key="c.ref || i" :coupe="c" />
   </div>
 </template>
 

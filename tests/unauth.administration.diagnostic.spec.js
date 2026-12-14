@@ -590,6 +590,35 @@ test.describe('20.10 - Diagnostic terrain : fichiers joints à une question', ()
 
 test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
   // pdfmake est un paquet npm chargé à la demande par l'administration bâtie
+  test('20.10.64 - La coupe d\'une rue se dessine sous la réponse, à l\'échelle, un trottoir étroit signalé', async ({ page }) => {
+    const coupe = {
+      ref: 'profil_1#2', titre: 'Cours Emile Zola, Séquence 3', largeur_m: 16.3, vitesse_kmh: 50, source: 'Métropole de Lyon', non_mesure: [],
+      bandes: [
+        { usage: 'trottoir', cote: 'gauche', largeur_m: 1.1 },
+        { usage: 'hors_circulation', largeur_m: 2, dans_la_chaussee: true },
+        { usage: 'voies', largeur_m: 7, voies: 2, circulation: 'double sens', dans_la_chaussee: true },
+        { usage: 'bus', largeur_m: 3.2, voies: 1, dans_la_chaussee: true },
+        { usage: 'trottoir', cote: 'droit', largeur_m: 3 },
+      ],
+    };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.at(-1).coupes = [coupe];
+      return evenements;
+    } } });
+    await poser(page);
+    const figure = echanges(page).first().locator('[data-coupe]');
+    await expect(figure).toBeVisible();
+    await expect(figure).toContainText('Cours Emile Zola, Séquence 3');
+    await expect(figure).toContainText('16,3 m au total');
+    await expect(figure).toContainText('Voies circulées (2 voies, double sens)');
+    await expect(figure).toContainText('Trottoir de gauche : 1,1 m, sous les 1,4 m');
+    await expect(figure).toContainText('Largeurs mesurées par Métropole de Lyon.');
+    await expect(figure).toHaveAttribute('aria-label', /Trottoir de droite 3 m/);
+    // Une réponse sans coupe n'en dessine pas
+    expect(await page.locator('[data-coupe]').count()).toBe(1);
+  });
+
   test('20.10.24 - Une réponse rédigée en note se télécharge en PDF, sous son titre', async ({ page }) => {
     const note = {
       titre: 'Accidents autour de la gare',

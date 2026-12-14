@@ -1,0 +1,49 @@
+// @ts-check
+import { test, expect } from '@playwright/test';
+import { lectureDeLaCoupe } from '../admin-src/src/ecrans/diagnostic/lib/coupe.js';
+
+/**
+ * 0.116 - Diagnostic terrain : la coupe d'une rue sous une réponse
+ *
+ * Le moteur envoie la coupe d'une rue (largeurs mesurées par le gestionnaire
+ * de voirie) ; l'écran (CoupeReponse.vue) la dessine d'après cette lecture.
+ * Rien n'y est estimé : ce qui n'est pas publié est dit, pas dessiné.
+ */
+
+// Cours Émile Zola à Villeurbanne, tel que le moteur l'envoie (Métropole de Lyon).
+const ZOLA = {
+  ref: 'profil_1#2', titre: 'Cours Emile Zola, Séquence 3 : Rue Francis de Pressensé → Avenue Henri Barbusse', largeur_m: 23.4, vitesse_kmh: 50, source: 'Métropole de Lyon',
+  bandes: [
+    { usage: 'trottoir', cote: 'gauche', largeur_m: 6.7 },
+    { usage: 'hors_circulation', largeur_m: 2, dans_la_chaussee: true },
+    { usage: 'voies', largeur_m: 7, voies: 2, circulation: 'double sens', dans_la_chaussee: true },
+    { usage: 'bus', largeur_m: 3.2, voies: 1, dans_la_chaussee: true },
+    { usage: 'trottoir', cote: 'droit', largeur_m: 4.5 },
+  ],
+};
+
+test.describe('0.116 - Coupe d\'une rue', () => {
+  test('0.116.1 - Les bandes gardent leur ordre, leur largeur et leur part de la rue', () => {
+    const c = lectureDeLaCoupe(ZOLA);
+    expect(c.total_m).toBe(23.4);
+    expect(c.bandes.map((b) => b.intitule)).toEqual(['Trottoir de gauche', 'Chaussée hors circulation', 'Voies circulées (2 voies, double sens)', 'Couloir de bus (1 voie)', 'Trottoir de droite']);
+    expect(Math.abs(c.bandes[2].part - 7 / 23.4)).toBeLessThan(1e-9);
+    expect(c.bandes.every((b) => !b.etroit)).toBe(true);
+    expect(c.notes).toEqual(['La place de chaque usage dans la chaussée n\'est pas publiée : ils sont posés côte à côte.']);
+  });
+
+  test('0.116.2 - Un trottoir sous 1,40 m est signalé, une bande étroite passe en légende', () => {
+    const c = lectureDeLaCoupe({ titre: 'Rue des Charmettes', bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 1.1 }, { usage: 'chaussee', largeur_m: 14, voies: 2 }, { usage: 'trottoir', cote: 'droit', largeur_m: 2.5 }] });
+    expect(c.bandes[0].etroit).toBe(true);
+    expect(c.bandes[0].cotee).toBe(false);
+    expect(c.bandes[2].etroit).toBe(false);
+  });
+
+  test('0.116.3 - Ce qui n\'est pas publié est dit, une coupe vide n\'est pas dessinée', () => {
+    const c = lectureDeLaCoupe({ titre: 'Rue B', bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 0 }, { usage: 'chaussee', largeur_m: 6 }], non_mesure: ['le trottoir de droite'] });
+    expect(c.notes).toContain('Non publié : le trottoir de droite.');
+    expect(c.notes).toContain('Un trottoir à 0 m : pas de trottoir de ce côté.');
+    expect(lectureDeLaCoupe({ bandes: [] })).toBeNull();
+    expect(lectureDeLaCoupe(null)).toBeNull();
+  });
+});
