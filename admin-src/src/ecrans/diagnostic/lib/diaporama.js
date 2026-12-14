@@ -4,18 +4,20 @@
  * format : une couverture sur la carte du lieu, l'essentiel en grands
  * chiffres, une diapositive par partie (son message en titre, ses deux ou
  * trois phrases, un seul visuel : la carte telle que la page la montre, un
- * graphique que PowerPoint sait retoucher, ou un petit tableau), les suites,
- * puis les limites et les sources. Le texte entier de chaque partie va dans
+ * graphique que PowerPoint sait retoucher, ou un petit tableau), une
+ * diapositive par dessin de la réponse (coupe d'une rue, rue vue de haut,
+ * profil en long), les suites, puis les limites et les sources. Le texte entier de chaque partie va dans
  * les notes de l'orateur. Le fichier se fait dans le navigateur, avec
  * pptxgenjs, chargé au premier diaporama ; `composerDiaporama` reçoit la
  * bibliothèque pour se faire aussi hors de la page (essais).
  */
 import { nombre } from '@/lib/nombres.js'
 import { cartesDuDocument, nomDuFichier, phrasesDe, tableauDe, texteDesMorceaux } from './document.js'
+import { figuresDuDocument, figuresEnImages } from './dessins-documents.js'
 import { texteSimple } from './texte.js'
 
 // La charte des documents de l'assistant (pdf.js), sans dièse, et Calibri : la police que tout poste de bureau a.
-const ENCRE = '1C2430', GRIS = '5A6472', ACCENT = '5B33A8', DOUX = 'F4F1FB', FILET = 'D5DAE1', NUIT = '15131F', LAVANDE = 'B9A8E3', POLICE = 'Calibri'
+const ENCRE = '1C2430', GRIS = '5A6472', ACCENT = '5B33A8', ALERTE = 'B45309', DOUX = 'F4F1FB', FILET = 'D5DAE1', NUIT = '15131F', LAVANDE = 'B9A8E3', POLICE = 'Calibri'
 const SERIES = ['5B33A8', '2F9E6E', 'E9A23B', 'C9485B', '8E9AAF']
 // Diapositive au format large (33,9 x 19,05 cm), en pouces comme pptxgenjs.
 const L = 13.333, H = 7.5, X = 0.6, LARGE = L - 2 * X
@@ -168,6 +170,44 @@ function partie(p, sec, cartes) {
   })
 }
 
+// Les dessins d'une diapositive sont plus larges que ceux d'une page (une diapositive est trois fois plus large que
+// haute) : la rue vue de haut y tient sur deux lignes au plus, et le profil garde les proportions de son cadre.
+export const DESSIN_DIAPO = { largeur: 900, hauteur: 210, rangees: 2 }
+// Le bas du contenu d'une diapositive, au-dessus de son pied de page.
+const BAS = 6.8
+
+// Le dessin d'une réponse sur sa diapositive : son titre, ce qu'il mesure et ses chiffres, ses images aussi grandes que
+// le cadre le permet, puis sa légende, ses notes et sa source, dans la plus grande taille qui tient (de 14 à 11 points).
+// Ce qu'on en dit à voix haute est en note.
+function dessin(p, f) {
+  const s = p.addSlide({ masterName: 'contenu' })
+  titre(s, f.titre)
+  // Un titre d'une ligne laisse sa place au dessin.
+  let y = f.titre.length <= 55 ? 1.2 : 1.7
+  const sous = [f.mesure, f.intro].filter(Boolean).join(' · ')
+  if (sous) { s.addText(sous, { x: X, y, w: LARGE, h: 0.3, fontFace: POLICE, fontSize: 14, color: GRIS, margin: 0 }); y += 0.42 }
+  if (f.chiffres?.length) {
+    const w = LARGE / f.chiffres.length
+    f.chiffres.forEach((c, i) => s.addText([{ text: c.libelle, options: { color: GRIS, fontSize: 11, breakLine: true } }, { text: c.valeur, options: { color: ENCRE, fontSize: 16, bold: true } }], { x: X + i * w, y, w: w - 0.15, h: 0.6, fontFace: POLICE, valign: 'top', margin: 0 }))
+    y += 0.75
+  }
+  // La hauteur du texte sous le dessin : une ligne de Calibri en 11 points tient environ 165 signes sur la largeur.
+  const hauteurDuTexte = (taille) => (f.lignes.length ? (f.lignes.reduce((a, l) => a + Math.ceil(l.texte.length / ((165 * 11) / taille)), 0) * taille * 1.25) / 72 + 0.1 : 0)
+  const cadre = { x: X, y: y + 0.05, w: LARGE, h: BAS - hauteurDuTexte(11) - y - 0.2 }
+  const hauteur = f.images.reduce((a, i) => a + i.hauteur, 0), parPixel = Math.min(cadre.w / f.images[0].largeur, cadre.h / hauteur)
+  let yi = cadre.y
+  for (const i of f.images) {
+    const w = i.largeur * parPixel, h = i.hauteur * parPixel
+    s.addImage({ data: i.image, x: cadre.x + (cadre.w - w) / 2, y: yi, w, h, altText: f.description })
+    yi += h
+  }
+  if (f.lignes.length) {
+    const taille = [14, 13, 12].find((t) => hauteurDuTexte(t) <= BAS - yi - 0.15) || 11
+    s.addText(f.lignes.map((l) => ({ text: l.texte, options: { color: l.alerte ? ALERTE : GRIS, breakLine: true } })), { x: X, y: yi + 0.15, w: LARGE, h: hauteurDuTexte(taille), fontFace: POLICE, fontSize: taille, valign: 'top', margin: 0 })
+  }
+  s.addNotes([f.description, ...f.lignes.map((l) => l.texte)].filter(Boolean).join('\n'))
+}
+
 function fin(p, doc) {
   if (doc.suites?.length) {
     const s = p.addSlide({ masterName: 'contenu' })
@@ -194,9 +234,11 @@ function fin(p, doc) {
 
 /**
  * Le diaporama, prêt à écrire. `cartes` : clé de carte => { image, legende,
- * titre } (cartesDuDocument). Rend l'objet pptxgenjs.
+ * titre } (cartesDuDocument) ; `dessins` : la partie => les figures des
+ * dessins de la réponse, leurs images en PNG (figuresEnImages). Rend l'objet
+ * pptxgenjs.
  */
-export function composerDiaporama(PptxGenJS, doc, { territoire, date, cartes = new Map() }) {
+export function composerDiaporama(PptxGenJS, doc, { territoire, date, cartes = new Map(), dessins = new Map() }) {
   const p = new PptxGenJS()
   p.layout = 'LAYOUT_WIDE'
   Object.assign(p, { title: doc.titre, subject: doc.objet ? texteSimple(doc.objet) : '', author: 'Diagnostic terrain, Open Projets', company: 'Open Projets' })
@@ -209,21 +251,24 @@ export function composerDiaporama(PptxGenJS, doc, { territoire, date, cartes = n
   const premiere = doc.sections.map((s) => cartes.get(s.carte)).find(Boolean)
   couverture(p, doc, { territoire, date, carte: premiere })
   essentiel(p, doc)
-  for (const sec of doc.sections) partie(p, sec, cartes)
+  for (const sec of doc.sections) {
+    partie(p, sec, cartes)
+    for (const f of dessins.get(sec) || []) dessin(p, f)
+  }
   fin(p, doc)
   return p
 }
 
-/** Ce que contient le diaporama, en quelques mots. */
-export const resumeDiaporama = (doc) => {
+/** Ce que contient le diaporama, en quelques mots (`dessins` : le nombre des dessins de la réponse, une diapositive chacun). */
+export const resumeDiaporama = (doc, dessins = 0) => {
   const n = 1 + Number(Boolean(doc.chiffres_cles?.length || doc.en_bref?.length)) + doc.sections.reduce((a, s) => a + Math.max(1, [s.carte != null, s.graphique?.barres?.length, s.tableau?.colonnes?.length].filter(Boolean).length), 0)
-    + Number(Boolean(doc.suites?.length)) + Number(Boolean(doc.limites || doc.jeux?.length || doc.refs?.length))
+    + dessins + Number(Boolean(doc.suites?.length)) + Number(Boolean(doc.limites || doc.jeux?.length || doc.refs?.length))
   return `${nombre(n)} diapositives`
 }
 
 /** Prépare le diaporama : { fichier (Blob), nom }. */
-export async function preparerDiaporama(doc, { territoire, date, carteDe }) {
-  const [{ default: PptxGenJS }, cartes] = await Promise.all([import('pptxgenjs'), cartesDuDocument(doc, carteDe)])
-  const fichier = await composerDiaporama(PptxGenJS, doc, { territoire, date, cartes }).write({ outputType: 'blob' })
+export async function preparerDiaporama(doc, { territoire, date, carteDe, dessins = [] }) {
+  const [{ default: PptxGenJS }, cartes, figures] = await Promise.all([import('pptxgenjs'), cartesDuDocument(doc, carteDe), figuresEnImages(figuresDuDocument(dessins, DESSIN_DIAPO), 4)])
+  const fichier = await composerDiaporama(PptxGenJS, doc, { territoire, date, cartes, dessins: figures }).write({ outputType: 'blob' })
   return { fichier: new Blob([fichier], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), nom: nomDuFichier(doc.titre, 'pptx') }
 }

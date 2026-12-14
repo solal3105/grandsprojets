@@ -3,16 +3,18 @@
  * modifiable (doc.format « word ») ou qu'on la prend dans ce format : la même
  * note que le PDF (titre, chiffres clés, l'essentiel, une partie par thème
  * avec son texte, son graphique, son tableau et sa carte, les suites, les
- * limites et les sources), écrite avec les styles de Word (titres de parties
+ * limites et les sources, et les dessins de la réponse en images nettes à
+ * l'impression), écrite avec les styles de Word (titres de parties
  * dans le volet de navigation, listes et tableaux qu'on retouche). Le fichier
  * se fait dans le navigateur, avec la bibliothèque docx, chargée au premier
  * document ; `composerWord` la reçoit pour se faire aussi hors de la page.
  */
 import { RESSERREE, cartesDuDocument, nomDuFichier, tableauDe } from './document.js'
+import { figuresDuDocument, figuresEnImages } from './dessins-documents.js'
 import { imageDeGraphique } from './graphique-image.js'
 import { blocs, ordreDesRenvois, texteSimple } from './texte.js'
 
-const ENCRE = '1C2430', GRIS = '5A6472', ACCENT = '5B33A8', DOUX = 'F4F1FB', FILET = 'D5DAE1', POLICE = 'Calibri'
+const ENCRE = '1C2430', GRIS = '5A6472', ACCENT = '5B33A8', ALERTE = 'B45309', DOUX = 'F4F1FB', FILET = 'D5DAE1', POLICE = 'Calibri'
 // Largeur du texte sur une page A4 aux marges de 2 cm, en pixels (ce que mesurent les images de docx) : 17 cm à 96 ppp.
 const LARGEUR = 642
 
@@ -21,9 +23,11 @@ const octets = (dataUrl) => Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => 
 /**
  * Le document, prêt à écrire. `cartes` : clé de carte => { image, legende,
  * titre } (cartesDuDocument) ; `graphiques` : la partie => son image PNG
- * ({ image, largeur, hauteur }), absente quand il n'a pas pu se dessiner.
+ * ({ image, largeur, hauteur }), absente quand il n'a pas pu se dessiner ;
+ * `dessins` : la partie => les figures des dessins de la réponse, leurs images
+ * en PNG (figuresEnImages).
  */
-export function composerWord(docx, doc, { territoire, date, cartes = new Map(), graphiques = new Map() }) {
+export function composerWord(docx, doc, { territoire, date, cartes = new Map(), graphiques = new Map(), dessins = new Map() }) {
   const { Document, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, ImageRun, AlignmentType, Footer, PageNumber, ShadingType, BorderStyle, LevelFormat, ExternalHyperlink, TabStopType, TableLayoutType, VerticalAlign, LineRuleType } = docx
   const textes = [doc.objet, ...doc.sections.map((s) => `${s.texte}\n${(s.tableau?.lignes || []).flat().join(' ')}`), doc.limites].join('\n')
   const ordre = ordreDesRenvois(textes).filter((r) => (doc.refs || []).some((x) => x.ref === r))
@@ -67,6 +71,16 @@ export function composerWord(docx, doc, { territoire, date, cartes = new Map(), 
     ...f.legende.map((x, i) => new Paragraph({ keepNext: i < f.legende.length - 1, spacing: { after: 20 }, children: x.titre ? [new TextRun({ text: x.texte, size: 17, bold: true })] : [new TextRun({ text: '■  ', color: String(x.couleur || GRIS).replace('#', '').slice(0, 6), size: 20 }), new TextRun({ text: x.texte, size: 17, color: GRIS })] })),
     new Paragraph({ spacing: { after: 120 } }),
   ]
+  // Le dessin d'une réponse : son titre et ce qu'il mesure, ses chiffres, ses images sur toute la largeur, puis sa
+  // légende, ses notes et sa source, tenus ensemble sur la même page. Un chiffre ne se coupe pas en fin de ligne.
+  const dessin = (f) => [
+    new Paragraph({ keepNext: true, spacing: { before: 200, after: 40 }, children: [new TextRun({ text: f.titre, bold: true, size: 21 }), ...(f.mesure ? [new TextRun({ text: `    ${f.mesure}`, size: 17, color: GRIS })] : [])] }),
+    ...(f.intro ? [new Paragraph({ keepNext: true, spacing: { after: 40 }, children: [new TextRun({ text: f.intro, size: 17, color: GRIS })] })] : []),
+    ...(f.chiffres?.length ? [new Paragraph({ keepNext: true, spacing: { after: 40 }, children: f.chiffres.flatMap((c, i) => [new TextRun({ text: `${i ? '     ' : ''}${c.libelle} : `, size: 17, color: GRIS }), new TextRun({ text: c.valeur.replace(/ /g, '\u00a0'), size: 18, bold: true })]) })] : []),
+    ...f.images.map((i) => image(i.image, 'png', LARGEUR, Math.round((LARGEUR * i.hauteur) / i.largeur))),
+    ...f.lignes.map((l, i) => new Paragraph({ keepNext: i < f.lignes.length - 1, spacing: { after: 20 }, children: [new TextRun({ text: l.texte, size: 17, color: l.alerte ? ALERTE : GRIS })] })),
+    new Paragraph({ spacing: { after: 120 } }),
+  ]
 
   const corps = [
     new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: 'DIAGNOSTIC TERRAIN', bold: true, color: ACCENT, size: 17, characterSpacing: 40 }), new TextRun({ text: `   ${territoire} · ${date}`, color: GRIS, size: 17 })] }),
@@ -93,6 +107,7 @@ export function composerWord(docx, doc, { territoire, date, cartes = new Map(), 
     if (t) corps.push(tableau(t), new Paragraph({ spacing: { after: 120 } }))
     const f = cartes.get(s.carte)
     if (f) corps.push(...carte(f))
+    for (const d of dessins.get(s) || []) corps.push(...dessin(d))
   }
   // Les suites se numérotent comme l'essentiel, ainsi que dans la note PDF.
   if (doc.suites?.length) { const n = numerotation('essentiel'); corps.push(intertitre('Ces constats appellent les suites suivantes'), ...doc.suites.map((t) => new Paragraph({ numbering: n, children: [new TextRun(texteSimple(t))] }))) }
@@ -126,8 +141,8 @@ export function composerWord(docx, doc, { territoire, date, cartes = new Map(), 
 }
 
 /** Prépare le document Word : { fichier (Blob), nom }. */
-export async function preparerWord(doc, { territoire, date, carteDe }) {
-  const [docx, cartes] = await Promise.all([import('docx'), cartesDuDocument(doc, carteDe)])
+export async function preparerWord(doc, { territoire, date, carteDe, dessins = [] }) {
+  const [docx, cartes, figures] = await Promise.all([import('docx'), cartesDuDocument(doc, carteDe), figuresEnImages(figuresDuDocument(dessins))])
   const graphiques = new Map(doc.sections.filter((s) => s.graphique?.barres?.length).map((s) => [s, imageDeGraphique(s.graphique)]).filter(([, g]) => g))
-  return { fichier: await docx.Packer.toBlob(composerWord(docx, doc, { territoire, date, cartes, graphiques })), nom: nomDuFichier(doc.titre, 'docx') }
+  return { fichier: await docx.Packer.toBlob(composerWord(docx, doc, { territoire, date, cartes, graphiques, dessins: figures })), nom: nomDuFichier(doc.titre, 'docx') }
 }

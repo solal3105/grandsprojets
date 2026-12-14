@@ -31,6 +31,68 @@ document de son format ; ce qu'ils partagent est dans `lib/document.js`. La
 carte d'un document est la même image que celle de la note PDF, sur les tuiles
 de l'IGN.
 
+Quand l'assistant a mesuré le relief d'une voie, la réponse porte son profil en
+long (`profils_en_long` de l'événement final, dessiné par
+`reponse/ProfilEnLong.vue`, positions calculées dans `lib/profil-en-long.js`) :
+l'altitude du terrain le long de la voie, une bande de ses tronçons de pente
+(plus l'encre est dense, plus la pente est forte, et la valeur est écrite), les
+rues croisées, un passage sur un pont ou dans un tunnel hachuré et sans tracé,
+un creux douteux du modèle en pointillé. Survoler ou toucher le profil dit le
+point et le montre sur la carte de la réponse (`lib/point-sur-la-carte.js`).
+Les altitudes viennent du RGE ALTI de l'IGN, un modèle du sol et non de la
+chaussée : le dessin le dit sous lui.
+
+Les dessins d'une réponse partent avec son document : la coupe d'une rue, la
+rue entière vue de haut (avec la coupe de la séquence choisie par le moteur,
+comme à l'écran) et le profil en long. `lib/dessins-documents.js` en fait des
+SVG autonomes, clairs, à l'encre et aux gris des documents, d'après les mêmes
+calculs purs que l'écran (`lectureDeLaCoupe` et `rubanDeLaRue` de
+`lib/coupe.js`, `geometrieDuProfil` de `lib/profil-en-long.js`) : aucune règle
+de mise en place n'y est réécrite, et les phrases de légende, de source et de
+limites sont celles de l'écran, écrites une fois dans ces deux fichiers. La
+note PDF garde le SVG en vecteurs (`dessin` de `lib/pdf.js`, un bloc qui ne se
+coupe pas d'une page à l'autre) ; le document Word et le diaporama en reçoivent
+une image PNG faite par le navigateur (`enImage`), au triple de sa taille pour
+Word, au quadruple pour une diapositive, chaque dessin sur sa propre
+diapositive ; le classeur en reçoit les chiffres, une feuille par rue (ses
+séquences et leurs largeurs mesurées) et une par profil (ses tronçons de
+pente). Un document ne défile pas : une rue plus longue que la ligne revient à
+la ligne (trois lignes au plus sur une page, deux sur une diapositive), et une
+rue plus longue encore serre ses longueurs, ce que dit la note sous le dessin.
+La rue posée sur la carte n'entre dans aucun document.
+
+Le format de document du moteur (`document_pdf`) n'a pas de place pour un
+dessin : c'est la page qui les joint (`dessinsDuDocument` de
+`lib/document.js`). Un document emporte les dessins de sa propre réponse, et
+ceux des réponses dont une de ses parties montre la carte (une note demandée
+après coup cite la carte du tour précédent) ; chaque dessin suit la partie qui
+montre la carte de son tour, ou la dernière partie, et ne part qu'une fois. Le
+rapport de zone, dont les parties citent des couches et non des tours, n'en
+emporte pas.
+
+Quand la réponse porte sur une rue ou un lieu précis, l'assistant peut y joindre
+des photos de terrain (`photos` de l'événement final, montrées par
+`reponse/PhotosDeLaRue.vue`, mises en forme dans `lib/photos.js`) : six au plus,
+trouvées par le moteur dans Panoramax, le commun français des photos prises au
+niveau de la rue (IGN, OpenStreetMap France, collectivités, bénévoles), pour
+toute la France. Une bande de vignettes sous le texte, le jour de la prise de
+vue sous chacune, et une ligne de crédit : l'auteur et la licence de chaque
+photo (Licence Ouverte 2.0 ou CC BY-SA 4.0 selon l'instance qui la publie), que
+ces licences obligent à citer. Les images restent chez Panoramax : la page les
+lie (vignette, puis image standard), sans les recopier ni dire d'où vient la
+visite (`referrerpolicy="no-referrer"`), et une photo qui ne se charge pas
+quitte la bande sans message. Un clic agrandit la photo dans une fenêtre, avec
+sa légende et le lien « Voir dans Panoramax », qui ouvre la visionneuse de
+Panoramax dans un nouvel onglet ; une photo à 360 degrés y est montrée à plat,
+la visionneuse permet d'y tourner le regard. La photo survolée, choisie au
+clavier ou agrandie montre son point sur la carte de la réponse
+(`lib/point-sur-la-carte.js`, comme le profil en long). Seules partent dans la
+page les adresses en https, passées par `lienSur`. L'assistant ne voit pas ces
+photos : il n'en reçoit que le nombre, les dates, les auteurs et les licences,
+et n'en décrit rien. Elles n'entrent pas dans les documents emportés. Essais
+`unauth.diagnostic-photos.spec.js` (0.120) et
+`unauth.administration.diagnostic-photos.spec.js` (20.13).
+
 ## Les calculs de Mapbox et la vue de la carte
 
 L'assistant calcule avec les services de trajet de Mapbox : ce qu'on atteint en
@@ -70,6 +132,22 @@ trajet) ne se joue qu'une fois, sur la réponse qui vient d'être posée, et
 s'arrête dès que la personne touche la carte (`lib/mouvements.js`, boutons de
 la carte). Le style se règle par `lib/fond.js`, le relief, le trafic et la
 caméra par `lib/vue-carte.js`.
+
+La vue porte aussi une époque (`epoque` de l'événement `vue`, `lib/epoque.js`) :
+quand la question porte sur ce qu'un lieu était ou sur ce qui a changé,
+l'assistant remonte le temps de lui-même, sur une photographie aérienne ou une
+carte ancienne de l'IGN (Cassini, état-major, carte de 1950, vues aériennes de
+1950 à 1965, de 1965 à 1980, de 2000 à 2005, de 2011 à 2015 et de 2021 à 2023).
+Le catalogue est celui de la carte postale (`admin-src/src/lib/carte/epoques.js`),
+ses tuiles sont demandées de la même façon (`tuiles-ign.js` : WMTS, puis WMS
+quand un serveur refuse à tort). L'image se pose sur la même carte, en couche
+sous les noms et sous ce que la réponse dessine, jamais sur une seconde carte :
+le fond passe en vue satellite, sans ses routes, et un curseur
+(`carte/CurseurEpoque.vue`) fait passer de l'époque à aujourd'hui. C'est un
+témoin à regarder, pas une donnée : l'assistant ne voit pas l'image et n'en
+tire aucun chiffre, et chaque époque dit sa limite (couverture, finesse du
+trait, année de prise de vue qui varie d'un lieu à l'autre). La page annonce
+qu'elle sait le faire par la capacité `epoques` (`CAPACITES_CARTE` du relais).
 
 Ce que la carte montre, l'assistant le compose lui-même avant d'écrire sa
 réponse (outil `afficher_sur_la_carte` du moteur, événement `carte_composee`) :
@@ -286,6 +364,15 @@ d'une zone).
   Mapbox refaits par la page : `tests/unauth.diagnostic-trajets.spec.js`, sur
   le Mapbox simulé des essais (`calculSimule` de `tests/fixtures/mapbox-simule.js`),
   que l'écran reprend dans ses essais 20.10.26 à 20.10.32.
+- Profil en long d'une voie : ses positions à l'écran en pur JS dans
+  `tests/unauth.diagnostic-profil-en-long.spec.js` (0.119), l'écran dans
+  `tests/unauth.administration.diagnostic-profil.spec.js` (20.12 : dessin,
+  survol, largeur d'un téléphone, point posé sur la carte).
+- Dessins d'une réponse dans ses documents : en pur JS dans
+  `tests/unauth.diagnostic-dessins-documents.spec.js` (0.122 : le SVG comparé à
+  la géométrie de l'écran, puis ce que chaque format en garde), et de bout en
+  bout dans l'essai 20.10.72 de l'écran (les quatre fichiers téléchargés,
+  leurs images mesurées).
 - Base : la migration se rejoue sur PGlite dans
   `tests/unauth.diagnostic-base.spec.js` (0.103 pour l'essai public : crédit,
   première réponse au-delà, enveloppe, adresse confirmée).

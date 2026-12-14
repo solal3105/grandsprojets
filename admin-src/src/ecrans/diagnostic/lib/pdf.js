@@ -1,9 +1,16 @@
 /**
  * Ce que partagent les documents PDF de l'assistant (la note et le rapport
  * de zone) : pdfmake, chargé au premier usage, le texte de l'assistant mis en
- * blocs, les tableaux, la figure d'une carte et le cadre des pages.
+ * blocs, les tableaux, la figure d'une carte, celle d'un dessin de la réponse
+ * et le cadre des pages.
  */
-export const ENCRE = '#1c2430', GRIS = '#5a6472', ACCENT = '#5b33a8'
+export const ENCRE = '#1c2430', GRIS = '#5a6472', ACCENT = '#5b33a8', ALERTE = '#b45309'
+
+/**
+ * Un texte que Roboto, la police de ces PDF, sait écrire en entier : elle n'a ni l'espace fine insécable des milliers
+ * (« 1 240 » sortait avec un carré), ni la flèche d'un trajet, que remplacent une espace insécable et « à ».
+ */
+export const lisible = (t) => String(t ?? '').replace(/\u202f/g, '\u00a0').replace(/\s*→\s*/g, ' à ')
 
 /** pdfmake et ses polices, chargés au premier document. */
 export async function chargerPdf() {
@@ -69,6 +76,28 @@ export function figure({ image, titre, legende }, largeur = 495) {
       { image, width: largeur, alignment: 'center', margin: [0, 4, 0, 6] },
       ...(titre ? [{ text: titre, style: 'legende' }] : []),
       ...legende.map((x) => (x.titre ? { text: x.texte, style: 'legende', bold: true, margin: [0, 3, 0, 0] } : { columns: [{ width: 14, canvas: [{ type: 'rect', x: 0, y: 3, w: 9, h: 6, color: x.couleur }] }, { text: x.texte, style: 'legende' }], margin: [0, 1, 0, 0] })),
+    ],
+    unbreakable: true, margin: [0, 2, 0, 14],
+  }
+}
+
+/**
+ * La figure d'un dessin de la réponse (coupe d'une rue, rue vue de haut, profil en long : lib/dessins-documents.js) :
+ * son titre et ce qu'il mesure, ses chiffres, le dessin en vecteurs sur toute la largeur du texte, puis sa légende, ses
+ * notes et sa source. Elle ne se coupe jamais d'une page à l'autre.
+ */
+export function dessin(f, largeur = 495) {
+  const chiffres = f.chiffres?.length ? [{
+    table: { widths: f.chiffres.map(() => '*'), body: [f.chiffres.map((c) => ({ stack: [{ text: lisible(c.libelle), fontSize: 8, color: GRIS }, { text: lisible(c.valeur), fontSize: 9.5, bold: true }], border: [false, false, false, false] }))] },
+    layout: { paddingLeft: () => 0, paddingRight: () => 8, paddingTop: () => 0, paddingBottom: () => 0 }, margin: [0, 4, 0, 2],
+  }] : []
+  return {
+    stack: [
+      { columns: [{ text: lisible(f.titre), bold: true, fontSize: 10, width: '*' }, { text: lisible(f.mesure), fontSize: 8.5, color: GRIS, width: 'auto', margin: [0, 1.5, 0, 0] }], columnGap: 12, margin: [0, 4, 0, 0] },
+      ...(f.intro ? [{ text: lisible(f.intro), style: 'legende' }] : []),
+      ...chiffres,
+      ...f.images.map((i) => ({ svg: i.svg, width: largeur, margin: [0, 6, 0, 4] })),
+      ...f.lignes.map((l) => ({ text: lisible(l.texte), style: 'legende', ...(l.alerte ? { color: ALERTE } : {}), margin: [0, 1, 0, 0] })),
     ],
     unbreakable: true, margin: [0, 2, 0, 14],
   }

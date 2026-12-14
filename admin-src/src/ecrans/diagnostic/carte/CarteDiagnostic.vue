@@ -12,13 +12,16 @@ import { poserTrace, traceAuDessus } from '../lib/accueil.js'
 import { nomDeZoneAffiche, sujetDeLaCarte } from '../lib/carte.js'
 import { descriptionDeCarte, inscrireCarte } from '../lib/carte-affichee.js'
 import { allerAuRenvoi, cadrer, calquesInteractifs, dessiner, eventail, marquerRenvois, preparer, sujetDuCadre, viderReponse } from '../lib/dessin.js'
+import { creditDeLEpoque, epoqueDeLaVue } from '../lib/epoque.js'
 import { ficheDObjet, ficheDeCalcul, ficheDeRenvoi } from '../lib/fiche.js'
 import { carteSombre, fondDiagnostic } from '../lib/fond.js'
 import * as mesure from '../lib/mesure.js'
 import { arreter, cheminDe, faireLeTour, rapprocher, survoler } from '../lib/mouvements.js'
+import { montrerLeJalon } from '../lib/point-sur-la-carte.js'
 import { aUneCarte } from '../lib/reponse.js'
-import { poserVue } from '../lib/vue-carte.js'
+import { doserEpoque, poserVue } from '../lib/vue-carte.js'
 import CadreChargement from './CadreChargement.vue'
+import CurseurEpoque from './CurseurEpoque.vue'
 import FicheObjet from './FicheObjet.vue'
 import Flottant from './Flottant.vue'
 import LegendeCarte from './LegendeCarte.vue'
@@ -35,7 +38,9 @@ import { useTrace } from './useTrace.js'
  * ouvre sa fiche, un clic sur un renvoi le choisit dans le texte. En version
  * compacte (sur téléphone, dans le fil), elle ne fait que montrer, et un
  * toucher l'agrandit. Toutes prennent la vue de la conversation (fond,
- * relief, volumes, lumière, trafic du moment, inclinaison : useConversation). */
+ * relief, volumes, lumière, trafic du moment, époque, inclinaison :
+ * useConversation). Quand la conversation remonte le temps, un curseur fait
+ * passer la carte de l'époque à aujourd'hui (lib/epoque.js). */
 const props = defineProps({
   echange: { type: Object, default: null },
   rang: { type: Number, default: -1 },
@@ -73,6 +78,11 @@ const vueCarte = computed(() => conversation?.vue.value || {})
 const sombreCarte = computed(() => carteSombre(sombre.value, vueCarte.value))
 const fond = computed(() => fondDiagnostic(sombre.value, vueCarte.value))
 const { map, etat } = useCarte(conteneur, { fond, sombre: sombreCarte, vue: vueDeDepart, interactive: !props.compacte, poser })
+// L'époque où la conversation remonte, et ce que le curseur en laisse voir : chaque nouvelle époque se montre entière.
+const ancienne = computed(() => epoqueDeLaVue(vueCarte.value))
+const partEpoque = ref(1)
+watch(() => ancienne.value?.id, () => { partEpoque.value = 1 })
+watch(partEpoque, (part) => { if (map.value && etat.value === 'prete' && stylePose(map.value)) doserEpoque(map.value, part) })
 const ac = useAccueilCarte(map, { territoire, actif: accueil, sombre: sombreCarte })
 // Ce que cette carte montre, dit à l'assistant avec la prochaine question (lib/carte-affichee.js) ; une carte miniature ne compte pas.
 if (!props.compacte) {
@@ -87,7 +97,7 @@ const traceur = useTrace(map, { mode: toRef(props, 'trace'), zone: zone.zone, fi
 
 // Ce que la carte montre, posé à chaque style (ouverture, changement de thème).
 function poser(m) {
-  poserVue(m, vueCarte.value, { sombre: sombreCarte.value, anime: false })
+  poserVue(m, vueCarte.value, { sombre: sombreCarte.value, anime: false, part: partEpoque.value })
   if (accueil.value) ac.poser(m)
   else { preparer(m, { sombre: sombreCarte.value }); dessinerReponse() }
   poserTrace(m)
@@ -96,7 +106,7 @@ function poser(m) {
 // Un réglage de la vue qui garde le fond et les encres (relief, trafic, inclinaison) se pose sans recharger la carte.
 watch(vueCarte, (v) => {
   const m = map.value
-  if (m && etat.value === 'prete' && stylePose(m)) poserVue(m, v, { sombre: sombreCarte.value })
+  if (m && etat.value === 'prete' && stylePose(m)) poserVue(m, v, { sombre: sombreCarte.value, part: partEpoque.value })
 })
 
 // La carte se cadre sur la réponse quand elle change de réponse, à chaque nouvelle zone pendant la recherche, à la fin, puis quand le moteur l'a composée.
@@ -175,6 +185,8 @@ watch(accueil, (a) => {
 watch(() => props.echange?.r.id, () => { fiche.value = null })
 watch(() => [props.echange, props.echange?.vc, territoire.noms.value, territoire.contour.value], () => { if (etat.value === 'prete') dessinerReponse() })
 watch(() => props.survol, () => { if (map.value) marquerRenvois(map.value, [props.survol, props.focus?.ref].filter(Boolean)) })
+// Le point survolé sur le profil en long de la réponse montrée.
+watch(() => renvois.pointe?.value, (p) => { if (map.value && !props.compacte) montrerLeJalon(map.value, p && p.e === props.echange ? p.lonLat : null) })
 // Le renvoi choisi dans le texte : la carte s'y rend une fois la réponse dessinée et cadrée.
 watch(() => props.focus, (f) => {
   const e = props.echange
@@ -203,6 +215,7 @@ function cliquer(ev) {
   const f = touches(ev)[0]
   if (!f) { fiche.value = null; return }
   if (f.layer.id === 'dg-renvois') { renvois.choisir(props.echange, f.properties.ref, 'map'); return }
+  renvois.ouvrir?.(props.echange, f.properties.ref)
   const calcule = ['temps_trajet', 'trafic'].includes(f.properties.layer)
   fiche.value = calcule ? ficheDeCalcul(f.properties, nomDeCouche(f.properties.layer)) : ficheDObjet(f.properties, territoire.noms.value, nomDeCouche(f.properties.layer), planDe(props.echange).styles[f.properties.layer]?.noms)
   mesure.objetOuvert(f.properties.layer)
@@ -282,6 +295,10 @@ const outils = computed(() => [
       La carte n'a pas pu s'afficher. Rechargez la page pour réessayer.
     </p>
 
+    <!-- Réduite dans le fil d'un téléphone, la carte n'a pas son curseur : une image de l'IGN y garde son nom et son auteur. -->
+    <Flottant v-if="compacte && ancienne" class="pointer-events-none absolute top-2.5 left-2.5 max-w-[calc(100%-4.25rem)] px-3 py-2.5" data-credit-epoque>
+      <span class="block truncate text-xs text-muted-foreground">{{ creditDeLEpoque(ancienne) }}</span>
+    </Flottant>
     <button v-if="compacte" type="button" class="absolute inset-0 flex items-start justify-end p-2.5 focus-visible:outline-none" aria-label="Agrandir la carte" data-action="agrandir" @click="emit('agrandir')">
       <span class="grid size-9 place-items-center rounded-full bg-background/92 shadow-md ring-1 ring-foreground/8 backdrop-blur-xl"><Icone :icone="FullScreenIcon" class="size-4" /></span>
     </button>
@@ -293,6 +310,7 @@ const outils = computed(() => [
             <span class="line-clamp-1 text-xs text-muted-foreground">{{ lecture.surTitre }}</span>
             <span class="line-clamp-2 leading-snug font-medium text-balance">{{ lecture.titre }}</span>
           </Flottant>
+          <CurseurEpoque v-if="ancienne && !trace" v-model:part="partEpoque" :epoque="ancienne" @quitter="conversation.reglerVue({ epoque: null })" />
           <Flottant v-if="lecture?.manques && !trace" class="max-w-full px-4 py-2.5 text-pretty text-muted-foreground" role="status" data-trajets-manques>
             Certains trajets n'ont pas pu se dessiner sur la carte. Rechargez la page pour réessayer.
           </Flottant>
@@ -326,7 +344,7 @@ const outils = computed(() => [
               </TooltipTrigger>
               <TooltipContent side="left">Réglages de la carte</TooltipContent>
             </Tooltip>
-            <PopoverContent side="left" align="start" class="w-96 max-w-[calc(100vw-2rem)] p-0">
+            <PopoverContent side="left" align="start" class="w-96 max-w-[calc(100vw-4.5rem)] p-0">
               <ReglagesCarte :echange="echange" :vue="vueCarte" />
             </PopoverContent>
           </Popover>

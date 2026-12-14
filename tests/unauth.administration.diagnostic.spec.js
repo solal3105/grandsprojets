@@ -590,6 +590,78 @@ test.describe('20.10 - Diagnostic terrain : fichiers joints à une question', ()
 
 test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
   // pdfmake est un paquet npm chargé à la demande par l'administration bâtie
+  test('20.10.64 - La coupe d\'une rue se dessine sous la réponse, à l\'échelle, un trottoir étroit signalé', async ({ page }) => {
+    const coupe = {
+      ref: 'profil_1#2', titre: 'Cours Emile Zola, Séquence 3', largeur_m: 16.3, vitesse_kmh: 50, source: 'Métropole de Lyon', non_mesure: [],
+      bandes: [
+        { usage: 'trottoir', cote: 'gauche', largeur_m: 1.1 },
+        { usage: 'hors_circulation', largeur_m: 2, dans_la_chaussee: true },
+        { usage: 'voies', largeur_m: 7, voies: 2, circulation: 'double sens', dans_la_chaussee: true },
+        { usage: 'bus', largeur_m: 3.2, voies: 1, dans_la_chaussee: true },
+        { usage: 'trottoir', cote: 'droit', largeur_m: 3 },
+      ],
+    };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.at(-1).coupes = [coupe];
+      return evenements;
+    } } });
+    await poser(page);
+    const figure = echanges(page).first().locator('[data-coupe]');
+    await expect(figure).toBeVisible();
+    await expect(figure).toContainText('Cours Emile Zola, Séquence 3');
+    await expect(figure).toContainText('16,3 m au total');
+    await expect(figure).toContainText('Voies circulées (2 voies, double sens)');
+    await expect(figure).toContainText('Trottoir de gauche : 1,1 m, sous les 1,4 m');
+    await expect(figure).toContainText('Largeurs mesurées par Métropole de Lyon.');
+    await expect(figure.locator('[data-dessin-coupe]')).toHaveAttribute('aria-label', /Trottoir de droite 3 m/);
+    // Une réponse sans coupe n'en dessine pas
+    expect(await page.locator('[data-coupe]').count()).toBe(1);
+  });
+
+  test('20.10.65 - Une rue en séquences : une seule coupe, sa frise à l\'échelle, une séquence non mesurée le dit, le texte et les flèches la font suivre', async ({ page }) => {
+    const bandes = (gauche, droite) => [{ usage: 'trottoir', cote: 'gauche', largeur_m: gauche }, { usage: 'voies', largeur_m: 7, voies: 2, circulation: 'double sens', dans_la_chaussee: true }, { usage: 'trottoir', cote: 'droit', largeur_m: droite }];
+    const rue = {
+      ref: 'profil_1', titre: 'Cours Emile Zola', choisie: 0,
+      sequences: [
+        { ref: 'profil_1#0', numero: 1, du: 'Rue Francis de Pressensé', au: 'Avenue Henri Barbusse', longueur_m: 300, coupe: { ref: 'profil_1#0', largeur_m: 12, source: 'Métropole de Lyon', non_mesure: [], bandes: bandes(2, 3) } },
+        { ref: 'profil_1#1', numero: 2, du: 'Avenue Henri Barbusse', au: 'Rue Jean Jaurès', longueur_m: 100, coupe: null },
+        { ref: 'profil_1#2', numero: 3, du: 'Rue Jean Jaurès', au: 'Place Grandclément', longueur_m: 600, coupe: { ref: 'profil_1#2', largeur_m: 9.2, source: 'Métropole de Lyon', non_mesure: [], bandes: bandes(1.2, 1) } },
+      ],
+    };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      const final = evenements.at(-1);
+      final.answer = 'Le cours compte **3 accidents corporels** depuis 2020, et son trottoir le plus étroit est à l\'est [[profil_1#2]].';
+      final.refs = rue.sequences.map((q, i) => ({ ref: q.ref, layer: 'Profil en travers', lon: 4.87 + i * 0.003, lat: 45.77, text: `Séquence ${q.numero}`, props: { sequence: q.numero } }));
+      final.coupes = [rue];
+      return evenements;
+    } } });
+    await poser(page);
+    const figure = echanges(page).first().locator('[data-coupe]');
+    await expect(figure).toHaveCount(1);
+    await expect(figure).toContainText('Cours Emile Zola');
+    await expect(figure).toContainText('3 séquences, 1 000 m');
+    // La frise : une case par séquence, à l'échelle de sa longueur, la première ouverte
+    const cases = figure.locator('[data-frise] button');
+    await expect(cases).toHaveCount(3);
+    await expect(cases.nth(0)).toHaveAttribute('aria-pressed', 'true');
+    await expect(cases.nth(1)).toHaveAttribute('aria-label', /pas de largeur mesurée/);
+    const largeurs = await cases.evaluateAll((b) => b.map((x) => x.getBoundingClientRect().width));
+    expect(largeurs[2]).toBeGreaterThan(largeurs[0] * 1.6);
+    await expect(figure.locator('[data-dessin-coupe]')).toContainText('Séquence 1');
+    // Les flèches : la séquence suivante n'est pas mesurée et le dit, sans dessin
+    await figure.getByRole('button', { name: 'Séquence suivante' }).click();
+    await expect(figure).toContainText('Le gestionnaire ne publie pas de largeur sur cette séquence.');
+    await expect(figure.locator('[data-dessin-coupe]')).toHaveCount(0);
+    // Le renvoi du texte ouvre sa séquence dans la coupe
+    await echanges(page).first().locator('[data-renvoi]').first().click();
+    await expect(cases.nth(2)).toHaveAttribute('aria-pressed', 'true');
+    await expect(figure.locator('[data-dessin-coupe]')).toContainText('Séquence 3');
+    await expect(figure).toContainText('Trottoir de droite : 1 m, sous les 1,4 m');
+    await expect(figure).toContainText('Largeurs mesurées par Métropole de Lyon.');
+  });
+
   test('20.10.24 - Une réponse rédigée en note se télécharge en PDF, sous son titre', async ({ page }) => {
     const note = {
       titre: 'Accidents autour de la gare',
@@ -689,6 +761,64 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     // Les nombres d'un tableau s'écrivent en nombres
     expect(XLSX.utils.sheet_to_json(classeur.Sheets[classeur.SheetNames[1]], { header: 1 })[1]).toEqual(['Les Cassissines', 0]);
   });
+
+  // Une réponse qui dessine une rue en deux séquences et un profil en long, avec le document que l'assistant en fait
+  async function poserRueEtRelief(page, format = null) {
+    const bandes = [{ usage: 'trottoir', cote: 'gauche', largeur_m: 2 }, { usage: 'voies', largeur_m: 7, voies: 2, circulation: 'double sens', dans_la_chaussee: true }, { usage: 'trottoir', cote: 'droit', largeur_m: 3 }];
+    const rue = { ref: 'profil_1', titre: 'Cours Emile Zola', choisie: 0, sequences: [
+      { ref: 'profil_1#0', numero: 1, du: 'Rue A', au: 'Rue B', longueur_m: 250, coupe: { largeur_m: 12, non_mesure: [], source: 'Metropole de Lyon', bandes } },
+      { ref: 'profil_1#1', numero: 2, du: 'Rue B', au: 'Rue C', longueur_m: 150, coupe: null },
+    ] };
+    const profil = {
+      ref: 'relief_1', titre: 'Montee d\'essai', de: 'Rue du Bas', vers: 'Place du Haut', longueur_m: 400, pas_m: 10, source: 'IGN, RGE ALTI',
+      points: Array.from({ length: 41 }, (_, i) => [i * 10, 200 + i * 0.5, 4.83 + i * 0.0001, 45.77]),
+      troncons: [{ troncon: 1, ref: 'relief_1#0', de_m: 0, a_m: 300, longueur_m: 300, altitude_debut_m: 200, altitude_fin_m: 215, denivele_m: 15, pente_pct: 5, classe: 2 }, { troncon: 2, ref: 'relief_1#1', de_m: 300, a_m: 400, longueur_m: 100, non_mesure: 'pont' }],
+      croisements: [{ s_m: 2, nom: 'Rue du Bas' }], chiffres: { altitude_depart_m: 200, altitude_arrivee_m: 220, denivele_positif_m: 20, denivele_negatif_m: 0, pente_moyenne_pct: 5, pente_max_pct: 5, pente_max_sur_m: 300 },
+    };
+    const note = { titre: 'Le cours Emile Zola monte de 20 m', objet: 'La rue et son relief.', sections: [{ titre: 'Une chaussée de 7 m', texte: 'La chaussée fait 7 m.' }], limites: 'Le modèle décrit le sol.', ...(format ? { format } : {}) };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      Object.assign(evenements.at(-1), { coupes: [rue], profils_en_long: [profil] });
+      evenements.splice(evenements.length - 1, 0, { type: 'document', doc: note });
+      return evenements;
+    } } });
+    await poser(page);
+  }
+
+  test('20.10.72 - Une réponse qui dessine une rue et un profil en long les emporte dans ses quatre formats', async ({ page }) => {
+    // Jusqu'au 14/12/2026, la coupe d'une rue, sa vue de haut et le profil en long restaient à l'écran : le PDF d'une
+    // réponse sur le profil d'une rue partait sans eux.
+    await poserRueEtRelief(page);
+    // La vue de haut, la coupe de la séquence choisie et le profil : trois dessins, dits sur la carte du document
+    await expect(page.locator('[data-note]')).toContainText('Note PDF, 1 partie, 3 dessins');
+    const telecharger = async (declencher) => { const [f] = await Promise.all([page.waitForEvent('download'), declencher()]); return { nom: f.suggestedFilename(), octets: readFileSync(await f.path()) }; };
+    const autre = async (nom) => telecharger(async () => { await page.getByRole('button', { name: 'Télécharger dans un autre format' }).click(); await page.getByRole('menuitem', { name: nom }).click(); });
+    // La largeur, en pixels, de chaque image PNG d'un fichier Office (octets 16 à 19 de son en-tête)
+    const largeurs = async (zip, dossier) => Promise.all(Object.keys(zip.files).filter((n) => n.startsWith(dossier) && n.endsWith('.png')).map(async (n) => (await zip.file(n).async('nodebuffer')).readUInt32BE(16)));
+    const pdf = await telecharger(() => page.getByRole('button', { name: 'Télécharger la note' }).click());
+    expect(pdf.octets.subarray(0, 5).toString()).toBe('%PDF-');
+    // Word : trois images, au triple de leur taille sur la page (642 pixels), avec leur titre, leur légende et leur source
+    const word = await JSZip.loadAsync((await autre('Word')).octets), corps = await word.file('word/document.xml').async('string');
+    expect((corps.match(/<w:drawing>/g) || []).length).toBe(3);
+    for (const t of ['Vue de haut : Cours Emile Zola', 'Coupe : Cours Emile Zola, séquence 1, de Rue A à Rue B, 250 m', 'Profil en long : Montee d&apos;essai', 'Largeurs mesurées par Metropole de Lyon.', 'Ce modèle décrit le sol, pas la chaussée']) expect(corps).toContain(t);
+    expect(await largeurs(word, 'word/media/')).toEqual([1920, 1920, 1920]);
+    // PowerPoint : une diapositive par dessin, ses images quatre fois plus grandes que leur dessin
+    const pptx = await JSZip.loadAsync((await autre('PowerPoint')).octets);
+    const diapos = (await Promise.all(Object.keys(pptx.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).map((n) => pptx.file(n).async('string')))).join(' ');
+    for (const t of ['Vue de haut : Cours Emile Zola', 'Coupe : Cours Emile Zola', 'Profil en long : Montee']) expect(diapos).toContain(t);
+    expect(await largeurs(pptx, 'ppt/media/')).toEqual([3600, 3600, 3600]);
+    // Excel : les séquences de la rue et les tronçons du profil en tableaux
+    const classeur = XLSX.read((await autre('Excel')).octets);
+    expect(classeur.SheetNames).toEqual(['Synthèse', 'Séquences Cours Emile Zola', 'Profil Montee d\'essai']);
+    expect(XLSX.utils.sheet_to_json(classeur.Sheets['Séquences Cours Emile Zola'], { header: 1 })[3].slice(0, 9)).toEqual([1, 'Rue A', 'Rue B', 250, 2, 7, 0, 3, 12]);
+  });
+
+  test('20.10.73 - Un classeur annonce ses feuilles de mesures, pas des dessins', async ({ page }) => {
+    // Un classeur porte les chiffres des dessins en tableaux, une feuille par rue et par profil : sa carte ne promet pas de dessin
+    await poserRueEtRelief(page, 'excel');
+    await expect(page.locator('[data-note]')).toContainText('Classeur Excel, 1 partie, 2 feuilles de mesures');
+    await expect(page.locator('[data-note]')).not.toContainText('dessin');
+  });
 });
 
 /**
@@ -729,6 +859,16 @@ function demandesMapbox(page) {
   const urls = [];
   page.on('request', (q) => { const u = new URL(q.url()); if (u.hostname === 'api.mapbox.com') urls.push(u); });
   return (service) => urls.filter((u) => u.pathname.startsWith(`/${service}/`));
+}
+/** L'IGN simulé : chaque tuile demandée à la Géoplateforme est notée et reçoit une image d'un pixel. */
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+async function simulerIgn(page) {
+  const tuiles = [];
+  await page.route(/^https:\/\/data\.geopf\.fr\//, (route) => {
+    tuiles.push(new URL(route.request().url()));
+    return route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL });
+  });
+  return tuiles;
 }
 /** Ce que la carte des questions a reçu à dessiner dans une de ses sources (dg-zone, dg-ov, dg-etiquettes). */
 const dessine = (page, source) => page.evaluate((s) => {
@@ -1025,6 +1165,107 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await page.getByRole('button', { name: 'Réglages de la carte' }).click();
     await expect(page.locator('[data-reglages-vue]').getByRole('switch', { name: 'Bâtiments en volume' })).toBeDisabled();
     await expect(page.locator('[data-reglages-vue]')).toContainText('Les bâtiments en volume et les couleurs ne se règlent que sur le plan.');
+  });
+
+  test('20.10.70 - L\'assistant remonte le temps : l\'image de l\'époque se pose sur la même carte, sous la réponse, et un curseur ramène à aujourd\'hui', async ({ page }) => {
+    await ecouterMesure(page);
+    const mapbox = demandesMapbox(page), ign = await simulerIgn(page);
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => (++tour === 2 ? repondre([{ type: 'vue', epoque: 'photo-1950' }], 'Comparez les deux époques avec le curseur de la carte.')() : reponseParDefaut()) } });
+    await poser(page);
+    await expect(page.locator('[data-epoque]')).toHaveCount(0);
+    const creees = await page.evaluate(() => document.querySelectorAll('[data-carte]').length);
+    await poserEtAttendre(page, 'À quoi ressemblait le quartier de la gare avant ?', 'Comparez les deux époques avec le curseur de la carte.');
+    // Une couche de la même carte, jamais une seconde carte : l'image de l'IGN à l'étage du bas, entière, par une source qui demande ses tuiles elle-même
+    const epoque = () => etatCarte(page, (m) => (m.getLayer('vue-epoque') ? [m.getLayer('vue-epoque').type, m.getLayer('vue-epoque').slot, m.getSource('vue-epoque').type, m.getPaintProperty('vue-epoque', 'raster-opacity')] : null));
+    await expect.poll(epoque).toEqual(['raster', 'bottom', 'custom', 1]);
+    expect(await page.evaluate(() => document.querySelectorAll('[data-carte]').length)).toBe(creees);
+    // Le fond est la photo d'aujourd'hui, sans ses routes ; la réponse d'avant reste dessinée par-dessus
+    expect(mapbox('styles').some((u) => u.pathname.includes('/standard-satellite'))).toBe(true);
+    await expect.poll(() => etatCarte(page, (m) => m.getConfigProperty('basemap', 'showRoadsAndTransit'))).toBe(false);
+    await expect.poll(async () => (await dessine(page, 'dg-ov'))?.filter((f) => f.layer === 'accidents').length).toBe(3);
+    await expect.poll(() => ign.some((u) => u.searchParams.get('LAYER') === 'ORTHOIMAGERY.ORTHOPHOTOS.1950-1965')).toBe(true);
+    expect((await mesures(page, 'diagnostic_map_view_changed')).map((m) => m.proprietes)).toEqual(expect.arrayContaining([expect.objectContaining({ setting: 'era', value: 'photo-1950', source: 'assistant' })]));
+    // Le curseur nomme l'époque et son auteur, et se règle au clavier : chaque cran rend un peu d'aujourd'hui
+    const curseur = page.locator('[data-epoque]');
+    await expect(curseur).toContainText('Vue aérienne, 1950 - 1965 · © IGN');
+    const poignee = curseur.getByRole('slider', { name: 'De 1950 - 1965 à aujourd\'hui' });
+    await poignee.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await epoque())?.[3]).toBe(0.9);
+    await expect(curseur.getByRole('status')).toHaveText('Entre 1950 - 1965 et aujourd\'hui');
+    await page.keyboard.press('End');
+    await expect.poll(async () => (await epoque())?.[3]).toBe(0);
+    await expect(curseur.getByRole('status')).toHaveText('Aujourd\'hui');
+    await curseur.getByRole('button', { name: '1950 - 1965' }).click();
+    await expect.poll(async () => (await epoque())?.[3]).toBe(1);
+    // La question suivante, sans réglage : la carte reste à cette époque, comme pour les autres réglages de la vue
+    await curseur.getByRole('button', { name: 'Aujourd\'hui' }).click();
+    await poser(page, 'Et les accidents de vélo ?');
+    await expect(echanges(page)).toHaveCount(3);
+    await expect(curseur).toBeVisible();
+    expect((await epoque())?.[3]).toBe(0);
+    // Quitter l'époque rend la carte d'avant, sur la même carte
+    await curseur.getByRole('button', { name: 'Quitter cette époque' }).click();
+    await expect(curseur).toHaveCount(0);
+    await expect.poll(epoque).toBeNull();
+    await expect.poll(() => etatCarte(page, (m) => m.getConfigProperty('basemap', 'theme'))).toBe('monochrome');
+    expect(await page.evaluate(() => document.querySelectorAll('[data-carte]').length)).toBe(creees);
+    expect((await mesures(page, 'diagnostic_map_view_changed')).at(-1).proprietes).toMatchObject({ setting: 'era', value: 'today', source: 'panel' });
+  });
+
+  test('20.10.70b - Sur un téléphone, la petite carte du fil nomme l\'époque et son auteur, et le curseur attend sur la carte agrandie', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await simulerIgn(page);
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([{ type: 'vue', epoque: 'photo-1950' }], 'Comparez les deux époques avec le curseur de la carte.') } });
+    await poserEtAttendre(page, 'À quoi ressemblait le quartier de la gare avant ?', 'Comparez les deux époques avec le curseur de la carte.');
+    // La photo de l'IGN n'allait pas sans son crédit : la carte réduite n'a pas de curseur, elle garde le nom et l'auteur
+    const reduite = echanges(page).last().locator('[data-carte-reduite]');
+    await expect(reduite.locator('[data-credit-epoque]')).toHaveText('Vue aérienne, 1950 - 1965 · © IGN');
+    await expect(reduite.locator('[data-epoque]')).toHaveCount(0);
+    // Le crédit ne prend pas le geste : toucher la carte l'agrandit, et le curseur y est
+    await reduite.locator('[data-action="agrandir"]').click();
+    const feuille = page.getByRole('dialog', { name: 'Carte de la réponse' });
+    await expect(feuille.locator('[data-epoque]')).toContainText('Vue aérienne, 1950 - 1965 · © IGN');
+    await expect(feuille.locator('[data-epoque]').getByRole('slider', { name: 'De 1950 - 1965 à aujourd\'hui' })).toBeVisible();
+    await expect(feuille.locator('[data-credit-epoque]')).toHaveCount(0);
+  });
+
+  test('20.10.71 - Une époque se choisit aussi dans les réglages, qui disent sa limite ; une carte dessinée ne s\'approche pas plus que son trait', async ({ page }) => {
+    await simulerIgn(page);
+    // Une époque que la page ne connaît pas (un moteur plus récent qu'elle) : la carte reste celle d'aujourd'hui
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.splice(evenements.length - 1, 0, { type: 'vue', epoque: 'photo-1900' });
+      return evenements;
+    } } });
+    await poser(page);
+    await expect(page.locator('[data-epoque]')).toHaveCount(0);
+    expect(await etatCarte(page, (m) => Boolean(m.getLayer('vue-epoque')))).toBe(false);
+    await page.getByRole('button', { name: 'Réglages de la carte' }).click();
+    const reglages = page.locator('[data-reglages-vue]');
+    await expect(reglages.getByRole('combobox', { name: 'Époque de la carte' })).toContainText('Aujourd\'hui');
+    await reglages.getByRole('combobox', { name: 'Époque de la carte' }).click();
+    await expect(page.getByRole('option')).toHaveText([
+      'Aujourd\'hui', 'Carte de Cassini, XVIIIe siècle', 'Carte de l\'état-major, 1820 - 1866', 'Carte de 1950',
+      'Vue aérienne, 1950 - 1965', 'Vue aérienne, 1965 - 1980', 'Vue aérienne, 2000 - 2005', 'Vue aérienne, 2011 - 2015', 'Vue aérienne, 2021 - 2023',
+    ]);
+    await page.getByRole('option', { name: 'Carte de Cassini, XVIIIe siècle' }).click();
+    // Les réglages disent ce qu'est l'image et sa limite ; le fond ne se choisit plus tant que l'époque est là
+    await expect(reglages.locator('[data-epoque-limite]')).toContainText('rien n\'y est compté');
+    await expect(reglages.locator('[data-epoque-limite]')).toContainText('Elle ne couvre ni la Corse ni l\'outre-mer.');
+    await expect(reglages.getByRole('combobox', { name: 'Fond de la carte' })).toBeDisabled();
+    await expect(reglages.getByRole('switch', { name: 'Bâtiments en volume' })).toBeDisabled();
+    await expect.poll(() => etatCarte(page, (m) => [Boolean(m.getLayer('vue-epoque')), m.getMaxZoom()])).toEqual([true, 13]);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-epoque]')).toContainText('Carte de Cassini, XVIIIe siècle · © IGN');
+    await expect(page.locator('[data-epoque]').getByRole('slider', { name: 'De XVIIIe siècle à aujourd\'hui' })).toBeVisible();
+    // Revenir au choix de l'assistant retire l'époque choisie à la main, et la carte s'approche de nouveau
+    await page.getByRole('button', { name: 'Réglages de la carte' }).click();
+    await page.getByRole('button', { name: 'Revenir au choix de l\'assistant' }).click();
+    await expect.poll(() => etatCarte(page, (m) => [Boolean(m.getLayer('vue-epoque')), m.getMaxZoom()])).toEqual([false, 22]);
+    await expect(page.locator('[data-epoque]')).toHaveCount(0);
   });
 
   test('20.10.49 - Une suite qui ne place rien garde la carte de la réponse d\'avant, et le dit', async ({ page }) => {

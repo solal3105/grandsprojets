@@ -19,6 +19,7 @@ import { cameraVoulue, marquerVolumes } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
 import { intensiteDeChaleur, rayonDeChaleur } from './chaleur.js'
 import { masquerNomsEnDouble } from './noms-en-double.js'
+import { calquesDeLaRue, marquerLaRue, rueSurLaCarte, traceDeSequence, tracesDeLaRue } from './rue-sur-la-carte.js'
 
 const VIDE = { type: 'FeatureCollection', features: [] }
 const SURFACE = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
@@ -63,7 +64,7 @@ export const calquesInteractifs = (map) => (stylePose(map)?.layers || []).map((l
 export function preparer(map, { sombre = false } = {}) {
   const E = encres(sombre)
   map.__sombre = sombre
-  for (const s of ['dg-zone', 'dg-ov', 'dg-renvois', 'dg-renvois-liens', 'dg-etiquettes', 'dg-renvois-n']) if (!map.getSource(s)) map.addSource(s, { type: 'geojson', data: VIDE })
+  for (const s of ['dg-zone', 'dg-rue', 'dg-ov', 'dg-renvois', 'dg-renvois-liens', 'dg-etiquettes', 'dg-renvois-n']) if (!map.getSource(s)) map.addSource(s, { type: 'geojson', data: VIDE })
   const ajouter = (calque) => poser(map, calque)
   const eau = ['in', 'eau', ['coalesce', ['get', 'categorie'], '']]
   const surface = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
@@ -72,6 +73,8 @@ export function preparer(map, { sombre = false } = {}) {
   ajouter({ id: 'dg-zone-bande', type: 'line', source: 'dg-zone', filter: ['==', '$type', 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': VIOLET, 'line-opacity': 0.08, 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 10, ['max', 4, ['*', ['coalesce', ['get', 'meters'], 30], 0.0185]], 20, ['max', 6, ['*', ['coalesce', ['get', 'meters'], 30], 18.94]]] } })
   // Un itinéraire tracé en couleurs de trafic garde sa marge violette, sans son trait.
   ajouter({ id: 'dg-zone-trait', type: 'line', source: 'dg-zone', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!=', ['get', 'couverte'], true]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': VIOLET, 'line-width': TRAIT } })
+  // Une rue en séquences dont la réponse dessine la coupe : la rue elle-même, à l'échelle, sur son tracé (rue-sur-la-carte.js).
+  for (const calque of calquesDeLaRue({ sombre, marque: VIOLET })) ajouter(calque)
   // Le trafic d'un itinéraire en voiture, tronçon par tronçon, sur un liseré du fond pour se détacher des routes.
   const trafic = ['==', ['get', 'layer'], 'trafic']
   ajouter({ id: 'dg-trafic-bord', type: 'line', source: 'dg-ov', filter: trafic, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': E.trait, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 6.5, 17, 12] } })
@@ -115,6 +118,7 @@ export function preparer(map, { sombre = false } = {}) {
   ajouter({ id: 'dg-renvois-n', type: 'symbol', source: 'dg-renvois-n', filter: ['!', discret], layout: { 'text-field': ['get', 'n'], 'text-size': 11, 'text-allow-overlap': true, 'text-font': POLICE }, paint: { 'text-color': '#ffffff' } })
   map.__donnees = new Set()
   map.__signature = null
+  map.__rue = null
   map.__renvois = []
 }
 
@@ -139,11 +143,13 @@ export function viderReponse(map) {
   for (const s of Object.keys(style.sources)) if (s.startsWith('dg-')) map.removeSource(s)
   map.__donnees = new Set()
   map.__signature = null
+  map.__rue = null
   map.__renvois = []
 }
 
 /** Agrandit les repères des renvois `refs` (celui qu'on survole, celui qu'on a choisi), sans redessiner le reste. */
 export function marquerRenvois(map, refs) {
+  marquerLaRue(map, refs)
   if (!map.__renvois?.length) return
   map.__renvois = map.__renvois.map((p) => ({ ...p, properties: { ...p.properties, focus: refs.includes(p.properties.ref) } }))
   eventail(map)
@@ -186,6 +192,7 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   const retenu = retenuDuClassement(r)
   // Une zone que Mapbox calcule n'a son tracé qu'une fois le calcul refait dans la page (trajets.js).
   map.getSource('dg-zone').setData(collection(r.zones.filter((z) => z.geometry)))
+  if (map.__rue !== r.coupes) { map.__rue = r.coupes; map.getSource('dg-rue')?.setData(rueSurLaCarte(r.coupes)) }
   // Une zone faite de dizaines de communes : leurs limites restent fines et pâles, sinon elles recouvrent les données.
   const anneaux = r.zones.reduce((a, z) => a + (z.geometry?.type === 'MultiPolygon' ? z.geometry.coordinates.length : z.geometry?.type === 'Polygon' ? 1 : 0), 0)
   map.setPaintProperty('dg-zone-bord', 'line-width', anneaux > 4 ? 0.8 : 2)
@@ -444,7 +451,7 @@ export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom
 
 /**
  * Ce que contient le cadre d'une réponse, sans choix de la composition : son sujet (un classement, sinon ce qu'elle
- * montre au premier plan, avec les lieux d'un temps de trajet et un itinéraire en trafic), ses lieux, et la zone étudiée
+ * montre au premier plan, avec les lieux d'un temps de trajet, un itinéraire en trafic et une rue dessinée en coupe), ses lieux, et la zone étudiée
  * si elle n'est pas beaucoup plus grande que le sujet (cadrage.js). zoneVue dit si la zone y entre.
  */
 export function sujetDuCadre(r, plan) {
@@ -454,13 +461,17 @@ export function sujetDuCadre(r, plan) {
   // d'autre : quand elle a composé son sujet, ils restent autour, en retrait.
   const calcules = r.ov.filter((f) => ['temps_trajet', 'trafic'].includes(f.properties.layer) && !(devant.length && f.properties.hors))
   const contexte = vus.filter((f) => plan.styles[f.properties.layer].fond)
-  const objets = objetsDuCadre({ zones: r.zones, sujet: classement.length ? classement : [...devant, ...calcules], contexte })
+  // Une rue dont la réponse dessine la coupe est posée à l'échelle sur la carte : elle fait partie de son sujet.
+  const objets = objetsDuCadre({ zones: r.zones, sujet: classement.length ? classement : [...devant, ...calcules, ...tracesDeLaRue(r)], contexte })
   return { objets: [...objets, ...r.pins], zoneVue: r.zones.some((z) => objets.includes(z)) }
 }
 
 /** Emmène la carte vers un renvoi : vers l'objet, ou sur l'ensemble des membres d'un groupe. */
 export function allerAuRenvoi(map, r, objet) {
   if (!objet) return
+  // Une séquence de rue dont la réponse dessine la coupe : la carte cadre toute la séquence, dessinée à l'échelle.
+  const trace = !objet.group && traceDeSequence(r, objet.ref)
+  if (trace) { map.fitBounds(empriseDe([{ geometry: { type: 'MultiLineString', coordinates: trace } }]), { padding: 80, maxZoom: 18.5, duration: 650, ...cameraVoulue(map) }); return }
   if (!objet.group) { if (objet.lon != null) map.flyTo({ center: [objet.lon, objet.lat], zoom: Math.max(map.getZoom(), 16.4), duration: 650 }); return }
   const membres = new Set(objet.members || [])
   const b = emprise(r.ov.filter((f) => membres.has(f.properties.ref)))

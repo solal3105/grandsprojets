@@ -99,18 +99,18 @@ export function carteReglee(r, couche = null, changement = {}) {
   mesurer('map_styled', { question_id: r.id, layer: coucheDe(couche), setting: REGLAGES[cle] || cle, value: cle === 'forme' ? valeur : Boolean(valeur) })
 }
 
-const VUE = { fond: 'base_map', relief: 'terrain', volumes: 'buildings_3d', lumiere: 'light', trafic: 'live_traffic', inclinaison: 'tilt', orientation: 'bearing', couleurs: 'colors', noms: 'labels', mouvement: 'camera_move', rapprocher: 'zoom_step' }
+const VUE = { fond: 'base_map', relief: 'terrain', volumes: 'buildings_3d', lumiere: 'light', trafic: 'live_traffic', inclinaison: 'tilt', orientation: 'bearing', couleurs: 'colors', noms: 'labels', epoque: 'era', mouvement: 'camera_move', rapprocher: 'zoom_step' }
 /**
  * La vue de la carte d'une conversation changée : fond, relief, volumes,
  * lumière, trafic du moment, inclinaison, orientation, couleurs du plan,
- * noms affichés, et les gestes de caméra (tour, survol, rapprochement). `source` : assistant
+ * noms affichés, époque où elle remonte, et les gestes de caméra (tour, survol, rapprochement). `source` : assistant
  * (demandé dans une question) ou panel (réglages de la carte). Une lumière
- * rendue au thème vaut `theme`.
+ * rendue au thème vaut `theme`, une époque quittée `today`.
  */
 export function vueReglee(changement, source, conversation) {
   for (const [cle, valeur] of Object.entries(changement)) {
     if (!VUE[cle]) continue
-    const value = valeur == null ? 'theme' : typeof valeur === 'boolean' || typeof valeur === 'number' ? valeur : String(valeur)
+    const value = valeur == null ? (cle === 'epoque' ? 'today' : 'theme') : typeof valeur === 'boolean' || typeof valeur === 'number' ? valeur : String(valeur)
     mesurer('map_view_changed', { conversation_id: conversation, setting: VUE[cle], value, source })
   }
 }
