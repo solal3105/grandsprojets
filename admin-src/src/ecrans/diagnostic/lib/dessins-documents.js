@@ -29,7 +29,8 @@ export const LARGEUR = 640
 const TAILLE = 11
 
 const papier = (usage) => (TEINTES[usage] || TEINTES.chaussee).papier
-const xml = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+// Un texte dans le SVG : l'espace fine insécable des milliers, que toutes les polices n'ont pas, y devient une espace insécable.
+const xml = (t) => String(t ?? '').replace(/\u202f/g, '\u00a0').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const n = (v) => Math.round(v * 100) / 100
 // Les attributs d'une balise, sans ceux qui n'ont pas de valeur.
 const attributs = (a) => Object.entries(a).filter(([, v]) => v != null && v !== false).map(([k, v]) => ` ${k}="${typeof v === 'number' ? n(v) : xml(v)}"`).join('')
@@ -272,7 +273,8 @@ export function enImage({ svg, largeur, hauteur }, echelle = 3) {
       c.drawImage(img, 0, 0, canevas.width, canevas.height)
       resolu({ image: canevas.toDataURL('image/png'), largeur, hauteur })
     }
-    img.onerror = () => rejete(new Error('Un dessin de la réponse n\'a pas pu être mis en image.'))
+    // La note PDF garde le dessin en vecteurs : elle reste possible quand le navigateur refuse d'en faire une image.
+    img.onerror = () => rejete(new Error('Un dessin de la réponse n\'a pas pu être mis en image. La note PDF le dessine sans image : prenez le document dans ce format.'))
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
   })
 }
@@ -292,36 +294,32 @@ export async function figuresEnImages(figures, echelle = 3) {
 const m = (v) => (v == null || !Number.isFinite(Number(v)) ? '' : Math.round(Number(v) * 100) / 100)
 
 /**
- * Les chiffres d'une coupe de rue en tableau, pour un classeur : une ligne par séquence (ou la seule ligne d'un
- * tronçon), avec sa longueur, ses largeurs mesurées et ce que le gestionnaire ne publie pas. { titre, entetes, lignes, notes }.
+ * Les chiffres d'une coupe de rue en tableau, pour un classeur : une ligne par séquence, avec sa longueur, ses largeurs
+ * mesurées et ce que le gestionnaire ne publie pas ; un tronçon seul n'a qu'une ligne, sans les colonnes de séquence.
+ * { feuille (le nom de sa feuille), titre, entetes, lignes, notes }.
  */
 export function tableauDeLaRue(coupe) {
-  const sequences = coupe.sequences?.length ? coupe.sequences : [{ numero: '', coupe }]
-  const lignes = sequences.map((q) => {
-    const c = q.coupe ? lectureDeLaCoupe(q.coupe) : null
-    const somme = (garder) => (c ? m(c.bandes.filter(garder).reduce((a, b) => a + b.largeur_m, 0)) : '')
-    const trottoir = (cote) => { const b = c?.bandes.find((x) => x.trottoir && x.intitule === `Trottoir de ${cote}`); return b ? m(b.largeur_m) : '' }
-    return [
-      q.numero ?? '', q.du || '', q.au || '', m(q.longueur_m), trottoir('gauche'), somme((b) => !b.trottoir && b.usage !== 'separateur'), somme((b) => b.usage === 'separateur'), trottoir('droite'), c ? m(c.total_m) : '',
-      c ? c.bandes.filter((b) => !b.aucun).map((b) => `${b.intitule} : ${metres(b.largeur_m)}`).join(' ; ') : 'Le gestionnaire ne publie pas de largeur sur cette séquence.',
-      c ? c.notes.join(' ') : '',
-    ]
-  })
-  return {
-    titre: coupe.titre || 'Rue', lignes,
-    entetes: ['Séquence', 'De', 'À', 'Longueur (m)', 'Trottoir de gauche (m)', 'Chaussées (m)', 'Séparateurs (m)', 'Trottoir de droite (m)', 'Largeur mesurée (m)', 'Bandes de gauche à droite', 'Ce que la coupe précise'],
-    notes: [coupe.sequences?.length ? `${coupe.titre} : ${mesureDeLaRue(coupe)}.` : null, phraseDeLaSource(coupe)].filter(Boolean),
+  const enSequences = Boolean(coupe.sequences?.length), titre = coupe.titre || 'Rue'
+  const largeurs = (c) => {
+    if (!c) return ['', '', '', '', '', 'Le gestionnaire ne publie pas de largeur sur cette séquence.', '']
+    const somme = (garder) => m(c.bandes.filter(garder).reduce((a, b) => a + b.largeur_m, 0))
+    const trottoir = (cote) => { const b = c.bandes.find((x) => x.intitule === `Trottoir de ${cote}`); return b ? m(b.largeur_m) : '' }
+    return [trottoir('gauche'), somme((b) => !b.trottoir && b.usage !== 'separateur'), somme((b) => b.usage === 'separateur'), trottoir('droite'), m(c.total_m), c.bandes.filter((b) => !b.aucun).map((b) => `${b.intitule} : ${metres(b.largeur_m)}`).join(' ; '), c.notes.join(' ')]
   }
+  const LARGEURS = ['Trottoir de gauche (m)', 'Chaussées (m)', 'Séparateurs (m)', 'Trottoir de droite (m)', 'Largeur mesurée (m)', 'Bandes de gauche à droite', 'Ce que la coupe précise']
+  return enSequences
+    ? { feuille: `Séquences ${titre}`, titre, entetes: ['Séquence', 'De', 'À', 'Longueur (m)', ...LARGEURS], lignes: coupe.sequences.map((q) => [q.numero ?? '', q.du || '', q.au || '', m(q.longueur_m), ...largeurs(q.coupe ? lectureDeLaCoupe(q.coupe) : null)]), notes: [`${titre} : ${mesureDeLaRue(coupe)}.`, phraseDeLaSource(coupe)].filter(Boolean) }
+    : { feuille: `Coupe ${titre}`, titre, entetes: LARGEURS, lignes: [largeurs(lectureDeLaCoupe(coupe))], notes: [phraseDeLaSource(coupe)].filter(Boolean) }
 }
 
 /**
  * Les chiffres d'un profil en long en tableau, pour un classeur : une ligne par tronçon de pente homogène, avec ses
- * distances, ses altitudes, son dénivelé, sa pente et ce qu'il faut en savoir. { titre, chiffres, entetes, lignes, notes }.
+ * distances, ses altitudes, son dénivelé, sa pente et ce qu'il faut en savoir. { feuille, titre, chiffres, entetes, lignes, notes }.
  */
 export function tableauDuProfil(profil) {
   const ETATS = { sol: 'Mesurée', douteux: 'Douteuse : creux ou bosse du modèle de terrain' }
   return {
-    titre: profil.titre || 'Voie', chiffres: chiffresDuProfil(profil),
+    feuille: `Profil ${profil.titre || 'Voie'}`, titre: profil.titre || 'Voie', chiffres: chiffresDuProfil(profil),
     entetes: ['Tronçon', 'Du (m)', 'Au (m)', 'Longueur (m)', 'Altitude au début (m)', 'Altitude à la fin (m)', 'Dénivelé (m)', 'Pente (%)', 'Classe de pente', 'Mesure'],
     lignes: (profil.troncons || []).map((t) => [t.troncon, m(t.de_m), m(t.a_m), m(t.longueur_m), m(t.altitude_debut_m), m(t.altitude_fin_m), m(t.denivele_m), t.non_mesure ? '' : m(t.pente_pct), t.non_mesure ? '' : CLASSES[t.classe] || '', ETATS[etatDe(t)] || `Non mesurée : ${motDuNonMesure(t)}`]),
     notes: [sensDuProfil(profil), noteDuProfil(profil, null)].filter(Boolean),

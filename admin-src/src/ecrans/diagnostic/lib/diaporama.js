@@ -171,15 +171,19 @@ function partie(p, sec, cartes) {
 }
 
 // Les dessins d'une diapositive sont plus larges que ceux d'une page (une diapositive est trois fois plus large que
-// haute) : la rue vue de haut y tient sur deux lignes au plus, et le profil y est plus haut.
-export const DESSIN_DIAPO = { largeur: 900, hauteur: 250, rangees: 2 }
+// haute) : la rue vue de haut y tient sur deux lignes au plus, et le profil garde les proportions de son cadre.
+export const DESSIN_DIAPO = { largeur: 900, hauteur: 210, rangees: 2 }
+// Le bas du contenu d'une diapositive, au-dessus de son pied de page.
+const BAS = 6.8
 
 // Le dessin d'une réponse sur sa diapositive : son titre, ce qu'il mesure et ses chiffres, ses images aussi grandes que
-// le cadre le permet, et sa légende, ses notes et sa source au pied, en petit. Ce qu'on en dit à voix haute est en note.
+// le cadre le permet, puis sa légende, ses notes et sa source, dans la plus grande taille qui tient (de 14 à 11 points).
+// Ce qu'on en dit à voix haute est en note.
 function dessin(p, f) {
   const s = p.addSlide({ masterName: 'contenu' })
   titre(s, f.titre)
-  let y = 1.7
+  // Un titre d'une ligne laisse sa place au dessin.
+  let y = f.titre.length <= 55 ? 1.2 : 1.7
   const sous = [f.mesure, f.intro].filter(Boolean).join(' · ')
   if (sous) { s.addText(sous, { x: X, y, w: LARGE, h: 0.3, fontFace: POLICE, fontSize: 14, color: GRIS, margin: 0 }); y += 0.42 }
   if (f.chiffres?.length) {
@@ -187,9 +191,9 @@ function dessin(p, f) {
     f.chiffres.forEach((c, i) => s.addText([{ text: c.libelle, options: { color: GRIS, fontSize: 11, breakLine: true } }, { text: c.valeur, options: { color: ENCRE, fontSize: 16, bold: true } }], { x: X + i * w, y, w: w - 0.15, h: 0.6, fontFace: POLICE, valign: 'top', margin: 0 }))
     y += 0.75
   }
-  // Le pied : une ligne de Calibri en 11 points tient environ 165 signes sur la largeur de la diapositive.
-  const lignes = f.lignes.reduce((a, l) => a + Math.ceil(l.texte.length / 165), 0), pied = lignes ? 0.19 * lignes + 0.1 : 0
-  const cadre = { x: X, y: y + 0.05, w: LARGE, h: 6.8 - pied - y - 0.2 }
+  // La hauteur du texte sous le dessin : une ligne de Calibri en 11 points tient environ 165 signes sur la largeur.
+  const hauteurDuTexte = (taille) => (f.lignes.length ? (f.lignes.reduce((a, l) => a + Math.ceil(l.texte.length / ((165 * 11) / taille)), 0) * taille * 1.25) / 72 + 0.1 : 0)
+  const cadre = { x: X, y: y + 0.05, w: LARGE, h: BAS - hauteurDuTexte(11) - y - 0.2 }
   const hauteur = f.images.reduce((a, i) => a + i.hauteur, 0), parPixel = Math.min(cadre.w / f.images[0].largeur, cadre.h / hauteur)
   let yi = cadre.y
   for (const i of f.images) {
@@ -197,7 +201,10 @@ function dessin(p, f) {
     s.addImage({ data: i.image, x: cadre.x + (cadre.w - w) / 2, y: yi, w, h, altText: f.description })
     yi += h
   }
-  if (lignes) s.addText(f.lignes.map((l) => ({ text: l.texte, options: { color: l.alerte ? ALERTE : GRIS, breakLine: true } })), { x: X, y: 6.8 - pied, w: LARGE, h: pied, fontFace: POLICE, fontSize: 11, valign: 'top', margin: 0 })
+  if (f.lignes.length) {
+    const taille = [14, 13, 12].find((t) => hauteurDuTexte(t) <= BAS - yi - 0.15) || 11
+    s.addText(f.lignes.map((l) => ({ text: l.texte, options: { color: l.alerte ? ALERTE : GRIS, breakLine: true } })), { x: X, y: yi + 0.15, w: LARGE, h: hauteurDuTexte(taille), fontFace: POLICE, fontSize: taille, valign: 'top', margin: 0 })
+  }
   s.addNotes([f.description, ...f.lignes.map((l) => l.texte)].filter(Boolean).join('\n'))
 }
 

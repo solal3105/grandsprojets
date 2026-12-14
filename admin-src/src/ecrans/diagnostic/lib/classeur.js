@@ -41,17 +41,19 @@ function nomDeFeuille(nom, pris) {
   return n
 }
 
-function feuille(XLSX, lignes) {
+// `tableau` : les lignes qui donnent leur largeur aux colonnes, quand un titre ou une note d'une seule cellule ne doit
+// pas élargir la première.
+function feuille(XLSX, lignes, tableau = lignes) {
   const f = XLSX.utils.aoa_to_sheet(lignes)
   const n = Math.max(...lignes.map((l) => l.length))
-  f['!cols'] = Array.from({ length: n }, (_, j) => ({ wch: Math.min(70, Math.max(10, ...lignes.map((l) => String(l[j]?.v ?? l[j] ?? '').length + 2))) }))
+  f['!cols'] = Array.from({ length: n }, (_, j) => ({ wch: Math.min(70, Math.max(10, ...tableau.map((l) => String(l[j]?.v ?? l[j] ?? '').length + 2))) }))
   return f
 }
 
 /** Le classeur, prêt à écrire (XLSX.write). `dessins` : les coupes de rue et les profils en long que le document emporte (dessinsDuDocument). */
 export function composerClasseur(XLSX, doc, { territoire, date, dessins = [] }) {
   const classeur = XLSX.utils.book_new(), pris = new Set()
-  const ajouter = (nom, lignes) => XLSX.utils.book_append_sheet(classeur, feuille(XLSX, lignes), nomDeFeuille(nom, pris))
+  const ajouter = (nom, lignes, tableau) => XLSX.utils.book_append_sheet(classeur, feuille(XLSX, lignes, tableau), nomDeFeuille(nom, pris))
   const synthese = [['Titre', doc.titre], ['Objet', texteSimple(doc.objet)], ['Territoire', territoire], ['Date', date], []]
   if (doc.chiffres_cles?.length) synthese.push(['Chiffres clés'], ...doc.chiffres_cles.map((k) => [enCellule(k.valeur), texteSimple(k.libelle)]), [])
   if (doc.en_bref?.length) synthese.push(['Ce qu’il faut retenir'], ...doc.en_bref.map((t, i) => [i + 1, texteSimple(t)]), [])
@@ -77,8 +79,8 @@ export function composerClasseur(XLSX, doc, { territoire, date, dessins = [] }) 
   })
   // Les chiffres des dessins : sous le nom de la rue ou de la voie, le tableau, puis ce qu'il faut en savoir.
   for (const d of dessins) {
-    for (const t of d.coupes.map(tableauDeLaRue)) ajouter(`Rue ${t.titre}`, [[t.titre], [], t.entetes, ...t.lignes, [], ...t.notes.map((n) => [n])])
-    for (const t of d.profils.map(tableauDuProfil)) ajouter(`Profil ${t.titre}`, [[`Profil en long : ${t.titre}`], ...t.chiffres.map((c) => [c.libelle, c.valeur]), [], t.entetes, ...t.lignes, [], ...t.notes.map((n) => [n])])
+    for (const t of d.coupes.map(tableauDeLaRue)) ajouter(t.feuille, [[t.titre], [], t.entetes, ...t.lignes, [], ...t.notes.map((n) => [n])], [t.entetes, ...t.lignes])
+    for (const t of d.profils.map(tableauDuProfil)) ajouter(t.feuille, [[`Profil en long : ${t.titre}`], ...t.chiffres.map((c) => [c.libelle, c.valeur]), [], t.entetes, ...t.lignes, [], ...t.notes.map((n) => [n])], [t.entetes, ...t.lignes, ...t.chiffres.map((c) => [c.libelle, c.valeur])])
   }
   return classeur
 }

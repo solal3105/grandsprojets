@@ -141,8 +141,8 @@ export const legendeDeLaCoupe = (c) => c.bandes.filter((b) => b.legende).map((b)
   texte: `${b.intitule} : ${metres(b.largeur_m)}${b.etroit ? `, sous les ${metres(TROTTOIR_ACCESSIBLE_M)} où passe un fauteuil roulant (mobilier compris)` : ''}`, etroit: b.etroit,
 }))
 
-/** La longueur d'une rue en séquences, en mètres (0 pour une coupe d'un seul tronçon). */
-export const longueurDeLaRue = (coupe) => coupe?.sequences?.reduce((a, q) => a + (Number(q.longueur_m) || 0), 0) || 0
+// La longueur d'une rue en séquences, en mètres (0 pour une coupe d'un seul tronçon).
+const longueurDeLaRue = (coupe) => coupe?.sequences?.reduce((a, q) => a + (Number(q.longueur_m) || 0), 0) || 0
 
 /** Ce qu'une rue en séquences dit à côté de son titre : le nombre de ses séquences et sa longueur. */
 export function mesureDeLaRue(coupe) {

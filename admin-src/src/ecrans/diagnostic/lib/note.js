@@ -8,7 +8,7 @@
  * Le rapport de zone (doc.rapport) a sa propre mise en page (rapport.js). Le
  * PDF est fait dans le navigateur : rien n'est calculé ni gardé ailleurs.
  */
-import { ACCENT, ENCRE, GRIS, chargerPdf, dessin, enLigne, figure, pages, tableau, texteRiche } from './pdf.js'
+import { ACCENT, ENCRE, GRIS, chargerPdf, dessin, enLigne, figure, lisible, pages, tableau, texteRiche } from './pdf.js'
 import { RESSERREE, cartesDuDocument, nomDuFichier } from './document.js'
 import { figuresDuDocument } from './dessins-documents.js'
 import { definitionRapport } from './rapport.js'
@@ -31,12 +31,12 @@ function barres(g) {
         { text: g.series.flatMap((n, i) => [{ text: '■ ', color: SERIES[i % SERIES.length] }, { text: `${n}   `, color: GRIS }]), fontSize: 8.5, margin: [0, 0, 0, 4] },
         ...bs.map((b, k) => {
           const x = geo.barres[k], rects = x.segments.map((s, i) => rect(x.debut + s.debut * x.largeur, s.largeur * x.largeur, SERIES[i % SERIES.length]))
-          return { columns: [{ width: 150, text: b.libelle, fontSize: 9.5 }, { width: L + 6, canvas: [...rects, ...zero] }, { width: '*', text: b.valeurs.map((v) => nombre(v, 1)).join(' · '), fontSize: 8.5, color: GRIS }], margin: [0, 1.5, 0, 1.5] }
+          return { columns: [{ width: 150, text: b.libelle, fontSize: 9.5 }, { width: L + 6, canvas: [...rects, ...zero] }, { width: '*', text: b.valeurs.map((v) => lisible(nombre(v, 1))).join(' · '), fontSize: 8.5, color: GRIS }], margin: [0, 1.5, 0, 1.5] }
         })],
       unbreakable: true, margin: [0, 2, 0, 12],
     }
   }
-  const ligne = (libelle, v, debut, largeur, couleur) => ({ columns: [{ width: 170, text: libelle, fontSize: 9.5 }, { width: L + 6, canvas: [rect(debut, largeur, couleur), ...zero] }, { width: '*', text: nombre(v, 1), fontSize: 9.5 }], margin: [0, 1.5, 0, 1.5] })
+  const ligne = (libelle, v, debut, largeur, couleur) => ({ columns: [{ width: 170, text: libelle, fontSize: 9.5 }, { width: L + 6, canvas: [rect(debut, largeur, couleur), ...zero] }, { width: '*', text: lisible(nombre(v, 1)), fontSize: 9.5 }], margin: [0, 1.5, 0, 1.5] })
   const accent = bs.some((x) => x.accent)
   const ref = g.reference && !bs.some((x) => x.valeur === g.reference.valeur) && geo.reference != null ? g.reference : null
   return {

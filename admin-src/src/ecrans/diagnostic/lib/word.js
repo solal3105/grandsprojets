@@ -72,11 +72,11 @@ export function composerWord(docx, doc, { territoire, date, cartes = new Map(), 
     new Paragraph({ spacing: { after: 120 } }),
   ]
   // Le dessin d'une réponse : son titre et ce qu'il mesure, ses chiffres, ses images sur toute la largeur, puis sa
-  // légende, ses notes et sa source, tenus ensemble sur la même page.
+  // légende, ses notes et sa source, tenus ensemble sur la même page. Un chiffre ne se coupe pas en fin de ligne.
   const dessin = (f) => [
     new Paragraph({ keepNext: true, spacing: { before: 200, after: 40 }, children: [new TextRun({ text: f.titre, bold: true, size: 21 }), ...(f.mesure ? [new TextRun({ text: `    ${f.mesure}`, size: 17, color: GRIS })] : [])] }),
     ...(f.intro ? [new Paragraph({ keepNext: true, spacing: { after: 40 }, children: [new TextRun({ text: f.intro, size: 17, color: GRIS })] })] : []),
-    ...(f.chiffres?.length ? [new Paragraph({ keepNext: true, spacing: { after: 40 }, children: f.chiffres.flatMap((c, i) => [new TextRun({ text: `${i ? '     ' : ''}${c.libelle} : `, size: 17, color: GRIS }), new TextRun({ text: c.valeur, size: 18, bold: true })]) })] : []),
+    ...(f.chiffres?.length ? [new Paragraph({ keepNext: true, spacing: { after: 40 }, children: f.chiffres.flatMap((c, i) => [new TextRun({ text: `${i ? '     ' : ''}${c.libelle} : `, size: 17, color: GRIS }), new TextRun({ text: c.valeur.replace(/ /g, '\u00a0'), size: 18, bold: true })]) })] : []),
     ...f.images.map((i) => image(i.image, 'png', LARGEUR, Math.round((LARGEUR * i.hauteur) / i.largeur))),
     ...f.lignes.map((l, i) => new Paragraph({ keepNext: i < f.lignes.length - 1, spacing: { after: 20 }, children: [new TextRun({ text: l.texte, size: 17, color: l.alerte ? ALERTE : GRIS })] })),
     new Paragraph({ spacing: { after: 120 } }),

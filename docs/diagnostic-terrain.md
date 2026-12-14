@@ -40,8 +40,35 @@ rues croisées, un passage sur un pont ou dans un tunnel hachuré et sans tracé
 un creux douteux du modèle en pointillé. Survoler ou toucher le profil dit le
 point et le montre sur la carte de la réponse (`lib/point-sur-la-carte.js`).
 Les altitudes viennent du RGE ALTI de l'IGN, un modèle du sol et non de la
-chaussée : le dessin le dit sous lui. Le profil n'entre pas encore dans les
-documents emportés.
+chaussée : le dessin le dit sous lui.
+
+Les dessins d'une réponse partent avec son document : la coupe d'une rue, la
+rue entière vue de haut (avec la coupe de la séquence choisie par le moteur,
+comme à l'écran) et le profil en long. `lib/dessins-documents.js` en fait des
+SVG autonomes, clairs, à l'encre et aux gris des documents, d'après les mêmes
+calculs purs que l'écran (`lectureDeLaCoupe` et `rubanDeLaRue` de
+`lib/coupe.js`, `geometrieDuProfil` de `lib/profil-en-long.js`) : aucune règle
+de mise en place n'y est réécrite, et les phrases de légende, de source et de
+limites sont celles de l'écran, écrites une fois dans ces deux fichiers. La
+note PDF garde le SVG en vecteurs (`dessin` de `lib/pdf.js`, un bloc qui ne se
+coupe pas d'une page à l'autre) ; le document Word et le diaporama en reçoivent
+une image PNG faite par le navigateur (`enImage`), au triple de sa taille pour
+Word, au quadruple pour une diapositive, chaque dessin sur sa propre
+diapositive ; le classeur en reçoit les chiffres, une feuille par rue (ses
+séquences et leurs largeurs mesurées) et une par profil (ses tronçons de
+pente). Un document ne défile pas : une rue plus longue que la ligne revient à
+la ligne (trois lignes au plus sur une page, deux sur une diapositive), et une
+rue plus longue encore serre ses longueurs, ce que dit la note sous le dessin.
+La rue posée sur la carte n'entre dans aucun document.
+
+Le format de document du moteur (`document_pdf`) n'a pas de place pour un
+dessin : c'est la page qui les joint (`dessinsDuDocument` de
+`lib/document.js`). Un document emporte les dessins de sa propre réponse, et
+ceux des réponses dont une de ses parties montre la carte (une note demandée
+après coup cite la carte du tour précédent) ; chaque dessin suit la partie qui
+montre la carte de son tour, ou la dernière partie, et ne part qu'une fois. Le
+rapport de zone, dont les parties citent des couches et non des tours, n'en
+emporte pas.
 
 ## Les calculs de Mapbox et la vue de la carte
 
@@ -318,6 +345,11 @@ d'une zone).
   `tests/unauth.diagnostic-profil-en-long.spec.js` (0.119), l'écran dans
   `tests/unauth.administration.diagnostic-profil.spec.js` (20.12 : dessin,
   survol, largeur d'un téléphone, point posé sur la carte).
+- Dessins d'une réponse dans ses documents : en pur JS dans
+  `tests/unauth.diagnostic-dessins-documents.spec.js` (0.122 : le SVG comparé à
+  la géométrie de l'écran, puis ce que chaque format en garde), et de bout en
+  bout dans l'essai 20.10.72 de l'écran (les quatre fichiers téléchargés,
+  leurs images mesurées).
 - Base : la migration se rejoue sur PGlite dans
   `tests/unauth.diagnostic-base.spec.js` (0.103 pour l'essai public : crédit,
   première réponse au-delà, enveloppe, adresse confirmée).

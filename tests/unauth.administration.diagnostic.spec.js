@@ -761,6 +761,52 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     // Les nombres d'un tableau s'écrivent en nombres
     expect(XLSX.utils.sheet_to_json(classeur.Sheets[classeur.SheetNames[1]], { header: 1 })[1]).toEqual(['Les Cassissines', 0]);
   });
+
+  test('20.10.72 - Une réponse qui dessine une rue et un profil en long les emporte dans ses quatre formats', async ({ page }) => {
+    // Jusqu'au 14/12/2026, la coupe d'une rue, sa vue de haut et le profil en long restaient à l'écran : le PDF d'une
+    // réponse sur le profil d'une rue partait sans eux.
+    const bandes = [{ usage: 'trottoir', cote: 'gauche', largeur_m: 2 }, { usage: 'voies', largeur_m: 7, voies: 2, circulation: 'double sens', dans_la_chaussee: true }, { usage: 'trottoir', cote: 'droit', largeur_m: 3 }];
+    const rue = { ref: 'profil_1', titre: 'Cours Emile Zola', choisie: 0, sequences: [
+      { ref: 'profil_1#0', numero: 1, du: 'Rue A', au: 'Rue B', longueur_m: 250, coupe: { largeur_m: 12, non_mesure: [], source: 'Metropole de Lyon', bandes } },
+      { ref: 'profil_1#1', numero: 2, du: 'Rue B', au: 'Rue C', longueur_m: 150, coupe: null },
+    ] };
+    const profil = {
+      ref: 'relief_1', titre: 'Montee d\'essai', de: 'Rue du Bas', vers: 'Place du Haut', longueur_m: 400, pas_m: 10, source: 'IGN, RGE ALTI',
+      points: Array.from({ length: 41 }, (_, i) => [i * 10, 200 + i * 0.5, 4.83 + i * 0.0001, 45.77]),
+      troncons: [{ troncon: 1, ref: 'relief_1#0', de_m: 0, a_m: 300, longueur_m: 300, altitude_debut_m: 200, altitude_fin_m: 215, denivele_m: 15, pente_pct: 5, classe: 2 }, { troncon: 2, ref: 'relief_1#1', de_m: 300, a_m: 400, longueur_m: 100, non_mesure: 'pont' }],
+      croisements: [{ s_m: 2, nom: 'Rue du Bas' }], chiffres: { altitude_depart_m: 200, altitude_arrivee_m: 220, denivele_positif_m: 20, denivele_negatif_m: 0, pente_moyenne_pct: 5, pente_max_pct: 5, pente_max_sur_m: 300 },
+    };
+    const note = { titre: 'Le cours Emile Zola monte de 20 m', objet: 'La rue et son relief.', sections: [{ titre: 'Une chaussée de 7 m', texte: 'La chaussée fait 7 m.' }], limites: 'Le modèle décrit le sol.' };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      Object.assign(evenements.at(-1), { coupes: [rue], profils_en_long: [profil] });
+      evenements.splice(evenements.length - 1, 0, { type: 'document', doc: note });
+      return evenements;
+    } } });
+    await poser(page);
+    // La vue de haut, la coupe de la séquence choisie et le profil : trois dessins, dits sur la carte du document
+    await expect(page.locator('[data-note]')).toContainText('Note PDF, 1 partie, 3 dessins');
+    const telecharger = async (declencher) => { const [f] = await Promise.all([page.waitForEvent('download'), declencher()]); return { nom: f.suggestedFilename(), octets: readFileSync(await f.path()) }; };
+    const autre = async (nom) => telecharger(async () => { await page.getByRole('button', { name: 'Télécharger dans un autre format' }).click(); await page.getByRole('menuitem', { name: nom }).click(); });
+    // La largeur, en pixels, de chaque image PNG d'un fichier Office (octets 16 à 19 de son en-tête)
+    const largeurs = async (zip, dossier) => Promise.all(Object.keys(zip.files).filter((n) => n.startsWith(dossier) && n.endsWith('.png')).map(async (n) => (await zip.file(n).async('nodebuffer')).readUInt32BE(16)));
+    const pdf = await telecharger(() => page.getByRole('button', { name: 'Télécharger la note' }).click());
+    expect(pdf.octets.subarray(0, 5).toString()).toBe('%PDF-');
+    // Word : trois images, au triple de leur taille sur la page (642 pixels), avec leur titre, leur légende et leur source
+    const word = await JSZip.loadAsync((await autre('Word')).octets), corps = await word.file('word/document.xml').async('string');
+    expect((corps.match(/<w:drawing>/g) || []).length).toBe(3);
+    for (const t of ['Vue de haut : Cours Emile Zola', 'Coupe : Cours Emile Zola, séquence 1, de Rue A à Rue B, 250 m', 'Profil en long : Montee d&apos;essai', 'Largeurs mesurées par Metropole de Lyon.', 'Ce modèle décrit le sol, pas la chaussée']) expect(corps).toContain(t);
+    expect(await largeurs(word, 'word/media/')).toEqual([1920, 1920, 1920]);
+    // PowerPoint : une diapositive par dessin, ses images quatre fois plus grandes que leur dessin
+    const pptx = await JSZip.loadAsync((await autre('PowerPoint')).octets);
+    const diapos = (await Promise.all(Object.keys(pptx.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).map((n) => pptx.file(n).async('string')))).join(' ');
+    for (const t of ['Vue de haut : Cours Emile Zola', 'Coupe : Cours Emile Zola', 'Profil en long : Montee']) expect(diapos).toContain(t);
+    expect(await largeurs(pptx, 'ppt/media/')).toEqual([3600, 3600, 3600]);
+    // Excel : les séquences de la rue et les tronçons du profil en tableaux
+    const classeur = XLSX.read((await autre('Excel')).octets);
+    expect(classeur.SheetNames).toEqual(['Synthèse', 'Séquences Cours Emile Zola', 'Profil Montee d\'essai']);
+    expect(XLSX.utils.sheet_to_json(classeur.Sheets['Séquences Cours Emile Zola'], { header: 1 })[3].slice(0, 9)).toEqual([1, 'Rue A', 'Rue B', 250, 2, 7, 0, 3, 12]);
+  });
 });
 
 /**

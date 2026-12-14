@@ -9,6 +9,7 @@ import { geometrieDuProfil, noteDuProfil } from '../admin-src/src/ecrans/diagnos
 import { LARGEUR, figureDuProfil, figuresDeLaCoupe, figuresDuDocument, svgDeLaCoupe, svgDuProfil, svgDuRuban, tableauDeLaRue, tableauDuProfil } from '../admin-src/src/ecrans/diagnostic/lib/dessins-documents.js';
 import { dessinsDuDocument } from '../admin-src/src/ecrans/diagnostic/lib/document.js';
 import { definitionNote, resumeNote } from '../admin-src/src/ecrans/diagnostic/lib/note.js';
+import { lisible } from '../admin-src/src/ecrans/diagnostic/lib/pdf.js';
 import { composerWord } from '../admin-src/src/ecrans/diagnostic/lib/word.js';
 import { DESSIN_DIAPO, composerDiaporama, resumeDiaporama } from '../admin-src/src/ecrans/diagnostic/lib/diaporama.js';
 import { composerClasseur } from '../admin-src/src/ecrans/diagnostic/lib/classeur.js';
@@ -194,7 +195,7 @@ test.describe('0.122 - Dessins d\'une réponse dans ses documents', () => {
     // Ceux de sa réponse suivent la partie qui montre sa carte
     expect(dessins()).toEqual([{ section: DOC.sections[0], coupes: [RUE, TRONCON], profils: [PROFIL] }]);
     // Sans partie qui montre sa carte : après la dernière partie
-    const sansCarte = { ...DOC, sections: DOC.sections.map(({ carte, ...s }) => s) };
+    const sansCarte = { ...DOC, sections: DOC.sections.map((s) => ({ titre: s.titre, texte: s.texte })) };
     expect(dessinsDuDocument(sansCarte, () => REPONSE)[0].section).toBe(sansCarte.sections[1]);
     // Une note demandée après coup montre la carte d'une réponse précédente : ses dessins la suivent, une seule fois
     const apres = { ...DOC, sections: [{ titre: 'A', texte: 'a' }, { titre: 'B', texte: 'b', carte: 0 }] };
@@ -220,6 +221,10 @@ test.describe('0.122 - Dessins d\'une réponse dans ses documents', () => {
     // Titre, mesure, dessin sur la largeur du texte, légende et source
     const [haut, coupe, , profil] = blocs;
     expect(haut.stack[0].columns.map((c) => c.text)).toEqual(['Vue de haut : Rue Garibaldi', '3 séquences, 640 m']);
+    // Roboto n'a ni l'espace fine des milliers ni la flèche : le PDF écrit une espace insécable et « à »
+    expect(lisible('1\u202f240 m → 2 m')).toBe('1\u00a0240 m à 2 m');
+    expect(profil.stack.find((x) => x.table).table.body[0][0].stack[1].text).toBe('200 m à 220 m');
+    expect(JSON.stringify(blocs)).not.toMatch(/\u202f|→/);
     expect(haut.stack.find((x) => x.svg).width).toBe(495);
     expect(coupe.stack.at(-1).text).toBe('Largeurs mesurées par Métropole de Lyon.');
     expect(profil.stack.some((x) => x.table?.body[0].length === 5)).toBe(true);
@@ -254,19 +259,25 @@ test.describe('0.122 - Dessins d\'une réponse dans ses documents', () => {
     expect([rang('Trois chaussées au nord'), rang('Vue de haut : Rue Garibaldi'), rang('Coupe : Rue Garibaldi'), rang('Coupe : Rue du Canal'), rang('Profil en long'), rang('Une montée régulière')]).toEqual([1, 2, 3, 4, 5, 6]);
     // L'image reste dans la diapositive (12192000 x 6858000 EMU), au-dessus de son pied
     for (const x of xml.slice(2, 6)) {
-      const [, gauche, haut, large, hauteur] = x.match(/<p:pic>.*?<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/s).map(Number);
-      expect(gauche + large).toBeLessThanOrEqual(12192000 - 548640 + 1000);
-      expect(haut + hauteur).toBeLessThanOrEqual(6858000 * (6.8 / 7.5));
+      const images = [...x.matchAll(/<p:pic>.*?<a:off x="(\d+)" y="(\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"\/>/gs)].map((m) => m.slice(1, 5).map(Number));
+      expect(images.length).toBeGreaterThan(0);
+      const bas = Math.max(...images.map(([, haut, , hauteur]) => haut + hauteur));
+      for (const [gauche, , large] of images) expect(gauche + large).toBeLessThanOrEqual(12192000 - 548640 + 1000);
       expect(x).not.toContain('normAutofit');
+      // Sa légende et sa source le suivent, en 11 points au moins, sans déborder du bas de la diapositive
+      const pied = x.split('<p:sp>').find((b) => /Largeurs mesurées|La rue est déroulée|Ce modèle décrit le sol/.test(b));
+      const [, hautDuPied, hauteurDuPied] = pied.match(/<a:off x="\d+" y="(\d+)"\/>\s*<a:ext cx="\d+" cy="(\d+)"\/>/).map(Number);
+      expect(hautDuPied).toBeGreaterThanOrEqual(bas);
+      expect(hautDuPied + hauteurDuPied).toBeLessThanOrEqual(6858000 * (6.8 / 7.5) + 1000);
+      expect(Math.min(...[...pied.matchAll(/sz="(\d+)"/g)].map((m) => Number(m[1])))).toBeGreaterThanOrEqual(1100);
     }
     expect(xml[5]).toContain('Ce modèle décrit le sol, pas la chaussée');
-    expect(xml[5]).toContain('sz="1100"');
   });
 
   test('0.122.11 - Le classeur a une feuille par rue, ses séquences et leurs largeurs en nombres, et une par profil, ses tronçons', () => {
     const classeur = composerClasseur(XLSX, DOC, { territoire: 'Lyon', date: '14 décembre 2026', dessins: dessins() });
-    expect(classeur.SheetNames).toEqual(['Synthèse', 'Rue Rue Garibaldi', 'Rue Rue du Canal', 'Profil Montée d\'essai (Ville', ]);
-    const rue = XLSX.utils.sheet_to_json(classeur.Sheets['Rue Rue Garibaldi'], { header: 1 });
+    expect(classeur.SheetNames).toEqual(['Synthèse', 'Séquences Rue Garibaldi', 'Coupe Rue du Canal', 'Profil Montée d\'essai (Ville']);
+    const rue = XLSX.utils.sheet_to_json(classeur.Sheets['Séquences Rue Garibaldi'], { header: 1 });
     expect(rue[2]).toEqual(tableauDeLaRue(RUE).entetes);
     // Séquence 1 : trottoirs, chaussées, séparateurs et largeur mesurée, en nombres
     expect(rue[3].slice(0, 9)).toEqual([1, 'Rue Montgolfier', 'Rue Sully', 240, 3.9, 21.1, 14.2, 4.2, 43.4]);
@@ -275,6 +286,10 @@ test.describe('0.122 - Dessins d\'une réponse dans ses documents', () => {
     expect(rue[4].slice(0, 4)).toEqual([2, 'Rue Sully', 'Cours Vitton', 160]);
     expect(rue[4][9]).toBe('Le gestionnaire ne publie pas de largeur sur cette séquence.');
     expect(rue.at(-1)).toEqual(['Largeurs mesurées par Métropole de Lyon.']);
+    // Un tronçon seul n'a qu'une ligne, sans colonnes de séquence ; le titre et les notes n'élargissent pas la première colonne
+    const canal = classeur.Sheets['Coupe Rue du Canal'];
+    expect(XLSX.utils.sheet_to_json(canal, { header: 1 })[3].slice(0, 5)).toEqual([1.2, 7, 0, '', 8.2]);
+    expect(classeur.Sheets['Séquences Rue Garibaldi']['!cols'][0].wch).toBeLessThan(20);
     const profil = XLSX.utils.sheet_to_json(classeur.Sheets[classeur.SheetNames[3]], { header: 1 });
     const debut = profil.findIndex((l) => l[0] === 'Tronçon');
     expect(profil[debut]).toEqual(tableauDuProfil(PROFIL).entetes);
