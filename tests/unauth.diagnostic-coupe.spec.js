@@ -237,6 +237,12 @@ test.describe('0.116 - Coupe d\'une rue', () => {
     expect(morceaux('bas')).toHaveLength(2);
     expect(morceaux('bas')[1][0]).toBeCloseTo(milieu + 5 * kl, 6);
     expect(morceaux('bas')[1][1]).toBeCloseTo(s0.x + s0.w + 0.5, 6);
+    // La cote du trottoir du haut s'écarte de Rue X pour rester lisible, celle du bas aussi
+    for (const cote of s0.cotes.filter((t) => t.sur === 'trottoir')) {
+      const demi = (cote.texte.length * 6) / 2, rue = cote.y < s0.bords[0] ? 3 * kl : 5 * kl;
+      expect(Math.abs(cote.x - milieu)).toBeGreaterThanOrEqual(rue + demi + 4);
+    }
+    expect(s0.cotes.filter((t) => t.sur === 'trottoir')).toHaveLength(2);
     // Les rues qui bornent les séquences sont nommées d'abord
     expect(r.noms.find((n) => n.nom === 'Rue B')).toBeTruthy();
   });

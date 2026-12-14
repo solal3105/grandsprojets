@@ -282,6 +282,14 @@ export function rubanDeLaRue(coupe, largeurVue, mesurer = (texte) => texte.lengt
   for (const q of sequences) {
     q.facades = q.facades.flatMap((f) => sansCoupures([q.x, q.x + q.w + 0.5], croisees.flatMap((c) => c.cotes.filter((p) => p.cote === f.cote).map((p) => [p.x0, p.x1])))
       .map(([de, a]) => ({ y: f.y, de, a })))
+    // La cote d'un trottoir se pose au plus près du milieu, hors des rues croisées de son côté ; sans place, elle se tait.
+    q.cotes = q.cotes.flatMap((t) => {
+      if (t.sur !== 'trottoir') return [t]
+      const cote = t.y < q.bords[0] ? 'haut' : 'bas', l = mesurer(t.texte) / 2 + 4
+      const libres = sansCoupures([q.x + l, q.x + q.w - l], croisees.flatMap((c) => c.cotes.filter((p) => p.cote === cote).map((p) => [p.x0 - RUBAN.rayonPx - l, p.x1 + RUBAN.rayonPx + l])))
+      const places = libres.map(([a, b]) => Math.min(b, Math.max(a, t.x))).sort((a, b) => Math.abs(a - t.x) - Math.abs(b - t.x))
+      return places.length ? [{ ...t, x: places[0] }] : []
+    })
   }
   // Les noms : début et fin de la rue sur la ligne du bas, puis chaque rue croisée sur la première ligne où il tient.
   const longueurPx = x
