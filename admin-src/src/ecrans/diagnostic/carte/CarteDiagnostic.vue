@@ -337,7 +337,7 @@ const outils = computed(() => [
               </TooltipTrigger>
               <TooltipContent side="left">Réglages de la carte</TooltipContent>
             </Tooltip>
-            <PopoverContent side="left" align="start" class="w-96 max-w-[calc(100vw-2rem)] p-0">
+            <PopoverContent side="left" align="start" class="w-96 max-w-[calc(100vw-4.5rem)] p-0">
               <ReglagesCarte :echange="echange" :vue="vueCarte" />
             </PopoverContent>
           </Popover>
