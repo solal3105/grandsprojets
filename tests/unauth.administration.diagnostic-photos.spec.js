@@ -74,7 +74,7 @@ test.describe('20.13 - Diagnostic terrain : les photos d\'une rue', () => {
     expect(await vignettes.locator('span').last().evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
     // Le crédit : la source, chaque auteur une fois, sa licence et le lien vers son texte
     const credit = bande.locator('[data-credit]');
-    await expect(credit).toHaveText('Photos partagées dans Panoramax par ville-exemple (Licence Ouverte 2.0) et une passante (CC BY-SA 4.0). Chacune montre la rue le jour de sa prise de vue.');
+    await expect(credit).toHaveText('Photos partagées dans Panoramax par ville-exemple (Licence Ouverte 2.0) et une passante (CC BY-SA 4.0). Chacune montre l\'endroit tel qu\'il était le jour de sa prise de vue.');
     await expect(credit.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
     await expect(credit.getByRole('link', { name: 'Licence Ouverte 2.0' })).toHaveAttribute('target', '_blank');
   });
@@ -111,7 +111,7 @@ test.describe('20.13 - Diagnostic terrain : les photos d\'une rue', () => {
     await expect(bande.locator('[data-photo]')).toHaveCount(4);
     await expect(bande.locator('[data-photo="photo-2"]')).toHaveCount(0);
     // L'auteur de la photo perdue n'est plus crédité
-    await expect(bande.locator('[data-credit]')).toHaveText('Photos partagées dans Panoramax par ville-exemple (Licence Ouverte 2.0). Chacune montre la rue le jour de sa prise de vue.');
+    await expect(bande.locator('[data-credit]')).toHaveText('Photos partagées dans Panoramax par ville-exemple (Licence Ouverte 2.0). Chacune montre l\'endroit tel qu\'il était le jour de sa prise de vue.');
     await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
   });
 

@@ -51,7 +51,7 @@ function fermer(ouvert) { if (!ouvert) { ouverte.value = null; renvois.pointer?.
     <p class="text-xs leading-relaxed text-pretty text-muted-foreground" data-credit>
       Photos partagées dans {{ jeu.source }} par
       <template v-for="(c, i) in credits" :key="`${c.nom}|${c.licence}`">{{ c.nom }} (<a v-if="c.licenceUrl" :href="c.licenceUrl" target="_blank" rel="noopener noreferrer" class="underline decoration-foreground/25 underline-offset-2 hover:decoration-foreground/60">{{ c.licence }}</a><template v-else>{{ c.licence }}</template>){{ i < credits.length - 2 ? ', ' : i === credits.length - 2 ? ' et ' : '' }}</template>.
-      Chacune montre la rue le jour de sa prise de vue.
+      Chacune montre l'endroit tel qu'il était le jour de sa prise de vue.
     </p>
 
     <Dialog :open="Boolean(ouverte)" @update:open="fermer">
