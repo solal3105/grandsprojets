@@ -28,10 +28,11 @@ export function enveloppeDuJour(env = process.env) {
 }
 /**
  * Ce que la page de l'administration sait montrer en plus d'une réponse : les trajets calculés par Mapbox, refaits sur
- * sa carte depuis leur recette (navigation), et la vue de sa carte réglée par l'assistant (vue). Le moteur ne branche
- * ses outils de trajet et de réglage que pour une page qui les annonce (contrat du moteur, docs/contrat-administration.md).
+ * sa carte depuis leur recette (navigation), la vue de sa carte réglée par l'assistant (vue), et cette carte remontée
+ * à une époque de l'IGN, photographie ou carte ancienne (epoques). Le moteur ne branche ses outils de trajet et de
+ * réglage que pour une page qui les annonce (contrat du moteur, docs/contrat-administration.md).
  */
-export const CAPACITES_CARTE = ['navigation', 'vue'];
+export const CAPACITES_CARTE = ['navigation', 'vue', 'epoques'];
 /** Longueur maximale d'une question, en caractères (contrainte de la base). */
 export const QUESTION_MAX = 2000;
 /** Tours précédents donnés au moteur pour comprendre une suite. */
