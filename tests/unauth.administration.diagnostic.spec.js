@@ -762,9 +762,8 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     expect(XLSX.utils.sheet_to_json(classeur.Sheets[classeur.SheetNames[1]], { header: 1 })[1]).toEqual(['Les Cassissines', 0]);
   });
 
-  test('20.10.72 - Une réponse qui dessine une rue et un profil en long les emporte dans ses quatre formats', async ({ page }) => {
-    // Jusqu'au 14/12/2026, la coupe d'une rue, sa vue de haut et le profil en long restaient à l'écran : le PDF d'une
-    // réponse sur le profil d'une rue partait sans eux.
+  // Une réponse qui dessine une rue en deux séquences et un profil en long, avec le document que l'assistant en fait
+  async function poserRueEtRelief(page, format = null) {
     const bandes = [{ usage: 'trottoir', cote: 'gauche', largeur_m: 2 }, { usage: 'voies', largeur_m: 7, voies: 2, circulation: 'double sens', dans_la_chaussee: true }, { usage: 'trottoir', cote: 'droit', largeur_m: 3 }];
     const rue = { ref: 'profil_1', titre: 'Cours Emile Zola', choisie: 0, sequences: [
       { ref: 'profil_1#0', numero: 1, du: 'Rue A', au: 'Rue B', longueur_m: 250, coupe: { largeur_m: 12, non_mesure: [], source: 'Metropole de Lyon', bandes } },
@@ -776,7 +775,7 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
       troncons: [{ troncon: 1, ref: 'relief_1#0', de_m: 0, a_m: 300, longueur_m: 300, altitude_debut_m: 200, altitude_fin_m: 215, denivele_m: 15, pente_pct: 5, classe: 2 }, { troncon: 2, ref: 'relief_1#1', de_m: 300, a_m: 400, longueur_m: 100, non_mesure: 'pont' }],
       croisements: [{ s_m: 2, nom: 'Rue du Bas' }], chiffres: { altitude_depart_m: 200, altitude_arrivee_m: 220, denivele_positif_m: 20, denivele_negatif_m: 0, pente_moyenne_pct: 5, pente_max_pct: 5, pente_max_sur_m: 300 },
     };
-    const note = { titre: 'Le cours Emile Zola monte de 20 m', objet: 'La rue et son relief.', sections: [{ titre: 'Une chaussée de 7 m', texte: 'La chaussée fait 7 m.' }], limites: 'Le modèle décrit le sol.' };
+    const note = { titre: 'Le cours Emile Zola monte de 20 m', objet: 'La rue et son relief.', sections: [{ titre: 'Une chaussée de 7 m', texte: 'La chaussée fait 7 m.' }], limites: 'Le modèle décrit le sol.', ...(format ? { format } : {}) };
     await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
       const evenements = reponseParDefaut();
       Object.assign(evenements.at(-1), { coupes: [rue], profils_en_long: [profil] });
@@ -784,6 +783,12 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
       return evenements;
     } } });
     await poser(page);
+  }
+
+  test('20.10.72 - Une réponse qui dessine une rue et un profil en long les emporte dans ses quatre formats', async ({ page }) => {
+    // Jusqu'au 14/12/2026, la coupe d'une rue, sa vue de haut et le profil en long restaient à l'écran : le PDF d'une
+    // réponse sur le profil d'une rue partait sans eux.
+    await poserRueEtRelief(page);
     // La vue de haut, la coupe de la séquence choisie et le profil : trois dessins, dits sur la carte du document
     await expect(page.locator('[data-note]')).toContainText('Note PDF, 1 partie, 3 dessins');
     const telecharger = async (declencher) => { const [f] = await Promise.all([page.waitForEvent('download'), declencher()]); return { nom: f.suggestedFilename(), octets: readFileSync(await f.path()) }; };
@@ -806,6 +811,13 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     const classeur = XLSX.read((await autre('Excel')).octets);
     expect(classeur.SheetNames).toEqual(['Synthèse', 'Séquences Cours Emile Zola', 'Profil Montee d\'essai']);
     expect(XLSX.utils.sheet_to_json(classeur.Sheets['Séquences Cours Emile Zola'], { header: 1 })[3].slice(0, 9)).toEqual([1, 'Rue A', 'Rue B', 250, 2, 7, 0, 3, 12]);
+  });
+
+  test('20.10.73 - Un classeur annonce ses feuilles de mesures, pas des dessins', async ({ page }) => {
+    // Un classeur porte les chiffres des dessins en tableaux, une feuille par rue et par profil : sa carte ne promet pas de dessin
+    await poserRueEtRelief(page, 'excel');
+    await expect(page.locator('[data-note]')).toContainText('Classeur Excel, 1 partie, 2 feuilles de mesures');
+    await expect(page.locator('[data-note]')).not.toContainText('dessin');
   });
 });
 

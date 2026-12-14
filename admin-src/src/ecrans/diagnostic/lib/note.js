@@ -106,8 +106,11 @@ export async function preparerNote(doc, options) {
   return { fichier: await pdfMake.createPdf(def).getBlob(), nom: nomDuFichier(doc.titre) }
 }
 
-/** Ce que le document contient, en quelques mots : parties, cartes, dessins (`dessins` : leur nombre), enjeux, sources. */
-export function resumeNote(doc, dessins = 0) {
+/**
+ * Ce que le document contient, en quelques mots : parties, cartes, dessins (`dessins` : leur nombre), enjeux, sources.
+ * Un classeur n'a pas de dessin : il annonce ses feuilles de mesures (`feuilles`), une par rue et par profil en long.
+ */
+export function resumeNote(doc, dessins = 0, feuilles = 0) {
   if (doc.rapport) {
     const n = doc.sections.length, e = doc.enjeux?.length || 0
     return [`${pluriel(n, 'partie', 'parties')} avec leurs cartes`, e ? `${pluriel(e, 'enjeu', 'enjeux')} et leurs pistes d'action` : null].filter(Boolean).join(', ')
@@ -117,6 +120,7 @@ export function resumeNote(doc, dessins = 0) {
     pluriel(doc.sections.length, 'partie', 'parties'),
     cartes ? pluriel(cartes, 'carte', 'cartes') : null,
     dessins ? pluriel(dessins, 'dessin', 'dessins') : null,
+    feuilles ? pluriel(feuilles, 'feuille de mesures', 'feuilles de mesures') : null,
     doc.refs?.length ? pluriel(doc.refs.length, 'source citée', 'sources citées') : null,
   ].filter(Boolean).join(', ')
 }

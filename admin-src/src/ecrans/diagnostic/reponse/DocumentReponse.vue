@@ -50,7 +50,7 @@ const FABRIQUES = {
 const doc = computed(() => { void props.echange.v; return props.echange.r.document })
 const format = computed(() => formatDe(doc.value))
 const autres = computed(() => (doc.value.rapport ? [] : Object.keys(FORMATS).filter((f) => f !== format.value)))
-const resume = computed(() => (doc.value.rapport ? `Rapport PDF, ${resumeNote(doc.value)}` : `${FORMATS[format.value].objet}, ${format.value === 'powerpoint' ? resumeDiaporama(doc.value, figures.value) : resumeNote(doc.value, figures.value)}`))
+const resume = computed(() => (doc.value.rapport ? `Rapport PDF, ${resumeNote(doc.value)}` : `${FORMATS[format.value].objet}, ${format.value === 'powerpoint' ? resumeDiaporama(doc.value, figures.value) : format.value === 'excel' ? resumeNote(doc.value, 0, feuilles.value) : resumeNote(doc.value, figures.value)}`))
 const attente = ref(null)
 // Le fichier fait qui attend le second geste : { fichier, nom, format }.
 const pret = ref(null)
@@ -65,6 +65,8 @@ function memoire() {
 const reponseDe = (k) => (k === 'ici' ? props.echange : memoire()[k])?.r
 const dessins = computed(() => { void props.echange.v; return doc.value ? dessinsDuDocument(doc.value, reponseDe) : [] })
 const figures = computed(() => [...figuresDuDocument(dessins.value).values()].flat().length)
+// Un classeur ne porte pas de dessin : il a une feuille de mesures par rue et par profil en long.
+const feuilles = computed(() => dessins.value.reduce((n, d) => n + d.coupes.length + d.profils.length, 0))
 
 const mesureeDe = (f) => (doc.value.rapport ? 'zone_report' : f === 'pdf' ? 'pdf_note' : f)
 

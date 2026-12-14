@@ -207,6 +207,8 @@ test.describe('0.122 - Dessins d\'une réponse dans ses documents', () => {
     const figures = figuresDuDocument(dessins());
     expect(figures.get(DOC.sections[0]).map((f) => f.genre)).toEqual(['rue', 'coupe', 'coupe', 'profil']);
     expect(resumeNote(DOC, 4)).toBe('2 parties, 1 carte, 4 dessins');
+    // Un classeur n'a pas de dessin : sa carte annonce ses feuilles de mesures
+    expect(resumeNote(DOC, 0, 3)).toBe('2 parties, 1 carte, 3 feuilles de mesures');
     expect(resumeDiaporama(DOC, 4)).toBe('8 diapositives');
   });
 
