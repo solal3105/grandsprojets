@@ -32,10 +32,32 @@ import { unaccentLower } from './texte.mjs';
    le répertoire tient en moins de dix secondes et deux mégaoctets, couches
    interrogées en parallèle. */
 /* Une couche lente un jour répond vite le lendemain (construction_lineaire :
-   200 ms puis une coupure à 12 s, mesurées à Noyal le même après-midi) : un
-   second essai, et deux essais tiennent encore dans une tranche. */
+   200 ms puis une coupure à 12 s, mesurées à Noyal le même après-midi) : elle
+   est reprise, dans un délai commun à tout le relevé, qui tient dans une
+   tranche.
+
+   Les reprises attendent avant de repartir. Mesuré sur le banc du 14/12/2026,
+   l'état de départ étant identique d'un tirage à l'autre : le répertoire de
+   Behren-lès-Forbach est revenu avec 8, 93, 132 puis 137 lieux, celui de
+   Crémieu avec 138 ou 193. La seconde demande partait aussitôt après la
+   première, et échouait de la même façon. Les tirages au répertoire tronqué
+   plaçaient le moins de projets (5 au lieu de 9 à Behren), ou les plaçaient à
+   faux : sans le stade Saint-Blaise dans la liste, le réaménagement du stade
+   allait sur la rue du Stade. */
 const REPERTOIRE_TIMEOUT_MS = 9000;
-const REPERTOIRE_ESSAIS = 2;
+const REPERTOIRE_ESSAIS = 4;
+const REPERTOIRE_DELAI_MS = 18000;
+const REPRISE_PAUSE_MS = 800;
+const REPRISE_PAUSE_MAX_MS = 4000;
+
+/* L'attente demandée par le service (en-tête Retry-After, en secondes), ou
+   une attente qui double à chaque essai. Un léger hasard évite que les couches
+   tombées ensemble repartent ensemble. */
+function pauseAvantReprise(essai, reponse) {
+  const demandee = Number(reponse?.headers?.get('retry-after')) * 1000;
+  const base = demandee > 0 ? demandee : REPRISE_PAUSE_MS * 2 ** (essai - 1);
+  return Math.min(base, REPRISE_PAUSE_MAX_MS) * (0.75 + Math.random() * 0.5);
+}
 const REPERTOIRE_MAX_BYTES = 12000000;
 
 /* Les couches lues, et comment chacune nomme ses objets.
@@ -54,19 +76,24 @@ const COUCHES_REPERTOIRE = [
 ];
 const natureDe = (p) => [p.nature, p.nature_detaillee].filter(Boolean).join(', ');
 
-async function wfsRepertoire(typename, cql, propertyName = null) {
+async function wfsRepertoire(typename, cql, echeance, propertyName = null) {
   const q = new URLSearchParams({
     SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: typename,
     OUTPUTFORMAT: 'application/json', COUNT: '5000', CQL_FILTER: cql,
   });
   if (propertyName) q.set('PROPERTYNAME', propertyName);
   for (let essai = 1; ; essai++) {
+    let reponse = null;
     try {
-      const r = await fetchWithTimeout(`${GEOPF_WFS}?${q}`, { headers: UA }, REPERTOIRE_TIMEOUT_MS);
-      if (!r.ok) throw new Error(`${typename} http=${r.status}`);
-      return (await lireJson(r, REPERTOIRE_TIMEOUT_MS, REPERTOIRE_MAX_BYTES)).features || [];
+      const delai = Math.min(REPERTOIRE_TIMEOUT_MS, echeance - Date.now());
+      reponse = await fetchWithTimeout(`${GEOPF_WFS}?${q}`, { headers: UA }, delai);
+      if (!reponse.ok) throw new Error(`${typename} http=${reponse.status}`);
+      return (await lireJson(reponse, delai, REPERTOIRE_MAX_BYTES)).features || [];
     } catch (e) {
-      if (essai >= REPERTOIRE_ESSAIS) throw e;
+      const pause = pauseAvantReprise(essai, reponse);
+      // Une reprise qui n'aurait plus le temps d'aboutir ne part pas
+      if (essai >= REPERTOIRE_ESSAIS || Date.now() + pause + 1000 > echeance) throw e;
+      await new Promise((ok) => setTimeout(ok, pause));
     }
   }
 }
@@ -86,7 +113,8 @@ function dansLaCommune(f, code, contour) {
    mémoire (clé → géométrie). Une couche qui ne répond pas est simplement
    absente : le reste du répertoire sert quand même. */
 async function releverLeRepertoire(code) {
-  const communes = await wfsRepertoire('BDTOPO_V3:commune', `code_insee='${code}'`);
+  const echeance = Date.now() + REPERTOIRE_DELAI_MS;
+  const communes = await wfsRepertoire('BDTOPO_V3:commune', `code_insee='${code}'`, echeance);
   const contour = communes[0]?.geometry;
   if (!contour) throw new Error('contour de la commune introuvable');
   const pts = pointsDe(contour);
@@ -100,7 +128,7 @@ async function releverLeRepertoire(code) {
   const echecs = [];
   const parCouche = COUCHES_REPERTOIRE.map(async (couche) => {
     try {
-      const feats = await wfsRepertoire(couche.typename, couche.parCode ? `insee_commune='${code}'` : bboxCql());
+      const feats = await wfsRepertoire(couche.typename, couche.parCode ? `insee_commune='${code}'` : bboxCql(), echeance);
       const retenus = couche.parCode ? feats : feats.filter((f) => dansLaCommune(f, code, contour));
       for (const f of retenus) {
         if (!f.geometry) continue;
@@ -120,7 +148,7 @@ async function releverLeRepertoire(code) {
     try {
       const champs = ['cpx_numero', 'cpx_toponyme_route_nommee', 'cpx_toponyme_itineraire_cyclable', 'cpx_toponyme_voie_verte'];
       const feats = await wfsRepertoire('BDTOPO_V3:troncon_de_route',
-        `${bboxCql()} AND (${champs.map((c) => `${c} IS NOT NULL`).join(' OR ')})`,
+        `${bboxCql()} AND (${champs.map((c) => `${c} IS NOT NULL`).join(' OR ')})`, echeance,
         [...champs, 'insee_commune_gauche', 'insee_commune_droite', 'geometrie'].join(','));
       const groupes = new Map();
       for (const f of feats) {

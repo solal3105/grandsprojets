@@ -1,6 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { avisDeLaCommune, fetchBoamp, prefixeSirenCommune } from '../netlify/functions/lib/demo/annonces.mjs';
+import { repertoireDe } from '../netlify/functions/lib/demo/repertoire.mjs';
 import { inspectMairieSite } from '../netlify/functions/lib/demo/site-mairie.mjs';
 
 /**
@@ -112,5 +113,46 @@ test.describe('0.117 - Démo : marchés de la commune et site illisible', () => 
     );
     expect(m.bloque).toBe(false);
     expect(m.candidates.map((c) => new URL(c.url).pathname).sort()).toEqual(['/projets', '/travaux']);
+  });
+
+  /* Le répertoire des lieux de l'IGN, relevé couche par couche sur la
+     Géoplateforme. Sur le banc du 14/12/2026, la même commune revenait avec 8,
+     93 ou 137 lieux : des couches refusées (429) étaient redemandées aussitôt,
+     refusées encore, et le répertoire partait tronqué. */
+  const contour = { type: 'Polygon', coordinates: [[[4.8, 45.8], [4.9, 45.8], [4.9, 45.9], [4.8, 45.9], [4.8, 45.8]]] };
+  const voie = (cleabs, nom) => ({
+    type: 'Feature', properties: { cleabs, nom_voie_ban: nom }, geometry: { type: 'LineString', coordinates: [[4.82, 45.82], [4.83, 45.83]] },
+  });
+  /** La Géoplateforme simulée : la couche des voies refuse ses `refus` premières demandes. */
+  function geoplateforme(refus) {
+    const vues = {};
+    const repondre = (url) => {
+      const couche = url.searchParams.get('TYPENAMES');
+      vues[couche] = (vues[couche] || 0) + 1;
+      if (couche === 'BDTOPO_V3:commune') return json({ features: [{ type: 'Feature', properties: { nom_officiel: 'Exemple' }, geometry: contour }] });
+      if (couche === 'BDTOPO_V3:voie_nommee') {
+        if (vues[couche] <= refus) return new Response('Too Many Requests', { status: 429, headers: { 'retry-after': '0.05' } });
+        return json({ features: [voie('V1', 'Rue des Vergers'), voie('V2', 'Rue de la Liberté')] });
+      }
+      return json({ features: [] });
+    };
+    return { vues, repondre };
+  }
+
+  test('0.117.7 - une couche refusée pour excès de demandes est reprise après une pause', async () => {
+    const g = geoplateforme(2);
+    const rep = await avecFetch(g.repondre, () => repertoireDe('99901'));
+    expect(g.vues['BDTOPO_V3:voie_nommee']).toBe(3);
+    expect(rep.couchesEnEchec).toBe(0);
+    expect(rep.lieux.map((l) => l.n).sort()).toEqual(['Rue de la Liberté', 'Rue des Vergers']);
+  });
+
+  test('0.117.8 - une couche qui refuse toujours manque seule, le reste du répertoire sert', async () => {
+    const g = geoplateforme(Infinity);
+    const rep = await avecFetch(g.repondre, () => repertoireDe('99902'));
+    // Quatre essais au plus, pas une boucle sur un service qui refuse
+    expect(g.vues['BDTOPO_V3:voie_nommee']).toBe(4);
+    expect(rep.couchesEnEchec).toBe(1);
+    expect(rep.lieux).toEqual([]);
   });
 });
