@@ -43,6 +43,29 @@ Les altitudes viennent du RGE ALTI de l'IGN, un modèle du sol et non de la
 chaussée : le dessin le dit sous lui. Le profil n'entre pas encore dans les
 documents emportés.
 
+Quand la réponse porte sur une rue ou un lieu précis, l'assistant peut y joindre
+des photos de terrain (`photos` de l'événement final, montrées par
+`reponse/PhotosDeLaRue.vue`, mises en forme dans `lib/photos.js`) : six au plus,
+trouvées par le moteur dans Panoramax, le commun français des photos prises au
+niveau de la rue (IGN, OpenStreetMap France, collectivités, bénévoles), pour
+toute la France. Une bande de vignettes sous le texte, le jour de la prise de
+vue sous chacune, et une ligne de crédit : l'auteur et la licence de chaque
+photo (Licence Ouverte 2.0 ou CC BY-SA 4.0 selon l'instance qui la publie), que
+ces licences obligent à citer. Les images restent chez Panoramax : la page les
+lie (vignette, puis image standard), sans les recopier ni dire d'où vient la
+visite (`referrerpolicy="no-referrer"`), et une photo qui ne se charge pas
+quitte la bande sans message. Un clic agrandit la photo dans une fenêtre, avec
+sa légende et le lien « Voir dans Panoramax », qui ouvre la visionneuse de
+Panoramax dans un nouvel onglet ; une photo à 360 degrés y est montrée à plat,
+la visionneuse permet d'y tourner le regard. La photo survolée, choisie au
+clavier ou agrandie montre son point sur la carte de la réponse
+(`lib/point-sur-la-carte.js`, comme le profil en long). Seules partent dans la
+page les adresses en https, passées par `lienSur`. L'assistant ne voit pas ces
+photos : il n'en reçoit que le nombre, les dates, les auteurs et les licences,
+et n'en décrit rien. Elles n'entrent pas dans les documents emportés. Essais
+`unauth.diagnostic-photos.spec.js` (0.120) et
+`unauth.administration.diagnostic-photos.spec.js` (20.13).
+
 ## Les calculs de Mapbox et la vue de la carte
 
 L'assistant calcule avec les services de trajet de Mapbox : ce qu'on atteint en
