@@ -5,7 +5,8 @@ import { rubanDeLaRue, TEINTES } from '../lib/coupe.js'
 import { nombre } from '@/lib/nombres.js'
 
 /* La rue entière vue de haut, déroulée de gauche à droite, côté gauche en
- * haut : trottoirs, chaussée, voies et leurs marquages, flèches de sens,
+ * haut : trottoirs, chaussées (contre-allées et site propre compris) et ce
+ * qui les sépare, voies et leurs marquages, flèches de sens,
  * couloir de bus, chaussée hors circulation, façades, et les rues qui la
  * croisent, dessinées en travers à la largeur de leur chaussée, du côté où
  * elles partent, et nommées au-dessus. Ce que le gestionnaire
@@ -143,6 +144,12 @@ const note = computed(() => {
             <g v-for="q in ruban.sequences" :key="`c${q.ref}`">
               <template v-for="(b, j) in q.bandes.filter((b) => b.chaussee)" :key="j">
                 <rect v-for="[de, a] in b.morceaux" :key="de" :x="de" :y="b.y" :width="a - de" :height="b.h" :class="teinte(b.usage)" />
+                <!-- Ce qui sépare deux chaussées a sa bordure de chaque côté. -->
+                <template v-if="b.usage === 'separateur'">
+                  <template v-for="[de, a] in b.morceaux" :key="`k${de}`">
+                    <line v-for="y in [b.y, b.y + b.h]" :key="y" :x1="de" :x2="a" :y1="y" :y2="y" class="stroke-stone-400 dark:stroke-zinc-400" stroke-width="1" />
+                  </template>
+                </template>
               </template>
             </g>
             <!-- Hachures de la chaussée : hors circulation (zébras peints) et ce qui n'en est pas publié. -->

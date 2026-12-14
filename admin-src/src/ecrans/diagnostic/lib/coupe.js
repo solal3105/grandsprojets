@@ -2,8 +2,13 @@
  * La coupe d'une rue sous une réponse, d'après ce que le moteur en envoie
  * (événement final, `coupes`) : ses bandes de gauche à droite, trottoir,
  * chaussée et ses usages, trottoir, chacune avec sa largeur mesurée par le
- * gestionnaire de voirie. Rien n'est estimé ici : une bande que le moteur
- * n'envoie pas n'est pas dessinée, et la coupe dit ce qui n'est pas publié.
+ * gestionnaire de voirie. Une rue à plusieurs chaussées (contre-allées, site
+ * propre de bus) a ses bandes de chaussée numérotées (`chaussee`) et, entre
+ * deux chaussées, une bande `separateur`, large de l'écart entre leurs bords ;
+ * `axe_m` dit où passe le tracé de la rue dans la coupe. Une rue à une seule
+ * chaussée est le même cas, sans numéro ni séparateur, le tracé en son milieu.
+ * Rien n'est estimé ici : une bande que le moteur n'envoie pas n'est pas
+ * dessinée, et la coupe dit ce qui n'est pas publié.
  * Partagé par l'écran (reponse/CoupeReponse.vue) et ses essais.
  */
 import { nombre, pluriel } from '../../../lib/nombres.js'
@@ -14,9 +19,10 @@ import { ligneDuTrace, repereLocal, sansCoupures, traceMesure } from './trace-de
 // la règle d'accessibilité de la voirie. La largeur publiée est celle de tout le trottoir, mobilier compris.
 export const TROTTOIR_ACCESSIBLE_M = 1.4
 
-// Part de la largeur sous laquelle la cote d'une bande ne tient plus sous elle : la légende la donne. Son nom court,
-// au-dessus d'elle, demande à peu près cette part par lettre (une coupe de 340 pixels au plus étroit).
-const PART_COTEE = 0.09
+// Part de la largeur que demande chaque caractère de la cote d'une bande pour tenir sous elle (« 4,1 m » en demande
+// cinq) : en dessous, la légende la donne. Son nom court, au-dessus d'elle, demande à peu près cette part par lettre
+// (une coupe de 340 pixels au plus étroit).
+const PART_PAR_CHIFFRE = 0.02
 const PART_PAR_LETTRE = 0.018
 
 export const metres = (v) => `${nombre(v, 2)} m`
@@ -29,6 +35,7 @@ export const TEINTES = {
   chaussee: { fond: 'bg-zinc-600 dark:bg-zinc-700', trace: 'fill-zinc-600 dark:fill-zinc-700' },
   bus: { fond: 'bg-stone-500 dark:bg-stone-600', trace: 'fill-stone-500 dark:fill-stone-600' },
   hors_circulation: { fond: 'bg-zinc-500 dark:bg-zinc-600', trace: 'fill-zinc-500 dark:fill-zinc-600' },
+  separateur: { fond: 'bg-stone-300 dark:bg-stone-500', trace: 'fill-stone-300 dark:fill-stone-500' },
   inconnu: { fond: 'bg-muted', trace: 'fill-muted' },
 }
 
@@ -39,12 +46,24 @@ function phraseDuManque(cles) {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ni ${parts.at(-1)}` : parts[0]
 }
 
-function intitule(b) {
+// Dans une rue à plusieurs chaussées, l'intitulé d'une bande commence par sa chaussée (« Chaussée 2, couloir de bus ») ;
+// dans une rue qui n'en a qu'une, il se dit seul.
+const dansSaChaussee = (b, nom) => (b.chaussee ? `Chaussée ${b.chaussee}, ${nom.charAt(0).toLowerCase()}${nom.slice(1)}` : nom)
+
+// seule : la bande est toute sa chaussée (un couloir de bus seul est un site propre).
+function intitule(b, seule) {
   if (b.usage === 'trottoir') return `Trottoir ${b.cote === 'gauche' ? 'de gauche' : 'de droite'}`
-  if (b.usage === 'hors_circulation') return 'Chaussée hors circulation'
-  if (b.usage === 'bus') return b.voies ? `Couloir de bus (${pluriel(b.voies, 'voie', 'voies')})` : 'Couloir de bus'
+  if (b.usage === 'separateur') {
+    const t = Number(b.trottoirs_mesures_m) || 0
+    return `Séparateur entre deux chaussées${t > 0 && t < Number(b.largeur_m) ? ` (dont ${metres(t)} de trottoirs mesurés)` : ''}`
+  }
+  if (b.usage === 'hors_circulation') return b.chaussee ? `Chaussée ${b.chaussee}, hors circulation` : 'Chaussée hors circulation'
+  if (b.usage === 'bus') {
+    const nom = dansSaChaussee(b, seule ? 'Site propre de bus' : 'Couloir de bus')
+    return b.voies ? `${nom} (${pluriel(b.voies, 'voie', 'voies')})` : nom
+  }
   const sens = b.circulation ? (b.circulation.startsWith('double') ? 'double sens' : 'sens unique') : null
-  const nom = b.usage === 'voies' ? 'Voies circulées' : 'Chaussée'
+  const nom = b.usage === 'voies' ? dansSaChaussee(b, 'Voies circulées') : b.chaussee ? `Chaussée ${b.chaussee}` : 'Chaussée'
   const detail = [b.voies ? pluriel(b.voies, 'voie', 'voies') : null, sens].filter(Boolean).join(', ')
   return detail ? `${nom} (${detail})` : nom
 }
@@ -52,10 +71,15 @@ function intitule(b) {
 // Le nom court d'une bande, au-dessus d'elle dans le dessin ; l'intitulé entier est dans la légende et la description.
 function court(b) {
   if (b.usage === 'trottoir') return 'Trottoir'
+  if (b.usage === 'separateur') return 'Séparateur'
   if (b.usage === 'hors_circulation') return 'Hors circulation'
   if (b.usage === 'bus') return 'Bus'
   return b.voies ? pluriel(b.voies, 'voie', 'voies') : 'Chaussée'
 }
+
+// Une bande de chaussée (ni trottoir ni séparateur) et le numéro de sa chaussée (1 dans une rue qui n'en a qu'une).
+const roulee = (b) => b.usage !== 'trottoir' && b.usage !== 'separateur'
+const numero = (b) => Number(b.chaussee) || 1
 
 /**
  * Les bandes prêtes à dessiner : { intitule, court, nomme (le nom court tient au-dessus), cotee, etroit, aucun (trottoir à 0 m), legende, largeur_m, part (de la largeur totale), trottoir, usage, voies } et
@@ -65,14 +89,20 @@ export function lectureDeLaCoupe(coupe) {
   const bandes = (coupe?.bandes || []).filter((b) => Number(b.largeur_m) >= 0)
   const total = bandes.reduce((a, b) => a + Number(b.largeur_m), 0)
   if (!(total > 0)) return null
+  const chaussees = [...new Set(bandes.filter(roulee).map(numero))]
+  // Un couloir de bus seul dans sa chaussée est un site propre, sauf quand le reste de la chaussée n'est pas publié.
+  const partielle = (coupe.non_mesure || []).includes('chaussee_entiere')
   const lues = bandes.map((b) => {
-    const largeur = Number(b.largeur_m), part = largeur / total, trottoir = b.usage === 'trottoir'
-    const nomme = part >= court(b).length * PART_PAR_LETTRE, cotee = part >= PART_COTEE, etroit = trottoir && largeur > 0 && largeur < TROTTOIR_ACCESSIBLE_M, aucun = trottoir && largeur === 0
-    // En légende : ce que le dessin ne dit pas en entier (nom ou cote qui ne tiennent pas, sens de circulation, trottoir étroit).
-    return { intitule: intitule(b), court: court(b), nomme, cotee, etroit, legende: !aucun && (!nomme || !cotee || etroit || Boolean(b.circulation)), aucun, largeur_m: largeur, part, trottoir, usage: b.usage, voies: Number(b.voies) || 0 }
+    const largeur = Number(b.largeur_m), part = largeur / total, trottoir = b.usage === 'trottoir', separateur = b.usage === 'separateur'
+    const nomme = part >= court(b).length * PART_PAR_LETTRE, cotee = part >= metres(largeur).length * PART_PAR_CHIFFRE, etroit = trottoir && largeur > 0 && largeur < TROTTOIR_ACCESSIBLE_M, aucun = trottoir && largeur === 0
+    const seule = !partielle && roulee(b) && bandes.filter((x) => roulee(x) && numero(x) === numero(b)).length === 1
+    // En légende : ce que le dessin ne dit pas en entier (nom ou cote qui ne tiennent pas, sens de circulation, trottoir
+    // étroit), et toujours ce qui sépare deux chaussées ou la chaussée d'une rue qui en a plusieurs.
+    return { intitule: intitule(b, seule), court: court(b), nomme, cotee, etroit, legende: !aucun && (!nomme || !cotee || etroit || separateur || Boolean(b.circulation) || Boolean(b.chaussee)), aucun, largeur_m: largeur, part, trottoir, releve: trottoir || separateur, usage: b.usage, voies: Number(b.voies) || 0, ...(b.chaussee ? { chaussee: b.chaussee } : {}) }
   })
   const notes = []
-  if (bandes.filter((b) => b.dans_la_chaussee).length >= 2) notes.push('La place de chaque usage dans la chaussée n\'est pas publiée : ils sont posés côte à côte.')
+  if (chaussees.some((k) => bandes.filter((b) => b.dans_la_chaussee && numero(b) === k).length >= 2)) notes.push('La place de chaque usage dans la chaussée n\'est pas publiée : ils sont posés côte à côte.')
+  if (bandes.some((b) => b.usage === 'separateur')) notes.push('La largeur d\'un séparateur est l\'écart entre les bords des deux chaussées, d\'après les tracés et les largeurs du gestionnaire, qui ne publie pas ce qui s\'y trouve.')
   const manque = (coupe.non_mesure || []).filter((k) => NON_PUBLIE[k])
   // Chaque manque a sa case en pointillé dans le dessin, d'une largeur fixe : la note dit qu'elle n'est pas à l'échelle.
   if (manque.length) notes.push(`Le gestionnaire ne publie pas ${phraseDuManque(manque)} : ${manque.length > 1 ? 'les cases en pointillé ne sont' : 'la case en pointillé n\'est'} pas à l'échelle.`)
@@ -84,7 +114,7 @@ export function lectureDeLaCoupe(coupe) {
   // La case de la chaussée inconnue se pose après ce qui en est mesuré, avant le trottoir de droite.
   const droit = bandes.findIndex((b) => b.usage === 'trottoir' && b.cote === 'droit')
   const avantChaussee = !inconnu.chaussee ? -1 : droit < 0 ? bandes.length : droit
-  return { titre: coupe.titre || 'Rue', inconnu, avantChaussee, complete: !manque.length, total_m: Math.round(total * 100) / 100, bandes: lues, notes, source: coupe.source || null, vitesse: coupe.vitesse_kmh || null }
+  return { titre: coupe.titre || 'Rue', inconnu, avantChaussee, complete: !manque.length, total_m: Math.round(total * 100) / 100, chaussees: chaussees.length, bandes: lues, notes, source: coupe.source || null, vitesse: coupe.vitesse_kmh || null }
 }
 
 /**
@@ -118,8 +148,10 @@ const RUBAN = {
 }
 const somme = (bandes) => bandes.reduce((a, b) => a + b.m, 0)
 
-// Les bandes d'une séquence de haut en bas, en mètres : trottoir de gauche, chaussée (ses usages, puis ce qui n'en est
-// pas publié), trottoir de droite. Un trottoir de 0 m n'a pas de bande : la façade borde la chaussée.
+// Les bandes d'une séquence de haut en bas, en mètres : trottoir de gauche, puis tout ce qui tient entre les deux
+// bordures extérieures (chaque chaussée et ses usages, ce qui sépare deux chaussées, puis ce qui n'est pas publié),
+// trottoir de droite. Un trottoir de 0 m n'a pas de bande : la façade borde la chaussée. gauche est la distance du tracé
+// de la rue à la bordure de gauche (axe_m du moteur ; le milieu de la chaussée sans lui).
 function colonneDe(c) {
   const manque = c.non_mesure || []
   const bandes = (c.bandes || []).filter((b) => Number(b.largeur_m) >= 0)
@@ -129,9 +161,21 @@ function colonneDe(c) {
     return manque.includes(cle) ? [{ usage: 'inconnu', m: RUBAN.inconnuTrottoir, cote }] : []
   }
   const chaussee = bandes.filter((b) => b.usage !== 'trottoir' && Number(b.largeur_m) > 0)
-    .map((b) => ({ usage: b.usage, m: Number(b.largeur_m), voies: Number(b.voies) || 0, circulation: b.circulation || null }))
-  if (manque.includes('chaussee') || manque.includes('chaussee_entiere')) chaussee.push({ usage: 'inconnu', m: chaussee.length ? RUBAN.inconnuChaussee : RUBAN.chausseeInconnue })
-  return { haut: trottoir('gauche', 'trottoir_gauche'), chaussee, bas: trottoir('droit', 'trottoir_droit') }
+    .map((b) => ({ usage: b.usage, m: Number(b.largeur_m), voies: Number(b.voies) || 0, circulation: b.circulation || null, numero: b.usage === 'separateur' ? 0 : numero(b) }))
+  if (manque.includes('chaussee') || manque.includes('chaussee_entiere')) chaussee.push({ usage: 'inconnu', m: chaussee.length ? RUBAN.inconnuChaussee : RUBAN.chausseeInconnue, numero: 0 })
+  return { haut: trottoir('gauche', 'trottoir_gauche'), chaussee, bas: trottoir('droit', 'trottoir_droit'), gauche: gaucheDuTrace(c, somme(chaussee)) }
+}
+
+/**
+ * La distance du tracé de la rue à sa bordure de gauche, pour une coupe dont les bordures extérieures sont à entre
+ * mètres l'une de l'autre : axe_m du moteur moins le trottoir de gauche, tenu à un demi-mètre au moins de chaque
+ * bordure (le tracé reste sur la chaussée) ; le milieu sans axe_m.
+ */
+export function gaucheDuTrace(coupe, entre) {
+  const axe = Number(coupe?.axe_m)
+  if (coupe?.axe_m == null || !Number.isFinite(axe)) return entre / 2
+  const tg = Number((coupe.bandes || []).find((b) => b.usage === 'trottoir' && b.cote === 'gauche')?.largeur_m) || 0
+  return entre > 1 ? Math.min(entre - 0.5, Math.max(0.5, axe - tg)) : entre / 2
 }
 
 // Le sens de chaque voie d'une bande circulée : 1 dans le sens où la rue se lit (vers la droite), -1 à rebours, 0 sans
@@ -224,9 +268,9 @@ export function rubanDeLaRue(coupe, largeurVue, mesurer = (texte) => texte.lengt
   const colonnes = frise.map((q) => (q.coupe ? colonneDe(q.coupe) : null))
   // Une séquence sans mesure garde la chaussée de sa plus proche voisine mesurée (celle d'avant d'abord).
   const voisine = (i) => { for (let d = 1; d < frise.length; d++) for (const j of [i - d, i + d]) if (colonnes[j]) return somme(colonnes[j].chaussee); return RUBAN.chausseeInconnue }
-  const cols = colonnes.map((c, i) => c || { haut: [], chaussee: [{ usage: 'inconnu', m: voisine(i), nonPubliee: true }], bas: [] })
-  const hautM = Math.max(...cols.map((c) => somme(c.chaussee) / 2 + somme(c.haut)))
-  const basM = Math.max(...cols.map((c) => somme(c.chaussee) / 2 + somme(c.bas)))
+  const cols = colonnes.map((c, i) => { if (c) return c; const m = voisine(i); return { haut: [], chaussee: [{ usage: 'inconnu', m, nonPubliee: true, numero: 0 }], bas: [], gauche: m / 2 } })
+  const hautM = Math.max(...cols.map((c) => c.gauche + somme(c.haut)))
+  const basM = Math.max(...cols.map((c) => somme(c.chaussee) - c.gauche + somme(c.bas)))
   const kw = Math.min(RUBAN.kwMax, Math.max(RUBAN.kwMin, RUBAN.hauteurCible / (hautM + basM)))
   const kl = total ? Math.max(kw / RUBAN.exagerationMax, largeurVue / total) : largeurVue / frise.length / 100
   // Le ruban est d'abord posé sous deux lignes de noms, puis remonté quand moins de lignes servent.
@@ -237,28 +281,30 @@ export function rubanDeLaRue(coupe, largeurVue, mesurer = (texte) => texte.lengt
   const sequences = frise.map((q, i) => {
     const w = total ? longueurs[i] * kl : 100 * kl
     const c = cols[i], chH = somme(c.chaussee) * kw
-    const y0 = axe - chH / 2
+    const y0 = axe - c.gauche * kw
     const bandes = []
     let y = y0 - somme(c.haut) * kw
     for (const b of [...c.haut, ...c.chaussee.map((b) => ({ ...b, chaussee: true })), ...c.bas]) { bandes.push({ ...b, y, h: b.m * kw }); y += b.m * kw }
     const haut = y0 - somme(c.haut) * kw, bas = y0 + chH + somme(c.bas) * kw
-    // Les cotes d'une séquence assez longue : chaque trottoir mesuré, et la chaussée (ce qui en est mesuré).
+    // Les cotes d'une séquence assez longue : chaque trottoir mesuré, et chaque chaussée (ce qui en est mesuré).
     const cotes = []
-    const chausseeMesuree = c.chaussee.filter((b) => b.usage !== 'inconnu')
     if (q.mesuree && w >= RUBAN.coteeDes) {
       for (const b of bandes) if (b.usage === 'trottoir' && b.h >= 9) cotes.push({ texte: metres(b.m), x: x + w / 2, y: b.y + b.h / 2, sur: 'trottoir' })
-      if (chausseeMesuree.length && chH >= 10) cotes.push({ texte: metres(Math.round(somme(chausseeMesuree) * 100) / 100), x: x + w / 2, y: y0 + chH / 2, sur: 'chaussee' })
+      for (const k of new Set(bandes.filter((b) => b.numero).map((b) => b.numero))) {
+        const siennes = bandes.filter((b) => b.numero === k), h = somme(siennes) * kw
+        if (h >= 10) cotes.push({ texte: metres(Math.round(somme(siennes) * 100) / 100), x: x + w / 2, y: siennes[0].y + h / 2, sur: 'chaussee' })
+      }
     }
-    const coteChaussee = cotes.find((t) => t.sur === 'chaussee')
-    const evite = coteChaussee ? [coteChaussee.x - mesurer(coteChaussee.texte) / 2 - 10, coteChaussee.x + mesurer(coteChaussee.texte) / 2 + 10] : null
+    const largeurCote = Math.max(0, ...cotes.filter((t) => t.sur === 'chaussee').map((t) => mesurer(t.texte)))
+    const evite = largeurCote ? [x + w / 2 - largeurCote / 2 - 10, x + w / 2 + largeurCote / 2 + 10] : null
     // Les marquages peints : séparations des voies d'une bande, ligne continue entre deux usages, flèches, mot BUS.
     const traits = [], fleches = [], mots = []
     bandes.forEach((b, j) => {
-      if (!b.chaussee || b.usage === 'inconnu') return
+      if (!b.numero) return
       const n = Math.max(1, b.voies || 1), hv = b.h / n
       for (let k = 1; k < n; k++) traits.push({ y: b.y + hv * k, plein: false })
-      const suivante = bandes[j + 1]
-      if (suivante?.chaussee && suivante.usage !== 'inconnu') traits.push({ y: b.y + b.h, plein: true })
+      // Une ligne continue entre deux usages, ou deux chaussées qui se touchent ; un séparateur a ses bordures.
+      if (bandes[j + 1]?.numero) traits.push({ y: b.y + b.h, plein: true })
       if (b.usage === 'bus' && hv >= 7) for (let k = 0; k < n; k++) for (const px of reparties(x, w, RUBAN.busTous, evite)) mots.push({ x: px, y: b.y + hv * (k + 0.5), taille: Math.min(9, hv * 0.65) })
       if ((b.usage === 'voies' || b.usage === 'chaussee') && hv >= 6) sensDesVoies(b).forEach((s, k) => { if (s) for (const px of reparties(x, w, RUBAN.flecheTous, evite)) fleches.push({ x: px, y: b.y + hv * (k + 0.5), sens: s, long: Math.min(12, w - 8), haut: Math.min(5, hv * 0.4) }) })
     })
@@ -281,7 +327,8 @@ export function rubanDeLaRue(coupe, largeurVue, mesurer = (texte) => texte.lengt
   for (const q of sequences) {
     const part = (y) => (y - q.bords[0]) / (q.bords[1] - q.bords[0] || 1), coupesEn = (y0, y1 = y0) => coupes(part(y0), part(y1))
     const libre = (x, y, l) => !coupesEn(y).some(([a, b]) => x + l > a && x - l < b)
-    for (const b of q.bandes) b.morceaux = b.chaussee && (b.usage === 'bus' || b.usage === 'hors_circulation') ? sansCoupures([q.x, q.x + q.w + 0.5], coupesEn(b.y, b.y + b.h)) : [[q.x, q.x + q.w + 0.5]]
+    // Un séparateur ne s'ouvre que là où une rue croisée traverse toute la rue : une rue qui finit sur elle ne le coupe pas.
+    for (const b of q.bandes) b.morceaux = b.usage === 'separateur' ? sansCoupures([q.x, q.x + q.w + 0.5], coupes(0.5, 0.5)) : b.chaussee && (b.usage === 'bus' || b.usage === 'hors_circulation') ? sansCoupures([q.x, q.x + q.w + 0.5], coupesEn(b.y, b.y + b.h)) : [[q.x, q.x + q.w + 0.5]]
     for (const t of q.traits) t.morceaux = sansCoupures([q.x + 3, q.x + q.w - 3], coupesEn(t.y))
     q.mots = q.mots.filter((m) => libre(m.x, m.y, 2 * m.taille))
     q.fleches = q.fleches.filter((f) => libre(f.x, f.y, f.long / 2))

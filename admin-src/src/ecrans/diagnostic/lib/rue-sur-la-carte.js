@@ -6,17 +6,21 @@
  * d'un carrefour quand la jointure y tombe ; aux carrefours (carrefours.js), la chaussée de chaque rue croisée ouvre le
  * trottoir de son côté, la bordure y tourne en arrondi pour longer la rue croisée, et les marquages de la chaussée
  * (couloir, terre-plein, séparation des voies) s'y interrompent ; quand la rue y change de largeur, ils y changent de
- * place et reprennent droits après. Une séquence dont la largeur de chaussée n'est pas
+ * place et reprennent droits après. Une rue à plusieurs chaussées (contre-allées, site propre de bus) est le même
+ * dessin : ses bordures extérieures de part et d'autre du tracé, là où la coupe le place (axe_m), et, posé sur toute
+ * la chaussée, ce qui sépare deux chaussées, avec ses bordures, ouvert seulement là où une rue croisée traverse toute
+ * la rue. Une séquence dont la largeur de chaussée n'est pas
  * publiée ne se pose pas à l'échelle : elle n'est que son axe, en pointillé. La géométrie est calculée ici, en mètres
  * (trace-decale.js) ; la carte n'a plus qu'à remplir et tracer. Les teintes sont celles de la coupe et de la vue de haut (TEINTES de coupe.js).
  */
 import { bouchesDe, marquagesCoupes, surLeTrace, traversee } from './carrefours.js'
-import { bande, decalee, ligneDuTrace, parPaliers, repereLocal, sansCoupures, traceMesure } from './trace-decale.js'
+import { gaucheDuTrace } from './coupe.js'
+import { bande, decalee, ligneDuTrace, parPaliers, pointDecale, repereLocal, sansCoupures, traceMesure } from './trace-decale.js'
 
 // Les teintes de la rue sur la carte, claires et sombres : les mêmes que TEINTES (coupe.js), en couleurs de carte.
 export const COULEURS_RUE = {
-  clair: { trottoir: '#e7e5e4', chaussee: '#52525b', bus: '#78716c', hors_circulation: '#71717a', trait: '#ffffff', bordure: '#a8a29e', facade: '#3f3f46', axe: '#71717a' },
-  sombre: { trottoir: '#71717a', chaussee: '#3f3f46', bus: '#57534e', hors_circulation: '#52525b', trait: '#d4d4d8', bordure: '#a1a1aa', facade: '#e4e4e7', axe: '#a1a1aa' },
+  clair: { trottoir: '#e7e5e4', separateur: '#d6d3d1', chaussee: '#52525b', bus: '#78716c', hors_circulation: '#71717a', trait: '#ffffff', bordure: '#a8a29e', facade: '#3f3f46', axe: '#71717a' },
+  sombre: { trottoir: '#71717a', separateur: '#78716c', chaussee: '#3f3f46', bus: '#57534e', hors_circulation: '#52525b', trait: '#d4d4d8', bordure: '#a1a1aa', facade: '#e4e4e7', axe: '#a1a1aa' },
 }
 
 export const RUE = {
@@ -25,26 +29,34 @@ export const RUE = {
   zoomDesBandes: 14, // de plus loin, la rue n'est qu'un trait
 }
 
-// Ce qui se dessine d'une coupe : la largeur de la chaussée, ses usages et leurs séparations en parts de la chaussée,
-// et les trottoirs (null : non publié, ni trottoir ni façade dessinés de ce côté). null sans chaussée publiée.
+// Ce qui se dessine d'une coupe : la largeur entre ses deux bordures extérieures (C : la chaussée, ou toutes les
+// chaussées et ce qui les sépare), la distance du tracé à chacune (g à gauche, d à droite), ce qui s'y pose en parts de
+// cette largeur (usages d'une chaussée, séparateurs) et les marquages peints, et les trottoirs (null : non publié, ni
+// trottoir ni façade dessinés de ce côté). null sans chaussée publiée.
 function profilDe(coupe) {
   if (!coupe) return null
   const manque = coupe.non_mesure || [], bandes = (coupe.bandes || []).filter((b) => Number(b.largeur_m) >= 0)
-  const usages = bandes.filter((b) => b.usage !== 'trottoir' && Number(b.largeur_m) > 0)
-  if (!usages.length || manque.includes('chaussee') || manque.includes('chaussee_entiere')) return null
+  const usages = bandes.filter((b) => b.usage !== 'trottoir' && Number(b.largeur_m) > 0), roulee = (b) => b && b.usage !== 'separateur'
+  if (!usages.some(roulee) || manque.includes('chaussee') || manque.includes('chaussee_entiere')) return null
   const C = usages.reduce((a, b) => a + Number(b.largeur_m), 0)
   const parts = [], separations = []
   let o = 0
   usages.forEach((b, j) => {
-    const w = Number(b.largeur_m), n = Math.max(1, Number(b.voies) || 1)
+    const w = Number(b.largeur_m), n = roulee(b) ? Math.max(1, Number(b.voies) || 1) : 1
     parts.push({ usage: b.usage, f0: o / C, f1: (o + w) / C })
     for (let v = 1; v < n; v++) separations.push({ f: (o + (w * v) / n) / C, plein: false })
     o += w
-    if (j < usages.length - 1) separations.push({ f: o / C, plein: true })
+    // Une ligne continue entre deux usages, ou deux chaussées qui se touchent ; un séparateur a ses bordures.
+    if (roulee(b) && roulee(usages[j + 1])) separations.push({ f: o / C, plein: true })
   })
   const trottoir = (cote) => { const b = bandes.find((x) => x.usage === 'trottoir' && x.cote === cote); return b ? Number(b.largeur_m) : manque.includes(`trottoir_${cote}`) ? null : 0 }
-  return { C, tg: trottoir('gauche'), td: trottoir('droit'), parts, separations }
+  const g = gaucheDuTrace(coupe, C)
+  return { C, g, d: C - g, tg: trottoir('gauche'), td: trottoir('droit'), parts, separations }
 }
+
+// La distance du tracé à la bordure extérieure d'un profil, du côté k (-1 à gauche, 1 à droite).
+const jusquA = (P, k) => (k < 0 ? P.g : P.d)
+const separe = (span) => Boolean(span?.profil?.parts.some((p) => p.usage === 'separateur'))
 
 // Les séquences qui se suivent, en lignes continues : le tracé de chaque ligne en mètres, et pour chacune de ses
 // séquences ses abscisses de début et de fin (a, b) et ce qui s'en dessine (profil).
@@ -83,7 +95,7 @@ function largeursDe(tenue, branches) {
   for (const k of [-1, 1]) {
     const tr = k < 0 ? 'tg' : 'td'
     biais[k] = jointures.map(({ avant, apres, j, de, a, demi }) => {
-      const dedans = (k * Math.min(avant.profil.C, apres.profil.C)) / 2, dehors = k * Math.max(...[avant, apres].map((q) => q.profil.C / 2 + (q.profil[tr] ?? 0)))
+      const dedans = k * Math.min(jusquA(avant.profil, k), jusquA(apres.profil, k)), dehors = k * Math.max(...[avant, apres].map((q) => jusquA(q.profil, k) + (q.profil[tr] ?? 0)))
       for (const b of branches) {
         if (b.cote !== k || j < b.bord(b.aretes[0], 0) - demi || j > b.bord(b.aretes[1], 0) + demi) continue
         const [lo, hi] = traversee(b, dedans, dehors), m = (lo + hi) / 2, l = Math.max(0.005, Math.min(hi - lo, 2 * demi) / 2)
@@ -96,7 +108,7 @@ function largeursDe(tenue, branches) {
   const paliers = (rampes, w) => parPaliers(tenue.flatMap((s, i) => [[i ? rampes[i - 1][1] : s.a, w(s.profil)], [i < rampes.length ? rampes[i][0] : s.b, w(s.profil)]]))
   const cotes = {}
   for (const k of [-1, 1]) {
-    const tr = k < 0 ? 'tg' : 'td', c = paliers(biais[k], (P) => P.C / 2), f = paliers(biais[k], (P) => P.C / 2 + (P[tr] ?? 0))
+    const tr = k < 0 ? 'tg' : 'td', c = paliers(biais[k], (P) => jusquA(P, k)), f = paliers(biais[k], (P) => jusquA(P, k) + (P[tr] ?? 0))
     cotes[k] = { bordure: (x) => k * c(x), facade: (x) => k * f(x) }
   }
   // Un marquage à la part f de la chaussée, interrompu en cs (sansCoupures) : il suit la chaussée, sauf là où une
@@ -109,7 +121,7 @@ function largeursDe(tenue, branches) {
       const c = cs.find(([v0, v1]) => v0 < u1 && v1 > u0)
       return c && [Math.max(c[0], de), Math.min(c[1], a)]
     })
-    const [g, d] = [-1, 1].map((k) => paliers(biais[k].map((r, i) => caches[i] || r), (P) => (k * P.C) / 2))
+    const [g, d] = [-1, 1].map((k) => paliers(biais[k].map((r, i) => caches[i] || r), (P) => k * jusquA(P, k)))
     return (x) => g(x) + (d(x) - g(x)) * f
   }
   const plus = [tenue[0].a, tenue.at(-1).b, ...biais[-1].flat(), ...biais[1].flat()]
@@ -141,9 +153,20 @@ export function rueSurLaCarte(coupes) {
         for (const p of polygones) poser('Polygon', p, { usage: 'ouverture' })
         poser('Polygon', bande(t, A, B, L.bordure(-1), L.bordure(1), plus), { usage: 'chaussee' })
         const coupes = marquagesCoupes(coupures.bordure)
-        for (const s of tenue) {
+        tenue.forEach((s, i) => {
           const P = s.profil, ref = s.q.ref
           for (const p of P.parts) {
+            if (p.usage === 'separateur') {
+              // Ce qui sépare deux chaussées, avec ses bordures, ouvert là où une rue croisée traverse toute la rue ;
+              // il se ferme à chaque ouverture, et au bout d'une séquence que n'en prolonge aucun autre.
+              const cs = coupes(0.5, 0.5), m0 = L.marquage(p.f0, cs), m1 = L.marquage(p.f1, cs)
+              for (const [a, b] of sansCoupures([s.a, s.b], cs)) {
+                poser('Polygon', bande(t, a, b, m0, m1, plus), { ref, usage: 'separateur' })
+                for (const m of [m0, m1]) poser('LineString', decalee(t, a, b, m, plus), { usage: 'bordure' })
+                for (const [x, suite] of [[a, a === s.a && separe(tenue[i - 1])], [b, b === s.b && separe(tenue[i + 1])]]) if (!suite) poser('LineString', [pointDecale(t, x, m0(x)), pointDecale(t, x, m1(x))], { usage: 'bordure' })
+              }
+              continue
+            }
             if (p.usage !== 'bus' && p.usage !== 'hors_circulation') continue
             const cs = coupes(p.f0, p.f1)
             for (const [a, b] of sansCoupures([s.a, s.b], cs)) poser('Polygon', bande(t, a, b, L.marquage(p.f0, cs), L.marquage(p.f1, cs), plus), { ref, usage: p.usage })
@@ -153,9 +176,9 @@ export function rueSurLaCarte(coupes) {
             for (const [a, b] of sansCoupures([s.a, s.b], cs)) poser('LineString', decalee(t, a, b, L.marquage(sep.f, cs), plus), { ref, usage: 'trait', plein: sep.plein })
           }
           // Le contour de la séquence, à ses propres largeurs (sans les biais qui la raccordent à ses voisines).
-          const gauche = -(P.C / 2 + (P.tg ?? 0)), droite = P.C / 2 + (P.td ?? 0)
+          const gauche = -(P.g + (P.tg ?? 0)), droite = P.d + (P.td ?? 0)
           poser('LineString', bande(t, s.a, s.b, () => gauche, () => droite), { ref, usage: 'enveloppe' })
-        }
+        })
         // Bordures et façades, coupées aux carrefours de leur côté ; une façade seulement là où le trottoir est publié.
         for (const b of bordures) poser('LineString', b, { usage: 'bordure' })
         for (const k of [-1, 1]) {
@@ -196,8 +219,8 @@ export function calquesDeLaRue({ sombre = false, marque }) {
     { id: 'dg-rue-loin', type: 'line', source: 'dg-rue', maxzoom: Z, filter: usageEst('axe_mesure'), layout: { 'line-join': 'round' }, paint: { 'line-color': C.chaussee, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, Z, 4] } },
     { id: 'dg-rue-trottoir', type: 'fill', source: 'dg-rue', minzoom: Z, filter: usageEst('trottoir'), paint: { 'fill-color': C.trottoir } },
     { id: 'dg-rue-ouverture', type: 'fill', source: 'dg-rue', minzoom: Z, filter: usageEst('ouverture'), paint: { 'fill-color': C.chaussee } },
-    { id: 'dg-rue-chaussee', type: 'fill', source: 'dg-rue', minzoom: Z, filter: ['in', ['get', 'usage'], ['literal', ['chaussee', 'bus', 'hors_circulation']]],
-      layout: { 'fill-sort-key': ['case', usageEst('chaussee'), 0, 1] }, paint: { 'fill-color': ['match', ['get', 'usage'], 'bus', C.bus, 'hors_circulation', C.hors_circulation, C.chaussee] } },
+    { id: 'dg-rue-chaussee', type: 'fill', source: 'dg-rue', minzoom: Z, filter: ['in', ['get', 'usage'], ['literal', ['chaussee', 'bus', 'hors_circulation', 'separateur']]],
+      layout: { 'fill-sort-key': ['case', usageEst('chaussee'), 0, 1] }, paint: { 'fill-color': ['match', ['get', 'usage'], 'bus', C.bus, 'hors_circulation', C.hors_circulation, 'separateur', C.separateur, C.chaussee] } },
     { id: 'dg-rue-pointilles', type: 'line', source: 'dg-rue', minzoom: 15, filter: ['all', usageEst('trait'), ['!', ['to-boolean', ['get', 'plein']]]], paint: { 'line-color': C.trait, 'line-width': finement, 'line-dasharray': [4, 4] } },
     { id: 'dg-rue-lignes', type: 'line', source: 'dg-rue', minzoom: 15, filter: ['all', usageEst('trait'), ['to-boolean', ['get', 'plein']]], paint: { 'line-color': C.trait, 'line-width': finement } },
     { id: 'dg-rue-bordures', type: 'line', source: 'dg-rue', minzoom: 15, filter: usageEst('bordure'), layout: { 'line-join': 'round' }, paint: { 'line-color': C.bordure, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 0.4, 19, 1.2] } },

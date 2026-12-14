@@ -338,7 +338,97 @@ test.describe('0.116 - Coupe d\'une rue', () => {
     const [z0, z1] = ouverte(traverse('Rue S', 'bas'));
     expect(s2.fleches.every((f) => f.x + f.long / 2 < z0 || f.x - f.long / 2 > z1)).toBe(true);
   });
+
+  test('0.116.15 - Une rue à plusieurs chaussées se lit en entier : chaque chaussée numérotée, ce qui les sépare, un site propre de bus', () => {
+    const c = lectureDeLaCoupe(GARIBALDI);
+    expect(c.total_m).toBe(43.4);
+    expect(c.chaussees).toBe(3);
+    expect(c.bandes.map((b) => b.intitule)).toEqual(['Trottoir de gauche', 'Chaussée 1, hors circulation', 'Chaussée 1, voies circulées (1 voie, sens unique)', 'Séparateur entre deux chaussées', 'Chaussée 2, site propre de bus (2 voies)', 'Séparateur entre deux chaussées (dont 1,5 m de trottoirs mesurés)', 'Chaussée 3 (1 voie, sens unique)', 'Trottoir de droite']);
+    // Les séparateurs sont relevés comme les trottoirs, toujours en légende, jamais signalés comme un trottoir étroit
+    const separateurs = c.bandes.filter((b) => b.usage === 'separateur');
+    expect(separateurs.map((b) => [b.releve, b.legende, b.etroit, b.trottoir])).toEqual([[true, true, false, false], [true, true, false, false]]);
+    expect(c.notes).toEqual(['La place de chaque usage dans la chaussée n\'est pas publiée : ils sont posés côte à côte.', 'La largeur d\'un séparateur est l\'écart entre les bords des deux chaussées, d\'après les tracés et les largeurs du gestionnaire, qui ne publie pas ce qui s\'y trouve.']);
+    // Une cote ne s'écrit sous sa bande que si elle y tient en entier (jamais « 4,1... ») ; sinon la légende la donne
+    const horsCirculation = c.bandes[1];
+    expect([horsCirculation.largeur_m, horsCirculation.cotee, horsCirculation.legende]).toEqual([4, true, true]);
+    const serree = lectureDeLaCoupe({ ...GARIBALDI, bandes: GARIBALDI.bandes.map((b, i) => (i === 1 ? { ...b, largeur_m: 4.1 } : b)) }).bandes[1];
+    expect([serree.cotee, serree.legende]).toEqual([false, true]);
+    // Une rue à une seule chaussée ne change pas : ni numéro, ni note
+    expect(lectureDeLaCoupe(ZOLA).chaussees).toBe(1);
+    expect(lectureDeLaCoupe({ bandes: [{ usage: 'bus', largeur_m: 6.9, voies: 2, dans_la_chaussee: true }] }).bandes[0].intitule).toBe('Site propre de bus (2 voies)');
+  });
+
+  test('0.116.16 - La vue de haut pose les chaussées de part et d\'autre du tracé, là où la coupe le place, et n\'ouvre un séparateur que où une rue traverse toute la rue', () => {
+    const carrefours = [
+      { nom: 'Rue T', point: [4.871, 45.77], branches: [{ vers: [4.871, 45.7705], chaussee_m: 6 }, { vers: [4.871, 45.7695], chaussee_m: 6 }] },
+      { nom: 'Rue N', point: [4.873, 45.77], branches: [{ vers: [4.873, 45.7705], chaussee_m: 6 }] },
+    ];
+    const r = rubanDeLaRue({ ...AVENUE, carrefours }, 900);
+    const [q] = r.sequences, kw = (q.bords[1] - q.bords[0]) / 35.3;
+    // Le tracé est à 21,7 m de la façade de gauche (axe_m), donc à 17,8 m de la bordure de gauche : pas au milieu
+    expect((r.axe - q.bords[0]) / kw).toBeCloseTo(17.8, 6);
+    expect((r.axe - q.haut) / kw).toBeCloseTo(21.7, 6);
+    expect(q.bandes.map((b) => b.usage)).toEqual(['trottoir', 'hors_circulation', 'voies', 'separateur', 'bus', 'separateur', 'chaussee', 'trottoir']);
+    // Chaque chaussée a sa cote, les séparateurs n'en ont pas
+    expect(q.cotes.filter((t) => t.sur === 'chaussee').map((t) => t.texte)).toEqual(['7,6 m', '5,6 m', '7,9 m']);
+    // Les séparateurs s'ouvrent à Rue T, qui traverse, pas à Rue N, qui finit sur la rue ; la contre-allée de gauche,
+    // elle, perd son marquage aux deux
+    const traverse = (nom) => { const p = r.croisees.find((c) => c.nom === nom).cotes[0]; return [p.x0 - p.coins[0].r, p.x1 + p.coins[1].r]; };
+    const [t0, t1] = traverse('Rue T');
+    for (const b of q.bandes.filter((b) => b.usage === 'separateur')) expect(b.morceaux.map(([a, z]) => [Number(a.toFixed(4)), Number(z.toFixed(4))])).toEqual([[q.x, Number(t0.toFixed(4))], [Number(t1.toFixed(4)), Number((q.x + q.w + 0.5).toFixed(4))]]);
+    expect(q.bandes.find((b) => b.usage === 'hors_circulation').morceaux).toHaveLength(3);
+    // Pas de ligne peinte le long d'un séparateur : une seule ligne continue, entre les deux usages de la chaussée 1
+    expect(q.traits.filter((t) => t.plein)).toHaveLength(1);
+    // Une rue à une seule chaussée reste centrée sur son tracé
+    const simple = rubanDeLaRue(RUE, 900).sequences[0];
+    expect(rubanDeLaRue(RUE, 900).axe - simple.bords[0]).toBeCloseTo(simple.bords[1] - rubanDeLaRue(RUE, 900).axe, 6);
+  });
+
+  test('0.116.17 - Sur la carte, les bordures extérieures sont posées de part et d\'autre du tracé là où la coupe le place, les séparateurs sur la chaussée avec leurs bordures', () => {
+    const carrefours = [
+      { nom: 'Rue T', point: [4.871, 45.77], branches: [{ vers: [4.871, 45.7705], chaussee_m: 6 }, { vers: [4.871, 45.7695], chaussee_m: 6 }] },
+      { nom: 'Rue N', point: [4.873, 45.77], branches: [{ vers: [4.873, 45.7705], chaussee_m: 6 }] },
+    ];
+    const fc = rueSurLaCarte([{ ...AVENUE, carrefours }]);
+    const de = (usage) => fc.features.filter((f) => f.properties.usage === usage).map((f) => (f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates));
+    const etendue = (pts, axe) => [Math.min(...pts.map(axe)), Math.max(...pts.map(axe))].map((v) => Number(v.toFixed(2)));
+    // Vers l'est, la gauche est au nord : la chaussée entière de 17,8 m au nord à 17,5 m au sud du tracé, les façades au-delà
+    expect(etendue(de('chaussee')[0], nord)).toEqual([-17.5, 17.8]);
+    expect(etendue(de('trottoir')[0], nord)).toEqual([-21.7, 21.7]);
+    expect(etendue(de('enveloppe')[0], nord)).toEqual([-21.7, 21.7]);
+    // Les deux séparateurs, à leur place : 6,8 m après la contre-allée de gauche, 7,4 m avant celle de droite
+    const separateurs = de('separateur');
+    expect([...new Set(separateurs.map((p) => etendue(p, nord).join(' à ')))].sort()).toEqual(['-9.6 à -2.2', '3.4 à 10.2']);
+    // Chacun s'ouvre à Rue T, qui traverse la rue, pas à Rue N : deux morceaux par séparateur
+    expect(separateurs).toHaveLength(4);
+    const x = (lon) => est([lon, 45.77]);
+    for (const p of separateurs) { const [a, b] = etendue(p, est); expect(b <= x(4.871) - 3 || a >= x(4.871) + 3).toBe(true); expect(a > x(4.873) || b < x(4.873) || (a < x(4.873) - 10 && b > x(4.873) + 10)).toBe(true); }
+    // Leurs bordures : deux le long de chaque morceau, et une qui le ferme à chaque bout
+    const bordures = de('bordure').map((l) => [etendue(l, nord), etendue(l, est)]);
+    expect(bordures.filter(([n]) => n[0] === 10.2 && n[1] === 10.2)).toHaveLength(2);
+    expect(bordures.filter(([n, e]) => n[0] === 3.4 && n[1] === 10.2 && e[0] === e[1])).toHaveLength(4);
+    // La contre-allée de gauche garde sa bande hors circulation, interrompue aux deux rues de son côté ; aucune ligne
+    // peinte le long des séparateurs
+    expect(de('hors_circulation')).toHaveLength(3);
+    expect(fc.features.filter((f) => f.properties.usage === 'trait' && f.properties.plein).map((f) => Number(nord(f.geometry.coordinates[0]).toFixed(2)))).toEqual([13.8, 13.8, 13.8]);
+  });
 });
+
+// Rue Garibaldi à Lyon 6e, de la rue Montgolfier à la rue Sully, telle que le moteur l'envoie : une contre-allée, un
+// site propre de bus au milieu, une contre-allée, et le tracé de la rue à 21,7 m de la façade de gauche.
+const GARIBALDI = {
+  ref: 'profil_1#2', titre: 'Séquence 3', largeur_m: 43.4, chaussees: 3, axe_m: 21.7, source: 'Métropole de Lyon',
+  bandes: [
+    { usage: 'trottoir', cote: 'gauche', largeur_m: 3.9 },
+    { usage: 'hors_circulation', largeur_m: 4, dans_la_chaussee: true, chaussee: 1 },
+    { usage: 'voies', largeur_m: 3.6, voies: 1, circulation: 'sens unique, dans le sens du tracé', dans_la_chaussee: true, chaussee: 1 },
+    { usage: 'separateur', largeur_m: 6.8, trottoirs_mesures_m: 6.8 },
+    { usage: 'bus', largeur_m: 5.6, voies: 2, dans_la_chaussee: true, chaussee: 2 },
+    { usage: 'separateur', largeur_m: 7.4, trottoirs_mesures_m: 1.5 },
+    { usage: 'chaussee', largeur_m: 7.9, voies: 1, circulation: 'sens unique, dans le sens du tracé', chaussee: 3 },
+    { usage: 'trottoir', cote: 'droit', largeur_m: 4.2 },
+  ],
+};
 
 // Une rue en trois séquences d'ouest en est, la deuxième sans mesure, la troisième à sens unique avec un couloir de bus.
 function bandes(gauche, droite) {
@@ -358,6 +448,8 @@ const RUE = {
     ] } },
   ],
 };
+// La même, en une seule séquence d'ouest en est, pour la vue de haut et la carte.
+const AVENUE = { ref: 'profil_1', titre: 'Rue Garibaldi', choisie: 0, sequences: [{ ref: 'profil_1#0', numero: 1, du: 'Rue A', au: 'Rue B', longueur_m: 400, trace: ligne(4.87, 4.875), coupe: GARIBALDI }] };
 // Mètres vers le nord et vers l'est d'un point [lon, lat], depuis le début de la rue d'essai (4,87 ; 45,77).
 const M_PAR_DEGRE = 40075016.686 / 360;
 const nord = (c) => (c[1] - 45.77) * M_PAR_DEGRE;

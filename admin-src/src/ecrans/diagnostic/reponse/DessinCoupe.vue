@@ -5,8 +5,9 @@ import { nombre } from '@/lib/nombres.js'
 
 /* Le dessin d'une coupe, à l'échelle : façade, trottoir,
  * chaussée et ses usages, trottoir, façade, de gauche à droite dans le sens
- * où la rue est lue. Les trottoirs sont un cran plus haut que la chaussée, les
- * voies circulées séparées par leurs marquages. Chaque bande a sa largeur
+ * où la rue est lue ; une rue à plusieurs chaussées les a toutes, avec ce
+ * qui les sépare. Les trottoirs et les séparateurs sont un cran plus haut
+ * que la chaussée, les voies circulées séparées par leurs marquages. Chaque bande a sa largeur
  * sous elle, ou dans la légende quand elle est trop étroite pour la porter ;
  * un trottoir sous 1,40 m est signalé, un trottoir de 0 m n'est pas dessiné
  * (une note le dit). Ce que le gestionnaire ne publie pas (un trottoir, la
@@ -40,7 +41,7 @@ const marquages = (b) => (b.usage === 'voies' || b.usage === 'chaussee' ? Array.
           <span v-if="i === c.avantChaussee" class="flex h-5 w-10 shrink-0 items-center justify-center border border-dashed border-muted-foreground/50 text-[11px] text-muted-foreground">?</span>
           <div v-if="b.largeur_m > 0" class="relative min-w-0" :style="{ flexGrow: b.largeur_m, flexBasis: 0 }">
             <span class="mb-1 block h-4 truncate px-0.5 text-center text-[11px] leading-4 text-muted-foreground">{{ b.nomme ? b.court : '' }}</span>
-            <span :class="['relative block', b.trottoir ? 'h-7' : 'h-5', fond(b), b.etroit && 'ring-2 ring-inset ring-warning']">
+            <span :class="['relative block', b.releve ? 'h-7' : 'h-5', fond(b), b.etroit && 'ring-2 ring-inset ring-warning']">
               <span v-for="x in marquages(b)" :key="x" class="absolute inset-y-1.5 w-0.5 -translate-x-1/2 bg-white/85 dark:bg-zinc-300/80" :style="{ left: x }" />
             </span>
           </div>
