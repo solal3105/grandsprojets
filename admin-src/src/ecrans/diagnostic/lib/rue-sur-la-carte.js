@@ -4,8 +4,9 @@
  * façades, chacun à la largeur mesurée par le gestionnaire de voirie. Les séquences qui se suivent forment une seule
  * rue : d'une largeur à l'autre, bordures et façades se raccordent en biais sur quelques mètres, et aux carrefours la
  * chaussée de chaque rue croisée (sa largeur mesurée, sinon celle de l'IGN : carrefours du moteur) ouvre le trottoir
- * de son côté jusqu'à la façade, et la bordure y tourne en arrondi pour longer la rue croisée. Une séquence dont la largeur de chaussée n'est pas publiée ne se pose pas à
- * l'échelle : elle n'est que son axe, en pointillé. La géométrie est calculée ici, en mètres (trace-decale.js) ; la
+ * de son côté jusqu'à la façade, la bordure y tourne en arrondi pour longer la rue croisée, et les marquages de la
+ * chaussée (couloir, terre-plein, séparation des voies) s'y interrompent. Une séquence dont la largeur de chaussée n'est
+ * pas publiée ne se pose pas à l'échelle : elle n'est que son axe, en pointillé. La géométrie est calculée ici, en mètres (trace-decale.js) ; la
  * carte n'a plus qu'à remplir et tracer. Les teintes sont celles de la coupe et de la vue de haut (TEINTES de coupe.js).
  */
 import { bande, decalee, ligneDuTrace, parPaliers, pointDecale, projeter, repereLocal, sansCoupures, traceMesure } from './trace-decale.js'
@@ -137,6 +138,15 @@ function ouverturesDe(carrefours, t, A, B, L, R) {
   return { polygones, bordures, coupures }
 }
 
+// Où s'interrompent les marquages (couloir, terre-plein, séparation des voies) de la part f0 à f1 de la chaussée (0 à
+// gauche, 1 à droite) : là où une rue croisée la traverse, comme sur le terrain. Ceux d'une moitié s'arrêtent aux
+// carrefours de son côté (coupures des bordures), ceux qui touchent l'axe seulement là où la rue est croisée des deux
+// côtés : l'axe d'une rue continue au droit d'une rue qui y finit.
+function marquagesCoupes({ [-1]: gauche, [1]: droite }) {
+  const croisee = gauche.flatMap(([a, b]) => droite.map(([c, d]) => [Math.max(a, c), Math.min(b, d)]).filter(([u, v]) => v > u))
+  return (f0, f1) => (f1 <= 0.5 && f0 < 0.5 ? gauche : f0 >= 0.5 && f1 > 0.5 ? droite : croisee)
+}
+
 /**
  * Les objets à poser sur la carte pour les coupes d'une réponse, en longitude et latitude : trottoirs (tout de façade à
  * façade), ouvertures des carrefours, chaussée et ses usages (bus, hors circulation), séparations des voies (trait,
@@ -160,11 +170,17 @@ export function rueSurLaCarte(coupes) {
         poser('Polygon', bande(t, A, B, L.facade(-1), L.facade(1), plus), { usage: 'trottoir' })
         for (const p of polygones) poser('Polygon', p, { usage: 'ouverture' })
         poser('Polygon', bande(t, A, B, L.bordure(-1), L.bordure(1), plus), { usage: 'chaussee' })
+        const coupes = marquagesCoupes(coupures.bordure)
         for (const s of tenue) {
-          const dans = (f) => (x) => L.bordure(-1)(x) + L.C(x) * f
-          for (const p of s.profil.parts) if (p.usage === 'bus' || p.usage === 'hors_circulation') poser('Polygon', bande(t, s.a, s.b, dans(p.f0), dans(p.f1), plus), { ref: s.q.ref, usage: p.usage })
-          for (const sep of s.profil.separations) poser('LineString', decalee(t, s.a, s.b, dans(sep.f), plus), { ref: s.q.ref, usage: 'trait', plein: sep.plein })
-          poser('LineString', bande(t, s.a, s.b, L.facade(-1), L.facade(1), plus), { ref: s.q.ref, usage: 'enveloppe' })
+          const P = s.profil, ref = s.q.ref, dans = (f) => (x) => L.bordure(-1)(x) + L.C(x) * f
+          for (const p of P.parts) {
+            if (p.usage !== 'bus' && p.usage !== 'hors_circulation') continue
+            for (const [a, b] of sansCoupures([s.a, s.b], coupes(p.f0, p.f1))) poser('Polygon', bande(t, a, b, dans(p.f0), dans(p.f1), plus), { ref, usage: p.usage })
+          }
+          for (const sep of P.separations) for (const [a, b] of sansCoupures([s.a, s.b], coupes(sep.f, sep.f))) poser('LineString', decalee(t, a, b, dans(sep.f), plus), { ref, usage: 'trait', plein: sep.plein })
+          // Le contour de la séquence, à ses propres largeurs (sans les biais qui la raccordent à ses voisines).
+          const gauche = -(P.C / 2 + (P.tg ?? 0)), droite = P.C / 2 + (P.td ?? 0)
+          poser('LineString', bande(t, s.a, s.b, () => gauche, () => droite), { ref, usage: 'enveloppe' })
         }
         // Bordures et façades, coupées aux carrefours de leur côté ; une façade seulement là où le trottoir est publié.
         for (const b of bordures) poser('LineString', b, { usage: 'bordure' })

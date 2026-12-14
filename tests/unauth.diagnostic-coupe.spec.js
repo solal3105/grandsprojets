@@ -204,6 +204,35 @@ test.describe('0.116 - Coupe d\'une rue', () => {
     expect(sansLargeur.features.filter((f) => f.properties.usage === 'ouverture')).toHaveLength(0);
   });
 
+  test('0.116.11 - Sur la carte, les marquages s\'interrompent où une rue croisée traverse la chaussée, et le contour d\'une séquence garde ses largeurs', () => {
+    // Deux séquences qui se suivent : 2 voies (axe en pointillé), puis un couloir de bus contre le trottoir de gauche
+    const bus = { ...RUE.sequences[2], trace: ligne(4.872, 4.879) };
+    const x = (lon) => est([lon, 45.77]);
+    const carrefour = (lon, ...vers) => ({ nom: `Rue ${lon}`, point: [lon, 45.77], branches: vers.map((n) => ({ vers: [lon, 45.77 + n * 0.0002], chaussee_m: 8, largeur: 'mesuree' })) });
+    // Un carrefour à la jointure (des deux côtés), une rue qui finit à gauche dans chaque séquence, une à droite
+    const fc = rueSurLaCarte([{ sequences: [RUE.sequences[0], bus], carrefours: [carrefour(4.872, 1, -1), carrefour(4.871, 1), carrefour(4.875, -1), carrefour(4.877, 1)] }]);
+    const de = (usage, ref) => fc.features.filter((f) => f.properties.usage === usage && f.properties.ref === ref).map((f) => (f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates).map(est));
+    const etendue = (xs) => [Math.min(...xs), Math.max(...xs)];
+    // L'axe de la première séquence passe au droit de la rue qui y finit, et s'arrête avant le carrefour de la jointure
+    const axe = de('trait', 'profil_1#0').map(etendue);
+    expect(axe).toHaveLength(1);
+    expect(axe[0][0]).toBeCloseTo(0, 3);
+    expect(axe[0][1]).toBeLessThan(x(4.872) - 4);
+    // Le couloir de bus (moitié gauche) commence après le carrefour de la jointure, s'interrompt à la rue qui part à
+    // gauche, pas à celle qui part à droite ; sa ligne pleine aussi
+    const couloir = de('bus', 'profil_1#2').map(etendue).sort((a, b) => a[0] - b[0]);
+    expect(couloir).toHaveLength(2);
+    expect(couloir[0][0]).toBeGreaterThan(x(4.872) + 4);
+    expect(couloir[0][1]).toBeLessThan(x(4.877) - 4);
+    expect(couloir[1][0]).toBeGreaterThan(x(4.877) + 4);
+    expect(couloir[1][1]).toBeCloseTo(x(4.879), 3);
+    expect(de('trait', 'profil_1#2').map(etendue).sort((a, b) => a[0] - b[0])).toEqual(couloir.map(([a, b]) => [expect.closeTo(a, 3), expect.closeTo(b, 3)]));
+    // Le contour de la séquence suit ses propres largeurs, sans le biais qui la raccorde à la précédente
+    const contour = fc.features.find((f) => f.properties.usage === 'enveloppe' && f.properties.ref === 'profil_1#2').geometry.coordinates.map(nord);
+    expect(Math.max(...contour)).toBeCloseTo(3.35 + 1.2, 3);
+    expect(Math.min(...contour)).toBeCloseTo(-3.35 - 1, 3);
+  });
+
   test('0.116.9 - Une réponse qui dessine la coupe d\'une rue avec son tracé a une carte, cadrée sur la rue', () => {
     const r = { zones: [], ov: [], coupes: [RUE] };
     expect(aUneCarte(r)).toBe(true);
