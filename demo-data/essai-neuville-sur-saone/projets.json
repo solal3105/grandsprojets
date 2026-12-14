@@ -1,0 +1,512 @@
+{
+ "category_icons": [
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category": "espaces publics",
+   "icon_class": "fa-solid fa-tree",
+   "display_order": 1,
+   "layers_to_display": [],
+   "category_styles": {
+    "color": "#0F766E"
+   },
+   "available_tags": []
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category": "mobilité",
+   "icon_class": "fa-solid fa-bus",
+   "display_order": 2,
+   "layers_to_display": [],
+   "category_styles": {
+    "color": "#0284C7"
+   },
+   "available_tags": []
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category": "écoles et petite enfance",
+   "icon_class": "fa-solid fa-school",
+   "display_order": 3,
+   "layers_to_display": [],
+   "category_styles": {
+    "color": "#D97706"
+   },
+   "available_tags": []
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category": "sport",
+   "icon_class": "fa-solid fa-person-running",
+   "display_order": 4,
+   "layers_to_display": [],
+   "category_styles": {
+    "color": "#7C3AED"
+   },
+   "available_tags": []
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category": "énergie et climat",
+   "icon_class": "fa-solid fa-leaf",
+   "display_order": 5,
+   "layers_to_display": [],
+   "category_styles": {
+    "color": "#65A30D"
+   },
+   "available_tags": []
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category": "économie",
+   "icon_class": "fa-solid fa-industry",
+   "display_order": 6,
+   "layers_to_display": [],
+   "category_styles": {
+    "color": "#4F46E5"
+   },
+   "available_tags": []
+  }
+ ],
+ "contribution_uploads": [
+  {
+   "cle": "quais",
+   "id_repris": 6350,
+   "project_name": "Réaménagement des quais de Saône, première phase",
+   "category": "espaces publics",
+   "description": "De juin 2025 à mars 2026, le parking au bord de la Saône est devenu un parc : berge renaturée, 7 000 m² désimperméabilisés, environ 70 arbres, marché du vendredi agrandi autour de Jean Vilar et couloir de bus. Première phase de 3,7 millions d’euros, menée par la Métropole de Lyon avec la Ville.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.grandlyon.com/actualite/les-travaux-debutent-sur-les-quais-de-neuville-sur-saone",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/quais.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/quais.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/quais.jpg"
+  },
+  {
+   "cle": "carnot",
+   "id_repris": null,
+   "project_name": "Avenue Carnot et quai Pasteur, seconde phase des quais",
+   "category": "espaces publics",
+   "description": "Après les quais au nord du pont, la seconde phase du projet doit réaménager le quai Pasteur, au sud du pont, et élargir l’avenue Carnot. Le calendrier et le budget n’ont pas encore été publiés.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.grandlyon.com/fileadmin/user_upload/media/pdf/espace-presse/cp/2024/20240930_cp_quais-neuville.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/carnot.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/carnot.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/carnot.jpg"
+  },
+  {
+   "cle": "pont",
+   "id_repris": 6351,
+   "project_name": "Rénovation et élargissement du pont de Neuville",
+   "category": "mobilité",
+   "description": "Le pont de 1936 qui relie Neuville à Albigny doit être rénové, et un ouvrage accolé doit offrir une traversée sûre aux piétons et aux cyclistes. Sondages réalisés en octobre 2025 ; travaux annoncés pour septembre 2027, calendrier non confirmé depuis.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.grandlyon.com/actualite/renovation-indispensable-pour-le-pont-de-neuville-sur-saone",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/pont.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/pont.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/pont.jpg"
+  },
+  {
+   "cle": "victor-hugo",
+   "id_repris": null,
+   "project_name": "Rue Victor Hugo piétonne et place du 8 Mai 1945",
+   "category": "espaces publics",
+   "description": "De janvier à mai 2025, la rue Victor Hugo est devenue piétonne entre les quais et l’Hôtel de ville, avec massifs, assises et terrasses. La place du 8 Mai 1945 suivra dans une seconde phase. 600 000 euros TTC financés par la Métropole de Lyon.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.mairie.neuvillesursaone.fr/wp-content/uploads/2024/12/2024-Neuville-Mag-Hiver-n°19-WEB.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/victor-hugo.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/victor-hugo.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/victor-hugo.jpg"
+  },
+  {
+   "cle": "cuisine",
+   "id_repris": null,
+   "project_name": "Cuisine centrale et restaurant scolaire de la rue Bossuet",
+   "category": "écoles et petite enfance",
+   "description": "Ouverte en septembre 2026 à la place des préfabriqués de la rue Bossuet, la cuisine centrale prépare au moins 600 repas par jour pour les écoles publiques, avec deux salles de restauration pour les enfants du quartier.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.boamp.fr/pages/avis/?q=idweb:24-116282",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/cuisine.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/cuisine.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/cuisine.jpg"
+  },
+  {
+   "cle": "chaufferie",
+   "id_repris": null,
+   "project_name": "Chaufferie bois et réseau de chaleur Margerand-Tatière",
+   "category": "énergie et climat",
+   "description": "Une chaufferie bois installée dans le nouveau restaurant scolaire chauffe aussi l’espace Margerand et l’école de la Tatière par un réseau de chaleur. Objectif : 79 % d’énergie renouvelable.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.boamp.fr/pages/avis/?q=idweb:24-43092",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/chaufferie.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/chaufferie.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/chaufferie.jpg"
+  },
+  {
+   "cle": "relais",
+   "id_repris": null,
+   "project_name": "Cuisines relais des écoles Benoît Bony et Lucie Guimet",
+   "category": "écoles et petite enfance",
+   "description": "Les offices et salles de restauration des deux écoles sont réaménagés pour recevoir les repas de la cuisine centrale. Benoît Bony est en service depuis novembre 2026, avec un self pour les élémentaires ; Lucie Guimet suit fin 2026.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.boamp.fr/pages/avis/?q=idweb:26-18432",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/relais.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/relais.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/relais.jpg"
+  },
+  {
+   "cle": "petite-enfance",
+   "id_repris": null,
+   "project_name": "Espace Petite Enfance de la rue Curie",
+   "category": "écoles et petite enfance",
+   "description": "Depuis juillet 2025, un bâtiment municipal entièrement rénové réunit la crèche familiale, le Relais Petite Enfance, la ludothèque et le lieu d’accueil enfants-parents. Coût : 2 millions d’euros TTC.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.mairie.neuvillesursaone.fr/wp-content/uploads/2025/09/2025-Neuville-Mag-Automne-n22-WEB-.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/petite-enfance.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/petite-enfance.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/petite-enfance.jpg"
+  },
+  {
+   "cle": "marie-paradis",
+   "id_repris": null,
+   "project_name": "Réhabilitation du complexe sportif Marie Paradis",
+   "category": "sport",
+   "description": "Réhabilité et agrandi par Bureau FaceB et LFA, le complexe de 2 000 m² d’équipements sportifs a été inauguré en mars 2025 et a reçu l’Eiffel d’architecture 2025 dans la catégorie réhabilitation.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.bollinger-grohmann.com/en.projects.marie-paradis-sports-complex.html",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/marie-paradis.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/marie-paradis.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/marie-paradis.jpg"
+  },
+  {
+   "cle": "stade",
+   "id_repris": 6352,
+   "project_name": "Modernisation du stade Jean Oboussier",
+   "category": "sport",
+   "description": "Après la rénovation de l’éclairage des terrains de football et des courts de tennis, la Ville étudie celle du terrain synthétique, première étape d’une refonte du stade avec les clubs de football, de tennis et d’athlétisme.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.boamp.fr/pages/avis/?q=idweb:25-98764",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/stade.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/stade.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/stade.jpg"
+  },
+  {
+   "cle": "lycee",
+   "id_repris": null,
+   "project_name": "Extension du lycée Rosa Parks",
+   "category": "écoles et petite enfance",
+   "description": "La Région a agrandi le lycée, conçu pour 730 élèves : un bâtiment de 10 salles de classe, une nouvelle salle de restauration et l’ancienne rénovée. Livré le 24 février 2026, pour 6,5 millions d’euros TTC.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://groupe-serl.fr/neuville-sur-saone-69-livraison-des-travaux-dextension-et-de-rehabilitation-partielle-du-lycee-rosa-parks/",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/lycee.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/lycee.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/lycee.jpg"
+  },
+  {
+   "cle": "za",
+   "id_repris": null,
+   "project_name": "Zone d’activités En Champagne",
+   "category": "économie",
+   "description": "Sur 15 hectares d’anciennes cultures, la Métropole et le Groupe SERL aménagent une zone artisanale et industrielle : 8,15 hectares bâtis, 6,89 hectares d’espaces verts et 520 emplois attendus.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.mrae.developpement-durable.gouv.fr/IMG/pdf/230928_apara1464_zachampagne_neuvillesursaone_69a_delibere.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/za.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/za.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/za.jpg"
+  },
+  {
+   "cle": "ligne-82",
+   "id_repris": null,
+   "project_name": "Ligne de bus 82 pour le quartier de l’Écho",
+   "category": "mobilité",
+   "description": "La ligne à la demande R2 devient une ligne régulière, la 82 : l’Écho, le centre, la gare d’Albigny-Neuville, Curis et Poleymieux. Une expérimentation d’un an, avec un objectif de 3 validations par trajet.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://www.mairie.neuvillesursaone.fr/wp-content/uploads/2025/09/2025-Neuville-Mag-Automne-n22-WEB-.pdf",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/ligne-82.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/ligne-82.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/ligne-82.jpg"
+  },
+  {
+   "cle": "bhns",
+   "id_repris": null,
+   "project_name": "Bus à haut niveau de service Trévoux-Lyon",
+   "category": "mobilité",
+   "description": "La Région prépare un BHNS de 28 km entre Trévoux et Lyon Part-Dieu sur l’ancienne voie ferrée, avec deux stations à Neuville. Déclaration de projet approuvée en juin 2026, mise en service annoncée pour 2029.",
+   "ville": "essai-neuville-sur-saone",
+   "official_url": "https://expression.auvergnerhonealpes.fr/dialog/bhns-trevoux-lyon",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/bhns.geojson",
+   "markdown_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/bhns.md",
+   "cover_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/bhns.jpg"
+  }
+ ],
+ "consultation_dossiers": [
+  {
+   "cle": "quais",
+   "project_name": "Réaménagement des quais de Saône, première phase",
+   "category": "espaces publics",
+   "title": "Plaquette de la Métropole de Lyon sur le chantier des Quais de Neuville, juin 2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/plaquette-quais-de-neuville-2025.pdf"
+  },
+  {
+   "cle": "quais",
+   "project_name": "Réaménagement des quais de Saône, première phase",
+   "category": "espaces publics",
+   "title": "Communiqué de la Métropole de Lyon du 30 septembre 2024 sur les deux phases des Quais de Neuville",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/cp-metropole-quais-2024-09-30.pdf"
+  },
+  {
+   "cle": "quais",
+   "project_name": "Réaménagement des quais de Saône, première phase",
+   "category": "espaces publics",
+   "title": "Communiqué de la Métropole de Lyon du 25 juin 2025 sur le début des travaux",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/cp-metropole-quais-2025-06-25.pdf"
+  },
+  {
+   "cle": "quais",
+   "project_name": "Réaménagement des quais de Saône, première phase",
+   "category": "espaces publics",
+   "title": "Neuville Mag n°23, hiver 2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-23.pdf"
+  },
+  {
+   "cle": "quais",
+   "project_name": "Réaménagement des quais de Saône, première phase",
+   "category": "espaces publics",
+   "title": "Neuville Mag n°24, été 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-24.pdf"
+  },
+  {
+   "cle": "carnot",
+   "project_name": "Avenue Carnot et quai Pasteur, seconde phase des quais",
+   "category": "espaces publics",
+   "title": "Communiqué de la Métropole de Lyon du 30 septembre 2024 sur les deux phases des Quais de Neuville",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/cp-metropole-quais-2024-09-30.pdf"
+  },
+  {
+   "cle": "carnot",
+   "project_name": "Avenue Carnot et quai Pasteur, seconde phase des quais",
+   "category": "espaces publics",
+   "title": "Plaquette de la Métropole de Lyon sur le chantier des Quais de Neuville, juin 2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/plaquette-quais-de-neuville-2025.pdf"
+  },
+  {
+   "cle": "carnot",
+   "project_name": "Avenue Carnot et quai Pasteur, seconde phase des quais",
+   "category": "espaces publics",
+   "title": "Neuville Mag n°26, hiver 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-26.pdf"
+  },
+  {
+   "cle": "pont",
+   "project_name": "Rénovation et élargissement du pont de Neuville",
+   "category": "mobilité",
+   "title": "Avis de marché de la Métropole de Lyon pour la maîtrise d’œuvre du pont de Neuville, mai 2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/boamp-25-52418.pdf"
+  },
+  {
+   "cle": "pont",
+   "project_name": "Rénovation et élargissement du pont de Neuville",
+   "category": "mobilité",
+   "title": "Neuville Mag n°26, hiver 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-26.pdf"
+  },
+  {
+   "cle": "victor-hugo",
+   "project_name": "Rue Victor Hugo piétonne et place du 8 Mai 1945",
+   "category": "espaces publics",
+   "title": "Neuville Mag n°19, hiver 2024-2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-19.pdf"
+  },
+  {
+   "cle": "cuisine",
+   "project_name": "Cuisine centrale et restaurant scolaire de la rue Bossuet",
+   "category": "écoles et petite enfance",
+   "title": "Avis de marché de la Ville pour la construction de la cuisine centrale, octobre 2024",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/boamp-24-116282.pdf"
+  },
+  {
+   "cle": "cuisine",
+   "project_name": "Cuisine centrale et restaurant scolaire de la rue Bossuet",
+   "category": "écoles et petite enfance",
+   "title": "Neuville Mag n°23, hiver 2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-23.pdf"
+  },
+  {
+   "cle": "cuisine",
+   "project_name": "Cuisine centrale et restaurant scolaire de la rue Bossuet",
+   "category": "écoles et petite enfance",
+   "title": "Neuville Mag n°25, automne 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-25.pdf"
+  },
+  {
+   "cle": "chaufferie",
+   "project_name": "Chaufferie bois et réseau de chaleur Margerand-Tatière",
+   "category": "énergie et climat",
+   "title": "Avis de marché de la Ville pour le réseau de chaleur et la chaufferie bois, avril 2024",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/boamp-24-43092.pdf"
+  },
+  {
+   "cle": "relais",
+   "project_name": "Cuisines relais des écoles Benoît Bony et Lucie Guimet",
+   "category": "écoles et petite enfance",
+   "title": "Avis de marché de la Ville pour les cuisines relais des écoles Bony et Guimet, février 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/boamp-26-18432.pdf"
+  },
+  {
+   "cle": "relais",
+   "project_name": "Cuisines relais des écoles Benoît Bony et Lucie Guimet",
+   "category": "écoles et petite enfance",
+   "title": "Neuville Mag n°25, automne 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-25.pdf"
+  },
+  {
+   "cle": "relais",
+   "project_name": "Cuisines relais des écoles Benoît Bony et Lucie Guimet",
+   "category": "écoles et petite enfance",
+   "title": "Neuville Mag n°26, hiver 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-26.pdf"
+  },
+  {
+   "cle": "petite-enfance",
+   "project_name": "Espace Petite Enfance de la rue Curie",
+   "category": "écoles et petite enfance",
+   "title": "Neuville Mag n°22, automne 2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-22.pdf"
+  },
+  {
+   "cle": "marie-paradis",
+   "project_name": "Réhabilitation du complexe sportif Marie Paradis",
+   "category": "sport",
+   "title": "Neuville Mag n°23, hiver 2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-23.pdf"
+  },
+  {
+   "cle": "stade",
+   "project_name": "Modernisation du stade Jean Oboussier",
+   "category": "sport",
+   "title": "Avis de marché de la Ville pour l’éclairage du stade Jean Oboussier, septembre 2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/boamp-25-98764.pdf"
+  },
+  {
+   "cle": "stade",
+   "project_name": "Modernisation du stade Jean Oboussier",
+   "category": "sport",
+   "title": "Neuville Mag n°25, automne 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-25.pdf"
+  },
+  {
+   "cle": "za",
+   "project_name": "Zone d’activités En Champagne",
+   "category": "économie",
+   "title": "Avis de l’Autorité environnementale sur la zone d’activités En Champagne, 28 septembre 2023",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/mrae-za-en-champagne-2023-09-28.pdf"
+  },
+  {
+   "cle": "za",
+   "project_name": "Zone d’activités En Champagne",
+   "category": "économie",
+   "title": "Neuville Mag n°19, hiver 2024-2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-19.pdf"
+  },
+  {
+   "cle": "ligne-82",
+   "project_name": "Ligne de bus 82 pour le quartier de l’Écho",
+   "category": "mobilité",
+   "title": "Neuville Mag n°22, automne 2025",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-22.pdf"
+  },
+  {
+   "cle": "ligne-82",
+   "project_name": "Ligne de bus 82 pour le quartier de l’Écho",
+   "category": "mobilité",
+   "title": "Neuville Mag n°25, automne 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-25.pdf"
+  },
+  {
+   "cle": "bhns",
+   "project_name": "Bus à haut niveau de service Trévoux-Lyon",
+   "category": "mobilité",
+   "title": "Communiqué de la Métropole de Lyon du 7 juillet 2025 sur le BHNS Trévoux-Lyon",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/cp-metropole-bhns-2025-07-07.pdf"
+  },
+  {
+   "cle": "bhns",
+   "project_name": "Bus à haut niveau de service Trévoux-Lyon",
+   "category": "mobilité",
+   "title": "Neuville Mag n°25, automne 2026",
+   "pdf_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/uploads/demo/essai-neuville-sur-saone/op-2026-12/docs/neuville-mag-25.pdf"
+  }
+ ],
+ "fichiers": [
+  "projets/quais.geojson",
+  "articles/quais.md",
+  "couvertures/quais.jpg",
+  "projets/carnot.geojson",
+  "articles/carnot.md",
+  "couvertures/carnot.jpg",
+  "projets/pont.geojson",
+  "articles/pont.md",
+  "couvertures/pont.jpg",
+  "projets/victor-hugo.geojson",
+  "articles/victor-hugo.md",
+  "couvertures/victor-hugo.jpg",
+  "projets/cuisine.geojson",
+  "articles/cuisine.md",
+  "couvertures/cuisine.jpg",
+  "projets/chaufferie.geojson",
+  "articles/chaufferie.md",
+  "couvertures/chaufferie.jpg",
+  "projets/relais.geojson",
+  "articles/relais.md",
+  "couvertures/relais.jpg",
+  "projets/petite-enfance.geojson",
+  "articles/petite-enfance.md",
+  "couvertures/petite-enfance.jpg",
+  "projets/marie-paradis.geojson",
+  "articles/marie-paradis.md",
+  "couvertures/marie-paradis.jpg",
+  "projets/stade.geojson",
+  "articles/stade.md",
+  "couvertures/stade.jpg",
+  "projets/lycee.geojson",
+  "articles/lycee.md",
+  "couvertures/lycee.jpg",
+  "projets/za.geojson",
+  "articles/za.md",
+  "couvertures/za.jpg",
+  "projets/ligne-82.geojson",
+  "articles/ligne-82.md",
+  "couvertures/ligne-82.jpg",
+  "projets/bhns.geojson",
+  "articles/bhns.md",
+  "couvertures/bhns.jpg",
+  "docs/plaquette-quais-de-neuville-2025.pdf",
+  "docs/cp-metropole-quais-2024-09-30.pdf",
+  "docs/cp-metropole-quais-2025-06-25.pdf",
+  "docs/neuville-mag-19.pdf",
+  "docs/neuville-mag-22.pdf",
+  "docs/neuville-mag-23.pdf",
+  "docs/neuville-mag-24.pdf",
+  "docs/neuville-mag-25.pdf",
+  "docs/neuville-mag-26.pdf",
+  "docs/boamp-24-116282.pdf",
+  "docs/boamp-24-43092.pdf",
+  "docs/boamp-26-18432.pdf",
+  "docs/boamp-25-98764.pdf",
+  "docs/boamp-25-52418.pdf",
+  "docs/mrae-za-en-champagne-2023-09-28.pdf",
+  "docs/cp-metropole-bhns-2025-07-07.pdf"
+ ]
+}

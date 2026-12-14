@@ -1,0 +1,1089 @@
+{
+ "city_modules": [
+  {
+   "ville": "essai-neuville-sur-saone",
+   "module_key": "carte",
+   "label": "Carte",
+   "icon_class": "fas fa-map",
+   "sort_order": 0,
+   "enabled": true,
+   "config": {}
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "module_key": "travaux",
+   "label": "Travaux",
+   "icon_class": "fa-solid fa-helmet-safety",
+   "sort_order": 1,
+   "enabled": true,
+   "config": {
+    "url": null,
+    "color": "#FF6B35",
+    "source_type": "city_travaux",
+    "layers_to_display": []
+   }
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "module_key": "participer",
+   "label": "Signalement",
+   "icon_class": "fa-solid fa-bullhorn",
+   "sort_order": 2,
+   "enabled": true,
+   "config": {}
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "module_key": "diagnostic",
+   "label": "Diagnostic terrain",
+   "icon_class": "fa-solid fa-magnifying-glass-chart",
+   "sort_order": 3,
+   "enabled": true,
+   "config": {}
+  }
+ ],
+ "participer_settings": [
+  {
+   "ville": "essai-neuville-sur-saone",
+   "paused": false,
+   "quota_email_jour": 5,
+   "quota_ip_jour": 20,
+   "alerte_jours": 7,
+   "retention_mois": 12
+  }
+ ],
+ "participer_compteurs": [
+  {
+   "ville": "essai-neuville-sur-saone",
+   "annee": 2026,
+   "n": 18
+  }
+ ],
+ "city_travaux": [
+  {
+   "id": "c9926364-abd7-5f7c-a62b-537c10393138",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Cuisine relais et restaurant de l’école Lucie Guimet",
+   "nature": "Réaménagement de l’office et de la salle de restauration",
+   "etat": "Ouvert",
+   "date_debut": "2026-09-01",
+   "date_fin": "2026-12-18",
+   "localisation": "5 rue Lucie Guimet",
+   "description": "L’office et la salle de restauration de l’école sont réaménagés pour recevoir les repas de la nouvelle cuisine centrale. Pendant les travaux, les enfants déjeunent dans les anciens locaux de l’espace Margerand, où un car les conduit.",
+   "icon": "fa-solid fa-utensils",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/c9926364-abd7-5f7c-a62b-537c10393138.geojson"
+  },
+  {
+   "id": "8e439cc7-80b5-50c1-ace1-35164b6392e4",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Cuisine relais et restaurant de l’école Benoît Bony",
+   "nature": "Réaménagement de l’office et de la salle de restauration",
+   "etat": "Terminé",
+   "date_debut": "2026-09-01",
+   "date_fin": "2026-10-30",
+   "localisation": "33 rue Rey Loras",
+   "description": "Nouvel office relié à la cuisine centrale, self pour les élémentaires et service à table pour les maternelles. En service depuis novembre 2026.",
+   "icon": "fa-solid fa-utensils",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/8e439cc7-80b5-50c1-ace1-35164b6392e4.geojson"
+  },
+  {
+   "id": "aa0f0d3b-0e65-5422-ad73-a36f67dd32d1",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Réaménagement des quais, première phase",
+   "nature": "Parc, berge renaturée, couloir de bus et nouvelle place du marché",
+   "etat": "Terminé",
+   "date_debut": "2025-06-30",
+   "date_fin": "2026-03-31",
+   "localisation": "Avenue Jean Christophe et quai bas",
+   "description": "Chantier de la Métropole de Lyon sur 29 000 m² au nord du pont. Matériaux acheminés par la Saône pour limiter les camions. Le marché du vendredi s’est installé autour de l’espace Jean Vilar le 9 janvier 2026.",
+   "icon": "fa-solid fa-tree",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/aa0f0d3b-0e65-5422-ad73-a36f67dd32d1.geojson"
+  },
+  {
+   "id": "5de19c9a-9774-53df-a317-1be965e4a6c5",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Études de la structure du pont de Neuville",
+   "nature": "Investigations de nuit sur l’ouvrage",
+   "etat": "Terminé",
+   "date_debut": "2025-11-17",
+   "date_fin": "2025-11-20",
+   "localisation": "Pont de Neuville",
+   "description": "Études de la Métropole de Lyon avant la rénovation du pont. Circulation en alternat les nuits du 17 au 20 novembre.",
+   "icon": "fa-solid fa-bridge",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/5de19c9a-9774-53df-a317-1be965e4a6c5.geojson"
+  },
+  {
+   "id": "41cb2f97-9fa8-5ef6-a1f9-42575fc5cc36",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Réfection de la chaussée, avenue Burdeau",
+   "nature": "Réfection de la chaussée",
+   "etat": "Ouvert",
+   "date_debut": "2026-12-07",
+   "date_fin": "2026-12-18",
+   "localisation": "Avenue Burdeau",
+   "description": "Rabotage et nouvel enrobé sur la chaussée. Circulation alternée par feux de 8h30 à 16h30, accès riverains maintenu.",
+   "icon": "fa-solid fa-road",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/41cb2f97-9fa8-5ef6-a1f9-42575fc5cc36.geojson"
+  },
+  {
+   "id": "82c56a8a-b884-5d48-ad19-0efb520743cf",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Remplacement d’une canalisation d’eau potable, rue Rey Loras",
+   "nature": "Remplacement de canalisation d’eau potable",
+   "etat": "Prochain",
+   "date_debut": "2027-01-11",
+   "date_fin": "2027-02-12",
+   "localisation": "Rue Rey Loras",
+   "description": "Remplacement de la conduite d’eau potable et reprise des branchements. Des coupures d’eau courtes seront annoncées aux riverains 48 heures à l’avance.",
+   "icon": "fa-solid fa-faucet-drip",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/82c56a8a-b884-5d48-ad19-0efb520743cf.geojson"
+  },
+  {
+   "id": "6cfd286a-10c5-5dbe-9f5c-556bd4cb9bad",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Éclairage public LED, rue de la République",
+   "nature": "Rénovation de l’éclairage public",
+   "etat": "Ouvert",
+   "date_debut": "2026-12-01",
+   "date_fin": "2026-12-16",
+   "localisation": "Rue de la République",
+   "description": "Remplacement des lanternes par des luminaires LED moins énergivores. Stationnement interdit au droit des mâts pendant l’intervention.",
+   "icon": "fa-solid fa-lightbulb",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/6cfd286a-10c5-5dbe-9f5c-556bd4cb9bad.geojson"
+  },
+  {
+   "id": "46dc84fc-2f7f-5fe6-b724-0716879cc0a0",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Élagage des arbres, quai Armand Barbès",
+   "nature": "Élagage des arbres en bord de quai",
+   "etat": "Ouvert",
+   "date_debut": "2026-12-08",
+   "date_fin": "2026-12-18",
+   "localisation": "Quai Armand Barbès",
+   "description": "Taille d’entretien et mise en sécurité des arbres du quai. Cheminement piéton dévié ponctuellement au droit de la nacelle.",
+   "icon": "fa-solid fa-tree",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/46dc84fc-2f7f-5fe6-b724-0716879cc0a0.geojson"
+  },
+  {
+   "id": "c4e2be41-8217-50d1-9b66-5cb90cb55b14",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Déploiement de la fibre, chemin de l’Écho",
+   "nature": "Tirage de câbles de fibre optique",
+   "etat": "Terminé",
+   "date_debut": "2026-10-12",
+   "date_fin": "2026-10-23",
+   "localisation": "Chemin de l’Écho",
+   "description": "Tirage de la fibre optique dans les fourreaux existants. Quelques ouvertures ponctuelles de trottoir, refermées en fin de journée.",
+   "icon": "fa-solid fa-network-wired",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/c4e2be41-8217-50d1-9b66-5cb90cb55b14.geojson"
+  },
+  {
+   "id": "5bca7948-966f-596a-9b85-070bac9dc46c",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Plateau ralentisseur, rue Pollet",
+   "nature": "Création d’un plateau ralentisseur",
+   "etat": "Terminé",
+   "date_debut": "2026-08-17",
+   "date_fin": "2026-08-28",
+   "localisation": "Rue Pollet, devant le lycée Rosa Parks",
+   "description": "Plateau surélevé devant le lycée pour ralentir les voitures aux heures d’entrée et de sortie. Terminé avant la rentrée.",
+   "icon": "fa-solid fa-person-walking",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/5bca7948-966f-596a-9b85-070bac9dc46c.geojson"
+  },
+  {
+   "id": "9da6d06d-624f-5890-a7a5-682dc81b2277",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Reprise des trottoirs, rue Pierre Dugelay",
+   "nature": "Reprise de trottoirs",
+   "etat": "Prochain",
+   "date_debut": "2027-03-01",
+   "date_fin": "2027-03-26",
+   "localisation": "Rue Pierre Dugelay",
+   "description": "Reprise des trottoirs soulevés par les racines et mise aux normes des abaissés au droit des passages piétons. Commerces accessibles pendant les travaux.",
+   "icon": "fa-solid fa-person-walking",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/9da6d06d-624f-5890-a7a5-682dc81b2277.geojson"
+  },
+  {
+   "id": "b222e5ae-5c4a-55f2-9afc-0a59a7aa433f",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Réparation du réseau d’assainissement, chemin de Parenty",
+   "nature": "Réparation du réseau d’assainissement",
+   "etat": "Ouvert",
+   "date_debut": "2026-11-30",
+   "date_fin": "2026-12-18",
+   "localisation": "Chemin de Parenty",
+   "description": "Remplacement d’un tronçon de collecteur et de deux regards. Route barrée en journée aux abords du complexe Marie Paradis, déviation fléchée.",
+   "icon": "fa-solid fa-water",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/b222e5ae-5c4a-55f2-9afc-0a59a7aa433f.geojson"
+  },
+  {
+   "id": "ea906365-cb4b-5827-ae5a-9b4a427e4ccc",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Enfouissement des réseaux, rue Jabouret",
+   "nature": "Enfouissement de réseaux électriques et téléphoniques",
+   "etat": "Prochain",
+   "date_debut": "2027-02-15",
+   "date_fin": "2027-04-09",
+   "localisation": "Rue Jabouret",
+   "description": "Mise en souterrain des lignes électriques et téléphoniques et dépose des poteaux. Circulation alternée et stationnement interdit dans l’emprise du chantier.",
+   "icon": "fa-solid fa-bolt",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/ea906365-cb4b-5827-ae5a-9b4a427e4ccc.geojson"
+  },
+  {
+   "id": "38e7df33-85b0-591e-9a79-387fc218b22e",
+   "ville": "essai-neuville-sur-saone",
+   "name": "Sécurisation des abords des écoles, avenue de l’Europe",
+   "nature": "Élargissement des trottoirs et passages piétons",
+   "etat": "Prochain",
+   "date_debut": "2027-04-12",
+   "date_fin": "2027-04-23",
+   "localisation": "Avenue de l’Europe",
+   "description": "Trottoirs élargis et passages piétons éclairés devant le collège Jean Renoir et Notre-Dame de Bellegarde. Travaux pendant les vacances de printemps.",
+   "icon": "fa-solid fa-children",
+   "approved": true,
+   "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/38e7df33-85b0-591e-9a79-387fc218b22e.geojson"
+  }
+ ],
+ "participer_categories": [
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category_key": "voirie",
+   "label": "Chaussée ou trottoir abîmé",
+   "icon_class": "fa-solid fa-road",
+   "color": "#F59E0B",
+   "sort_order": 1,
+   "enabled": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category_key": "eclairage",
+   "label": "Éclairage public",
+   "icon_class": "fa-solid fa-lightbulb",
+   "color": "#EAB308",
+   "sort_order": 2,
+   "enabled": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category_key": "proprete",
+   "label": "Propreté ou dépôt sauvage",
+   "icon_class": "fa-solid fa-trash-can",
+   "color": "#EF4444",
+   "sort_order": 3,
+   "enabled": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category_key": "espaces-verts",
+   "label": "Arbres et espaces verts",
+   "icon_class": "fa-solid fa-tree",
+   "color": "#14AE5C",
+   "sort_order": 4,
+   "enabled": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category_key": "stationnement",
+   "label": "Stationnement gênant",
+   "icon_class": "fa-solid fa-square-parking",
+   "color": "#2563EB",
+   "sort_order": 5,
+   "enabled": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category_key": "velo-pieton",
+   "label": "À pied et à vélo",
+   "icon_class": "fa-solid fa-person-walking",
+   "color": "#0EA5E9",
+   "sort_order": 6,
+   "enabled": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category_key": "patrimoine",
+   "label": "Patrimoine et façades",
+   "icon_class": "fa-solid fa-landmark",
+   "color": "#B45309",
+   "sort_order": 7,
+   "enabled": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category_key": "idee",
+   "label": "Idée pour la commune",
+   "icon_class": "fa-solid fa-lightbulb",
+   "color": "#8B5CF6",
+   "sort_order": 8,
+   "enabled": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "category_key": "autre",
+   "label": "Autre",
+   "icon_class": "fa-solid fa-circle-question",
+   "color": "#6B7280",
+   "sort_order": 9,
+   "enabled": true
+  }
+ ],
+ "participer_statuts": [
+  {
+   "ville": "essai-neuville-sur-saone",
+   "statut_key": "nouveau",
+   "label": "Reçu",
+   "color": "#2563EB",
+   "sort_order": 1,
+   "notify": false
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "statut_key": "pris_en_compte",
+   "label": "Pris en compte",
+   "color": "#2563EB",
+   "sort_order": 2,
+   "notify": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "statut_key": "en_cours",
+   "label": "En cours de traitement",
+   "color": "#F59E0B",
+   "sort_order": 3,
+   "notify": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "statut_key": "resolu",
+   "label": "Résolu",
+   "color": "#10B981",
+   "sort_order": 4,
+   "notify": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "statut_key": "rejete",
+   "label": "Non retenu",
+   "color": "#6B7280",
+   "sort_order": 5,
+   "notify": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "statut_key": "hors_competence",
+   "label": "Hors compétence",
+   "color": "#6B7280",
+   "sort_order": 6,
+   "notify": true
+  },
+  {
+   "ville": "essai-neuville-sur-saone",
+   "statut_key": "doublon",
+   "label": "Doublon",
+   "color": "#6B7280",
+   "sort_order": 7,
+   "notify": false
+  }
+ ],
+ "participer_signalements": [
+  {
+   "id": "5b17ffbb-2cd3-55eb-b5d6-cbfc03d72b87",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0001",
+   "category_key": "voirie",
+   "statut_key": "resolu",
+   "description": "Gros nid-de-poule juste avant le passage piéton, les vélos font des écarts pour l’éviter.",
+   "lat": 45.87426,
+   "lng": 4.83895,
+   "adresse": "12 avenue Burdeau, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-10-06T07:40:00+00:00",
+   "confirmed_at": "2026-10-06T07:40:00+00:00",
+   "closed_at": "2026-10-14T09:00:00+00:00"
+  },
+  {
+   "id": "091302f3-34d4-5a4a-936f-654862bb84f3",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0002",
+   "category_key": "eclairage",
+   "statut_key": "en_cours",
+   "description": "Trois lampadaires éteints depuis une semaine, la rue est toute noire le soir en rentrant du travail.",
+   "lat": 45.87641,
+   "lng": 4.84021,
+   "adresse": "15 rue de la République, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-24T18:20:00+00:00",
+   "confirmed_at": "2026-11-24T18:20:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "b875aaaa-28dd-5944-9706-ba2028d8c3dc",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0003",
+   "category_key": "proprete",
+   "statut_key": "resolu",
+   "description": "Cartons et vieux matelas déposés au pied des conteneurs enterrés.",
+   "lat": 45.87762,
+   "lng": 4.84052,
+   "adresse": "Place du 8 Mai 1945, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-02T08:10:00+00:00",
+   "confirmed_at": "2026-11-02T08:10:00+00:00",
+   "closed_at": "2026-11-03T11:00:00+00:00"
+  },
+  {
+   "id": "b802ef4e-e0cb-5607-8d1f-71447e498112",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0004",
+   "category_key": "espaces-verts",
+   "statut_key": "resolu",
+   "description": "Une grosse branche de platane pend au-dessus du cheminement au bord de la Saône.",
+   "lat": 45.88035,
+   "lng": 4.83252,
+   "adresse": "20 quai Armand Barbès, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-10-19T16:05:00+00:00",
+   "confirmed_at": "2026-10-19T16:05:00+00:00",
+   "closed_at": "2026-10-21T08:30:00+00:00"
+  },
+  {
+   "id": "f2bd1351-1985-5e23-8253-e65569777028",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0005",
+   "category_key": "stationnement",
+   "statut_key": "pris_en_compte",
+   "description": "Tous les matins des voitures se garent sur le trottoir devant l’école, les poussettes doivent passer sur la route.",
+   "lat": 45.88225,
+   "lng": 4.83725,
+   "adresse": "30 rue Rey Loras, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-16T08:35:00+00:00",
+   "confirmed_at": "2026-11-16T08:35:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "2a092e80-a457-5f22-a349-9e9da79bf9d0",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0006",
+   "category_key": "velo-pieton",
+   "statut_key": "en_cours",
+   "description": "Le passage piéton devant le lycée est presque effacé, on ne le voit plus du tout la nuit.",
+   "lat": 45.87643,
+   "lng": 4.84668,
+   "adresse": "13 rue Pollet, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-27T17:50:00+00:00",
+   "confirmed_at": "2026-11-27T17:50:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "67261ea7-7e4c-571b-ad63-2e30575b380c",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0007",
+   "category_key": "voirie",
+   "statut_key": "nouveau",
+   "description": "La plaque d’égout claque à chaque passage de voiture, on l’entend toute la nuit.",
+   "lat": 45.87178,
+   "lng": 4.84571,
+   "adresse": "Chemin de Parenty, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-12-12T21:15:00+00:00",
+   "confirmed_at": "2026-12-12T21:15:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "a43650fa-82e7-506e-aeab-deff9246f786",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0008",
+   "category_key": "proprete",
+   "statut_key": "resolu",
+   "description": "Des tags ont été faits sur le muret du nouveau parc, côté parking.",
+   "lat": 45.87866,
+   "lng": 4.83732,
+   "adresse": "Avenue Jean Christophe, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-10-12T10:00:00+00:00",
+   "confirmed_at": "2026-10-12T10:00:00+00:00",
+   "closed_at": "2026-10-16T14:00:00+00:00"
+  },
+  {
+   "id": "e37fe537-c364-5dd6-8e2f-0f3f7fffd86d",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0009",
+   "category_key": "espaces-verts",
+   "statut_key": "pris_en_compte",
+   "description": "Un arbre semble mort près des jeux d’enfants du parc, il n’a plus aucune feuille depuis l’été.",
+   "lat": 45.8783,
+   "lng": 4.8409,
+   "adresse": "Parc d’Ombreval, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-10-28T15:30:00+00:00",
+   "confirmed_at": "2026-10-28T15:30:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "7f16bc2a-80e3-54ea-aba0-563aba6e6068",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0010",
+   "category_key": "idee",
+   "statut_key": "pris_en_compte",
+   "description": "Ce serait bien d’avoir plus d’arceaux vélos près du marché, le vendredi on ne sait pas où attacher son vélo.",
+   "lat": 45.87826,
+   "lng": 4.83792,
+   "adresse": "Place Charles de Gaulle, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-06T11:45:00+00:00",
+   "confirmed_at": "2026-11-06T11:45:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "04a0cc60-0f5e-5888-b575-ba867d7d699b",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0011",
+   "category_key": "eclairage",
+   "statut_key": "resolu",
+   "description": "Le lampadaire sous la voûte clignote depuis plusieurs soirs.",
+   "lat": 45.8777,
+   "lng": 4.8415,
+   "adresse": "Place de la Voûte, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-10-09T19:30:00+00:00",
+   "confirmed_at": "2026-10-09T19:30:00+00:00",
+   "closed_at": "2026-10-15T10:00:00+00:00"
+  },
+  {
+   "id": "a844c6de-7fca-565b-b017-96b8f2781b57",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0012",
+   "category_key": "velo-pieton",
+   "statut_key": "hors_competence",
+   "description": "Sur le pont, la bande cyclable est trop étroite et les camions frôlent les vélos.",
+   "lat": 45.87695,
+   "lng": 4.8374,
+   "adresse": "Pont de Neuville, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-09T08:15:00+00:00",
+   "confirmed_at": "2026-11-09T08:15:00+00:00",
+   "closed_at": "2026-11-12T09:00:00+00:00"
+  },
+  {
+   "id": "042591cc-3897-5ead-b54a-0b3042505800",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0013",
+   "category_key": "voirie",
+   "statut_key": "en_cours",
+   "description": "Le trottoir est soulevé par les racines, une dame âgée est tombée la semaine dernière.",
+   "lat": 45.87527,
+   "lng": 4.84088,
+   "adresse": "Rue Pierre Dugelay, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-03T10:20:00+00:00",
+   "confirmed_at": "2026-11-03T10:20:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "955648c5-1d51-54b1-917a-0d6e480fcc5c",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0014",
+   "category_key": "stationnement",
+   "statut_key": "rejete",
+   "description": "Il faudrait rendre le parking du quai Pasteur gratuit toute la journée.",
+   "lat": 45.87586,
+   "lng": 4.83863,
+   "adresse": "Quai Pasteur, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-10-22T13:00:00+00:00",
+   "confirmed_at": "2026-10-22T13:00:00+00:00",
+   "closed_at": "2026-10-29T09:00:00+00:00"
+  },
+  {
+   "id": "c2f6feef-6772-53f7-a687-85167c691234",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0015",
+   "category_key": "proprete",
+   "statut_key": "en_cours",
+   "description": "Les poubelles des quais débordent tous les week-ends depuis que le parc est ouvert.",
+   "lat": 45.87905,
+   "lng": 4.837,
+   "adresse": "Quai bas, avenue Jean Christophe, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-10-26T18:40:00+00:00",
+   "confirmed_at": "2026-10-26T18:40:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "101d80f9-f855-5e60-bf1e-81366c9be03f",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0016",
+   "category_key": "autre",
+   "statut_key": "resolu",
+   "description": "Le panneau d’affichage devant l’école est cassé, la vitre ne ferme plus.",
+   "lat": 45.87598,
+   "lng": 4.84215,
+   "adresse": "5 rue Lucie Guimet, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-10-05T08:30:00+00:00",
+   "confirmed_at": "2026-10-05T08:30:00+00:00",
+   "closed_at": "2026-10-09T15:00:00+00:00"
+  },
+  {
+   "id": "15f5d6a8-2a66-5e8f-a668-0762d5be935c",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0017",
+   "category_key": "voirie",
+   "statut_key": "nouveau",
+   "description": "La grille d’eau pluviale est bouchée par les feuilles, grosse flaque à chaque pluie devant l’arrêt de bus.",
+   "lat": 45.87037,
+   "lng": 4.83983,
+   "adresse": "Route de Lyon, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-12-13T09:05:00+00:00",
+   "confirmed_at": "2026-12-13T09:05:00+00:00",
+   "closed_at": null
+  },
+  {
+   "id": "8e4a09e2-9b60-5d27-8a22-2a8abd753705",
+   "ville": "essai-neuville-sur-saone",
+   "reference": "NEU-2026-0018",
+   "category_key": "patrimoine",
+   "statut_key": "pris_en_compte",
+   "description": "Une pierre s’est détachée du vieux mur le long du passage, d’autres ont l’air de bouger.",
+   "lat": 45.8759,
+   "lng": 4.8388,
+   "adresse": "Passage des Remparts, Neuville-sur-Saône",
+   "email": null,
+   "email_confirmed": true,
+   "published": true,
+   "created_at": "2026-11-20T14:10:00+00:00",
+   "confirmed_at": "2026-11-20T14:10:00+00:00",
+   "closed_at": null
+  }
+ ],
+ "participer_events": [
+  {
+   "signalement_id": "5b17ffbb-2cd3-55eb-b5d6-cbfc03d72b87",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-10-06T07:40:00+00:00"
+  },
+  {
+   "signalement_id": "5b17ffbb-2cd3-55eb-b5d6-cbfc03d72b87",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-10-06T08:40:00+00:00"
+  },
+  {
+   "signalement_id": "5b17ffbb-2cd3-55eb-b5d6-cbfc03d72b87",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "resolu",
+   "message_public": "La Métropole, compétente pour la voirie, a rebouché le trou. La réfection complète de la chaussée de l’avenue est programmée en décembre.",
+   "created_at": "2026-10-14T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "091302f3-34d4-5a4a-936f-654862bb84f3",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-24T18:20:00+00:00"
+  },
+  {
+   "signalement_id": "091302f3-34d4-5a4a-936f-654862bb84f3",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-11-24T19:20:00+00:00"
+  },
+  {
+   "signalement_id": "091302f3-34d4-5a4a-936f-654862bb84f3",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "en_cours",
+   "message_public": "Ces lampadaires vont être remplacés par des luminaires LED pendant le chantier d’éclairage en cours dans la rue, jusqu’au 16 décembre.",
+   "created_at": "2026-11-26T10:00:00+00:00"
+  },
+  {
+   "signalement_id": "b875aaaa-28dd-5944-9706-ba2028d8c3dc",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-02T08:10:00+00:00"
+  },
+  {
+   "signalement_id": "b875aaaa-28dd-5944-9706-ba2028d8c3dc",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-11-02T09:10:00+00:00"
+  },
+  {
+   "signalement_id": "b875aaaa-28dd-5944-9706-ba2028d8c3dc",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "resolu",
+   "message_public": "Le dépôt a été enlevé le lendemain par les services. Les encombrants se déposent à la déchèterie ou sur rendez-vous.",
+   "created_at": "2026-11-03T11:00:00+00:00"
+  },
+  {
+   "signalement_id": "b802ef4e-e0cb-5607-8d1f-71447e498112",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-10-19T16:05:00+00:00"
+  },
+  {
+   "signalement_id": "b802ef4e-e0cb-5607-8d1f-71447e498112",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-10-19T17:05:00+00:00"
+  },
+  {
+   "signalement_id": "b802ef4e-e0cb-5607-8d1f-71447e498112",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "resolu",
+   "message_public": "La branche a été coupée et l’arbre mis en sécurité. L’élagage de tout le quai est prévu en décembre.",
+   "created_at": "2026-10-21T08:30:00+00:00"
+  },
+  {
+   "signalement_id": "f2bd1351-1985-5e23-8253-e65569777028",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-16T08:35:00+00:00"
+  },
+  {
+   "signalement_id": "f2bd1351-1985-5e23-8253-e65569777028",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-11-16T09:35:00+00:00"
+  },
+  {
+   "signalement_id": "f2bd1351-1985-5e23-8253-e65569777028",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "pris_en_compte",
+   "message_public": "La police municipale va renforcer sa présence aux heures d’entrée et de sortie des classes.",
+   "created_at": "2026-11-18T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "2a092e80-a457-5f22-a349-9e9da79bf9d0",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-27T17:50:00+00:00"
+  },
+  {
+   "signalement_id": "2a092e80-a457-5f22-a349-9e9da79bf9d0",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-11-27T18:50:00+00:00"
+  },
+  {
+   "signalement_id": "2a092e80-a457-5f22-a349-9e9da79bf9d0",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "en_cours",
+   "message_public": "La demande de reprise du marquage a été transmise à la Métropole. L’intervention est programmée avant les vacances de Noël.",
+   "created_at": "2026-12-01T10:00:00+00:00"
+  },
+  {
+   "signalement_id": "67261ea7-7e4c-571b-ad63-2e30575b380c",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-12-12T21:15:00+00:00"
+  },
+  {
+   "signalement_id": "67261ea7-7e4c-571b-ad63-2e30575b380c",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-12-12T22:15:00+00:00"
+  },
+  {
+   "signalement_id": "a43650fa-82e7-506e-aeab-deff9246f786",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-10-12T10:00:00+00:00"
+  },
+  {
+   "signalement_id": "a43650fa-82e7-506e-aeab-deff9246f786",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-10-12T11:00:00+00:00"
+  },
+  {
+   "signalement_id": "a43650fa-82e7-506e-aeab-deff9246f786",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "resolu",
+   "message_public": "Les tags ont été effacés par l’équipe propreté. Merci pour votre vigilance.",
+   "created_at": "2026-10-16T14:00:00+00:00"
+  },
+  {
+   "signalement_id": "e37fe537-c364-5dd6-8e2f-0f3f7fffd86d",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-10-28T15:30:00+00:00"
+  },
+  {
+   "signalement_id": "e37fe537-c364-5dd6-8e2f-0f3f7fffd86d",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-10-28T16:30:00+00:00"
+  },
+  {
+   "signalement_id": "e37fe537-c364-5dd6-8e2f-0f3f7fffd86d",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "pris_en_compte",
+   "message_public": "Les jardiniers ont confirmé que l’arbre est mort. Il sera abattu et remplacé pendant la campagne de plantation de cet hiver.",
+   "created_at": "2026-11-04T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "7f16bc2a-80e3-54ea-aba0-563aba6e6068",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-06T11:45:00+00:00"
+  },
+  {
+   "signalement_id": "7f16bc2a-80e3-54ea-aba0-563aba6e6068",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-11-06T12:45:00+00:00"
+  },
+  {
+   "signalement_id": "7f16bc2a-80e3-54ea-aba0-563aba6e6068",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "pris_en_compte",
+   "message_public": "Merci pour l’idée. Elle a été transmise à la Métropole avec une demande d’arceaux supplémentaires autour de l’espace Jean Vilar.",
+   "created_at": "2026-11-13T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "04a0cc60-0f5e-5888-b575-ba867d7d699b",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-10-09T19:30:00+00:00"
+  },
+  {
+   "signalement_id": "04a0cc60-0f5e-5888-b575-ba867d7d699b",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-10-09T20:30:00+00:00"
+  },
+  {
+   "signalement_id": "04a0cc60-0f5e-5888-b575-ba867d7d699b",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "resolu",
+   "message_public": "Le luminaire a été réparé.",
+   "created_at": "2026-10-15T10:00:00+00:00"
+  },
+  {
+   "signalement_id": "a844c6de-7fca-565b-b017-96b8f2781b57",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-09T08:15:00+00:00"
+  },
+  {
+   "signalement_id": "a844c6de-7fca-565b-b017-96b8f2781b57",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-11-09T09:15:00+00:00"
+  },
+  {
+   "signalement_id": "a844c6de-7fca-565b-b017-96b8f2781b57",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "hors_competence",
+   "message_public": "Le pont relève de la Métropole de Lyon, à qui votre message a été transmis. Son projet prévoit d’élargir l’ouvrage pour les piétons et les cyclistes.",
+   "created_at": "2026-11-12T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "042591cc-3897-5ead-b54a-0b3042505800",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-03T10:20:00+00:00"
+  },
+  {
+   "signalement_id": "042591cc-3897-5ead-b54a-0b3042505800",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-11-03T11:20:00+00:00"
+  },
+  {
+   "signalement_id": "042591cc-3897-5ead-b54a-0b3042505800",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "en_cours",
+   "message_public": "Le trottoir a été balisé en attendant sa reprise complète, programmée en mars 2027.",
+   "created_at": "2026-11-05T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "955648c5-1d51-54b1-917a-0d6e480fcc5c",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-10-22T13:00:00+00:00"
+  },
+  {
+   "signalement_id": "955648c5-1d51-54b1-917a-0d6e480fcc5c",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-10-22T14:00:00+00:00"
+  },
+  {
+   "signalement_id": "955648c5-1d51-54b1-917a-0d6e480fcc5c",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "rejete",
+   "message_public": "Le stationnement réglementé permet de libérer des places près des commerces et du marché. Les deux premières heures restent gratuites.",
+   "created_at": "2026-10-29T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "c2f6feef-6772-53f7-a687-85167c691234",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-10-26T18:40:00+00:00"
+  },
+  {
+   "signalement_id": "c2f6feef-6772-53f7-a687-85167c691234",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-10-26T19:40:00+00:00"
+  },
+  {
+   "signalement_id": "c2f6feef-6772-53f7-a687-85167c691234",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "en_cours",
+   "message_public": "Un passage supplémentaire de collecte est organisé le dimanche matin. Nous suivons l’effet de ce renfort.",
+   "created_at": "2026-10-28T09:00:00+00:00"
+  },
+  {
+   "signalement_id": "101d80f9-f855-5e60-bf1e-81366c9be03f",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-10-05T08:30:00+00:00"
+  },
+  {
+   "signalement_id": "101d80f9-f855-5e60-bf1e-81366c9be03f",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-10-05T09:30:00+00:00"
+  },
+  {
+   "signalement_id": "101d80f9-f855-5e60-bf1e-81366c9be03f",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "resolu",
+   "message_public": "Le panneau a été réparé par les services techniques.",
+   "created_at": "2026-10-09T15:00:00+00:00"
+  },
+  {
+   "signalement_id": "15f5d6a8-2a66-5e8f-a668-0762d5be935c",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-12-13T09:05:00+00:00"
+  },
+  {
+   "signalement_id": "15f5d6a8-2a66-5e8f-a668-0762d5be935c",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-12-13T10:05:00+00:00"
+  },
+  {
+   "signalement_id": "8e4a09e2-9b60-5d27-8a22-2a8abd753705",
+   "ville": "essai-neuville-sur-saone",
+   "type": "creation",
+   "new_statut": "nouveau",
+   "created_at": "2026-11-20T14:10:00+00:00"
+  },
+  {
+   "signalement_id": "8e4a09e2-9b60-5d27-8a22-2a8abd753705",
+   "ville": "essai-neuville-sur-saone",
+   "type": "publication",
+   "created_at": "2026-11-20T15:10:00+00:00"
+  },
+  {
+   "signalement_id": "8e4a09e2-9b60-5d27-8a22-2a8abd753705",
+   "ville": "essai-neuville-sur-saone",
+   "type": "statut",
+   "old_statut": "nouveau",
+   "new_statut": "pris_en_compte",
+   "message_public": "Le secteur a été balisé. Un diagnostic de la maçonnerie est demandé avant la réparation.",
+   "created_at": "2026-11-23T09:00:00+00:00"
+  }
+ ]
+}
