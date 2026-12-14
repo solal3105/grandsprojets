@@ -353,6 +353,12 @@ test.describe('0.116 - Coupe d\'une rue', () => {
     expect([horsCirculation.largeur_m, horsCirculation.cotee, horsCirculation.legende]).toEqual([4, true, true]);
     const serree = lectureDeLaCoupe({ ...GARIBALDI, bandes: GARIBALDI.bandes.map((b, i) => (i === 1 ? { ...b, largeur_m: 4.1 } : b)) }).bandes[1];
     expect([serree.cotee, serree.legende]).toEqual([false, true]);
+    // Un couloir de bus que le gestionnaire ne permet pas de placer est dit dans une note, à part de la chaussée, sans être dessiné
+    const couloir = lectureDeLaCoupe({ bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 2 }, { usage: 'chaussee', largeur_m: 5.6, voies: 2, circulation: 'sens unique, dans le sens du tracé', couloir_bus_m: 3.2, voies_bus: 1 }, { usage: 'trottoir', cote: 'droit', largeur_m: 2 }] });
+    expect([couloir.bandes[1].intitule, couloir.bandes[1].usage, couloir.total_m]).toEqual(['Chaussée (2 voies, sens unique)', 'chaussee', 9.6]);
+    expect(couloir.notes).toEqual(['Le gestionnaire publie aussi un couloir de bus (3,2 m) sans dire s\'il est compris dans la largeur de la chaussée : il n\'est pas dessiné.']);
+    const deux = lectureDeLaCoupe({ chaussees: 2, bandes: [{ usage: 'chaussee', largeur_m: 5, voies: 1, chaussee: 1, couloir_bus_m: 3 }, { usage: 'separateur', largeur_m: 13 }, { usage: 'chaussee', largeur_m: 5.1, voies: 1, chaussee: 2, couloir_bus_m: 2.9 }] });
+    expect(deux.notes[0]).toBe('Le gestionnaire publie aussi un couloir de bus (3 m pour la chaussée 1, 2,9 m pour la chaussée 2) sans dire s\'il est compris dans la largeur de la chaussée : il n\'est pas dessiné.');
     // Une rue à une seule chaussée ne change pas : ni numéro, ni note
     expect(lectureDeLaCoupe(ZOLA).chaussees).toBe(1);
     expect(lectureDeLaCoupe({ bandes: [{ usage: 'bus', largeur_m: 6.9, voies: 2, dans_la_chaussee: true }] }).bandes[0].intitule).toBe('Site propre de bus (2 voies)');

@@ -102,6 +102,10 @@ export function lectureDeLaCoupe(coupe) {
   })
   const notes = []
   if (chaussees.some((k) => bandes.filter((b) => b.dans_la_chaussee && numero(b) === k).length >= 2)) notes.push('La place de chaque usage dans la chaussée n\'est pas publiée : ils sont posés côte à côte.')
+  // Un couloir de bus que le moteur n'a pas pu placer (couloir_bus_m sur la bande d'une chaussée entière) : sa largeur
+  // est dite, pas dessinée. Le gestionnaire ne dit pas s'il est compris dans la chaussée.
+  const couloirs = bandes.filter((b) => Number(b.couloir_bus_m) > 0).map((b) => (b.chaussee ? `${metres(b.couloir_bus_m)} pour la chaussée ${b.chaussee}` : metres(b.couloir_bus_m)))
+  if (couloirs.length) notes.push(`Le gestionnaire publie aussi un couloir de bus (${couloirs.join(', ')}) sans dire s'il est compris dans la largeur de la chaussée : il n'est pas dessiné.`)
   if (bandes.some((b) => b.usage === 'separateur')) notes.push('La largeur d\'un séparateur est l\'écart entre les bords des deux chaussées, d\'après les tracés et les largeurs du gestionnaire, qui ne publie pas ce qui s\'y trouve.')
   const manque = (coupe.non_mesure || []).filter((k) => NON_PUBLIE[k])
   // Chaque manque a sa case en pointillé dans le dessin, d'une largeur fixe : la note dit qu'elle n'est pas à l'échelle.
