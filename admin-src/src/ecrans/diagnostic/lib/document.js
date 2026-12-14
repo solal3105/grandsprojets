@@ -1,7 +1,8 @@
 /**
  * Ce que partagent les formats d'un document de l'assistant (note PDF,
  * diaporama PowerPoint, document Word, classeur Excel) : ses formats, les
- * cartes qu'il cite, faites une fois chacune, ses tableaux lus comme ceux
+ * cartes qu'il cite, faites une fois chacune, les dessins des réponses qu'il
+ * emporte (coupes de rue, profils en long), ses tableaux lus comme ceux
  * d'une réponse et les phrases qui portent une partie. Fonctions pures, sauf
  * la carte, que la page fournit (`carteDe`).
  */
@@ -39,6 +40,24 @@ export async function cartesDuDocument(doc, carteDe) {
     if (f) cartes.set(k, f)
   }
   return cartes
+}
+
+/**
+ * Les dessins qu'emporte le document : les coupes de rue et les profils en long de sa réponse, et ceux des réponses
+ * dont une de ses parties montre la carte (`reponseDe(k)` rend la réponse du tour `k`, « ici » pour la sienne). Le
+ * moteur ne dit pas où poser un dessin : il suit la partie qui montre la carte de son tour, ceux de la réponse du
+ * document la dernière partie quand aucune ne montre sa carte. Un même dessin ne part qu'une fois. Rend
+ * [{ section, coupes, profils }], vide pour un rapport de zone, dont les parties ne citent aucun tour.
+ */
+export function dessinsDuDocument(doc, reponseDe) {
+  if (!doc || doc.rapport || !doc.sections?.length) return []
+  const vus = new Set(), neufs = (genre, liste) => (liste || []).filter((d) => { const cle = `${genre}|${d.ref}|${d.titre}`; return !vus.has(cle) && vus.add(cle) })
+  const dessins = []
+  for (const k of new Set([...doc.sections.map((s) => s.carte).filter((k) => k != null), 'ici'])) {
+    const r = reponseDe(k), coupes = neufs('coupe', r?.coupes), profils = neufs('profil', r?.profilsEnLong)
+    if (coupes.length || profils.length) dessins.push({ section: doc.sections.find((s) => s.carte === k) || doc.sections.at(-1), coupes, profils })
+  }
+  return dessins.sort((a, b) => doc.sections.indexOf(a.section) - doc.sections.indexOf(b.section))
 }
 
 /**

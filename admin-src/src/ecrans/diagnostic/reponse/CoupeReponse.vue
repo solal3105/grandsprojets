@@ -3,8 +3,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { ArrowLeft01Icon, ArrowRight01Icon, Location01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
-import { friseDeLaRue } from '../lib/coupe.js'
-import { nombre, pluriel } from '@/lib/nombres.js'
+import { friseDeLaRue, mesureDeLaRue, phraseDeLaSource } from '../lib/coupe.js'
 import DessinCoupe from './DessinCoupe.vue'
 import RubanDeLaRue from './RubanDeLaRue.vue'
 
@@ -22,8 +21,8 @@ const renvois = inject('renvois', {})
 const frise = computed(() => friseDeLaRue(props.coupe))
 const choisie = ref(Math.max(0, props.coupe.choisie ?? 0))
 const seq = computed(() => frise.value[choisie.value])
-const longueur = computed(() => props.coupe.sequences?.reduce((a, q) => a + (Number(q.longueur_m) || 0), 0) || 0)
-const source = computed(() => (props.coupe.sequences ? props.coupe.sequences.find((q) => q.coupe?.source)?.coupe.source : props.coupe.source))
+// D'où viennent les largeurs : la même phrase que sous le dessin d'un document (lib/coupe.js).
+const source = computed(() => phraseDeLaSource(props.coupe))
 
 // Une séquence ouverte sur la carte, ou choisie dans le texte : la coupe la suit.
 watch(() => renvois.ouvert?.value, (o) => {
@@ -40,7 +39,7 @@ const surLaCarte = () => renvois.choisir?.(props.echange, seq.value.ref, 'coupe'
     <template v-if="frise.length">
       <figcaption class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span class="text-sm font-medium">{{ coupe.titre }}</span>
-        <span class="text-xs text-muted-foreground tabular-nums">{{ pluriel(frise.length, 'séquence', 'séquences') }}<template v-if="longueur">, {{ nombre(longueur) }} m</template></span>
+        <span class="text-xs text-muted-foreground tabular-nums">{{ mesureDeLaRue(coupe) }}</span>
       </figcaption>
 
       <RubanDeLaRue :coupe="coupe" :choisie="choisie" @choisir="(i) => (choisie = i)" @survoler="(r) => renvois.survoler?.(r)" />
@@ -59,6 +58,6 @@ const surLaCarte = () => renvois.choisir?.(props.echange, seq.value.ref, 'coupe'
       <p v-else class="rounded-2xl border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">Le gestionnaire ne publie pas de largeur sur cette séquence.</p>
     </template>
     <DessinCoupe v-else :coupe="coupe" />
-    <p v-if="source" class="text-xs text-muted-foreground">Largeurs mesurées par {{ source }}.</p>
+    <p v-if="source" class="text-xs text-muted-foreground">{{ source }}</p>
   </figure>
 </template>

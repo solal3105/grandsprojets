@@ -2,7 +2,7 @@
 import { computed, inject, ref, useId } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { VIOLET } from '../lib/carte.js'
-import { chiffresDuProfil, geometrieDuProfil, jalonA, legendeDuProfil, phraseDuJalon } from '../lib/profil-en-long.js'
+import { BANDE, PIED, chiffresDuProfil, geometrieDuProfil, jalonA, legendeDuProfil, noteDuProfil, phraseDuJalon, sensDuProfil } from '../lib/profil-en-long.js'
 import { nombre } from '@/lib/nombres.js'
 
 /* Le profil en long d'une voie sous une réponse : l'altitude du terrain le
@@ -26,9 +26,9 @@ const hauteur = computed(() => (largeur.value < 480 ? 170 : 200))
 const geo = computed(() => geometrieDuProfil(props.profil, { largeur: largeur.value, hauteur: hauteur.value }))
 const chiffres = computed(() => chiffresDuProfil(props.profil))
 const legende = computed(() => legendeDuProfil(props.profil))
-const sens = computed(() => (props.profil.de || props.profil.vers ? `De ${props.profil.de || 'son extrémité'} vers ${props.profil.vers || 'son autre extrémité'}` : ''))
-// La bande des pentes, les distances : sous le cadre du profil.
-const BANDE = 22
+// Le sens de lecture, la note sous le dessin et la bande des pentes sont ceux du document (lib/profil-en-long.js).
+const sens = computed(() => sensDuProfil(props.profil))
+const note = computed(() => noteDuProfil(props.profil, geo.value))
 const bas = computed(() => geo.value.cadre.y1)
 
 // Le jalon survolé ou touché : sa phrase sous le titre, son repère sur le profil et sur la carte.
@@ -62,7 +62,7 @@ const repere = computed(() => (jalon.value ? { x: geo.value.x(jalon.value.s), y:
     </dl>
 
     <div ref="cadre" class="w-full">
-      <svg :viewBox="`0 0 ${largeur} ${hauteur + BANDE + 22}`" :width="largeur" :height="hauteur + BANDE + 22" class="block max-w-full touch-pan-y select-none" role="img" :aria-label="`Profil en long de ${profil.titre} : altitude du terrain le long du tracé, sur ${nombre(profil.longueur_m)} m`" @pointermove="pointer" @pointerdown="pointer" @pointerleave="quitter">
+      <svg :viewBox="`0 0 ${largeur} ${hauteur + BANDE + PIED}`" :width="largeur" :height="hauteur + BANDE + PIED" class="block max-w-full touch-pan-y select-none" role="img" :aria-label="`Profil en long de ${profil.titre} : altitude du terrain le long du tracé, sur ${nombre(profil.longueur_m)} m`" @pointermove="pointer" @pointerdown="pointer" @pointerleave="quitter">
         <defs>
           <pattern :id="`${id}-hachures`" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="6" class="stroke-muted-foreground/45" stroke-width="1.5" />
@@ -112,9 +112,7 @@ const repere = computed(() => (jalon.value ? { x: geo.value.x(jalon.value.s), y:
       <span v-if="legende.douteux" class="inline-flex items-center gap-1.5"><span class="h-2.5 w-4 rounded-sm border border-dashed border-muted-foreground/70" />douteuse</span>
       <span v-if="legende.nonMesure" class="inline-flex items-center gap-1.5"><span class="hachures h-2.5 w-4 rounded-sm" />non mesurée</span>
     </div>
-    <p class="text-xs leading-relaxed text-pretty text-muted-foreground">
-      Altitudes du terrain lues tous les {{ nombre(profil.pas_m || 10) }} m le long du tracé. Source : {{ profil.source || 'IGN, RGE ALTI' }}. Ce modèle décrit le sol, pas la chaussée : un pont, un tunnel ou une trémie n'y sont pas mesurés.<template v-if="legende.douteux"> Une pente douteuse tient à un creux ou à une bosse de quelques dizaines de mètres dans le modèle : elle se vérifie sur place.</template><template v-if="geo.exageration > 1"> Hauteurs exagérées {{ geo.exageration }} fois.</template>
-    </p>
+    <p class="text-xs leading-relaxed text-pretty text-muted-foreground">{{ note }}</p>
   </figure>
 </template>
 

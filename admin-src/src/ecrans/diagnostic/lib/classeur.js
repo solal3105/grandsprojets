@@ -3,11 +3,14 @@
  * tableur (doc.format « excel ») ou qu'on le prend dans ce format : une
  * feuille de synthèse (titre, objet, chiffres clés, l'essentiel, suites,
  * limites, sources), puis une feuille par tableau et par graphique des
- * parties, leurs nombres écrits en nombres pour qu'on les recalcule. Fait dans
+ * parties, leurs nombres écrits en nombres pour qu'on les recalcule, et les
+ * chiffres des dessins de la réponse : une feuille par rue (ses séquences et
+ * leurs largeurs mesurées) et par profil en long (ses tronçons de pente). Fait dans
  * le navigateur avec SheetJS, déjà chargé par la page pour lire les fichiers
  * déposés ; `composerClasseur` le reçoit pour se faire aussi hors de la page.
  */
 import { nomDuFichier, tableauDe, texteDesMorceaux } from './document.js'
+import { tableauDeLaRue, tableauDuProfil } from './dessins-documents.js'
 import { texteSimple } from './texte.js'
 
 // Une cellule qui n'est qu'un nombre (« 1 941 », « 12,5 », « -3 ») s'écrit en nombre ; « 54 % » en fraction de 1.
@@ -45,8 +48,8 @@ function feuille(XLSX, lignes) {
   return f
 }
 
-/** Le classeur, prêt à écrire (XLSX.write). */
-export function composerClasseur(XLSX, doc, { territoire, date }) {
+/** Le classeur, prêt à écrire (XLSX.write). `dessins` : les coupes de rue et les profils en long que le document emporte (dessinsDuDocument). */
+export function composerClasseur(XLSX, doc, { territoire, date, dessins = [] }) {
   const classeur = XLSX.utils.book_new(), pris = new Set()
   const ajouter = (nom, lignes) => XLSX.utils.book_append_sheet(classeur, feuille(XLSX, lignes), nomDeFeuille(nom, pris))
   const synthese = [['Titre', doc.titre], ['Objet', texteSimple(doc.objet)], ['Territoire', territoire], ['Date', date], []]
@@ -72,12 +75,17 @@ export function composerClasseur(XLSX, doc, { territoire, date }) {
       ])
     }
   })
+  // Les chiffres des dessins : sous le nom de la rue ou de la voie, le tableau, puis ce qu'il faut en savoir.
+  for (const d of dessins) {
+    for (const t of d.coupes.map(tableauDeLaRue)) ajouter(`Rue ${t.titre}`, [[t.titre], [], t.entetes, ...t.lignes, [], ...t.notes.map((n) => [n])])
+    for (const t of d.profils.map(tableauDuProfil)) ajouter(`Profil ${t.titre}`, [[`Profil en long : ${t.titre}`], ...t.chiffres.map((c) => [c.libelle, c.valeur]), [], t.entetes, ...t.lignes, [], ...t.notes.map((n) => [n])])
+  }
   return classeur
 }
 
 /** Prépare le classeur : { fichier (Blob), nom }. */
-export async function preparerClasseur(doc, { territoire, date }) {
+export async function preparerClasseur(doc, { territoire, date, dessins = [] }) {
   const XLSX = await import('xlsx')
-  const octets = XLSX.write(composerClasseur(XLSX, doc, { territoire, date }), { type: 'array', bookType: 'xlsx', compression: true })
+  const octets = XLSX.write(composerClasseur(XLSX, doc, { territoire, date, dessins }), { type: 'array', bookType: 'xlsx', compression: true })
   return { fichier: new Blob([octets], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nom: nomDuFichier(doc.titre, 'xlsx') }
 }

@@ -1,8 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useElementSize, usePreferredReducedMotion } from '@vueuse/core'
-import { rubanDeLaRue, TEINTES } from '../lib/coupe.js'
-import { nombre } from '@/lib/nombres.js'
+import { cheminDeLaCroisee, cheminDeLaFleche, noteDuRuban, rubanDeLaRue, TEINTES } from '../lib/coupe.js'
 
 /* La rue entière vue de haut, déroulée de gauche à droite, côté gauche en
  * haut : trottoirs, chaussées (contre-allées et site propre compris) et ce
@@ -79,26 +78,8 @@ function appuyer(ev) { glisse = true; ev.currentTarget.setPointerCapture?.(ev.po
 function glisser(ev) { if (glisse) viser(ev) }
 function lacher() { glisse = false }
 
-// Un côté d'une rue croisée : sa chaussée depuis l'axe de la rue jusqu'au-delà de la façade, la bordure de chaque coin
-// tournant dans la rue croisée en quart de cercle.
-function croisee(p) {
-  const sg = p.cote === 'haut' ? -1 : 1, [g, d] = p.coins
-  return `M ${p.x0 - g.r} ${p.axe} L ${p.x0 - g.r} ${g.bord} Q ${p.x0} ${g.bord} ${p.x0} ${g.bord + sg * g.r} L ${p.x0} ${p.fin} `
-    + `L ${p.x1} ${p.fin} L ${p.x1} ${d.bord + sg * d.r} Q ${p.x1} ${d.bord} ${p.x1 + d.r} ${d.bord} L ${p.x1 + d.r} ${p.axe} Z`
-}
-
-// Une flèche peinte dans une voie, vers la droite (1) ou la gauche (-1) : une hampe et une pointe.
-function fleche(f) {
-  const d = f.sens, l = f.long / 2, h = f.haut
-  return `M ${f.x - d * l} ${f.y} L ${f.x + d * (l - h)} ${f.y} M ${f.x + d * (l - h)} ${f.y - h} L ${f.x + d * l} ${f.y} L ${f.x + d * (l - h)} ${f.y + h} Z`
-}
-const note = computed(() => {
-  const r = ruban.value
-  if (!r) return ''
-  const echelleTexte = r.exageration > 1.2 ? `ses largeurs sont dessinées ${nombre(r.exageration, 1)} fois plus grandes que ses longueurs` : 'elle est dessinée à l\'échelle'
-  return [`La rue est déroulée de gauche à droite, côté gauche en haut, et ${echelleTexte}.`,
-    r.hachures ? 'Ce qui est hachuré n\'est pas publié par le gestionnaire : sa largeur n\'est pas à l\'échelle.' : null].filter(Boolean).join(' ')
-})
+// Les chemins d'une rue croisée et d'une flèche, et la note sous le ruban, sont ceux du document (lib/coupe.js).
+const note = computed(() => noteDuRuban(ruban.value))
 </script>
 
 <template>
@@ -139,7 +120,7 @@ const note = computed(() => {
               </template>
             </g>
             <template v-for="c in ruban.croisees" :key="`c${c.x}`">
-              <path v-for="p in c.cotes" :key="p.cote" :d="croisee(p)" :class="teinte('chaussee')" />
+              <path v-for="p in c.cotes" :key="p.cote" :d="cheminDeLaCroisee(p)" :class="teinte('chaussee')" />
             </template>
             <g v-for="q in ruban.sequences" :key="`c${q.ref}`">
               <template v-for="(b, j) in q.bandes.filter((b) => b.chaussee)" :key="j">
@@ -169,7 +150,7 @@ const note = computed(() => {
               <template v-for="(t, j) in q.traits" :key="j">
                 <line v-for="[de, a] in t.morceaux" :key="de" :x1="de" :x2="a" :y1="t.y" :y2="t.y" :stroke-width="t.plein ? 1.5 : 1" :stroke-dasharray="t.plein ? null : '6 5'" />
               </template>
-              <path v-for="(f, j) in q.fleches" :key="`f${j}`" :d="fleche(f)" class="fill-white/85 dark:fill-zinc-300/80" stroke-width="1.2" stroke-linejoin="round" />
+              <path v-for="(f, j) in q.fleches" :key="`f${j}`" :d="cheminDeLaFleche(f)" class="fill-white/85 dark:fill-zinc-300/80" stroke-width="1.2" stroke-linejoin="round" />
               <text v-for="(m, j) in q.mots" :key="`b${j}`" :x="m.x" :y="m.y" :font-size="m.taille" text-anchor="middle" dominant-baseline="central" class="fill-white/90 stroke-none font-semibold tracking-wider dark:fill-zinc-200">BUS</text>
             </g>
             <!-- Ce qui n'est pas publié, dit dans sa chaussée hachurée. -->

@@ -8,7 +8,8 @@ import Icone from '@/components/Icone.vue'
 import { atelierDeCartes } from '../lib/image-carte.js'
 import { telecharger as enregistrer } from '../lib/emporter.js'
 import * as mesure from '../lib/mesure.js'
-import { FORMATS, formatDe } from '../lib/document.js'
+import { FORMATS, dessinsDuDocument, formatDe } from '../lib/document.js'
+import { figuresDuDocument } from '../lib/dessins-documents.js'
 import { resumeDiaporama } from '../lib/diaporama.js'
 import { resumeNote } from '../lib/note.js'
 import { aUneCarte } from '../lib/reponse.js'
@@ -22,7 +23,10 @@ import { dateLongue } from '@/lib/dates.js'
  * réponses qu'il cite telles que la page les dessine (la sienne, ou celle
  * d'une question précédente de la conversation), toutes dessinées sur une
  * seule carte hors de l'écran, en quarante-cinq secondes au plus : le
- * document part sans celles qui restent. Un rapport de zone ne se fait qu'en
+ * document part sans celles qui restent. Il emporte aussi les dessins de ces
+ * réponses (coupe d'une rue, rue vue de haut, profil en long), en figures
+ * dans la note, le document Word et le diaporama, en tableaux dans le
+ * classeur (lib/dessins-documents.js). Un rapport de zone ne se fait qu'en
  * PDF.
  *
  * Le geste qui a lancé la préparation ne vaut que quelques secondes : passé ce
@@ -46,7 +50,7 @@ const FABRIQUES = {
 const doc = computed(() => { void props.echange.v; return props.echange.r.document })
 const format = computed(() => formatDe(doc.value))
 const autres = computed(() => (doc.value.rapport ? [] : Object.keys(FORMATS).filter((f) => f !== format.value)))
-const resume = computed(() => (doc.value.rapport ? `Rapport PDF, ${resumeNote(doc.value)}` : `${FORMATS[format.value].objet}, ${format.value === 'powerpoint' ? resumeDiaporama(doc.value) : resumeNote(doc.value)}`))
+const resume = computed(() => (doc.value.rapport ? `Rapport PDF, ${resumeNote(doc.value)}` : `${FORMATS[format.value].objet}, ${format.value === 'powerpoint' ? resumeDiaporama(doc.value, figures.value) : resumeNote(doc.value, figures.value)}`))
 const attente = ref(null)
 // Le fichier fait qui attend le second geste : { fichier, nom, format }.
 const pret = ref(null)
@@ -56,6 +60,11 @@ function memoire() {
   const tour = props.echange.r.tour
   return conversation.echanges.filter((e) => e.r.tour < tour && e.r.termine && !e.r.erreur && !e.r.arretee).sort((a, b) => a.r.tour - b.r.tour).slice(-4)
 }
+
+// Les dessins que le document emporte : ceux de sa réponse et des réponses dont il montre la carte.
+const reponseDe = (k) => (k === 'ici' ? props.echange : memoire()[k])?.r
+const dessins = computed(() => { void props.echange.v; return doc.value ? dessinsDuDocument(doc.value, reponseDe) : [] })
+const figures = computed(() => [...figuresDuDocument(dessins.value).values()].flat().length)
 
 const mesureeDe = (f) => (doc.value.rapport ? 'zone_report' : f === 'pdf' ? 'pdf_note' : f)
 
@@ -86,7 +95,7 @@ async function telecharger(f) {
   }
   try {
     const date = dateLongue(props.echange.r.finiLe || Date.now()), preparer = await FABRIQUES[f]()
-    const fait = { ...(await preparer(doc.value, { territoire: territoire.territoire.value?.nom || doc.value.territoire || '', date, carteDe })), format: f }
+    const fait = { ...(await preparer(doc.value, { territoire: territoire.territoire.value?.nom || doc.value.territoire || '', date, carteDe, dessins: dessins.value })), format: f }
     if (gesteEchu()) pret.value = fait
     else donner(fait)
   } catch (e) {

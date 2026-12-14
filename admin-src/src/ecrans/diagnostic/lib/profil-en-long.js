@@ -149,3 +149,21 @@ export function legendeDuProfil(profil) {
   const classes = CLASSES.map((libelle, i) => ({ libelle, ton: TONS[i], present: troncons.some((t) => !t.non_mesure && !t.douteux && t.classe === i) })).filter((c) => c.present)
   return { classes, nonMesure: troncons.some((t) => t.non_mesure), douteux: troncons.some((t) => t.douteux) }
 }
+
+/** La hauteur, en pixels, de la bande des pentes sous le cadre du profil, et celle de la ligne des distances sous elle. */
+export const BANDE = 22, PIED = 22
+
+/** Dans quel sens le profil se lit : d'une rue nommée vers l'autre, '' quand le moteur ne nomme aucun bout. */
+export const sensDuProfil = (profil) => (profil?.de || profil?.vers ? `De ${profil.de || 'son extrémité'} vers ${profil.vers || 'son autre extrémité'}` : '')
+
+/**
+ * Ce que le profil dit sous lui : le pas de lecture, la source, ce que le modèle ne mesure pas, ce qu'est une pente
+ * douteuse quand il y en a une, et l'exagération des hauteurs du dessin (`geo` : geometrieDuProfil).
+ */
+export function noteDuProfil(profil, geo) {
+  return [
+    `Altitudes du terrain lues tous les ${nombre(profil.pas_m || 10)} m le long du tracé. Source : ${profil.source || 'IGN, RGE ALTI'}. Ce modèle décrit le sol, pas la chaussée : un pont, un tunnel ou une trémie n'y sont pas mesurés.`,
+    legendeDuProfil(profil).douteux ? 'Une pente douteuse tient à un creux ou à une bosse de quelques dizaines de mètres dans le modèle : elle se vérifie sur place.' : null,
+    geo?.exageration > 1 ? `Hauteurs exagérées ${geo.exageration} fois.` : null,
+  ].filter(Boolean).join(' ')
+}

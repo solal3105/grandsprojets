@@ -1,13 +1,16 @@
 /**
  * La note PDF qu'écrit l'assistant quand on la lui demande (événement
  * `document` du moteur) : titre, objet, chiffres clés, l'essentiel, puis une
- * partie par thème avec son texte, son graphique, son tableau et sa carte
- * telle que la page la montre, enfin les suites, les limites et les sources.
+ * partie par thème avec son texte, son graphique, son tableau, sa carte
+ * telle que la page la montre et les dessins de la réponse qu'elle illustre
+ * (coupe d'une rue, rue vue de haut, profil en long : en vecteurs), enfin les
+ * suites, les limites et les sources.
  * Le rapport de zone (doc.rapport) a sa propre mise en page (rapport.js). Le
  * PDF est fait dans le navigateur : rien n'est calculé ni gardé ailleurs.
  */
-import { ACCENT, ENCRE, GRIS, chargerPdf, enLigne, figure, pages, tableau, texteRiche } from './pdf.js'
+import { ACCENT, ENCRE, GRIS, chargerPdf, dessin, enLigne, figure, pages, tableau, texteRiche } from './pdf.js'
 import { RESSERREE, cartesDuDocument, nomDuFichier } from './document.js'
+import { figuresDuDocument } from './dessins-documents.js'
 import { definitionRapport } from './rapport.js'
 import { geometrieDesBarres } from './graphique.js'
 import { nombre, pluriel } from '@/lib/nombres.js'
@@ -47,10 +50,12 @@ function barres(g) {
 /**
  * Le PDF d'une note. `carteDe(section.carte)` rend la figure de la carte
  * citée : { image, legende: [{ couleur, texte }], titre }, ou null ; chaque
- * carte se fait une fois, même citée par plusieurs parties.
+ * carte se fait une fois, même citée par plusieurs parties. `dessins` : les
+ * coupes de rue et les profils en long que le document emporte
+ * (dessinsDuDocument).
  */
-export async function definitionNote(doc, { territoire, date, carteDe }) {
-  const cartes = await cartesDuDocument(doc, carteDe)
+export async function definitionNote(doc, { territoire, date, carteDe, dessins = [] }) {
+  const cartes = await cartesDuDocument(doc, carteDe), figures = figuresDuDocument(dessins)
   const toutes = [doc.objet, ...doc.sections.map((s) => `${s.texte}\n${(s.tableau?.lignes || []).flat().join(' ')}`), doc.limites].join('\n')
   const connues = (doc.refs || []).map((r) => r.ref)
   const ordre = [...new Set([...toutes.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]))].filter((r) => connues.includes(r))
@@ -77,6 +82,7 @@ export async function definitionNote(doc, { territoire, date, carteDe }) {
     if (s.tableau?.colonnes?.length) content.push(tableau(s.tableau.colonnes, s.tableau.lignes || [], ordre))
     const f = cartes.get(s.carte)
     if (f) content.push(doc.pages === 1 ? figure(f, Math.round(495 * RESSERREE)) : figure(f))
+    for (const d of figures.get(s) || []) content.push(dessin(d))
   }
   if (doc.suites?.length) content.push({ text: 'Ces constats appellent les suites suivantes', style: 'section' }, { ol: doc.suites.map((t) => ({ text: t, margin: [0, 0, 0, 4] })), markerColor: ACCENT })
   if (doc.limites) content.push({ text: 'Ce que ces données ne permettent pas d’établir', style: 'section' }, ...texteRiche(doc.limites, ordre))
@@ -100,8 +106,8 @@ export async function preparerNote(doc, options) {
   return { fichier: await pdfMake.createPdf(def).getBlob(), nom: nomDuFichier(doc.titre) }
 }
 
-/** Ce que le document contient, en quelques mots : parties, cartes, enjeux, sources. */
-export function resumeNote(doc) {
+/** Ce que le document contient, en quelques mots : parties, cartes, dessins (`dessins` : leur nombre), enjeux, sources. */
+export function resumeNote(doc, dessins = 0) {
   if (doc.rapport) {
     const n = doc.sections.length, e = doc.enjeux?.length || 0
     return [`${pluriel(n, 'partie', 'parties')} avec leurs cartes`, e ? `${pluriel(e, 'enjeu', 'enjeux')} et leurs pistes d'action` : null].filter(Boolean).join(', ')
@@ -110,6 +116,7 @@ export function resumeNote(doc) {
   return [
     pluriel(doc.sections.length, 'partie', 'parties'),
     cartes ? pluriel(cartes, 'carte', 'cartes') : null,
+    dessins ? pluriel(dessins, 'dessin', 'dessins') : null,
     doc.refs?.length ? pluriel(doc.refs.length, 'source citée', 'sources citées') : null,
   ].filter(Boolean).join(', ')
 }

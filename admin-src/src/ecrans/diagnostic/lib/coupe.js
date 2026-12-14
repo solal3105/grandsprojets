@@ -29,15 +29,21 @@ export const metres = (v) => `${nombre(v, 2)} m`
 
 // Les teintes d'une rue, les mêmes dans la coupe (fond) et dans la vue de haut (trace), claires et sombres : trottoir
 // pavé, asphalte des voies (et des rues croisées), couloir de bus, chaussée hors circulation, ce qui n'est pas publié.
+// papier : la même teinte, claire, pour le dessin d'un document (lib/dessins-svg.js), qui n'a pas les classes de la page.
 export const TEINTES = {
-  trottoir: { fond: 'bg-stone-200 dark:bg-zinc-500', trace: 'fill-stone-200 dark:fill-zinc-500' },
-  voies: { fond: 'bg-zinc-600 dark:bg-zinc-700', trace: 'fill-zinc-600 dark:fill-zinc-700' },
-  chaussee: { fond: 'bg-zinc-600 dark:bg-zinc-700', trace: 'fill-zinc-600 dark:fill-zinc-700' },
-  bus: { fond: 'bg-stone-500 dark:bg-stone-600', trace: 'fill-stone-500 dark:fill-stone-600' },
-  hors_circulation: { fond: 'bg-zinc-500 dark:bg-zinc-600', trace: 'fill-zinc-500 dark:fill-zinc-600' },
-  separateur: { fond: 'bg-stone-300 dark:bg-stone-500', trace: 'fill-stone-300 dark:fill-stone-500' },
-  inconnu: { fond: 'bg-muted', trace: 'fill-muted' },
+  trottoir: { fond: 'bg-stone-200 dark:bg-zinc-500', trace: 'fill-stone-200 dark:fill-zinc-500', papier: '#e7e5e4' },
+  voies: { fond: 'bg-zinc-600 dark:bg-zinc-700', trace: 'fill-zinc-600 dark:fill-zinc-700', papier: '#52525b' },
+  chaussee: { fond: 'bg-zinc-600 dark:bg-zinc-700', trace: 'fill-zinc-600 dark:fill-zinc-700', papier: '#52525b' },
+  bus: { fond: 'bg-stone-500 dark:bg-stone-600', trace: 'fill-stone-500 dark:fill-stone-600', papier: '#78716c' },
+  hors_circulation: { fond: 'bg-zinc-500 dark:bg-zinc-600', trace: 'fill-zinc-500 dark:fill-zinc-600', papier: '#71717a' },
+  separateur: { fond: 'bg-stone-300 dark:bg-stone-500', trace: 'fill-stone-300 dark:fill-stone-500', papier: '#d6d3d1' },
+  inconnu: { fond: 'bg-muted', trace: 'fill-muted', papier: '#f4f4f5' },
 }
+
+// Le dessin d'une coupe, en pixels : l'épaisseur d'une façade et sa hauteur, la hauteur de la chaussée et celle de ce
+// qui est un cran plus haut (trottoir, séparateur), la largeur fixe des cases en pointillé de ce qui n'est pas publié
+// (un trottoir, la chaussée). L'écran (reponse/DessinCoupe.vue) et le dessin d'un document les prennent ici.
+export const DESSIN_COUPE = { facade: 4, hauteurFacade: 56, chaussee: 20, releve: 28, caseTrottoir: 24, caseChaussee: 40 }
 
 // Ce que le gestionnaire ne publie pas (clés non_mesure du moteur), dit en une phrase.
 const NON_PUBLIE = { chaussee: 'de la chaussée', chaussee_entiere: 'de la chaussée entière', trottoir_gauche: 'du trottoir de gauche', trottoir_droit: 'du trottoir de droite' }
@@ -119,6 +125,38 @@ export function lectureDeLaCoupe(coupe) {
   const droit = bandes.findIndex((b) => b.usage === 'trottoir' && b.cote === 'droit')
   const avantChaussee = !inconnu.chaussee ? -1 : droit < 0 ? bandes.length : droit
   return { titre: coupe.titre || 'Rue', inconnu, avantChaussee, complete: !manque.length, total_m: Math.round(total * 100) / 100, chaussees: chaussees.length, bandes: lues, notes, source: coupe.source || null, vitesse: coupe.vitesse_kmh || null }
+}
+
+/** Ce qu'une coupe lue dit à côté de son titre : sa largeur, mesurée en entier ou non, et la vitesse autorisée. */
+export const mesureDeLaCoupe = (c) => `${metres(c.total_m)} ${c.complete ? 'au total' : 'mesurés'}${c.vitesse ? `, ${nombre(c.vitesse)} km/h` : ''}`
+
+/** La coupe lue, dite en une phrase à qui ne voit pas le dessin. */
+export const descriptionDeLaCoupe = (c) => `${c.titre} en coupe : ${c.bandes.map((b) => `${b.intitule} ${metres(b.largeur_m)}`).join(', ')}.`
+
+/** Les marquages entre les voies d'une bande circulée, chacun à sa part de la largeur de la bande : une voie de plus, un trait de plus. */
+export const marquagesDeLaBande = (b) => (b.usage === 'voies' || b.usage === 'chaussee' ? Array.from({ length: Math.max(0, b.voies - 1) }, (_, k) => (k + 1) / b.voies) : [])
+
+/** Les lignes de la légende d'une coupe lue : ce que le dessin ne dit pas en entier, un trottoir étroit signalé. */
+export const legendeDeLaCoupe = (c) => c.bandes.filter((b) => b.legende).map((b) => ({
+  texte: `${b.intitule} : ${metres(b.largeur_m)}${b.etroit ? `, sous les ${metres(TROTTOIR_ACCESSIBLE_M)} où passe un fauteuil roulant (mobilier compris)` : ''}`, etroit: b.etroit,
+}))
+
+/** La longueur d'une rue en séquences, en mètres (0 pour une coupe d'un seul tronçon). */
+export const longueurDeLaRue = (coupe) => coupe?.sequences?.reduce((a, q) => a + (Number(q.longueur_m) || 0), 0) || 0
+
+/** Ce qu'une rue en séquences dit à côté de son titre : le nombre de ses séquences et sa longueur. */
+export function mesureDeLaRue(coupe) {
+  const longueur = longueurDeLaRue(coupe)
+  return `${pluriel(coupe.sequences.length, 'séquence', 'séquences')}${longueur ? `, ${nombre(longueur)} m` : ''}`
+}
+
+/** Le gestionnaire qui a mesuré les largeurs d'une coupe, ou de la première séquence mesurée d'une rue. */
+export const sourceDeLaCoupe = (coupe) => (coupe?.sequences ? coupe.sequences.find((q) => q.coupe?.source)?.coupe.source : coupe?.source) || null
+
+/** La phrase qui dit d'où viennent les largeurs, '' sans gestionnaire nommé. */
+export function phraseDeLaSource(coupe) {
+  const source = sourceDeLaCoupe(coupe)
+  return source ? `Largeurs mesurées par ${source}.` : ''
 }
 
 /**
@@ -263,8 +301,10 @@ function croiseesAuxBouts(coupe, sequences, kl) {
  * dessinées en travers, leurs noms au-dessus sur deux lignes sans se chevaucher, le début et la fin de la rue d'abord
  * (mesurer donne la largeur d'un texte en pixels). Tout est en pixels, y compris les marquages peints (séparations de
  * voies, lignes du couloir de bus, flèches de sens, mot BUS) et les cotes des séquences assez longues pour les porter.
+ * exagerationMax : combien de fois au plus les largeurs sont plus grandes que les longueurs (l'écran fait défiler ce
+ * qui dépasse ; un document, qui ne défile pas, serre davantage les longueurs d'une rue trop longue pour ses lignes).
  */
-export function rubanDeLaRue(coupe, largeurVue, mesurer = (texte) => texte.length * 6) {
+export function rubanDeLaRue(coupe, largeurVue, mesurer = (texte) => texte.length * 6, { exagerationMax = RUBAN.exagerationMax } = {}) {
   const frise = friseDeLaRue(coupe)
   if (!frise.length || !(largeurVue > 0)) return null
   const longueurs = coupe.sequences.map((q) => Number(q.longueur_m) || 0)
@@ -276,7 +316,7 @@ export function rubanDeLaRue(coupe, largeurVue, mesurer = (texte) => texte.lengt
   const hautM = Math.max(...cols.map((c) => c.gauche + somme(c.haut)))
   const basM = Math.max(...cols.map((c) => somme(c.chaussee) - c.gauche + somme(c.bas)))
   const kw = Math.min(RUBAN.kwMax, Math.max(RUBAN.kwMin, RUBAN.hauteurCible / (hautM + basM)))
-  const kl = total ? Math.max(kw / RUBAN.exagerationMax, largeurVue / total) : largeurVue / frise.length / 100
+  const kl = total ? Math.max(kw / exagerationMax, largeurVue / total) : largeurVue / frise.length / 100
   // Le ruban est d'abord posé sous deux lignes de noms, puis remonté quand moins de lignes servent.
   const margeProvisoire = 2 * RUBAN.ligneNoms + RUBAN.depasse + 4
   const axe = margeProvisoire + hautM * kw
@@ -396,4 +436,28 @@ export function rubanDeLaRue(coupe, largeurVue, mesurer = (texte) => texte.lengt
     sequences, croisees, noms, exageration: Math.round((kw / kl) * 10) / 10, defile: longueurPx > largeurVue + 1,
     sansMesure: sequences.some((q) => !q.mesuree), hachures: sequences.some((q) => q.bandes.some((b) => b.usage === 'inconnu')),
   }
+}
+
+/**
+ * Un côté d'une rue croisée du ruban, en chemin SVG : sa chaussée depuis l'axe de la rue jusqu'au-delà de la façade, la
+ * bordure de chaque coin tournant dans la rue croisée en quart de cercle.
+ */
+export function cheminDeLaCroisee(p) {
+  const sg = p.cote === 'haut' ? -1 : 1, [g, d] = p.coins
+  return `M ${p.x0 - g.r} ${p.axe} L ${p.x0 - g.r} ${g.bord} Q ${p.x0} ${g.bord} ${p.x0} ${g.bord + sg * g.r} L ${p.x0} ${p.fin} `
+    + `L ${p.x1} ${p.fin} L ${p.x1} ${d.bord + sg * d.r} Q ${p.x1} ${d.bord} ${p.x1 + d.r} ${d.bord} L ${p.x1 + d.r} ${p.axe} Z`
+}
+
+/** Une flèche peinte dans une voie du ruban, en chemin SVG, vers la droite (1) ou la gauche (-1) : une hampe et une pointe. */
+export function cheminDeLaFleche(f) {
+  const d = f.sens, l = f.long / 2, h = f.haut
+  return `M ${f.x - d * l} ${f.y} L ${f.x + d * (l - h)} ${f.y} M ${f.x + d * (l - h)} ${f.y - h} L ${f.x + d * l} ${f.y} L ${f.x + d * (l - h)} ${f.y + h} Z`
+}
+
+/** Ce que le ruban dit sous lui : dans quel sens la rue est déroulée, son échelle, et ce que veulent dire ses hachures. */
+export function noteDuRuban(r) {
+  if (!r) return ''
+  const echelle = r.exageration > 1.2 ? `ses largeurs sont dessinées ${nombre(r.exageration, 1)} fois plus grandes que ses longueurs` : 'elle est dessinée à l\'échelle'
+  return [`La rue est déroulée de gauche à droite, côté gauche en haut, et ${echelle}.`,
+    r.hachures ? 'Ce qui est hachuré n\'est pas publié par le gestionnaire : sa largeur n\'est pas à l\'échelle.' : null].filter(Boolean).join(' ')
 }
