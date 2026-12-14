@@ -24,4 +24,4 @@ Les écoles Benoît Bony et Lucie Guimet sont livrées en liaison chaude, et leu
 - [Neuville Mag n°23, hiver 2025 (avancement du chantier)](https://www.mairie.neuvillesursaone.fr/wp-content/uploads/2025/12/2025-Neuville-Mag-hiver-n°23-WEB.pdf)
 - [Neuville Mag n°25, automne 2026 (ouverture)](https://www.mairie.neuvillesursaone.fr/wp-content/uploads/2026/09/2026-Neuville-Mag-automne-n°25-WEB.pdf)
 
-*Vue aérienne de la rue Bossuet, IGN, BD ORTHO (Géoplateforme).*
+*Photo : la nouvelle cuisine centrale, Neuville Mag n°25, Ville de Neuville-sur-Saône.*

@@ -24,4 +24,4 @@ En juillet 2025, la Métropole de Lyon a donné un avis favorable au dossier, av
 - [BHNS Lyon-Trévoux : la Région désormais propriétaire de l’emprise de la ligne, Lyon Mag](https://www.lyonmag.com/article/127377/bhns-lyon-trevoux-la-region-desormais-proprietaire-de-l-emprise-de-la-ligne)
 - [Site de la concertation de la Région Auvergne-Rhône-Alpes sur le BHNS Trévoux-Lyon](https://expression.auvergnerhonealpes.fr/dialog/bhns-trevoux-lyon)
 
-*Tracé : plateforme de l’ancienne voie ferrée Trévoux-Sathonay, BD TOPO de l’IGN. Le tracé définitif sera fixé par les études. Vue aérienne IGN.*
+*Tracé : plateforme de l’ancienne voie ferrée Trévoux-Sathonay, BD TOPO de l’IGN. Le tracé définitif sera fixé par les études. Image : perspective du BHNS, © Région Auvergne-Rhône-Alpes.*

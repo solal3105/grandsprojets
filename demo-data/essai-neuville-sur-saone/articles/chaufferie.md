@@ -19,4 +19,4 @@ L’objectif fixé dans le marché est de couvrir 79 % des besoins par de l’é
 - [Avis de marché 24-43092, réseau de chaleur avec chaufferie, sous-stations et raccordement, BOAMP, avril 2024](https://www.boamp.fr/pages/avis/?q=idweb:24-43092)
 - [Neuville Mag n°25, automne 2026 (ouverture de la cuisine centrale)](https://www.mairie.neuvillesursaone.fr/wp-content/uploads/2026/09/2026-Neuville-Mag-automne-n°25-WEB.pdf)
 
-*Vue aérienne du secteur Margerand et Bossuet, IGN, BD ORTHO (Géoplateforme).*
+*Vue aérienne du chantier de la rue Bossuet, IGN, BD ORTHO (Géoplateforme).*

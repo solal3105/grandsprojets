@@ -223,7 +223,7 @@
    "date_debut": "2026-11-30",
    "date_fin": "2026-12-18",
    "localisation": "Chemin de Parenty",
-   "description": "Remplacement d’un tronçon de collecteur et de deux regards. Route barrée en journée aux abords du complexe Marie Paradis, déviation fléchée.",
+   "description": "Remplacement d’un tronçon de collecteur et de deux regards. Route barrée en journée sur le tronçon concerné, déviation fléchée.",
    "icon": "fa-solid fa-water",
    "approved": true,
    "geojson_url": "https://wqqsuybmyqemhojsamgq.supabase.co/storage/v1/object/public/travaux-geojson/essai-neuville-sur-saone/b222e5ae-5c4a-55f2-9afc-0a59a7aa433f.geojson"
