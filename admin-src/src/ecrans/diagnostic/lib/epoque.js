@@ -11,7 +11,7 @@
  *
  * Module sans alias ni navigateur : ses essais le lisent dans Node.
  */
-import { EPOQUES_PASSEES, nomEpoque } from '../../../lib/carte/epoques.js'
+import { CREDIT_IGN, EPOQUES_PASSEES, nomEpoque } from '../../../lib/carte/epoques.js'
 
 /** Les époques proposées, de la plus ancienne à la plus récente : leur nom entier et leur limite. */
 export const EPOQUES_PROPOSEES = EPOQUES_PASSEES.map((e) => ({ id: e.id, nom: nomEpoque(e), limite: e.limite }))
@@ -25,6 +25,9 @@ export const partBornee = (part) => (Number.isFinite(part) ? Math.min(1, Math.ma
 /** Les crans du curseur : de 0 (l'époque seule) à 100 (aujourd'hui seul), le temps allant de gauche à droite. */
 export const cranDeLaPart = (part) => Math.round((1 - partBornee(part)) * 100)
 export const partDuCran = (cran) => partBornee(1 - Number(cran) / 100)
+
+/** L'époque nommée avec son auteur : ce que la carte affiche dès qu'elle montre une image de l'IGN, grande (son curseur) ou réduite dans le fil d'un téléphone. */
+export const creditDeLEpoque = (e) => `${nomEpoque(e)} · ${CREDIT_IGN}`
 
 /** Ce que le curseur montre, en mots : pour son nom et pour qui ne le voit pas. */
 export function lectureDuCurseur(e, part) {

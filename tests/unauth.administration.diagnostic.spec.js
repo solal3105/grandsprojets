@@ -1215,6 +1215,23 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect((await mesures(page, 'diagnostic_map_view_changed')).at(-1).proprietes).toMatchObject({ setting: 'era', value: 'today', source: 'panel' });
   });
 
+  test('20.10.70b - Sur un téléphone, la petite carte du fil nomme l\'époque et son auteur, et le curseur attend sur la carte agrandie', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await simulerIgn(page);
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: repondre([{ type: 'vue', epoque: 'photo-1950' }], 'Comparez les deux époques avec le curseur de la carte.') } });
+    await poserEtAttendre(page, 'À quoi ressemblait le quartier de la gare avant ?', 'Comparez les deux époques avec le curseur de la carte.');
+    // La photo de l'IGN n'allait pas sans son crédit : la carte réduite n'a pas de curseur, elle garde le nom et l'auteur
+    const reduite = echanges(page).last().locator('[data-carte-reduite]');
+    await expect(reduite.locator('[data-credit-epoque]')).toHaveText('Vue aérienne, 1950 - 1965 · © IGN');
+    await expect(reduite.locator('[data-epoque]')).toHaveCount(0);
+    // Le crédit ne prend pas le geste : toucher la carte l'agrandit, et le curseur y est
+    await reduite.locator('[data-action="agrandir"]').click();
+    const feuille = page.getByRole('dialog', { name: 'Carte de la réponse' });
+    await expect(feuille.locator('[data-epoque]')).toContainText('Vue aérienne, 1950 - 1965 · © IGN');
+    await expect(feuille.locator('[data-epoque]').getByRole('slider', { name: 'De 1950 - 1965 à aujourd\'hui' })).toBeVisible();
+    await expect(feuille.locator('[data-credit-epoque]')).toHaveCount(0);
+  });
+
   test('20.10.71 - Une époque se choisit aussi dans les réglages, qui disent sa limite ; une carte dessinée ne s\'approche pas plus que son trait', async ({ page }) => {
     await simulerIgn(page);
     // Une époque que la page ne connaît pas (un moteur plus récent qu'elle) : la carte reste celle d'aujourd'hui

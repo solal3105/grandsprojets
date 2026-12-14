@@ -4,8 +4,7 @@ import { Cancel01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import Icone from '@/components/Icone.vue'
-import { CREDIT_IGN } from '@/lib/carte/epoques.js'
-import { cranDeLaPart, lectureDuCurseur, partDuCran } from '../lib/epoque.js'
+import { cranDeLaPart, creditDeLEpoque, lectureDuCurseur, partDuCran } from '../lib/epoque.js'
 import Flottant from './Flottant.vue'
 
 /* Le curseur qui remonte le temps sur la carte : à gauche l'époque où la
@@ -26,7 +25,7 @@ const bout = (actif) => ['shrink-0 rounded-full px-1 py-1.5 text-xs whitespace-n
 <template>
   <Flottant class="flex w-80 max-w-full flex-col py-1.5 pr-2 pl-4" role="group" aria-label="Remonter le temps sur la carte" data-epoque>
     <div class="flex items-center gap-2">
-      <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{ lecture.nom }} · {{ CREDIT_IGN }}</p>
+      <p class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{ creditDeLEpoque(epoque) }}</p>
       <Button size="icon-xs" variant="ghost" class="shrink-0 rounded-full" aria-label="Quitter cette époque" @click="emit('quitter')"><Icone :icone="Cancel01Icon" /></Button>
     </div>
     <div class="flex items-center gap-2 pr-2">

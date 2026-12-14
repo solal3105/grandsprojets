@@ -12,7 +12,7 @@ import { poserTrace, traceAuDessus } from '../lib/accueil.js'
 import { nomDeZoneAffiche, sujetDeLaCarte } from '../lib/carte.js'
 import { descriptionDeCarte, inscrireCarte } from '../lib/carte-affichee.js'
 import { allerAuRenvoi, cadrer, calquesInteractifs, dessiner, eventail, marquerRenvois, preparer, sujetDuCadre, viderReponse } from '../lib/dessin.js'
-import { epoqueDeLaVue } from '../lib/epoque.js'
+import { creditDeLEpoque, epoqueDeLaVue } from '../lib/epoque.js'
 import { ficheDObjet, ficheDeCalcul, ficheDeRenvoi } from '../lib/fiche.js'
 import { carteSombre, fondDiagnostic } from '../lib/fond.js'
 import * as mesure from '../lib/mesure.js'
@@ -295,6 +295,10 @@ const outils = computed(() => [
       La carte n'a pas pu s'afficher. Rechargez la page pour réessayer.
     </p>
 
+    <!-- Réduite dans le fil d'un téléphone, la carte n'a pas son curseur : une image de l'IGN y garde son nom et son auteur. -->
+    <Flottant v-if="compacte && ancienne" class="pointer-events-none absolute top-2.5 left-2.5 max-w-[calc(100%-4.25rem)] px-3 py-2.5" data-credit-epoque>
+      <span class="block truncate text-xs text-muted-foreground">{{ creditDeLEpoque(ancienne) }}</span>
+    </Flottant>
     <button v-if="compacte" type="button" class="absolute inset-0 flex items-start justify-end p-2.5 focus-visible:outline-none" aria-label="Agrandir la carte" data-action="agrandir" @click="emit('agrandir')">
       <span class="grid size-9 place-items-center rounded-full bg-background/92 shadow-md ring-1 ring-foreground/8 backdrop-blur-xl"><Icone :icone="FullScreenIcon" class="size-4" /></span>
     </button>
