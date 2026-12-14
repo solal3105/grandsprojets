@@ -56,7 +56,7 @@ const couleur = (ref) => couleurRenvoi(lecture.value.plan, ref)
       <GraphiqueReponse v-if="lecture.graphique && i === lecture.premier" :graphique="lecture.graphique" />
     </template>
     <GraphiqueReponse v-if="lecture.graphique && lecture.premier < 0" :graphique="lecture.graphique" />
-    <CoupeReponse v-for="(c, i) in lecture.coupes" :key="c.ref || i" :coupe="c" />
+    <CoupeReponse v-for="(c, i) in lecture.coupes" :key="c.ref || i" :coupe="c" :echange="echange" />
   </div>
 </template>
 

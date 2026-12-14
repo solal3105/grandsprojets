@@ -45,8 +45,22 @@ test.describe('0.116 - Coupe d\'une rue', () => {
     expect(c.notes).toContain('Pas de trottoir à gauche.');
     expect(c.bandes[0].etroit).toBe(false);
     expect(c.bandes[0].legende).toBe(false);
-    expect(c.inconnu).toEqual({ gauche: false, droite: true });
+    expect(c.inconnu).toEqual({ gauche: false, droite: true, chaussee: false });
+    expect(c.complete).toBe(false);
+    expect(c.avantChaussee).toBe(-1);
     expect(lectureDeLaCoupe({ bandes: [] })).toBeNull();
     expect(lectureDeLaCoupe(null)).toBeNull();
+  });
+
+  test('0.116.4 - Une chaussée non publiée a sa case entre les trottoirs, des usages mesurés sans elle sont dessinés', () => {
+    const vide = lectureDeLaCoupe({ bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 2 }, { usage: 'trottoir', cote: 'droit', largeur_m: 3 }], non_mesure: ['la chaussée'] });
+    expect(vide.inconnu.chaussee).toBe(true);
+    expect(vide.avantChaussee).toBe(1);
+    expect(lectureDeLaCoupe({ bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 2 }], non_mesure: ['la chaussée', 'le trottoir de droite'] }).avantChaussee).toBe(1);
+    const bus = lectureDeLaCoupe({ bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 2.5 }, { usage: 'bus', largeur_m: 6.8, voies: 2, dans_la_chaussee: true }, { usage: 'trottoir', cote: 'droit', largeur_m: 0 }], non_mesure: ['la largeur entière de la chaussée'] });
+    expect(bus.inconnu.chaussee).toBe(false);
+    expect(bus.bandes.map((b) => b.intitule)).toEqual(['Trottoir de gauche', 'Couloir de bus (2 voies)', 'Trottoir de droite']);
+    expect(bus.notes).toEqual(['Non publié : la largeur entière de la chaussée.', 'Pas de trottoir à droite.']);
+    expect(bus.complete).toBe(false);
   });
 });

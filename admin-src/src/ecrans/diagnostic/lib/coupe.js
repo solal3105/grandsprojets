@@ -55,7 +55,27 @@ export function lectureDeLaCoupe(coupe) {
   if (bandes.filter((b) => b.dans_la_chaussee).length >= 2) notes.push('La place de chaque usage dans la chaussée n\'est pas publiée : ils sont posés côte à côte.')
   if (coupe.non_mesure?.length) notes.push(`Non publié : ${coupe.non_mesure.join(', ')}.`)
   for (const b of lues) if (b.aucun) notes.push(`Pas de trottoir ${b.intitule === 'Trottoir de gauche' ? 'à gauche' : 'à droite'}.`)
-  // Le côté dont le trottoir n'est pas publié : la page y pose une bande vide, pour ne pas laisser croire qu'il n'y en a pas.
-  const inconnu = (cote) => (coupe.non_mesure || []).some((m) => m.includes(`trottoir de ${cote}`))
-  return { titre: coupe.titre || 'Rue', inconnu: { gauche: inconnu('gauche'), droite: inconnu('droite') }, total_m: Math.round(total * 100) / 100, bandes: lues, notes, source: coupe.source || null, vitesse: coupe.vitesse_kmh || null }
+  // Le côté dont le trottoir n'est pas publié, ou la chaussée qui ne l'est pas du tout : la page y pose une case vide,
+  // pour ne pas laisser croire qu'il n'y a rien. Le total n'est alors que celui de ce qui est mesuré.
+  const manque = coupe.non_mesure || []
+  const inconnu = { gauche: manque.includes('le trottoir de gauche'), droite: manque.includes('le trottoir de droite'), chaussee: manque.includes('la chaussée') }
+  // La case de la chaussée inconnue se pose avant la première bande qui n'est pas le trottoir de gauche.
+  const apresGauche = bandes.findIndex((b) => !(b.usage === 'trottoir' && b.cote === 'gauche'))
+  const avantChaussee = !inconnu.chaussee ? -1 : apresGauche < 0 ? bandes.length : apresGauche
+  return { titre: coupe.titre || 'Rue', inconnu, avantChaussee, complete: !manque.length, total_m: Math.round(total * 100) / 100, bandes: lues, notes, source: coupe.source || null, vitesse: coupe.vitesse_kmh || null }
+}
+
+/**
+ * La frise d'une rue en séquences (coupe.sequences, envoyée par le moteur pour un profil en travers) : une case par
+ * séquence, de la part de la rue que fait sa longueur, mesurée ou non, avec ce qu'en dit sa légende. [] pour une coupe
+ * d'un seul tronçon.
+ */
+export function friseDeLaRue(coupe) {
+  const seqs = coupe?.sequences || []
+  const total = seqs.reduce((a, q) => a + (Number(q.longueur_m) || 0), 0)
+  return seqs.map((q) => ({
+    ref: q.ref, numero: q.numero, mesuree: Boolean(q.coupe), coupe: q.coupe,
+    part: total ? (Number(q.longueur_m) || 0) / total : 1 / seqs.length,
+    intitule: [`Séquence ${q.numero}`, q.du || q.au ? `${q.du ? `de ${q.du}` : ''}${q.du && q.au ? ' ' : ''}${q.au ? `à ${q.au}` : ''}` : null, q.longueur_m ? `${nombre(q.longueur_m)} m` : null].filter(Boolean).join(', '),
+  }))
 }

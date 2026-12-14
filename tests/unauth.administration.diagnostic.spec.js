@@ -614,9 +614,52 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     await expect(figure).toContainText('Voies circulées (2 voies, double sens)');
     await expect(figure).toContainText('Trottoir de gauche : 1,1 m, sous les 1,4 m');
     await expect(figure).toContainText('Largeurs mesurées par Métropole de Lyon.');
-    await expect(figure).toHaveAttribute('aria-label', /Trottoir de droite 3 m/);
+    await expect(figure.locator('[data-dessin-coupe]')).toHaveAttribute('aria-label', /Trottoir de droite 3 m/);
     // Une réponse sans coupe n'en dessine pas
     expect(await page.locator('[data-coupe]').count()).toBe(1);
+  });
+
+  test('20.10.65 - Une rue en séquences : une seule coupe, sa frise à l\'échelle, une séquence non mesurée le dit, le texte et les flèches la font suivre', async ({ page }) => {
+    const bandes = (gauche, droite) => [{ usage: 'trottoir', cote: 'gauche', largeur_m: gauche }, { usage: 'voies', largeur_m: 7, voies: 2, circulation: 'double sens', dans_la_chaussee: true }, { usage: 'trottoir', cote: 'droit', largeur_m: droite }];
+    const rue = {
+      ref: 'profil_1', titre: 'Cours Emile Zola', choisie: 0,
+      sequences: [
+        { ref: 'profil_1#0', numero: 1, du: 'Rue Francis de Pressensé', au: 'Avenue Henri Barbusse', longueur_m: 300, coupe: { ref: 'profil_1#0', largeur_m: 12, source: 'Métropole de Lyon', non_mesure: [], bandes: bandes(2, 3) } },
+        { ref: 'profil_1#1', numero: 2, du: 'Avenue Henri Barbusse', au: 'Rue Jean Jaurès', longueur_m: 100, coupe: null },
+        { ref: 'profil_1#2', numero: 3, du: 'Rue Jean Jaurès', au: 'Place Grandclément', longueur_m: 600, coupe: { ref: 'profil_1#2', largeur_m: 9.2, source: 'Métropole de Lyon', non_mesure: [], bandes: bandes(1.2, 1) } },
+      ],
+    };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      const final = evenements.at(-1);
+      final.answer = 'Le cours compte **3 accidents corporels** depuis 2020, et son trottoir le plus étroit est à l\'est [[profil_1#2]].';
+      final.refs = rue.sequences.map((q, i) => ({ ref: q.ref, layer: 'Profil en travers', lon: 4.87 + i * 0.003, lat: 45.77, text: `Séquence ${q.numero}`, props: { sequence: q.numero } }));
+      final.coupes = [rue];
+      return evenements;
+    } } });
+    await poser(page);
+    const figure = echanges(page).first().locator('[data-coupe]');
+    await expect(figure).toHaveCount(1);
+    await expect(figure).toContainText('Cours Emile Zola');
+    await expect(figure).toContainText('3 séquences, 1 000 m');
+    // La frise : une case par séquence, à l'échelle de sa longueur, la première ouverte
+    const cases = figure.locator('[data-frise] button');
+    await expect(cases).toHaveCount(3);
+    await expect(cases.nth(0)).toHaveAttribute('aria-pressed', 'true');
+    await expect(cases.nth(1)).toHaveAttribute('aria-label', /pas de largeur mesurée/);
+    const largeurs = await cases.evaluateAll((b) => b.map((x) => x.getBoundingClientRect().width));
+    expect(largeurs[2]).toBeGreaterThan(largeurs[0] * 1.6);
+    await expect(figure.locator('[data-dessin-coupe]')).toContainText('Séquence 1');
+    // Les flèches : la séquence suivante n'est pas mesurée et le dit, sans dessin
+    await figure.getByRole('button', { name: 'Séquence suivante' }).click();
+    await expect(figure).toContainText('Le gestionnaire ne publie pas de largeur sur cette séquence.');
+    await expect(figure.locator('[data-dessin-coupe]')).toHaveCount(0);
+    // Le renvoi du texte ouvre sa séquence dans la coupe
+    await echanges(page).first().locator('[data-renvoi]').first().click();
+    await expect(cases.nth(2)).toHaveAttribute('aria-pressed', 'true');
+    await expect(figure.locator('[data-dessin-coupe]')).toContainText('Séquence 3');
+    await expect(figure).toContainText('Trottoir de droite : 1 m, sous les 1,4 m');
+    await expect(figure).toContainText('Largeurs mesurées par Métropole de Lyon.');
   });
 
   test('20.10.24 - Une réponse rédigée en note se télécharge en PDF, sous son titre', async ({ page }) => {

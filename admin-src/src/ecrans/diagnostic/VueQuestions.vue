@@ -52,9 +52,14 @@ function planDe(e) {
   return plan
 }
 provide('planDe', planDe)
+// Le dernier objet choisi ou ouvert, dans le texte ou sur la carte : la coupe d'une rue y suit sa séquence.
+const ouvert = ref(null)
 provide('renvois', {
   survoler: (ref) => { survol.value = ref },
+  ouvert,
+  ouvrir: (e, ref) => { ouvert.value = { e, ref, n: Date.now() } },
   choisir: (e, ref, depuis = 'text') => {
+    ouvert.value = { e, ref, n: Date.now() }
     mesure.renvoiChoisi(e.r, depuis)
     actif.value = echanges.indexOf(e)
     focus.value = { ref, n: Date.now() }
