@@ -1,0 +1,116 @@
+// @ts-check
+import { test, expect } from '@playwright/test';
+import { avisDeLaCommune, fetchBoamp, prefixeSirenCommune } from '../netlify/functions/lib/demo/annonces.mjs';
+import { inspectMairieSite } from '../netlify/functions/lib/demo/site-mairie.mjs';
+
+/**
+ * 0.117 - Démo : les sources que la recherche à la main trouvait et que le
+ * générateur manquait.
+ *
+ * Neuville-sur-Saône, 14/12/2026 : le générateur a sorti 3 projets, la
+ * recherche à la main 14. Les marchés de la Ville elle-même ne nomment
+ * presque jamais la commune dans leur objet (« Construction cuisine centrale
+ * et salle de restauration ») ; ils se trouvent par l'acheteur, reconnu à son
+ * SIRET. Et le site de la mairie servait aux robots une page « Verification »
+ * sans aucun lien : 0 page lue, annoncée comme un site « épuisé ».
+ *
+ * Aucun appel au réseau : le BOAMP et le site sont simulés.
+ */
+
+/** Un avis du BOAMP tel que le rend l'API, avec son avis complet. */
+const avis = (idweb, objet, acheteur, siret = '') => ({
+  idweb, objet, nomacheteur: acheteur, dateparution: '2026-02-20', url_avis: `https://www.boamp.fr/pages/avis/?q=idweb:${idweb}`,
+  nature_libelle: 'Avis de marché', descripteur_libelle: [], type_marche: ['TRAVAUX'],
+  donnees: JSON.stringify({ acheteur: { nom: acheteur, identifiant: siret ? { siret } : {} } }),
+});
+
+/** Remplace fetch le temps d'un essai, et rend ce qu'on lui a demandé. */
+async function avecFetch(repondre, essai) {
+  const vrai = globalThis.fetch;
+  const demandes = [];
+  globalThis.fetch = async (entree) => {
+    const url = new URL(String(entree));
+    demandes.push(url);
+    // Une réponse fabriquée n'a pas d'adresse : le lecteur revalide celle d'arrivée
+    const reponse = repondre(url);
+    Object.defineProperty(reponse, 'url', { value: url.toString() });
+    return reponse;
+  };
+  try { return await essai(demandes); } finally { globalThis.fetch = vrai; }
+}
+
+const json = (corps) => new Response(JSON.stringify(corps), { headers: { 'content-type': 'application/json' } });
+const html = (corps) => new Response(corps, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+
+test.describe('0.117 - Démo : marchés de la commune et site illisible', () => {
+  test('0.117.1 - le SIREN d\'une commune se lit dans son code INSEE', () => {
+    expect(prefixeSirenCommune('69143')).toBe('21690143'); // Neuville-sur-Saône, 216901439
+    expect(prefixeSirenCommune('2A004')).toBe('21200004'); // Ajaccio, 212000046
+    expect(prefixeSirenCommune('97411')).toBe('21974011'); // Saint-Denis de La Réunion, 219740115
+    expect(prefixeSirenCommune('38138')).toBe('21380138');
+    expect(prefixeSirenCommune('abc')).toBeNull();
+  });
+
+  test('0.117.2 - un avis est de la commune quand il porte son SIRET, où qu\'il soit écrit', () => {
+    expect(avisDeLaCommune(avis('1', 'x', 'Ville de Neuville-sur-Saône', '21690143900010').donnees, '21690143')).toBe(true);
+    expect(avisDeLaCommune({ profond: { siret: '21690143900010' } }, '21690143')).toBe(true);
+    // L'agglomération qui porte le nom de la ville n'est pas la ville
+    expect(avisDeLaCommune(avis('2', 'x', 'Golfe du Morbihan Vannes agglomération', '20006723700012').donnees, '21560260')).toBe(false);
+    // Sans SIRET, rien ne prouve que l'acheteur est la commune
+    expect(avisDeLaCommune(avis('3', 'x', 'Commune de Neuville-sur-Saône').donnees, '21690143')).toBe(false);
+  });
+
+  test('0.117.3 - les marchés se cherchent par l\'objet ET par l\'acheteur, celui-ci reconnu à son SIRET', async () => {
+    const parObjet = [avis('25-1', 'NEUVILLE-SUR-SAÔNE : rénovation du pont', 'Métropole de Lyon', '20004697700019')];
+    const parAcheteur = [
+      avis('24-2', 'Construction cuisine centrale et salle de restauration', 'Ville de Neuville-sur-Saône', '21690143900010'),
+      avis('24-3', 'Réfection d\'un gymnase', 'Commune de Neuville-sur-Saône'),
+      avis('24-4', 'Aménagement d\'une zone d\'activités', 'Neuville-sur-Saône Développement', '51234567800011'),
+      parObjet[0],
+    ];
+    const lignes = await avecFetch(
+      (url) => json({ results: /search\(nomacheteur/.test(url.searchParams.get('where') || '') ? parAcheteur : parObjet }),
+      async (demandes) => {
+        const r = await fetchBoamp('Neuville-sur-Saône', '69', null, '69143');
+        expect(demandes.map((u) => u.searchParams.get('where')).join(' | ')).toContain('search(nomacheteur, "Neuville-sur-Saône")');
+        return r;
+      },
+    );
+    expect(lignes.map((l) => l.title).sort()).toEqual([
+      'Construction cuisine centrale et salle de restauration',
+      'NEUVILLE-SUR-SAÔNE : rénovation du pont',
+    ]);
+  });
+
+  test('0.117.4 - sans code INSEE, seule la recherche par l\'objet part', async () => {
+    await avecFetch(() => json({ results: [] }), async (demandes) => {
+      await fetchBoamp('Neuville-sur-Saône', '69', null);
+      expect(demandes).toHaveLength(1);
+      expect(demandes[0].searchParams.get('where')).toContain('search(objet,');
+    });
+  });
+
+  test('0.117.5 - un accueil sans aucun lien ni plan du site est un site illisible, pas un site épuisé', async () => {
+    const defi = `<!DOCTYPE html><meta charset="UTF-8"><title>Verification</title><link rel="icon" href="/defi.png">
+      <style>${'body { margin: 0 } '.repeat(200)}</style>
+      <div id="progress"><p id="host">www.mairie.exemple.fr</p><button id="verify">Je ne suis pas un robot</button></div>`;
+    const m = await avecFetch(() => html(defi), () => inspectMairieSite('https://www.mairie.exemple.fr/', 'Exemple'));
+    expect(m.bloque).toBe(true);
+    expect(m.host).toBe('www.mairie.exemple.fr');
+    expect(m.candidates).toEqual([]);
+    // L'icône du défi n'est pas le logo de la commune
+    expect(m.logoUrl).toBeNull();
+  });
+
+  test('0.117.6 - un accueil qui mène à ses pages reste lu', async () => {
+    const accueil = `<!DOCTYPE html><html><head><title>Mairie d'Exemple</title></head><body><nav><ul>
+      <li><a href="/projets">Les projets de la commune</a></li><li><a href="/travaux">Travaux en cours</a></li>
+      </ul></nav><main>${'<p>Bienvenue sur le site de la commune.</p>'.repeat(20)}</main></body></html>`;
+    const m = await avecFetch(
+      (url) => (url.pathname === '/' ? html(accueil) : new Response('', { status: 404 })),
+      () => inspectMairieSite('https://www.mairie.exemple.fr/', 'Exemple'),
+    );
+    expect(m.bloque).toBe(false);
+    expect(m.candidates.map((c) => new URL(c.url).pathname).sort()).toEqual(['/projets', '/travaux']);
+  });
+});

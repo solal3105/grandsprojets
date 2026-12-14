@@ -557,7 +557,7 @@ export async function coreExplore(send, step, state, ctx = {}) {
     explo.file = suite.serialiser();
     state.epci.candidates = [];
     console.log(`[demo-generate] etage intercommunal : ${suite.restantes} page(s) de ${state.epci.host} a lire pour ${commune.nom}`);
-    step('ai1', 'done', 'Lecture en cours', `site de la commune épuisé, lecture de ${state.epci.host} (${suite.restantes} page(s) nommant la commune)`);
+    step('ai1', 'done', 'Lecture en cours', `${state.mairie?.bloque ? 'site de la commune illisible par un robot' : 'site de la commune épuisé'}, lecture de ${state.epci.host} (${suite.restantes} page(s) nommant la commune)`);
     state.__continue = true;
     return state;
   }

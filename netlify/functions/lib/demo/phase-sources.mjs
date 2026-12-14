@@ -79,8 +79,8 @@ export async function coreSources(send, step, insee, runState) {
       if (m.bloque) {
         step('mairie', 'skip', 'Site officiel de la mairie',
           m.injoignable
-            ? `${m.host} ne répond pas pour le moment · recensement poursuivi sur la presse et les marchés publics`
-            : `${m.host} bloque la lecture automatique · recensement poursuivi sur la presse et les marchés publics`);
+            ? `${m.host} ne répond pas pour le moment · recensement poursuivi sur les autres sources publiques`
+            : `${m.host} ne se laisse pas lire par un robot · recensement poursuivi sur les autres sources publiques`);
         return m;
       }
       /* Identité visuelle : une finition, sautée passé l'échéance, `m.logoUrl`
@@ -134,7 +134,7 @@ export async function coreSources(send, step, insee, runState) {
       return n;
     })(),
     (async () => {
-      const b = await fetchBoamp(commune.nom, commune.departement?.code, finding);
+      const b = await fetchBoamp(commune.nom, commune.departement?.code, finding, commune.code || insee);
       step('boamp', b.length ? 'done' : 'skip', 'Marchés publics', `${b.length} avis trouvé(s)`);
       return b;
     })(),
