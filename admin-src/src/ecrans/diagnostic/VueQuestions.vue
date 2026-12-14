@@ -54,8 +54,12 @@ function planDe(e) {
 provide('planDe', planDe)
 // Le dernier objet choisi ou ouvert, dans le texte ou sur la carte : la coupe d'une rue y suit sa séquence.
 const ouvert = ref(null)
+// Le point d'un profil en long que l'on survole : la carte de sa réponse le montre.
+const pointe = ref(null)
 provide('renvois', {
   survoler: (ref) => { survol.value = ref },
+  pointe,
+  pointer: (e, lonLat) => { pointe.value = lonLat ? { e, lonLat } : null },
   ouvert,
   ouvrir: (e, ref) => { ouvert.value = { e, ref, n: Date.now() } },
   choisir: (e, ref, depuis = 'text') => {
