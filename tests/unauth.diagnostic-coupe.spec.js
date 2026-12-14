@@ -41,8 +41,8 @@ test.describe('0.116 - Coupe d\'une rue', () => {
 
   test('0.116.3 - Ce qui n\'est pas publié est dit, une coupe vide n\'est pas dessinée', () => {
     const c = lectureDeLaCoupe({ titre: 'Rue B', bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 0 }, { usage: 'chaussee', largeur_m: 6 }], non_mesure: ['trottoir_droit'] });
-    expect(c.notes).toContain('Le gestionnaire ne publie pas la largeur du trottoir de droite.');
-    expect(c.notes).toContain('Pas de trottoir à gauche.');
+    expect(c.notes).toContain('Le gestionnaire ne publie pas la largeur du trottoir de droite : la case en pointillé n\'est pas à l\'échelle.');
+    expect(c.notes).toContain('Il n\'y a pas de trottoir à gauche.');
     expect(c.bandes[0].etroit).toBe(false);
     expect(c.bandes[0].legende).toBe(false);
     expect(c.inconnu).toEqual({ gauche: false, droite: true, chaussee: false });
@@ -58,13 +58,13 @@ test.describe('0.116 - Coupe d\'une rue', () => {
     expect(vide.avantChaussee).toBe(1);
     const seul = lectureDeLaCoupe({ bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 2 }], non_mesure: ['chaussee', 'trottoir_droit'] });
     expect(seul.avantChaussee).toBe(1);
-    expect(seul.notes).toEqual(['Le gestionnaire ne publie pas la largeur de la chaussée ni celle du trottoir de droite.']);
+    expect(seul.notes).toEqual(['Le gestionnaire ne publie pas la largeur de la chaussée ni celle du trottoir de droite : les cases en pointillé ne sont pas à l\'échelle.']);
     const bus = lectureDeLaCoupe({ bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 2.5 }, { usage: 'bus', largeur_m: 6.8, voies: 2, dans_la_chaussee: true }, { usage: 'trottoir', cote: 'droit', largeur_m: 0 }], non_mesure: ['chaussee_entiere'] });
     // Le reste de la chaussée, inconnu, a sa case après le couloir de bus : le couloir ne passe pas pour toute la rue
     expect(bus.inconnu.chaussee).toBe(true);
     expect(bus.avantChaussee).toBe(2);
     expect(bus.bandes.map((b) => b.intitule)).toEqual(['Trottoir de gauche', 'Couloir de bus (2 voies)', 'Trottoir de droite']);
-    expect(bus.notes).toEqual(['Le gestionnaire ne publie pas la largeur de la chaussée entière.', 'Pas de trottoir à droite.']);
+    expect(bus.notes).toEqual(['Le gestionnaire ne publie pas la largeur de la chaussée entière : la case en pointillé n\'est pas à l\'échelle.', 'Il n\'y a pas de trottoir à droite.']);
     expect(bus.complete).toBe(false);
   });
 });

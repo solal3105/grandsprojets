@@ -51,10 +51,10 @@ const marquages = (b) => (b.usage === 'voies' || b.usage === 'chaussee' ? Array.
       </div>
       <div :class="['flex', c.inconnu.gauche ? 'pl-7' : 'pl-1', c.inconnu.droite ? 'pr-7' : 'pr-1']">
         <template v-for="(b, i) in c.bandes" :key="i">
-          <span v-if="i === c.avantChaussee" class="w-10 shrink-0" />
+          <span v-if="i === c.avantChaussee" class="w-10 shrink-0 border-x border-foreground/15" />
           <span v-if="b.largeur_m > 0" :class="['min-w-0 truncate border-x border-foreground/15 px-0.5 text-center text-xs tabular-nums', b.etroit ? 'font-medium text-warning' : 'text-muted-foreground']" :style="{ flexGrow: b.largeur_m, flexBasis: 0 }">{{ b.cotee ? metres(b.largeur_m) : '' }}</span>
         </template>
-        <span v-if="c.avantChaussee === c.bandes.length" class="w-10 shrink-0" />
+        <span v-if="c.avantChaussee === c.bandes.length" class="w-10 shrink-0 border-x border-foreground/15" />
       </div>
     </div>
 

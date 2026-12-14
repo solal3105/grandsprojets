@@ -61,8 +61,9 @@ export function lectureDeLaCoupe(coupe) {
   const notes = []
   if (bandes.filter((b) => b.dans_la_chaussee).length >= 2) notes.push('La place de chaque usage dans la chaussée n\'est pas publiée : ils sont posés côte à côte.')
   const manque = (coupe.non_mesure || []).filter((k) => NON_PUBLIE[k])
-  if (manque.length) notes.push(`Le gestionnaire ne publie pas ${phraseDuManque(manque)}.`)
-  for (const b of lues) if (b.aucun) notes.push(`Pas de trottoir ${b.intitule === 'Trottoir de gauche' ? 'à gauche' : 'à droite'}.`)
+  // Chaque manque a sa case en pointillé dans le dessin, d'une largeur fixe : la note dit qu'elle n'est pas à l'échelle.
+  if (manque.length) notes.push(`Le gestionnaire ne publie pas ${phraseDuManque(manque)} : ${manque.length > 1 ? 'les cases en pointillé ne sont' : 'la case en pointillé n\'est'} pas à l'échelle.`)
+  for (const b of lues) if (b.aucun) notes.push(`Il n'y a pas de trottoir ${b.intitule === 'Trottoir de gauche' ? 'à gauche' : 'à droite'}.`)
   // Le côté dont le trottoir n'est pas publié, ou la chaussée (entière ou en partie) : la page y pose une case en
   // pointillé, pour ne pas laisser croire qu'il n'y a rien, ou que les usages mesurés font toute la chaussée. Le total
   // n'est alors que celui de ce qui est mesuré.
