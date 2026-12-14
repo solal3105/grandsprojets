@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { lectureDeLaCoupe, metres, TROTTOIR_ACCESSIBLE_M } from '../lib/coupe.js'
+import { lectureDeLaCoupe, metres, TEINTES, TROTTOIR_ACCESSIBLE_M } from '../lib/coupe.js'
 import { nombre } from '@/lib/nombres.js'
 
 /* Le dessin d'une coupe, à l'échelle : façade, trottoir,
@@ -20,7 +20,7 @@ const props = defineProps({
 const c = computed(() => lectureDeLaCoupe(props.coupe))
 const legende = computed(() => c.value.bandes.filter((b) => b.legende))
 const decrite = computed(() => `${c.value.titre} en coupe : ${c.value.bandes.map((b) => `${b.intitule} ${metres(b.largeur_m)}`).join(', ')}.`)
-const fond = (b) => (b.trottoir ? 'bg-muted-foreground/25' : b.usage === 'hors_circulation' ? 'bg-foreground/45' : b.usage === 'bus' ? 'bg-foreground/65' : 'bg-foreground/85')
+const fond = (b) => (TEINTES[b.usage] || TEINTES.chaussee).fond
 // Les marquages entre les voies : une voie de plus, un trait de plus.
 const marquages = (b) => (b.usage === 'voies' || b.usage === 'chaussee' ? Array.from({ length: Math.max(0, b.voies - 1) }, (_, k) => `${(100 * (k + 1)) / b.voies}%`) : [])
 </script>
@@ -41,7 +41,7 @@ const marquages = (b) => (b.usage === 'voies' || b.usage === 'chaussee' ? Array.
           <div v-if="b.largeur_m > 0" class="relative min-w-0" :style="{ flexGrow: b.largeur_m, flexBasis: 0 }">
             <span class="mb-1 block h-4 truncate px-0.5 text-center text-[11px] leading-4 text-muted-foreground">{{ b.nomme ? b.court : '' }}</span>
             <span :class="['relative block', b.trottoir ? 'h-7' : 'h-5', fond(b), b.etroit && 'ring-2 ring-inset ring-warning']">
-              <span v-for="x in marquages(b)" :key="x" class="absolute inset-y-1.5 w-0.5 -translate-x-1/2 bg-background/80" :style="{ left: x }" />
+              <span v-for="x in marquages(b)" :key="x" class="absolute inset-y-1.5 w-0.5 -translate-x-1/2 bg-white/85 dark:bg-zinc-300/80" :style="{ left: x }" />
             </span>
           </div>
         </template>

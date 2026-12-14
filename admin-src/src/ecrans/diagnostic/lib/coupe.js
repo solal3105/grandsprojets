@@ -7,6 +7,7 @@
  * Partagé par l'écran (reponse/CoupeReponse.vue) et ses essais.
  */
 import { nombre, pluriel } from '../../../lib/nombres.js'
+import { ligneDuTrace, projeter, repereLocal, sansCoupures, traceMesure } from './trace-decale.js'
 
 // Largeur d'un trottoir sous laquelle un fauteuil roulant ne passe plus (1,40 m libres, 1,20 m le long d'un obstacle) :
 // la règle d'accessibilité de la voirie. La largeur publiée est celle de tout le trottoir, mobilier compris.
@@ -18,6 +19,17 @@ const PART_COTEE = 0.09
 const PART_PAR_LETTRE = 0.018
 
 export const metres = (v) => `${nombre(v, 2)} m`
+
+// Les teintes d'une rue, les mêmes dans la coupe (fond) et dans la vue de haut (trace), claires et sombres : trottoir
+// pavé, asphalte des voies (et des rues croisées), couloir de bus, chaussée hors circulation, ce qui n'est pas publié.
+export const TEINTES = {
+  trottoir: { fond: 'bg-stone-200 dark:bg-zinc-500', trace: 'fill-stone-200 dark:fill-zinc-500' },
+  voies: { fond: 'bg-zinc-600 dark:bg-zinc-700', trace: 'fill-zinc-600 dark:fill-zinc-700' },
+  chaussee: { fond: 'bg-zinc-600 dark:bg-zinc-700', trace: 'fill-zinc-600 dark:fill-zinc-700' },
+  bus: { fond: 'bg-stone-500 dark:bg-stone-600', trace: 'fill-stone-500 dark:fill-stone-600' },
+  hors_circulation: { fond: 'bg-zinc-500 dark:bg-zinc-600', trace: 'fill-zinc-500 dark:fill-zinc-600' },
+  inconnu: { fond: 'bg-muted', trace: 'fill-muted' },
+}
 
 // Ce que le gestionnaire ne publie pas (clés non_mesure du moteur), dit en une phrase.
 const NON_PUBLIE = { chaussee: 'de la chaussée', chaussee_entiere: 'de la chaussée entière', trottoir_gauche: 'du trottoir de gauche', trottoir_droit: 'du trottoir de droite' }
@@ -87,4 +99,237 @@ export function friseDeLaRue(coupe) {
     part: total ? (Number(q.longueur_m) || 0) / total : 1 / seqs.length,
     intitule: [`Séquence ${q.numero}`, q.du || q.au ? `${q.du ? `de ${q.du}` : ''}${q.du && q.au ? ' ' : ''}${q.au ? `à ${q.au}` : ''}` : null, q.longueur_m ? `${nombre(q.longueur_m)} m` : null].filter(Boolean).join(', '),
   }))
+}
+
+// Le ruban d'une rue vue de haut. Les largeurs y sont dessinées entre kwMin et kwMax pixels par mètre, pour une rue de
+// hauteurCible pixels au plus large ; les longueurs au plus exagerationMax fois moins (le ruban défile quand il dépasse
+// la vue). Une rue croisée est dessinée en travers, à la largeur de sa chaussée (carrefours du moteur, bornée entre
+// croiseeMinPx et croiseeMaxPx), du seul côté où elle part, aux coins arrondis (rayonPx au plus) ; sans carrefours, à
+// chaque bout de séquence nommé, sur rueCroisee_m (bornée en pixels) et des deux côtés. Elle dépasse du ruban de depasse
+// pixels. Ce que le gestionnaire ne publie pas a une largeur de dessin fixe, hachurée et dite pas à l'échelle, comme
+// les cases en pointillé de la coupe : un trottoir (inconnuTrottoir), le reste de la chaussée (inconnuChaussee), la
+// chaussée entière (chausseeInconnue). Les flèches de sens et le mot BUS sont peints tous les flecheTous et busTous
+// pixels. Les noms tiennent sur deux lignes au-dessus du ruban (ligneNoms pixels chacune).
+const RUBAN = {
+  hauteurCible: 120, kwMin: 3, kwMax: 6, exagerationMax: 4, rueCroisee_m: 12, rueCroiseeMinPx: 8, rueCroiseeMaxPx: 16, depasse: 8,
+  inconnuTrottoir: 1.5, inconnuChaussee: 2.5, chausseeInconnue: 6, flecheTous: 90, busTous: 150, ligneNoms: 14, ecartNoms: 10,
+  memeCroisement_m: 60, coteeDes: 56, nonPublieTous: 400, croiseeMinPx: 4, croiseeMaxPx: 40, rayonPx: 4, carrefourPres_m: 15,
+  brancheOblique: 0.35,
+}
+const somme = (bandes) => bandes.reduce((a, b) => a + b.m, 0)
+
+// Les bandes d'une séquence de haut en bas, en mètres : trottoir de gauche, chaussée (ses usages, puis ce qui n'en est
+// pas publié), trottoir de droite. Un trottoir de 0 m n'a pas de bande : la façade borde la chaussée.
+function colonneDe(c) {
+  const manque = c.non_mesure || []
+  const bandes = (c.bandes || []).filter((b) => Number(b.largeur_m) >= 0)
+  const trottoir = (cote, cle) => {
+    const b = bandes.find((x) => x.usage === 'trottoir' && x.cote === cote)
+    if (b) return Number(b.largeur_m) > 0 ? [{ usage: 'trottoir', m: Number(b.largeur_m), cote }] : []
+    return manque.includes(cle) ? [{ usage: 'inconnu', m: RUBAN.inconnuTrottoir, cote }] : []
+  }
+  const chaussee = bandes.filter((b) => b.usage !== 'trottoir' && Number(b.largeur_m) > 0)
+    .map((b) => ({ usage: b.usage, m: Number(b.largeur_m), voies: Number(b.voies) || 0, circulation: b.circulation || null }))
+  if (manque.includes('chaussee') || manque.includes('chaussee_entiere')) chaussee.push({ usage: 'inconnu', m: chaussee.length ? RUBAN.inconnuChaussee : RUBAN.chausseeInconnue })
+  return { haut: trottoir('gauche', 'trottoir_gauche'), chaussee, bas: trottoir('droit', 'trottoir_droit') }
+}
+
+// Le sens de chaque voie d'une bande circulée : 1 dans le sens où la rue se lit (vers la droite), -1 à rebours, 0 sans
+// flèche. À double sens, on roule à droite : les voies du haut (côté gauche) vont vers la gauche, celles du bas vers la
+// droite, une voie du milieu n'a pas de flèche.
+function sensDesVoies(b) {
+  const n = Math.max(1, b.voies || 1), c = b.circulation || ''
+  if (c.startsWith('sens unique')) return Array(n).fill(c.includes('contre') ? -1 : 1)
+  if (c.startsWith('double') && n >= 2) return Array.from({ length: n }, (_, j) => (2 * j + 1 < n ? -1 : 2 * j + 1 > n ? 1 : 0))
+  return Array(n).fill(0)
+}
+
+// Des positions régulières le long d'une séquence (x, largeur w), tous les pas pixels, de part et d'autre de la zone
+// [evite] où une cote est écrite ; au moins une par part qui en a la place.
+function reparties(x, w, pas, evite = null) {
+  if (evite) return [...reparties(x, evite[0] - x, pas), ...reparties(evite[1], x + w - evite[1], pas)]
+  if (w < 24) return []
+  const n = Math.max(1, Math.floor(w / pas))
+  return Array.from({ length: n }, (_, j) => x + ((j + 0.5) * w) / n)
+}
+
+
+// La séquence du ruban sous l'abscisse x (en pixels), la première ou la dernière au-delà.
+const sequenceEn = (sequences, x) => sequences.find((q) => x < q.x + q.w) || sequences.at(-1)
+
+// Un côté d'une rue croisée sur le ruban : de x0 à x1, depuis l'axe de la rue jusqu'au-delà de sa façade (fin), et à
+// chaque coin la bordure où il tourne (bord) et son rayon (r : nul quand le trottoir est trop étroit pour l'arrondir).
+function coteCroise(sequences, cote, x0, x1, rayon) {
+  const haut = cote === 'haut', j = haut ? 0 : 1
+  const coin = (x) => {
+    const q = sequenceEn(sequences, x), bord = q.bords[j], trottoir = Math.abs(bord - (haut ? q.haut : q.bas))
+    return { bord, r: rayon ? Math.min(RUBAN.rayonPx, 0.6 * trottoir) : 0 }
+  }
+  const gauche = sequenceEn(sequences, x0), droite = sequenceEn(sequences, x1)
+  const fin = haut ? Math.min(gauche.haut, droite.haut) - RUBAN.depasse : Math.max(gauche.bas, droite.bas) + RUBAN.depasse
+  return { cote, x0, x1, fin, axe: (gauche.bords[0] + gauche.bords[1]) / 2, coins: [coin(x0), coin(x1)] }
+}
+
+// Les rues croisées d'après les carrefours du moteur : chacune à son abscisse sur le ruban (son point projeté sur le
+// tracé de la séquence la plus proche), de chaque côté où elle part à la largeur de sa chaussée à l'échelle des
+// longueurs (en biais, ce qu'elle occupe le long de la rue). null sans carrefours ou sans tracés.
+function croiseesDuMoteur(coupe, sequences, kl) {
+  const premier = coupe.sequences.find((q) => q.trace?.[0]?.length >= 2)
+  if (!coupe.carrefours?.length || !premier) return null
+  const R = repereLocal(premier.trace[0][0])
+  const traces = coupe.sequences.map((q) => (q.trace?.[0]?.length >= 2 ? traceMesure(ligneDuTrace(q.trace).map(R.versMetres)) : null))
+  const croisees = []
+  for (const k of coupe.carrefours) {
+    const J = R.versMetres(k.point)
+    let pres = null
+    traces.forEach((t, i) => { if (!t) return; const pr = projeter(t, J); if (!pres || pr.d < pres.pr.d) pres = { i, t, pr } })
+    if (!pres || pres.pr.d > RUBAN.carrefourPres_m) continue
+    const q = sequences[pres.i], x = q.x + (q.w * pres.pr.x) / (pres.t.longueur || 1)
+    const largeurs = { haut: 0, bas: 0 }
+    for (const br of k.branches || []) {
+      const V = R.versMetres(br.vers), l = Math.hypot(V[0] - J[0], V[1] - J[1]) || 1
+      const un = ((V[0] - J[0]) * pres.pr.n[0] + (V[1] - J[1]) * pres.pr.n[1]) / l
+      if (!(Number(br.chaussee_m) > 0) || Math.abs(un) < RUBAN.brancheOblique) continue
+      const cote = un < 0 ? 'haut' : 'bas'
+      largeurs[cote] = Math.max(largeurs[cote], Math.min(RUBAN.croiseeMaxPx, Math.max(RUBAN.croiseeMinPx, (Number(br.chaussee_m) / Math.abs(un)) * kl)))
+    }
+    const cotes = ['haut', 'bas'].filter((c) => largeurs[c]).map((c) => coteCroise(sequences, c, x - largeurs[c] / 2, x + largeurs[c] / 2, true))
+    if (cotes.length) croisees.push({ x, nom: k.nom, cotes, haut: cotes.find((c) => c.cote === 'haut')?.fin ?? sequenceEn(sequences, x).haut })
+  }
+  return croisees.sort((a, b) => a.x - b.x)
+}
+
+// Sans carrefours du moteur : une rue croisée à chaque bout de séquence qui porte un nom, des deux côtés (un même nom à
+// moins de memeCroisement_m n'est dessiné qu'une fois).
+function croiseesAuxBouts(coupe, sequences, kl) {
+  const w = Math.min(RUBAN.rueCroiseeMaxPx, Math.max(RUBAN.rueCroiseeMinPx, RUBAN.rueCroisee_m * kl)), croisees = []
+  for (let i = 1; i < sequences.length; i++) {
+    const nom = coupe.sequences[i - 1].au || coupe.sequences[i].du, x = sequences[i].x
+    if (!nom || croisees.some((c) => c.nom === nom && (x - c.x) / kl < RUBAN.memeCroisement_m)) continue
+    const cotes = ['haut', 'bas'].map((c) => coteCroise(sequences, c, x - w / 2, x + w / 2, false))
+    croisees.push({ x, nom, cotes, haut: cotes[0].fin })
+  }
+  return croisees
+}
+/**
+ * La rue entière vue de haut, déroulée de gauche à droite dans le sens où elle est lue, côté gauche en haut, pour une
+ * vue de largeurVue pixels. Chaque séquence garde la part de sa longueur ; ses trottoirs, ses voies, son couloir de bus
+ * et sa chaussée hors circulation sont posés à leurs largeurs mesurées, la chaussée centrée sur l'axe ; une séquence
+ * sans mesure garde la chaussée de sa voisine mesurée, hachurée. Les rues croisées (noms des bouts de séquences) sont
+ * dessinées en travers, leurs noms au-dessus sur deux lignes sans se chevaucher, le début et la fin de la rue d'abord
+ * (mesurer donne la largeur d'un texte en pixels). Tout est en pixels, y compris les marquages peints (séparations de
+ * voies, lignes du couloir de bus, flèches de sens, mot BUS) et les cotes des séquences assez longues pour les porter.
+ */
+export function rubanDeLaRue(coupe, largeurVue, mesurer = (texte) => texte.length * 6) {
+  const frise = friseDeLaRue(coupe)
+  if (!frise.length || !(largeurVue > 0)) return null
+  const longueurs = coupe.sequences.map((q) => Number(q.longueur_m) || 0)
+  const total = longueurs.reduce((a, b) => a + b, 0)
+  const colonnes = frise.map((q) => (q.coupe ? colonneDe(q.coupe) : null))
+  // Une séquence sans mesure garde la chaussée de sa plus proche voisine mesurée (celle d'avant d'abord).
+  const voisine = (i) => { for (let d = 1; d < frise.length; d++) for (const j of [i - d, i + d]) if (colonnes[j]) return somme(colonnes[j].chaussee); return RUBAN.chausseeInconnue }
+  const cols = colonnes.map((c, i) => c || { haut: [], chaussee: [{ usage: 'inconnu', m: voisine(i), nonPubliee: true }], bas: [] })
+  const hautM = Math.max(...cols.map((c) => somme(c.chaussee) / 2 + somme(c.haut)))
+  const basM = Math.max(...cols.map((c) => somme(c.chaussee) / 2 + somme(c.bas)))
+  const kw = Math.min(RUBAN.kwMax, Math.max(RUBAN.kwMin, RUBAN.hauteurCible / (hautM + basM)))
+  const kl = total ? Math.max(kw / RUBAN.exagerationMax, largeurVue / total) : largeurVue / frise.length / 100
+  // Le ruban est d'abord posé sous deux lignes de noms, puis remonté quand moins de lignes servent.
+  const margeProvisoire = 2 * RUBAN.ligneNoms + RUBAN.depasse + 4
+  const axe = margeProvisoire + hautM * kw
+  const hauteurRuban = (hautM + basM) * kw
+  let x = 0
+  const sequences = frise.map((q, i) => {
+    const w = total ? longueurs[i] * kl : 100 * kl
+    const c = cols[i], chH = somme(c.chaussee) * kw
+    const y0 = axe - chH / 2
+    const bandes = []
+    let y = y0 - somme(c.haut) * kw
+    for (const b of [...c.haut, ...c.chaussee.map((b) => ({ ...b, chaussee: true })), ...c.bas]) { bandes.push({ ...b, y, h: b.m * kw }); y += b.m * kw }
+    const haut = y0 - somme(c.haut) * kw, bas = y0 + chH + somme(c.bas) * kw
+    // Les cotes d'une séquence assez longue : chaque trottoir mesuré, et la chaussée (ce qui en est mesuré).
+    const cotes = []
+    const chausseeMesuree = c.chaussee.filter((b) => b.usage !== 'inconnu')
+    if (q.mesuree && w >= RUBAN.coteeDes) {
+      for (const b of bandes) if (b.usage === 'trottoir' && b.h >= 9) cotes.push({ texte: metres(b.m), x: x + w / 2, y: b.y + b.h / 2, sur: 'trottoir' })
+      if (chausseeMesuree.length && chH >= 10) cotes.push({ texte: metres(Math.round(somme(chausseeMesuree) * 100) / 100), x: x + w / 2, y: y0 + chH / 2, sur: 'chaussee' })
+    }
+    const coteChaussee = cotes.find((t) => t.sur === 'chaussee')
+    const evite = coteChaussee ? [coteChaussee.x - mesurer(coteChaussee.texte) / 2 - 10, coteChaussee.x + mesurer(coteChaussee.texte) / 2 + 10] : null
+    // Les marquages peints : séparations des voies d'une bande, ligne continue entre deux usages, flèches, mot BUS.
+    const traits = [], fleches = [], mots = []
+    bandes.forEach((b, j) => {
+      if (!b.chaussee || b.usage === 'inconnu') return
+      const n = Math.max(1, b.voies || 1), hv = b.h / n
+      for (let k = 1; k < n; k++) traits.push({ y: b.y + hv * k, plein: false })
+      const suivante = bandes[j + 1]
+      if (suivante?.chaussee && suivante.usage !== 'inconnu') traits.push({ y: b.y + b.h, plein: true })
+      if (b.usage === 'bus' && hv >= 7) for (let k = 0; k < n; k++) for (const px of reparties(x, w, RUBAN.busTous, evite)) mots.push({ x: px, y: b.y + hv * (k + 0.5), taille: Math.min(9, hv * 0.65) })
+      if ((b.usage === 'voies' || b.usage === 'chaussee') && hv >= 6) sensDesVoies(b).forEach((s, k) => { if (s) for (const px of reparties(x, w, RUBAN.flecheTous, evite)) fleches.push({ x: px, y: b.y + hv * (k + 0.5), sens: s, long: Math.min(12, w - 8), haut: Math.min(5, hv * 0.4) }) })
+    })
+    // Les façades : le bord extérieur de chaque côté, quand ce qui le borde est mesuré (un trottoir, ou la chaussée sans trottoir).
+    const facades = []
+    if (!c.haut.some((b) => b.usage === 'inconnu') && q.mesuree) facades.push({ cote: 'haut', y: haut })
+    if (!c.bas.some((b) => b.usage === 'inconnu') && q.mesuree) facades.push({ cote: 'bas', y: bas })
+    // Une séquence sans mesure le dit dans sa chaussée hachurée, quand le texte y tient.
+    const texteNonPublie = 'Largeurs non publiées'
+    const avis = q.mesuree || w < mesurer(texteNonPublie) + 24 ? [] : reparties(x, w, RUBAN.nonPublieTous).map((px) => ({ texte: texteNonPublie, x: px, y: axe }))
+    const s = { ...q, x, w, bandes, haut, bas, bords: [y0, y0 + chH], cotes, traits, fleches, mots, facades, avis, complete: q.mesuree && !q.coupe?.non_mesure?.length }
+    x += w
+    return s
+  })
+  const croisees = croiseesDuMoteur(coupe, sequences, kl) || croiseesAuxBouts(coupe, sequences, kl)
+  // Une façade s'interrompt là où une rue croisée part de son côté.
+  for (const q of sequences) {
+    q.facades = q.facades.flatMap((f) => sansCoupures([q.x, q.x + q.w + 0.5], croisees.flatMap((c) => c.cotes.filter((p) => p.cote === f.cote).map((p) => [p.x0, p.x1])))
+      .map(([de, a]) => ({ y: f.y, de, a })))
+  }
+  // Les noms : début et fin de la rue sur la ligne du bas, puis chaque rue croisée sur la première ligne où il tient.
+  const longueurPx = x
+  const noms = [], lignes = [[], []]
+  const poser = (nom, ancre, xa, croisee) => {
+    const l = mesurer(nom)
+    if (!l || l > longueurPx) return
+    const gauche = ancre === 'debut' ? 0 : ancre === 'fin' ? longueurPx - l : Math.min(longueurPx - l, Math.max(0, xa - l / 2))
+    const libre = (r) => !lignes[r].some(([g, d]) => gauche < d + RUBAN.ecartNoms && gauche + l > g - RUBAN.ecartNoms)
+    const r = [0, 1].find(libre)
+    if (r === undefined) return
+    lignes[r].push([gauche, gauche + l])
+    noms.push({ nom, gauche, largeur: l, ancre, x: xa, rangee: r, croisee })
+  }
+  if (coupe.sequences[0].du) poser(coupe.sequences[0].du, 'debut', 0, null)
+  if (coupe.sequences.at(-1).au) poser(coupe.sequences.at(-1).au, 'fin', longueurPx, null)
+  // Les rues qui bornent les séquences d'abord, puis les autres ; un même nom à moins de memeCroisement_m une seule fois.
+  const bornes = new Set(coupe.sequences.flatMap((q) => [q.du, q.au]).filter(Boolean))
+  const nommees = []
+  for (const c of [...croisees.filter((c) => bornes.has(c.nom)), ...croisees.filter((c) => !bornes.has(c.nom))]) {
+    if (!c.nom || nommees.some((n) => n.nom === c.nom && Math.abs(c.x - n.x) / kl < RUBAN.memeCroisement_m)) continue
+    nommees.push(c)
+    poser(c.nom, 'milieu', c.x, c)
+  }
+  // Au-dessus du ruban : les lignes de noms utilisées, puis les rues croisées qui dépassent. Tout descend d'autant.
+  const marge = (lignes[1].length ? 2 : lignes[0].length ? 1 : 0) * RUBAN.ligneNoms + RUBAN.depasse + 4
+  const dy = marge - margeProvisoire
+  for (const q of sequences) {
+    q.haut += dy; q.bas += dy
+    for (const b of q.bandes) b.y += dy
+    for (const t of [...q.cotes, ...q.fleches, ...q.mots, ...q.avis]) t.y += dy
+    for (const t of q.traits) t.y += dy
+    for (const f of q.facades) f.y += dy
+    q.bords = q.bords.map((y) => y + dy)
+  }
+  for (const c of croisees) {
+    c.haut += dy
+    for (const p of c.cotes) { p.fin += dy; p.axe += dy; for (const coin of p.coins) coin.bord += dy }
+  }
+  for (const n of noms) {
+    n.y = marge - RUBAN.depasse - 4 - n.rangee * RUBAN.ligneNoms - 3
+    if (n.croisee) n.trait = [n.y + 3, n.croisee.haut]
+    delete n.croisee
+  }
+  const bas = axe + dy + basM * kw
+  return {
+    longueurPx, hauteur: bas + RUBAN.depasse + 16, marge, axe: axe + dy, hauteurRuban, numeros: bas + RUBAN.depasse + 12,
+    sequences, croisees, noms, exageration: Math.round((kw / kl) * 10) / 10, defile: longueurPx > largeurVue + 1,
+    sansMesure: sequences.some((q) => !q.mesuree), hachures: sequences.some((q) => q.bandes.some((b) => b.usage === 'inconnu')),
+  }
 }

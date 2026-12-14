@@ -220,5 +220,9 @@ export function phase(r) {
   return r.brouillon ? 'redaction' : 'recherche'
 }
 
-/** Une réponse a une carte dès qu'elle trace une zone ou pose des objets autres que des rues citées. */
+/**
+ * Une réponse a une carte dès qu'elle trace une zone, pose des objets autres que des rues citées, ou dessine la coupe
+ * d'une rue dont le moteur a envoyé le tracé (la rue se pose alors à l'échelle sur la carte).
+ */
 export const aUneCarte = (r) => r.zones.length > 0 || r.ov.some((f) => !f.properties._ctx && f.properties.layer !== 'named' && f.properties.layer !== 'named_label')
+  || (r.coupes || []).some((c) => c.sequences?.some((q) => q.trace?.length))

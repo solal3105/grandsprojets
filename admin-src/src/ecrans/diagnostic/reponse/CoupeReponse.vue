@@ -6,13 +6,13 @@ import Icone from '@/components/Icone.vue'
 import { friseDeLaRue } from '../lib/coupe.js'
 import { nombre, pluriel } from '@/lib/nombres.js'
 import DessinCoupe from './DessinCoupe.vue'
+import RubanDeLaRue from './RubanDeLaRue.vue'
 
 /* La coupe d'une rue sous une réponse. Un tronçon : son dessin. Une rue en
- * séquences (profil en travers) : une seule coupe pour toute la rue, avec au
- * dessus la frise de ses séquences à l'échelle de leur longueur (les non
- * mesurées en pointillé) ; on passe de l'une à l'autre sur la frise, par les
- * flèches, ou en ouvrant une séquence sur la carte, et « Voir sur la carte »
- * y emmène. Les largeurs sont celles du gestionnaire de voirie. */
+ * séquences (profil en travers) : la rue entière vue de haut (RubanDeLaRue),
+ * puis la coupe de la séquence choisie ; on passe de l'une à l'autre sur la
+ * vue de haut, par les flèches, ou en ouvrant une séquence sur la carte, et
+ * « Voir sur la carte » y emmène. Les largeurs sont celles du gestionnaire de voirie. */
 const props = defineProps({
   coupe: { type: Object, required: true }, // { titre, bandes… } ou { titre, sequences: [{ ref, numero, du, au, longueur_m, coupe }], choisie }
   echange: { type: Object, default: null },
@@ -43,18 +43,7 @@ const surLaCarte = () => renvois.choisir?.(props.echange, seq.value.ref, 'coupe'
         <span class="text-xs text-muted-foreground tabular-nums">{{ pluriel(frise.length, 'séquence', 'séquences') }}<template v-if="longueur">, {{ nombre(longueur) }} m</template></span>
       </figcaption>
 
-      <div class="flex gap-0.5" role="group" :aria-label="`Séquences de ${coupe.titre}`" data-frise>
-        <button
-          v-for="(q, i) in frise" :key="q.ref" type="button"
-          :class="['flex h-6 items-center justify-center overflow-hidden rounded-sm text-[11px] tabular-nums transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                   i === choisie ? 'min-w-6 bg-foreground text-background' : q.mesuree ? 'min-w-2 bg-muted-foreground/25 text-muted-foreground hover:bg-muted-foreground/40' : 'min-w-2 border border-dashed border-muted-foreground/45 text-muted-foreground hover:bg-muted']"
-          :style="{ flexGrow: q.part, flexBasis: 0 }"
-          :aria-pressed="i === choisie" :aria-label="q.mesuree ? q.intitule : `${q.intitule}, pas de largeur mesurée`" :title="q.intitule"
-          @click="choisie = i"
-        >
-          <span v-if="i === choisie || q.part >= 0.05">{{ q.numero }}</span>
-        </button>
-      </div>
+      <RubanDeLaRue :coupe="coupe" :choisie="choisie" @choisir="(i) => (choisie = i)" @survoler="(r) => renvois.survoler?.(r)" />
 
       <!-- Large : flèches, nom de la séquence, carte sur une ligne. Étroit : le nom au-dessus, flèches et carte dessous. -->
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
