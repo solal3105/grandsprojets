@@ -31,6 +31,18 @@ document de son format ; ce qu'ils partagent est dans `lib/document.js`. La
 carte d'un document est la même image que celle de la note PDF, sur les tuiles
 de l'IGN.
 
+Quand l'assistant a mesuré le relief d'une voie, la réponse porte son profil en
+long (`profils_en_long` de l'événement final, dessiné par
+`reponse/ProfilEnLong.vue`, positions calculées dans `lib/profil-en-long.js`) :
+l'altitude du terrain le long de la voie, une bande de ses tronçons de pente
+(plus l'encre est dense, plus la pente est forte, et la valeur est écrite), les
+rues croisées, un passage sur un pont ou dans un tunnel hachuré et sans tracé,
+un creux douteux du modèle en pointillé. Survoler ou toucher le profil dit le
+point et le montre sur la carte de la réponse (`lib/point-sur-la-carte.js`).
+Les altitudes viennent du RGE ALTI de l'IGN, un modèle du sol et non de la
+chaussée : le dessin le dit sous lui. Le profil n'entre pas encore dans les
+documents emportés.
+
 ## Les calculs de Mapbox et la vue de la carte
 
 L'assistant calcule avec les services de trajet de Mapbox : ce qu'on atteint en
@@ -286,6 +298,10 @@ d'une zone).
   Mapbox refaits par la page : `tests/unauth.diagnostic-trajets.spec.js`, sur
   le Mapbox simulé des essais (`calculSimule` de `tests/fixtures/mapbox-simule.js`),
   que l'écran reprend dans ses essais 20.10.26 à 20.10.32.
+- Profil en long d'une voie : ses positions à l'écran en pur JS dans
+  `tests/unauth.diagnostic-profil-en-long.spec.js` (0.119), l'écran dans
+  `tests/unauth.administration.diagnostic-profil.spec.js` (20.12 : dessin,
+  survol, largeur d'un téléphone, point posé sur la carte).
 - Base : la migration se rejoue sur PGlite dans
   `tests/unauth.diagnostic-base.spec.js` (0.103 pour l'essai public : crédit,
   première réponse au-delà, enveloppe, adresse confirmée).

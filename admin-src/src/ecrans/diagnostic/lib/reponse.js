@@ -32,7 +32,7 @@ export function nouvelleReponse({ id, question, tour = 1, conversation = null, a
     // Carte : zones étudiées, objets posés (ov), repères des renvois (pins), noms et présentations données par les outils
     zones: [], ov: [], pins: [], labels: {}, pres: {}, hotLabel: null, zoneLabel: '',
     // Texte
-    brouillon: '', answer: null, refs: [], suites: [], graphique: null, coupes: [], sources: null, warning: null,
+    brouillon: '', answer: null, refs: [], suites: [], graphique: null, coupes: [], profilsEnLong: [], sources: null, warning: null,
     document: null, choix: null, manquantes: [], instant: false, demandeChoix: false,
     // État
     cout: null, ms: 0, termine: false, arretee: false, erreur: null,
@@ -173,7 +173,7 @@ function ajouterCouche(r, e) {
 
 function terminer(r, e) {
   Object.assign(r, {
-    answer: String(e.answer || ''), refs: e.refs || [], suites: e.suites || [], graphique: e.graphique || null, coupes: e.coupes || [],
+    answer: String(e.answer || ''), refs: e.refs || [], suites: e.suites || [], graphique: e.graphique || null, coupes: e.coupes || [], profilsEnLong: e.profils_en_long || [],
     sources: e.sources || null, cout: Number.isFinite(e.total) ? e.total : null, termine: true, brouillon: '',
     // Rédigée sans nouvelle recherche, à partir des réponses précédentes ; ou simple question en retour (quel lieu ?).
     instant: Boolean(e.instant), demandeChoix: Boolean(e.choices),

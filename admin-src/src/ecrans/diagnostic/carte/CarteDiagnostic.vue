@@ -16,6 +16,7 @@ import { ficheDObjet, ficheDeCalcul, ficheDeRenvoi } from '../lib/fiche.js'
 import { carteSombre, fondDiagnostic } from '../lib/fond.js'
 import * as mesure from '../lib/mesure.js'
 import { arreter, cheminDe, faireLeTour, rapprocher, survoler } from '../lib/mouvements.js'
+import { montrerLeJalon } from '../lib/point-sur-la-carte.js'
 import { aUneCarte } from '../lib/reponse.js'
 import { poserVue } from '../lib/vue-carte.js'
 import CadreChargement from './CadreChargement.vue'
@@ -175,6 +176,8 @@ watch(accueil, (a) => {
 watch(() => props.echange?.r.id, () => { fiche.value = null })
 watch(() => [props.echange, props.echange?.vc, territoire.noms.value, territoire.contour.value], () => { if (etat.value === 'prete') dessinerReponse() })
 watch(() => props.survol, () => { if (map.value) marquerRenvois(map.value, [props.survol, props.focus?.ref].filter(Boolean)) })
+// Le point survolé sur le profil en long de la réponse montrée.
+watch(() => renvois.pointe?.value, (p) => { if (map.value && !props.compacte) montrerLeJalon(map.value, p && p.e === props.echange ? p.lonLat : null) })
 // Le renvoi choisi dans le texte : la carte s'y rend une fois la réponse dessinée et cadrée.
 watch(() => props.focus, (f) => {
   const e = props.echange
