@@ -32,15 +32,17 @@ const marquages = (b) => (b.usage === 'voies' || b.usage === 'chaussee' ? Array.
     <div aria-hidden="true" class="flex flex-col gap-1">
       <div class="flex items-end">
         <span class="h-14 w-1 shrink-0 rounded-t-sm bg-foreground/30" />
+        <span v-if="c.inconnu.gauche" class="flex h-7 w-6 shrink-0 items-center justify-center border border-dashed border-muted-foreground/50 text-[11px] text-muted-foreground">?</span>
         <div v-for="(b, i) in c.bandes" :key="i" class="relative min-w-0" :style="{ flexGrow: b.largeur_m, flexBasis: 0 }">
           <span class="mb-1 block h-4 truncate px-0.5 text-center text-[11px] leading-4 text-muted-foreground">{{ b.nomme ? b.court : '' }}</span>
           <span :class="['relative block', b.trottoir ? 'h-7' : 'h-5', fond(b), b.etroit && 'ring-2 ring-inset ring-warning']">
             <span v-for="x in marquages(b)" :key="x" class="absolute inset-y-1.5 w-0.5 -translate-x-1/2 bg-background/80" :style="{ left: x }" />
           </span>
         </div>
+        <span v-if="c.inconnu.droite" class="flex h-7 w-6 shrink-0 items-center justify-center border border-dashed border-muted-foreground/50 text-[11px] text-muted-foreground">?</span>
         <span class="h-14 w-1 shrink-0 rounded-t-sm bg-foreground/30" />
       </div>
-      <div class="flex px-1">
+      <div :class="['flex', c.inconnu.gauche ? 'pl-7' : 'pl-1', c.inconnu.droite ? 'pr-7' : 'pr-1']">
         <span v-for="(b, i) in c.bandes" :key="i" :class="['min-w-0 truncate border-x border-foreground/15 px-0.5 text-center text-xs tabular-nums', b.etroit ? 'font-medium text-warning' : 'text-muted-foreground']" :style="{ flexGrow: b.largeur_m, flexBasis: 0 }">{{ b.cotee ? metres(b.largeur_m) : '' }}</span>
       </div>
     </div>

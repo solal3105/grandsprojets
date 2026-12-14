@@ -42,7 +42,10 @@ test.describe('0.116 - Coupe d\'une rue', () => {
   test('0.116.3 - Ce qui n\'est pas publié est dit, une coupe vide n\'est pas dessinée', () => {
     const c = lectureDeLaCoupe({ titre: 'Rue B', bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 0 }, { usage: 'chaussee', largeur_m: 6 }], non_mesure: ['le trottoir de droite'] });
     expect(c.notes).toContain('Non publié : le trottoir de droite.');
-    expect(c.notes).toContain('Un trottoir à 0 m : pas de trottoir de ce côté.');
+    expect(c.notes).toContain('Pas de trottoir à gauche.');
+    expect(c.bandes[0].etroit).toBe(false);
+    expect(c.bandes[0].legende).toBe(false);
+    expect(c.inconnu).toEqual({ gauche: false, droite: true });
     expect(lectureDeLaCoupe({ bandes: [] })).toBeNull();
     expect(lectureDeLaCoupe(null)).toBeNull();
   });

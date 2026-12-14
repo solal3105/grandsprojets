@@ -38,7 +38,7 @@ function court(b) {
 }
 
 /**
- * Les bandes prêtes à dessiner : { intitule, court, nomme (le nom court tient au-dessus), cotee, etroit, legende, largeur_m, part (de la largeur totale), trottoir, usage, voies } et
+ * Les bandes prêtes à dessiner : { intitule, court, nomme (le nom court tient au-dessus), cotee, etroit, aucun (trottoir à 0 m), legende, largeur_m, part (de la largeur totale), trottoir, usage, voies } et
  * ce que la coupe dit sous elle. null si la coupe n'a aucune bande de largeur positive.
  */
 export function lectureDeLaCoupe(coupe) {
@@ -47,13 +47,15 @@ export function lectureDeLaCoupe(coupe) {
   if (!(total > 0)) return null
   const lues = bandes.map((b) => {
     const largeur = Number(b.largeur_m), part = largeur / total, trottoir = b.usage === 'trottoir'
-    const nomme = part >= court(b).length * PART_PAR_LETTRE, cotee = part >= PART_COTEE, etroit = trottoir && largeur < TROTTOIR_ACCESSIBLE_M
+    const nomme = part >= court(b).length * PART_PAR_LETTRE, cotee = part >= PART_COTEE, etroit = trottoir && largeur > 0 && largeur < TROTTOIR_ACCESSIBLE_M, aucun = trottoir && largeur === 0
     // En légende : ce que le dessin ne dit pas en entier (nom ou cote qui ne tiennent pas, sens de circulation, trottoir étroit).
-    return { intitule: intitule(b), court: court(b), nomme, cotee, etroit, legende: !nomme || !cotee || etroit || Boolean(b.circulation), largeur_m: largeur, part, trottoir, usage: b.usage, voies: Number(b.voies) || 0 }
+    return { intitule: intitule(b), court: court(b), nomme, cotee, etroit, legende: !aucun && (!nomme || !cotee || etroit || Boolean(b.circulation)), aucun, largeur_m: largeur, part, trottoir, usage: b.usage, voies: Number(b.voies) || 0 }
   })
   const notes = []
-  if (bandes.some((b) => b.dans_la_chaussee)) notes.push('La place de chaque usage dans la chaussée n\'est pas publiée : ils sont posés côte à côte.')
+  if (bandes.filter((b) => b.dans_la_chaussee).length >= 2) notes.push('La place de chaque usage dans la chaussée n\'est pas publiée : ils sont posés côte à côte.')
   if (coupe.non_mesure?.length) notes.push(`Non publié : ${coupe.non_mesure.join(', ')}.`)
-  if (lues.some((b) => b.trottoir && b.largeur_m === 0)) notes.push('Un trottoir à 0 m : pas de trottoir de ce côté.')
-  return { titre: coupe.titre || 'Rue', total_m: Math.round(total * 100) / 100, bandes: lues, notes, source: coupe.source || null, vitesse: coupe.vitesse_kmh || null }
+  for (const b of lues) if (b.aucun) notes.push(`Pas de trottoir ${b.intitule === 'Trottoir de gauche' ? 'à gauche' : 'à droite'}.`)
+  // Le côté dont le trottoir n'est pas publié : la page y pose une bande vide, pour ne pas laisser croire qu'il n'y en a pas.
+  const inconnu = (cote) => (coupe.non_mesure || []).some((m) => m.includes(`trottoir de ${cote}`))
+  return { titre: coupe.titre || 'Rue', inconnu: { gauche: inconnu('gauche'), droite: inconnu('droite') }, total_m: Math.round(total * 100) / 100, bandes: lues, notes, source: coupe.source || null, vitesse: coupe.vitesse_kmh || null }
 }
