@@ -7,7 +7,8 @@
  * Partagé par l'écran (reponse/CoupeReponse.vue) et ses essais.
  */
 import { nombre, pluriel } from '../../../lib/nombres.js'
-import { ligneDuTrace, projeter, repereLocal, sansCoupures, traceMesure } from './trace-decale.js'
+import { marquagesCoupes, surLeTrace } from './carrefours.js'
+import { ligneDuTrace, repereLocal, sansCoupures, traceMesure } from './trace-decale.js'
 
 // Largeur d'un trottoir sous laquelle un fauteuil roulant ne passe plus (1,40 m libres, 1,20 m le long d'un obstacle) :
 // la règle d'accessibilité de la voirie. La largeur publiée est celle de tout le trottoir, mobilier compris.
@@ -113,8 +114,7 @@ export function friseDeLaRue(coupe) {
 const RUBAN = {
   hauteurCible: 120, kwMin: 3, kwMax: 6, exagerationMax: 4, rueCroisee_m: 12, rueCroiseeMinPx: 8, rueCroiseeMaxPx: 16, depasse: 8,
   inconnuTrottoir: 1.5, inconnuChaussee: 2.5, chausseeInconnue: 6, flecheTous: 90, busTous: 150, ligneNoms: 14, ecartNoms: 10,
-  memeCroisement_m: 60, coteeDes: 56, nonPublieTous: 400, croiseeMinPx: 4, croiseeMaxPx: 40, rayonPx: 4, carrefourPres_m: 15,
-  brancheOblique: 0.35,
+  memeCroisement_m: 60, coteeDes: 56, nonPublieTous: 400, croiseeMinPx: 4, croiseeMaxPx: 40, rayonPx: 4,
 }
 const somme = (bandes) => bandes.reduce((a, b) => a + b.m, 0)
 
@@ -180,18 +180,14 @@ function croiseesDuMoteur(coupe, sequences, kl) {
   const traces = coupe.sequences.map((q) => (q.trace?.[0]?.length >= 2 ? traceMesure(ligneDuTrace(q.trace).map(R.versMetres)) : null))
   const croisees = []
   for (const k of coupe.carrefours) {
-    const J = R.versMetres(k.point)
     let pres = null
-    traces.forEach((t, i) => { if (!t) return; const pr = projeter(t, J); if (!pres || pr.d < pres.pr.d) pres = { i, t, pr } })
-    if (!pres || pres.pr.d > RUBAN.carrefourPres_m) continue
-    const q = sequences[pres.i], x = q.x + (q.w * pres.pr.x) / (pres.t.longueur || 1)
+    traces.forEach((t, i) => { const sur = t && surLeTrace(k, t, R); if (sur && (!pres || sur.pr.d < pres.sur.pr.d)) pres = { i, t, sur } })
+    if (!pres) continue
+    const q = sequences[pres.i], x = q.x + (q.w * pres.sur.pr.x) / (pres.t.longueur || 1)
     const largeurs = { haut: 0, bas: 0 }
-    for (const br of k.branches || []) {
-      const V = R.versMetres(br.vers), l = Math.hypot(V[0] - J[0], V[1] - J[1]) || 1
-      const un = ((V[0] - J[0]) * pres.pr.n[0] + (V[1] - J[1]) * pres.pr.n[1]) / l
-      if (!(Number(br.chaussee_m) > 0) || Math.abs(un) < RUBAN.brancheOblique) continue
-      const cote = un < 0 ? 'haut' : 'bas'
-      largeurs[cote] = Math.max(largeurs[cote], Math.min(RUBAN.croiseeMaxPx, Math.max(RUBAN.croiseeMinPx, (Number(br.chaussee_m) / Math.abs(un)) * kl)))
+    for (const br of pres.sur.branches) {
+      const cote = br.cote < 0 ? 'haut' : 'bas'
+      largeurs[cote] = Math.max(largeurs[cote], Math.min(RUBAN.croiseeMaxPx, Math.max(RUBAN.croiseeMinPx, (br.w / Math.abs(br.un)) * kl)))
     }
     const cotes = ['haut', 'bas'].filter((c) => largeurs[c]).map((c) => coteCroise(sequences, c, x - largeurs[c] / 2, x + largeurs[c] / 2, true))
     if (cotes.length) croisees.push({ x, nom: k.nom, cotes, haut: cotes.find((c) => c.cote === 'haut')?.fin ?? sequenceEn(sequences, x).haut })
@@ -278,8 +274,17 @@ export function rubanDeLaRue(coupe, largeurVue, mesurer = (texte) => texte.lengt
     return s
   })
   const croisees = croiseesDuMoteur(coupe, sequences, kl) || croiseesAuxBouts(coupe, sequences, kl)
-  // Une façade s'interrompt là où une rue croisée part de son côté.
+  // Une façade s'interrompt là où une rue croisée part de son côté ; les marquages de la chaussée (couloir, terre-plein,
+  // séparation des voies, mot BUS, flèches) là où elle la traverse, comme sur la carte.
+  const traversees = (cote) => croisees.flatMap((c) => c.cotes.filter((p) => p.cote === cote).map((p) => [p.x0 - p.coins[0].r, p.x1 + p.coins[1].r]))
+  const coupes = marquagesCoupes({ [-1]: traversees('haut'), [1]: traversees('bas') })
   for (const q of sequences) {
+    const part = (y) => (y - q.bords[0]) / (q.bords[1] - q.bords[0] || 1), coupesEn = (y0, y1 = y0) => coupes(part(y0), part(y1))
+    const libre = (x, y, l) => !coupesEn(y).some(([a, b]) => x + l > a && x - l < b)
+    for (const b of q.bandes) b.morceaux = b.chaussee && (b.usage === 'bus' || b.usage === 'hors_circulation') ? sansCoupures([q.x, q.x + q.w + 0.5], coupesEn(b.y, b.y + b.h)) : [[q.x, q.x + q.w + 0.5]]
+    for (const t of q.traits) t.morceaux = sansCoupures([q.x + 3, q.x + q.w - 3], coupesEn(t.y))
+    q.mots = q.mots.filter((m) => libre(m.x, m.y, 2 * m.taille))
+    q.fleches = q.fleches.filter((f) => libre(f.x, f.y, f.long / 2))
     q.facades = q.facades.flatMap((f) => sansCoupures([q.x, q.x + q.w + 0.5], croisees.flatMap((c) => c.cotes.filter((p) => p.cote === f.cote).map((p) => [p.x0, p.x1])))
       .map(([de, a]) => ({ y: f.y, de, a })))
     // La cote d'un trottoir se pose au plus près du milieu, hors des rues croisées de son côté ; sans place, elle se tait.

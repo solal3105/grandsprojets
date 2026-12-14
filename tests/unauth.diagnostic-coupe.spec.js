@@ -275,6 +275,53 @@ test.describe('0.116 - Coupe d\'une rue', () => {
     // Les rues qui bornent les séquences sont nommées d'abord
     expect(r.noms.find((n) => n.nom === 'Rue B')).toBeTruthy();
   });
+
+  test('0.116.12 - Une jointure au droit d\'un carrefour s\'y raccorde : façades droites jusqu\'à la rue croisée, bouche jusqu\'à la plus éloignée', () => {
+    // 7 m de chaussée et des façades à 5,5 m au nord et 6,5 m au sud, puis 10 m et 9 m de chaque côté ; une rue
+    // croisée en biais (de 8 m) traverse à la jointure
+    const large = { ...RUE.sequences[0], ref: 'p#1', trace: ligne(4.872, 4.8733), coupe: { non_mesure: [], bandes: [{ usage: 'trottoir', cote: 'gauche', largeur_m: 4 }, { usage: 'voies', largeur_m: 10, voies: 3 }, { usage: 'trottoir', cote: 'droit', largeur_m: 4 }] } };
+    const carrefour = { nom: 'Rue B', point: [4.872, 45.77], branches: [{ vers: [4.8722, 45.7702], chaussee_m: 8 }, { vers: [4.8718, 45.7698], chaussee_m: 8 }] };
+    const fc = rueSurLaCarte([{ sequences: [RUE.sequences[0], large], carrefours: [carrefour] }]);
+    const de = (usage) => fc.features.filter((f) => f.properties.usage === usage).map((f) => (f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates).map(nord));
+    // Chaque façade arrive droite à la rue croisée : aucun point dans le biais, qui passe dans la bouche
+    const largeurs = de('facade').flat().map((n) => Number(n.toFixed(6)));
+    expect([...new Set(largeurs)].sort((a, b) => a - b)).toEqual([-9, -6.5, 5.5, 9]);
+    // Chaque bouche va de la chaussée jusqu'à la plus éloignée des deux façades de son côté
+    const bouches = de('ouverture').map((o) => [Math.min(...o), Math.max(...o)]).sort((a, b) => a[0] - b[0]);
+    expect(bouches).toHaveLength(2);
+    expect(bouches[0][0]).toBeCloseTo(-9, 6);
+    expect(bouches[1][1]).toBeCloseTo(9, 6);
+  });
+
+  test('0.116.13 - La vue de haut interrompt les marquages où une rue croisée traverse la chaussée, comme la carte', () => {
+    // Rue X traverse la première séquence, Rue B y finit par le nord ; dans la troisième (couloir de bus au nord), une
+    // rue part au nord, une autre au sud
+    const carrefours = [
+      { nom: 'Rue X', point: [4.871, 45.77], branches: [{ vers: [4.871, 45.7702], chaussee_m: 6 }, { vers: [4.871, 45.7698], chaussee_m: 10 }] },
+      { nom: 'Rue B', point: [4.8715, 45.77], branches: [{ vers: [4.8715, 45.7702], chaussee_m: 8 }] },
+      { nom: 'Rue N', point: [4.876, 45.77], branches: [{ vers: [4.876, 45.7702], chaussee_m: 8 }] },
+      { nom: 'Rue S', point: [4.878, 45.77], branches: [{ vers: [4.878, 45.7698], chaussee_m: 8 }] },
+    ];
+    const r = rubanDeLaRue({ ...RUE, carrefours }, 900);
+    const [s0, , s2] = r.sequences, traverse = (nom, cote) => r.croisees.find((c) => c.nom === nom).cotes.find((p) => p.cote === cote);
+    const ouverte = (p) => [p.x0 - p.coins[0].r, p.x1 + p.coins[1].r];
+    // L'axe de la première séquence s'arrête à Rue X, qui la traverse, et continue au droit de Rue B, qui y finit
+    const [axe] = s0.traits;
+    expect(axe.morceaux).toHaveLength(2);
+    const [x0, x1] = ouverte(traverse('Rue X', 'haut'));
+    expect(axe.morceaux[0][1]).toBeCloseTo(x0, 6);
+    expect(axe.morceaux[1][0]).toBeCloseTo(x1, 6);
+    expect(axe.morceaux[1][1]).toBeCloseTo(s0.x + s0.w - 3, 6);
+    // Le couloir de bus (au nord) et sa ligne s'interrompent à Rue N, pas à Rue S ; aucun mot BUS dans le carrefour
+    const [n0, n1] = ouverte(traverse('Rue N', 'haut'));
+    const couloir = s2.bandes.find((b) => b.usage === 'bus');
+    expect(couloir.morceaux.map(([a, b]) => [Number(a.toFixed(6)), Number(b.toFixed(6))])).toEqual([[Number(s2.x.toFixed(6)), Number(n0.toFixed(6))], [Number(n1.toFixed(6)), Number((s2.x + s2.w + 0.5).toFixed(6))]]);
+    expect(s2.traits.find((t) => t.plein).morceaux).toHaveLength(2);
+    expect(s2.mots.every((m) => m.x + 2 * m.taille < n0 || m.x - 2 * m.taille > n1)).toBe(true);
+    // La voie, au sud, garde ses flèches hors de Rue S
+    const [z0, z1] = ouverte(traverse('Rue S', 'bas'));
+    expect(s2.fleches.every((f) => f.x + f.long / 2 < z0 || f.x - f.long / 2 > z1)).toBe(true);
+  });
 });
 
 // Une rue en trois séquences d'ouest en est, la deuxième sans mesure, la troisième à sens unique avec un couloir de bus.

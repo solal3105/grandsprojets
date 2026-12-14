@@ -2,14 +2,15 @@
  * Une rue en séquences dessinée sur la carte, à l'échelle du terrain, le long du tracé de chaque séquence (envoyé par
  * le moteur avec sa coupe) : ses trottoirs, sa chaussée et ses usages, la séparation de ses voies, ses bordures et ses
  * façades, chacun à la largeur mesurée par le gestionnaire de voirie. Les séquences qui se suivent forment une seule
- * rue : d'une largeur à l'autre, bordures et façades se raccordent en biais sur quelques mètres, et aux carrefours la
- * chaussée de chaque rue croisée (sa largeur mesurée, sinon celle de l'IGN : carrefours du moteur) ouvre le trottoir
- * de son côté jusqu'à la façade, la bordure y tourne en arrondi pour longer la rue croisée, et les marquages de la
- * chaussée (couloir, terre-plein, séparation des voies) s'y interrompent. Une séquence dont la largeur de chaussée n'est
- * pas publiée ne se pose pas à l'échelle : elle n'est que son axe, en pointillé. La géométrie est calculée ici, en mètres (trace-decale.js) ; la
- * carte n'a plus qu'à remplir et tracer. Les teintes sont celles de la coupe et de la vue de haut (TEINTES de coupe.js).
+ * rue : d'une largeur à l'autre, bordures et façades se raccordent en biais sur quelques mètres, ou dans la bouche
+ * d'un carrefour quand la jointure y tombe ; aux carrefours (carrefours.js), la chaussée de chaque rue croisée ouvre le
+ * trottoir de son côté, la bordure y tourne en arrondi pour longer la rue croisée, et les marquages de la chaussée
+ * (couloir, terre-plein, séparation des voies) s'y interrompent. Une séquence dont la largeur de chaussée n'est pas
+ * publiée ne se pose pas à l'échelle : elle n'est que son axe, en pointillé. La géométrie est calculée ici, en mètres
+ * (trace-decale.js) ; la carte n'a plus qu'à remplir et tracer. Les teintes sont celles de la coupe et de la vue de haut (TEINTES de coupe.js).
  */
-import { bande, decalee, ligneDuTrace, parPaliers, pointDecale, projeter, repereLocal, sansCoupures, traceMesure } from './trace-decale.js'
+import { bouchesDe, marquagesCoupes, surLeTrace, traversee } from './carrefours.js'
+import { bande, decalee, ligneDuTrace, parPaliers, repereLocal, sansCoupures, traceMesure } from './trace-decale.js'
 
 // Les teintes de la rue sur la carte, claires et sombres : les mêmes que TEINTES (coupe.js), en couleurs de carte.
 export const COULEURS_RUE = {
@@ -20,9 +21,6 @@ export const COULEURS_RUE = {
 export const RUE = {
   raccord_m: 8, // longueur du biais qui raccorde deux largeurs (au plus 40 % de la plus courte des deux séquences)
   jointure_m: 2, // deux séquences dont les bouts sont à moins de 2 m se suivent
-  carrefourPres_m: 15, // un carrefour à plus de 15 m de l'axe n'est pas sur la rue
-  brancheOblique: 0.35, // une branche presque parallèle à la rue la longe : elle n'ouvre rien
-  rayon_m: 3, // l'arrondi d'une bordure au coin d'un carrefour
   zoomDesBandes: 14, // de plus loin, la rue n'est qu'un trait
 }
 
@@ -70,81 +68,35 @@ function tenues(spans) {
   return out
 }
 
-// Les largeurs le long d'une tenue, raccordées en biais d'une séquence à l'autre : chaussée, bordures et façades de
-// chaque côté (-1 à gauche, 1 à droite), et les abscisses où les biais commencent et finissent (à suivre, pour des biais
-// droits).
-function largeursDe(tenue) {
-  const paliers = { C: [], tg: [], td: [] }, plus = []
-  tenue.forEach((s, i) => {
-    const avant = tenue[i - 1], apres = tenue[i + 1], L = s.b - s.a
-    const ra = avant ? Math.min(RUE.raccord_m, 0.4 * L, 0.4 * (avant.b - avant.a)) / 2 : 0
-    const rb = apres ? Math.min(RUE.raccord_m, 0.4 * L, 0.4 * (apres.b - apres.a)) / 2 : 0
-    for (const [k, v] of [['C', s.profil.C], ['tg', s.profil.tg ?? 0], ['td', s.profil.td ?? 0]]) paliers[k].push([s.a + ra, v], [s.b - rb, v])
-    plus.push(s.a + ra, s.b - rb)
-  })
-  const C = parPaliers(paliers.C), tg = parPaliers(paliers.tg), td = parPaliers(paliers.td)
-  return { C, bordure: (k) => (x) => (k * C(x)) / 2, facade: (k) => (x) => k * (C(x) / 2 + (k < 0 ? tg(x) : td(x))), plus }
-}
-
-// Une courbe de Bézier du second degré de a à b, tirée vers k : l'arrondi d'une bordure au coin d'un carrefour.
-function arrondi(a, k, b, n = 6) {
-  return Array.from({ length: n + 1 }, (_, i) => {
-    const s = i / n, p = (1 - s) * (1 - s), q = 2 * s * (1 - s), r = s * s
-    return [p * a[0] + q * k[0] + r * b[0], p * a[1] + q * k[1] + r * b[1]]
-  })
-}
-
-// Les ouvertures des carrefours d'une tenue (de A à B sur le tracé t). Chaque branche d'une rue croisée ouvre le
-// trottoir de son côté sur la largeur de sa chaussée, de la bordure jusqu'à la façade : un polygone en mètres, aux
-// coins arrondis (la bordure tourne dans la rue croisée et la longe jusqu'à la façade : bordures). Ce qu'elle coupe
-// des bordures et des façades de ce côté est rendu en abscisses (coupures). Une branche qui déborde du bout de la
-// tenue (une rue qui finit sur une autre, en T) n'a de coin que du côté de la rue : de l'autre, l'ouverture s'arrête
-// au bout.
-function ouverturesDe(carrefours, t, A, B, L, R) {
-  const polygones = [], bordures = [], coupures = { bordure: { [-1]: [], [1]: [] }, facade: { [-1]: [], [1]: [] } }
-  const dans = (x) => Math.min(B, Math.max(A, x)), dot = (a, b) => a[0] * b[0] + a[1] * b[1]
-  for (const k of carrefours || []) {
-    const J = R.versMetres(k.point), pr = projeter(t, J)
-    if (pr.d > RUE.carrefourPres_m || pr.x < A - RUE.jointure_m || pr.x > B + RUE.jointure_m) continue
-    const e = [J[0] - pr.point[0], J[1] - pr.point[1]], en = dot(e, pr.n), et = dot(e, pr.dir), x = dans(pr.x)
-    for (const br of k.branches || []) {
-      const w = Number(br.chaussee_m); if (!(w > 0)) continue
-      const V = R.versMetres(br.vers), l = Math.hypot(V[0] - J[0], V[1] - J[1]) || 1, u = [(V[0] - J[0]) / l, (V[1] - J[1]) / l]
-      const un = dot(u, pr.n), ut = dot(u, pr.dir)
-      if (Math.abs(un) < RUE.brancheOblique) continue
-      const cote = Math.sign(un), bord = L.bordure(cote), facade = L.facade(cote), large = Math.abs(facade(x) - bord(x))
-      // L'abscisse où le bord sg (-1 ou 1) de la chaussée croisée atteint le décalage o de notre rue.
-      const vn = ((-u[1] * pr.n[0] + u[0] * pr.n[1]) * w) / 2, vt = ((-u[1] * pr.dir[0] + u[0] * pr.dir[1]) * w) / 2
-      const aDecalage = (sg, o) => pr.x + et + ((o - en - sg * vn) / un) * ut + sg * vt
-      const bords = [-1, 1].map((sg) => ({ k: aDecalage(sg, bord(x)), f: aDecalage(sg, facade(x)) })).sort((p, q) => p.k - q.k)
-      if (bords[1].k < A || bords[0].k > B) continue
-      if (large < 0.3) { coupures.bordure[cote].push([bords[0].k, bords[1].k]); continue }
-      // Le rayon de l'arrondi : 3 m au plus, moins que le trottoir.
-      const r = Math.min(RUE.rayon_m, (0.6 * large) / Math.abs(un))
-      const cotes = bords.map((b, i) => {
-        const s = i ? 1 : -1
-        if (b.k < A || b.k > B) { const xb = dans(b.k); return { xa: xb, xf: xb, chemin: [pointDecale(t, xb, bord(xb)), pointDecale(t, xb, facade(xb))] } }
-        const xa = dans(b.k + s * r), K = pointDecale(t, b.k, bord(b.k)), xf = dans(b.f), F = pointDecale(t, xf, facade(xf))
-        const courbe = arrondi(pointDecale(t, xa, bord(xa)), K, [K[0] + u[0] * r, K[1] + u[1] * r])
-        bordures.push([...courbe, F])
-        return { xa, xf, chemin: [...courbe, F] }
-      })
-      const interieur = (xb) => pointDecale(t, xb, 0.8 * bord(xb))
-      polygones.push([interieur(cotes[0].xa), ...cotes[0].chemin, ...[...cotes[1].chemin].reverse(), interieur(cotes[1].xa), interieur(cotes[0].xa)])
-      coupures.bordure[cote].push([cotes[0].xa, cotes[1].xa])
-      coupures.facade[cote].push([Math.min(cotes[0].xf, cotes[1].xf), Math.max(cotes[0].xf, cotes[1].xf)])
-    }
+// Les largeurs le long d'une tenue, de chaque côté (k : -1 à gauche, 1 à droite) : bordure et façade en décalages,
+// la chaussée entre les deux bordures (C), et les abscisses où les biais commencent et finissent (plus, pour des biais
+// droits). D'une séquence à l'autre, un biais de RUE.raccord_m (au plus 40 % de la plus courte des deux) autour de la
+// jointure ; quand une rue croisée part de ce côté au droit de la jointure, le biais passe dans sa bouche, là où sa
+// chaussée traverse les trottoirs des deux séquences, de la bordure à la façade : ni bordure ni façade ne le montrent.
+function largeursDe(tenue, branches) {
+  const plus = [], cotes = {}
+  for (const k of [-1, 1]) {
+    const tr = k < 0 ? 'tg' : 'td', C = [], T = []
+    const biais = tenue.slice(1).map((apres, i) => {
+      const avant = tenue[i], j = apres.a, la = 0.4 * (avant.b - avant.a), lb = 0.4 * (apres.b - apres.a), demi = Math.min(RUE.raccord_m, la, lb) / 2
+      const dedans = (k * Math.min(avant.profil.C, apres.profil.C)) / 2, dehors = k * Math.max(...[avant, apres].map((q) => q.profil.C / 2 + (q.profil[tr] ?? 0)))
+      for (const b of branches) {
+        if (b.cote !== k || j < b.bord(b.aretes[0], 0) - demi || j > b.bord(b.aretes[1], 0) + demi) continue
+        const [lo, hi] = traversee(b, dedans, dehors), m = (lo + hi) / 2, l = Math.max(0.005, Math.min(hi - lo, 2 * demi) / 2)
+        if (m - l > j - la && m + l < j + lb) return [m - l, m + l]
+      }
+      return [j - demi, j + demi]
+    })
+    tenue.forEach((s, i) => {
+      const de = i ? biais[i - 1][1] : s.a, a = i < biais.length ? biais[i][0] : s.b
+      C.push([de, s.profil.C], [a, s.profil.C])
+      T.push([de, s.profil[tr] ?? 0], [a, s.profil[tr] ?? 0])
+      plus.push(de, a)
+    })
+    const c = parPaliers(C), t = parPaliers(T)
+    cotes[k] = { bordure: (x) => (k * c(x)) / 2, facade: (x) => k * (c(x) / 2 + t(x)) }
   }
-  return { polygones, bordures, coupures }
-}
-
-// Où s'interrompent les marquages (couloir, terre-plein, séparation des voies) de la part f0 à f1 de la chaussée (0 à
-// gauche, 1 à droite) : là où une rue croisée la traverse, comme sur le terrain. Ceux d'une moitié s'arrêtent aux
-// carrefours de son côté (coupures des bordures), ceux qui touchent l'axe seulement là où la rue est croisée des deux
-// côtés : l'axe d'une rue continue au droit d'une rue qui y finit.
-function marquagesCoupes({ [-1]: gauche, [1]: droite }) {
-  const croisee = gauche.flatMap(([a, b]) => droite.map(([c, d]) => [Math.max(a, c), Math.min(b, d)]).filter(([u, v]) => v > u))
-  return (f0, f1) => (f1 <= 0.5 && f0 < 0.5 ? gauche : f0 >= 0.5 && f1 > 0.5 ? droite : croisee)
+  return { bordure: (k) => cotes[k].bordure, facade: (k) => cotes[k].facade, C: (x) => cotes[1].bordure(x) - cotes[-1].bordure(x), plus }
 }
 
 /**
@@ -162,10 +114,11 @@ export function rueSurLaCarte(coupes) {
     const R = repereLocal(sequences[0].trace[0][0])
     const poser = (type, pts, props) => features.push({ type: 'Feature', geometry: { type, coordinates: type === 'Polygon' ? [pts.map(R.versDegres)] : pts.map(R.versDegres) }, properties: props })
     for (const { t, spans } of lignesDeLaRue(sequences, R)) {
+      const branches = (c.carrefours || []).flatMap((k) => surLeTrace(k, t, R)?.branches || [])
       for (const s of spans) if (!s.profil) poser('LineString', decalee(t, s.a, s.b, () => 0), { ref: s.q.ref, usage: 'axe' })
       for (const tenue of tenues(spans)) {
-        const A = tenue[0].a, B = tenue.at(-1).b, L = largeursDe(tenue), plus = L.plus
-        const { polygones, bordures, coupures } = ouverturesDe(c.carrefours, t, A, B, L, R)
+        const A = tenue[0].a, B = tenue.at(-1).b, L = largeursDe(tenue, branches), plus = L.plus
+        const { polygones, bordures, coupures } = bouchesDe(branches, t, A, B, L, RUE.jointure_m)
         poser('LineString', decalee(t, A, B, () => 0), { usage: 'axe_mesure' })
         poser('Polygon', bande(t, A, B, L.facade(-1), L.facade(1), plus), { usage: 'trottoir' })
         for (const p of polygones) poser('Polygon', p, { usage: 'ouverture' })

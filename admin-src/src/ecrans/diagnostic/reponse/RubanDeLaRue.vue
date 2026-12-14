@@ -127,7 +127,7 @@ const note = computed(() => {
               </pattern>
             </defs>
 
-            <!-- Trottoirs (hachurés quand ils ne sont pas publiés), puis les rues croisées qui les coupent, puis la chaussée. -->
+            <!-- Trottoirs (hachurés quand ils ne sont pas publiés), puis les rues croisées qui les coupent, puis la chaussée : couloir et terre-plein s'interrompent où une rue croisée la traverse. -->
             <g v-for="q in ruban.sequences" :key="`t${q.ref}`">
               <template v-for="(b, j) in q.bandes.filter((b) => !b.chaussee)" :key="j">
                 <rect :x="q.x" :y="b.y" :width="q.w + 0.5" :height="b.h" :class="teinte(b.usage)" />
@@ -141,21 +141,27 @@ const note = computed(() => {
               <path v-for="p in c.cotes" :key="p.cote" :d="croisee(p)" :class="teinte('chaussee')" />
             </template>
             <g v-for="q in ruban.sequences" :key="`c${q.ref}`">
-              <rect v-for="(b, j) in q.bandes.filter((b) => b.chaussee)" :key="j" :x="q.x" :y="b.y" :width="q.w + 0.5" :height="b.h" :class="teinte(b.usage)" />
+              <template v-for="(b, j) in q.bandes.filter((b) => b.chaussee)" :key="j">
+                <rect v-for="[de, a] in b.morceaux" :key="de" :x="de" :y="b.y" :width="a - de" :height="b.h" :class="teinte(b.usage)" />
+              </template>
             </g>
             <!-- Hachures de la chaussée : hors circulation (zébras peints) et ce qui n'en est pas publié. -->
             <g v-for="q in ruban.sequences" :key="`h${q.ref}`">
               <template v-for="(b, j) in q.bandes.filter((b) => b.chaussee)" :key="j">
-                <rect v-if="b.usage === 'hors_circulation'" :x="q.x" :y="b.y" :width="q.w" :height="b.h" :fill="`url(#${id}-zebra)`" />
+                <template v-if="b.usage === 'hors_circulation'">
+                  <rect v-for="[de, a] in b.morceaux" :key="de" :x="de" :y="b.y" :width="a - de" :height="b.h" :fill="`url(#${id}-zebra)`" />
+                </template>
                 <template v-else-if="b.usage === 'inconnu'">
                   <rect :x="q.x" :y="b.y" :width="q.w" :height="b.h" :fill="`url(#${id}-hachures)`" />
                   <rect :x="q.x + 0.5" :y="b.y + 0.5" :width="Math.max(q.w - 1, 0)" :height="Math.max(b.h - 1, 0)" class="fill-none stroke-muted-foreground/50" stroke-dasharray="3 2" />
                 </template>
               </template>
             </g>
-            <!-- Marquages peints : voies, ligne du couloir de bus, flèches de sens, mot BUS. -->
+            <!-- Marquages peints, interrompus aux carrefours : voies, ligne du couloir de bus, flèches de sens, mot BUS. -->
             <g v-for="q in ruban.sequences" :key="`m${q.ref}`" class="stroke-white/85 dark:stroke-zinc-300/80">
-              <line v-for="(t, j) in q.traits" :key="j" :x1="q.x + 3" :x2="q.x + q.w - 3" :y1="t.y" :y2="t.y" :stroke-width="t.plein ? 1.5 : 1" :stroke-dasharray="t.plein ? null : '6 5'" />
+              <template v-for="(t, j) in q.traits" :key="j">
+                <line v-for="[de, a] in t.morceaux" :key="de" :x1="de" :x2="a" :y1="t.y" :y2="t.y" :stroke-width="t.plein ? 1.5 : 1" :stroke-dasharray="t.plein ? null : '6 5'" />
+              </template>
               <path v-for="(f, j) in q.fleches" :key="`f${j}`" :d="fleche(f)" class="fill-white/85 dark:fill-zinc-300/80" stroke-width="1.2" stroke-linejoin="round" />
               <text v-for="(m, j) in q.mots" :key="`b${j}`" :x="m.x" :y="m.y" :font-size="m.taille" text-anchor="middle" dominant-baseline="central" class="fill-white/90 stroke-none font-semibold tracking-wider dark:fill-zinc-200">BUS</text>
             </g>
