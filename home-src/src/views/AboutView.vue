@@ -36,8 +36,8 @@
           <p class="texte-intro mt-5 max-w-[520px]">
             Sa raison d'être tient en une ligne : rendre l'action des collectivités lisible par
             les habitants qui la financent et qui la subissent. Le produit est développé en
-            France, et une demande d'une commune est traitée par les gens qui écrivent le
-            logiciel.
+            France, avec le soutien de Bpifrance, et une demande d'une commune est traitée par
+            les gens qui écrivent le logiciel.
           </p>
         </div>
 
