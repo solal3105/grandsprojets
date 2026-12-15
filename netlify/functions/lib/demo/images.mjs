@@ -9,10 +9,9 @@ import { deflateSync } from 'node:zlib';
 import { sha256Hex } from '../http.mjs';
 import { uploadToStorage } from './base.mjs';
 import { typeImageReel } from './logo.mjs';
-import { enFilePdf, pdfjs } from './pdf.mjs';
-import { PDF_OCTETS_MAX } from './reglages.mjs';
+import { enFilePdf, pagesDeLaCitation, pdfjs, pdfLu } from './pdf.mjs';
 import { FETCH_TIMEOUT_MS, fetchCapped, UA } from './reseau.mjs';
-import { attributsDe, decoderAttribut, unaccentLower } from './texte.mjs';
+import { attributsDe, decoderAttribut } from './texte.mjs';
 import { IGN_HAUTEUR_PX, IGN_LARGEUR_PX } from './vue-aerienne.mjs';
 
 // Contenu d'une meta-balise (og:image, twitter:image, og:description...), quel
@@ -213,34 +212,6 @@ export async function telechargerImage(url, provenance, original = true) {
   return { octets: new Uint8Array(r.data), ct: d.ct, ext: d.ext, w: d.w, h: d.h };
 }
 
-/* ── Images tirées des PDF du projet ──
-   Un magazine municipal ou une présentation publique porte souvent la seule
-   perspective d'un projet. On n'ouvre que la page qui contient la citation
-   rattachée au projet : un magazine de soixante pages parle de vingt autres
-   choses, et ses autres images n'ont aucune raison d'aller sur cette fiche. */
-const compacter = (s) => unaccentLower(s).replace(/[^a-z0-9]+/g, '');
-
-/* Pages d'un PDF qui contiennent une citation. Le texte est comparé sans
-   espaces ni ponctuation, parce que l'extraction coupe les mots en fin de
-   ligne (« sco-\nlaire ») ; trois fenêtres de quarante signes prises dans la
-   citation suffisent à la reconnaître sans exiger qu'elle soit d'un seul tenant. */
-function pagesDeLaCitation(textesDesPages, citations) {
-  const fenetres = [];
-  for (const c of citations) {
-    const k = compacter(c);
-    if (k.length < 30) continue;
-    const L = Math.min(40, k.length);
-    for (const debut of [0, Math.floor((k.length - L) / 2), k.length - L]) fenetres.push(k.slice(debut, debut + L));
-  }
-  if (!fenetres.length) return [];
-  const pages = [];
-  textesDesPages.forEach((t, i) => {
-    const k = compacter(t);
-    if (fenetres.some((f) => k.includes(f))) pages.push(i + 1);
-  });
-  return pages;
-}
-
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -296,21 +267,25 @@ function pixelsEnPng(data, w, h, canaux) {
   return { octets: new Uint8Array(png), ct: 'image/png', ext: 'png', w: W, h: H };
 }
 
-/* Images de la page d'un PDF qui cite le projet. Passe par la même file que la
-   lecture des PDF : pdf.js chargé une fois, un document en mémoire à la fois. */
-export function imagesDuPdf(url, citations) {
+/* ── Images tirées des PDF du projet ──
+   Un magazine municipal ou une présentation publique porte souvent la seule
+   perspective d'un projet. On n'ouvre que la page qui contient la citation
+   rattachée au projet : un magazine de soixante pages parle de vingt autres
+   choses, et ses autres images n'ont aucune raison d'aller sur cette fiche. */
+
+/* Images de la page d'un PDF qui cite le projet. Le document est lu une fois
+   pour tous les projets qui le citent (pdfLu) ; seule l'extraction des images
+   de ses pages passe ici, dans la file des PDF. */
+export async function imagesDuPdf(url, citations) {
+  const lu = await pdfLu(url);
+  if (lu.refus) return { refus: lu.refus, images: [] };
+  const pages = pagesDeLaCitation(lu.pages, citations).slice(0, 2);
+  if (!pages.length) return { refus: 'citation introuvable', images: [] };
   return enFilePdf(async () => {
-    const r = await fetchCapped(url, { headers: UA }, 20000, PDF_OCTETS_MAX, true);
-    if (!r?.data || r.data.byteLength >= PDF_OCTETS_MAX) return { refus: 'chargement', images: [] };
-    const octets = new Uint8Array(r.data);
-    if (String.fromCharCode(...octets.slice(0, 5)) !== '%PDF-') return { refus: 'pas un pdf', images: [] };
     let pdf = null;
     try {
-      const { extractText, extractImages, getDocumentProxy } = await pdfjs();
-      pdf = await getDocumentProxy(octets);
-      const { text } = await extractText(pdf, { mergePages: false });
-      const pages = pagesDeLaCitation(Array.isArray(text) ? text : [String(text || '')], citations).slice(0, 2);
-      if (!pages.length) return { refus: 'citation introuvable', images: [] };
+      const { extractImages, getDocumentProxy } = await pdfjs();
+      pdf = await getDocumentProxy(lu.octets.slice());
       const images = [];
       const refus = [];
       for (const n of pages) {

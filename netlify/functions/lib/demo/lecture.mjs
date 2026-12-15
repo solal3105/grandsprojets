@@ -8,8 +8,8 @@
 
 import { GABARIT_RESTE_MIN } from '../demo-exploration.mjs';
 import { OPENAI_MODEL_LIGHT, openAIStructured } from './openai.mjs';
-import { CHAMPS_PROJET, CHAMPS_PROJET_REQUIS, PDF_OCTETS_MAX, PDF_PAR_PAGE_MAX } from './reglages.mjs';
-import { fetchCapped, UA } from './reseau.mjs';
+import { pdfLu } from './pdf.mjs';
+import { CHAMPS_PROJET, CHAMPS_PROJET_REQUIS, PDF_PAR_PAGE_MAX } from './reglages.mjs';
 import { inChunks } from './texte.mjs';
 
 // Extrait de source transmis au redacteur pour chaque projet : sans lui, les
@@ -303,23 +303,11 @@ ${docs.map((d, i) => `${i}. ${d.label || '(sans intitulé)'} [fichier : ${nomDeF
 }
 
 /* Texte d'un PDF, ou null s'il est illisible (scan sans texte, fichier trop
-   lourd, extraction indisponible). La bibliotheque n'est chargee qu'au premier
-   document : une generation sans PDF a lire n'en paie pas le cout. */
+   lourd, extraction indisponible). La lecture est celle que les images et les
+   articles reprendront (pdfLu). */
 async function texteDuPdf(url) {
-  const r = await fetchCapped(url, { headers: UA }, 20000, PDF_OCTETS_MAX, true);
-  if (!r?.data || r.data.byteLength >= PDF_OCTETS_MAX) return null;
-  const octets = new Uint8Array(r.data);
-  if (String.fromCharCode(...octets.slice(0, 5)) !== '%PDF-') return null;
-  try {
-    const { extractText, getDocumentProxy } = await import('unpdf');
-    const pdf = await getDocumentProxy(octets);
-    const { text } = await extractText(pdf, { mergePages: true });
-    const propre = String(text || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-    return propre.length >= GABARIT_RESTE_MIN ? propre : null;
-  } catch (e) {
-    console.warn(`[demo-generate] PDF illisible : ${url} :: ${e?.message}`);
-    return null;
-  }
+  const lu = await pdfLu(url);
+  return lu.texte?.length >= GABARIT_RESTE_MIN ? lu.texte : null;
 }
 
 /* Lecture d'un PDF par tranches de la taille d'une page : chaque tranche passe
