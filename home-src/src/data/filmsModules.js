@@ -12,5 +12,5 @@ export const filmsModules = {
   chantiers: { fichier: '/video/modules/chantiers.mp4', affiche: '/video/modules/chantiers.webp', sousTitres: '/video/modules/chantiers.vtt', duree: 168 },
   participer: { fichier: '/video/modules/participer.mp4', affiche: '/video/modules/participer.webp', sousTitres: '/video/modules/participer.vtt', duree: 124 },
   // Ses sous-titres sont dans l'image : pas de piste, qui les doublerait.
-  diagnostic: { fichier: '/video/modules/diagnostic.mp4', affiche: '/video/modules/diagnostic.webp', duree: 144 },
+  diagnostic: { fichier: '/video/modules/diagnostic.mp4', affiche: '/video/modules/diagnostic.webp', duree: 169 },
 }
