@@ -54,6 +54,8 @@ export const VERDICTS = {
   recapitulatif: 'liste d\'opérations sans aménagement propre',
 };
 const AMPLEURS = ['structurante', 'notable', 'modeste', 'minime'];
+// Les deux premières : ce qui fait une carte, quelle que soit la source qui l'atteste
+export const AMPLEURS_MAJEURES = new Set(AMPLEURS.slice(0, 2));
 const SELECTION_SCHEMA = {
   type: 'object',
   additionalProperties: false,

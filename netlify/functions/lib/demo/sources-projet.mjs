@@ -7,7 +7,7 @@
 
 import { nomDeFichier } from './lecture.mjs';
 import { collectPdfLinks, looksLikeCode } from './liens.mjs';
-import { lireLeTexteDuPdf } from './pdf.mjs';
+import { passagesDuProjet, pdfLu } from './pdf.mjs';
 import { fetchCapped, isSafePublicUrl, UA } from './reseau.mjs';
 import { stripHtml } from './texte.mjs';
 
@@ -16,7 +16,6 @@ const SOURCES_LUES_MAX = 8;
 const PDF_PAR_PROJET_MAX = 6;
 const CORPUS_CHARS = 90000;
 export const SOURCE_PAGE_OCTETS = 800000;
-const SOURCE_PDF_OCTETS = 15000000;
 
 // Date de publication déclarée par la page (Open Graph, schema.org, <time>)
 export function dateDePublication(html) {
@@ -48,20 +47,11 @@ export function titreDeLaPage(html) {
   return titre.slice(0, 140);
 }
 
-/* Texte d'un PDF, avec sa date de création. Rendu vide pour un document
-   scanné, qui n'a pas de couche texte. */
+/* Texte d'un PDF, page par page, avec sa date de création. Rendu vide pour
+   un document scanné, qui n'a pas de couche texte. */
 async function lirePdfSource(url) {
-  const r = await fetchCapped(url, { headers: UA }, 20000, SOURCE_PDF_OCTETS, true);
-  if (!r?.data || r.data.byteLength >= SOURCE_PDF_OCTETS) return null;
-  /* Un PDF lu à moitié (serveur lent, lecture coupée à l'échéance) n'est pas
-     un PDF : sa lecture échoue dans pdf.js par un rejet que rien ne rattrape,
-     et qui faisait tomber tout le processus (mesure sur le Vallon de
-     Saint-Genis-Laval, quatre PDF de 2 à 4 Mo lus ensemble). */
-  const annonce = Number(r.headers?.get?.('content-length'));
-  if (annonce && r.data.byteLength < annonce) return null;
-  const octets = new Uint8Array(r.data);
-  if (String.fromCharCode(...octets.slice(0, 5)) !== '%PDF-') return null;
-  return lireLeTexteDuPdf(url, octets);
+  const lu = await pdfLu(url);
+  return lu.texte ? { texte: lu.texte, pages: lu.pages, publiee: lu.publiee, titre: '', pdfs: [] } : null;
 }
 
 /* Une page source : son contenu principal, sa date, son titre et les PDF
@@ -151,6 +141,13 @@ export async function sourcesDuProjet(projet, tousLesPdfs) {
   pdfs.forEach((d, i) => {
     if (pdfsLus[i]?.texte && !dejaLu(pdfsLus[i].texte)) sources.push({ ...pdfsLus[i], url: d.url, nature: 'pdf', titre: d.label || nomDeFichier(d.url) });
   });
+  /* Un long document ne garde que les pages qui parlent du projet (voir
+     passagesDuProjet) : la place libérée revient aux autres sources. */
+  const citations = (url) => [
+    ...(projet.citations || []).filter((c) => c.url === url).map((c) => c.citation),
+    ...(url === projet.source_url && projet.evidence_quote ? [projet.evidence_quote] : []),
+  ];
+  for (const s of sources) if (s.pages) s.texte = passagesDuProjet(s, citations(s.url));
   sources.forEach((s, i) => { s.id = `S${i + 1}`; });
   repartirLaPlace(sources, CORPUS_CHARS);
   return sources;

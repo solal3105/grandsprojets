@@ -235,8 +235,10 @@ export function findSiteLogo(html, baseUrl) {
   return retenus;
 }
 
+const siteVierge = () => ({ pages: [], logoUrl: null, themeColor: null, host: null, urls: [], pdfs: [], images: [], candidates: [], accueilTexte: '', bloque: false, tronque: false, octets: 0 });
+
 export async function inspectMairieSite(siteUrl, communeNom, echeance = Infinity) {
-  const out = { pages: [], logoUrl: null, themeColor: null, host: null, urls: [], pdfs: [], images: [], candidates: [], accueilTexte: '', bloque: false, tronque: false, octets: 0 };
+  const out = siteVierge();
   const home = await fetchCapped(siteUrl, { headers: UA }, FETCH_TIMEOUT_MS, ACCUEIL_MAX_BYTES);
   /* Un accueil qui ne repond pas etait rendu comme un site vide : aucune
      candidate, aucun message, et la carte sortait avec ce que la presse avait
@@ -373,6 +375,19 @@ export async function inspectMairieSite(siteUrl, communeNom, echeance = Infinity
       .map((e) => ({ url: e.url, label: libelleDuChemin(e.url) })));
   }
   console.log(`[demo-generate] candidats : ${depuisAccueil} de l'accueil + ${links.length - depuisAccueil} du sitemap`);
+
+  /* Un accueil qui ne mène à aucune page, sans plan du site lisible, n'est
+     pas un site vide : c'est un site qu'un robot ne lit pas. Neuville-sur-Saône
+     sert à tout ce qui n'est pas un navigateur une page « Verification » de
+     5 Ko, sans aucun lien, au lieu de son accueil et de son plan du site ; un
+     site qui n'écrit ses liens qu'en JavaScript donne le même accueil muet. Le
+     constat est structurel, il ne dépend d'aucun mot de la page. Sans lui, la
+     génération lisait 0 page, prenait l'icône du défi pour le logo et annonçait
+     un site « épuisé ». */
+  if (!links.length) {
+    console.warn(`[demo-generate] ${out.host} : accueil sans aucun lien ni plan du site lisible, site de la commune ignore`);
+    return { ...siteVierge(), host: out.host, bloque: true };
+  }
 
   /* AMORCAGE de l'exploration.
 

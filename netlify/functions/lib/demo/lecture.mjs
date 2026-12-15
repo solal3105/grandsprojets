@@ -8,9 +8,12 @@
 
 import { GABARIT_RESTE_MIN } from '../demo-exploration.mjs';
 import { OPENAI_MODEL_LIGHT, openAIStructured } from './openai.mjs';
-import { CHAMPS_PROJET, CHAMPS_PROJET_REQUIS, PDF_OCTETS_MAX, PDF_PAR_PAGE_MAX } from './reglages.mjs';
-import { fetchCapped, UA } from './reseau.mjs';
+import { pdfLu } from './pdf.mjs';
+import { CHAMPS_PROJET, CHAMPS_PROJET_REQUIS, PDF_PAR_PAGE_MAX } from './reglages.mjs';
 import { inChunks } from './texte.mjs';
+
+// Le modèle du tri des liens d'un site (voir son appel)
+const TRI_MODEL = process.env.DEMO_TRI_MODEL || 'gpt-4.1';
 
 // Extrait de source transmis au redacteur pour chaque projet : sans lui, les
 // puces "concretes" des articles etaient integralement inventees.
@@ -85,6 +88,10 @@ function consignePage(communeNom, cadre = 'mairie') {
     ? `Tu dépouilles UN article de presse en ligne pour y trouver les projets d'aménagement, de travaux ou d'équipement CONCRETS et PHYSIQUES situés dans la commune de ${communeNom}.
 
 L'article peut couvrir plusieurs communes ou toute une agglomération : ne retiens QUE les opérations situées à ${communeNom}. La presse rapporte aussi des intentions, des polémiques et des promesses : ne retiens que les opérations DÉCIDÉES, financées ou engagées, jamais une piste à l'étude ni une promesse de campagne.`
+    : cadre === 'officiel'
+      ? `Tu dépouilles UNE page publiée par un organisme public autre que la commune (Région, Département, intercommunalité, syndicat, aménageur public, autorité environnementale, préfecture, gestionnaire de transport) pour y trouver les projets d'aménagement, de travaux ou d'équipement CONCRETS et PHYSIQUES situés dans la commune de ${communeNom}.
+
+La page peut couvrir un territoire plus large : ne retiens QUE les opérations situées à ${communeNom}, et seulement celles qui sont DÉCIDÉES, financées ou engagées, jamais une piste à l'étude.`
     : cadre === 'document'
       ? `Tu dépouilles un document PDF publié par la commune de ${communeNom} (procès-verbal du conseil municipal, bulletin municipal, dossier de projet...) pour y trouver les projets d'aménagement, de travaux ou d'équipement CONCRETS et PHYSIQUES qui concernent cette commune. Une délibération qui approuve des travaux, leur plan de financement ou une demande de subvention pour une opération précise décrit un projet. Ne retiens QUE ce qui se construit, se rénove ou s'aménage à un endroit que le document nomme (une rue, un bâtiment, un lieu-dit, un quartier) : un acte purement juridique ou financier n'est pas un projet, même s'il porte sur un terrain. Une acquisition ou une cession de parcelle, un avenant à un contrat ou à une concession, une convention, une servitude, un périmètre de protection, une garantie d'emprunt, un tarif, une décision de personnel ou une subvention à une association ne se retiennent pas.`
       : `Tu dépouilles UNE page du site officiel de ${communeNom} pour y trouver les projets d'aménagement, de travaux ou d'équipement CONCRETS et PHYSIQUES qui concernent cette commune.`;
@@ -212,12 +219,17 @@ OPERATIONS : parmi les pages que tu gardes, celles dont l'intitule annonce a lui
       const user = JSON.stringify(lot.map((l, i) => ({ index: i, intitule: l.label, chemin: l.url.replace(/^https?:\/\/[^/]+/, '') })), null, 0);
       const out = await openAIStructured(
         [{ role: 'system', content: system }, { role: 'user', content: user }],
-        /* Le tri reste sur le GRAND modele : c'est un jugement, pas une
+        /* Le tri reste sur un GRAND modele : c'est un jugement, pas une
            extraction. Mesure sur Vannes : le modele leger n'ecarte que 9
            adresses sur 280 la ou le grand en ecarte 189, et chaque adresse
-           gardee a tort se paie ensuite en lecture. Le tri ne coute que
-           quelques appels par generation, l'economie serait fausse. */
-        'tri_liens', TRI_SCHEMA, 2000, 60000, 0.1
+           gardee a tort se paie ensuite en lecture.
+           gpt-4.1 plutot que gpt-4o depuis le banc du 15/12/2026 : 2 017 liens
+           reels de quatre sites (Villefranche-sur-Saone, Cremieu, Behren,
+           Quincieux), les 352 liens ou les modeles divergeaient juges a
+           l'aveugle sur leur intitule. gpt-4.1 ecarte 11 pages utiles, gpt-4o
+           16 (la maison de sante de Cremieu, a ses deux tirages), gpt-5.4-mini
+           30 a 39, gpt-4.1-mini 53 ; et il coute 20 % de moins que gpt-4o. */
+        'tri_liens', TRI_SCHEMA, 2000, 60000, 0.1, TRI_MODEL
       );
       const valides = (liste) => new Set((liste || []).filter((i) => Number.isInteger(i) && i >= 0 && i < lot.length));
       const ecartes = valides(out.ecarter);
@@ -299,23 +311,11 @@ ${docs.map((d, i) => `${i}. ${d.label || '(sans intitulé)'} [fichier : ${nomDeF
 }
 
 /* Texte d'un PDF, ou null s'il est illisible (scan sans texte, fichier trop
-   lourd, extraction indisponible). La bibliotheque n'est chargee qu'au premier
-   document : une generation sans PDF a lire n'en paie pas le cout. */
+   lourd, extraction indisponible). La lecture est celle que les images et les
+   articles reprendront (pdfLu). */
 async function texteDuPdf(url) {
-  const r = await fetchCapped(url, { headers: UA }, 20000, PDF_OCTETS_MAX, true);
-  if (!r?.data || r.data.byteLength >= PDF_OCTETS_MAX) return null;
-  const octets = new Uint8Array(r.data);
-  if (String.fromCharCode(...octets.slice(0, 5)) !== '%PDF-') return null;
-  try {
-    const { extractText, getDocumentProxy } = await import('unpdf');
-    const pdf = await getDocumentProxy(octets);
-    const { text } = await extractText(pdf, { mergePages: true });
-    const propre = String(text || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-    return propre.length >= GABARIT_RESTE_MIN ? propre : null;
-  } catch (e) {
-    console.warn(`[demo-generate] PDF illisible : ${url} :: ${e?.message}`);
-    return null;
-  }
+  const lu = await pdfLu(url);
+  return lu.texte?.length >= GABARIT_RESTE_MIN ? lu.texte : null;
 }
 
 /* Lecture d'un PDF par tranches de la taille d'une page : chaque tranche passe

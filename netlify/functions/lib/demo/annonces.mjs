@@ -7,7 +7,7 @@
 
 import { openAIStructured } from './openai.mjs';
 import { fetchWithTimeout, lireJson } from './reseau.mjs';
-import { hostOf } from './texte.mjs';
+import { hostOf, unaccentLower } from './texte.mjs';
 
 // Presse locale : plafond global, quota par requete, age maximal, et nombre de
 // titres annonces a l'ecran pendant la collecte.
@@ -159,9 +159,31 @@ function boampDetails(donnees) {
   };
 }
 
-export async function fetchBoamp(communeNom, departementCode, onFinding) {
+/* Le SIREN d'une commune se lit dans son code INSEE : « 21 », puis six
+   chiffres, le département (« 20 » pour la Corse, trois chiffres outre-mer)
+   suivi du numéro de la commune complété de zéros, puis une clé. Neuville-sur-
+   Saône (69143) est 216901439, Ajaccio (2A004) 212000046, Saint-Denis de La
+   Réunion (97411) 219740115. Les huit premiers chiffres suffisent à
+   reconnaître la commune parmi les acheteurs. */
+export function prefixeSirenCommune(insee) {
+  const code = String(insee || '').toUpperCase();
+  if (!/^(?:\d{2}|2[AB])\d{3}$/.test(code)) return null;
+  const departement = /^9[78]/.test(code) ? code.slice(0, 3) : (/^2[AB]/.test(code) ? '20' : code.slice(0, 2));
+  const numero = code.slice(/^9[78]/.test(code) ? 3 : 2);
+  return `21${departement}${numero.padStart(6 - departement.length, '0')}`;
+}
+
+/* L'avis a-t-il été passé par la commune elle-même ? Son SIRET (quatorze
+   chiffres) figure dans l'avis complet, sous un nom de champ qui change avec le
+   format : on cherche le nombre, pas le champ. */
+export function avisDeLaCommune(donnees, prefixeSiren) {
+  if (!prefixeSiren) return false;
+  const texte = typeof donnees === 'string' ? donnees : JSON.stringify(donnees || '');
+  return (texte.match(/\b\d{14}\b/g) || []).some((siret) => siret.startsWith(prefixeSiren));
+}
+
+export async function fetchBoamp(communeNom, departementCode, onFinding, insee = null) {
   try {
-    const url = new URL('https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records');
     // Fenetre de recence : sans elle, limit=40 remontait jusqu'en 2018 et des
     // marches de 2020 s'affichaient « En cours » sur la carte. Un avis de plus
     // de 3 ans ne dit plus rien de l'etat actuel du chantier.
@@ -179,18 +201,51 @@ export async function fetchBoamp(communeNom, departementCode, onFinding) {
     // le filtre ne rendait AUCUN avis pour les départements 01 à 09 (mesuré sur
     // Oyonnax : 29 avis réels devenus 0).
     const depVariantes = dep ? [...new Set([dep, dep.replace(/^0+/, '')])].filter(Boolean) : [];
-    url.searchParams.set('where', [
-      `search(objet, "${communeNom.replace(/"/g, '')}")`,
-      depVariantes.length ? `(${depVariantes.map((d) => `code_departement like "${d}"`).join(' or ')})` : '',
-      `dateparution > date'${cutoff}'`,
-    ].filter(Boolean).join(' and '));
-    url.searchParams.set('order_by', 'dateparution desc');
-    url.searchParams.set('limit', '60');
-    url.searchParams.set('select', 'objet,dateparution,url_avis,nature_libelle,nomacheteur,descripteur_libelle,type_marche,donnees');
-    const r = await fetchWithTimeout(url.toString(), {}, 15000);
-    if (!r.ok) return [];
-    const data = await lireJson(r);
-    const rows = (data.results || [])
+    const nom = communeNom.replace(/"/g, '');
+    const avis = async (champ, limite = 60) => {
+      const url = new URL('https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records');
+      url.searchParams.set('where', [
+        `search(${champ}, "${nom}")`,
+        depVariantes.length ? `(${depVariantes.map((d) => `code_departement like "${d}"`).join(' or ')})` : '',
+        `dateparution > date'${cutoff}'`,
+      ].filter(Boolean).join(' and '));
+      url.searchParams.set('order_by', 'dateparution desc');
+      url.searchParams.set('limit', String(limite));
+      url.searchParams.set('select', 'idweb,objet,dateparution,url_avis,nature_libelle,nomacheteur,descripteur_libelle,type_marche,donnees');
+      const r = await fetchWithTimeout(url.toString(), {}, 15000);
+      return r.ok ? ((await lireJson(r)).results || []) : [];
+    };
+    /* Deux recherches. Celle sur l'OBJET trouve les avis qui nomment la
+       commune, quel qu'en soit l'acheteur (la Métropole pour un pont, la Région
+       pour un lycée). Celle sur l'ACHETEUR trouve les marchés de la commune
+       elle-même, dont l'objet ne la nomme presque jamais : « Construction
+       cuisine centrale et salle de restauration ». Mesuré sur Neuville-sur-
+       Saône : 2 marchés de travaux de la Ville par l'objet, 7 par l'acheteur.
+       Un acheteur dont le nom contient celui de la commune n'est pas forcément
+       elle (« Vannes Agglo ») : n'est gardé que l'avis qui porte son SIRET. */
+    const prefixeSiren = prefixeSirenCommune(insee);
+    /* Une ville publie beaucoup (241 avis en trois ans à Villefranche-sur-
+       Saône, fournitures comprises) : la recherche par l'acheteur va jusqu'au
+       maximum d'une réponse de l'API. */
+    const [parObjet, parAcheteur] = await Promise.all([
+      avis('objet'),
+      prefixeSiren ? avis('nomacheteur', 100).catch(() => []) : [],
+    ]);
+    const vus = new Set(parObjet.map((rec) => rec.idweb));
+    /* Les avis au format européen (eForms), dont les résultats de marché, ne
+       portent pas le SIRET de l'acheteur : le groupe scolaire de la ZAC
+       Belleroche, 8,84 M€ passés par la Ville de Villefranche-sur-Saône, était
+       écarté faute de SIRET. Le nom d'acheteur que portent les avis signés du
+       SIRET de la commune la désigne : un avis sans SIRET de ce même acheteur
+       est donc aussi le sien. */
+    const nomAcheteur = (rec) => unaccentLower(rec.nomacheteur || '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const signes = parAcheteur.filter((rec) => avisDeLaCommune(rec.donnees, prefixeSiren));
+    const nomsDeLaCommune = new Set(signes.map(nomAcheteur).filter(Boolean));
+    const sansSiret = (rec) => !/\b\d{14}\b/.test(typeof rec.donnees === 'string' ? rec.donnees : JSON.stringify(rec.donnees || ''));
+    const deLaCommune = parAcheteur.filter((rec) => !vus.has(rec.idweb)
+      && (signes.includes(rec) || (sansSiret(rec) && nomsDeLaCommune.has(nomAcheteur(rec)))));
+    if (deLaCommune.length) console.log(`[demo-generate] BOAMP : ${parObjet.length} avis par l'objet, ${deLaCommune.length} de plus passés par la commune elle-même`);
+    const rows = [...parObjet, ...deLaCommune]
       .map((rec) => ({
         title: String(rec.objet || '').slice(0, 240),
         date: String(rec.dateparution || ''),

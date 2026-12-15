@@ -218,13 +218,17 @@ class ReponseTronquee extends Error {
 // Température basse par défaut : taches de fidélité (extraction, jugement)
 /* `temperature` à null pour un modèle à raisonnement, qui la refuse ;
    `reglages` porte alors son effort de raisonnement. */
+/* Les modèles qui raisonnent (gpt-5 et suivants, série o) refusent le réglage
+   de température : il ne leur est pas envoyé, quel que soit l'appelant. */
+export const modeleQuiRaisonne = (model) => /^(gpt-[5-9]|o\d)/.test(String(model));
+
 export async function openAIStructured(input, schemaName, schema, maxTokens, timeoutMs = 120000, temperature = 0.2, model = OPENAI_MODEL, tries = 5, reglages = {}, echeance = Infinity) {
   const r = await postOpenAI({
     model,
     input,
     text: { format: { type: 'json_schema', name: schemaName, schema, strict: true } },
     max_output_tokens: maxTokens,
-    ...(temperature === null ? {} : { temperature }),
+    ...(temperature === null || modeleQuiRaisonne(model) ? {} : { temperature }),
     ...reglages,
   }, timeoutMs, tries, echeance);
   if (!r.ok) {

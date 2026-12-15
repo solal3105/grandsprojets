@@ -4,7 +4,7 @@
    Le modèle désigne, pour chaque projet, le lieu du répertoire qui le porte.
    ============================================================================ */
 
-import { OPENAI_MODEL, openAIStructured } from './openai.mjs';
+import { modeleQuiRaisonne, openAIStructured } from './openai.mjs';
 import { unaccentLower } from './texte.mjs';
 
 /* ─── Rattachement des projets au répertoire, par l'IA ─── */
@@ -51,8 +51,19 @@ const RATTACHEMENT_LOT = 15;
 export const RATTACHEMENT_TIMEOUT_MS = 19000;
 const RATTACHEMENT_LIEUX_MAX = 4;
 /* Le modèle du rattachement, le poste le plus cher de la génération (un
-   répertoire de 10 000 à 17 000 jetons relu à chaque lot). Il reste sur
-   gpt-4o, mesures du 10/11/2026 à l'appui.
+   répertoire de 10 000 à 17 000 jetons relu à chaque lot) : gpt-5.4-mini, avec
+   un raisonnement court, depuis le banc du 15/12/2026. Six relevés réels
+   (Crémieu, Behren, Neuville, Quincieux deux fois, Villefranche-sur-Saône),
+   114 projets, deux passages par modèle, les 80 projets où les réponses
+   divergeaient notés à l'aveugle (2 le bon lieu, 1 juste mais imprécis, 0
+   aucun lieu, -2 un mauvais endroit) : gpt-4o 1,53 et 2 projets mal placés
+   sur 166 réponses, gpt-4.1 1,55 et 5, gpt-5.4-mini raisonnant 1,46 et 1,
+   le même sans raisonnement 1,17 et 13, gpt-4.1-mini 1,05 et 19,
+   gpt-5.4-nano 0,66 et 27. gpt-5.4-mini coûte trois fois moins que gpt-4o et
+   répond plus vite (11 s au pire contre 16 s, sous les 19 s du lot) ; il
+   laisse un peu plus souvent un projet sans lieu (le lycée Hurlevent de
+   Behren, le parvis du Marché couvert de Villefranche).
+   Mesures précédentes, du 10/11/2026, qui avaient gardé gpt-4o :
    Rejoué sur les états réels de fin1 (quatre communes, 117 projets, même
    répertoire et mêmes extraits pour chaque modèle) :
    - gpt-4.1, 20 % moins cher, rattache 103 projets au même lieu que gpt-4o.
@@ -76,7 +87,11 @@ const RATTACHEMENT_LIEUX_MAX = 4;
    lot envoyé 0,8 s, 1,5 s, 4 s puis 9 s après le premier, gpt-4.1 n'a servi
    aucun jeton depuis son cache, gpt-4.1-mini 7 000 sur 9 000. Les essais
    n'ont pas porté sur gpt-4o. */
-const RATTACHEMENT_MODEL = process.env.DEMO_RATTACHEMENT_MODEL || OPENAI_MODEL;
+const RATTACHEMENT_MODEL = process.env.DEMO_RATTACHEMENT_MODEL || 'gpt-5.4-mini';
+/* Les jetons de raisonnement comptent dans le plafond de la réponse. Un modèle
+   choisi par la variable qui ne raisonne pas garde la température 0. */
+const RATTACHEMENT_REGLAGES = modeleQuiRaisonne(RATTACHEMENT_MODEL) ? { reasoning: { effort: 'low' } } : {};
+const RATTACHEMENT_RAISONNEMENT_MAX = 4000;
 /* L'extrait entier part à l'IA (1 800 signes autour de la citation) : le
    cœur seul coupait justement les phrases qui situent. Mesuré à Noyal : « à
    l'angle de la rue du Gué et de la rue des Thermes » (Dialog) et la liste
@@ -101,7 +116,8 @@ Laisse « lieux » vide quand aucun lieu du répertoire ne porte le projet. Ne c
     extrait: String(p.source_excerpt || '').replace(/\s+/g, ' '),
   })), null, 1);
   const out = await openAIStructured([{ role: 'system', content: system }, { role: 'user', content: user }],
-    'rattachement_lieux', RATTACHEMENT_SCHEMA, 200 + 120 * projets.length, RATTACHEMENT_TIMEOUT_MS, 0, RATTACHEMENT_MODEL, 1);
+    'rattachement_lieux', RATTACHEMENT_SCHEMA, RATTACHEMENT_RAISONNEMENT_MAX + 120 * projets.length, RATTACHEMENT_TIMEOUT_MS,
+    0, RATTACHEMENT_MODEL, 1, RATTACHEMENT_REGLAGES);
   return out.rattachements || [];
 }
 
