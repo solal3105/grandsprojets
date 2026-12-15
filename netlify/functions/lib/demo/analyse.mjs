@@ -13,7 +13,7 @@ import {
   daterLesPages, depouillerLesAvis, RAISONS_D_ECART, rapprocherLesDescriptions,
 } from './rapprochement.mjs';
 import { EXPLO_BRUTS_MAX, messageSansProjet } from './reglages.mjs';
-import { selectionnerLesProjets, VERDICTS } from './selection.mjs';
+import { AMPLEURS_MAJEURES, selectionnerLesProjets, VERDICTS } from './selection.mjs';
 import { hostOf } from './texte.mjs';
 
 /* ─── Les marchés publics en dernier recours ───
@@ -38,9 +38,16 @@ import { hostOf } from './texte.mjs';
 const MARCHES_CIBLE = Number(process.env.DEMO_MARCHES_CIBLE) || 12;
 // Mots distinctifs qu'une source doit partager avec un projet pour l'attester.
 
+/* Un avis dont la sélection juge l'opération structurante ou notable n'entre
+   pas dans cet arbitrage : il compte comme un projet que la commune documente.
+   Villefranche-sur-Saône, 15/12/2026 : la carte gardait un passage piéton et
+   un raccordement au chauffage urbain, lus dans la page « Travaux » du
+   magazine, quand le groupe scolaire neuf de la ZAC Belleroche (8,84 M€)
+   n'était attesté que par son marché. */
 export function arbitrerMarches(projects, cible = MARCHES_CIBLE) {
-  const propres = projects.filter((p) => p.origine !== 'marche');
-  const marches = projects.filter((p) => p.origine === 'marche');
+  const majeur = (p) => AMPLEURS_MAJEURES.has(p.selection?.ampleur);
+  const propres = projects.filter((p) => p.origine !== 'marche' || majeur(p));
+  const marches = projects.filter((p) => p.origine === 'marche' && !majeur(p));
   if (!marches.length) return { retenus: projects, ecartes: [] };
 
   const places = Math.max(0, cible - propres.length);
@@ -57,7 +64,7 @@ export function arbitrerMarches(projects, cible = MARCHES_CIBLE) {
   // L'ordre d'origine est preserve : il porte le classement de l'extraction.
   const gardesSet = new Set(gardes);
   return {
-    retenus: projects.filter((p) => p.origine !== 'marche' || gardesSet.has(p)),
+    retenus: projects.filter((p) => p.origine !== 'marche' || majeur(p) || gardesSet.has(p)),
     ecartes,
   };
 }

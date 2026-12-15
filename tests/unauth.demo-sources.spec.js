@@ -1,6 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { avisDeLaCommune, fetchBoamp, prefixeSirenCommune } from '../netlify/functions/lib/demo/annonces.mjs';
+import { arbitrerMarches } from '../netlify/functions/lib/demo/analyse.mjs';
 import { repertoireDe } from '../netlify/functions/lib/demo/repertoire.mjs';
 import { inspectMairieSite } from '../netlify/functions/lib/demo/site-mairie.mjs';
 
@@ -81,6 +82,33 @@ test.describe('0.117 - Démo : marchés de la commune et site illisible', () => 
       'Construction cuisine centrale et salle de restauration',
       'NEUVILLE-SUR-SAÔNE : rénovation du pont',
     ]);
+  });
+
+  test('0.117.11 - un avis sans SIRET (format européen) est de la commune quand son acheteur porte le nom signé de son SIRET ailleurs', async () => {
+    // Villefranche-sur-Saône, 15/12/2026 : le résultat du marché du groupe scolaire de la ZAC Belleroche n'a pas de SIRET
+    const sansSiret = (idweb, objet, acheteur) => ({ ...avis(idweb, objet, acheteur), donnees: JSON.stringify({ 'cbc:CompanyID': { '#text': '17097' } }) });
+    const parAcheteur = [
+      avis('26-1', 'Parvis du marché couvert', 'Ville de Villefranche-sur-Saône', '21690264300016'),
+      sansSiret('26-42254', 'Marché global de performance pour la construction d\'un groupe scolaire dans la future ZAC du quartier Belleroche', 'Ville de Villefranche-sur-Saône'),
+      sansSiret('26-3', 'Réhabilitation du siège', 'Villefranche-sur-Saône Habitat'),
+    ];
+    const lignes = await avecFetch(
+      (url) => json({ results: /search\(nomacheteur/.test(url.searchParams.get('where') || '') ? parAcheteur : [] }),
+      () => fetchBoamp('Villefranche-sur-Saône', '69', null, '69264'),
+    );
+    expect(lignes.map((l) => l.title).sort()).toEqual([
+      'Marché global de performance pour la construction d\'un groupe scolaire dans la future ZAC du quartier Belleroche',
+      'Parvis du marché couvert',
+    ]);
+  });
+
+  test('0.117.12 - un avis jugé notable ou structurant garde sa place quand la commune documente déjà beaucoup de projets', () => {
+    const propres = Array.from({ length: 14 }, (_, i) => ({ title: `Projet ${i}`, origine: 'site', selection: { ampleur: 'modeste' } }));
+    const ecole = { title: 'Groupe scolaire de la ZAC Belleroche', origine: 'marche', selection: { ampleur: 'structurante' } };
+    const foyer = { title: 'Réhabilitation du foyer', origine: 'marche', selection: { ampleur: 'modeste' } };
+    const { retenus, ecartes } = arbitrerMarches([...propres, ecole, foyer], 12);
+    expect(retenus).toContain(ecole);
+    expect(ecartes).toEqual([foyer]);
   });
 
   test('0.117.4 - sans code INSEE, seule la recherche par l\'objet part', async () => {

@@ -7,7 +7,7 @@
 
 import { openAIStructured } from './openai.mjs';
 import { fetchWithTimeout, lireJson } from './reseau.mjs';
-import { hostOf } from './texte.mjs';
+import { hostOf, unaccentLower } from './texte.mjs';
 
 // Presse locale : plafond global, quota par requete, age maximal, et nombre de
 // titres annonces a l'ecran pendant la collecte.
@@ -202,7 +202,7 @@ export async function fetchBoamp(communeNom, departementCode, onFinding, insee =
     // Oyonnax : 29 avis réels devenus 0).
     const depVariantes = dep ? [...new Set([dep, dep.replace(/^0+/, '')])].filter(Boolean) : [];
     const nom = communeNom.replace(/"/g, '');
-    const avis = async (champ) => {
+    const avis = async (champ, limite = 60) => {
       const url = new URL('https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records');
       url.searchParams.set('where', [
         `search(${champ}, "${nom}")`,
@@ -210,7 +210,7 @@ export async function fetchBoamp(communeNom, departementCode, onFinding, insee =
         `dateparution > date'${cutoff}'`,
       ].filter(Boolean).join(' and '));
       url.searchParams.set('order_by', 'dateparution desc');
-      url.searchParams.set('limit', '60');
+      url.searchParams.set('limit', String(limite));
       url.searchParams.set('select', 'idweb,objet,dateparution,url_avis,nature_libelle,nomacheteur,descripteur_libelle,type_marche,donnees');
       const r = await fetchWithTimeout(url.toString(), {}, 15000);
       return r.ok ? ((await lireJson(r)).results || []) : [];
@@ -224,12 +224,26 @@ export async function fetchBoamp(communeNom, departementCode, onFinding, insee =
        Un acheteur dont le nom contient celui de la commune n'est pas forcément
        elle (« Vannes Agglo ») : n'est gardé que l'avis qui porte son SIRET. */
     const prefixeSiren = prefixeSirenCommune(insee);
+    /* Une ville publie beaucoup (241 avis en trois ans à Villefranche-sur-
+       Saône, fournitures comprises) : la recherche par l'acheteur va jusqu'au
+       maximum d'une réponse de l'API. */
     const [parObjet, parAcheteur] = await Promise.all([
       avis('objet'),
-      prefixeSiren ? avis('nomacheteur').catch(() => []) : [],
+      prefixeSiren ? avis('nomacheteur', 100).catch(() => []) : [],
     ]);
     const vus = new Set(parObjet.map((rec) => rec.idweb));
-    const deLaCommune = parAcheteur.filter((rec) => !vus.has(rec.idweb) && avisDeLaCommune(rec.donnees, prefixeSiren));
+    /* Les avis au format européen (eForms), dont les résultats de marché, ne
+       portent pas le SIRET de l'acheteur : le groupe scolaire de la ZAC
+       Belleroche, 8,84 M€ passés par la Ville de Villefranche-sur-Saône, était
+       écarté faute de SIRET. Le nom d'acheteur que portent les avis signés du
+       SIRET de la commune la désigne : un avis sans SIRET de ce même acheteur
+       est donc aussi le sien. */
+    const nomAcheteur = (rec) => unaccentLower(rec.nomacheteur || '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const signes = parAcheteur.filter((rec) => avisDeLaCommune(rec.donnees, prefixeSiren));
+    const nomsDeLaCommune = new Set(signes.map(nomAcheteur).filter(Boolean));
+    const sansSiret = (rec) => !/\b\d{14}\b/.test(typeof rec.donnees === 'string' ? rec.donnees : JSON.stringify(rec.donnees || ''));
+    const deLaCommune = parAcheteur.filter((rec) => !vus.has(rec.idweb)
+      && (signes.includes(rec) || (sansSiret(rec) && nomsDeLaCommune.has(nomAcheteur(rec)))));
     if (deLaCommune.length) console.log(`[demo-generate] BOAMP : ${parObjet.length} avis par l'objet, ${deLaCommune.length} de plus passés par la commune elle-même`);
     const rows = [...parObjet, ...deLaCommune]
       .map((rec) => ({
