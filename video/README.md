@@ -32,7 +32,9 @@ dans le dépôt.
   `~/Developer/Open-Projets/open-projets-videos/films-modules/`, hors dépôt
   (voix de Victoria, septembre 2026). Le Diagnostic fait exception : son film
   montre l'assistant sur une vraie carte Mapbox, voix de Solal, et vient de
-  `Diagnostic-assistant-IA-v10c-1080p.mp4` (décembre 2026), aux mêmes réglages ;
+  `Diagnostic-assistant-IA-v13-1080p.mp4` (15 décembre 2026, 2 min 49 : le film
+  v10c, puis la Croix-Rousse à Lyon avec la rue à ses largeurs mesurées, le
+  profil en long et les logements classés F ou G), aux mêmes réglages ;
   ses sous-titres sont incrustés dans l'image, il n'a donc pas de `.vtt`.
 - `modules/diagnostic-apercu.mp4` et `.webp` : l'aperçu muet du film du
   Diagnostic qui tourne en boucle sur la page de l'essai public
