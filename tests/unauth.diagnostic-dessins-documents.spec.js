@@ -7,7 +7,7 @@ import PptxGenJS from 'pptxgenjs';
 import { lectureDeLaCoupe, metres, noteDuRuban, rubanDeLaRue } from '../admin-src/src/ecrans/diagnostic/lib/coupe.js';
 import { geometrieDuProfil, noteDuProfil } from '../admin-src/src/ecrans/diagnostic/lib/profil-en-long.js';
 import { LARGEUR, figureDuProfil, figuresDeLaCoupe, figuresDuDocument, svgDeLaCoupe, svgDuProfil, svgDuRuban, tableauDeLaRue, tableauDuProfil } from '../admin-src/src/ecrans/diagnostic/lib/dessins-documents.js';
-import { dessinsDuDocument } from '../admin-src/src/ecrans/diagnostic/lib/document.js';
+import { carteDeLaPartie, cartesDuDocument, dessinsDuDocument } from '../admin-src/src/ecrans/diagnostic/lib/document.js';
 import { definitionNote, resumeNote } from '../admin-src/src/ecrans/diagnostic/lib/note.js';
 import { lisible } from '../admin-src/src/ecrans/diagnostic/lib/pdf.js';
 import { composerWord } from '../admin-src/src/ecrans/diagnostic/lib/word.js';
@@ -210,6 +210,20 @@ test.describe('0.122 - Dessins d\'une réponse dans ses documents', () => {
     // Un classeur n'a pas de dessin : sa carte annonce ses feuilles de mesures
     expect(resumeNote(DOC, 0, 3)).toBe('2 parties, 1 carte, 3 feuilles de mesures');
     expect(resumeDiaporama(DOC, 4)).toBe('8 diapositives');
+  });
+
+  test('0.122.12 - Une partie qui repose sur des couches montre la carte de son tour réduite à elles, chaque carte faite une fois', async () => {
+    const doc = { sections: [
+      { titre: 'A', texte: 'a', carte: 'ici', couches: ['accidents'] },
+      { titre: 'B', texte: 'b', carte: 'ici', couches: ['barometre_points_noirs', 'barometre_stationnement'] },
+      { titre: 'C', texte: 'c', carte: 'ici', couches: ['accidents'] },
+      { titre: 'D', texte: 'd', carte: 0 },
+      { titre: 'E', texte: 'e' },
+    ] };
+    const demandes = [];
+    const cartes = await cartesDuDocument(doc, (k, couches) => { demandes.push([k, couches]); return { image: 'x', legende: [], titre: String(couches || k) }; });
+    expect(demandes).toEqual([['ici', ['accidents']], ['ici', ['barometre_points_noirs', 'barometre_stationnement']], [0, null]]);
+    expect(doc.sections.map((s) => cartes.get(carteDeLaPartie(s))?.titre ?? null)).toEqual(['accidents', 'barometre_points_noirs,barometre_stationnement', 'accidents', '0', null]);
   });
 
   test('0.122.8 - La note PDF pose chaque dessin en vecteurs après sa partie, dans un bloc qui ne se coupe pas', async () => {

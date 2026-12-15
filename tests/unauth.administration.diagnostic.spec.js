@@ -662,6 +662,44 @@ test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
     await expect(figure).toContainText('Largeurs mesurées par Métropole de Lyon.');
   });
 
+  test('20.10.65b - Une rue que personne ne mesure montre sa composition d\'après OpenStreetMap, sans échelle ni aucune largeur', async ({ page }) => {
+    const schema = (droite) => ({ schema: true, source: 'OpenStreetMap', vitesse_kmh: 30, non_renseigne: droite ? ['stationnement à gauche'] : ['trottoir à droite'], aucun: ['aménagement cyclable à gauche'],
+      bandes: [{ usage: 'trottoir', cote: 'gauche', detail: 'trottoir' }, { usage: 'voies', voies: 2, circulation: 'double sens' }, { usage: 'cyclable', cote: 'droite', detail: 'bande cyclable' }, { usage: 'stationnement', cote: 'droite', detail: 'stationnement en long' },
+        droite ? { usage: 'trottoir', cote: 'droite', detail: 'trottoir tracé à part' } : { usage: 'trottoir', cote: 'droite', non_renseigne: true }] });
+    const rue = {
+      ref: 'profil_1', titre: 'Rue de la Liberté', choisie: 0,
+      sequences: [
+        { ref: 'profil_1#0', numero: 1, du: 'Place Darcy', au: 'Rue Bossuet', longueur_m: 200, coupe: null, schema: schema(true) },
+        { ref: 'profil_1#1', numero: 2, du: 'Rue Bossuet', au: 'Place François Rude', longueur_m: 150, coupe: null, schema: schema(false) },
+      ],
+    };
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => {
+      const evenements = reponseParDefaut();
+      evenements.at(-1).coupes = [rue];
+      return evenements;
+    } } });
+    await poser(page);
+    const figure = echanges(page).first().locator('[data-coupe]');
+    await expect(figure).toHaveCount(1);
+    // Pas de vue de haut sans largeur : la rue ne se dessine pas à l'échelle
+    await expect(figure.locator('[data-frise]')).toHaveCount(0);
+    const dessin = figure.locator('[data-dessin-composition]');
+    await expect(dessin).toContainText('Séquence 1');
+    await expect(dessin).toContainText('Sans échelle, 30 km/h');
+    await expect(dessin).toContainText('Chaussée (2 voies, double sens)');
+    await expect(dessin).toContainText('Bande cyclable à droite');
+    await expect(dessin).toContainText('le dessin n\'est pas à l\'échelle');
+    await expect(dessin).toContainText('Saisi comme absent : aménagement cyclable à gauche.');
+    // Aucune largeur nulle part, et aucune phrase sur un gestionnaire qui mesurerait
+    expect(await dessin.innerText()).not.toMatch(/\d m\b/);
+    expect(await figure.innerText()).not.toMatch(/largeurs? mesurée/i);
+    // La séquence suivante : un trottoir que personne n'a saisi est dit, en pointillé
+    await figure.getByRole('button', { name: 'Séquence suivante' }).click();
+    await expect(dessin).toContainText('Séquence 2');
+    await expect(dessin).toContainText('Trottoir à droite non renseigné');
+    await expect(dessin.locator('.border-dashed')).toHaveCount(1);
+  });
+
   test('20.10.24 - Une réponse rédigée en note se télécharge en PDF, sous son titre', async ({ page }) => {
     const note = {
       titre: 'Accidents autour de la gare',

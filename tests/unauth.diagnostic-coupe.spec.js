@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import { lectureDeLaCoupe, rubanDeLaRue } from '../admin-src/src/ecrans/diagnostic/lib/coupe.js';
 import { rueSurLaCarte, traceDeSequence, tracesDeLaRue } from '../admin-src/src/ecrans/diagnostic/lib/rue-sur-la-carte.js';
 import { aUneCarte } from '../admin-src/src/ecrans/diagnostic/lib/reponse.js';
+import { lectureDuSchema } from '../admin-src/src/ecrans/diagnostic/lib/composition.js';
 
 /**
  * 0.116 - Diagnostic terrain : la coupe d'une rue sous une réponse
@@ -460,3 +461,17 @@ const AVENUE = { ref: 'profil_1', titre: 'Rue Garibaldi', choisie: 0, sequences:
 const M_PAR_DEGRE = 40075016.686 / 360;
 const nord = (c) => (c[1] - 45.77) * M_PAR_DEGRE;
 const est = (c) => (c[0] - 4.87) * M_PAR_DEGRE * Math.cos((45.77 * Math.PI) / 180);
+
+test.describe('0.116 - Diagnostic terrain : la composition d\'une rue que personne ne mesure', () => {
+  test('0.116.18 - Une rue que personne ne mesure n\'a pas de vue de haut ; sa composition se lit sans aucune largeur, un trottoir non saisi en pointillé', () => {
+    const schema = { schema: true, bandes: [{ usage: 'trottoir', cote: 'gauche', non_renseigne: true }, { usage: 'voies', voies: 2, circulation: 'sens inverse' }, { usage: 'trottoir', cote: 'droite', detail: 'trottoir' }], non_renseigne: ['trottoir à gauche', 'stationnement à droite'], aucun: [] };
+    const rue = { ref: 'profil_1', titre: 'Rue X', sequences: [{ ref: 'profil_1#0', numero: 1, longueur_m: 100, coupe: null, schema }] };
+    expect(rubanDeLaRue(rue, 600)).toBeNull();
+    const s = lectureDuSchema(schema);
+    expect(s.bandes.map((b) => b.intitule)).toEqual(['Trottoir à gauche non renseigné', 'Chaussée (2 voies, sens unique)', 'Trottoir à droite']);
+    expect(s.bandes[0].inconnu).toBe(true);
+    expect(s.bandes[1].poids).toBeGreaterThan(s.bandes[2].poids);
+    expect(s.notes.join(' ')).toContain('Non renseigné : stationnement à droite.');
+    expect(JSON.stringify(s)).not.toMatch(/largeur_m/);
+  });
+});

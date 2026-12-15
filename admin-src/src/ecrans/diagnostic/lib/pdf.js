@@ -96,7 +96,7 @@ export function dessin(f, largeur = 495) {
       { columns: [{ text: lisible(f.titre), bold: true, fontSize: 10, width: '*' }, { text: lisible(f.mesure), fontSize: 8.5, color: GRIS, width: 'auto', margin: [0, 1.5, 0, 0] }], columnGap: 12, margin: [0, 4, 0, 0] },
       ...(f.intro ? [{ text: lisible(f.intro), style: 'legende' }] : []),
       ...chiffres,
-      ...f.images.map((i) => ({ svg: i.svg, width: largeur, margin: [0, 6, 0, 4] })),
+      ...f.images.map((i) => ({ ...(i.svg ? { svg: i.svg } : { image: i.image }), width: largeur, margin: [0, 6, 0, 4] })),
       ...f.lignes.map((l) => ({ text: lisible(l.texte), style: 'legende', ...(l.alerte ? { color: ALERTE } : {}), margin: [0, 1, 0, 0] })),
     ],
     unbreakable: true, margin: [0, 2, 0, 14],
