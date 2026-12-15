@@ -10,7 +10,7 @@
  * déposés ; `composerClasseur` le reçoit pour se faire aussi hors de la page.
  */
 import { nomDuFichier, tableauDe, texteDesMorceaux } from './document.js'
-import { tableauDeLaRue, tableauDuProfil } from './dessins-documents.js'
+import { tableauDeLaRue, tableauDuProfil } from './dessins.js'
 import { texteSimple } from './texte.js'
 
 // Une cellule qui n'est qu'un nombre (« 1 941 », « 12,5 », « -3 ») s'écrit en nombre ; « 54 % » en fraction de 1.

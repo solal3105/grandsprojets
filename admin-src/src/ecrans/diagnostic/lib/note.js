@@ -10,7 +10,7 @@
  */
 import { ACCENT, ENCRE, GRIS, chargerPdf, dessin, enLigne, figure, lisible, pages, tableau, texteRiche } from './pdf.js'
 import { RESSERREE, carteDeLaPartie, cartesDuDocument, nomDuFichier } from './document.js'
-import { figuresDuDocument } from './dessins-documents.js'
+import { figuresDuDocument } from './dessins.js'
 import { avecLesPhotos } from './photos-documents.js'
 import { definitionRapport } from './rapport.js'
 import { geometrieDesBarres } from './graphique.js'

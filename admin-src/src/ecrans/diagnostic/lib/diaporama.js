@@ -13,7 +13,7 @@
  */
 import { nombre } from '@/lib/nombres.js'
 import { carteDeLaPartie, cartesDuDocument, nomDuFichier, phrasesDe, tableauDe, texteDesMorceaux } from './document.js'
-import { figuresDuDocument, figuresEnImages } from './dessins-documents.js'
+import { figuresDuDocument, figuresEnImages } from './dessins.js'
 import { avecLesPhotos } from './photos-documents.js'
 import { texteSimple } from './texte.js'
 

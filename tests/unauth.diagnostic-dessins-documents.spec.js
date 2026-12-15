@@ -6,7 +6,7 @@ import * as docx from 'docx';
 import PptxGenJS from 'pptxgenjs';
 import { lectureDeLaCoupe, metres, noteDuRuban, rubanDeLaRue } from '../admin-src/src/ecrans/diagnostic/lib/coupe.js';
 import { geometrieDuProfil, noteDuProfil } from '../admin-src/src/ecrans/diagnostic/lib/profil-en-long.js';
-import { LARGEUR, figureDuProfil, figuresDeLaCoupe, figuresDuDocument, svgDeLaCoupe, svgDuProfil, svgDuRuban, tableauDeLaRue, tableauDuProfil } from '../admin-src/src/ecrans/diagnostic/lib/dessins-documents.js';
+import { LARGEUR, figureDuProfil, figuresDeLaCoupe, figuresDuDocument, svgDeLaCoupe, svgDuProfil, svgDuRuban, tableauDeLaRue, tableauDuProfil } from '../admin-src/src/ecrans/diagnostic/lib/dessins.js';
 import { carteDeLaPartie, cartesDuDocument, dessinsDuDocument } from '../admin-src/src/ecrans/diagnostic/lib/document.js';
 import { definitionNote, resumeNote } from '../admin-src/src/ecrans/diagnostic/lib/note.js';
 import { lisible } from '../admin-src/src/ecrans/diagnostic/lib/pdf.js';
