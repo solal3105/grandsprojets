@@ -586,6 +586,16 @@ test.describe('20.10 - Diagnostic terrain : fichiers joints à une question', ()
     expect(await journal(page)).toEqual([]);
     await expect(echanges(page)).toHaveCount(0);
   });
+  test('20.10.23b - Un shapefile zippé joint se lit comme un dépôt de données, un fichier hors WGS 84 est refusé en le nommant', async ({ page }) => {
+    await ouvrir(page);
+    await page.locator('[data-champ="fichiers"]').setInputFiles('tests/fixtures/diagnostic-troncons.zip');
+    await expect(page.locator('[data-pastille="diagnostic-troncons.zip"]')).toContainText(/Couche, \d+ lignes?/);
+    const l93 = { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [842000, 6519000] }, properties: {} }] };
+    await page.locator('[data-champ="fichiers"]').setInputFiles({ name: 'l93.geojson', mimeType: 'application/geo+json', buffer: Buffer.from(JSON.stringify(l93)) });
+    await expect(page.getByText('l93.geojson : Les positions de ce fichier ne sont pas en latitude et longitude')).toBeVisible();
+    await expect(page.locator('[data-pastille="l93.geojson"]')).toHaveCount(0);
+    expect(await journal(page)).toEqual([]);
+  });
 });
 
 test.describe('20.10 - Diagnostic terrain : la note PDF', () => {
