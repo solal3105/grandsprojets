@@ -107,7 +107,11 @@ export async function runSources(send, step, insee, ipHash, runState) {
          l'etage intercommunal puis le repechage, et la localisation recevait
          un etat inacheve (Vienne, 10/11/2026). */
       for (let tour = 0; tour < 60 && courant; tour++) {
-        courant = await core(send, step, courant);
+        /* Chaque tour reçoit l'échéance d'une invocation de production : sans
+           elle, la rédaction se donnait 22 s par tranche quand sa première
+           étape en demande 25, et tournait sans écrire un seul article (banc
+           du 15/12/2026). */
+        courant = await core(send, step, courant, { echeance: echeanceDeLInvocation(Date.now()) });
         await etatDuBanc(`${core.name}-${tour}`, courant);
         if (!courant?.__continue) return courant;
         delete courant.__continue;
