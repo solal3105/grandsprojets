@@ -78,7 +78,7 @@
               class="h-7 w-auto shrink-0 self-start sm:w-[130px] sm:self-center sm:object-contain sm:object-left"
             />
             <p class="text-petit leading-relaxed text-ink-soft">
-              Le développement d'Open Projets est soutenu par Bpifrance.
+              Bpifrance a soutenu le développement de Diagnostic terrain et de Signalement.
             </p>
           </div>
         </div>
