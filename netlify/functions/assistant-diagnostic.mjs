@@ -18,8 +18,6 @@
  *   POST /api/diagnostic/question              pose une question (réserve, puis lance le moteur)
  *   GET  /api/diagnostic/evenements?id=&depuis= suit une réponse ; la règle quand elle se termine
  *   POST /api/diagnostic/arret?id=             arrête une réponse
- *   POST /api/diagnostic/carte                 demande la carte d'une réponse terminée
- *   GET  /api/diagnostic/carte?id=             lit cette carte
  *   POST /api/diagnostic/zone                  chiffres d'une zone tracée (calcul sans modèle)
  *   POST /api/diagnostic/prechauffer           charge le territoire avant la première question
  *   GET  /api/diagnostic/job?ville=&job=       suit un calcul sans question (zone, préchauffage)
@@ -38,11 +36,11 @@
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, isValidCityCode, errResp, getAuthedUser, isAdminForVille, isGlobalAdmin } from './lib/http.mjs';
-import { svcSelect, svcInsert, svcUpdate, svcDelete, svcRpc, storageUpload, storageDownload, storageSignedUrl, isStoredFile } from './lib/supabase-service.mjs';
+import { svcSelect, svcInsert, svcDelete, svcRpc, storageUpload, storageDownload, storageSignedUrl, isStoredFile } from './lib/supabase-service.mjs';
 import { isAllowedFeedUrl, alertsToGeoJSON, jamsToGeoJSON } from './lib/waze-feed.mjs';
 import { creerMoteur, cleAdministration, moteurConfigure } from './lib/assistant-moteur.mjs';
 import {
-  RESERVE_MICRO, PLAFOND_REPONSE, CARTE_MICRO, enveloppeDuJour, CAPACITES_CARTE, estUuid, territoireDeLaCommune, lireCommune, cleDeCouche, coucheDeLespace, jeuxDuTerritoire,
+  RESERVE_MICRO, PLAFOND_REPONSE, enveloppeDuJour, CAPACITES_CARTE, estUuid, territoireDeLaCommune, lireCommune, cleDeCouche, coucheDeLespace, jeuxDuTerritoire,
   couchesDesModules, couchesDuTerritoire, legendeDeLespace, clesDeLespace, estLue, couchesWaze, lireReferenceWaze, lireDemande, memoireDe, bilanDe, jobSigne, jobValide,
   depasseSaReserve,
 } from './lib/assistant-diagnostic.mjs';
@@ -102,7 +100,7 @@ const creditDuVisiteur = async (v) => creditDe(v, Number(await svcRpc('diagnosti
  */
 async function questionVisible(req, id, essai = null) {
   if (!estUuid(id)) return null;
-  const select = 'id,ville,essai_id,question,status,carte,carte_demandee_at,created_at';
+  const select = 'id,ville,essai_id,question,status,created_at';
   if (essai) return (await svcSelect('diagnostic_questions', { select, id: `eq.${id}`, essai_id: `eq.${essai.id}` }))[0] || null;
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) return null;
@@ -298,41 +296,6 @@ const ROUTES = {
     return new Response(null, { status: 204 });
   },
 
-  async 'POST carte'({ moteur, req, body, qui }) {
-    const q = await questionVisible(req, body?.id, qui.essai);
-    if (!q || q.status !== 'complete') return erreur(404, 'Réponse introuvable ou pas encore terminée.');
-    if (q.carte) return json({ carte: q.carte });
-    if (!q.essai_id && !await moduleAllume(q.ville)) return eteint();
-    const composer = {
-      question: String(q.question).slice(0, 2000), reponse: String(body.reponse || '').slice(0, 4000),
-      cites: (Array.isArray(body.cites) ? body.cites : []).map(String).slice(0, 40),
-      couches: Array.isArray(body.couches) ? body.couches.slice(0, 30) : [],
-      deja_dessine: (Array.isArray(body.deja_dessine) ? body.deja_dessine : []).map(String).slice(0, 20),
-    };
-    if (JSON.stringify(composer).length > 200_000) return erreur(413, 'Description de la carte trop longue.');
-    // La carte réserve son coût dans l'enveloppe de l'espace avant de partir, une seule fois
-    const prise = await svcRpc('reserve_diagnostic_carte', { p_id: q.id, p_reserve: CARTE_MICRO, p_limit: enveloppeDe(q.ville) });
-    if (prise === 'budget') return erreur(429, 'L\'espace a dépensé son budget de la journée : la carte de cette réponse ne sera pas dessinée.');
-    if (prise === 'reserved') await moteur.lancer({ job: `${q.id}-carte`, composer });
-    return json({ en_cours: true }, 202);
-  },
-
-  async 'GET carte'({ moteur, req, url, qui }) {
-    const q = await questionVisible(req, url.searchParams.get('id'), qui.essai);
-    if (!q) return erreur(404, 'Réponse introuvable.');
-    if (q.carte || !q.carte_demandee_at) return json({ carte: q.carte || null });
-    const r = await moteur.evenements(`${q.id}-carte`, 0);
-    const fait = (r.events || []).find((e) => e.type === 'carte');
-    if (fait) {
-      const { type: _type, cout, ...carte } = fait;
-      // Le coût réel remplace la réserve ; une carte qui ne le dit pas garde sa réserve entière
-      await svcUpdate('diagnostic_questions', { id: `eq.${q.id}`, carte: 'is.null', select: 'id' }, { carte, carte_cost_micro: Number.isFinite(cout) ? Math.ceil(cout * 1e6) : CARTE_MICRO });
-      return json({ carte });
-    }
-    if (r.done) return json({ carte: null, echec: true });
-    return json({ en_cours: true });
-  },
-
   async 'POST zone'({ moteur, ville, body, origine, qui }) {
     const geometry = body?.geometry;
     if (geometry?.type !== 'Polygon' || JSON.stringify(geometry).length > 200_000) return erreur(400, 'Zone invalide.');
@@ -492,9 +455,9 @@ const ESSAI_ROUTES = {
 };
 
 // Les routes que sert le témoin d'un visiteur de l'essai : jamais les données d'un espace ni son flux Waze.
-const POUR_LE_VISITEUR = new Set(['territoire', 'apercu', 'contour', 'question', 'evenements', 'arret', 'carte', 'zone', 'prechauffer', 'job', 'questions']);
+const POUR_LE_VISITEUR = new Set(['territoire', 'apercu', 'contour', 'question', 'evenements', 'arret', 'zone', 'prechauffer', 'job', 'questions']);
 // Les routes qui portent un identifiant de question s'appuient sur la base pour l'autorisation ; les autres nomment l'espace.
-const PAR_QUESTION = new Set(['evenements', 'arret', 'carte']);
+const PAR_QUESTION = new Set(['evenements', 'arret']);
 
 /**
  * Qui demande : un administrateur de l'espace `ville` (sa session), ou un visiteur de l'essai (son témoin), qui

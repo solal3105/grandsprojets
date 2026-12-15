@@ -23,7 +23,7 @@ import { useZone } from './useZone.js'
 export function useSessionDiagnostic({ api, compte, idLu, aller, actif = true, partage = {} }) {
   const { theme } = useTheme()
   const territoire = actif ? useTerritoire(api) : null
-  const conversation = actif ? useConversation(api, { store: compte, noms: territoire.noms, carteAffichee: decrireCarteAffichee }) : null
+  const conversation = actif ? useConversation(api, { store: compte, carteAffichee: decrireCarteAffichee }) : null
   const zone = actif ? useZone(api) : null
   const historique = ref(false)
   provide('diagnostic', { api, compte, territoire, conversation, zone, sombre: computed(() => theme.value === 'dark'), ...partage })

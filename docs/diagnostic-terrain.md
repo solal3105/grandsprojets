@@ -163,8 +163,10 @@ leurs abords dessinés dessous. Un classement calculé par un outil (rues ou
 quartiers classés, à l'encre) ne s'affiche sur une carte composée que si
 l'assistant l'y met. La page ne
 reconnaît aucun mot : elle dessine ce qu'on lui dit (`lib/carte.js`,
-`lib/dessin.js`), et ne demande la composition au moteur (`compose.mjs`) que
-pour une réponse qui n'a pas composé sa carte. Tout se reprend dans les
+`lib/dessin.js`). Le moteur ne rend pas sans carte composée une réponse qui a
+fait une zone ou posé des objets : il la renvoie une fois à l'assistant. Une
+réponse qui n'a pas composé sa carte montre ses zones et les objets que ses
+outils ont posés. Tout se reprend dans les
 réglages de la carte (« Objets montrés »).
 
 La carte qu'on regarde part avec la question suivante (`carte_affichee`,
@@ -206,13 +208,13 @@ lecture de quinze minutes vers les fichiers de l'espace.
 Chaque espace a une enveloppe de 5 $ par jour, à l'heure de Paris, pour toutes
 ses questions (`ENVELOPPE_MICRO`). Une question réserve 0,50 $ avant de partir
 (`RESERVE_MICRO` : sa réponse, que le moteur borne à 0,40 $, et une marge), puis
-règle ce qu'elle a réellement coûté. La carte de la réponse, demandée une fois
-la réponse terminée, réserve à son tour 0,10 $ (`CARTE_MICRO`) dans la même
-enveloppe, puis inscrit son coût réel. La base tient le plafond sous verrou
-(`reserve_diagnostic_question`, `reserve_diagnostic_carte`) : deux demandes
+règle ce qu'elle a réellement coûté, carte comprise (l'assistant la compose
+pendant la réponse). La base tient le plafond sous verrou
+(`reserve_diagnostic_question`) : deux demandes
 simultanées ne dépassent jamais l'enveloppe. Une question restée en cours plus
 de vingt minutes passe « expirée » et compte sa réserve entière, jusqu'à un
-règlement tardif ; une carte dont le coût n'arrive pas garde sa réserve.
+règlement tardif. `reserve_diagnostic_carte` et `CARTE_MICRO` restent en base
+pour les cartes demandées avant le 15/12/2026 : plus aucune page ne les appelle.
 
 Un site peut régler l'enveloppe de son contexte par la variable
 `DIAGNOSTIC_ENVELOPPE_DOLLARS` (`enveloppeDuJour`) : les aperçus des essais la

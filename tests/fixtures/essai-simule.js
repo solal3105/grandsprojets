@@ -115,7 +115,6 @@ export async function simulerEssai(page, { visiteur = null, reponse = reponsePar
       return route.fulfill(json(conversation ? miennes.sort((a, b) => a.tour - b.tour) : miennes.reverse()));
     }
     if (nom === 'arret') return route.fulfill({ status: 204, body: '' });
-    if (nom === 'carte') return route.fulfill(json({ carte: null }));
     return route.fulfill(json({ error: 'Route inconnue.' }, 404));
   });
   return relais;

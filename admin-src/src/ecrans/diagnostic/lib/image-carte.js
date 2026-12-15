@@ -27,7 +27,7 @@ const attendre = (map, evenement, ms) => new Promise((resolu) => {
 // La réponse réduite aux couches d'un thème, chacune montrée en entier, et cadrée sur la zone.
 function reduite(r, T, couches) {
   const base = (k) => String(k).replace(/__ctx$/, '')
-  const vue = { ...r, ov: r.ov.filter((f) => couches.includes(base(f.properties.layer))), pins: [], refs: [], composition: { cadrage: 'zone' }, reglages: {} }
+  const vue = { ...r, ov: r.ov.filter((f) => couches.includes(base(f.properties.layer))), pins: [], refs: [], cadrage: 'zone', reglages: {} }
   const toutes = planDeCarte(vue, T).couches
   vue.reglages = Object.fromEntries(Object.entries(toutes).map(([k, m]) => [k, { forme: m.ligne ? 'lignes' : m.n > DENSE ? 'chaleur' : 'pastilles', fond: false, mettre_en_avant: null }]))
   return vue
@@ -112,7 +112,7 @@ export function atelierDeCartes({ limite = Infinity } = {}) {
       // Le titre d'une échelle (« Résidences, bancs à moins de 400 m ») reste devant ses valeurs : « 0 » et « 1 » seuls ne disent rien.
       // Une entrée sans pastille (des minutes écrites sur la carte) s'écrit comme un titre, sans carré de couleur.
       const entrees = legendeDe(r, plan, T).map((x) => (['titre', 'texte'].includes(x.forme) ? { texte: x.texte, titre: true } : { couleur: x.couleur || x.degrade?.at(-1) || '#8c8c99', texte: x.texte }))
-      return { image: photographier(map.getCanvas()), ...sansRedite(entrees, r.composition?.pourquoi || sujetDeLaCarte(plan) || nomDeZoneAffiche(r.zoneLabel) || r.labels?.temps_trajet || r.question) }
+      return { image: photographier(map.getCanvas()), ...sansRedite(entrees, sujetDeLaCarte(plan) || nomDeZoneAffiche(r.zoneLabel) || r.labels?.temps_trajet || r.question) }
     } catch (e) {
       console.warn('[diagnostic] image de carte', e)
       return null

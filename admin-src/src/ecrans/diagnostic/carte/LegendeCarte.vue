@@ -19,9 +19,7 @@ const planDe = inject('planDe')
 
 const lecture = computed(() => {
   void props.echange.vc
-  const r = props.echange.r
-  const entrees = legendeDe(r, planDe(props.echange), territoire.noms.value, { sombre: props.sombre, traficDuMoment: props.traficDuMoment })
-  return { entrees, pourquoi: r.composition?.pourquoi?.trim() || '' }
+  return { entrees: legendeDe(props.echange.r, planDe(props.echange), territoire.noms.value, { sombre: props.sombre, traficDuMoment: props.traficDuMoment }) }
 })
 const ouvert = ref(props.ouverte)
 </script>
@@ -35,7 +33,6 @@ const ouvert = ref(props.ouverte)
       </CollapsibleTrigger>
       <CollapsibleContent class="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
         <div class="flex max-h-72 flex-col gap-2 overflow-y-auto px-2.5 pt-0.5 pb-2">
-          <p v-if="lecture.pourquoi" class="text-pretty text-muted-foreground">{{ lecture.pourquoi }}</p>
           <ul class="flex flex-col gap-1.5">
             <li v-for="x in lecture.entrees" :key="x.texte" :class="['flex items-start gap-2.5', x.forme === 'titre' && 'pt-1 font-medium', x.fond && 'text-muted-foreground']">
               <span v-if="x.forme === 'texte'" class="w-4 shrink-0" aria-hidden="true" />

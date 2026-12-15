@@ -132,7 +132,7 @@ function dessinerReponse() {
   // Une réponse terminée qui ne place rien se cadre sur le territoire, une fois son contour arrivé.
   const territoireSeul = r.termine && !r.zones.length && !r.ov.length
   const contour = territoire.contour.value?.features || []
-  const cle = `${r.id}|${r.termine ? `fin|${r.composition ? 'composee' : ''}` : r.zones.length}|${r.trajetsFaits}|${r.cadrerSur || ''}|${territoireSeul ? contour.length : ''}`
+  const cle = `${r.id}|${r.termine ? 'fin' : r.zones.length}|${r.trajetsFaits}|${r.cadrerSur || ''}|${territoireSeul ? contour.length : ''}`
   if (cle !== cadre) {
     const meme = cadre.startsWith(`${r.id}|`)
     cadre = cle

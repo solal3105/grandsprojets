@@ -2,15 +2,12 @@
  * Ce que montre la carte d'une réponse, calculé sans Mapbox : les couches de
  * données qu'elle porte (avec leurs champs utiles), la forme de chacune
  * (pastilles, lignes, chaleur, masquée), ce qui est mis en avant, les
- * couleurs, la légende, les étiquettes, et la description de ces couches
- * envoyée au moteur pour composer la carte une fois la réponse écrite.
+ * couleurs, la légende et les étiquettes.
  *
  * La carte que l'assistant compose lui-même (r.carte : chaque couche, son
  * titre, sa forme, sa couleur, le champ qui colorie, celui qui fait la taille,
  * celui qui s'écrit) passe d'abord : seules ses couches se voient parmi les
- * données. Sinon, la composition du moteur après la réponse (r.composition :
- * couches retenues, cadrage, phrase). Les réglages de la personne (r.reglages)
- * passent devant les deux. Aucun nom de couche, de champ ou de valeur n'est
+ * données. Les réglages de la personne (r.reglages) passent devant elle. Aucun nom de couche, de champ ou de valeur n'est
  * reconnu ici : les champs se choisissent par leurs valeurs.
  *
  * `T` décrit le territoire : nom(cle), court(cle), champ(nom), valeur(champ, v).
@@ -296,19 +293,15 @@ export function planDeCarte(r, T) {
   const composee = r.carte?.length ? Object.fromEntries(r.carte.map((c) => [c.key, c])) : null
   const voulus = composee ? Object.fromEntries(r.carte.map((c) => [c.key, [c.couleur_par, c.taille_par, c.etiquette_par, c.effectif_par].filter(Boolean)])) : {}
   const couches = couchesDe(r, T, voulus)
-  const composees = composee ? null : r.composition?.couches
   const styles = {}
   for (const [k, m] of Object.entries(couches)) {
-    const choix = composees?.find((c) => c.key === k)
     const pres = r.pres[k], reglage = r.reglages[k] || {}
     // Une carte composée par l'assistant ne montre que ses couches parmi les données (les réglages peuvent en afficher
-    // d'autres). Une fois la carte composée après coup, une couche que le moteur n'a pas retenue reste cachée ; une couche
-    // que son outil déclare toujours visible (les lignes d'un réseau demandé) reste affichée.
+    // d'autres). Sans elle, une couche de contexte reste cachée ; une couche que son outil déclare toujours visible (les
+    // lignes d'un réseau demandé) reste affichée.
     let s = composee
       ? (composee[k] ? depuisLaCarte(composee[k], m) : { forme: 'masquee', fond: false, seulement: null, mettre_en_avant: null })
-      : choix || { forme: (m.ctx || Array.isArray(composees)) && !pres?.toujours ? 'masquee' : formeDe(m), fond: false, seulement: null, mettre_en_avant: null }
-    // Un moteur d'avant `seulement` disait « ne garder que ces objets » par une mise en avant sur une couche en fond.
-    if (choix && !('seulement' in choix) && choix.fond && conditions(choix.mettre_en_avant).length) s = { ...s, seulement: choix.mettre_en_avant, mettre_en_avant: null }
+      : { forme: m.ctx && !pres?.toujours ? 'masquee' : formeDe(m), fond: false, seulement: null, mettre_en_avant: null }
     if (pres?.couleur_par && !s.couleur_par && m.champs[pres.couleur_par]) s = { ...s, couleur_par: pres.couleur_par }
     if (pres?.couleurs && s.couleur_par === pres.couleur_par && !s.couleurs) s = { ...s, couleurs: pres.couleurs }
     // Une couleur de l'assistant qu'on prendrait pour la zone étudiée n'est pas gardée, ni deux couleurs de valeurs confondues.
@@ -330,7 +323,7 @@ export function planDeCarte(r, T) {
     if (s.forme === 'surfaces' && !m.surface) s.forme = formeDe(m)
     if (s.forme === 'lignes' && !m.ligne && !m.surface) s.forme = 'pastilles'
     // Des centaines de pastilles au premier plan ne se lisent plus : chaleur, sauf choix explicite de l'assistant, du moteur ou de la personne.
-    if (!reglage.forme && !choix && !composee?.[k]?.forme && s.forme === 'pastilles' && !s.fond && !m.ligne && m.n > DENSE) s.forme = 'chaleur'
+    if (!reglage.forme && !composee?.[k]?.forme && s.forme === 'pastilles' && !s.fond && !m.ligne && m.n > DENSE) s.forme = 'chaleur'
     styles[k] = s
   }
   // Deux cartes de chaleur à la fois se fondent l'une dans l'autre (L6 du banc : la nuit et le jour, en deux bleus) :
@@ -338,7 +331,7 @@ export function planDeCarte(r, T) {
   // Une forme que la personne a choisie reste.
   const chaleurs = Object.keys(styles).filter((k) => styles[k].forme === 'chaleur' && !styles[k].fond && !r.reglages[k]?.forme)
   if (chaleurs.length > 1) for (const k of chaleurs) styles[k] = { ...styles[k], forme: 'pastilles' }
-  const retenues = composee ? Object.keys(composee) : (composees || []).map((c) => c.key)
+  const retenues = composee ? Object.keys(composee) : []
   const rangOrdre = (k) => (retenues.includes(k) ? retenues.indexOf(k) : retenues.length)
   const ordre = Object.keys(couches).sort((a, b) => rangOrdre(a) - rangOrdre(b))
   const ordreDessin = dessusDessous(ordre, styles, r.ov)
@@ -684,41 +677,6 @@ function resserree(items) {
     else out.splice(i, 0, { categorie_de: groupe, autres: true, n: 1, forme: 'texte' })
   }
   return out.map(({ categorie_de: groupe, autres, n, ...x }) => (autres ? { ...x, texte: `${groupe} : ${pluriel(n, 'autre catégorie', 'autres catégories')}` } : x))
-}
-
-/** Les filtres posés par la recherche sur chaque couche (where des outils). */
-export function filtresDeRecherche(events) {
-  const out = {}
-  for (const e of events) {
-    if (e.type !== 'tool' || !e.args?.where) continue
-    for (const k of [].concat(e.args.layers || [], e.args.layer || [], e.args.rank_by || [])) (out[k] ||= new Set()).add(JSON.stringify(e.args.where))
-  }
-  return Object.fromEntries(Object.entries(out).map(([k, s]) => [k, [...s].map((x) => JSON.parse(x))]))
-}
-
-/**
- * Ce que le moteur reçoit pour composer la carte d'une réponse terminée : la
- * question, le texte sans renvois, les couches citées, chaque couche (nom,
- * géométrie, nombre, champs et leurs valeurs en français) et ce que les outils
- * ont déjà dessiné.
- */
-export function descriptionPourComposer(r, plan, T) {
-  const filtres = filtresDeRecherche(r.events)
-  const couches = Object.entries(plan.couches).map(([key, m]) => {
-    const noms = {}
-    for (const [c, vs] of Object.entries(m.champs)) for (const v of Object.keys(vs)) { const n = T.valeur(c, v); if (n !== String(v)) (noms[c] ||= {})[v] = n }
-    return {
-      key, nom: m.label, geometrie: m.ligne ? 'lignes' : 'points', nombre: m.n, consultee_par_la_recherche: !m.ctx, champs: m.champs,
-      ...(Object.keys(noms).length ? { noms } : {}), ...(filtres[key] && !m.ctx ? { filtres_recherche: filtres[key] } : {}),
-    }
-  })
-  const dessines = [...new Set(r.ov.filter((f) => SPECIALES.includes(f.properties.layer) && !f.properties.layer.endsWith('_label') && f.properties.layer !== 'depart_zone').map((f) => r.labels[f.properties.layer] || T.nom(f.properties.layer)))]
-  return {
-    reponse: String(r.answer || '').replace(/\s*\[\[[^\]]+\]\]/g, '').slice(0, 4000),
-    cites: [...String(r.answer || '').matchAll(/\[\[([a-z0-9_]+)#/g)].map((x) => x[1]),
-    couches,
-    deja_dessine: [...dessines, ...(r.zones.length ? [`Zone étudiée : ${r.zoneLabel}`] : [])],
-  }
 }
 
 const sansAccents = (x) => String(x || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()

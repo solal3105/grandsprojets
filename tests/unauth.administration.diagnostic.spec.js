@@ -1041,35 +1041,34 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await expect(page.locator('[data-outil-carte="survol"]')).toHaveAttribute('aria-label', 'Survoler le trajet');
   });
 
-  test('20.10.37 - « Montre les accidents de nuit » : la carte ne dessine que ceux-là, sans le reste de la zone, et la personne peut tout remontrer', async ({ page }) => {
-    const NUIT = ['Nuit sans éclairage public', 'Nuit avec éclairage public allumé'];
+  test('20.10.37 - Une réponse sans carte composée montre ses objets sans le reste de la zone, et la personne n\'en garde que certains dans les réglages', async ({ page }) => {
+    const NUIT = 'Nuit sans éclairage public';
     const accident = (i, lumiere) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [GARE[0] + 0.001 * i, GARE[1] + 0.0005 * (i % 3)] },
       properties: { ref: `accidents#${i}`, layer: 'accidents', gravite: i % 2 ? 'Blessé léger' : 'Blessé hospitalisé', lumiere, annee: 2023 } });
-    const lumieres = ['Plein jour', NUIT[0], 'Plein jour', NUIT[1], 'Plein jour', NUIT[0]];
-    await ouvrir(page, '/admin/diagnostic/', { relais: {
+    const lumieres = ['Plein jour', NUIT, 'Plein jour', 'Nuit avec éclairage public allumé', 'Plein jour', NUIT];
+    const relais = await ouvrir(page, '/admin/diagnostic/', { relais: {
       reponse: repondre([
         { type: 'zone', id: 'z1', label: 'Abords de la gare', geojson: { type: 'Polygon', coordinates: [[[4.82, 45.75], [4.85, 45.75], [4.85, 45.78], [4.82, 45.78], [4.82, 45.75]]] } },
         { type: 'overlay', layer: 'accidents', label: 'Accidents corporels 2020 à 2024', features: lumieres.map((l, i) => accident(i + 1, l)) },
         { type: 'overlay', layer: 'accidents', label: 'Accidents corporels 2020 à 2024', context: true, features: [7, 8].map((i) => accident(i, 'Plein jour')) },
-      ], 'Trois accidents ont eu lieu de nuit autour de la gare.'),
-      carte: { pourquoi: 'Les accidents de nuit autour de la gare.', cadrage: 'zone', couches: [
-        { key: 'accidents', forme: 'pastilles', fond: false, seulement: [{ champ: 'lumiere', valeurs: NUIT }], mettre_en_avant: null, couleur_par: null },
-      ] },
+      ], 'Six accidents ont eu lieu autour de la gare.'),
     } });
-    await poserEtAttendre(page, 'Montre les accidents de nuit', 'Trois accidents ont eu lieu de nuit');
-    const filtre = () => etatCarte(page, (m) => JSON.stringify(m.getFilter('accidents~pt')));
-    await expect.poll(filtre).toContain('Nuit sans éclairage public');
-    expect(await filtre()).toContain('lumiere');
-    // Le reste de la zone, de jour, n'est pas dessiné
+    await poserEtAttendre(page, 'Les accidents autour de la gare', 'Six accidents ont eu lieu');
+    const filtre = () => etatCarte(page, (m) => JSON.stringify(m.getFilter('accidents~pt') ?? null));
+    await expect.poll(() => etatCarte(page, (m) => m.getLayoutProperty('accidents~pt', 'visibility') ?? 'visible')).toBe('visible');
+    // Le reste de la zone n'est pas dessiné, et la page ne demande aucune autre carte au moteur
     expect(await etatCarte(page, (m) => m.getLayoutProperty('accidents__ctx~pt', 'visibility'))).toBe('none');
-    await expect(legende(page)).toContainText('Accidents, nuit sans éclairage public ou nuit avec éclairage public allumé');
-    // Les réglages disent ce que la carte garde, et remontrent tout à la demande
+    expect(await filtre()).not.toContain(NUIT);
+    expect(relais.demandes.filter((d) => d.route === 'carte')).toHaveLength(0);
+    // La personne ne garde que les accidents de nuit, puis remontre tout
     await page.getByRole('button', { name: 'Réglages de la carte' }).click();
     const montres = page.getByRole('combobox', { name: /^Objets de .* montrés$/ }).first();
-    await expect(montres).toContainText('Seulement');
+    await montres.click();
+    await page.getByRole('option', { name: new RegExp(`^Seulement .*${NUIT}`) }).click();
+    await expect.poll(filtre).toContain(NUIT);
     await montres.click();
     await page.getByRole('option', { name: 'Tous les objets (6)' }).click();
-    await expect.poll(filtre).not.toContain('Nuit sans éclairage public');
+    await expect.poll(filtre).not.toContain(NUIT);
   });
 
   test('20.10.38 - L\'assistant compose la carte : seules ses couches se voient, à ses couleurs, et la carte vue part avec la question suivante', async ({ page }) => {
@@ -1477,7 +1476,7 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await expect.poll(async () => { const [o, s, e, n] = await empriseVue(page); return o < CX && e > CX && s < CY && n > CY && e - o < 0.5; }).toBe(true);
   });
 
-  test('20.10.42 - Une carte cadrée sur la zone se cadre sur ce qu\'elle montre quand cela n\'en occupe qu\'un coin', async ({ page }) => {
+  test('20.10.42 - Une réponse se cadre sur ce qu\'elle montre quand cela n\'occupe qu\'un coin de sa zone', async ({ page }) => {
     // Les accidents de Lyon seuls, montrés sur toute la Métropole : une tache au milieu d'une grande carte
     const coin = [CX + 0.15, CY + 0.15];
     const accidents = Array.from({ length: 6 }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [coin[0] + 0.002 * i, coin[1] + 0.001 * (i % 3)] }, properties: { ref: `accidents#${i}`, layer: 'accidents', gravite: 'Blessé léger' } }));
@@ -1486,7 +1485,6 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
         { type: 'zone', id: 'z1', label: 'Territoire : Métropole exemple', geojson: { type: 'Polygon', coordinates: [[[CX - 0.2, CY - 0.2], [CX + 0.2, CY - 0.2], [CX + 0.2, CY + 0.2], [CX - 0.2, CY + 0.2], [CX - 0.2, CY - 0.2]]] } },
         { type: 'overlay', layer: 'accidents', label: 'Accidents corporels', features: accidents },
       ], 'Six accidents ont eu lieu dans la commune.'),
-      carte: { pourquoi: 'Les accidents de la commune.', cadrage: 'zone', couches: [{ key: 'accidents', forme: 'pastilles', fond: false, seulement: null, mettre_en_avant: null, couleur_par: null }] },
     } });
     await poserEtAttendre(page, 'Et dans la commune seulement ?', 'Six accidents ont eu lieu');
     await expect.poll(async () => { const [o, s, e, n] = await empriseVue(page); return o <= coin[0] + 0.001 && e >= coin[0] + 0.009 && s <= coin[1] + 0.001 && n >= coin[1] && e - o < 0.2; }).toBe(true);

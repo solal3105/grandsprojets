@@ -13,7 +13,7 @@
 import { POLICE } from '@/lib/carte/nouvelle.js'
 import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
-import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesEnDouble, etiquettesRepetees, gardees, miseEnAvant, montre, ordreDesNoms, rampeTemps, remplit, retenuDuClassement, rgba, tailleDEmpreinte, tempsRecouverts } from './carte.js'
+import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesEnDouble, etiquettesRepetees, gardees, miseEnAvant, montre, ordreDesNoms, rampeTemps, retenuDuClassement, rgba, tailleDEmpreinte, tempsRecouverts } from './carte.js'
 import { repere } from './texte.js'
 import { cameraVoulue, marquerVolumes } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
@@ -206,7 +206,7 @@ export function dessiner(map, r, plan, { focus = null } = {}) {
   const lignesDessus = Object.entries(plan.styles).some(([k, st]) => st.forme === 'lignes' && !st.fond && r.ov.some((f) => f.properties.layer === k))
   map.setPaintProperty('dg-zone-trait', 'line-width', lignesDessus ? BANDE : TRAIT)
   map.setPaintProperty('dg-zone-trait', 'line-opacity', lignesDessus ? 0.25 : 1)
-  map.setLayoutProperty('dg-zone-bande', 'visibility', couvert || r.composition?.cadrage === 'cites' ? 'none' : 'visible')
+  map.setLayoutProperty('dg-zone-bande', 'visibility', couvert ? 'none' : 'visible')
   const cite = retenu.unitesCitees.length ? ['in', ['get', 'text'], ['literal', retenu.unitesCitees]] : true
   map.setPaintProperty('dg-aires-fond', 'fill-opacity', ['case', cite, ['interpolate', ['linear'], ['coalesce', ['get', 't'], 0], 0, 0.03, 1, 0.55], 0.02])
   map.setPaintProperty('dg-aires-bord', 'line-opacity', ['case', cite, ['interpolate', ['linear'], ['coalesce', ['get', 't'], 0], 0, 0.35, 1, 0.9], 0.15])
@@ -419,10 +419,10 @@ export function eventail(map) {
 export const emprise = (objets) => empriseDe(objets.filter((f) => f?.geometry?.coordinates))
 
 /**
- * Cadre la carte sur la réponse. Le cadrage choisi par la composition passe
- * d'abord (la zone, ou les objets cités) ; sinon un classement cadre sur ses
- * objets, et la zone étudiée n'entre dans le cadre que si elle n'est pas
- * beaucoup plus grande qu'eux. Sans rien à placer, le territoire (`territoire`).
+ * Cadre la carte sur la réponse. Une image de la carte (`cadrage: 'zone'`) part
+ * de la zone ; sinon un classement cadre sur ses objets, et la zone étudiée
+ * n'entre dans le cadre que si elle n'est pas beaucoup plus grande qu'eux.
+ * Sans rien à placer, le territoire (`territoire`).
  */
 export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom: 48, left: 48, right: 48 }, territoire = [] } = {}) {
   // Une carte inclinée ou tournée le reste : sans elles, Mapbox remettrait la carte à plat. Un objet seul (une rue, une
@@ -431,26 +431,16 @@ export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom
   const ajuster = (objets) => { const b = emprise(objets); if (!b) return false; map.fitBounds(b, options); return true }
   // La zone que la personne a demandé de regarder (réglage de la carte) passe avant tout.
   if (r.cadrerSur && ajuster(r.zones.filter((z) => z.properties.id === r.cadrerSur))) return
-  const cadrage = r.composition?.cadrage
-  // Toute la zone, sauf quand ce que la carte montre n'en occupe qu'une petite part : les accidents de Lyon seuls ne se
-  // regardent pas à l'échelle de toute la Métropole (cadrage.js).
-  if (cadrage === 'zone' && r.zones.length && ajuster(objetsDuCadre({ zones: r.zones, sujet: r.ov.filter((f) => montre(r, plan, f) && !plan.styles[f.properties.layer].fond) }))) return
-  if (cadrage === 'cites') {
-    // Les objets cités, ceux qu'une couche garde seuls et ceux qu'elle met en avant, s'ils se voient.
-    const cites = r.ov.filter((f) => {
-      if (!montre(r, plan, f)) return false
-      const s = plan.styles[f.properties.layer], seuls = gardees(r, f.properties.layer, s), cs = miseEnAvant(r, f.properties.layer, s)
-      return f.properties.cite === 'oui' || seuls.length > 0 || (cs.length > 0 && remplit(f, cs))
-    })
-    if (ajuster([...r.pins, ...cites])) return
-  }
+  // Une image de la carte montre toute la zone, sauf quand ce qu'elle montre n'en occupe qu'une petite part : les
+  // accidents de Lyon seuls ne se regardent pas à l'échelle de toute la Métropole (cadrage.js).
+  if (r.cadrage === 'zone' && r.zones.length && ajuster(objetsDuCadre({ zones: r.zones, sujet: r.ov.filter((f) => montre(r, plan, f) && !plan.styles[f.properties.layer].fond) }))) return
   const { objets } = sujetDuCadre(r, plan)
   // Une réponse qui ne place rien laisse la carte sur le territoire de l'espace, jamais sur toute la France.
   if (!ajuster(objets.length ? objets : r.ov)) ajuster(territoire)
 }
 
 /**
- * Ce que contient le cadre d'une réponse, sans choix de la composition : son sujet (un classement, sinon ce qu'elle
+ * Ce que contient le cadre d'une réponse : son sujet (un classement, sinon ce qu'elle
  * montre au premier plan, avec les lieux d'un temps de trajet, un itinéraire en trafic et une rue dessinée en coupe), ses lieux, et la zone étudiée
  * si elle n'est pas beaucoup plus grande que le sujet (cadrage.js). zoneVue dit si la zone y entre.
  */
