@@ -18,6 +18,7 @@ import {
   marquagesDeLaBande, mesureDeLaCoupe, mesureDeLaRue, metres, noteDuRuban, phraseDeLaSource, rubanDeLaRue,
 } from './coupe.js'
 import { BANDE, CLASSES, PIED, chiffresDuProfil, etatDe, geometrieDuProfil, legendeDuProfil, motDuNonMesure, noteDuProfil, sensDuProfil } from './profil-en-long.js'
+import { phraseDuSchema } from './composition.js'
 
 // L'encre et le gris des documents (lib/pdf.js), l'orange d'un trottoir trop étroit, et une police que tout appareil
 // a : un SVG rendu en image ne voit pas les polices de la page.
@@ -229,7 +230,7 @@ export function figuresDeLaCoupe(coupe, options = {}) {
   const choisie = Math.min(frise.length - 1, Math.max(0, coupe.choisie ?? 0)), seq = frise[choisie]
   const ruban = svgDuRuban(coupe, { ...options, choisie })
   const coupes = seq.coupe ? enCoupe({ ...seq.coupe, titre: `Séquence ${seq.numero}` }, `Coupe : ${coupe.titre}, ${minuscule(seq.intitule)}`) : []
-  const sansLargeur = coupes.length ? null : `Le gestionnaire ne publie pas de largeur sur la ${minuscule(seq.intitule)}.`
+  const sansLargeur = coupes.length ? null : [`Le gestionnaire ne publie pas de largeur sur la ${minuscule(seq.intitule)}.`, phraseDuSchema(seq.schema)].filter(Boolean).join(' ')
   return [
     ...(ruban ? [{ genre: 'rue', titre: `Vue de haut : ${coupe.titre}`, mesure: mesureDeLaRue(coupe), images: ruban.images, description: `${coupe.titre} vue de haut, ${mesureDeLaRue(coupe)}.`, lignes: lignesDe(noteDuRuban(ruban.ruban), sansLargeur, coupes.length ? null : source) }] : []),
     ...coupes,
@@ -300,15 +301,16 @@ const m = (v) => (v == null || !Number.isFinite(Number(v)) ? '' : Math.round(Num
  */
 export function tableauDeLaRue(coupe) {
   const enSequences = Boolean(coupe.sequences?.length), titre = coupe.titre || 'Rue'
-  const largeurs = (c) => {
-    if (!c) return ['', '', '', '', '', 'Le gestionnaire ne publie pas de largeur sur cette séquence.', '']
+  // Une séquence sans mesure dit sa composition d'après OpenStreetMap, sans largeur, quand le moteur l'envoie.
+  const largeurs = (c, schema = null) => {
+    if (!c) return ['', '', '', '', '', phraseDuSchema(schema) || 'Le gestionnaire ne publie pas de largeur sur cette séquence.', schema ? 'Le gestionnaire ne publie pas de largeur sur cette séquence.' : '']
     const somme = (garder) => m(c.bandes.filter(garder).reduce((a, b) => a + b.largeur_m, 0))
     const trottoir = (cote) => { const b = c.bandes.find((x) => x.intitule === `Trottoir de ${cote}`); return b ? m(b.largeur_m) : '' }
     return [trottoir('gauche'), somme((b) => !b.trottoir && b.usage !== 'separateur'), somme((b) => b.usage === 'separateur'), trottoir('droite'), m(c.total_m), c.bandes.filter((b) => !b.aucun).map((b) => `${b.intitule} : ${metres(b.largeur_m)}`).join(' ; '), c.notes.join(' ')]
   }
   const LARGEURS = ['Trottoir de gauche (m)', 'Chaussées (m)', 'Séparateurs (m)', 'Trottoir de droite (m)', 'Largeur mesurée (m)', 'Bandes de gauche à droite', 'Ce que la coupe précise']
   return enSequences
-    ? { feuille: `Séquences ${titre}`, titre, entetes: ['Séquence', 'De', 'À', 'Longueur (m)', ...LARGEURS], lignes: coupe.sequences.map((q) => [q.numero ?? '', q.du || '', q.au || '', m(q.longueur_m), ...largeurs(q.coupe ? lectureDeLaCoupe(q.coupe) : null)]), notes: [`${titre} : ${mesureDeLaRue(coupe)}.`, phraseDeLaSource(coupe)].filter(Boolean) }
+    ? { feuille: `Séquences ${titre}`, titre, entetes: ['Séquence', 'De', 'À', 'Longueur (m)', ...LARGEURS], lignes: coupe.sequences.map((q) => [q.numero ?? '', q.du || '', q.au || '', m(q.longueur_m), ...largeurs(q.coupe ? lectureDeLaCoupe(q.coupe) : null, q.schema)]), notes: [`${titre} : ${mesureDeLaRue(coupe)}.`, phraseDeLaSource(coupe)].filter(Boolean) }
     : { feuille: `Coupe ${titre}`, titre, entetes: LARGEURS, lignes: [largeurs(lectureDeLaCoupe(coupe))], notes: [phraseDeLaSource(coupe)].filter(Boolean) }
 }
 

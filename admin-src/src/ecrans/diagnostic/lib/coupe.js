@@ -38,6 +38,10 @@ export const TEINTES = {
   hors_circulation: { fond: 'bg-zinc-500 dark:bg-zinc-600', trace: 'fill-zinc-500 dark:fill-zinc-600', papier: '#71717a' },
   separateur: { fond: 'bg-stone-300 dark:bg-stone-500', trace: 'fill-stone-300 dark:fill-stone-500', papier: '#d6d3d1' },
   inconnu: { fond: 'bg-muted', trace: 'fill-muted', papier: '#f4f4f5' },
+  // Ce que dit seulement la composition d'OpenStreetMap, sans largeur (lib/composition.js).
+  stationnement: { fond: 'bg-zinc-400 dark:bg-zinc-500', trace: 'fill-zinc-400 dark:fill-zinc-500', papier: '#a1a1aa' },
+  cyclable: { fond: 'bg-stone-400 dark:bg-stone-500', trace: 'fill-stone-400 dark:fill-stone-500', papier: '#a8a29e' },
+  pietons: { fond: 'bg-stone-200 dark:bg-zinc-500', trace: 'fill-stone-200 dark:fill-zinc-500', papier: '#e7e5e4' },
 }
 
 // Le dessin d'une coupe, en pixels : l'épaisseur d'une façade et sa hauteur, la hauteur de la chaussée et celle de ce
@@ -161,14 +165,15 @@ export function phraseDeLaSource(coupe) {
 
 /**
  * La frise d'une rue en séquences (coupe.sequences, envoyée par le moteur pour un profil en travers) : une case par
- * séquence, de la part de la rue que fait sa longueur, mesurée ou non, avec ce qu'en dit sa légende. [] pour une coupe
+ * séquence, de la part de la rue que fait sa longueur, mesurée ou non, avec ce qu'en dit sa légende et sa composition
+ * sans largeur d'après OpenStreetMap quand le moteur l'envoie (schema, lib/composition.js). [] pour une coupe
  * d'un seul tronçon.
  */
 export function friseDeLaRue(coupe) {
   const seqs = coupe?.sequences || []
   const total = seqs.reduce((a, q) => a + (Number(q.longueur_m) || 0), 0)
   return seqs.map((q) => ({
-    ref: q.ref, numero: q.numero, mesuree: Boolean(q.coupe), coupe: q.coupe,
+    ref: q.ref, numero: q.numero, mesuree: Boolean(q.coupe), coupe: q.coupe, schema: q.schema || null,
     part: total ? (Number(q.longueur_m) || 0) / total : 1 / seqs.length,
     intitule: [`Séquence ${q.numero}`, q.du || q.au ? `${q.du ? `de ${q.du}` : ''}${q.du && q.au ? ' ' : ''}${q.au ? `à ${q.au}` : ''}` : null, q.longueur_m ? `${nombre(q.longueur_m)} m` : null].filter(Boolean).join(', '),
   }))
@@ -306,7 +311,8 @@ function croiseesAuxBouts(coupe, sequences, kl) {
  */
 export function rubanDeLaRue(coupe, largeurVue, mesurer = (texte) => texte.length * 6, { exagerationMax = RUBAN.exagerationMax } = {}) {
   const frise = friseDeLaRue(coupe)
-  if (!frise.length || !(largeurVue > 0)) return null
+  // Une rue que personne ne mesure n'a pas de vue de haut : sans largeur, elle ne se dessine pas à l'échelle.
+  if (!frise.some((q) => q.mesuree) || !(largeurVue > 0)) return null
   const longueurs = coupe.sequences.map((q) => Number(q.longueur_m) || 0)
   const total = longueurs.reduce((a, b) => a + b, 0)
   const colonnes = frise.map((q) => (q.coupe ? colonneDe(q.coupe) : null))
