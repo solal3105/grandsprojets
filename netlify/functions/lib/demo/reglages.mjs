@@ -20,14 +20,16 @@ export const PAGE_TEXT_BRUT_CHARS = 20000;
 export const PDF_PAR_PAGE_MAX = 20;
 export const PDF_OCTETS_MAX = 30000000;
 
+/* Le nom d'une catégorie est aussi son libellé sur la carte : il s'écrit avec
+   ses accents (« mobilité »), comme dans les espaces faits à la main. */
 export const CATEGORIES = {
   'urbanisme': 'urbanisme',
-  'renovation-urbaine': 'renovation urbaine',
-  'mobilite': 'mobilite',
+  'renovation-urbaine': 'rénovation urbaine',
+  'mobilite': 'mobilité',
   'environnement': 'environnement',
-  'equipement-public': 'equipement public',
+  'equipement-public': 'équipement public',
   'patrimoine': 'patrimoine',
-  'economique': 'economique',
+  'economique': 'économique',
   'logement': 'logement',
   'cadre-de-vie': 'cadre de vie',
 };
