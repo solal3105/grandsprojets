@@ -59,14 +59,25 @@ function pauseAvantReprise(essai, reponse) {
   return Math.min(base, REPRISE_PAUSE_MAX_MS) * (0.75 + Math.random() * 0.5);
 }
 const REPERTOIRE_MAX_BYTES = 12000000;
+// Objets rendus au plus par une demande : une réponse pleine est peut-être tronquée
+const REPERTOIRE_PLAFOND = 5000;
 
 /* Les couches lues, et comment chacune nomme ses objets.
    `cle` identifie un objet de façon stable d'une tranche à l'autre : la
    géométrie ne voyage pas dans le brouillon, elle est relue au besoin. */
 const COUCHES_REPERTOIRE = [
-  // Les voies sont filtrées sur la commune elle-même : la table porte son code
-  // INSEE et le filtre attributaire y est rapide (470 voies en six secondes à Vienne).
-  { id: 'voie', typename: 'BDTOPO_V3:voie_nommee', parCode: true, nom: (p) => p.nom_voie_ban, nature: () => 'voie' },
+  /* Les voies se demandent par la boîte de la commune, comme les autres
+     couches, puis se trient sur leur code INSEE. Le filtre attributaire
+     (insee_commune) n'est pas indexé : 6 s à Vienne, mais 9 à 22 s pour les 324
+     voies de Villefranche-sur-Saône le 15/12/2026, au-delà du délai d'une
+     demande, et un tirage du banc est parti sans aucune rue (13 projets placés
+     au lieu de 29). Par la boîte, la même couche répond en une à deux secondes.
+     Il ne sert plus qu'en repli, quand la boîte d'une très grande ville
+     déborde le plafond d'objets d'une réponse (Marseille). */
+  {
+    id: 'voie', typename: 'BDTOPO_V3:voie_nommee', champs: 'cleabs,nom_voie_ban,insee_commune,geometrie', repliParCode: true,
+    nom: (p) => p.nom_voie_ban, nature: () => 'voie',
+  },
   { id: 'zone', typename: 'BDTOPO_V3:zone_d_activite_ou_d_interet', nom: (p) => p.toponyme },
   { id: 'habitat', typename: 'BDTOPO_V3:zone_d_habitation', nom: (p) => p.toponyme },
   { id: 'lieudit', typename: 'BDTOPO_V3:lieu_dit_non_habite', nom: (p) => p.toponyme },
@@ -79,7 +90,7 @@ const natureDe = (p) => [p.nature, p.nature_detaillee].filter(Boolean).join(', '
 async function wfsRepertoire(typename, cql, echeance, propertyName = null) {
   const q = new URLSearchParams({
     SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: typename,
-    OUTPUTFORMAT: 'application/json', COUNT: '5000', CQL_FILTER: cql,
+    OUTPUTFORMAT: 'application/json', COUNT: String(REPERTOIRE_PLAFOND), CQL_FILTER: cql,
   });
   if (propertyName) q.set('PROPERTYNAME', propertyName);
   for (let essai = 1; ; essai++) {
@@ -128,8 +139,11 @@ async function releverLeRepertoire(code) {
   const echecs = [];
   const parCouche = COUCHES_REPERTOIRE.map(async (couche) => {
     try {
-      const feats = await wfsRepertoire(couche.typename, couche.parCode ? `insee_commune='${code}'` : bboxCql(), echeance);
-      const retenus = couche.parCode ? feats : feats.filter((f) => dansLaCommune(f, code, contour));
+      let feats = await wfsRepertoire(couche.typename, bboxCql(), echeance, couche.champs);
+      if (couche.repliParCode && feats.length >= REPERTOIRE_PLAFOND) {
+        feats = await wfsRepertoire(couche.typename, `insee_commune='${code}'`, echeance, couche.champs);
+      }
+      const retenus = feats.filter((f) => dansLaCommune(f, code, contour));
       for (const f of retenus) {
         if (!f.geometry) continue;
         objets.push({

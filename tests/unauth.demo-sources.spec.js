@@ -155,4 +155,36 @@ test.describe('0.117 - Démo : marchés de la commune et site illisible', () => 
     expect(rep.couchesEnEchec).toBe(1);
     expect(rep.lieux).toEqual([]);
   });
+
+  /* Le filtre sur le code INSEE n'est pas indexé : 9 à 22 s pour les voies de
+     Villefranche-sur-Saône le 15/12/2026, et un tirage sans aucune rue. */
+  const voieDe = (cleabs, nom, insee) => ({ ...voie(cleabs, nom), properties: { cleabs, nom_voie_ban: nom, insee_commune: insee } });
+  function voiesParLaBoite(boite) {
+    const filtres = [];
+    const repondre = (url) => {
+      const couche = url.searchParams.get('TYPENAMES');
+      if (couche === 'BDTOPO_V3:commune') return json({ features: [{ type: 'Feature', properties: { nom_officiel: 'Exemple' }, geometry: contour }] });
+      if (couche !== 'BDTOPO_V3:voie_nommee') return json({ features: [] });
+      const cql = url.searchParams.get('CQL_FILTER');
+      filtres.push(cql);
+      return json({ features: cql.startsWith('BBOX') ? boite : [voieDe('V1', 'Rue des Vergers', /'(\d+)'/.exec(cql)[1])] });
+    };
+    return { filtres, repondre };
+  }
+
+  test('0.117.9 - les voies se demandent par la boîte et se trient sur le code de la commune', async () => {
+    const g = voiesParLaBoite([voieDe('V1', 'Rue des Vergers', '99903'), voieDe('V9', 'Rue de la Voisine', '99999')]);
+    const rep = await avecFetch(g.repondre, () => repertoireDe('99903'));
+    expect(g.filtres).toHaveLength(1);
+    expect(g.filtres[0]).toMatch(/^BBOX\(/);
+    expect(rep.lieux.map((l) => l.n)).toEqual(['Rue des Vergers']);
+  });
+
+  test('0.117.10 - une boîte qui déborde le plafond d\'une réponse repasse par le code de la commune', async () => {
+    const pleine = Array.from({ length: 5000 }, (_, i) => voieDe(`B${i}`, `Rue ${i}`, '99999'));
+    const g = voiesParLaBoite(pleine);
+    const rep = await avecFetch(g.repondre, () => repertoireDe('99904'));
+    expect(g.filtres).toEqual([expect.stringMatching(/^BBOX\(/), "insee_commune='99904'"]);
+    expect(rep.lieux.map((l) => l.n)).toEqual(['Rue des Vergers']);
+  });
 });
