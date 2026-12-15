@@ -285,7 +285,8 @@ export async function figuresEnImages(figures, echelle = 3) {
   const out = new Map()
   for (const [section, siennes] of figures) {
     const faites = []
-    for (const f of siennes) faites.push({ ...f, images: await Promise.all(f.images.map((i) => enImage(i, echelle))) })
+    // Une photo est déjà une image : seuls les dessins en vecteurs passent par le navigateur.
+    for (const f of siennes) faites.push({ ...f, images: await Promise.all(f.images.map((i) => (i.svg ? enImage(i, echelle) : i))) })
     out.set(section, faites)
   }
   return out

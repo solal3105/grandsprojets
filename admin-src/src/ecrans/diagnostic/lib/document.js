@@ -35,12 +35,20 @@ export const RESSERREE = 0.5
 
 export async function cartesDuDocument(doc, carteDe) {
   const cartes = new Map()
-  for (const k of new Set(doc.sections.map((s) => s.carte).filter((k) => k != null))) {
-    const f = await carteDe(k)
+  for (const s of doc.sections) {
+    const k = carteDeLaPartie(s)
+    if (k == null || cartes.has(k)) continue
+    const f = await carteDe(s.carte, s.couches?.length ? s.couches : null)
     if (f) cartes.set(k, f)
   }
   return cartes
 }
+
+/**
+ * La carte d'une partie : celle du tour qu'elle cite, réduite aux couches de ses sources quand le moteur les donne
+ * (section.couches). Deux parties qui citent le même tour avec d'autres couches montrent deux cartes.
+ */
+export const carteDeLaPartie = (s) => (s.carte == null ? null : s.couches?.length ? `${s.carte}|${s.couches.join(',')}` : s.carte)
 
 /**
  * Les dessins qu'emporte le document : les coupes de rue et les profils en long de sa réponse, et ceux des réponses

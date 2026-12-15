@@ -9,8 +9,9 @@
  * PDF est fait dans le navigateur : rien n'est calculé ni gardé ailleurs.
  */
 import { ACCENT, ENCRE, GRIS, chargerPdf, dessin, enLigne, figure, lisible, pages, tableau, texteRiche } from './pdf.js'
-import { RESSERREE, cartesDuDocument, nomDuFichier } from './document.js'
+import { RESSERREE, carteDeLaPartie, cartesDuDocument, nomDuFichier } from './document.js'
 import { figuresDuDocument } from './dessins-documents.js'
+import { avecLesPhotos } from './photos-documents.js'
 import { definitionRapport } from './rapport.js'
 import { geometrieDesBarres } from './graphique.js'
 import { nombre, pluriel } from '@/lib/nombres.js'
@@ -55,7 +56,7 @@ function barres(g) {
  * (dessinsDuDocument).
  */
 export async function definitionNote(doc, { territoire, date, carteDe, dessins = [] }) {
-  const cartes = await cartesDuDocument(doc, carteDe), figures = figuresDuDocument(dessins)
+  const cartes = await cartesDuDocument(doc, carteDe), figures = await avecLesPhotos(figuresDuDocument(dessins), doc)
   const toutes = [doc.objet, ...doc.sections.map((s) => `${s.texte}\n${(s.tableau?.lignes || []).flat().join(' ')}`), doc.limites].join('\n')
   const connues = (doc.refs || []).map((r) => r.ref)
   const ordre = [...new Set([...toutes.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]))].filter((r) => connues.includes(r))
@@ -80,7 +81,7 @@ export async function definitionNote(doc, { territoire, date, carteDe, dessins =
     content.push({ text: s.titre, style: 'section' }, ...texteRiche(s.texte, ordre))
     if (s.graphique?.barres?.length) content.push(barres(s.graphique))
     if (s.tableau?.colonnes?.length) content.push(tableau(s.tableau.colonnes, s.tableau.lignes || [], ordre))
-    const f = cartes.get(s.carte)
+    const f = cartes.get(carteDeLaPartie(s))
     if (f) content.push(doc.pages === 1 ? figure(f, Math.round(495 * RESSERREE)) : figure(f))
     for (const d of figures.get(s) || []) content.push(dessin(d))
   }

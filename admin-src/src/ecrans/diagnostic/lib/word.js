@@ -9,8 +9,9 @@
  * se fait dans le navigateur, avec la bibliothèque docx, chargée au premier
  * document ; `composerWord` la reçoit pour se faire aussi hors de la page.
  */
-import { RESSERREE, cartesDuDocument, nomDuFichier, tableauDe } from './document.js'
+import { RESSERREE, carteDeLaPartie, cartesDuDocument, nomDuFichier, tableauDe } from './document.js'
 import { figuresDuDocument, figuresEnImages } from './dessins-documents.js'
+import { avecLesPhotos } from './photos-documents.js'
 import { imageDeGraphique } from './graphique-image.js'
 import { blocs, ordreDesRenvois, texteSimple } from './texte.js'
 
@@ -105,7 +106,7 @@ export function composerWord(docx, doc, { territoire, date, cartes = new Map(), 
     if (g) corps.push(image(g.image, 'png', LARGEUR, Math.round((LARGEUR * g.hauteur) / g.largeur)), new Paragraph({ spacing: { after: 120 } }))
     const t = tableauDe(s.tableau)
     if (t) corps.push(tableau(t), new Paragraph({ spacing: { after: 120 } }))
-    const f = cartes.get(s.carte)
+    const f = cartes.get(carteDeLaPartie(s))
     if (f) corps.push(...carte(f))
     for (const d of dessins.get(s) || []) corps.push(...dessin(d))
   }
@@ -142,7 +143,7 @@ export function composerWord(docx, doc, { territoire, date, cartes = new Map(), 
 
 /** Prépare le document Word : { fichier (Blob), nom }. */
 export async function preparerWord(doc, { territoire, date, carteDe, dessins = [] }) {
-  const [docx, cartes, figures] = await Promise.all([import('docx'), cartesDuDocument(doc, carteDe), figuresEnImages(figuresDuDocument(dessins))])
+  const [docx, cartes, figures] = await Promise.all([import('docx'), cartesDuDocument(doc, carteDe), avecLesPhotos(figuresDuDocument(dessins), doc).then((f) => figuresEnImages(f))])
   const graphiques = new Map(doc.sections.filter((s) => s.graphique?.barres?.length).map((s) => [s, imageDeGraphique(s.graphique)]).filter(([, g]) => g))
   return { fichier: await docx.Packer.toBlob(composerWord(docx, doc, { territoire, date, cartes, graphiques, dessins: figures })), nom: nomDuFichier(doc.titre, 'docx') }
 }

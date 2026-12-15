@@ -12,8 +12,9 @@
  * bibliothèque pour se faire aussi hors de la page (essais).
  */
 import { nombre } from '@/lib/nombres.js'
-import { cartesDuDocument, nomDuFichier, phrasesDe, tableauDe, texteDesMorceaux } from './document.js'
+import { carteDeLaPartie, cartesDuDocument, nomDuFichier, phrasesDe, tableauDe, texteDesMorceaux } from './document.js'
 import { figuresDuDocument, figuresEnImages } from './dessins-documents.js'
+import { avecLesPhotos } from './photos-documents.js'
 import { texteSimple } from './texte.js'
 
 // La charte des documents de l'assistant (pdf.js), sans dièse, et Calibri : la police que tout poste de bureau a.
@@ -146,7 +147,7 @@ function figureDeCarte(s, f, { x, y, w, h }) {
 // Une partie : son message en titre, ses phrases à gauche, son visuel à droite. Une partie qui a une carte et un
 // graphique ou un tableau en fait deux diapositives : chaque diapositive ne montre qu'un visuel.
 function partie(p, sec, cartes) {
-  const carte = cartes.get(sec.carte), t = tableauDe(sec.tableau), g = sec.graphique?.barres?.length ? sec.graphique : null
+  const carte = cartes.get(carteDeLaPartie(sec)), t = tableauDe(sec.tableau), g = sec.graphique?.barres?.length ? sec.graphique : null
   const visuels = [carte && ['carte', carte], g && ['graphique', g], t && ['tableau', t]].filter(Boolean)
   const phrases = phrasesDe(sec)
   const notes = texteSimple(sec.texte)
@@ -248,7 +249,7 @@ export function composerDiaporama(PptxGenJS, doc, { territoire, date, cartes = n
     slideNumber: { x: L - X - 0.6, y: 7.0, w: 0.6, h: 0.3, fontFace: POLICE, fontSize: 9, color: '8A93A1', align: 'right' },
   })
   // La couverture prend la première carte citée, celle du lieu étudié.
-  const premiere = doc.sections.map((s) => cartes.get(s.carte)).find(Boolean)
+  const premiere = doc.sections.map((s) => cartes.get(carteDeLaPartie(s))).find(Boolean)
   couverture(p, doc, { territoire, date, carte: premiere })
   essentiel(p, doc)
   for (const sec of doc.sections) {
@@ -268,7 +269,7 @@ export const resumeDiaporama = (doc, dessins = 0) => {
 
 /** Prépare le diaporama : { fichier (Blob), nom }. */
 export async function preparerDiaporama(doc, { territoire, date, carteDe, dessins = [] }) {
-  const [{ default: PptxGenJS }, cartes, figures] = await Promise.all([import('pptxgenjs'), cartesDuDocument(doc, carteDe), figuresEnImages(figuresDuDocument(dessins, DESSIN_DIAPO), 4)])
+  const [{ default: PptxGenJS }, cartes, figures] = await Promise.all([import('pptxgenjs'), cartesDuDocument(doc, carteDe), avecLesPhotos(figuresDuDocument(dessins, DESSIN_DIAPO), doc).then((f) => figuresEnImages(f, 4))])
   const fichier = await composerDiaporama(PptxGenJS, doc, { territoire, date, cartes, dessins: figures }).write({ outputType: 'blob' })
   return { fichier: new Blob([fichier], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), nom: nomDuFichier(doc.titre, 'pptx') }
 }
