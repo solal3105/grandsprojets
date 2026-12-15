@@ -70,6 +70,17 @@
               <router-link to="/tarification#ugap" class="font-medium text-ink underline decoration-black/20 underline-offset-4 hover:decoration-ink">Ce que l'UGAP change pour votre achat</router-link>
             </p>
           </div>
+          <div id="apropos-bpifrance" class="mt-6 flex flex-col gap-5 border-t border-line pt-6 sm:flex-row sm:items-center sm:gap-7">
+            <img
+              :src="`${base}img/partners/bpifrance.svg`"
+              alt="Bpifrance"
+              width="77" height="22" loading="lazy"
+              class="h-7 w-auto shrink-0 self-start sm:w-[130px] sm:self-center sm:object-contain sm:object-left"
+            />
+            <p class="text-petit leading-relaxed text-ink-soft">
+              Le développement d'Open Projets est soutenu par Bpifrance.
+            </p>
+          </div>
         </div>
       </div>
     </section>

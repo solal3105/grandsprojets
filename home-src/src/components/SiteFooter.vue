@@ -86,8 +86,12 @@
       </p>
 
       <div class="mt-8 flex flex-col gap-6 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-5">
-          <img :src="`${base}img/partners/ugap-editeur-reference.png`" alt="Éditeur référencé UGAP-SCC" width="720" height="265" class="h-8 w-auto" loading="lazy" />
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <!-- Les marques de confiance, côte à côte : le référencement UGAP, puis le soutien de Bpifrance -->
+          <div class="flex shrink-0 items-center gap-5">
+            <img :src="`${base}img/partners/ugap-editeur-reference.png`" alt="Éditeur référencé UGAP-SCC" width="720" height="265" class="h-8 w-auto" loading="lazy" />
+            <img :src="`${base}img/partners/bpifrance.svg`" alt="Avec le soutien de Bpifrance" title="Avec le soutien de Bpifrance" width="77" height="22" class="h-5 w-auto" loading="lazy" />
+          </div>
           <p class="text-legende leading-snug text-ink-muted">
             © {{ year }} Open Projets, édité par VAZY,<br class="sm:hidden" />
             société à mission inscrite au RCS de Lyon.
