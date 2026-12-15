@@ -47,8 +47,6 @@ export function clientDuRelais({ parametres, entetes = () => ({}) }) {
     getDiagnosticEvents: (id, depuis, signal) => relais('evenements', { params: { id, depuis }, signal }),
     stopDiagnostic: (id) => relais('arret', { method: 'POST', params: { id } }),
     /** Demande la carte composée d'une réponse terminée (description de ses couches, voir lib/carte.js). */
-    requestDiagnosticMap: (id, description) => relais('carte', { method: 'POST', body: { id, ...description } }),
-    getDiagnosticMap: (id) => relais('carte', { params: { id } }),
     /** Lance les chiffres d'une zone tracée (sans modèle) : rend { job }, à suivre par getDiagnosticJob. */
     measureDiagnosticZone: (geometry) => relais('zone', { method: 'POST', body: { geometry } }),
     /** Charge le territoire dans le moteur avant la première question. */

@@ -76,7 +76,7 @@ const lecture = computed(() => {
       champs: Object.keys(m.champs).map((c) => [c, `Couleur par ${T.champ(c).toLowerCase()}`]),
     }
   }).sort((a, b) => rang(a.s) - rang(b.s))
-  return { couches, modifiee: Object.keys(r.reglages).length > 0 || conversation.vueModifiee.value, pourquoi: r.composition?.pourquoi?.trim() || '' }
+  return { couches, modifiee: Object.keys(r.reglages).length > 0 || conversation.vueModifiee.value }
 })
 
 function changer(reglages) {
@@ -100,10 +100,7 @@ const lire = (v) => (v === AUCUN ? null : v.split('&').map((x) => { const [champ
 <template>
   <div class="flex max-h-[min(32rem,70svh)] flex-col" data-reglages>
     <div class="flex items-start justify-between gap-3 border-b px-4 pt-3.5 pb-3">
-      <div>
-        <p class="font-medium">Réglages de la carte</p>
-        <p v-if="lecture.pourquoi" class="mt-0.5 text-xs leading-5 text-pretty text-muted-foreground">{{ lecture.pourquoi }}</p>
-      </div>
+      <p class="font-medium">Réglages de la carte</p>
       <Button v-if="lecture.modifiee" variant="ghost" size="sm" class="-mr-2 shrink-0" @click="revenir">Revenir au choix de l'assistant</Button>
     </div>
     <div class="flex min-h-0 flex-col divide-y overflow-y-auto">

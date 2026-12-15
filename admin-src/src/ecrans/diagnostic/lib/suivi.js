@@ -1,9 +1,8 @@
 /**
  * Ce que la page attend du moteur, à travers le relais (lib/donnees/diagnostic.js) : une
  * réponse se calcule en arrière-plan et se lit par paquets d'événements, comme
- * les chiffres d'une zone tracée et le chargement du territoire. La carte d'une
- * réponse terminée se compose ensuite à part. Chaque attente s'arrête avec son
- * signal (la page qui se ferme, une autre question ouverte).
+ * les chiffres d'une zone tracée et le chargement du territoire. Chaque attente
+ * s'arrête avec son signal (la page qui se ferme, une autre question ouverte).
  */
 
 const ATTENTE = 500 // entre deux lectures sans nouvel événement, en ms
@@ -99,26 +98,3 @@ export async function prechauffer(api, { recevoir, signal }) {
   return true
 }
 
-/**
- * La carte composée d'une réponse terminée : déjà faite, ou demandée au moteur
- * avec la description de ses couches (carte.js, descriptionPourComposer) puis
- * attendue une minute au plus. Rend null si elle ne vient pas : la carte
- * garde alors les couches lues par la recherche.
- */
-export async function carteComposee(api, id, decrire, signal) {
-  const lue = await api.getDiagnosticMap(id)
-  if (lue?.carte) return lue.carte
-  if (!lue?.en_cours) {
-    const description = decrire()
-    if (!description.couches.length) return null
-    const demandee = await api.requestDiagnosticMap(id, description)
-    if (demandee?.carte) return demandee.carte
-  }
-  for (let i = 0; i < 40; i++) {
-    await pause(1500, signal)
-    const r = await api.getDiagnosticMap(id)
-    if (r?.carte) return r.carte
-    if (!r?.en_cours) return null
-  }
-  return null
-}

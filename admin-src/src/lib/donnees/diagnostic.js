@@ -111,7 +111,7 @@ export function getDiagnosticQuestions({ conversation = null, limit = 60 } = {})
 const relaisDeLespace = clientDuRelais({ parametres: () => ({ ville: espace() }), entetes: () => ({ Authorization: `Bearer ${jeton()}` }) })
 export const {
   getDiagnosticTerritory, getDiagnosticOverview, getDiagnosticOutline, askDiagnostic, getDiagnosticEvents, stopDiagnostic,
-  requestDiagnosticMap, getDiagnosticMap, measureDiagnosticZone, preheatDiagnostic, getDiagnosticJob,
+  measureDiagnosticZone, preheatDiagnostic, getDiagnosticJob,
 } = relaisDeLespace
 /** Relie le flux Waze for Cities de l'espace (ses deux couches remplacent celles d'un flux relié avant) : { alertes, ralentissements } du moment. */
 export const linkWazeFeed = (feed) => relaisDeLespace.relais('waze', { method: 'POST', body: { feed }, signal: AbortSignal.timeout(40000) })

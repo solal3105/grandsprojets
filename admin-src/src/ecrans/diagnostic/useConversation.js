@@ -1,8 +1,7 @@
 import { computed, markRaw, onBeforeUnmount, ref, shallowReactive } from 'vue'
 import { mapboxgl } from '@/lib/carte/nouvelle.js'
-import { aUneCarte, appliquer, nouvelleReponse } from './lib/reponse.js'
-import { carteComposee, suivreReponse } from './lib/suivi.js'
-import { descriptionPourComposer, planDeCarte } from './lib/carte.js'
+import { appliquer, nouvelleReponse } from './lib/reponse.js'
+import { suivreReponse } from './lib/suivi.js'
 import { creerTrajets, refaireLesTrajets } from './lib/trajets.js'
 import * as mesure from './lib/mesure.js'
 
@@ -33,7 +32,7 @@ import * as mesure from './lib/mesure.js'
 
 const INTERROMPUE = 'La réponse s\'est interrompue avant la fin. Réessayez.'
 
-export function useConversation(api, { store, noms, carteAffichee = () => null }) {
+export function useConversation(api, { store, carteAffichee = () => null }) {
   const conversation = ref(crypto.randomUUID())
   const echanges = shallowReactive([])
   const controles = new Set()
@@ -77,18 +76,6 @@ export function useConversation(api, { store, noms, carteAffichee = () => null }
     rafraichir(e)
   }
 
-  async function composer(e, signal, posee) {
-    const r = e.r, debut = Date.now()
-    const decrire = () => descriptionPourComposer(r, planDeCarte(r, noms.value), noms.value)
-    const carte = await carteComposee(api, r.id, decrire, signal).catch(() => null)
-    if (signal.aborted) return
-    if (posee) mesure.carteComposee(r, Boolean(carte), debut)
-    if (!carte) return
-    r.composition = carte
-    r.versionCarte++
-    rafraichir(e)
-  }
-
   // `posee` : la question vient d'être posée d'ici, et sa fin se mesure une fois. Une réponse rouverte ne l'est pas.
   async function suivre(e, posee = false) {
     const r = e.r, controle = new AbortController()
@@ -114,8 +101,6 @@ export function useConversation(api, { store, noms, carteAffichee = () => null }
         if (statut === 'stopped') { r.arretee = true; terminer(e, null) } else terminer(e, INTERROMPUE)
       }
       finie()
-      // Une carte que l'assistant a composée lui-même n'est pas recomposée après coup.
-      if (r.answer && !r.erreur && aUneCarte(r) && !r.carte?.length) await composer(e, controle.signal, posee)
     } catch (err) {
       if (err.name !== 'AbortError') terminer(e, err.statut === 404 ? 'Cette réponse n\'existe plus.' : err.message || INTERROMPUE)
       finie(r.termine ? null : 'abandoned')

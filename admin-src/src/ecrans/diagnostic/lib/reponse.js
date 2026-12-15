@@ -38,7 +38,7 @@ export function nouvelleReponse({ id, question, tour = 1, conversation = null, a
     cout: null, ms: 0, termine: false, arretee: false, erreur: null,
     // Carte composée par l'assistant lui-même (couches montrées et leur réglage), sinon après la réponse (couches retenues,
     // cadrage, phrase), et réglages de la personne
-    carte: null, composition: null, reglages: {},
+    carte: null, reglages: {},
     // Calculs de Mapbox à refaire dans la page ({ calcul, zone } ou { calcul, couche }), et ce qu'ils ont donné : l'échelle
     // des temps de trajet ({ min, max }), le nombre de calculs posés et manqués
     calculs: [], echelleTemps: null, trajetsFaits: 0, trajetsManques: 0,
