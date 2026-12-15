@@ -12,6 +12,9 @@ import { pdfLu } from './pdf.mjs';
 import { CHAMPS_PROJET, CHAMPS_PROJET_REQUIS, PDF_PAR_PAGE_MAX } from './reglages.mjs';
 import { inChunks } from './texte.mjs';
 
+// Le modèle du tri des liens d'un site (voir son appel)
+const TRI_MODEL = process.env.DEMO_TRI_MODEL || 'gpt-4.1';
+
 // Extrait de source transmis au redacteur pour chaque projet : sans lui, les
 // puces "concretes" des articles etaient integralement inventees.
 export const SOURCE_EXCERPT_CHARS = 1800;
@@ -216,12 +219,17 @@ OPERATIONS : parmi les pages que tu gardes, celles dont l'intitule annonce a lui
       const user = JSON.stringify(lot.map((l, i) => ({ index: i, intitule: l.label, chemin: l.url.replace(/^https?:\/\/[^/]+/, '') })), null, 0);
       const out = await openAIStructured(
         [{ role: 'system', content: system }, { role: 'user', content: user }],
-        /* Le tri reste sur le GRAND modele : c'est un jugement, pas une
+        /* Le tri reste sur un GRAND modele : c'est un jugement, pas une
            extraction. Mesure sur Vannes : le modele leger n'ecarte que 9
            adresses sur 280 la ou le grand en ecarte 189, et chaque adresse
-           gardee a tort se paie ensuite en lecture. Le tri ne coute que
-           quelques appels par generation, l'economie serait fausse. */
-        'tri_liens', TRI_SCHEMA, 2000, 60000, 0.1
+           gardee a tort se paie ensuite en lecture.
+           gpt-4.1 plutot que gpt-4o depuis le banc du 15/12/2026 : 2 017 liens
+           reels de quatre sites (Villefranche-sur-Saone, Cremieu, Behren,
+           Quincieux), les 352 liens ou les modeles divergeaient juges a
+           l'aveugle sur leur intitule. gpt-4.1 ecarte 11 pages utiles, gpt-4o
+           16 (la maison de sante de Cremieu, a ses deux tirages), gpt-5.4-mini
+           30 a 39, gpt-4.1-mini 53 ; et il coute 20 % de moins que gpt-4o. */
+        'tri_liens', TRI_SCHEMA, 2000, 60000, 0.1, TRI_MODEL
       );
       const valides = (liste) => new Set((liste || []).filter((i) => Number.isInteger(i) && i >= 0 && i < lot.length));
       const ecartes = valides(out.ecarter);

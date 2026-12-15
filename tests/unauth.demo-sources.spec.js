@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { avisDeLaCommune, fetchBoamp, prefixeSirenCommune } from '../netlify/functions/lib/demo/annonces.mjs';
 import { arbitrerMarches } from '../netlify/functions/lib/demo/analyse.mjs';
+import { modeleQuiRaisonne } from '../netlify/functions/lib/demo/openai.mjs';
 import { repertoireDe } from '../netlify/functions/lib/demo/repertoire.mjs';
 import { inspectMairieSite } from '../netlify/functions/lib/demo/site-mairie.mjs';
 
@@ -109,6 +110,12 @@ test.describe('0.117 - Démo : marchés de la commune et site illisible', () => 
     const { retenus, ecartes } = arbitrerMarches([...propres, ecole, foyer], 12);
     expect(retenus).toContain(ecole);
     expect(ecartes).toEqual([foyer]);
+  });
+
+  test('0.117.13 - un modèle qui raisonne ne reçoit pas de température', () => {
+    // Le placement des projets passe à gpt-5.4-mini (banc du 15/12/2026), qui refuse ce réglage
+    expect(['gpt-5.4-mini', 'gpt-5.4-nano', 'o3'].every(modeleQuiRaisonne)).toBe(true);
+    expect(['gpt-4o', 'gpt-4.1', 'gpt-4o-mini'].some(modeleQuiRaisonne)).toBe(false);
   });
 
   test('0.117.4 - sans code INSEE, seule la recherche par l\'objet part', async () => {
