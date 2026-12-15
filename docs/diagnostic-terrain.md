@@ -44,8 +44,10 @@ chaussée : le dessin le dit sous lui.
 
 Les dessins d'une réponse partent avec son document : la coupe d'une rue, la
 rue entière vue de haut (avec la coupe de la séquence choisie par le moteur,
-comme à l'écran) et le profil en long. `lib/dessins-documents.js` en fait des
-SVG autonomes, clairs, à l'encre et aux gris des documents, d'après les mêmes
+comme à l'écran) et le profil en long. `lib/dessins.js` en fait des SVG
+autonomes, clairs, à l'encre et aux gris des documents ; la vue de haut et le
+profil en long de l'écran sont les mêmes SVG, aux couleurs de la page (rôles
+`PAGE`, qui suivent le thème), d'après les mêmes
 calculs purs que l'écran (`lectureDeLaCoupe` et `rubanDeLaRue` de
 `lib/coupe.js`, `geometrieDuProfil` de `lib/profil-en-long.js`) : aucune règle
 de mise en place n'y est réécrite, et les phrases de légende, de source et de

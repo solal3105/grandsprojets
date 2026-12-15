@@ -82,7 +82,7 @@ export function figure({ image, titre, legende }, largeur = 495) {
 }
 
 /**
- * La figure d'un dessin de la réponse (coupe d'une rue, rue vue de haut, profil en long : lib/dessins-documents.js) :
+ * La figure d'un dessin de la réponse (coupe d'une rue, rue vue de haut, profil en long : lib/dessins.js) :
  * son titre et ce qu'il mesure, ses chiffres, le dessin en vecteurs sur toute la largeur du texte, puis sa légende, ses
  * notes et sa source. Elle ne se coupe jamais d'une page à l'autre.
  */

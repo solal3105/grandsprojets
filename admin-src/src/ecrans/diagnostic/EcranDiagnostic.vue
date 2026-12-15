@@ -1,21 +1,16 @@
 <script setup>
-import { computed, provide, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { Add01Icon, Clock01Icon, DatabaseIcon, LockIcon, MessageSearch01Icon } from '@hugeicons/core-free-icons'
-import { Button } from '@/components/ui/button'
+import { DatabaseIcon, LockIcon, MessageSearch01Icon } from '@hugeicons/core-free-icons'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import { TEINTES, pageDuModule } from '@/cadre/sections.js'
 import { auteursEspace } from '@/lib/espace.js'
-import { useTheme } from '@/lib/theme.js'
 import { adresse, vueDe } from './adresses.js'
-import * as mesure from './lib/mesure.js'
-import { useConversation } from './useConversation.js'
-import { decrireCarteAffichee } from './lib/carte-affichee.js'
-import { useTerritoire } from './useTerritoire.js'
-import { useZone } from './useZone.js'
+import { useSessionDiagnostic } from './useSessionDiagnostic.js'
+import ActionsConversation from './ActionsConversation.vue'
 import EtatDiagnostic from './EtatDiagnostic.vue'
 import HistoriqueQuestions from './HistoriqueQuestions.vue'
 import VueDonnees from './donnees/VueDonnees.vue'
@@ -37,23 +32,27 @@ const router = useRouter()
 const page = pageDuModule('diagnostic')
 const lue = computed(() => vueDe(route))
 const vue = computed(() => lue.value.vue)
-const historique = ref(false)
 const petit = useMediaQuery('(max-width: 1023px)')
-const { theme } = useTheme()
 
-const territoire = store.isAdmin ? useTerritoire(api) : null
-const conversation = store.isAdmin ? useConversation(api, { store, noms: territoire.noms, carteAffichee: decrireCarteAffichee }) : null
-const zone = store.isAdmin ? useZone(api) : null
+function aller(v, { id = null, remplacer = false } = {}) {
+  router[remplacer ? 'replace' : 'push']({ ...adresse({ vue: v, id }), query: route.query })
+}
+
 const equipe = ref(new Map())
 if (store.isAdmin) auteursEspace().then((e) => { equipe.value = e })
-
 // Ce que les vues partagent avec l'essai public (src/essai/), qui les pose avec son relais, son visiteur et ses mots.
-provide('diagnostic', {
-  api, compte: store, territoire, conversation, zone, equipe, sombre: computed(() => theme.value === 'dark'), donnees: true,
-  perimetre: {
-    recentes: 'Dernières questions de l\'espace',
-    historique: 'Les questions posées dans cet espace par ses administrateurs.',
-    historiqueVide: 'Les questions posées par les administrateurs de l\'espace s\'afficheront ici.',
+const { territoire, conversation, historique, nouvelle, rouvrir, posee } = useSessionDiagnostic({
+  api, compte: store, actif: store.isAdmin,
+  // La conversation de l'adresse, tant que la page montre les questions de cette section.
+  idLu: () => (route.meta.section === 'diagnostic' && vue.value === 'questions' ? lue.value.id : undefined),
+  aller: (id, options) => aller('questions', { id, ...options }),
+  partage: {
+    equipe, donnees: true,
+    perimetre: {
+      recentes: 'Dernières questions de l\'espace',
+      historique: 'Les questions posées dans cet espace par ses administrateurs.',
+      historiqueVide: 'Les questions posées par les administrateurs de l\'espace s\'afficheront ici.',
+    },
   },
 })
 
@@ -62,44 +61,10 @@ provide('diagnostic', {
 const bloque = computed(() => ['eteint', 'absent', 'indisponible', 'erreur'].includes(territoire?.etat.value))
 const ouvert = computed(() => store.isAdmin && !bloque.value)
 
-function aller(v, { id = null, remplacer = false } = {}) {
-  router[remplacer ? 'replace' : 'push']({ ...adresse({ vue: v, id }), query: route.query })
-}
-
-// Un retour arrière dans la page se lit ici, sans la remonter : la carte et la conversation restent.
-watch(() => route.fullPath, () => {
-  if (route.meta.section !== 'diagnostic' || !conversation || vue.value !== 'questions') return
-  const id = lue.value.id
-  if (id && id !== conversation.conversation.value) conversation.ouvrir(id, 'navigation').catch(() => {})
-  else if (!id && conversation.echanges.length) { conversation.nouvelle(); zone.effacer() }
-})
-
-// La conversation de l'adresse est rouverte ; une conversation inconnue ramène à une nouvelle question.
-if (conversation && vue.value === 'questions' && lue.value.id) {
-  conversation.ouvrir(lue.value.id, 'address').then((trouvee) => { if (!trouvee) aller('questions', { remplacer: true }) }).catch(() => aller('questions', { remplacer: true }))
-}
-
 const onglet = computed({
   get: () => (vue.value === 'donnees' ? 'donnees' : 'questions'),
   set: (v) => aller(v, { id: v === 'questions' && conversation?.echanges.length ? conversation.conversation.value : null }),
 })
-
-function nouvelle() {
-  conversation.nouvelle()
-  zone.effacer()
-  aller('questions')
-}
-// `depuis` : la liste des questions posées, ou les dernières conversations de l'accueil.
-function rouvrir(id, depuis) {
-  historique.value = false
-  conversation.ouvrir(id, depuis)
-  aller('questions', { id })
-}
-watch(historique, (o) => { if (o) mesure.historiqueOuvert() })
-// La première question d'une conversation lui donne son adresse.
-const posee = () => {
-  if (vue.value === 'questions' && !lue.value.id) aller('questions', { id: conversation.conversation.value, remplacer: true })
-}
 </script>
 
 <template>
@@ -118,22 +83,7 @@ const posee = () => {
           </TabsList>
         </Tabs>
         <div v-if="ouvert" class="ml-auto flex items-center gap-1">
-          <Tooltip :disabled="!petit">
-            <TooltipTrigger as-child>
-              <Button variant="ghost" :size="petit ? 'icon-sm' : 'sm'" aria-label="Questions posées" data-action="historique" @click="historique = true">
-                <Icone :icone="Clock01Icon" :data-icon="petit ? undefined : 'inline-start'" /><span class="max-lg:hidden">Questions posées</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Questions posées</TooltipContent>
-          </Tooltip>
-          <Tooltip :disabled="!petit">
-            <TooltipTrigger as-child>
-              <Button variant="outline" :size="petit ? 'icon-sm' : 'sm'" aria-label="Nouvelle question" data-action="nouvelle" @click="nouvelle">
-                <Icone :icone="Add01Icon" :data-icon="petit ? undefined : 'inline-start'" /><span class="max-lg:hidden">Nouvelle question</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Nouvelle question</TooltipContent>
-          </Tooltip>
+          <ActionsConversation :petit="petit" @historique="historique = true" @nouvelle="nouvelle" />
         </div>
       </header>
 

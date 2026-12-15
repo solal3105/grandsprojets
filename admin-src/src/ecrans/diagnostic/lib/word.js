@@ -10,7 +10,7 @@
  * document ; `composerWord` la reçoit pour se faire aussi hors de la page.
  */
 import { RESSERREE, carteDeLaPartie, cartesDuDocument, nomDuFichier, tableauDe } from './document.js'
-import { figuresDuDocument, figuresEnImages } from './dessins-documents.js'
+import { figuresDuDocument, figuresEnImages } from './dessins.js'
 import { avecLesPhotos } from './photos-documents.js'
 import { imageDeGraphique } from './graphique-image.js'
 import { blocs, ordreDesRenvois, texteSimple } from './texte.js'

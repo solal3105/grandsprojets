@@ -9,7 +9,7 @@ import { atelierDeCartes } from '../lib/image-carte.js'
 import { telecharger as enregistrer } from '../lib/emporter.js'
 import * as mesure from '../lib/mesure.js'
 import { FORMATS, dessinsDuDocument, formatDe } from '../lib/document.js'
-import { figuresDuDocument } from '../lib/dessins-documents.js'
+import { figuresDuDocument } from '../lib/dessins.js'
 import { resumeDiaporama } from '../lib/diaporama.js'
 import { resumeNote } from '../lib/note.js'
 import { aUneCarte } from '../lib/reponse.js'
@@ -26,7 +26,7 @@ import { dateLongue } from '@/lib/dates.js'
  * document part sans celles qui restent. Il emporte aussi les dessins de ces
  * réponses (coupe d'une rue, rue vue de haut, profil en long), en figures
  * dans la note, le document Word et le diaporama, en tableaux dans le
- * classeur (lib/dessins-documents.js). Un rapport de zone ne se fait qu'en
+ * classeur (lib/dessins.js). Un rapport de zone ne se fait qu'en
  * PDF.
  *
  * Le geste qui a lancé la préparation ne vaut que quelques secondes : passé ce

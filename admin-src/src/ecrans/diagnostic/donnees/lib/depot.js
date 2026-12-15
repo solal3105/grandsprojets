@@ -6,7 +6,6 @@
  * rattaché par une colonne commune, et un export connu (recettes.js) est
  * réglé d'office. Les messages disent quoi faire, jamais ce qui a planté.
  */
-import { chargerShapefile } from '../../lib/shapefile.js'
 import { applyJoin, buildJoinIndex, csvDistinct, csvHead, parseCsv, readTextFile, toNumber } from './csv.js'
 import { colonne, recetteDe } from './recettes.js'
 import { nombre } from '../../../../lib/nombres.js'
@@ -109,7 +108,7 @@ export function guessLatLng(headers) {
 
 async function lireCarte(geo) {
   if (geo.kind === 'shapefile') {
-    const shpjs = await chargerShapefile().catch(() => { throw new Error('L\'outil qui lit les shapefiles n\'a pas pu être chargé. Vérifiez votre connexion, puis réessayez.') })
+    const shpjs = await import('shpjs').catch(() => { throw new Error('L\'outil qui lit les shapefiles n\'a pas pu être chargé. Vérifiez votre connexion, puis réessayez.') })
     const [shp, dbf, prj, cpg] = await Promise.all([geo.shp.arrayBuffer(), geo.dbf?.arrayBuffer(), geo.prj?.text(), geo.cpg?.text()])
     let fc
     try {
@@ -134,6 +133,20 @@ async function lireCarte(geo) {
     return Number.isFinite(x) && Number.isFinite(y) && (x || y) ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [x, y] }, properties: r }] : []
   })
   return objetsLisibles({ type: 'FeatureCollection', features: points })
+}
+
+/**
+ * Les objets lisibles d'un seul fichier cartographique joint à une question (lib/fichiers.js) : GeoJSON, shapefile
+ * zippé ou KML, lus et contrôlés comme un dépôt.
+ */
+export async function lireUneCouche(fichier) {
+  if (extension(fichier) === 'kml') {
+    const { kml } = await import('@tmcw/togeojson')
+    return objetsLisibles(kml(new DOMParser().parseFromString(await fichier.text(), 'text/xml')))
+  }
+  const { geo } = classifyFiles(await expandFiles([fichier]))
+  if (!geo) throw new Error('Cette archive ne contient aucun fichier cartographique : joignez un shapefile zippé avec ses fichiers .dbf, .shx et .prj.')
+  return lireCarte(geo)
 }
 
 /** Les champs des objets (sur un échantillon), et ceux qui ne portent que des nombres. */

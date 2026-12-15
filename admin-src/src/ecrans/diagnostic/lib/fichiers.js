@@ -9,7 +9,7 @@
  * la conversation tant que la page est ouverte.
  */
 import { poidsFichier } from '@/lib/fichiers.js'
-import { chargerShapefile } from './shapefile.js'
+import { lireUneCouche } from '../donnees/lib/depot.js'
 import { accord, nombre, pluriel } from '@/lib/nombres.js'
 
 export const FICHIERS_MAX = 6
@@ -23,29 +23,6 @@ const enBase64 = (tampon) => {
   let s = ''
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
   return btoa(s)
-}
-// Des coordonnées en degrés : un fichier en Lambert 93 sans projection déclarée ne se lit pas comme une carte.
-function enDegres(gj) {
-  let n = 0, hors = 0
-  const visiter = (c) => { if (typeof c[0] === 'number') { n++; if (Math.abs(c[0]) > 180 || Math.abs(c[1]) > 90) hors++ } else c.forEach(visiter) }
-  for (const f of gj.features.slice(0, 200)) if (f.geometry?.coordinates) visiter(f.geometry.coordinates)
-  return n && hors / n < 0.01
-}
-
-async function lireCouche(fichier, ext) {
-  if (ext === 'geojson' || ext === 'json') {
-    const j = JSON.parse(await fichier.text())
-    const gj = j.type === 'FeatureCollection' ? j : j.type === 'Feature' ? { type: 'FeatureCollection', features: [j] } : null
-    if (!gj) throw new Error(`${fichier.name} n'est pas un GeoJSON.`)
-    return gj
-  }
-  if (ext === 'zip') {
-    const { default: shp } = await chargerShapefile()
-    const r = await shp(await fichier.arrayBuffer())
-    return Array.isArray(r) ? { type: 'FeatureCollection', features: r.flatMap((x) => x.features) } : r
-  }
-  const { kml } = await import('@tmcw/togeojson')
-  return kml(new DOMParser().parseFromString(await fichier.text(), 'text/xml'))
 }
 
 async function lireTableau(fichier) {
@@ -89,7 +66,7 @@ export async function lireFichier(fichier) {
   const nom = fichier.name, ext = nom.toLowerCase().split('.').pop()
   if (fichier.size > OCTETS_MAX) throw new Error(`${nom} pèse ${poidsFichier(fichier.size)} : la limite est de ${poidsFichier(OCTETS_MAX)}.`)
   let lu
-  if (['geojson', 'json', 'zip', 'kml'].includes(ext)) lu = { couche: await lireCouche(fichier, ext) }
+  if (['geojson', 'json', 'zip', 'kml'].includes(ext)) lu = { couche: await lireUneCouche(fichier).catch((e) => { throw new Error(`${nom} : ${e.message}`) }) }
   else if (['csv', 'xlsx', 'xls', 'ods', 'tsv', 'txt'].includes(ext)) lu = await lireTableau(fichier)
   else if (ext === 'pdf') lu = await lirePdf(fichier)
   else if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
@@ -97,10 +74,7 @@ export async function lireFichier(fichier) {
     lu = { joint: { nom, type: 'image', data: `data:${fichier.type || 'image/png'};base64,${enBase64(await fichier.arrayBuffer())}` }, resume: `Image, ${poidsFichier(fichier.size)}` }
   } else throw new Error(`${nom} n'est pas d'un format lu par l'assistant : GeoJSON, shapefile zippé, KML, CSV, Excel, PDF ou image.`)
   if (lu.couche) {
-    const gj = lu.couche
-    gj.features = (gj.features || []).filter((x) => x?.geometry)
-    if (!gj.features.length) throw new Error(`${nom} ne contient aucun objet géographique.`)
-    if (!enDegres(gj)) throw new Error(`${nom} n'est pas en coordonnées GPS (WGS84). Pour un shapefile, joignez le fichier .prj dans le zip.`)
+    const gj = { type: 'FeatureCollection', features: lu.couche }
     if (gj.features.length > OBJETS_MAX) throw new Error(`${nom} contient ${nombre(gj.features.length)} objets : la limite est de ${nombre(OBJETS_MAX)}.`)
     const formes = [...new Set(gj.features.map((x) => (/Point/.test(x.geometry.type) ? 'point' : /Line/.test(x.geometry.type) ? 'ligne' : 'surface')))].map((f) => accord(gj.features.length, f, `${f}s`)).join(' et ')
     lu = { joint: { nom, type: 'couche', geojson: gj }, resume: `Couche, ${nombre(gj.features.length)} ${formes}` }

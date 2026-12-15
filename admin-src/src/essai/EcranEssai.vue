@@ -1,5 +1,5 @@
 <script setup>
-import { computed, provide, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEventListener, useMediaQuery } from '@vueuse/core'
 import { Add01Icon, ArrowDown01Icon, ArrowRight01Icon, Clock01Icon, MapsSearchIcon, MoreHorizontalIcon } from '@hugeicons/core-free-icons'
@@ -7,14 +7,10 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import Icone from '@/components/Icone.vue'
-import { useTheme } from '@/lib/theme.js'
 import HistoriqueQuestions from '@/ecrans/diagnostic/HistoriqueQuestions.vue'
 import VueQuestions from '@/ecrans/diagnostic/VueQuestions.vue'
-import * as mesureDiagnostic from '@/ecrans/diagnostic/lib/mesure.js'
-import { decrireCarteAffichee } from '@/ecrans/diagnostic/lib/carte-affichee.js'
-import { useConversation } from '@/ecrans/diagnostic/useConversation.js'
-import { useTerritoire } from '@/ecrans/diagnostic/useTerritoire.js'
-import { useZone } from '@/ecrans/diagnostic/useZone.js'
+import ActionsConversation from '@/ecrans/diagnostic/ActionsConversation.vue'
+import { useSessionDiagnostic } from '@/ecrans/diagnostic/useSessionDiagnostic.js'
 import CreditEssai from './CreditEssai.vue'
 import EtatEssai from './EtatEssai.vue'
 import MarqueEssai from './MarqueEssai.vue'
@@ -35,21 +31,19 @@ const route = useRoute()
 const router = useRouter()
 const petit = useMediaQuery('(max-width: 1023px)')
 const telephone = useMediaQuery('(max-width: 639px)')
-const { theme } = useTheme()
 
-const api = relaisDeLessai(props.territoire)
-const territoire = useTerritoire(api)
-const compte = { user: null }
-const conversation = useConversation(api, { store: compte, noms: territoire.noms, carteAffichee: decrireCarteAffichee })
-const zone = useZone(api)
-const historique = ref(false)
-
-provide('diagnostic', {
-  api, compte, territoire, conversation, zone, equipe: ref(new Map()), sombre: computed(() => theme.value === 'dark'), donnees: false, garde: peutPoser,
-  perimetre: {
-    recentes: 'Vos dernières questions',
-    historique: 'Les questions que vous avez posées sur ce territoire.',
-    historiqueVide: 'Les questions que vous poserez sur ce territoire s\'afficheront ici.',
+const adresse = (id = null) => (id ? { name: 'essai-conversation', params: { territoire: props.territoire, conversation: id } } : { name: 'essai', params: { territoire: props.territoire } })
+const { territoire, conversation, historique, nouvelle, rouvrir, posee } = useSessionDiagnostic({
+  api: relaisDeLessai(props.territoire), compte: { user: null },
+  idLu: () => route.params.conversation || null,
+  aller: (id, { remplacer = false } = {}) => router[remplacer ? 'replace' : 'push'](adresse(id)),
+  partage: {
+    equipe: ref(new Map()), donnees: false, garde: peutPoser,
+    perimetre: {
+      recentes: 'Vos dernières questions',
+      historique: 'Les questions que vous avez posées sur ce territoire.',
+      historiqueVide: 'Les questions que vous poserez sur ce territoire s\'afficheront ici.',
+    },
   },
 })
 
@@ -68,37 +62,6 @@ const repondEnCours = computed(() => {
 })
 if (visiteur.stand && window.parent !== window) {
   watch(repondEnCours, (attente) => window.parent.postMessage({ type: 'salon:etat', niveau: 0, attente }, window.location.origin))
-}
-
-const adresse = (id = null) => (id ? { name: 'essai-conversation', params: { territoire: props.territoire, conversation: id } } : { name: 'essai', params: { territoire: props.territoire } })
-
-// Un retour arrière dans la page se lit ici : la carte et la conversation restent.
-watch(() => route.params.conversation, (id) => {
-  if (id && id !== conversation.conversation.value) conversation.ouvrir(id, 'navigation').catch(() => {})
-  else if (!id && conversation.echanges.length) { conversation.nouvelle(); zone.effacer() }
-})
-
-// La conversation de l'adresse est rouverte ; une conversation inconnue ramène à une nouvelle question.
-if (route.params.conversation) {
-  conversation.ouvrir(route.params.conversation, 'address')
-    .then((trouvee) => { if (!trouvee) router.replace(adresse()) })
-    .catch(() => router.replace(adresse()))
-}
-
-function nouvelle() {
-  conversation.nouvelle()
-  zone.effacer()
-  router.push(adresse())
-}
-function rouvrir(id, depuis) {
-  historique.value = false
-  conversation.ouvrir(id, depuis)
-  router.push(adresse(id))
-}
-watch(historique, (o) => { if (o) mesureDiagnostic.historiqueOuvert() })
-// La première question d'une conversation lui donne son adresse.
-const posee = () => {
-  if (!route.params.conversation) router.replace(adresse(conversation.conversation.value))
 }
 </script>
 
@@ -122,22 +85,7 @@ const posee = () => {
         <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
           <CreditEssai :compacte="telephone" />
           <template v-if="!telephone && !bloque">
-            <Tooltip :disabled="!petit">
-              <TooltipTrigger as-child>
-                <Button variant="ghost" :size="petit ? 'icon-sm' : 'sm'" aria-label="Questions posées" data-action="historique" @click="historique = true">
-                  <Icone :icone="Clock01Icon" :data-icon="petit ? undefined : 'inline-start'" /><span class="max-lg:hidden">Questions posées</span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Questions posées</TooltipContent>
-            </Tooltip>
-            <Tooltip :disabled="!petit">
-              <TooltipTrigger as-child>
-                <Button variant="outline" :size="petit ? 'icon-sm' : 'sm'" aria-label="Nouvelle question" data-action="nouvelle" @click="nouvelle">
-                  <Icone :icone="Add01Icon" :data-icon="petit ? undefined : 'inline-start'" /><span class="max-lg:hidden">Nouvelle question</span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Nouvelle question</TooltipContent>
-            </Tooltip>
+            <ActionsConversation :petit="petit" @historique="historique = true" @nouvelle="nouvelle" />
           </template>
           <Button v-if="!petit" size="sm" as-child data-action="demo">
             <a :href="DEMANDE_DEMO" @click="mesure.demoDemandee('header')">Demander une démonstration<Icone :icone="ArrowRight01Icon" data-icon="inline-end" /></a>
