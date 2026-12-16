@@ -18,6 +18,7 @@ import { repere } from './texte.js'
 import { cameraVoulue, marquerVolumes } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
 import { intensiteDeChaleur, rayonDeChaleur } from './chaleur.js'
+import { PEU_D_OBJETS, RAYONS, ZOOMS_DU_RAYON, ZOOM_MAX_DU_CADRE } from './chevauchement.js'
 import { masquerNomsEnDouble } from './noms-en-double.js'
 import { calquesDeLaRue, marquerLaRue, rueSurLaCarte, traceDeSequence, tracesDeLaRue } from './rue-sur-la-carte.js'
 
@@ -305,8 +306,10 @@ function dessinerCouches(map, r, plan, E) {
       : ech?.length ? ['match', ['to-string', ['get', s.couleur_par]], ...ech.flatMap(([v, x]) => [String(v), x]), SANS_VALEUR] : null
     const couleurPoint = parValeur || c
     map.setPaintProperty(id('pt'), 'circle-color', couleurPoint)
-    const zoom = (a, b) => ['interpolate', ['linear'], ['zoom'], 12, a, 17, b]
-    const peu = !s.fond && m.n < 60
+    // Le rayon des pastilles du premier plan est celui que mesure chevauchement.js pour savoir si elles se recouvrent.
+    const zoom = (a, b) => ['interpolate', ['linear'], ['zoom'], ZOOMS_DU_RAYON[0], a, ZOOMS_DU_RAYON[1], b]
+    const peu = !s.fond && m.n < PEU_D_OBJETS
+    const [petit, grand] = peu ? RAYONS.peu : RAYONS.nombreux
     // Un champ chiffré choisi pour la taille (un volume, des passages) : le cercle ou le trait grandit avec lui.
     const champVolume = s.taille_par && m.nombres[s.taille_par] ? s.taille_par : null
     const vmax = champVolume ? Math.max(0, m.nombres[champVolume].max) : 0
@@ -314,7 +317,7 @@ function dessinerCouches(map, r, plan, E) {
     const selonVolume = (x) => ['+', 2, ['*', x, volume]]
     const rayon = vmax > 0 && !s.fond
       ? ['interpolate', ['linear'], ['zoom'], 9, selonVolume(5), 12, selonVolume(10), 17, selonVolume(20)]
-      : zoom(selon(6, 2, s.fond ? 2 : peu ? 6 : 4), selon(10, 4, s.fond ? 3.5 : peu ? 10 : 7))
+      : zoom(selon(RAYONS.peu[0], 2, s.fond ? 2 : petit), selon(RAYONS.peu[1], 4, s.fond ? 3.5 : grand))
     map.setPaintProperty(id('pt'), 'circle-radius', rayon)
     // Les pastilles du premier plan réservent leur place : les étiquettes des lignes et des aires s'en écartent.
     visible('garde', s.forme === 'pastilles' && !s.fond)
@@ -427,7 +430,7 @@ export const emprise = (objets) => empriseDe(objets.filter((f) => f?.geometry?.c
 export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom: 48, left: 48, right: 48 }, territoire = [] } = {}) {
   // Une carte inclinée ou tournée le reste : sans elles, Mapbox remettrait la carte à plat. Un objet seul (une rue, une
   // adresse) se montre avec son quartier autour, pas à l'échelle d'un pâté de maisons.
-  const options = { padding: marges, maxZoom: 15.5, duration: anime ? 600 : 0, ...cameraVoulue(map) }
+  const options = { padding: marges, maxZoom: ZOOM_MAX_DU_CADRE, duration: anime ? 600 : 0, ...cameraVoulue(map) }
   const ajuster = (objets) => { const b = emprise(objets); if (!b) return false; map.fitBounds(b, options); return true }
   // La zone que la personne a demandé de regarder (réglage de la carte) passe avant tout.
   if (r.cadrerSur && ajuster(r.zones.filter((z) => z.properties.id === r.cadrerSur))) return

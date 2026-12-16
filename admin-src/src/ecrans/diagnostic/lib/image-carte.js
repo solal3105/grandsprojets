@@ -12,12 +12,15 @@
  * se faire ou n'a plus rien à montrer : le document part alors sans elle.
  */
 import { nouvelleCarte } from '@/lib/carte/nouvelle.js'
-import { DENSE, legendeDe, nomDeZoneAffiche, planDeCarte, sujetDeLaCarte } from './carte.js'
+import { legendeDe, pointsDe, nomDeZoneAffiche, planDeCarte, sujetDeLaCarte } from './carte.js'
 import { cadrer, dessiner, preparer } from './dessin.js'
+import { pastillesIllisibles } from './chevauchement.js'
 import { CREDIT, FOND_DOCUMENT, GRIS_DOCUMENT } from './fond.js'
 import { sansRedite } from './document.js'
 
-const LARGEUR = 990, HAUTEUR = 620
+const LARGEUR = 990, HAUTEUR = 620, MARGES = { top: 40, bottom: 40, left: 40, right: 40 }
+// La carte de l'image, pour savoir si ses pastilles s'y recouvrent (chevauchement.js).
+const VUE = { largeur: LARGEUR, hauteur: HAUTEUR, marges: MARGES }
 const attendre = (map, evenement, ms) => new Promise((resolu) => {
   if (!ms) return resolu()
   const t = setTimeout(resolu, ms)
@@ -28,8 +31,8 @@ const attendre = (map, evenement, ms) => new Promise((resolu) => {
 function reduite(r, T, couches) {
   const base = (k) => String(k).replace(/__ctx$/, '')
   const vue = { ...r, ov: r.ov.filter((f) => couches.includes(base(f.properties.layer))), pins: [], refs: [], cadrage: 'zone', reglages: {} }
-  const toutes = planDeCarte(vue, T).couches
-  vue.reglages = Object.fromEntries(Object.entries(toutes).map(([k, m]) => [k, { forme: m.ligne ? 'lignes' : m.n > DENSE ? 'chaleur' : 'pastilles', fond: false, mettre_en_avant: null }]))
+  const toutes = planDeCarte(vue, T, VUE).couches
+  vue.reglages = Object.fromEntries(Object.entries(toutes).map(([k, m]) => [k, { forme: m.ligne ? 'lignes' : pastillesIllisibles(pointsDe(vue, k), VUE) ? 'chaleur' : 'pastilles', fond: false, mettre_en_avant: null }]))
   return vue
 }
 
@@ -93,12 +96,12 @@ export function atelierDeCartes({ limite = Infinity } = {}) {
     if (imprimable !== r) {
       r = imprimable
       if (!r.zones.length && !r.ov.length) return null
-      plan = planDeCarte(r, T)
+      plan = planDeCarte(r, T, VUE)
     }
     if (couches) {
       r = reduite(r, T, couches)
       if (couches.length ? !r.ov.length : !r.zones.length) return null
-      plan = planDeCarte(r, T)
+      plan = planDeCarte(r, T, VUE)
     }
     if (!reste(1)) return null
     try {
@@ -107,7 +110,7 @@ export function atelierDeCartes({ limite = Infinity } = {}) {
       // Une même réponse se dessine plusieurs fois, réduite à un thème chaque fois : ses objets repartent toujours.
       map.__signature = null
       dessiner(map, r, plan)
-      cadrer(map, r, plan, { marges: { top: 40, bottom: 40, left: 40, right: 40 } })
+      cadrer(map, r, plan, { marges: MARGES })
       await attendre(map, 'idle', reste(15000))
       // Le titre d'une échelle (« Résidences, bancs à moins de 400 m ») reste devant ses valeurs : « 0 » et « 1 » seuls ne disent rien.
       // Une entrée sans pastille (des minutes écrites sur la carte) s'écrit comme un titre, sans carré de couleur.

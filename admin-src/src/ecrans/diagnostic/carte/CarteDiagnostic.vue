@@ -63,10 +63,23 @@ const fiche = ref(null)
 // La réponse se cadre au-dessus de la légende, sans lui laisser plus de deux cinquièmes de la hauteur, et assez loin
 // des bords et des commandes pour que le nom écrit sous un lieu du bord (une soixantaine de pixels de part et d'autre) se lise.
 const basDeCarte = ref(null)
+const MARGES = { top: 96, bottom: 72, left: 80, right: 120 }
 function marges() {
   if (props.compacte) return { top: 20, bottom: 20, left: 20, right: 20 }
   const legende = basDeCarte.value?.offsetHeight || 0, hauteur = conteneur.value?.clientHeight || 0
-  return { top: 96, bottom: Math.round(Math.max(72, Math.min(legende + 72, hauteur * 0.4))), left: 80, right: 120 }
+  return { ...MARGES, bottom: Math.round(Math.max(MARGES.bottom, Math.min(legende + MARGES.bottom, hauteur * 0.4))) }
+}
+// La taille de cette carte, donnée au plan des réponses pour savoir si leurs pastilles s'y recouvrent (chevauchement.js).
+// La légende n'y compte que pour sa marge la plus petite : la forme d'une couche change la légende, qui ne doit pas la
+// faire changer en retour.
+const tailleCarte = inject('tailleCarte', null)
+if (!props.compacte && tailleCarte) {
+  const suivreTaille = new ResizeObserver(([e]) => {
+    const { width: largeur, height: hauteur } = e.contentRect
+    if (largeur && hauteur) tailleCarte.value = { largeur: Math.round(largeur), hauteur: Math.round(hauteur), marges: MARGES }
+  })
+  watch(conteneur, (el, avant) => { if (avant) suivreTaille.unobserve(avant); if (el) suivreTaille.observe(el) })
+  onBeforeUnmount(() => suivreTaille.disconnect())
 }
 const vueDeDepart = () => {
   const c = territoire.territoire.value?.centre

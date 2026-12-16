@@ -17,6 +17,7 @@ import { blocs } from './texte.js'
 import { enMinutes } from './trajets.js'
 import { pluriel } from '../../../lib/nombres.js'
 import { contient, pointRepresentatif } from '../../../lib/geo.js'
+import { pastillesIllisibles } from './chevauchement.js'
 
 export const VIOLET = '#7546cc' // la zone étudiée, et rien d'autre
 // Le violet est pris (la zone étudiée) : aucune couche ne le reçoit.
@@ -85,8 +86,6 @@ export const rampeTemps = (sombre) => (sombre ? ['#1757ac', '#2370cd', '#338ced'
 // L'encre des lieux sans temps (l'arrivée commune, le départ commun), comme les étiquettes de la carte.
 export const encreDesLieux = (sombre) => (sombre ? '#e5e5e5' : '#1c2430')
 
-// Au-delà de ce nombre de pastilles au premier plan, elles se recouvrent : la couche passe en chaleur.
-export const DENSE = 150
 // Une valeur fondée sur moins d'observations que cela (un prix médian sur une ou deux ventes) est estompée, quand
 // l'assistant nomme le champ qui les compte (effectif_par).
 export const EFFECTIF_MIN = 5
@@ -285,11 +284,15 @@ export function dessusDessous(ordre, styles, ov) {
   return o
 }
 
+/** Les positions des points d'une couche. */
+export const pointsDe = (r, k) => r.ov.filter((f) => f.properties.layer === k && f.geometry?.type === 'Point').map((f) => f.geometry.coordinates)
+
 /**
- * Le plan de la carte d'une réponse, calculé une fois par dessin.
+ * Le plan de la carte d'une réponse, calculé une fois par dessin. `vue` est la taille de la carte qui le montre
+ * ({ largeur, hauteur, marges }, en pixels) : des pastilles qui s'y recouvriraient passent en carte de chaleur.
  * @returns {{ couches, styles, ordre, couleur: (k) => string, echelle: (k, champ?) => [string, string][], degrade: (k) => object|null, classement: boolean, encreRenvois: boolean }}
  */
-export function planDeCarte(r, T) {
+export function planDeCarte(r, T, vue = null) {
   const composee = r.carte?.length ? Object.fromEntries(r.carte.map((c) => [c.key, c])) : null
   const voulus = composee ? Object.fromEntries(r.carte.map((c) => [c.key, [c.couleur_par, c.taille_par, c.etiquette_par, c.effectif_par].filter(Boolean)])) : {}
   const couches = couchesDe(r, T, voulus)
@@ -322,8 +325,9 @@ export function planDeCarte(r, T) {
     s = { ...s, ...reglage }
     if (s.forme === 'surfaces' && !m.surface) s.forme = formeDe(m)
     if (s.forme === 'lignes' && !m.ligne && !m.surface) s.forme = 'pastilles'
-    // Des centaines de pastilles au premier plan ne se lisent plus : chaleur, sauf choix explicite de l'assistant, du moteur ou de la personne.
-    if (!reglage.forme && !composee?.[k]?.forme && s.forme === 'pastilles' && !s.fond && !m.ligne && m.n > DENSE) s.forme = 'chaleur'
+    // Des pastilles du premier plan qui se recouvrent sur cette carte ne se lisent plus une à une : chaleur, sauf choix
+    // explicite de l'assistant, du moteur ou de la personne (chevauchement.js).
+    if (!reglage.forme && !composee?.[k]?.forme && s.forme === 'pastilles' && !s.fond && !m.ligne && pastillesIllisibles(pointsDe(r, k), vue)) s.forme = 'chaleur'
     styles[k] = s
   }
   // Deux cartes de chaleur à la fois se fondent l'une dans l'autre (L6 du banc : la nuit et le jour, en deux bleus) :

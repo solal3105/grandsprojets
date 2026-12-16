@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, nextTick, provide, reactive, ref, watch } from 'vue'
+import { computed, inject, nextTick, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { Cancel01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -42,16 +42,20 @@ const accueil = ref(null)
 const focaliser = () => (saisie.value || accueil.value)?.focaliser()
 
 // Le plan de carte d'une réponse, calculé une fois par état de sa carte et partagé par le texte et la carte.
+// Il dépend de la taille de la grande carte, que celle-ci donne : des pastilles qui s'y recouvriraient passent en chaleur.
 const plans = new WeakMap()
+// Avant que la carte ne soit posée, celle de l'écran entier en tient lieu.
+const tailleCarte = shallowRef(typeof window === 'undefined' ? null : { largeur: window.innerWidth, hauteur: window.innerHeight, marges: { top: 96, bottom: 72, left: 80, right: 120 } })
 function planDe(e) {
-  const T = territoire.noms.value, vc = e.vc
+  const T = territoire.noms.value, vc = e.vc, vue = tailleCarte.value
   const c = plans.get(e.r)
-  if (c?.vc === vc && c.T === T) return c.plan
-  const plan = planDeCarte(e.r, T)
-  plans.set(e.r, { vc, T, plan })
+  if (c?.vc === vc && c.T === T && c.vue === vue) return c.plan
+  const plan = planDeCarte(e.r, T, vue)
+  plans.set(e.r, { vc, T, vue, plan })
   return plan
 }
 provide('planDe', planDe)
+provide('tailleCarte', tailleCarte)
 // Le dernier objet choisi ou ouvert, dans le texte ou sur la carte : la coupe d'une rue y suit sa séquence.
 const ouvert = ref(null)
 // Le point d'un profil en long que l'on survole : la carte de sa réponse le montre.
