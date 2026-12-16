@@ -18,7 +18,7 @@ import { repere } from './texte.js'
 import { cameraVoulue, marquerVolumes } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
 import { intensiteDeChaleur, rayonDeChaleur } from './chaleur.js'
-import { PEU_D_OBJETS, RAYONS, ZOOMS_DU_RAYON, ZOOM_MAX_DU_CADRE } from './chevauchement.js'
+import { PEU_D_OBJETS, RAYONS, ZOOMS_DU_RAYON } from './chevauchement.js'
 import { masquerNomsEnDouble } from './noms-en-double.js'
 import { calquesDeLaRue, marquerLaRue, rueSurLaCarte, traceDeSequence, tracesDeLaRue } from './rue-sur-la-carte.js'
 
@@ -306,7 +306,7 @@ function dessinerCouches(map, r, plan, E) {
       : ech?.length ? ['match', ['to-string', ['get', s.couleur_par]], ...ech.flatMap(([v, x]) => [String(v), x]), SANS_VALEUR] : null
     const couleurPoint = parValeur || c
     map.setPaintProperty(id('pt'), 'circle-color', couleurPoint)
-    // Le rayon des pastilles du premier plan est celui que mesure chevauchement.js pour savoir si elles se recouvrent.
+    // Le rayon des pastilles du premier plan est celui avec lequel chevauchement.js compte celles qui se touchent.
     const zoom = (a, b) => ['interpolate', ['linear'], ['zoom'], ZOOMS_DU_RAYON[0], a, ZOOMS_DU_RAYON[1], b]
     const peu = !s.fond && m.n < PEU_D_OBJETS
     const [petit, grand] = peu ? RAYONS.peu : RAYONS.nombreux
@@ -430,7 +430,7 @@ export const emprise = (objets) => empriseDe(objets.filter((f) => f?.geometry?.c
 export function cadrer(map, r, plan, { anime = false, marges = { top: 72, bottom: 48, left: 48, right: 48 }, territoire = [] } = {}) {
   // Une carte inclinée ou tournée le reste : sans elles, Mapbox remettrait la carte à plat. Un objet seul (une rue, une
   // adresse) se montre avec son quartier autour, pas à l'échelle d'un pâté de maisons.
-  const options = { padding: marges, maxZoom: ZOOM_MAX_DU_CADRE, duration: anime ? 600 : 0, ...cameraVoulue(map) }
+  const options = { padding: marges, maxZoom: 15.5, duration: anime ? 600 : 0, ...cameraVoulue(map) }
   const ajuster = (objets) => { const b = emprise(objets); if (!b) return false; map.fitBounds(b, options); return true }
   // La zone que la personne a demandé de regarder (réglage de la carte) passe avant tout.
   if (r.cadrerSur && ajuster(r.zones.filter((z) => z.properties.id === r.cadrerSur))) return

@@ -17,7 +17,6 @@ import { blocs } from './texte.js'
 import { enMinutes } from './trajets.js'
 import { pluriel } from '../../../lib/nombres.js'
 import { contient, pointRepresentatif } from '../../../lib/geo.js'
-import { pastillesIllisibles } from './chevauchement.js'
 
 export const VIOLET = '#7546cc' // la zone étudiée, et rien d'autre
 // Le violet est pris (la zone étudiée) : aucune couche ne le reçoit.
@@ -288,11 +287,11 @@ export function dessusDessous(ordre, styles, ov) {
 export const pointsDe = (r, k) => r.ov.filter((f) => f.properties.layer === k && f.geometry?.type === 'Point').map((f) => f.geometry.coordinates)
 
 /**
- * Le plan de la carte d'une réponse, calculé une fois par dessin. `vue` est la taille de la carte qui le montre
- * ({ largeur, hauteur, marges }, en pixels) : des pastilles qui s'y recouvriraient passent en carte de chaleur.
+ * Le plan de la carte d'une réponse, calculé une fois par dessin. Il dessine la forme que l'assistant ou la personne
+ * a choisie ; il ne la change pas selon le nombre d'objets.
  * @returns {{ couches, styles, ordre, couleur: (k) => string, echelle: (k, champ?) => [string, string][], degrade: (k) => object|null, classement: boolean, encreRenvois: boolean }}
  */
-export function planDeCarte(r, T, vue = null) {
+export function planDeCarte(r, T) {
   const composee = r.carte?.length ? Object.fromEntries(r.carte.map((c) => [c.key, c])) : null
   const voulus = composee ? Object.fromEntries(r.carte.map((c) => [c.key, [c.couleur_par, c.taille_par, c.etiquette_par, c.effectif_par].filter(Boolean)])) : {}
   const couches = couchesDe(r, T, voulus)
@@ -325,16 +324,8 @@ export function planDeCarte(r, T, vue = null) {
     s = { ...s, ...reglage }
     if (s.forme === 'surfaces' && !m.surface) s.forme = formeDe(m)
     if (s.forme === 'lignes' && !m.ligne && !m.surface) s.forme = 'pastilles'
-    // Des pastilles du premier plan qui se recouvrent sur cette carte ne se lisent plus une à une : chaleur, sauf choix
-    // explicite de l'assistant, du moteur ou de la personne (chevauchement.js).
-    if (!reglage.forme && !composee?.[k]?.forme && s.forme === 'pastilles' && !s.fond && !m.ligne && pastillesIllisibles(pointsDe(r, k), vue)) s.forme = 'chaleur'
     styles[k] = s
   }
-  // Deux cartes de chaleur à la fois se fondent l'une dans l'autre (L6 du banc : la nuit et le jour, en deux bleus) :
-  // quand plusieurs couches du premier plan seraient en chaleur, elles passent en pastilles, que leur couleur distingue.
-  // Une forme que la personne a choisie reste.
-  const chaleurs = Object.keys(styles).filter((k) => styles[k].forme === 'chaleur' && !styles[k].fond && !r.reglages[k]?.forme)
-  if (chaleurs.length > 1) for (const k of chaleurs) styles[k] = { ...styles[k], forme: 'pastilles' }
   const retenues = composee ? Object.keys(composee) : []
   const rangOrdre = (k) => (retenues.includes(k) ? retenues.indexOf(k) : retenues.length)
   const ordre = Object.keys(couches).sort((a, b) => rangOrdre(a) - rangOrdre(b))

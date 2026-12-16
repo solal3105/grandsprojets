@@ -1567,8 +1567,8 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     expect(await etatCarte(page, (m) => m.getLayoutProperty('carte_1~line', 'visibility'))).toBe('visible');
   });
 
-  test('20.10.46 - Deux cartes de chaleur demandées à la fois passent en pastilles, que leur couleur distingue', async ({ page }) => {
-    // L6 du banc : la nuit et le jour en deux cartes de chaleur bleues superposées, qu'on ne séparait pas.
+  test('20.10.46 - La page dessine la forme que l\'assistant a choisie, même deux cartes de chaleur à la fois', async ({ page }) => {
+    // La page ne change plus la forme d'une couche (16/12/2026) : elle dit à l'assistant ce que montre la carte, et c'est lui qui choisit.
     const points = (k, n, d) => Array.from({ length: n }, (_, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [CX + d + 0.0003 * (i % 20), CY + 0.0003 * Math.floor(i / 20)] }, properties: { ref: `accidents#${k}${i}`, layer: k } }));
     await ouvrir(page, '/admin/diagnostic/', { relais: {
       reponse: repondre([
@@ -1582,7 +1582,7 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     } });
     await poserEtAttendre(page, 'Montre la nuit et le jour', 'La gravité ne diffère pas');
     const formes = () => etatCarte(page, (m) => ['carte_1~pt', 'carte_2~pt', 'carte_1~heat', 'carte_2~heat'].map((c) => (m.getLayer(c) ? m.getLayoutProperty(c, 'visibility') : 'absent')).join(' '));
-    await expect.poll(formes).toBe('visible visible none none');
+    await expect.poll(formes).toBe('none none visible visible');
   });
 
   test('20.10.47 - Une valeur fondée sur trop peu d\'observations est estompée, et la légende dit sous quel nombre', async ({ page }) => {
