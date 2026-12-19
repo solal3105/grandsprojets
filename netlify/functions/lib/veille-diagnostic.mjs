@@ -46,8 +46,12 @@ export function fenetreDesQuestions(maintenant) {
 export const questionEnEchec = (q) => q.status === 'failed' || q.status === 'expired' || q.status === 'running';
 
 /** Ce que dit la sonde relue : rien quand elle a répondu, sinon la raison, avec le message d'erreur du moteur. */
-export function bilanDeSonde(events) {
-  if (!events?.length) return { ok: false, raison: 'la question de contrôle n\'a laissé aucune trace chez le moteur' };
+export function bilanDeSonde(events, avantDerniere = null) {
+  // Sans trace, on ne sait si elle a été posée que si celle d'avant l'a été : sinon c'est le premier
+  // passage de la veille (ou une absence déjà signalée), et l'on se tait plutôt que d'alerter à tort.
+  if (!events?.length) {
+    return avantDerniere?.length ? { ok: false, raison: 'la question de contrôle n\'a laissé aucune trace chez le moteur' } : null;
+  }
   if (bilanDe(events).status === 'complete') return { ok: true };
   const erreur = [...events].reverse().find((e) => e.type === 'error');
   return { ok: false, raison: erreur?.message ? `la question de contrôle a échoué : ${erreur.message}` : 'la question de contrôle n\'a pas abouti' };

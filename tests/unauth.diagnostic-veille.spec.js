@@ -32,7 +32,11 @@ test.describe('0.123 - Veille du Diagnostic', () => {
 
   test('0.123.3 - une question de contrôle sans réponse est une panne, avec le message du moteur', () => {
     expect(bilanDeSonde([{ type: 'model', total: 0.01 }, final])).toEqual({ ok: true });
-    expect(bilanDeSonde(null).ok).toBe(false);
+    // Sans trace : une panne seulement si la question d'avant a été posée, pas au premier passage de la veille.
+    expect(bilanDeSonde(null, [final]).ok).toBe(false);
+    expect(bilanDeSonde([], [final]).raison).toContain('aucune trace');
+    expect(bilanDeSonde(null)).toBeNull();
+    expect(bilanDeSonde([], [])).toBeNull();
     const panne = bilanDeSonde([{ type: 'model', total: 0.06 }, { type: 'error', message: 'OpenAI HTTP 400 : Missing namespace' }]);
     expect(panne.ok).toBe(false);
     expect(panne.raison).toContain('Missing namespace');

@@ -37,7 +37,9 @@ async function questionsEnEchec(moteur, maintenant) {
 /** Relit la question de contrôle du créneau précédent, puis pose celle du créneau. */
 async function sonder(moteur, maintenant) {
   const creneau = creneauDeSonde(maintenant);
-  const relue = bilanDeSonde(await moteur.tous(jobDeSonde(creneau - 1)).catch(() => null));
+  const lire = (n) => moteur.tous(jobDeSonde(n)).catch(() => null);
+  const derniere = await lire(creneau - 1);
+  const relue = bilanDeSonde(derniere, derniere?.length ? null : await lire(creneau - 2));
   try {
     await moteur.lancer({
       job: jobDeSonde(creneau), territoire: SONDE.territoire, conversation: jobDeSonde(creneau), tour: 1,
