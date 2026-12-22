@@ -416,8 +416,6 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
   origine, chemin absolu uniquement). Avec `salon=1` (stand ouvert dans
   l'écran de la vidéo), il cache « Revenir à l'accueil » : la barre du salon
   porte le seul retour
-- Diagnostic : `DEMO_DEBUG=1` en variable d'env renvoie le détail technique
-  des erreurs au navigateur (désactivé par défaut)
 - Génération en 6 invocations SSE courtes (sources → ai → locate → media →
   redact → create), état dans `demo_instances.status/payload`, reprise
   automatique côté client en cas de coupure ; échec « sources insuffisantes »
@@ -503,7 +501,10 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
   rejets au-dessus de deux projets retenus insiste sur ce qui manque
 - SEO : villes `essai-*` exclues du sitemap et du llms.txt, hubs et fiches en
   noindex
-- Modèle IA : `gpt-4o` (surchargable via `DEMO_OPENAI_MODEL`). Les **tâches
+- Modèles IA : `gpt-4o` par défaut (`DEMO_OPENAI_MODEL`) ; le tri, le
+  rapprochement, la sélection et le juge des images sont sur `gpt-4.1`, le
+  rattachement des lieux et les articles sur `gpt-5.4-mini`, chacun avec sa
+  propre variable, en tête de son module. Les **tâches
   unitaires** - lire une page - tournent sur un modèle léger
   (`DEMO_OPENAI_MODEL_LIGHT`, `gpt-4o-mini` par défaut) : un petit problème
   fermé n'a pas besoin d'un grand modèle, et à l'échelle de quatre-vingt-dix
@@ -528,22 +529,25 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
 |---|---|---|
 | `tri_liens` | un par lot de 150 intitulés, écarte l'évident | ~5 500 tokens |
 | `lecture_page` | **un par page ouverte**, le gros poste | ~2 500 entrée / 300 sortie |
-| `rapprochement_doutes` | seulement s'il reste des paires ambiguës, titres seuls | ~250 tokens |
+| `rapprochement_operations` | par lot de projets, réunit ceux qui sont une même opération (`gpt-4.1`) | non mesuré ici |
+| `selection_projets` | choisit les projets montrés (`gpt-4.1`) | non mesuré ici |
 | `avis_marches` | une fois, les avis BOAMP en une passe | ~8 000 tokens |
 | `article_projet` | **un par fiche**, gpt-5.4-mini à raisonnement bas, sur le texte des sources du projet, sans recherche web | ~10 000 à 25 000 entrée / 1 500 sortie, 0,007 $ en moyenne |
-| `choix_image` | un par projet, images en `detail: 'low'` | ~950 tokens |
+| `jugement_images` | un par projet (`gpt-4.1`), images en `detail: 'low'` | ~950 tokens (mesuré avec l'ancien juge) |
 | `logo_commune` | une fois, jusqu'à 4 candidats logo et 3 icônes du site en `detail: 'low'` | ~400 tokens |
-| `lieux_projets` | une fois, seulement s'il reste des projets à situer | ~1 000 tokens |
-| `themes_illustration` | **rare** : seulement si l'IGN ne couvre pas la commune | ~700 tokens |
+| `rattachement_lieux` | par lot, situe les projets sans emplacement parmi les lieux de la commune (`gpt-5.4-mini`) | non mesuré ici |
 | `tri_boamp` | **conditionnel** : seulement si les avis dépassent le plafond | ~4 500 tokens |
 
-Trois de ces appels ont remplacé des règles écrites en dur :
+Deux de ces appels ont remplacé des règles écrites en dur :
 
 - `logo_commune` remplace 60 lignes de score et deux listes de mots relevées
   commune par commune. Un modèle qui REGARDE l'image voit qu'un logo est en
   version blanche, donc invisible sur l'interface ; un motif textuel ne le peut
   pas. Il coûte moins que l'ancien appel couleur, qui envoyait une image en
   pleine résolution.
+
+- `tri_boamp` remplace un tri par récence pure qui évinçait une ZAC majeure
+  derrière vingt réfections de trottoir récentes.
 
 ### Installation du logo
 
@@ -604,11 +608,6 @@ l'image elle-même. Restent hors de portée : les logos dessinés en SVG
 directement dans la page ou construits par script (Bordeaux, Montpellier,
 Paris, Strasbourg), et les sites qui bloquent la lecture automatique. Tests :
 section 0.84 de `tests/unauth.demo-generate.spec.js`.
-- `themes_illustration` remplace 18 familles d'ouvrages écrites en dur, dont les
-  requêtes étaient en français alors que Wikimedia Commons est indexé en
-  anglais.
-- `tri_boamp` remplace un tri par récence pure qui évinçait une ZAC majeure
-  derrière vingt réfections de trottoir récentes.
 
 À l'inverse, deux endroits restent volontairement SANS IA, parce qu'un appel y
 serait du gaspillage : le classement des liens du site de la mairie et le
@@ -713,20 +712,17 @@ ces modules directement.
 
 ## Développer en local
 
-`netlify dev` injecte dans les fonctions la **passerelle IA de Netlify**
-(`OPENAI_BASE_URL=<site>/.netlify/ai` + un jeton de passerelle **à la place** de
-la clé du compte). Si cette passerelle n'est pas provisionnée, tous les appels
-IA échouent en local (`UND_ERR_CONNECT_TIMEOUT`) alors que la production
-fonctionne. Deux variables permettent de viser l'API OpenAI directe :
+Les fonctions parlent toujours à OpenAI en direct (`lib/ai-common.mjs`), jamais
+par la passerelle IA de Netlify. Comme `netlify dev` remplace `OPENAI_API_KEY`
+par un jeton de passerelle, la clé se donne en local sous un nom qu'il ne
+réécrit pas :
 
 ```bash
-DEMO_OPENAI_KEY="$OPENAI_API_KEY" \
-DEMO_DUMP=1 \
-netlify dev --port 3001
+OPENAI_DIRECT_KEY="<la clé OpenAI>" DEMO_DUMP=1 netlify dev --port 3001
 ```
 
-- `DEMO_OPENAI_KEY` : clé utilisée à la place de celle injectée ; bascule aussi
-  l'URL sur `https://api.openai.com` (surchargeable par `DEMO_OPENAI_BASE_URL`)
+- `DEMO_OPENAI_KEY` : une clé propre à la démo, pour séparer son budget de
+  celui du reste. Sans elle, la démo prend la clé commune
 - `DEMO_DUMP=1` : déverse les artefacts complets (projets localisés,
   illustrations, articles) dans les logs sous `[demo-dump]`, seule façon de les
   inspecter quand la clé service Supabase manque et que la phase de création

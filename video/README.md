@@ -2,8 +2,8 @@
 
 Une seule copie de chaque vidéo, à la racine du site, servie sous `/video/`.
 Elles ne passent pas par le dossier public du site vitrine : ce dossier est
-recopié dans le build committé de `/home/`, la vidéo y pèserait deux fois
-dans le dépôt.
+recopié dans `/home/` à chaque construction, la vidéo serait publiée deux
+fois.
 
 - `open-projets-presentation.mp4` : la présentation des cinq modules, 4 min 54
   (H.264 1080p à 1,6 Mbit/s au plus, 31 Mo, son AAC, en-tête en tête de
