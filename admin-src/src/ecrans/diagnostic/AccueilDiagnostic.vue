@@ -11,11 +11,13 @@ import { ideesDeQuestions, jeuxParTheme, totalDesJeux } from './lib/territoire.j
 import ZoneQuestion from './ZoneQuestion.vue'
 import DialogueJeux from './donnees/DialogueJeux.vue'
 import LienJeux from './donnees/LienJeux.vue'
+import FaitsTerritoire from './FaitsTerritoire.vue'
 import { formatDate } from '@/lib/dates.js'
 
 /* L'accueil des questions : ce que l'assistant lit sur le territoire, la
- * question à poser, les dernières conversations de l'espace à rouvrir, et
- * des idées de questions par thème, posées sur de vrais lieux du territoire. */
+ * question à poser, les dernières conversations de l'espace à rouvrir, ce qui
+ * distingue le territoire de ceux de sa taille, et des idées de questions par
+ * thème, posées sur de vrais lieux du territoire. */
 defineProps({
   joints: { type: Array, default: () => [] },
   lecture: { type: Number, default: 0 },
@@ -48,17 +50,17 @@ api.getDiagnosticQuestions({ limit: 30 }).then((lignes) => {
 }).catch(() => {})
 const auteur = (l) => nomDuCompte(l.user_id, compte, equipe.value)
 
-// Une idée placée dans la question : la mesure dit ensuite si elle est partie telle quelle ou retouchée.
+// Une idée ou un fait du territoire placé dans la question : la mesure dit ensuite s'il est parti tel quel ou retouché.
 const zone = ref(null)
-const idee = ref('')
-function choisir(q) {
-  question.value = q
-  idee.value = q
-  mesure.ideeChoisie(theme.value)
+const placee = ref(null)
+function placer(texte, origine, sujet) {
+  question.value = texte
+  placee.value = { texte, origine }
+  mesure.questionPlacee(origine, sujet)
   zone.value?.focaliser()
 }
-const origine = (q) => (!idee.value ? 'typed' : q === idee.value ? 'idea' : 'idea_edited')
-watch(question, (v) => { if (!v.trim()) idee.value = '' })
+const origine = (q) => (!placee.value ? 'typed' : q === placee.value.texte ? placee.value.origine : `${placee.value.origine}_edited`)
+watch(question, (v) => { if (!v.trim()) placee.value = null })
 defineExpose({ focaliser: () => zone.value?.focaliser() })
 </script>
 
@@ -97,6 +99,8 @@ defineExpose({ focaliser: () => zone.value?.focaliser() })
       </ItemGroup>
     </section>
 
+    <FaitsTerritoire v-if="territoire.faits?.length" class="accueil-bloc" :faits="territoire.faits" :nom="territoire.nom" @choisir="(f) => placer(f.question, 'fact', f.theme)" />
+
     <section v-if="themes.length" class="accueil-bloc flex flex-col gap-3" aria-labelledby="titre-idees">
       <div>
         <h3 id="titre-idees" class="text-sm font-medium">Idées de questions</h3>
@@ -112,7 +116,7 @@ defineExpose({ focaliser: () => zone.value?.focaliser() })
           <button
             type="button" data-idee
             class="group/idee flex w-full items-center gap-3 border-b py-3 text-left text-[15px] text-foreground/85 transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
-            @click="choisir(q)"
+            @click="placer(q, 'idea', theme)"
           >
             <span class="flex-1 text-pretty">{{ q }}</span>
             <Icone :icone="ArrowRight01Icon" class="size-4 shrink-0 text-muted-foreground transition-transform group-hover/idee:translate-x-0.5" />

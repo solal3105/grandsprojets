@@ -15,7 +15,8 @@ const coucheDe = (k) => String(k || '').replace(/__ctx$/, '') || null
 
 /**
  * Une question part. `origine` : typed, idea, idea_edited (une idée de
- * l'accueil, envoyée telle quelle ou retouchée), follow_up (une suite
+ * l'accueil, envoyée telle quelle ou retouchée), fact, fact_edited (la question
+ * d'un chiffre qui distingue le territoire, de même), follow_up (une suite
  * proposée), retry, ask_again, place_choice, other_commune (reposée depuis une
  * réponse), zone_suggestion, zone_report (depuis le panneau de la zone).
  */
@@ -67,8 +68,8 @@ export const conversationOuverte = (id, tours, depuis) => mesurer('conversation_
 
 export const historiqueOuvert = () => mesurer('history_opened')
 
-/** Une idée de l'accueil placée dans la question. */
-export const ideeChoisie = (theme) => mesurer('idea_picked', { theme })
+/** Une question de l'accueil placée dans la zone de question : `origine` idea (une idée) ou fact (un chiffre qui distingue le territoire). */
+export const questionPlacee = (origine, theme) => mesurer(`${origine}_picked`, { theme })
 
 /** Un fichier joint à la question qui n'a pas pu être lu. */
 export const pieceRefusee = (fichier) => mesurer('attachment_failed', { extension: String(fichier?.name || '').split('.').pop().toLowerCase().slice(0, 8) || null })

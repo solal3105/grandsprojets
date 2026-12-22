@@ -16,6 +16,13 @@ Les questions d'un espace sont communes à ses administrateurs : chacun voit
 celles des autres dans « Questions posées », avec leur auteur. Un contributeur
 invité ne voit qu'un message qui lui dit à qui demander le rôle.
 
+L'accueil montre aussi, avant toute question, ce qui distingue le territoire de
+ceux de même taille en France (`FaitsTerritoire.vue`, champ `faits` de la
+description du territoire) : un chiffre par thème au plus, sa place parmi les
+autres, et la question qu'il ouvre, qu'un clic place dans la zone de question. Le
+moteur choisit ces chiffres et les écrit ; un territoire que rien n'écarte des
+autres n'a pas cette partie.
+
 Une réponse se lit en texte, en tableaux, en graphiques et sur la carte. Elle
 s'emporte de deux façons : le document de la réponse, et le rapport de la zone
 étudiée (`lib/note.js`, `lib/rapport.js`, mise en page dans `lib/pdf.js`). Le
