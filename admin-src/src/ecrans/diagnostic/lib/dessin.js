@@ -19,6 +19,7 @@ import { cameraVoulue, marquerVolumes } from './vue-carte.js'
 import { objetsDuCadre } from './cadrage.js'
 import { intensiteDeChaleur, rayonDeChaleur } from './chaleur.js'
 import { masquerNomsEnDouble } from './noms-en-double.js'
+import { numeroter } from './numeros.js'
 import { calquesDeLaRue, marquerLaRue, rueSurLaCarte, traceDeSequence, tracesDeLaRue } from './rue-sur-la-carte.js'
 
 const VIDE = { type: 'FeatureCollection', features: [] }
@@ -411,8 +412,8 @@ export function eventail(map) {
     })
   }
   map.getSource('dg-renvois').setData(collection(out))
-  map.getSource('dg-renvois-n').setData(collection(out))
   map.getSource('dg-renvois-liens').setData(collection(liens))
+  numeroter(map, 'dg-renvois-n', collection(out), () => eventail(map))
 }
 
 /** L'emprise d'une liste d'objets GeoJSON ([[ouest, sud], [est, nord]]), ou null. */

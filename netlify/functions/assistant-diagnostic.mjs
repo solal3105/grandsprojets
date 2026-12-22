@@ -186,13 +186,14 @@ async function lireFluxWaze(feed) {
   return res.json().catch(() => { throw Object.assign(new Error('Ce lien ne rend pas un flux Waze lisible. Copiez de nouveau l\'adresse du flux en JSON depuis PartnerHub.'), { statut: 502 }); });
 }
 
-/** Règle une réponse terminée : ses événements sont gardés, puis son coût réel est inscrit. */
+/** Règle une réponse que le moteur a terminée : ses événements sont gardés, puis son coût réel est inscrit. Rend son bilan, ou null si elle court toujours. */
 async function regler(moteur, ville, id) {
-  const events = await moteur.tous(id);
+  const { events = [], done } = await moteur.evenements(id);
+  if (!done) return null;
   const bilan = bilanDe(events);
   await storageUpload(BUCKET, cheminReponse(ville, id), gzipSync(JSON.stringify(events)), 'application/gzip');
   await svcRpc('settle_diagnostic_question', { p_id: id, p_status: bilan.status, p_cost: bilan.cout, p_zone: bilan.zone, p_answer: bilan.answer });
-  return { status: bilan.status };
+  return bilan;
 }
 
 const ROUTES = {
@@ -242,6 +243,9 @@ const ROUTES = {
     // La même question renvoyée (le navigateur rejoue l'envoi quand la réponse s'est perdue en route, Dijon 10/12) :
     // elle est déjà réservée et lancée, la page n'a plus qu'à la suivre.
     if (tours.some((r) => r.id === d.id)) return json({ id: d.id }, 202);
+    // Un tour précédent dont la page a la réponse mais que le relais n'a pas fini de régler (GET evenements) l'est d'abord :
+    // sans quoi la suite n'aurait pas sa réponse en mémoire, et sa réserve entière compterait encore dans le budget.
+    await Promise.all(tours.filter((r) => r.status === 'running').map(async (r) => Object.assign(r, await regler(moteur, ville, r.id).catch(() => null))));
     const reserve = await svcRpc('reserve_diagnostic_question', {
       p_id: d.id, p_conversation: d.conversation, p_tour: d.tour, p_ville: ville, p_user: user?.id || null,
       p_question: d.question, p_territoire: t.ville, p_reserve: RESERVE_MICRO, p_limit: enveloppeDe(ville),
@@ -284,9 +288,10 @@ const ROUTES = {
     const r = await moteur.evenements(q.id, Math.max(0, Number(url.searchParams.get('depuis')) || 0));
     // Une réponse qui dépasse sa réserve est arrêtée net : le moteur la borne déjà, ceci ne devrait jamais servir.
     if (!r.done && depasseSaReserve(r.events || [])) await moteur.arreter(q.id).catch(() => {});
-    if (!r.done) return json({ events: r.events || [], done: false, next: r.next ?? 0, status: 'running' });
-    const fin = await regler(moteur, q.ville, q.id);
-    return json({ events: r.events || [], done: true, next: r.next ?? 0, status: fin.status });
+    // Les derniers événements partent sans attendre : la réponse n'est réglée (archivée, son coût inscrit) qu'à la lecture
+    // suivante, que la page fait aussitôt. La personne n'attend pas ce qui ne la concerne pas.
+    const bilan = r.done && !r.events?.length ? await regler(moteur, q.ville, q.id) : null;
+    return json({ events: r.events || [], done: Boolean(bilan), next: r.next ?? 0, status: bilan?.status || 'running' });
   },
 
   async 'POST arret'({ moteur, req, url, qui }) {
