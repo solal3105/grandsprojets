@@ -130,8 +130,8 @@ identifiants techniques, des comptes, des durées, des états et les clés des c
 | `diagnostic_territory_opened` | Les espaces couverts par l'assistant, et ceux qui ouvrent la page sans territoire (`state`) |
 | `diagnostic_territory_preparation_started`, `diagnostic_territory_preparation_finished` | Les territoires préparés depuis la page d'un espace sans territoire (super administrateur), et combien de temps la préparation a pris (`succeeded`, `duration_ms`, mesurés quand la page la voit finir) |
 | `diagnostic_territory_loaded` | Le moteur avait-il le territoire en mémoire (`cold`), et combien de temps son chargement fait attendre |
-| `diagnostic_idea_picked` | Les thèmes d'idées de l'accueil réellement choisis |
-| `diagnostic_question_asked` | Le volume de questions et d'où elles partent (`origin` : écrite, idée telle quelle ou retouchée, suite proposée, nouvel essai, lieu choisi, autre commune, panneau ou rapport de la zone), avec ce qui les accompagne (fichiers, zone, lieu, note, web) |
+| `diagnostic_idea_picked`, `diagnostic_fact_picked` | Les thèmes d'idées de l'accueil réellement choisis, et les chiffres qui distinguent le territoire dont on prend la question |
+| `diagnostic_question_asked` | Le volume de questions et d'où elles partent (`origin` : écrite, idée ou chiffre de l'accueil, tel quel ou retouché, suite proposée, nouvel essai, lieu choisi, autre commune, panneau ou rapport de la zone), avec ce qui les accompagne (fichiers, zone, lieu, note, web) |
 | `diagnostic_answer_finished` | L'issue de chaque réponse posée dans la page (`outcome` : complete, clarification, failed, stopped, refused avec son `http_status`, abandoned), sa durée, son coût en dollars, ce qu'elle contient (dont `mapbox_calculation_count`, les calculs de Mapbox refaits dans la page) |
 | `diagnostic_answer_exported` | Ce qu'on emporte d'une réponse : copie, CSV, GeoJSON, note PDF, présentation PowerPoint, document Word, classeur Excel, rapport de zone |
 | `diagnostic_reference_opened` | Les renvois suivis, depuis le texte, la liste des sources ou la carte |

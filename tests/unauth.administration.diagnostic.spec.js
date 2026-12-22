@@ -87,6 +87,20 @@ test.describe('20.10 - Diagnostic terrain', () => {
     expect(relais.demandes.map((d) => d.route)).toEqual(expect.arrayContaining(['territoire', 'prechauffer']));
   });
 
+  test('20.10.1b - Accueil : ce qui distingue le territoire de ceux de sa taille, et la question que chaque chiffre ouvre', async ({ page }) => {
+    await ecouterMesure(page);
+    const relais = await ouvrir(page);
+    const fait = page.getByRole('region', { name: 'Ce qui distingue Ville exemple' }).locator('[data-fait]');
+    await expect(fait).toHaveCount(2);
+    await expect(fait.first()).toContainText('0,68 km');
+    await expect(fait.first()).toContainText('Médiane de 70 intercommunalités de taille proche : 1,21 km.');
+    await expect(fait.last()).toContainText('Ici, 5 accidents de 2021 à 2025.');
+    await fait.first().click();
+    await expect(champQuestion(page)).toHaveValue('Dans quelles communes du territoire manque-t-il le plus d\'aménagements cyclables ?');
+    expect(relais.demandes.filter((d) => d.route === 'question')).toHaveLength(0);
+    expect((await mesures(page, 'diagnostic_fact_picked')).map((m) => m.proprietes)).toEqual([{ theme: 'reseau' }]);
+  });
+
   test('20.10.2 - Une question : la réponse s\'écrit avec ses renvois et sa source, et la conversation a son adresse', async ({ page }) => {
     const relais = await ouvrir(page);
     await poser(page);
