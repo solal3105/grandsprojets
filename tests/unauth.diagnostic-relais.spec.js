@@ -8,6 +8,7 @@ import { ESSAI, creditDe, demanderConfirmation, garderLEssai, origineDuStand, je
 import { communesCouvertes, territoiresRanges } from '../netlify/functions/lib/essai-territoires.mjs';
 import { alertsToGeoJSON, isAllowedFeedUrl, jamsToGeoJSON } from '../netlify/functions/lib/waze-feed.mjs';
 import { creerMoteur } from '../netlify/functions/lib/assistant-moteur.mjs';
+import relais from '../netlify/functions/assistant-diagnostic.mjs';
 
 /**
  * 0.101 - Diagnostic terrain : ce que le relais décide sans réseau
@@ -366,5 +367,51 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais pour l\'essai p
     expect(garderLEssai({ neuf: true, stand: true, visiteur: ordinaireLibre, questions: 0 })).toBe(false);
     expect(garderLEssai({ neuf: true, stand: true, visiteur: stand, questions: 0 })).toBe(true);
     expect(garderLEssai({ neuf: true, stand: false, visiteur: stand, questions: 0 })).toBe(false);
+  });
+
+  test('0.101.22 - La fin d\'une réponse part sans attendre son règlement, et une suite posée aussitôt garde sa mémoire', async () => {
+    // 22/12/2026 : la page attendait 2,4 s que la réponse soit archivée et son coût inscrit avant d'en recevoir la fin
+    const SUITE = '5e4d3c2b-1a09-4f8e-9d7c-6b5a4f3e2d1c', cle = 'c'.repeat(40);
+    const env = { ASSISTANT_URL: 'https://moteur.exemple', CLE_ADMINISTRATION: cle, SUPABASE_SERVICE_ROLE_KEY: 'service-de-test' };
+    const avant = { env: Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]])), fetch: globalThis.fetch };
+    const events = [{ type: 'model', total: 0.05 }, { type: 'zone', label: 'Lyon' }, { type: 'final', answer: 'Il y a eu 12 accidents.', total: 0.05 }];
+    const question = { id: ID, ville: 'ville-exemple', essai_id: null, territoire: 'metropole-de-lyon', tour: 1, question: 'Combien d\'accidents ?', status: 'running', zone: null, answer: null, created_at: '2026-12-22T07:24:13Z' };
+    const appels = []; let lance = null;
+    Object.assign(process.env, env);
+    globalThis.fetch = async (adresse, init = {}) => {
+      const url = new URL(String(adresse)), corps = typeof init.body === 'string' ? JSON.parse(init.body) : null;
+      const fonction = url.pathname.match(/\/rpc\/(\w+)$/)?.[1];
+      if (url.pathname.startsWith('/storage/')) appels.push('archive');
+      if (fonction) appels.push(fonction);
+      if (url.pathname === '/api/events') { const depuis = Number(url.searchParams.get('from')); return Response.json({ events: depuis ? [] : events, done: true, next: 1 }); }
+      if (url.pathname === '/.netlify/functions/ask-background') { lance = corps; return new Response(null, { status: 202 }); }
+      if (url.pathname === '/api/administration/territoires') return Response.json([{ ville: 'metropole-de-lyon', communes: ['69123'], epci: '200046977' }]);
+      if (url.hostname === 'geo.api.gouv.fr') return Response.json({ code: '69123', nom: 'Lyon', codeEpci: '200046977', codeDepartement: '69' });
+      if (url.pathname === '/auth/v1/user') return Response.json({ id: CONVERSATION });
+      if (fonction === 'settle_diagnostic_question') return Response.json(true);
+      if (fonction === 'reserve_diagnostic_question') return Response.json({ status: 'reserved' });
+      const table = url.pathname.split('/').at(-1);
+      if (table === 'profiles') return Response.json([{ role: 'admin', ville: ['ville-exemple'] }]);
+      if (table === 'city_modules') return Response.json([{ module_key: 'diagnostic' }]);
+      if (table === 'city_branding') return Response.json([{ insee: '69123' }]);
+      if (table === 'diagnostic_questions') return Response.json([question]);
+      return Response.json([]);
+    };
+    const demander = async (chemin, init = {}) => (await relais(new Request(`https://openprojets.exemple/api/diagnostic/${chemin}`, { ...init, headers: { authorization: 'Bearer jeton', 'content-type': 'application/json' } }), {})).json();
+    try {
+      // La lecture qui porte la fin rend ses événements tout de suite ; la suivante règle la réponse
+      expect(await demander(`evenements?id=${ID}&depuis=0`)).toEqual({ events, done: false, next: 1, status: 'running' });
+      expect(appels).toEqual([]);
+      expect(await demander(`evenements?id=${ID}&depuis=1`)).toEqual({ events: [], done: true, next: 1, status: 'complete' });
+      expect(appels).toEqual(['archive', 'settle_diagnostic_question']);
+      // Une suite posée avant ce règlement : le tour précédent est réglé d'abord, et le moteur reçoit sa réponse
+      appels.length = 0;
+      expect(await demander('question', { method: 'POST', body: JSON.stringify({ ville: 'ville-exemple', id: SUITE, conversation: CONVERSATION, tour: 2, question: 'Et la nuit ?' }) })).toEqual({ id: SUITE });
+      expect(appels).toEqual(['archive', 'settle_diagnostic_question', 'reserve_diagnostic_question']);
+      expect(lance.history).toEqual([{ question: 'Combien d\'accidents ?', zone: 'Lyon', answer_summary: 'Il y a eu 12 accidents.' }]);
+    } finally {
+      globalThis.fetch = avant.fetch;
+      for (const [k, v] of Object.entries(avant.env)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    }
   });
 });
