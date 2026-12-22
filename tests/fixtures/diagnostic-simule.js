@@ -63,7 +63,7 @@ export const TERRITOIRE = {
   values: {},
   // Ce qui distingue le territoire de ceux de sa taille, tel que le moteur le choisit et l'écrit.
   faits: [
-    { theme: 'reseau', unite: 'km', dit: 'd\'aménagements cyclables pour 1 000 habitants', question: 'Où manque-t-il des aménagements cyclables sur le territoire ?', valeur: 0.68, mediane: 1.21, moitie_centrale: [0.86, 1.64], rang: 57, sur: 66, compares: '70 intercommunalités de taille proche' },
+    { theme: 'reseau', unite: 'km', dit: 'd\'aménagements cyclables pour 1 000 habitants', question: 'Dans quelles communes du territoire manque-t-il le plus d\'aménagements cyclables ?', valeur: 0.68, mediane: 1.21, moitie_centrale: [0.86, 1.64], rang: 57, sur: 66, compares: '70 intercommunalités de taille proche' },
     { theme: 'securite', dit: 'accidents graves à vélo par an pour 1 000 personnes qui vont travailler à vélo', question: 'Où se concentrent les accidents graves à vélo du territoire ?', valeur: 10.6, mediane: 1.65, moitie_centrale: [0, 4.1], rang: 20, sur: 291, compares: '303 communes de taille proche', comptes: '5 accidents de 2021 à 2025' },
   ],
   lieux: [{ nom: 'Gare de Ville exemple', type: 'gare' }, { nom: 'Rue de la République', type: 'rue' }, { nom: 'Place de la Mairie', type: 'place' }],

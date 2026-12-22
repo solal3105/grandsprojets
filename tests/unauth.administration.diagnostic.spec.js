@@ -96,7 +96,7 @@ test.describe('20.10 - Diagnostic terrain', () => {
     await expect(fait.first()).toContainText('Médiane de 70 intercommunalités de taille proche : 1,21 km.');
     await expect(fait.last()).toContainText('Ici, 5 accidents de 2021 à 2025.');
     await fait.first().click();
-    await expect(champQuestion(page)).toHaveValue('Où manque-t-il des aménagements cyclables sur le territoire ?');
+    await expect(champQuestion(page)).toHaveValue('Dans quelles communes du territoire manque-t-il le plus d\'aménagements cyclables ?');
     expect(relais.demandes.filter((d) => d.route === 'question')).toHaveLength(0);
     expect((await mesures(page, 'diagnostic_fact_picked')).map((m) => m.proprietes)).toEqual([{ theme: 'reseau' }]);
   });
