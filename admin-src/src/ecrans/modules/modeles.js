@@ -1,7 +1,7 @@
 /**
  * Les modules qu'un super administrateur peut ajouter à une ville : leur
  * libellé et leur icône de départ, et ce qu'ils apportent. Lu par la page
- * Modules. Un nouveau module de la carte s'ajoute ici (voir CLAUDE.md,
+ * Modules. Un nouveau module de la carte s'ajoute ici (voir carte-src/CLAUDE.md,
  * « Ajouter un module »). `administration` : le module sert les
  * administrateurs de l'espace et n'a pas de bouton sur la carte publique.
  */

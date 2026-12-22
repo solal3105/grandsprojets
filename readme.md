@@ -48,7 +48,7 @@ npx playwright test tests/<fichier>.spec.js --no-deps   # un fichier d'essais
 
 Les cartes demandent le jeton public de Mapbox à la construction (`VITE_MAPBOX_TOKEN`, dans un fichier `.env.local` à la racine, jamais dans le code).
 
-Les conventions du dépôt (architecture, sécurité, essais, écriture) sont dans [`CLAUDE.md`](CLAUDE.md). Le fonctionnement détaillé de chaque sujet est dans [`docs/`](docs/) : la démonstration en direct ([`demo.md`](docs/demo.md)), l'écran du stand ([`cartes.md`](docs/cartes.md)), Diagnostic terrain ([`diagnostic-terrain.md`](docs/diagnostic-terrain.md)), les signalements ([`participer.md`](docs/participer.md)), le référencement ([`seo.md`](docs/seo.md)) et la mesure d'audience ([`analytics.md`](docs/analytics.md)).
+Les conventions du dépôt (architecture, sécurité, essais, écriture) sont dans [`CLAUDE.md`](CLAUDE.md), et celles de chaque dossier dans le `CLAUDE.md` qu'il porte. Le fonctionnement détaillé de chaque sujet est dans [`docs/`](docs/) : la démonstration en direct ([`demo.md`](docs/demo.md)), l'écran du stand ([`cartes.md`](docs/cartes.md)), la carte postale ([`carte-postale.md`](docs/carte-postale.md)), Diagnostic terrain ([`diagnostic-terrain.md`](docs/diagnostic-terrain.md)), les signalements ([`participer.md`](docs/participer.md)), le référencement ([`seo.md`](docs/seo.md)) et la mesure d'audience ([`analytics.md`](docs/analytics.md)).
 
 ## Déployer
 

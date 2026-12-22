@@ -1,25 +1,18 @@
 # Mesure d'audience PostHog
 
-Un seul module, `modules/analytics.js`, sert les huit espaces Open Projets. Il
+Un seul module, `modules/analytics.js`, sert toutes les pages d'Open Projets. Il
 est chargé par une balise `<script>` dans chaque page, expose `window.OPAnalytics`
 et n'a besoin d'aucun build.
 
-## Mise en service
+## Réglages
 
-1. Ouvrir `modules/analytics.js` et remplacer `POSTHOG_KEY` par la clé de projet
-   (`phc_...`). C'est le SEUL endroit à modifier. La clé est publique par nature,
-   comme la clé anon Supabase : ce sont les réglages du projet PostHog qui
-   protègent les données.
-2. Si le projet est en région **US** et non EU, changer quatre valeurs :
-   - `UI_HOST` dans `modules/analytics.js` → `https://us.posthog.com`
-   - les trois destinations `/ph/*` dans **`_redirects`** → `us-assets.i.posthog.com`
-     (deux fois) et `us.i.posthog.com`
-3. Dans les réglages du projet PostHog, activer **Discard client IP data** si
-   vous voulez vous passer de la géolocalisation, ou l'anonymisation d'IP si vous
-   voulez garder le pays. La collecte d'IP se règle côté serveur, pas ici.
+La clé de projet (`POSTHOG_KEY`, `phc_...`) n'est écrite qu'en tête de
+`modules/analytics.js`. Elle est publique par nature, comme la clé anon de
+Supabase : ce sont les réglages du projet PostHog qui protègent les données,
+dont la collecte d'adresse IP. Sans clé, le module expose son API et ne capte rien.
 
-Tant que la clé n'est pas renseignée, le module se charge, expose son API et ne
-capte rien : aucune page n'est cassée pendant l'attente.
+Le projet est en région européenne. En changer demande de modifier `UI_HOST` dans
+ce module et les trois destinations `/ph/*` de `_redirects`.
 
 ## Espaces branchés
 

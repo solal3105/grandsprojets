@@ -16,7 +16,7 @@ Habitant (carte publique)                    Équipe (admin)
   └→ GET /api/participer/confirm?token=            doublon / supprimer
       transmet la série, un accusé groupé
   └→ carte : GET /api/participer/geojson           (JWT + rôle revérifiés serveur)
-  └→ suivi : /?participer_suivi=<token>
+  └→ suivi : /ville/<ville>/participer?participer_suivi=<token>
 ```
 
 Principe de sécurité central : les tables `participer_*` n'ont **aucune policy
@@ -127,20 +127,18 @@ Pour un hébergement européen des emails citoyens, configurer `BREVO_API_KEY`
 
 ## Carte publique
 
-- `modules/participer/participer-views.js` : formulaire, explorateur, couche,
-  modal détail (réutilise `#project-detail`), deep-link
-  `?participer_suivi=<token>` (jeton retiré de l'URL au chargement et masqué
-  dans les pageviews PostHog par `modules/analytics.js`).
-- `modules/participer/participer-nav.js` : renderer NavPanel
-  (`clearLayers: false` - les signalements se superposent aux projets).
-  Sections L2 : Signaler, Explorer, + « Traitement » (badge compteur, lien vers
-  l'admin) pour l'équipe.
-- CSS : `styles/participer.css` (préfixe `pt-`).
-- Photos : ré-encodées via canvas côté client (EXIF supprimés, 1600 px max,
-  webp) AVANT envoi - jamais l'original.
+- `carte-src/src/vues/participer/` : `VueParticiper.vue` (la liste de la zone
+  affichée, les filtres, le lien de suivi), `Signaler.vue` (le formulaire),
+  `Viseur.vue` (le placement du point) et `DetailSignalement.vue`. Les
+  signalements se dessinent par `@admin/carte/signalements.js`, partagé avec
+  l'administration.
+- Lien de suivi `?participer_suivi=<token>` : le jeton est retiré de l'adresse au
+  chargement et masqué dans les pages vues par `modules/analytics.js`. Il ouvre
+  le signalement de son auteur même avant sa publication.
+- Photos : réduites par le navigateur avant l'envoi (`lib/donnees/participer.js` :
+  1600 px de large au plus, webp, donc sans les données EXIF), jamais l'original.
 - Événements PostHog : `participer_submitted`, `participer_detail_opened`,
-  `participer_published`, `participer_status_changed` (+ `module_opened`
-  automatique).
+  `participer_published`, `participer_status_changed`.
 
 ## Admin
 
@@ -178,23 +176,24 @@ Pour un hébergement européen des emails citoyens, configurer `BREVO_API_KEY`
 - Bouton public « demander le retrait de ce contenu » sur chaque signalement
   publié (événement interne + email mairie).
 - Jeton de suivi masqué dans PostHog et retiré de la barre d'adresse.
-- Mention dédiée dans `/home/confidentialite` (section signalements).
+- Mention dédiée dans `/confidentialite` (section signalements).
 - Mode pause administrable (congés, période électorale) ; pas de compteur
   public de performance par défaut.
 
 ## Tests
 
-- `tests/unauth.participer.spec.js` (16.x) : bouton et panneau, garde-fous du
-  formulaire, série de points avec serveur simulé (16.1.7 : même identifiant,
-  adresse gardée, trois écrans de fin), contrats des endpoints, **test de
-  fuite** (geojson sans email ni jetons). Ville dédiée `test-e2e` (module
-  activé + seed).
-- `tests/admin.participer.spec.js` (17.x) : file, réglages, CRUD catégories,
-  édition statuts.
-- `tests/invited.participer.spec.js` (18.x) : gating contributeur.
+- `tests/unauth.participer.spec.js` (16.2) : contrats des fonctions et **test de
+  fuite** (GeoJSON sans e-mail ni jeton), sur la ville `test-e2e`.
+- `tests/unauth.participer-submit.spec.js` : le dépôt et la confirmation par
+  navigateur, sur une fausse base.
+- `tests/unauth.carte.spec.js` (0.7) : le module sur la carte et le formulaire de
+  bout en bout, avec un serveur simulé (série de points : 0.7.8).
+- `tests/unauth.administration.signalement.spec.js` (20.3) : la file, la fiche, les
+  catégories, les statuts, les réglages et les droits du contributeur.
+- `tests/admin.participer.spec.js` (17.1.3) : la vraie base refuse l'e-mail et les
+  jetons à un compte connecté.
 
-Non testable en E2E : placement du point au clic (WebGL ; 16.1.7 passe par
-« Utiliser ma position »), parcours complet dépôt → confirmation → modération
+Non testable en E2E : placement du point au clic (WebGL), parcours complet dépôt → confirmation → modération
 (exige la boucle email réelle). La série a été vérifiée à la main le
 30/09/2026 sur `test-e2e` avec l'adresse de test `delivered+...@resend.dev`
 (aucune boîte réelle), lignes supprimées ensuite.
