@@ -202,4 +202,14 @@ test.describe('0.39 - Routes du site vitrine', () => {
     await expect(page.locator('#app')).toContainText('Les chantiers en cours ont leur propre onglet');
   });
 
+  // Non-régression : le lien menait au formulaire de démonstration, qui exige
+  // une organisation et remercie pour une « demande de démo ».
+  test('0.39.22 - Pour exercer ses droits, la page Confidentialité donne une adresse où écrire', async ({ page }) => {
+    await visiter(page, '/confidentialite');
+    const droits = page.locator('#app').getByText('Pour exercer vos droits d\'accès');
+    await expect(droits.getByRole('link', { name: 'contact@vazy.app' })).toHaveAttribute('href', 'mailto:contact@vazy.app');
+    await expect(page.locator('#app a[href="/contact"]')).toHaveCount(0);
+    await expect(page.locator('#app')).toContainText('adressez-vous à la collectivité concernée ou écrivez-nous à contact@vazy.app.');
+  });
+
 });
