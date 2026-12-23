@@ -249,4 +249,14 @@ test.describe('0.39 - Routes du site vitrine', () => {
     await expect(page.locator('#app')).toContainText('adressez-vous à la collectivité concernée ou écrivez-nous à contact@vazy.app.');
   });
 
+  test('0.39.23 - Le générateur de carte porte le même nom partout où l’accueil y mène', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await visiter(page, '/');
+    // L'en-tête, l'accueil et le pied de page : trois entrées, un seul libellé
+    await expect(page.getByRole('link', { name: 'La carte de ma commune', exact: true })).toHaveCount(3);
+    for (const ancien of ['Voir la carte de ma commune', 'Construire la carte de votre commune']) {
+      await expect(page.getByRole('link', { name: ancien })).toHaveCount(0);
+    }
+  });
+
 });
