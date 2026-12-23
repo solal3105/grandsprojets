@@ -145,9 +145,11 @@ async function supprimer(c) {
   const n = comptes.value[c.category]
   const oui = await confirm({
     title: 'Supprimer cette catégorie ?',
-    message: n
-      ? `« ${nomCategorie(c)} » sera supprimée. Ses ${projets(n).toLowerCase()} restent enregistrés, mais la carte ne les range plus dans aucune catégorie : déplacez-les d'abord vers une autre catégorie pour qu'ils restent visibles.`
-      : `« ${nomCategorie(c)} » sera supprimée. Aucun projet ne la porte.`,
+    message: !n
+      ? `« ${nomCategorie(c)} » sera supprimée. Aucun projet ne la porte.`
+      : n === 1
+        ? `« ${nomCategorie(c)} » sera supprimée. Son projet reste enregistré, mais la carte ne le range plus dans aucune catégorie : déplacez-le d'abord vers une autre catégorie pour qu'il reste visible.`
+        : `« ${nomCategorie(c)} » sera supprimée. Ses ${projets(n).toLowerCase()} restent enregistrés, mais la carte ne les range plus dans aucune catégorie : déplacez-les d'abord vers une autre catégorie pour qu'ils restent visibles.`,
     confirmLabel: 'Supprimer',
     danger: true,
   })

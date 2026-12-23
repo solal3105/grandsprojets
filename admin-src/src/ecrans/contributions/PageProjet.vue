@@ -276,7 +276,7 @@ async function supprimer() {
                     <StepperDescription class="mt-0.5 text-sm text-pretty">
                       <template v-if="projet.approved">Les habitants le voient sur la carte et dans les résultats de recherche.</template>
                       <template v-else-if="store.isAdmin">Une fois publié, il apparaît sur la carte et dans les résultats de recherche.</template>
-                      <template v-else>Un administrateur de l'espace le relira avant de le publier sur la carte.</template>
+                      <template v-else>Il attend qu'un administrateur de l'espace le publie sur la carte.</template>
                     </StepperDescription>
                   </div>
                 </StepperItem>

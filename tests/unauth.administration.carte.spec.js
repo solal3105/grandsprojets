@@ -152,7 +152,7 @@ test.describe('20.2 - Carte', () => {
     await expect(page.locator('#cw-geojson-name')).toHaveText('trace.geojson');
     await page.locator('#cw-official-url').fill('ville-exemple.fr/halle');
     await page.locator('#cw-submit').click();
-    await expect(page.locator('[data-slot="field-error"]').filter({ hasText: 'commence par https://' })).toBeVisible();
+    await expect(page.locator('[data-slot="field-error"]').filter({ hasText: 'commence par https:// ou http://.' })).toBeVisible();
     await page.locator('#cw-official-url').fill('https://ville-exemple.fr/halle');
     await page.locator('#cw-submit').click();
 
@@ -175,7 +175,8 @@ test.describe('20.2 - Carte', () => {
     await page.locator('#cw-cat-pills').getByText('Urbanisme', { exact: true }).click();
     await page.locator('#cw-geojson-file').setInputFiles(TRACE);
     await page.locator('#cw-submit').click();
-    await expect(messages(page).filter({ hasText: 'Projet proposé : un administrateur de l\'espace va le relire.' })).toBeVisible();
+    // Rien ne prévient les administrateurs : le message le dit, sans promettre une relecture
+    await expect(messages(page).filter({ hasText: 'Projet proposé : il attend dans « À valider » qu\'un administrateur de l\'espace le publie. Prévenez-le, aucun message ne lui est envoyé.' })).toBeVisible();
 
     await page.goto('/admin/contributions/modifier/103/');
     await expect(messages(page).filter({ hasText: 'Vous ne pouvez modifier que les projets que vous avez proposés.' })).toBeVisible();
@@ -379,5 +380,19 @@ test.describe('20.2 - Carte', () => {
     expect((await table(page, 'consultation_dossiers')).map((d) => d.id)).toEqual([902]);
     const [[, , retires]] = await ecrits(page, 'retrait', 'uploads');
     expect(retires.filter((f) => f.startsWith('pdf/')).sort()).toEqual(['pdf/900.pdf', 'pdf/901.pdf', 'pdf/903.pdf']);
+  });
+
+  test('20.2.19 - Supprimer une catégorie qui porte un seul projet le dit au singulier', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/categories/');
+    await page.getByRole('button', { name: 'Actions de la catégorie Patrimoine' }).click();
+    await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText('« Patrimoine » sera supprimée. Son projet reste enregistré, mais la carte ne le range plus dans aucune catégorie');
+  });
+
+  test('20.2.23 - Un tracé KML ou GPX refusé dit comment s\'en sortir', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    await page.locator('#cw-geojson-file').setInputFiles({ name: 'trace.kml', mimeType: 'application/vnd.google-earth.kml+xml', buffer: Buffer.from('<kml xmlns="http://www.opengis.net/kml/2.2"/>') });
+    await expect(messages(page).filter({ hasText: 'Convertissez d\'abord un tracé KML ou GPX en GeoJSON, par exemple avec votre logiciel de cartographie, ou dessinez l\'emplacement dans l\'onglet Dessiner.' })).toBeVisible();
+    await expect(page.locator('#cw-geojson-name')).toHaveCount(0);
   });
 });

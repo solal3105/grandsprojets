@@ -209,7 +209,7 @@ function valider() {
   erreurs.nom = nom.value.trim() ? '' : 'Donnez un nom au projet.'
   erreurs.categorie = categorie.value ? '' : 'Choisissez la catégorie du projet.'
   erreurs.trace = aUnTrace.value ? '' : 'Dessinez l\'emplacement du projet sur la carte, ou importez un fichier.'
-  erreurs.lien = !lien.value.trim() || estAdresseWeb(lien.value) ? '' : 'Le lien doit être une adresse web complète, qui commence par https://'
+  erreurs.lien = !lien.value.trim() || estAdresseWeb(lien.value) ? '' : 'Le lien doit être une adresse web complète, qui commence par https:// ou http://.'
   const premier = [['nom', 'cw-name'], ['categorie', 'cw-cat-pills'], ['lien', 'cw-official-url'], ['trace', 'cw-sect-location']].find(([c]) => erreurs[c])
   if (!premier) return true
   // Un seul message pour tout ce qui manque, le détail est sous chaque champ
@@ -252,7 +252,7 @@ async function enregistrer() {
       couverture: couverture.value, article: article.value, articleChange: articleChange.value,
       documents: choixDocuments.value, publier: publier.value,
     }, base, fait)
-    if (creation) toast(!store.isAdmin ? 'Projet proposé : un administrateur de l\'espace va le relire.' : publier.value ? 'Projet publié sur la carte' : 'Projet enregistré, pas encore sur la carte', 'success')
+    if (creation) toast(!store.isAdmin ? 'Projet proposé : il attend dans « À valider » qu\'un administrateur de l\'espace le publie. Prévenez-le, aucun message ne lui est envoyé.' : publier.value ? 'Projet publié sur la carte' : 'Projet enregistré, pas encore sur la carte', 'success')
     else toast(publication ? (publier.value ? 'Modifications enregistrées, projet publié sur la carte' : 'Modifications enregistrées, projet retiré de la carte') : 'Modifications enregistrées', 'success')
     modifie.value = false
     router.push(adresses.projet(id))
@@ -399,7 +399,7 @@ async function enregistrer() {
             <CardContent>
               <ChampInterrupteur v-if="store.isAdmin" id="cw-publish" v-model="publier" libelle="Publier sur la carte" :aide="aidePublication" />
               <p v-else class="text-sm leading-snug text-pretty text-muted-foreground">
-                {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Un administrateur de l\'espace relira le projet avant de le publier sur la carte.' }}
+                {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Le projet attendra dans « À valider » qu\'un administrateur de l\'espace le publie sur la carte.' }}
               </p>
 
               <ContenuFiche :reperes="reperes" class="mt-6 border-t pt-5" @aller="aller($event.section)" />
