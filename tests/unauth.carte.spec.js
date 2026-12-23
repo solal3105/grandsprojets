@@ -380,6 +380,20 @@ test.describe('0.6 - Carte : réglages', () => {
     }
   });
 
+  test('0.6.6 - Le fond choisi est dit aux lecteurs d\'écran, pas seulement coché', async ({ page }) => {
+    await ouvrirCarte(page);
+    const fonds = page.getByRole('button', { name: /^Fond/ });
+    const selonTheme = page.getByRole('button', { name: 'Selon le thème' });
+    const satellite = page.getByRole('button', { name: 'Satellite', exact: true });
+    await fonds.click();
+    await expect(selonTheme).toHaveAttribute('aria-pressed', 'true');
+    await expect(satellite).toHaveAttribute('aria-pressed', 'false');
+    await satellite.click();
+    await fonds.click();
+    await expect(satellite).toHaveAttribute('aria-pressed', 'true');
+    await expect(selonTheme).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('0.6.4 - La carte s\'ouvre en volume, et le bouton l\'incline franchement puis la redresse', async ({ page }) => {
     await ouvrirCarte(page);
     const incliner = page.getByRole('button', { name: 'Incliner la carte' });
