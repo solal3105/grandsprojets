@@ -16,7 +16,7 @@ import { approcher, cadrer } from '@admin/carte/outils.js'
 import { attendrePoliceIcones } from '@admin/carte/pictos.js'
 import { accord } from '@admin/nombres.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
-import { JOUR, lireChantiers, ouvertLe } from '@/lib/donnees/travaux.js'
+import { jourDAujourdhui, lireChantiers, ouvertLe } from '@/lib/donnees/travaux.js'
 import DetailChantier from './DetailChantier.vue'
 import Frise from './Frise.vue'
 import { CHOISI, INTERACTIVES, SOURCE, filtrerParJour, mettreEnAvant, poserChantiers } from './couches.js'
@@ -40,14 +40,21 @@ Promise.all([lireChantiers(espace.value.ville, props.module.config), attendrePol
   .catch(() => { erreur.value = true })
 
 const couleur = props.module.couleur || couleurDuTheme('--mod-travaux')
-const jour = ref(Math.floor(Date.now() / JOUR))
+const jour = ref(jourDAujourdhui()) // en jours depuis 1970
+const ouvertCeJour = (c) => ouvertLe(c, jour.value)
 
-// Les familles de travaux les plus fréquentes deviennent des filtres
+// Les familles de travaux les plus fréquentes deviennent des filtres. Leur
+// rang ne bouge pas avec la frise ; leur nombre compte celles du jour montré.
 const familles = ref([])
-const options = computed(() => {
+const frequentes = computed(() => {
   const n = new Map()
   for (const c of donnees.value?.chantiers || []) if (c.famille) n.set(c.famille, (n.get(c.famille) || 0) + 1)
-  return [...n].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([nom, nombre]) => ({ cle: nom, nom, nombre }))
+  return [...n].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([nom]) => nom)
+})
+const options = computed(() => {
+  const n = new Map()
+  for (const c of donnees.value?.chantiers || []) if (ouvertCeJour(c)) n.set(c.famille, (n.get(c.famille) || 0) + 1)
+  return frequentes.value.map((nom) => ({ cle: nom, nom, nombre: n.get(nom) || 0 }))
 })
 
 // La zone affichée, relue quand la carte s'arrête
@@ -67,7 +74,7 @@ const dansZone = (c) => {
 }
 
 const ouverts = computed(() => (donnees.value?.chantiers || [])
-  .filter((c) => ouvertLe(c, jour.value * JOUR + JOUR / 2) && (!familles.value.length || familles.value.includes(c.famille))))
+  .filter((c) => ouvertCeJour(c) && (!familles.value.length || familles.value.includes(c.famille))))
 const visibles = computed(() => ouverts.value.filter(dansZone).sort((a, b) => (a.fin ?? Infinity) - (b.fin ?? Infinity)))
 
 // Une liste longue s'affiche par pages, la suite vient en défilant
@@ -78,6 +85,19 @@ const suite = ref()
 useIntersectionObserver(suite, ([e]) => { if (e?.isIntersecting) montres.value += PAGE })
 
 const choisi = computed(() => donnees.value?.chantiers.find((c) => c.cle === choix.valeur.value) || null)
+
+// Un chantier choisi hors du jour montré : la frise va à ses dates, et revient
+// au jour qu'elle montrait quand on le referme
+let jourAvantChoix = null
+watch(choisi, (c) => {
+  if (!c) {
+    if (jourAvantChoix != null) jour.value = jourAvantChoix
+    jourAvantChoix = null
+  } else if (!ouvertCeJour(c)) {
+    jourAvantChoix ??= jour.value
+    jour.value = c.debut > jour.value ? c.debut : c.fin
+  }
+})
 
 useCouches((m) => poserChantiers(m, donnees.value.geojson, couleur, jour.value), () => donnees.value)
 const { montrer } = useInteraction({
@@ -120,9 +140,6 @@ watch([choisi, () => map.value, donnees], ([c, m, d]) => {
   const entite = c ? d.geojson.features[c.id] : null
   const trace = mettreEnAvant(m, c ? c.id : null, entite, couleur)
   if (!c) return
-  // Un chantier choisi hors de la date montrée : la frise va à ses dates
-  if (c.debut != null && c.debut > jour.value * JOUR + JOUR) jour.value = Math.floor(c.debut / JOUR)
-  if (c.fin != null && c.fin < jour.value * JOUR) jour.value = Math.floor(c.fin / JOUR)
   deplier('milieu').then(() => {
     if (choisi.value !== c) return
     approcher(m, [entite], { duree: sansAnimation.value ? 0 : 1200 })
@@ -151,7 +168,7 @@ const toutVoir = () => { if (map.value && ouverts.value.length) cadrer(map.value
     >
       <div class="space-y-4 pt-2">
         <EnTeteVue titre="Chantiers" :nombre="donnees ? ouverts.length : null" :unite="accord(ouverts.length, 'ouvert ce jour-là', 'ouverts ce jour-là')" />
-        <Frise v-if="donnees" v-model="jour" :chantiers="donnees.chantiers" />
+        <Frise v-if="donnees" v-model="jour" :chantiers="donnees.chantiers" :ouverts="ouverts.length" />
         <Skeleton v-else-if="!erreur" class="h-36 rounded-3xl" />
         <Puces v-if="options.length > 1" v-model="familles" :options="options" libelle="Familles de travaux" />
       </div>
@@ -172,7 +189,8 @@ const toutVoir = () => { if (map.value && ouverts.value.length) cadrer(map.value
           </button>
         </div>
         <p v-if="!visibles.length" class="mt-6 text-sm text-muted-foreground">
-          Aucun chantier ouvert ce jour-là dans cette zone. Déplacez la carte, ou choisissez un autre jour sur la frise.
+          <template v-if="suivreCarte">Aucun chantier ouvert ce jour-là dans la zone affichée. Déplacez la carte, ou choisissez un autre jour sur la frise.</template>
+          <template v-else>Aucun chantier ouvert ce jour-là sur tout le territoire. Choisissez un autre jour sur la frise.</template>
         </p>
         <ul class="mt-2 -mx-2 space-y-0.5">
           <Motion

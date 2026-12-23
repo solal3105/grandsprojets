@@ -4,17 +4,23 @@ import { computed } from 'vue'
 import { PauseIcon, PlayIcon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import { Slider } from '@/components/ui/slider'
-import { JOUR } from '@/lib/donnees/travaux.js'
+import { JOUR, jourDAujourdhui, jourEcrit } from '@/lib/donnees/travaux.js'
 import { moisCourt } from '@admin/dates.js'
+import { pluriel } from '@admin/nombres.js'
 
 /* La frise des chantiers : combien sont ouverts chaque semaine, de trois mois
  * en arrière à neuf mois devant, et le jour que montre la carte. On le
  * choisit au curseur, on revient à aujourd'hui, ou on laisse défiler les
- * semaines pour voir la ville changer. */
-const props = defineProps({ chantiers: { type: Array, required: true } })
+ * semaines pour voir la ville changer. Les jours sont ceux du calendrier,
+ * comptés depuis 1970 : `jour * JOUR` est leur minuit UTC, et s'écrit en UTC. */
+const props = defineProps({
+  chantiers: { type: Array, required: true },
+  ouverts: { type: Number, required: true }, // ceux que montrent la carte et la liste ce jour-là
+})
 const jour = defineModel({ type: Number, required: true }) // en jours depuis 1970
 
-const aujourdhui = Math.floor(Date.now() / JOUR)
+const aujourdhui = jourDAujourdhui()
+const ANNEE = jourEcrit(aujourdhui).slice(0, 4)
 const DEBUT = aujourdhui - 91
 const FIN = aujourdhui + 273
 const SEMAINES = Math.ceil((FIN - DEBUT) / 7)
@@ -22,8 +28,8 @@ const SEMAINES = Math.ceil((FIN - DEBUT) / 7)
 const barres = computed(() => {
   const n = Array.from({ length: SEMAINES }, () => 0)
   for (const c of props.chantiers) {
-    const d = c.debut == null ? DEBUT : Math.floor(c.debut / JOUR)
-    const f = c.fin == null ? FIN : Math.floor(c.fin / JOUR)
+    const d = c.debut ?? DEBUT
+    const f = c.fin ?? FIN
     const a = Math.max(0, Math.floor((d - DEBUT) / 7))
     const b = Math.min(SEMAINES - 1, Math.floor((f - DEBUT) / 7))
     for (let i = a; i <= b; i++) n[i]++
@@ -36,22 +42,27 @@ const semaineChoisie = computed(() => Math.floor((jour.value - DEBUT) / 7))
 const mois = computed(() => {
   const liste = []
   const d = new Date(DEBUT * JOUR)
-  d.setDate(1)
-  d.setMonth(d.getMonth() + 1)
+  d.setUTCDate(1)
+  d.setUTCMonth(d.getUTCMonth() + 1)
   // Un mois sur deux : la frise tient dans la largeur du panneau
   while (d.getTime() < FIN * JOUR) {
-    const nom = d.getMonth() === 0 ? String(d.getFullYear()) : moisCourt(d)
-    liste.push({ cle: d.getTime(), x: ((d.getTime() / JOUR - DEBUT) / (FIN - DEBUT)) * 100, nom })
-    d.setMonth(d.getMonth() + 2)
+    const n = d.getTime() / JOUR
+    const nom = d.getUTCMonth() === 0 ? String(d.getUTCFullYear()) : moisCourt(jourEcrit(n))
+    liste.push({ cle: n, x: ((n - DEBUT) / (FIN - DEBUT)) * 100, nom })
+    d.setUTCMonth(d.getUTCMonth() + 2)
   }
   return liste
 })
 
+// L'année ne s'écrit que hors de l'année en cours
 const libelle = computed(() => {
   if (jour.value === aujourdhui) return 'Aujourd\'hui'
-  const date = new Date(jour.value * JOUR).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const annee = jourEcrit(jour.value).startsWith(ANNEE) ? {} : { year: 'numeric' }
+  const date = new Date(jour.value * JOUR).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...annee, timeZone: 'UTC' })
   return `Le ${date}`
 })
+// Ce qu'un lecteur d'écran annonce du curseur : le jour, et ce que la carte en montre
+const valeurDite = computed(() => `${libelle.value}, ${pluriel(props.ouverts, 'chantier ouvert', 'chantiers ouverts')}`)
 
 const valeur = computed({ get: () => [jour.value], set: ([v]) => { jour.value = v } })
 
@@ -107,7 +118,7 @@ function lecture() {
         :style="{ left: `${((aujourdhui - DEBUT) / (FIN - DEBUT)) * 100}%` }"
       />
     </div>
-    <Slider v-model="valeur" :min="DEBUT" :max="FIN" :step="1" class="mt-2" aria-label="Jour montré sur la carte" />
+    <Slider v-model="valeur" :min="DEBUT" :max="FIN" :step="1" class="mt-2" aria-label="Jour montré sur la carte" :aria-valuetext="valeurDite" />
     <div class="relative mt-2 h-4 text-[0.6875rem] font-medium text-foreground/70" aria-hidden="true">
       <span v-for="m in mois" :key="m.cle" class="absolute -translate-x-1/2" :style="{ left: `${m.x}%` }">{{ m.nom }}</span>
     </div>

@@ -7,7 +7,7 @@ import Icone from '@/components/Icone.vue'
 import PastilleEtat from '@/components/PastilleEtat.vue'
 import TuileIcone from '@/components/TuileIcone.vue'
 import { adresses } from './adresses.js'
-import { ICONE_CHANTIER, avancementDe, etatDe, periode } from './etat.js'
+import { ICONE_CHANTIER, avancementDe, etatDuChantier, periode } from './etat.js'
 import { formatDate } from '@/lib/dates.js'
 
 /* La fiche du chantier choisi, posée sur la carte : ce qu'un habitant en lit
@@ -23,7 +23,7 @@ const props = defineProps({
 defineEmits(['fermer'])
 
 const c = computed(() => props.chantier)
-const etat = computed(() => etatDe(c.value.etat))
+const etat = computed(() => etatDuChantier(c.value))
 const dates = computed(() => periode(c.value.date_debut, c.value.date_fin, formatDate))
 const avancement = computed(() => avancementDe(c.value))
 </script>
