@@ -45,10 +45,24 @@ export const store = {
 }
 
 /**
+ * L'espace s'ouvre pour ce compte : un des siens, ou pour un super
+ * administrateur un espace qui existe (une ville supprimée ne se rouvre pas).
+ * Lève si la base ne répond pas.
+ */
+export async function espaceOuvrable(ville) {
+  if (!ville || ville === 'global') return false
+  if (!store.isGlobalAdmin) return store.villes.includes(ville)
+  const { data, error } = await supabase.from('city_branding').select('ville').eq('ville', ville).maybeSingle()
+  if (error) throw error
+  return !!data
+}
+
+/**
  * Ouvre la session de l'administration : le compte, son profil et l'espace de
- * départ (celui gardé s'il est encore permis, sinon le premier du compte).
- * Rend false, après avoir envoyé la personne vers la connexion, s'il n'y a
- * pas de session.
+ * départ (celui gardé s'il s'ouvre encore pour ce compte, sinon le premier du
+ * compte). Rend false, après avoir envoyé la personne vers la connexion, s'il
+ * n'y a pas de session ; lève si le profil ne se lit pas : sans lui, les
+ * droits du compte ne sont pas connus.
  */
 export async function ouvrirSession() {
   const { data } = await supabase.auth.getSession()
@@ -63,12 +77,16 @@ export async function ouvrirSession() {
     .select('role, ville')
     .eq('id', etat.session.user.id)
     .single()
-  if (error) console.error('[administration] profil illisible', error)
-  etat.profil = error ? { role: 'invited', ville: [] } : profil
+  if (error) {
+    console.error('[administration] profil illisible', error)
+    throw new Error('Votre compte n\'a pas pu être lu. Réessayez dans un instant.')
+  }
+  etat.profil = profil
 
+  // Un espace gardé que la base ne peut pas vérifier est repris tel quel
   const garde = espaceGarde()
   const siennes = store.villes.filter((v) => v !== 'global')
-  if (garde && (store.isGlobalAdmin || siennes.includes(garde))) etat.ville = garde
+  if (garde && await espaceOuvrable(garde).catch(() => true)) etat.ville = garde
   else if (siennes.length) store.setCity(siennes[0])
 
   // Une session perdue (déconnexion dans un autre onglet) ramène à la connexion

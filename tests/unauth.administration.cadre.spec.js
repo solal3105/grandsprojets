@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, COMPTE } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, simulerAdministration, COMPTE } from './fixtures/administration-simulee.js';
 
 /**
  * 20.1 - Administration : le cadre
@@ -12,6 +12,9 @@ import { ouvrirAdministration, COMPTE } from './fixtures/administration-simulee.
 
 const menu = (page) => page.getByRole('navigation', { name: 'Pages de l\'administration' });
 const choixEspace = (page) => page.getByRole('button', { name: /^Espace / });
+const espaceOuvert = (page, nom) => expect(choixEspace(page)).toHaveAttribute('aria-label', new RegExp(`^Espace ${nom}`));
+// Le dernier espace choisi dans le navigateur, par un autre onglet ou une visite précédente
+const dernierEspace = (page, code) => page.addInitScript((c) => localStorage.setItem('adm-selected-city', c), code);
 
 async function changerEspace(page, nom) {
   await choixEspace(page).click();
@@ -180,4 +183,29 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Travaux' })).toBeVisible();
     expect(perdu).toBe(false);
   });
+
+  test('20.1.13 - Un compte illisible à l\'ouverture le dit, au lieu d\'ouvrir une administration amputée', async ({ page }) => {
+    await simulerAdministration(page, { role: 'global' });
+    // Une erreur 500 : supabase-js réessaie un 503 pendant sept secondes avant de la rendre
+    await page.route(/\/rest\/v1\/profiles\?/, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST000', message: 'Service Unavailable', details: null, hint: null }) }));
+    await page.goto('/admin/contributions/');
+    const accueil = page.locator('#adm-splash');
+    await expect(accueil).toContainText('L\'administration ne s\'est pas ouverte.');
+    await expect(accueil).toContainText('Votre compte n\'a pas pu être lu. Réessayez dans un instant.');
+    await expect(accueil.getByRole('link', { name: 'Réessayer' })).toHaveAttribute('href', '/admin/');
+    await expect(menu(page)).toHaveCount(0);
+  });
+
+  test('20.1.14 - Un espace gardé qui n\'existe plus ne se rouvre pas', async ({ page }) => {
+    // Une ville supprimée depuis la visite précédente
+    await dernierEspace(page, 'rouvray');
+    const lectures = [];
+    page.on('request', (r) => { if (r.url().includes('/rest/v1/contribution_uploads')) lectures.push(r.url()); });
+    await ouvrirAdministration(page, '/admin/contributions/', { role: 'global' });
+    await espaceOuvert(page, 'Ville exemple');
+    await expect(page.locator('#contrib-list-body li[data-id]')).toHaveCount(20);
+    expect(lectures.filter((u) => u.includes('rouvray'))).toEqual([]);
+    expect(await page.evaluate(() => localStorage.getItem('adm-selected-city'))).toBe('ville-exemple');
+  });
+
 });
