@@ -2,6 +2,7 @@ import { store } from '../store.js'
 import { base, cheminDepose, deposer, espace, lignes, slug, supprimees } from './client.js'
 import { compressImage, formatDepose } from './images.js'
 import { ilikeAny } from '../securite.js'
+import { documentsDuProjet } from '../documents.js'
 
 /* Les projets de la page Carte (contribution_uploads), leurs fichiers dans le
  * compartiment `uploads`, leurs documents de concertation et les catégories
@@ -14,28 +15,24 @@ const TRIS = ['created_at', 'project_name', 'category', 'id']
 /**
  * Les projets de l'espace, filtrés, triés et par pages : { items, count }.
  * Un contributeur voit les siens et ceux qui sont publiés ; `mineOnly` ne
- * garde que les siens. Une lecture en échec rend une liste vide.
+ * garde que les siens. Une lecture en échec lève son erreur : une base qui ne
+ * répond pas n'est pas un espace sans projet.
  */
 export async function listContributions({ search = '', category, page = 1, pageSize = 20, mineOnly = false, sortBy = 'created_at', sortDir = 'desc', approved, createdAfter } = {}) {
-  try {
-    let q = base().from('contribution_uploads').select(COLONNES_LISTE, { count: 'exact' }).eq('ville', espace())
-    if (category) q = q.eq('category', category)
-    if (typeof approved === 'boolean') q = q.eq('approved', approved)
-    if (createdAfter) q = q.gte('created_at', createdAfter)
-    const recherche = ilikeAny(['project_name', 'meta', 'description'], search)
-    if (recherche) q = q.or(recherche)
-    const moi = store.user?.id
-    if (moi && mineOnly) q = q.eq('created_by', moi)
-    else if (moi && !store.isAdmin) q = q.or(`created_by.eq.${moi},approved.eq.true`)
-    const debut = Math.max(0, (page - 1) * pageSize)
-    q = q.order(TRIS.includes(sortBy) ? sortBy : 'created_at', { ascending: sortDir === 'asc' }).range(debut, debut + Math.max(1, pageSize) - 1)
-    const { data, error, count } = await q
-    if (error) throw error
-    return { items: data || [], count: count ?? data?.length ?? 0 }
-  } catch (e) {
-    console.error('[administration] liste des projets', e)
-    return { items: [], count: 0 }
-  }
+  let q = base().from('contribution_uploads').select(COLONNES_LISTE, { count: 'exact' }).eq('ville', espace())
+  if (category) q = q.eq('category', category)
+  if (typeof approved === 'boolean') q = q.eq('approved', approved)
+  if (createdAfter) q = q.gte('created_at', createdAfter)
+  const recherche = ilikeAny(['project_name', 'meta', 'description'], search)
+  if (recherche) q = q.or(recherche)
+  const moi = store.user?.id
+  if (moi && mineOnly) q = q.eq('created_by', moi)
+  else if (moi && !store.isAdmin) q = q.or(`created_by.eq.${moi},approved.eq.true`)
+  const debut = Math.max(0, (page - 1) * pageSize)
+  q = q.order(TRIS.includes(sortBy) ? sortBy : 'created_at', { ascending: sortDir === 'asc' }).range(debut, debut + Math.max(1, pageSize) - 1)
+  const { data, error, count } = await q
+  if (error) throw error
+  return { items: data || [], count: count ?? data?.length ?? 0 }
 }
 
 /** Un projet (entier, ou ses seules `colonnes`), ou null s'il n'existe pas (ou plus) pour ce compte. */
@@ -73,22 +70,21 @@ export async function approveContribution(id, approved) {
 /**
  * Supprime un projet : ses fichiers d'abord (la base ne laisse retirer un
  * fichier qu'à qui peut écrire le projet qui le désigne), ses documents, puis
- * sa ligne. Les documents se trouvent par le nom du projet (les plus anciens
- * ne portent pas son identifiant) : un autre projet du même nom les garde.
- * Un fichier resté en place n'empêche pas la suppression.
+ * sa ligne. Ses documents sont ceux que montre sa fiche (lib/documents.js) :
+ * ceux d'un homonyme restent à leur projet. Un fichier resté en place
+ * n'empêche pas la suppression.
  */
 export async function deleteContribution(id) {
   const projet = await getContribution(id)
   if (!projet) throw new Error('ce projet n\'existe plus')
   const c = base()
-  const homonymes = (await c.from('contribution_uploads').select('id').eq('project_name', projet.project_name).neq('id', id)).data || []
-  const dossiers = homonymes.length ? [] : (await c.from('consultation_dossiers').select('id, pdf_url').eq('project_name', projet.project_name)).data || []
+  const dossiers = await getConsultationDossiers(projet)
   const fichiers = [projet.geojson_url, projet.cover_url, projet.markdown_url, ...dossiers.map((d) => d.pdf_url)].map(cheminDepose).filter(Boolean)
   if (fichiers.length) {
     const { error } = await c.storage.from('uploads').remove(fichiers)
     if (error) console.warn('[administration] fichiers du projet restés en place', error)
   }
-  if (dossiers.length) await lignes(c.from('consultation_dossiers').delete().eq('project_name', projet.project_name))
+  if (dossiers.length) await lignes(c.from('consultation_dossiers').delete().in('id', dossiers.map((d) => d.id)))
   await supprimees(c.from('contribution_uploads').delete().eq('id', id).select('id'))
 }
 
@@ -121,12 +117,9 @@ export async function uploadArticleImage(fichier, categorie, nom) {
 
 /* ── Documents de concertation (consultation_dossiers) ── */
 
-/** Les documents d'un projet, par son nom : c'est ainsi que la fiche publique les retrouve. */
-export async function getConsultationDossiers(nom) {
-  const { data, error } = await base().from('consultation_dossiers').select('id, title, pdf_url, project_name').eq('project_name', nom).order('title')
-  if (error) console.warn('[administration] documents du projet', error)
-  return data || []
-}
+/** Les documents d'un projet (une ligne de contribution_uploads), retrouvés comme sur sa fiche publique. */
+export const getConsultationDossiers = (projet) =>
+  documentsDuProjet({ id: projet.id, nom: projet.project_name }, { base: base(), lire: lignes })
 
 export const insertConsultationDossiers = (nom, categorie, documents, id) =>
   lignes(base().from('consultation_dossiers').insert(documents.map((d) => ({ project_name: nom, category: categorie, title: d.title, pdf_url: d.pdf_url, contribution_id: id }))))
@@ -154,9 +147,11 @@ export const createCategory = (d) =>
   lignes(base().from('category_icons').insert({ ...champsCategorie(d), category: nomCategorie(d.category), ville: espace() }).select().single())
 
 /**
- * Change une catégorie. Son nom est sa clé : le renommer la recrée sous le
- * nouveau nom et y range ses projets, puis rend le nombre de projets qui la
- * suivent ; un échec remet tout en place.
+ * Change une catégorie. Son nom est sa clé : la renommer la crée d'abord sous
+ * le nouveau nom (un nom déjà pris, même entre-temps ailleurs, est refusé
+ * avant que rien ne bouge), y range ses projets, puis retire l'ancienne ; rend
+ * le nombre de projets qui la suivent. Un échec remet tout en place, et ne
+ * déplace jamais que ses projets à elle.
  */
 export async function updateCategory(nom, changements) {
   const c = base(), ville = espace(), ancien = nomCategorie(nom)
@@ -168,19 +163,20 @@ export async function updateCategory(nom, changements) {
     return 0
   }
   const avant = await lignes(c.from('category_icons').select('*').eq('ville', ville).eq('category', ancien).single())
-  const projets = await lignes(c.from('contribution_uploads').update({ category: neuf }).eq('ville', ville).eq('category', ancien).select('id'))
-  const remettre = () => c.from('contribution_uploads').update({ category: ancien }).eq('ville', ville).eq('category', neuf)
+  await lignes(c.from('category_icons').insert({ ...avant, ...champs, category: neuf, updated_at: new Date().toISOString() }))
+  const retirerNeuve = () => c.from('category_icons').delete().eq('ville', ville).eq('category', neuf)
+  let projets
   try {
-    await lignes(c.from('category_icons').delete().eq('ville', ville).eq('category', ancien))
+    projets = await lignes(c.from('contribution_uploads').update({ category: neuf }).eq('ville', ville).eq('category', ancien).select('id'))
   } catch (e) {
-    await remettre()
+    await retirerNeuve()
     throw e
   }
   try {
-    await lignes(c.from('category_icons').insert({ ...avant, ...champs, category: neuf, updated_at: new Date().toISOString() }))
+    await lignes(c.from('category_icons').delete().eq('ville', ville).eq('category', ancien))
   } catch (e) {
-    await remettre()
-    await c.from('category_icons').insert(avant)
+    if (projets.length) await c.from('contribution_uploads').update({ category: ancien }).in('id', projets.map((p) => p.id))
+    await retirerNeuve()
     throw e
   }
   return projets.length

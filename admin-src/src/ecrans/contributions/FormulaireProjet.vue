@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
-  Alert02Icon, Attachment01Icon, Image02Icon, Location01Icon, News01Icon, Note01Icon, SparklesIcon,
+  Alert02Icon, Attachment01Icon, Image02Icon, Location01Icon, News01Icon, Note01Icon, RefreshIcon, SparklesIcon,
 } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
 import ChoixImage from '@/components/ChoixImage.vue'
 import ChoixPastilles from '@/components/ChoixPastilles.vue'
 import EnTete from '@/components/EnTete.vue'
+import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import LienRetour from '@/components/LienRetour.vue'
 import { couleurCategorie, iconeCategorie, nomCategorie } from '@/lib/categories.js'
@@ -49,6 +50,8 @@ const router = useRouter()
 
 const LIMITE_DESCRIPTION = 500
 const chargement = ref(true)
+// La lecture du projet a échoué : ce n'est pas un projet supprimé, la page le dit
+const erreurLecture = ref('')
 const categories = ref([])
 const espace = ref(null) // centre, zoom et fonds de la carte publique de l'espace
 const base = reactive({ id: props.id, nom: '', approuve: false, trace: false, couverture: '', article: false })
@@ -120,12 +123,17 @@ const aidePublication = computed(() => {
 const retour = computed(() => (edition.value ? adresses.projet(base.id) : adresses.liste))
 
 /* ── Chargement ── */
-onMounted(async () => {
+onMounted(charger)
+
+async function charger() {
+  erreurLecture.value = ''
+  chargement.value = true
   const [cats, { marque, fonds }, projet] = await Promise.all([
     api.getCategories().catch(() => []),
     donneesEspace(),
-    props.id != null ? api.getContribution(props.id).catch(() => null) : null,
+    props.id != null ? api.getContribution(props.id).catch((e) => { erreurLecture.value = e.message; return null }) : null,
   ])
+  if (erreurLecture.value) { chargement.value = false; return }
   categories.value = cats || []
   espace.value = { ...vueEspace(marque), fonds, fondVille: marque?.default_basemap || null }
   if (props.id != null) {
@@ -143,7 +151,7 @@ onMounted(async () => {
   modifie.value = false
   // Venu de la page du projet par un élément de sa fiche : on ouvre sa partie
   if (/^#cw-sect-[a-z]+$/.test(location.hash)) aller(location.hash.slice(1))
-})
+}
 
 async function remplir(p) {
   Object.assign(base, { nom: p.project_name || '', approuve: !!p.approved, trace: !!p.geojson_url, couverture: p.cover_url || '', article: !!p.markdown_url })
@@ -155,7 +163,7 @@ async function remplir(p) {
   const [geo, md, docs] = await Promise.all([
     p.geojson_url ? fetch(p.geojson_url).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
     p.markdown_url ? fetch(p.markdown_url).then((r) => (r.ok ? r.text() : null)).catch(() => null) : '',
-    api.getConsultationDossiers(p.project_name).catch(() => []),
+    api.getConsultationDossiers(p).catch(() => []),
   ])
   entites.value = entitesDe(geo)
   traceIllisible.value = !!p.geojson_url && !entites.value.length
@@ -201,7 +209,7 @@ function valider() {
   erreurs.nom = nom.value.trim() ? '' : 'Donnez un nom au projet.'
   erreurs.categorie = categorie.value ? '' : 'Choisissez la catégorie du projet.'
   erreurs.trace = aUnTrace.value ? '' : 'Dessinez l\'emplacement du projet sur la carte, ou importez un fichier.'
-  erreurs.lien = !lien.value.trim() || estAdresseWeb(lien.value) ? '' : 'Le lien doit être une adresse web complète, qui commence par https://'
+  erreurs.lien = !lien.value.trim() || estAdresseWeb(lien.value) ? '' : 'Le lien doit être une adresse web complète, qui commence par https:// ou http://.'
   const premier = [['nom', 'cw-name'], ['categorie', 'cw-cat-pills'], ['lien', 'cw-official-url'], ['trace', 'cw-sect-location']].find(([c]) => erreurs[c])
   if (!premier) return true
   // Un seul message pour tout ce qui manque, le détail est sous chaque champ
@@ -232,7 +240,14 @@ function fait(etape, valeur) {
 }
 
 async function enregistrer() {
-  if (envoi.value || !valider()) return
+  if (envoi.value) return
+  // Rien n'a changé : rien ne s'écrit, et rien ne s'annonce comme enregistré
+  if (edition.value && !modifie.value) {
+    toast('Aucune modification à enregistrer : le projet reste tel quel.', 'info')
+    router.push(adresses.projet(base.id))
+    return
+  }
+  if (!valider()) return
   envoi.value = true
   echec.value = ''
   const creation = base.id == null
@@ -244,7 +259,7 @@ async function enregistrer() {
       couverture: couverture.value, article: article.value, articleChange: articleChange.value,
       documents: choixDocuments.value, publier: publier.value,
     }, base, fait)
-    if (creation) toast(!store.isAdmin ? 'Projet proposé : un administrateur de l\'espace va le relire.' : publier.value ? 'Projet publié sur la carte' : 'Projet enregistré, pas encore sur la carte', 'success')
+    if (creation) toast(!store.isAdmin ? 'Projet proposé : il attend dans « À valider » qu\'un administrateur de l\'espace le publie. Prévenez-le, aucun message ne lui est envoyé.' : publier.value ? 'Projet publié sur la carte' : 'Projet enregistré, pas encore sur la carte', 'success')
     else toast(publication ? (publier.value ? 'Modifications enregistrées, projet publié sur la carte' : 'Modifications enregistrées, projet retiré de la carte') : 'Modifications enregistrées', 'success')
     modifie.value = false
     router.push(adresses.projet(id))
@@ -253,7 +268,7 @@ async function enregistrer() {
     echec.value = String(e.message || 'erreur inconnue').replace(/\.$/, '')
     toast(e.message, 'error')
     // Les documents affichés suivent ce qui est vraiment en base
-    if (base.id != null) documents.value = await api.getConsultationDossiers(base.nom).catch(() => documents.value)
+    if (base.id != null) documents.value = await api.getConsultationDossiers({ id: base.id, project_name: base.nom }).catch(() => documents.value)
   } finally {
     envoi.value = false
   }
@@ -262,7 +277,10 @@ async function enregistrer() {
 
 <template>
   <div class="mx-auto max-w-6xl">
-    <div v-if="chargement" aria-busy="true">
+    <EtatVide v-if="erreurLecture" seul :icone="Alert02Icon" titre="Le projet ne s'est pas chargé" :texte="`${erreurLecture}. Rien n'a été modifié.`">
+      <Button variant="outline" @click="charger"><Icone :icone="RefreshIcon" /> Réessayer</Button>
+    </EtatVide>
+    <div v-else-if="chargement" aria-busy="true">
       <Skeleton class="h-4 w-28" />
       <Skeleton class="mt-8 h-12 w-2/3 rounded-2xl" />
       <Skeleton class="mt-4 h-4 w-1/2" />
@@ -388,7 +406,7 @@ async function enregistrer() {
             <CardContent>
               <ChampInterrupteur v-if="store.isAdmin" id="cw-publish" v-model="publier" libelle="Publier sur la carte" :aide="aidePublication" />
               <p v-else class="text-sm leading-snug text-pretty text-muted-foreground">
-                {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Un administrateur de l\'espace relira le projet avant de le publier sur la carte.' }}
+                {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Le projet attendra dans « À valider » qu\'un administrateur de l\'espace le publie sur la carte.' }}
               </p>
 
               <ContenuFiche :reperes="reperes" class="mt-6 border-t pt-5" @aller="aller($event.section)" />

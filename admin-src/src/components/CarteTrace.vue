@@ -177,7 +177,7 @@ function touche(e) {
 /* ── Fichier ── */
 function lireFichier(f) {
   if (!f) return
-  if (!/\.(geo)?json$/i.test(f.name)) { toast('Le fichier doit être un GeoJSON (.geojson ou .json).', 'error'); return }
+  if (!/\.(geo)?json$/i.test(f.name)) { toast('Ce fichier n\'est pas un GeoJSON (.geojson ou .json). Convertissez d\'abord un tracé KML ou GPX en GeoJSON, par exemple avec votre logiciel de cartographie, ou dessinez l\'emplacement dans l\'onglet Dessiner.', 'error'); return }
   const lecteur = new FileReader()
   lecteur.onload = () => {
     let lues = []

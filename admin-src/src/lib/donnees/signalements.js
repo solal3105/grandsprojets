@@ -38,16 +38,17 @@ export const getParticiperSignalement = (id) => lignes(confirmes(COLONNES).eq('i
 /**
  * Tous les signalements de l'espace sans leur texte, pour la carte et les
  * chiffres de la file : lus par pages de 1 000 (la base plafonne chaque
- * réponse, en silence) jusqu'à `max`.
+ * réponse, en silence), tous, sans quoi les chiffres d'un grand espace
+ * seraient faux. L'identifiant départage deux dépôts de la même seconde : une
+ * page ne reprend ni ne saute jamais un signalement de la précédente.
  */
-export async function getParticiperApercu({ max = 5000 } = {}) {
+export async function getParticiperApercu() {
   const tous = []
-  for (let debut = 0; debut < max; debut += 1000) {
-    const page = await lignes(confirmes(COLONNES_APERCU).order('created_at', { ascending: false }).range(debut, Math.min(debut + 1000, max) - 1))
+  for (let debut = 0; ; debut += 1000) {
+    const page = await lignes(confirmes(COLONNES_APERCU).order('created_at', { ascending: false }).order('id').range(debut, debut + 999))
     tous.push(...page)
-    if (page.length < 1000) break
+    if (page.length < 1000) return tous
   }
-  return tous
 }
 
 /** L'historique d'un signalement, tous événements compris. */

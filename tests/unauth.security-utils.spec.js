@@ -148,14 +148,18 @@ test.describe('0.8 - Garde-fous : importés, jamais lus sur window', () => {
     expect(await page.evaluate(() => [window.__xssIcone, window.__xssCouleur])).toEqual([undefined, undefined]);
   });
 
-  // Le texte d'un contributeur s'affiche dans la fiche et dans l'administration : il
-  // ne porte aucune des accroches que nos écrans emploient.
-  test('0.8.7 l’article d’un contributeur ne porte ni identifiant de nos écrans, ni classe, ni attribut data-*', async ({ page }) => {
-    // Le vrai module, avec les versions de marked et de DOMPurify du dépôt, rassemblé pour une page vide
+  /** Le vrai module des articles, avec les versions de marked et de DOMPurify du dépôt, rassemblé pour une page vide (window.Markdown). */
+  async function chargerMarkdown(page) {
     const { outputFiles: [paquet] } = await build({ entryPoints: ['admin-src/src/lib/markdown.js'], bundle: true, format: 'iife', globalName: 'Markdown', write: false });
     await page.goto('about:blank');
     await page.setContent('<!doctype html><html><head></head><body></body></html>');
     await page.addScriptTag({ content: paquet.text });
+  }
+
+  // Le texte d'un contributeur s'affiche dans la fiche et dans l'administration : il
+  // ne porte aucune des accroches que nos écrans emploient.
+  test('0.8.7 l’article d’un contributeur ne porte ni identifiant de nos écrans, ni classe, ni attribut data-*', async ({ page }) => {
+    await chargerMarkdown(page);
 
     const r = await page.evaluate(async () => {
       const md = [
@@ -342,6 +346,20 @@ test.describe('0.8 - Garde-fous : importés, jamais lus sur window', () => {
       const src = fs.readFileSync(`admin-src/src/lib/donnees/${domaine}.js`, 'utf8');
       expect(src.match(/\bilikeAny\(/g), `${domaine}.js`).toHaveLength(1);
     }
+  });
+
+  // L'éditeur de l'article (Toast UI) sépare deux paragraphes d'un seul retour à la ligne :
+  // la fiche les recollait en une seule phrase
+  test('0.8.14 un retour à la ligne de l’article reste un retour à la ligne, le nettoyage reste le même', async ({ page }) => {
+    await chargerMarkdown(page);
+    const r = await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.innerHTML = (await window.Markdown.rendreMarkdown('Le calendrier est fixé.\nLes travaux commencent en mars.\n\nUn second paragraphe.\n<img src="x" onerror="window.__piege = 1">')).html;
+      return { paragraphes: [...box.querySelectorAll('p')].map((p) => p.innerHTML), piege: box.querySelectorAll('[onerror]').length };
+    });
+    expect(r.paragraphes[0]).toBe('Le calendrier est fixé.<br>Les travaux commencent en mars.');
+    expect(r.paragraphes[1]).toMatch(/^Un second paragraphe\.<br><img src="x">$/);
+    expect(r.piege).toBe(0);
   });
 });
 

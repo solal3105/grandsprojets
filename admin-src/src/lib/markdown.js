@@ -36,7 +36,9 @@ function enTete(md) {
 export async function rendreMarkdown(md) {
   const [{ marked }, { default: DOMPurify }] = await Promise.all([import('marked'), import('dompurify')])
   const { attrs, corps } = enTete(String(md ?? ''))
-  const html = DOMPurify.sanitize(marked.parse(blocsMaison(corps)), {
+  // Un retour à la ligne reste un retour à la ligne : l'éditeur de l'article
+  // (Toast UI) sépare ainsi deux paragraphes, que marked recollerait sinon
+  const html = DOMPurify.sanitize(marked.parse(blocsMaison(corps), { breaks: true }), {
     ADD_TAGS: ['figure', 'figcaption'],
     FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select'],
     FORBID_ATTR: ['style', 'class'],

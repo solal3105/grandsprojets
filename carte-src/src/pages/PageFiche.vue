@@ -53,7 +53,7 @@ watch(() => route.params, async ({ ville, categorie, projet: slug }) => {
   if (!p) return
   mesurer('project_page_viewed', { project_name: p.nom, category: p.categorie })
   lireArticle(p.article).then((html) => { article.value = html }).catch(() => { article.value = '' })
-  lireDossiers(p.nom).then((d) => { dossiers.value = d }).catch(() => {})
+  lireDossiers(p).then((d) => { dossiers.value = d }).catch(() => {})
   lireTraces(ville).then((t) => { entites.value = t.features.filter((f) => f.properties.id === p.id) }).catch(() => {})
   lireProjets(ville).then((liste) => {
     voisins.value = liste.filter((x) => x.categorie === p.categorie && x.id !== p.id).slice(0, 3)

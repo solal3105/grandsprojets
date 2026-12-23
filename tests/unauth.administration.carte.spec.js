@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, simulerAdministration, ecrits, depose, messages, STOCKAGE } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, simulerAdministration, ecrits, depose, messages, table, STOCKAGE } from './fixtures/administration-simulee.js';
 
 /**
  * 20.2 - Administration en Vue : Carte (section contributions)
@@ -165,7 +165,7 @@ test.describe('20.2 - Carte', () => {
     await expect(page.locator('#cw-geojson-name')).toHaveText('trace.geojson');
     await page.locator('#cw-official-url').fill('ville-exemple.fr/halle');
     await page.locator('#cw-submit').click();
-    await expect(page.locator('[data-slot="field-error"]').filter({ hasText: 'commence par https://' })).toBeVisible();
+    await expect(page.locator('[data-slot="field-error"]').filter({ hasText: 'commence par https:// ou http://.' })).toBeVisible();
     await page.locator('#cw-official-url').fill('https://ville-exemple.fr/halle');
     await page.locator('#cw-submit').click();
 
@@ -188,7 +188,8 @@ test.describe('20.2 - Carte', () => {
     await page.locator('#cw-cat-pills').getByText('Urbanisme', { exact: true }).click();
     await page.locator('#cw-geojson-file').setInputFiles(TRACE);
     await page.locator('#cw-submit').click();
-    await expect(messages(page).filter({ hasText: 'Projet proposé : un administrateur de l\'espace va le relire.' })).toBeVisible();
+    // Rien ne prévient les administrateurs : le message le dit, sans promettre une relecture
+    await expect(messages(page).filter({ hasText: 'Projet proposé : il attend dans « À valider » qu\'un administrateur de l\'espace le publie. Prévenez-le, aucun message ne lui est envoyé.' })).toBeVisible();
 
     await page.goto('/admin/contributions/modifier/103/');
     await expect(messages(page).filter({ hasText: 'Vous ne pouvez modifier que les projets que vous avez proposés.' })).toBeVisible();
@@ -331,5 +332,115 @@ test.describe('20.2 - Carte', () => {
     await expect(carte).toBeVisible();
     await expect(page.getByText('Ce navigateur ne sait pas dessiner la carte')).toHaveCount(0);
     expect(await carte.evaluate((el) => !!el.__carte)).toBe(false);
+  });
+
+  test('20.2.16 - Une base qui ne répond pas n\'est pas un espace sans projet : la liste le dit, puis se relit', async ({ page }) => {
+    await simulerAdministration(page);
+    // Les lectures des projets échouent, le reste de la base répond (la dernière route posée passe devant la base simulée)
+    const PROJETS = /\/rest\/v1\/contribution_uploads\?/;
+    const panne = (route) => (route.request().method() === 'GET'
+      ? route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'upstream connect error' }) })
+      : route.fallback());
+    await page.route(PROJETS, panne);
+    await page.goto('/admin/contributions/');
+    await expect(page.getByText('La liste ne s\'est pas chargée')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Aucun projet pour l\'instant')).toHaveCount(0);
+    // La carte ne compte pas ce qu'elle n'a pas pu lire
+    await expect(page.locator('#contrib-carte-nombre')).toHaveCount(0);
+
+    await page.unroute(PROJETS, panne);
+    await page.getByRole('button', { name: 'Réessayer' }).click();
+    await expect(lignes(page)).toHaveCount(20);
+    await expect(page.getByText('La liste ne s\'est pas chargée')).toHaveCount(0);
+  });
+
+  test('20.2.17 - Renommer une catégorie vers un nom pris entre-temps ne déplace aucun projet', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/categories/');
+    await expect(page.locator('#cat-list > li')).toHaveCount(4);
+    // Pendant que la page est ouverte, quelqu'un d'autre crée « Culture » et y range un projet
+    await page.evaluate(() => {
+      const { tables } = window.__base;
+      tables.category_icons.push({ ...tables.category_icons[0], category: 'culture', display_order: 50 });
+      tables.contribution_uploads.push({ ...tables.contribution_uploads.find((p) => p.id === 103), id: 300, project_name: 'Fresque du gymnase', category: 'culture' });
+    });
+    await page.getByRole('button', { name: 'Actions de la catégorie Urbanisme' }).click();
+    await page.getByRole('menuitem', { name: 'Modifier' }).click();
+    await page.locator('#cat-name').fill('Culture');
+    await page.locator('#cat-form-submit').click();
+    await expect(page.locator('#cat-form-card [data-slot="field-error"]').filter({ hasText: 'porte déjà ce nom' })).toBeVisible();
+    // Chaque projet garde sa catégorie, les deux catégories restent
+    expect(await ecrits(page, 'update', 'contribution_uploads')).toEqual([]);
+    const projets = (await table(page, 'contribution_uploads')).filter((p) => [101, 300].includes(p.id));
+    expect(projets.map((p) => [p.id, p.category])).toEqual([[101, 'urbanisme'], [300, 'culture']]);
+    expect((await table(page, 'category_icons')).map((c) => c.category).sort()).toEqual(['culture', 'mobilité', 'patrimoine', 'urbanisme', 'vélo']);
+  });
+
+  test('20.2.18 - Les documents d\'un projet sont les siens, jamais ceux d\'un homonyme, et partent avec lui', async ({ page }) => {
+    await simulerAdministration(page);
+    // Un homonyme du « Sentier des coteaux », et quatre documents : deux du sentier (dont un qui porte
+    // encore son ancien nom), un de l'homonyme, un ancien qui n'a que le nom du sentier, dans une autre casse
+    await page.addInitScript((stockage) => {
+      const { tables } = window.__base;
+      const sentier = tables.contribution_uploads.find((p) => p.id === 103);
+      tables.contribution_uploads.push({ ...sentier, id: 300, category: 'urbanisme', created_at: new Date().toISOString(), cover_url: null });
+      const piece = (id, contribution_id, project_name, category, title) => ({ id, contribution_id, project_name, category, title, pdf_url: `${stockage}/uploads/pdf/${id}.pdf` });
+      tables.consultation_dossiers.push(
+        piece(900, 103, 'Sentier des coteaux', 'patrimoine', 'Plan du sentier'),
+        piece(901, 103, 'Chemin des coteaux', 'patrimoine', 'Délibération du conseil'),
+        piece(902, 300, 'Sentier des coteaux', 'urbanisme', 'Permis d\'aménager'),
+        piece(903, null, 'sentier des coteaux', 'patrimoine', 'Étude historique'),
+      );
+    }, STOCKAGE);
+    const documents = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Documents', level: 2 }) }).locator('li');
+    await page.goto('/admin/contributions/300/');
+    await expect(documents).toHaveText(['Permis d\'aménager']);
+    await page.goto('/admin/contributions/103/');
+    await expect(documents).toHaveText(['Délibération du conseil', 'Étude historique', 'Plan du sentier']);
+
+    // Supprimer le sentier emporte ses documents et leurs fichiers, pas ceux de l'homonyme
+    await page.getByRole('navigation', { name: 'Pages de l\'administration' }).getByRole('link', { name: 'Carte' }).click();
+    await ligne(page, 103).getByRole('button', { name: 'Actions du projet Sentier des coteaux' }).click();
+    await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click();
+    await expect(messages(page).filter({ hasText: 'Projet supprimé' })).toBeVisible();
+    expect((await table(page, 'consultation_dossiers')).map((d) => d.id)).toEqual([902]);
+    const [[, , retires]] = await ecrits(page, 'retrait', 'uploads');
+    expect(retires.filter((f) => f.startsWith('pdf/')).sort()).toEqual(['pdf/900.pdf', 'pdf/901.pdf', 'pdf/903.pdf']);
+  });
+
+  test('20.2.19 - Supprimer une catégorie qui porte un seul projet le dit au singulier', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/categories/');
+    await page.getByRole('button', { name: 'Actions de la catégorie Patrimoine' }).click();
+    await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+    await expect(page.getByRole('alertdialog')).toContainText('« Patrimoine » sera supprimée. Son projet reste enregistré, mais la carte ne le range plus dans aucune catégorie');
+  });
+
+  test('20.2.20 - Enregistrer un projet sans rien y changer n\'écrit rien, et le dit', async ({ page }) => {
+    // Le projet a un article : l'éditeur qui s'ouvre dessus n'est pas un changement
+    await ouvrirAdministration(page, '/admin/contributions/modifier/101/');
+    await expect(page.locator('#cw-name')).toHaveValue('Réaménagement de la place de la Mairie');
+    await page.locator('#cw-submit').click();
+    await expect(messages(page).filter({ hasText: 'Aucune modification à enregistrer : le projet reste tel quel.' })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/contributions\/101\/$/);
+    expect(await ecrits(page, 'update', 'contribution_uploads')).toEqual([]);
+    expect(await ecrits(page, 'depot')).toEqual([]);
+  });
+
+  test('20.2.22 - Quitter la liste pendant que sa carte s\'anime ne lève aucune erreur', async ({ page }) => {
+    const erreurs = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await ouvrirAdministration(page, '/admin/contributions/');
+    await page.locator('#contrib-new').click();
+    await expect(page).toHaveURL(/\/admin\/contributions\/nouveau\/$/);
+    // Les couches de la carte quittée finissent leur arrivée en moins de deux secondes
+    await page.waitForTimeout(2000);
+    expect(erreurs).toEqual([]);
+  });
+
+  test('20.2.23 - Un tracé KML ou GPX refusé dit comment s\'en sortir', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    await page.locator('#cw-geojson-file').setInputFiles({ name: 'trace.kml', mimeType: 'application/vnd.google-earth.kml+xml', buffer: Buffer.from('<kml xmlns="http://www.opengis.net/kml/2.2"/>') });
+    await expect(messages(page).filter({ hasText: 'Convertissez d\'abord un tracé KML ou GPX en GeoJSON, par exemple avec votre logiciel de cartographie, ou dessinez l\'emplacement dans l\'onglet Dessiner.' })).toBeVisible();
+    await expect(page.locator('#cw-geojson-name')).toHaveCount(0);
   });
 });
