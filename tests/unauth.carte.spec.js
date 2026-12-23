@@ -313,6 +313,36 @@ test.describe('0.5 - Carte : recherche', () => {
     await page.keyboard.type('place bellecour');
     await expect(page.getByRole('dialog').getByRole('option', { name: /1 Place Bellecour/ })).toBeVisible({ timeout: 10000 });
   });
+
+  test('0.5.3 - RÉGRESSION : Entrée choisit le premier résultat, celui de la frappe comme l\'adresse arrivée après elle', async ({ page }) => {
+    await ouvrirCarte(page);
+    // Un projet loin des projets récents, que la recherche montre avant la frappe
+    const ligne = lignesProjets(page).nth(7);
+    await expect(ligne).toBeVisible({ timeout: 20000 });
+    const nom = (await ligne.innerText()).split('\n').map((l) => l.trim()).find(Boolean);
+    const dialogue = page.getByRole('dialog');
+    const adresse = dialogue.getByRole('option', { name: /1 Place Bellecour/ });
+
+    await page.keyboard.press('Control+k');
+    await expect(dialogue).toBeVisible();
+    await page.keyboard.type(nom, { delay: 50 });
+    // L'adresse simulée arrive la dernière : la liste est complète
+    await expect(adresse).toBeVisible({ timeout: 10000 });
+    const premier = (await dialogue.getByRole('option').first().innerText()).split('\n')[0].trim();
+    await page.keyboard.press('Enter');
+    await expect(dialogue).toBeHidden();
+    await expect(page).toHaveURL(/[?&]projet=/);
+    await expect(page.getByLabel('Panneau de la carte').getByRole('heading', { name: premier })).toBeVisible();
+
+    // Une adresse seule : elle arrive après la frappe, et c'est elle qu'Entrée choisit
+    await page.getByRole('button', { name: 'Tous les projets' }).click();
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('quai imaginaire', { delay: 50 });
+    await expect(adresse).toHaveAttribute('data-highlighted', '', { timeout: 10000 });
+    await page.keyboard.press('Enter');
+    await expect(dialogue).toBeHidden();
+    await expect(page.locator('.repere-adresse')).toBeAttached();
+  });
 });
 
 // ─────────────────────────────────────────────────────────
