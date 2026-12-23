@@ -168,6 +168,17 @@ test.describe('0.2 - Carte : chargement', () => {
         return l.y + l.height <= t.y;
       }, { timeout: 5000 }).toBe(true);
     });
+
+    test('0.2.7 - RÉGRESSION : après le choix d\'un fond, aucune infobulle ne couvre le bouton du thème, qui répond au premier toucher', async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'light' });
+      await ouvrirCarte(page);
+      await page.getByRole('button', { name: /^Fond/ }).tap();
+      await page.getByRole('button', { name: 'Satellite', exact: true }).tap();
+      await expect(page.getByRole('button', { name: 'Satellite', exact: true })).toBeHidden();
+      await page.getByRole('button', { name: 'Passer en sombre' }).tap({ timeout: 5000 });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
+    });
   });
 });
 
