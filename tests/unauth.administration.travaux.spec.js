@@ -1,6 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { ouvrirAdministration, simulerAdministration, ecrits, depose, messages, STOCKAGE } from './fixtures/administration-simulee.js';
+import { avancementDe, etatDuChantier } from '../admin-src/src/ecrans/travaux/etat.js';
 
 /**
  * 20.4 - Administration en Vue : Travaux
@@ -307,7 +308,6 @@ test.describe('20.4 - Travaux', () => {
   });
 
   test('20.4.12 - L\'avancement d\'un chantier se lit dans ses dates', async () => {
-    const { avancementDe, etatDuChantier } = await import('../admin-src/src/ecrans/travaux/etat.js');
     const maintenant = new Date('2026-12-03T10:00:00+01:00');
     expect(avancementDe({ date_debut: '2026-11-23', date_fin: '2026-12-13' }, maintenant)).toEqual({ part: 0.5, texte: 'Finit dans 10 jours' });
     expect(avancementDe({ date_debut: '2026-12-04', date_fin: '2027-01-04' }, maintenant)).toMatchObject({ part: null, texte: 'Commence demain' });
