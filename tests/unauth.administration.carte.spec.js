@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, simulerAdministration, ecrits, depose, messages, STOCKAGE } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, simulerAdministration, ecrits, depose, messages, table, STOCKAGE } from './fixtures/administration-simulee.js';
 
 /**
  * 20.2 - Administration en Vue : Carte (section contributions)
@@ -325,5 +325,26 @@ test.describe('20.2 - Carte', () => {
     await page.getByRole('button', { name: 'Réessayer' }).click();
     await expect(lignes(page)).toHaveCount(20);
     await expect(page.getByText('La liste ne s\'est pas chargée')).toHaveCount(0);
+  });
+
+  test('20.2.17 - Renommer une catégorie vers un nom pris entre-temps ne déplace aucun projet', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/categories/');
+    await expect(page.locator('#cat-list > li')).toHaveCount(4);
+    // Pendant que la page est ouverte, quelqu'un d'autre crée « Culture » et y range un projet
+    await page.evaluate(() => {
+      const { tables } = window.__base;
+      tables.category_icons.push({ ...tables.category_icons[0], category: 'culture', display_order: 50 });
+      tables.contribution_uploads.push({ ...tables.contribution_uploads.find((p) => p.id === 103), id: 300, project_name: 'Fresque du gymnase', category: 'culture' });
+    });
+    await page.getByRole('button', { name: 'Actions de la catégorie Urbanisme' }).click();
+    await page.getByRole('menuitem', { name: 'Modifier' }).click();
+    await page.locator('#cat-name').fill('Culture');
+    await page.locator('#cat-form-submit').click();
+    await expect(page.locator('#cat-form-card [data-slot="field-error"]').filter({ hasText: 'porte déjà ce nom' })).toBeVisible();
+    // Chaque projet garde sa catégorie, les deux catégories restent
+    expect(await ecrits(page, 'update', 'contribution_uploads')).toEqual([]);
+    const projets = (await table(page, 'contribution_uploads')).filter((p) => [101, 300].includes(p.id));
+    expect(projets.map((p) => [p.id, p.category])).toEqual([[101, 'urbanisme'], [300, 'culture']]);
+    expect((await table(page, 'category_icons')).map((c) => c.category).sort()).toEqual(['culture', 'mobilité', 'patrimoine', 'urbanisme', 'vélo']);
   });
 });

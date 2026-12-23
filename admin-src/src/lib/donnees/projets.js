@@ -150,9 +150,11 @@ export const createCategory = (d) =>
   lignes(base().from('category_icons').insert({ ...champsCategorie(d), category: nomCategorie(d.category), ville: espace() }).select().single())
 
 /**
- * Change une catégorie. Son nom est sa clé : le renommer la recrée sous le
- * nouveau nom et y range ses projets, puis rend le nombre de projets qui la
- * suivent ; un échec remet tout en place.
+ * Change une catégorie. Son nom est sa clé : la renommer la crée d'abord sous
+ * le nouveau nom (un nom déjà pris, même entre-temps ailleurs, est refusé
+ * avant que rien ne bouge), y range ses projets, puis retire l'ancienne ; rend
+ * le nombre de projets qui la suivent. Un échec remet tout en place, et ne
+ * déplace jamais que ses projets à elle.
  */
 export async function updateCategory(nom, changements) {
   const c = base(), ville = espace(), ancien = nomCategorie(nom)
@@ -164,19 +166,20 @@ export async function updateCategory(nom, changements) {
     return 0
   }
   const avant = await lignes(c.from('category_icons').select('*').eq('ville', ville).eq('category', ancien).single())
-  const projets = await lignes(c.from('contribution_uploads').update({ category: neuf }).eq('ville', ville).eq('category', ancien).select('id'))
-  const remettre = () => c.from('contribution_uploads').update({ category: ancien }).eq('ville', ville).eq('category', neuf)
+  await lignes(c.from('category_icons').insert({ ...avant, ...champs, category: neuf, updated_at: new Date().toISOString() }))
+  const retirerNeuve = () => c.from('category_icons').delete().eq('ville', ville).eq('category', neuf)
+  let projets
   try {
-    await lignes(c.from('category_icons').delete().eq('ville', ville).eq('category', ancien))
+    projets = await lignes(c.from('contribution_uploads').update({ category: neuf }).eq('ville', ville).eq('category', ancien).select('id'))
   } catch (e) {
-    await remettre()
+    await retirerNeuve()
     throw e
   }
   try {
-    await lignes(c.from('category_icons').insert({ ...avant, ...champs, category: neuf, updated_at: new Date().toISOString() }))
+    await lignes(c.from('category_icons').delete().eq('ville', ville).eq('category', ancien))
   } catch (e) {
-    await remettre()
-    await c.from('category_icons').insert(avant)
+    if (projets.length) await c.from('contribution_uploads').update({ category: ancien }).in('id', projets.map((p) => p.id))
+    await retirerNeuve()
     throw e
   }
   return projets.length
