@@ -403,4 +403,56 @@ test.describe('0.39 - L\'estimateur de prix', () => {
     await expect.poll(() => page.locator('#tarif-abonnement').textContent().then(nombreDe)).toBe(Math.round(b.mensuel));
     await expect(page.locator('[data-module="chantiers"]')).toContainText('2 espaces, un par commune');
   });
+
+  /* Non-régression : le lien vers l'intercommunalité chiffrait toute la page
+     pour elle, et « Fermer sans enregistrer » y laissait ce prix, Chantiers
+     décoché mais chiffré, sous le nom de la commune changé */
+  test('0.39.13 - fermer le parcours sans enregistrer rend l\'estimation de la commune', async ({ page }) => {
+    const reponse = (route, corps) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) });
+    // Une fois la commune lue, l'intercommunalité peut être retenue en route
+    let retenue = null;
+    await page.route('https://geo.api.gouv.fr/**', async (route) => {
+      const url = route.request().url();
+      if (url.includes('/communes/01001')) return reponse(route, { nom: 'Alpha', code: '01001', population: 1500, epci: { code: '200000001', nom: 'CC Essai' } });
+      await retenue;
+      if (url.includes('/epcis/200000001/communes')) return reponse(route, [{ nom: 'Alpha', code: '01001', population: 1500 }, { nom: 'Beta', code: '01002', population: 400 }]);
+      if (url.includes('/epcis/200000001')) return reponse(route, { nom: 'CC Essai', code: '200000001', type: 'CC' });
+      return reponse(route, []);
+    });
+    await page.route('https://data.ofgl.fr/**', (route) => reponse(route, [{ code_insee: '01001', valeur: 30000 }, { code_insee: '01002', valeur: 12000 }]));
+
+    await page.goto(`${PAGE}?population=1500&modules=carte&annees=2&territoire=commune-01001`, { waitUntil: 'domcontentloaded' });
+    const commune = Math.round(attendu({ population: 1500, poids: [1], annees: 2 }).mensuel);
+    const telleQuelle = async () => {
+      await expect(page.locator('#tarif-territoire')).toContainText(/Alpha\s*Commune · CC Essai · 1\s500 habitants/);
+      await expect.poll(() => page.locator('#tarif-abonnement').textContent().then(nombreDe)).toBe(commune);
+      await expect.poll(() => decodeURIComponent(page.url())).toMatch(/territoire=commune-01001/);
+      await expect(page.locator('[data-module="chantiers"]')).toHaveAttribute('aria-checked', 'false');
+      await expect(page.locator('[data-module="chantiers"]')).not.toContainText('€');
+    };
+    await telleQuelle();
+
+    // Le lien chiffre l'intercommunalité, la croix referme sans rien garder
+    const boite = page.getByRole('dialog');
+    const fermer = boite.getByRole('button', { name: 'Fermer sans enregistrer' });
+    await page.locator('[data-module="chantiers"]').click();
+    await boite.locator('[data-vers-interco]').click();
+    await expect(page.locator('#tarif-territoire')).toContainText('Intercommunalité de 2 communes');
+    await fermer.click();
+    await expect(boite).toHaveCount(0);
+    await telleQuelle();
+
+    // Refermé pendant que l'intercommunalité se charge : son arrivée ne change plus rien
+    let liberer;
+    retenue = new Promise((r) => { liberer = r; });
+    await page.locator('[data-module="chantiers"]').click();
+    await boite.locator('[data-vers-interco]').click();
+    await fermer.click();
+    await expect(boite).toHaveCount(0);
+    const arrivee = page.waitForResponse((r) => r.url().includes('/epcis/200000001/communes'));
+    liberer();
+    await arrivee;
+    await page.waitForTimeout(300);
+    await telleQuelle();
+  });
 });

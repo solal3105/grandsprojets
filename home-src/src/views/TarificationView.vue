@@ -442,7 +442,7 @@
       :deja-retenu="retenus.includes('chantiers')"
       @choisir-territoire="choisirTerritoire"
       @valider="validerChantiers"
-      @abandonner="(etape) => mesurer('pricing_chantiers_wizard_abandoned', { step: etape, territory_key: territoire?.cle || null })"
+      @abandonner="abandonnerParcours"
     />
   </div>
 </template>
@@ -549,15 +549,21 @@ const erreurTerritoire = ref('')
 const reponsesChantiers = ref(initial.reponses)
 const parcoursOuvert = ref(false)
 
+/* Le numéro du dernier chargement demandé : un chargement arrivé après un
+ * autre choix, ou après la fermeture du parcours, ne s'applique plus */
+let dernierChargement = 0
+
 /* `reponses` : celles que le parcours transmet en passant d'une commune à son
  * intercommunalité ; `depuisPage` : une collectivité choisie sur la page, qui
  * relance les questions de Chantiers quand le module est coché */
 async function choisirTerritoire(p, reponses = null, depuisPage = false) {
+  const numero = ++dernierChargement
   erreurTerritoire.value = ''
   if (!p) { territoire.value = null; return }
   chargementTerritoire.value = true
   try {
     const t = await chargerTerritoire(p.cle)
+    if (numero !== dernierChargement) return
     territoire.value = t
     population.value = borner(t.population)
     if (!destinataire.value.collectivite) destinataire.value.collectivite = t.nom
@@ -571,10 +577,11 @@ async function choisirTerritoire(p, reponses = null, depuisPage = false) {
     }
     mesurer('pricing_territory_selected', { territory_key: t.cle, territory_name: t.nom, territory_type: t.type, population: t.population, source: depuisPage ? 'page' : 'wizard' })
   } catch (err) {
+    if (numero !== dernierChargement) return
     console.error('[Tarification] territoire illisible :', err)
     erreurTerritoire.value = "Nous n'avons pas pu lire les chiffres publics de ce territoire. Réessayez dans un instant, ou indiquez un nombre d'habitants."
   } finally {
-    chargementTerritoire.value = false
+    if (numero === dernierChargement) chargementTerritoire.value = false
   }
 }
 
@@ -714,10 +721,31 @@ const jauge = computed(() => {
   }
 })
 
-/* Le parcours Chantiers : chaque ouverture est mesurée avec ce qui l'a déclenchée */
+/* Le parcours Chantiers : chaque ouverture est mesurée avec ce qui l'a
+ * déclenchée. Il peut changer la collectivité de toute la page en chemin
+ * (d'une commune à son intercommunalité) : la page retient où elle en était,
+ * pour que « Fermer sans enregistrer » la rende telle quelle. */
+let avantParcours = null
 function ouvrirParcours(declencheur) {
+  avantParcours = {
+    territoire: territoire.value,
+    population: population.value,
+    reponses: reponsesChantiers.value,
+    collectivite: destinataire.value.collectivite,
+  }
   parcoursOuvert.value = true
   mesurer('pricing_chantiers_wizard_opened', { trigger: declencheur, territory_key: territoire.value?.cle || null })
+}
+function abandonnerParcours(etape) {
+  mesurer('pricing_chantiers_wizard_abandoned', { step: etape, territory_key: territoire.value?.cle || null })
+  // Un chargement encore en route ne s'appliquera plus
+  dernierChargement++
+  chargementTerritoire.value = false
+  erreurTerritoire.value = ''
+  territoire.value = avantParcours.territoire
+  population.value = avantParcours.population
+  reponsesChantiers.value = avantParcours.reponses
+  destinataire.value.collectivite = avantParcours.collectivite
 }
 
 /* L'état réglé, une fois le visiteur arrêté une seconde et demie : ce qu'il a
