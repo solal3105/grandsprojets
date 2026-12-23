@@ -13,13 +13,18 @@ import { store } from '@/lib/store.js'
  * mène chaque ligne. La base garde la même règle que cette page. */
 const route = useRoute()
 const page = computed(() => (route.name === 'villes-nouvelle' ? 'formulaire' : 'liste'))
+
+// La page Structure est celle des administrateurs : un contributeur s'adresse à eux
+const reglageDeLaVille = store.isAdmin
+  ? 'Le nom, la couleur et les logos de votre ville se règlent dans la page Structure.'
+  : 'Le nom, la couleur et les logos de votre ville sont réglés par ses administrateurs : demandez-leur de les changer.'
 </script>
 
 <template>
   <PageReservee
     v-if="!store.isGlobalAdmin"
     titre="Villes"
-    texte="Créer ou supprimer une ville vaut pour toute la plateforme : demandez-le à un super administrateur. Le nom, la couleur et les logos de votre ville se règlent dans la page Structure."
+    :texte="`Créer ou supprimer une ville vaut pour toute la plateforme : demandez-le à un super administrateur. ${reglageDeLaVille}`"
   />
   <AnimatePresence v-else mode="wait" :initial="false">
     <Motion

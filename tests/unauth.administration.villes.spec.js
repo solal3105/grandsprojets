@@ -118,6 +118,15 @@ test.describe('20.7 - Villes', () => {
     expect(await journal(page)).toEqual([]);
   });
 
+  test('20.7.12 - La page réservée dit à chacun à qui s\'adresser pour régler sa ville', async ({ page }) => {
+    await ouvrirAdministration(page, LISTE);
+    await expect(page.getByText('Le nom, la couleur et les logos de votre ville se règlent dans la page Structure.')).toBeVisible();
+    // Un contributeur n'a pas la page Structure : il s'adresse aux administrateurs de sa ville
+    await ouvrirAdministration(page, LISTE, { role: 'invited' });
+    await expect(page.getByText('Le nom, la couleur et les logos de votre ville sont réglés par ses administrateurs')).toBeVisible();
+    await expect(page.getByText('page Structure')).toHaveCount(0);
+  });
+
   test('20.7.9 - Liste illisible, liste vide', async ({ page }) => {
     await ouvrirAdministration(page, LISTE + '?villes=panne', SUPER);
     await expect(page.getByText('La liste ne s\'est pas chargée')).toBeVisible();
