@@ -191,4 +191,15 @@ test.describe('0.39 - Routes du site vitrine', () => {
     await expect(page.locator('.live-url')).toContainText('travaux');
   });
 
+  test('0.39.21 - Les pages des modules décrivent la carte publique telle qu’elle est : un onglet par module', async ({ page }) => {
+    for (const path of ['/carte', '/travaux', '/participer']) {
+      await visiter(page, path);
+      // Chaque onglet de la carte publique ne montre que ses objets
+      await expect(page.locator('#app'), path).not.toContainText(/s'affichent sur la même carte|propre carte/);
+    }
+    await visiter(page, '/carte');
+    await expect(page.locator('#app')).toContainText('Les signalements de vos habitants ont leur onglet sur la même carte publique que vos projets.');
+    await expect(page.locator('#app')).toContainText('Les chantiers en cours ont leur propre onglet');
+  });
+
 });

@@ -200,8 +200,8 @@ export const modules = [
       },
     ],
     synergies: [
-      { vers: 'participer', texte: "Les signalements de vos habitants s'affichent sur la même carte que vos projets." },
-      { vers: 'travaux', texte: "Les chantiers en cours ont leur propre carte, avec leurs dates, pour ne pas se mélanger aux projets à long terme." },
+      { vers: 'participer', texte: "Les signalements de vos habitants ont leur onglet sur la même carte publique que vos projets." },
+      { vers: 'travaux', texte: "Les chantiers en cours ont leur propre onglet, avec leurs dates, pour ne pas se mélanger aux projets à long terme." },
       { vers: 'chantiers', texte: "Les demandes de travaux des entreprises s'instruisent dans Chantiers, pas sur la carte publique." },
     ],
   },
@@ -303,7 +303,7 @@ export const modules = [
       },
     ],
     synergies: [
-      { vers: 'carte', texte: "Vos projets d'aménagement restent sur leur propre carte, à part des chantiers du jour." },
+      { vers: 'carte', texte: "Vos projets d'aménagement restent dans leur propre onglet, à part des chantiers du jour." },
       { vers: 'participer', texte: "Un habitant gêné par un chantier peut le signaler depuis le même site." },
       { vers: 'chantiers', texte: "Chantiers sert à instruire les permissions de voirie et les arrêtés, avant que les travaux commencent." },
     ],
@@ -494,7 +494,7 @@ export const modules = [
       },
     ],
     synergies: [
-      { vers: 'carte', texte: "Les signalements s'affichent sur la même carte que vos projets." },
+      { vers: 'carte', texte: "Les signalements ont leur onglet sur la même carte publique que vos projets." },
       { vers: 'travaux', texte: "Un habitant gêné par un chantier en cours peut le signaler depuis le même site." },
       { vers: 'chantiers', texte: "Un signalement sur un chantier vous arrive ici, et l'autorisation de ce chantier s'instruit dans Chantiers." },
     ],
