@@ -2,6 +2,7 @@ import { store } from '../store.js'
 import { base, cheminDepose, deposer, espace, lignes, slug } from './client.js'
 import { compressImage, formatDepose } from './images.js'
 import { ilikeAny } from '../securite.js'
+import { documentsDuProjet } from '../documents.js'
 
 /* Les projets de la page Carte (contribution_uploads), leurs fichiers dans le
  * compartiment `uploads`, leurs documents de concertation et les catégories
@@ -69,22 +70,21 @@ export async function approveContribution(id, approved) {
 /**
  * Supprime un projet : ses fichiers d'abord (la base ne laisse retirer un
  * fichier qu'à qui peut écrire le projet qui le désigne), ses documents, puis
- * sa ligne. Les documents se trouvent par le nom du projet (les plus anciens
- * ne portent pas son identifiant) : un autre projet du même nom les garde.
- * Un fichier resté en place n'empêche pas la suppression.
+ * sa ligne. Ses documents sont ceux que montre sa fiche (lib/documents.js) :
+ * ceux d'un homonyme restent à leur projet. Un fichier resté en place
+ * n'empêche pas la suppression.
  */
 export async function deleteContribution(id) {
   const projet = await getContribution(id)
   if (!projet) throw new Error('ce projet n\'existe plus')
   const c = base()
-  const homonymes = (await c.from('contribution_uploads').select('id').eq('project_name', projet.project_name).neq('id', id)).data || []
-  const dossiers = homonymes.length ? [] : (await c.from('consultation_dossiers').select('id, pdf_url').eq('project_name', projet.project_name)).data || []
+  const dossiers = await getConsultationDossiers(projet)
   const fichiers = [projet.geojson_url, projet.cover_url, projet.markdown_url, ...dossiers.map((d) => d.pdf_url)].map(cheminDepose).filter(Boolean)
   if (fichiers.length) {
     const { error } = await c.storage.from('uploads').remove(fichiers)
     if (error) console.warn('[administration] fichiers du projet restés en place', error)
   }
-  if (dossiers.length) await lignes(c.from('consultation_dossiers').delete().eq('project_name', projet.project_name))
+  if (dossiers.length) await lignes(c.from('consultation_dossiers').delete().in('id', dossiers.map((d) => d.id)))
   await lignes(c.from('contribution_uploads').delete().eq('id', id))
 }
 
@@ -117,12 +117,9 @@ export async function uploadArticleImage(fichier, categorie, nom) {
 
 /* ── Documents de concertation (consultation_dossiers) ── */
 
-/** Les documents d'un projet, par son nom : c'est ainsi que la fiche publique les retrouve. */
-export async function getConsultationDossiers(nom) {
-  const { data, error } = await base().from('consultation_dossiers').select('id, title, pdf_url, project_name').eq('project_name', nom).order('title')
-  if (error) console.warn('[administration] documents du projet', error)
-  return data || []
-}
+/** Les documents d'un projet (une ligne de contribution_uploads), retrouvés comme sur sa fiche publique. */
+export const getConsultationDossiers = (projet) =>
+  documentsDuProjet({ id: projet.id, nom: projet.project_name }, { base: base(), lire: lignes })
 
 export const insertConsultationDossiers = (nom, categorie, documents, id) =>
   lignes(base().from('consultation_dossiers').insert(documents.map((d) => ({ project_name: nom, category: categorie, title: d.title, pdf_url: d.pdf_url, contribution_id: id }))))

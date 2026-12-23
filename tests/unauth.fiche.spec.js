@@ -13,6 +13,8 @@ let VALID_PROJECT = '';      // son slug
 let VALID_PROJECT_NAME = ''; // son nom, pour les assertions de texte
 let VALID_CITY = '';
 let VALID_CAT_SLUG = '';
+let VALID_ID = '';           // son identifiant et sa catégorie, pour les documents
+let VALID_CATEGORY = '';
 /** @type {{project_name: string, category_slug: string, slug: string, ville: string, markdown_url: string} | null} */
 let MD_PROJECT = null;    // projet avec article (pour les tests d'article)
 /** @type {{project_name: string, category_slug: string, slug: string, ville: string, markdown_url: string|null} | null} */
@@ -57,6 +59,8 @@ test.beforeAll(async ({ browser }) => {
     VALID_CAT_SLUG = found.category_slug || '';
     VALID_CAT = VALID_CAT_SLUG || found.category || 'velo';
     VALID_CITY = found.ville || '';
+    VALID_ID = String(found.id);
+    VALID_CATEGORY = found.category || '';
   }
   await page.close();
 });
@@ -204,6 +208,27 @@ test.describe('0.6 - Fiche : l\'application', () => {
     await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
     await expect(page.locator('main h1')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test('0.6.15 - Les documents de la fiche sont ceux du projet : par son identifiant, et les plus anciens par son nom, quelle qu\'en soit la casse', async ({ page }) => {
+    test.skip(!VALID_PROJECT, 'Aucun projet trouvé en base');
+    // La base répond pour les documents : un rattaché au projet par son identifiant, un plus
+    // ancien qui ne porte que son nom, écrit en capitales, et qu'aucun autre projet ne porte
+    const repondre = (route, lignes) => route.fulfill({
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' },
+      body: JSON.stringify(lignes),
+    });
+    await page.route(/\/rest\/v1\/consultation_dossiers\?/, (route) => {
+      const rattachement = new URL(route.request().url()).searchParams.get('contribution_id');
+      if (rattachement === `eq.${VALID_ID}`) return repondre(route, [{ id: 1, title: 'Délibération du conseil', pdf_url: 'https://exemple.invalid/deliberation.pdf' }]);
+      if (rattachement === 'is.null') return repondre(route, [{ id: 2, title: 'Étude préalable', pdf_url: 'https://exemple.invalid/etude.pdf', project_name: VALID_PROJECT_NAME.toUpperCase(), category: VALID_CATEGORY }]);
+      return repondre(route, []);
+    });
+    await page.route(/\/rest\/v1\/contribution_uploads\?.*project_name=ilike\./, (route) => repondre(route, [{ id: Number(VALID_ID), project_name: VALID_PROJECT_NAME, category: VALID_CATEGORY }]));
+    await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
+    const documents = page.getByRole('region', { name: 'Documents de concertation' }).getByRole('link');
+    await expect(documents).toHaveText(['Délibération du conseil', 'Étude préalable'], { timeout: 15000 });
   });
 });
 

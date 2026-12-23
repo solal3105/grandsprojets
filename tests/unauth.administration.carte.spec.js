@@ -347,4 +347,37 @@ test.describe('20.2 - Carte', () => {
     expect(projets.map((p) => [p.id, p.category])).toEqual([[101, 'urbanisme'], [300, 'culture']]);
     expect((await table(page, 'category_icons')).map((c) => c.category).sort()).toEqual(['culture', 'mobilité', 'patrimoine', 'urbanisme', 'vélo']);
   });
+
+  test('20.2.18 - Les documents d\'un projet sont les siens, jamais ceux d\'un homonyme, et partent avec lui', async ({ page }) => {
+    await simulerAdministration(page);
+    // Un homonyme du « Sentier des coteaux », et quatre documents : deux du sentier (dont un qui porte
+    // encore son ancien nom), un de l'homonyme, un ancien qui n'a que le nom du sentier, dans une autre casse
+    await page.addInitScript((stockage) => {
+      const { tables } = window.__base;
+      const sentier = tables.contribution_uploads.find((p) => p.id === 103);
+      tables.contribution_uploads.push({ ...sentier, id: 300, category: 'urbanisme', created_at: new Date().toISOString(), cover_url: null });
+      const piece = (id, contribution_id, project_name, category, title) => ({ id, contribution_id, project_name, category, title, pdf_url: `${stockage}/uploads/pdf/${id}.pdf` });
+      tables.consultation_dossiers.push(
+        piece(900, 103, 'Sentier des coteaux', 'patrimoine', 'Plan du sentier'),
+        piece(901, 103, 'Chemin des coteaux', 'patrimoine', 'Délibération du conseil'),
+        piece(902, 300, 'Sentier des coteaux', 'urbanisme', 'Permis d\'aménager'),
+        piece(903, null, 'sentier des coteaux', 'patrimoine', 'Étude historique'),
+      );
+    }, STOCKAGE);
+    const documents = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Documents', level: 2 }) }).locator('li');
+    await page.goto('/admin/contributions/300/');
+    await expect(documents).toHaveText(['Permis d\'aménager']);
+    await page.goto('/admin/contributions/103/');
+    await expect(documents).toHaveText(['Délibération du conseil', 'Étude historique', 'Plan du sentier']);
+
+    // Supprimer le sentier emporte ses documents et leurs fichiers, pas ceux de l'homonyme
+    await page.getByRole('navigation', { name: 'Pages de l\'administration' }).getByRole('link', { name: 'Carte' }).click();
+    await ligne(page, 103).getByRole('button', { name: 'Actions du projet Sentier des coteaux' }).click();
+    await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click();
+    await expect(messages(page).filter({ hasText: 'Projet supprimé' })).toBeVisible();
+    expect((await table(page, 'consultation_dossiers')).map((d) => d.id)).toEqual([902]);
+    const [[, , retires]] = await ecrits(page, 'retrait', 'uploads');
+    expect(retires.filter((f) => f.startsWith('pdf/')).sort()).toEqual(['pdf/900.pdf', 'pdf/901.pdf', 'pdf/903.pdf']);
+  });
 });

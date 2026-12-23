@@ -87,7 +87,7 @@ async function charger() {
   projet.value = p
   chargerTrace(p)
   const [docs, md] = await Promise.all([
-    api.getConsultationDossiers(p.project_name).catch(() => []),
+    api.getConsultationDossiers(p).catch(() => []),
     p.markdown_url ? fetch(p.markdown_url).then((r) => (r.ok ? r.text() : '')).catch(() => '') : '',
   ])
   dossiers.value = docs || []

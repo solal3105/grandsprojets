@@ -163,7 +163,7 @@ async function remplir(p) {
   const [geo, md, docs] = await Promise.all([
     p.geojson_url ? fetch(p.geojson_url).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
     p.markdown_url ? fetch(p.markdown_url).then((r) => (r.ok ? r.text() : null)).catch(() => null) : '',
-    api.getConsultationDossiers(p.project_name).catch(() => []),
+    api.getConsultationDossiers(p).catch(() => []),
   ])
   entites.value = entitesDe(geo)
   traceIllisible.value = !!p.geojson_url && !entites.value.length
@@ -261,7 +261,7 @@ async function enregistrer() {
     echec.value = String(e.message || 'erreur inconnue').replace(/\.$/, '')
     toast(e.message, 'error')
     // Les documents affichés suivent ce qui est vraiment en base
-    if (base.id != null) documents.value = await api.getConsultationDossiers(base.nom).catch(() => documents.value)
+    if (base.id != null) documents.value = await api.getConsultationDossiers({ id: base.id, project_name: base.nom }).catch(() => documents.value)
   } finally {
     envoi.value = false
   }
