@@ -4,6 +4,7 @@
  * territoire les nomme. Les champs de fabrication (référence, couche, rang,
  * couleur) restent cachés. Fonctions pures.
  */
+import { jourEnClair } from '@/lib/dates.js'
 import { nombre } from '@/lib/nombres.js'
 import { enMinutes } from './trajets.js'
 
@@ -16,6 +17,10 @@ const APPROCHEE = {
   introuvable: 'Adresse introuvable : position non vérifiée.',
 }
 const parties = (texte) => String(texte || '').split(' · ').map((x) => x.trim()).filter(Boolean)
+// Un nom reste tel quel, même quand il a la forme d'une date (« 6197-01-01 », un programme de logements).
+const enDetails = (suite) => suite.filter((x) => !/^(non|oui)$/.test(x)).map(jourEnClair).join(', ')
+// Un entier de quatre chiffres s'écrit sans espace, année ou compte : « 1975 », jamais « 1 975 ».
+const enChiffres = (v) => (Number.isInteger(v) && Math.abs(v) < 10000 ? String(v) : nombre(v, 2))
 const couche = (nom) => String(nom || '').replace(/\s*\([^)]*\)$/, '')
 
 /** La fiche d'un objet cliqué : `p` ses propriétés, `T` les noms du territoire, `noms` ceux que l'assistant a donnés aux champs de sa couche. */
@@ -24,11 +29,11 @@ export function ficheDObjet(p, T, nomCouche, noms) {
   const champs = Object.entries(p)
     .filter(([k, v]) => !k.startsWith('_') && !CACHES.has(k) && v !== '' && v != null && typeof v !== 'object' && String(v).length <= 80 && !/^\{|^\[/.test(String(v)))
     .slice(0, 8)
-    .map(([k, v]) => [noms?.[k] || T.champ(k), typeof v === 'number' ? nombre(v, 2) : T.valeur(k, v)])
+    .map(([k, v]) => [noms?.[k] || T.champ(k), typeof v === 'number' ? enChiffres(v) : jourEnClair(T.valeur(k, v))])
   return {
     couche: couche(nomCouche),
     titre: titre || p.nom || p.name || couche(nomCouche),
-    details: details.filter((x) => !/^(non|oui)$/.test(x)).join(', '),
+    details: enDetails(details),
     champs,
     note: APPROCHEE[p.precision_localisation] || '',
   }
@@ -40,7 +45,7 @@ export function ficheDeRenvoi(o) {
     return { couche: couche(o.layer), titre: parties(o.label).slice(1).join(', ') || o.label || couche(o.layer), details: `${nombre(o.count ?? (o.members || []).length)} objets, cerclés sur la carte`, champs: [], note: '' }
   }
   const [titre, ...details] = parties(o.text)
-  return { couche: couche(o.layer), titre: titre || couche(o.layer), details: details.filter((x) => !/^(non|oui)$/.test(x)).join(', '), champs: [], note: '' }
+  return { couche: couche(o.layer), titre: titre || couche(o.layer), details: enDetails(details), champs: [], note: '' }
 }
 
 // Ce que dit chaque niveau de trafic d'un itinéraire, mesuré contre le même trajet la nuit (seuils de Mapbox).

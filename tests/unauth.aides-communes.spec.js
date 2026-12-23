@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { accord, nombre, pluriel } from '../admin-src/src/lib/nombres.js';
-import { dateCourte, dateLongue, formatDate, ilYA, moisCourt } from '../admin-src/src/lib/dates.js';
+import { dateCourte, dateLongue, formatDate, ilYA, jourEnClair, moisCourt } from '../admin-src/src/lib/dates.js';
 import { deLaCommune } from '../admin-src/src/lib/texte.js';
 
 /**
@@ -63,5 +63,10 @@ test.describe('0.108 - Dates, nombres et pluriels communs', () => {
     expect(deLaCommune('Villejuif').join('')).toBe('de Villejuif');
     // « Le » ne se contracte que s'il est l'article : Lens et Lempdes restent entiers
     expect(deLaCommune('Lens').join('')).toBe('de Lens');
+  });
+
+  test('0.108.7 - un jour lu dans une donnée s\'écrit en français, tout autre texte reste tel quel', () => {
+    expect(jourEnClair('2023-12-28')).toBe('28 déc. 2023');
+    for (const texte of ['28/12/2023', '2023-13-45', 'Blessé léger', '21-2023-12-28', '']) expect(jourEnClair(texte)).toBe(texte);
   });
 });
