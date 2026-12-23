@@ -26,7 +26,7 @@ import {
   isValidCityCode,
   fetchRows,
 } from './_lib/seo.js';
-import { isPublishedByOpenProjets, projectModifiedAt, provenance } from '../lib/project-seo.mjs';
+import { isPublishedByOpenProjets, projectLinkLabel, projectModifiedAt, provenance } from '../lib/project-seo.mjs';
 // Le titre de la fiche, repris par l'application quand on navigue
 import { titreFiche } from '../lib/titres-pages.mjs';
 
@@ -544,7 +544,7 @@ ${articleHtml}
   if (officialUrl) {
     html += `
     <section>
-      <p>Site officiel : <a href="${escAttr(safeUrl(officialUrl))}" rel="noopener noreferrer">${escHtml(officialUrl)}</a></p>
+      <p><a href="${escAttr(safeUrl(officialUrl))}" rel="noopener noreferrer">${escHtml(projectLinkLabel(officialUrl))}</a></p>
     </section>`;
   }
 

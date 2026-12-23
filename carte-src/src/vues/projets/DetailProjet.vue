@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { adresseFiche } from '@/lib/donnees/projets.js'
 import { dateLongue } from '@admin/dates.js'
 import { resumeTrace } from '@admin/geo.js'
+import { projectLinkLabel } from '@projet-seo'
 
 /* La présentation d'un projet dans le panneau : son image, sa catégorie, son
  * nom et son résumé, puis le chemin vers sa fiche complète et son site. */
@@ -73,7 +74,7 @@ const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, an
         </RouterLink>
       </Button>
       <Button v-if="projet.siteOfficiel" as="a" :href="projet.siteOfficiel" target="_blank" rel="noopener noreferrer" variant="outline" size="lg">
-        Site officiel
+        {{ projectLinkLabel(projet.siteOfficiel) }}
         <Icone :icone="ArrowUpRight01Icon" data-icon="inline-end" />
       </Button>
     </Motion>

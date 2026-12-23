@@ -206,6 +206,18 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     expect(html).not.toContain('de Métropole de Lyon');
   });
 
+  test('0.75.13 - Le lien d’un projet nomme le site où il mène, sans le dire officiel', async () => {
+    const projet = {
+      project_name: 'Voie Lyonnaise 12', category: 'velo', category_slug: 'velo', slug: 'voie-lyonnaise-12',
+      ville: 'essai-lyon', description: 'Une piste cyclable.', created_at: '2025-01-01T00:00:00Z',
+      official_url: 'https://www.cyclopolis.fr/voie-lyonnaise-12',
+    };
+    const { html } = await servir(ficheSsr, 'carte-src/fiche.html', '/fiche/essai-lyon/velo/voie-lyonnaise-12', (table) => (
+      table === 'contribution_uploads' ? [projet] : table === 'city_branding' ? [{ brand_name: 'Lyon', indexable: true }] : []));
+    expect(html).toContain('rel="noopener noreferrer">En savoir plus sur cyclopolis.fr</a>');
+    expect(html).not.toContain('Site officiel');
+  });
+
   test('0.75.12 - L’index des villes dit lesquelles sont des cartes d’essai et laquelle est l’espace de démonstration', async () => {
     const { html } = await servir(villeHub, 'carte-src/ville.html', '/ville/', (table) => ({
       contribution_uploads: [{ ville: 'essai-cremieu' }, { ville: 'metropole-lyon' }, { ville: 'lumieres' }],

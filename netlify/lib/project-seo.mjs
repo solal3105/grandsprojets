@@ -29,6 +29,19 @@ export function provenance(ville) {
   } : null;
 }
 
+/**
+ * Le libellé du lien d'un projet vers une autre page (official_url) : il
+ * nomme le site où il mène, sans le dire officiel. Ce lien est souvent la
+ * source de la fiche : un article de presse, un avis de marché, un PDF.
+ */
+export function projectLinkLabel(url) {
+  try {
+    return `En savoir plus sur ${new URL(url).hostname.replace(/^www\./, '')}`;
+  } catch {
+    return 'En savoir plus';
+  }
+}
+
 /** Date éditoriale fiable, avec repli historique sur la création. */
 export function projectModifiedAt(project) {
   const dates = [project.content_updated_at, project.created_at]
