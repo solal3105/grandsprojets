@@ -18,6 +18,56 @@ const ligne = (page, reference) => lignes(page).filter({ hasText: reference });
 const onglet = (page, valeur) => page.locator(`[data-tab="${valeur}"]`);
 const actions = async (page) => (await ecrits(page, 'participer')).map(([, d]) => d);
 
+/**
+ * La fonction des signalements elle-même, contre une fausse base et un faux
+ * fournisseur de courriel : aucun appel réseau. SIG-2597 est en cours de
+ * traitement ; `historique` est la liste de ses événements, que la fonction
+ * lit et complète. `essai` reçoit de quoi lui écrire et ce qu'elle a écrit.
+ */
+async function avecLaFonction(historique, essai) {
+  const env = { cle: process.env.SUPABASE_SERVICE_ROLE_KEY, resend: process.env.RESEND_API_KEY };
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'cle-de-test';
+  process.env.RESEND_API_KEY = 'cle-de-test';
+  const fetchOrigine = globalThis.fetch;
+  const ID = '0f1e2d3c-4b5a-4968-8776-655443322110';
+  const ecritures = [];
+  globalThis.fetch = async (entree, init = {}) => {
+    const url = new URL(String(entree));
+    const methode = (init.method || 'GET').toUpperCase();
+    const json = (corps) => new Response(JSON.stringify(corps), { status: 200, headers: { 'content-type': 'application/json' } });
+    if (url.hostname === 'api.resend.com') { ecritures.push(`courriel ${JSON.parse(init.body).subject}`); return json({ id: 'courriel-1' }); }
+    if (methode !== 'GET') ecritures.push(`${methode} ${url.pathname.replace('/rest/v1/', '')}`);
+    switch (url.pathname) {
+      case '/auth/v1/user': return json({ id: 'moi' });
+      case '/rest/v1/profiles': return json([{ role: 'admin', ville: ['ville-exemple'] }]);
+      case '/rest/v1/participer_signalements': return json([{ id: ID, ville: 'ville-exemple', reference: 'SIG-2597', statut_key: 'en_cours', photo_path: null, photo_url: null, published: false, email: 'habitant@example.org', email_confirmed: true, suivi_token: 'jeton-suivi', doublon_de: null }]);
+      case '/rest/v1/city_modules': return json([{ enabled: true }]);
+      case '/rest/v1/participer_settings': return json([{ notify_email: 'participation@ville-exemple.fr' }]);
+      case '/rest/v1/participer_statuts': return json([{ statut_key: 'en_cours', label: 'En cours de traitement', notify: true }]);
+      case '/rest/v1/participer_events':
+        if (methode === 'POST') { historique.push(...JSON.parse(init.body)); return json([{}]); }
+        // Le dernier événement, comme le demande la fonction
+        expect(Object.fromEntries(url.searchParams)).toMatchObject({ signalement_id: `eq.${ID}`, order: 'created_at.desc', limit: '1' });
+        return json(historique.slice(-1));
+      default: throw new Error(`appel inattendu ${methode} ${url.pathname}`);
+    }
+  };
+  const demande = (corps) => majSignalement(new Request('https://openprojets.com/api/participer/update', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer jeton-factice', Origin: 'https://openprojets.com' },
+    body: JSON.stringify({ action: 'set_statut', id: ID, ville: 'ville-exemple', statut_key: 'en_cours', ...corps }),
+  }));
+  try {
+    await essai(demande, ecritures);
+  } finally {
+    globalThis.fetch = fetchOrigine;
+    for (const [nom, valeur] of [['SUPABASE_SERVICE_ROLE_KEY', env.cle], ['RESEND_API_KEY', env.resend]]) {
+      if (valeur === undefined) delete process.env[nom];
+      else process.env[nom] = valeur;
+    }
+  }
+}
+
 test.describe('20.3 - Signalement', () => {
 
   test('20.3.1 - La file : à traiter d\'abord, les autres en onglets, une recherche', async ({ page }) => {
@@ -258,36 +308,8 @@ test.describe('20.3 - Signalement', () => {
   });
 
   test('20.3.15 - Le serveur ne réapplique pas un statut : sans message rien ne part, avec un message seul le message part', async () => {
-    // La fonction elle-même, contre une fausse base et un faux fournisseur de courriel : aucun appel réseau
-    const env = { cle: process.env.SUPABASE_SERVICE_ROLE_KEY, resend: process.env.RESEND_API_KEY };
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'cle-de-test';
-    process.env.RESEND_API_KEY = 'cle-de-test';
-    const fetchOrigine = globalThis.fetch;
-    const ID = '0f1e2d3c-4b5a-4968-8776-655443322110';
-    const ecritures = [];
-    globalThis.fetch = async (entree, init = {}) => {
-      const url = new URL(String(entree));
-      const methode = (init.method || 'GET').toUpperCase();
-      const json = (corps) => new Response(JSON.stringify(corps), { status: 200, headers: { 'content-type': 'application/json' } });
-      if (url.hostname === 'api.resend.com') { ecritures.push(`courriel ${JSON.parse(init.body).subject}`); return json({ id: 'courriel-1' }); }
-      if (methode !== 'GET') ecritures.push(`${methode} ${url.pathname.replace('/rest/v1/', '')}`);
-      switch (url.pathname) {
-        case '/auth/v1/user': return json({ id: 'moi' });
-        case '/rest/v1/profiles': return json([{ role: 'admin', ville: ['ville-exemple'] }]);
-        case '/rest/v1/participer_signalements': return json([{ id: ID, ville: 'ville-exemple', reference: 'SIG-2597', statut_key: 'en_cours', photo_path: null, photo_url: null, published: false, email: 'habitant@example.org', email_confirmed: true, suivi_token: 'jeton-suivi', doublon_de: null }]);
-        case '/rest/v1/city_modules': return json([{ enabled: true }]);
-        case '/rest/v1/participer_settings': return json([{ notify_email: 'participation@ville-exemple.fr' }]);
-        case '/rest/v1/participer_statuts': return json([{ statut_key: 'en_cours', label: 'En cours de traitement', notify: true }]);
-        case '/rest/v1/participer_events': return json([{}]);
-        default: throw new Error(`appel inattendu ${methode} ${url.pathname}`);
-      }
-    };
-    const demande = (corps) => majSignalement(new Request('https://openprojets.com/api/participer/update', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer jeton-factice', Origin: 'https://openprojets.com' },
-      body: JSON.stringify({ action: 'set_statut', id: ID, ville: 'ville-exemple', statut_key: 'en_cours', ...corps }),
-    }));
-    try {
+    const historique = [{ type: 'creation' }, { type: 'statut', new_statut: 'en_cours', message_public: 'Une équipe est passée.' }];
+    await avecLaFonction(historique, async (demande, ecritures) => {
       const sansMessage = await demande({});
       expect(sansMessage.status).toBe(409);
       expect(await sansMessage.json()).toEqual({ error: 'Ce signalement a déjà ce statut, rien n\'a été envoyé à l\'habitant' });
@@ -298,13 +320,31 @@ test.describe('20.3 - Signalement', () => {
       expect(await avecMessage.json()).toMatchObject({ ok: true, notifie: true, signalement: { statut_key: 'en_cours' } });
       // Le message entre dans l'historique et part à l'habitant ; la ligne, elle, ne change pas (sa date de clôture reste)
       expect(ecritures).toEqual(['POST participer_events', 'courriel Signalement SIG-2597 : En cours de traitement']);
-    } finally {
-      globalThis.fetch = fetchOrigine;
-      for (const [nom, valeur] of [['SUPABASE_SERVICE_ROLE_KEY', env.cle], ['RESEND_API_KEY', env.resend]]) {
-        if (valeur === undefined) delete process.env[nom];
-        else process.env[nom] = valeur;
-      }
-    }
+    });
+  });
+
+  test('20.3.19 - Le nouvel essai d\'un envoi dont la réponse s\'est perdue n\'écrit ni n\'envoie rien une seconde fois', async () => {
+    // Le premier envoi a abouti au serveur (son événement est le dernier de l'historique), sa réponse s'est perdue
+    const historique = [{ type: 'creation' }, { type: 'statut', new_statut: 'en_cours', message_public: 'La réparation est programmée la semaine prochaine.' }];
+    await avecLaFonction(historique, async (demande, ecritures) => {
+      const essai = await demande({ message_public: '  La réparation est programmée la semaine prochaine. ' });
+      expect(essai.status).toBe(200);
+      expect(await essai.json()).toMatchObject({ ok: true, deja: true, signalement: { reference: 'SIG-2597', statut_key: 'en_cours' } });
+      expect(ecritures).toEqual([]);
+
+      // Un statut appliqué sans message, puis rejoué : la même réussite, sans second avis
+      historique.push({ type: 'statut', new_statut: 'en_cours', message_public: null });
+      const sansMessage = await demande({});
+      expect(sansMessage.status).toBe(200);
+      expect(await sansMessage.json()).toMatchObject({ ok: true, deja: true });
+      expect(ecritures).toEqual([]);
+
+      // Un nouveau message, lui, part toujours
+      const nouveau = await demande({ message_public: 'La réparation est faite.' });
+      expect(await nouveau.json()).toMatchObject({ ok: true, notifie: true });
+      expect(ecritures).toEqual(['POST participer_events', 'courriel Signalement SIG-2597 : En cours de traitement']);
+      expect(historique.at(-1)).toMatchObject({ type: 'statut', new_statut: 'en_cours', message_public: 'La réparation est faite.' });
+    });
   });
 
   test('20.3.16 - Une réponse commencée reste à son signalement quand la fiche se ferme', async ({ page }) => {
