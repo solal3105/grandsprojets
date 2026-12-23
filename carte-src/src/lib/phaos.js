@@ -31,6 +31,9 @@ function dansUnCadreDePhaos() {
   }
 }
 
+/** Vrai dans le cadre d'un autre site que Phaos (la page d'une commune) : la carte y est un bloc de sa page, qui défile avec elle. */
+export const integreeAUnSite = () => window.self !== window.top && !dansUnCadreDePhaos()
+
 // Une minute avant que la session Supabase expire, Phaos est prévenu : il renvoie un jeton, et l'échange recommence
 let renouvellement = null
 function prevenirAvantExpiration(secondes) {

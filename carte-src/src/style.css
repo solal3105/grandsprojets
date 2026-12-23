@@ -42,7 +42,11 @@
 }
 
 @layer base {
-  html, body { @apply h-full overscroll-none; }
+  html, body { @apply h-full; }
+  /* En plein écran, la page ne rebondit pas et ne se recharge pas d'un geste. Intégrée
+   * au site d'une commune (data-cadre, posé par l'entrée), le défilement arrivé au bout
+   * d'un panneau ou d'une fiche passe à la page qui l'accueille */
+  html:not([data-cadre='site']), html:not([data-cadre='site']) body { @apply overscroll-none; }
   body { @apply bg-background font-sans text-foreground antialiased; }
 }
 
