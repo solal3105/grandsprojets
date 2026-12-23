@@ -4,7 +4,8 @@ import { Motion } from 'motion-v'
 import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import {
-  ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Calendar03Icon, File02Icon, Link01Icon, MapsLocation01Icon, Moon02Icon, Route01Icon, Sun03Icon,
+  ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Calendar03Icon, File02Icon, Link01Icon, MapsLocation01Icon, Moon02Icon, RefreshIcon, Route01Icon, Sun03Icon,
+  WifiDisconnected01Icon,
 } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
@@ -34,21 +35,30 @@ const { theme, basculer } = useTheme()
 const sansAnimation = useSansAnimation()
 
 const espace = shallowRef(null)
-const projet = shallowRef(undefined) // undefined : en lecture ; null : introuvable
+const projet = shallowRef(undefined) // undefined : en lecture ; null : introuvable, ou pas lu
+// La base ne répond pas : ce n'est pas un projet retiré, la page le dit autrement et relit
+const panne = ref(false)
 const article = ref(null)
 const dossiers = ref([])
 const entites = ref([])
 const voisins = ref([])
 
-watch(() => route.params, async ({ ville, categorie, projet: slug }) => {
+async function lireFiche() {
+  const demande = route.params
+  const { ville, categorie, projet: slug } = demande
   projet.value = undefined
+  panne.value = false
   article.value = null
   if (!ville || !slug) {
     projet.value = null
     return
   }
-  const [e, p] = await Promise.all([lireEspace(ville).catch(() => null), lireProjet(ville, categorie, slug).catch(() => null)])
-  espace.value = e
+  const lu = await Promise.all([lireEspace(ville), lireProjet(ville, categorie, slug)]).catch(() => null)
+  // Une autre fiche a été ouverte pendant la lecture
+  if (route.params !== demande) return
+  panne.value = !lu
+  const [e, p] = lu || []
+  espace.value = e ?? null
   projet.value = e ? p : null
   if (!p) return
   mesurer('project_page_viewed', { project_name: p.nom, category: p.categorie })
@@ -58,7 +68,8 @@ watch(() => route.params, async ({ ville, categorie, projet: slug }) => {
   lireProjets(ville).then((liste) => {
     voisins.value = liste.filter((x) => x.categorie === p.categorie && x.id !== p.id).slice(0, 3)
   }).catch(() => {})
-}, { immediate: true })
+}
+watch(() => route.params, lireFiche, { immediate: true })
 
 const categorie = computed(() => espace.value?.categories.find((c) => c.cle === projet.value?.categorie))
 const couleur = computed(() => categorie.value?.couleur || couleurDuTheme('--mod-carte'))
@@ -155,6 +166,19 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
       <Skeleton class="mt-5 h-14 w-3/4" />
       <Skeleton class="mt-4 h-6 w-1/2" />
       <Skeleton class="mt-10 aspect-[21/9] w-full rounded-[32px]" />
+    </main>
+
+    <main v-else-if="panne" class="flex min-h-[70dvh] items-center justify-center p-6">
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon"><Icone :icone="WifiDisconnected01Icon" /></EmptyMedia>
+          <EmptyTitle>La fiche ne se charge pas</EmptyTitle>
+          <EmptyDescription>Le service ne répond pas pour le moment, ou la connexion est coupée. Réessayez dans un instant.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button @click="lireFiche"><Icone :icone="RefreshIcon" data-icon="inline-start" />Réessayer</Button>
+        </EmptyContent>
+      </Empty>
     </main>
 
     <main v-else-if="projet === null" class="flex min-h-[70dvh] items-center justify-center p-6">
