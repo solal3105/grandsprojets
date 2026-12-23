@@ -469,13 +469,14 @@ test.describe('20.2 - Carte', () => {
 
   test('20.2.24 - Un projet que la base ne sert pas n\'est pas un projet supprimé : sa page le dit, puis se relit', async ({ page }) => {
     await simulerAdministration(page);
+    // Une passerelle en panne (502), que le client ne relit pas : un 503, il le relit trois fois à la garde de l'adresse puis à la page
     const PROJET = /\/rest\/v1\/contribution_uploads\?.*id=eq\.101/;
     const panne = (route) => (route.request().method() === 'GET'
-      ? route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'upstream connect error' }) })
+      ? route.fulfill({ status: 502, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'upstream connect error' }) })
       : route.fallback());
     await page.route(PROJET, panne);
     await page.goto('/admin/contributions/101/');
-    await expect(page.getByText('Le projet ne s\'est pas chargé')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Le projet ne s\'est pas chargé')).toBeVisible();
     await expect(page.getByText('le serveur n\'a pas pu traiter la demande. Réessayez dans quelques instants.')).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/contributions\/101\/$/);
     await expect(messages(page).filter({ hasText: 'introuvable' })).toHaveCount(0);

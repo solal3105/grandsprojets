@@ -440,12 +440,13 @@ test.describe('20.4 - Travaux', () => {
 
   test('20.4.22 - Un chantier que la base ne sert pas n\'est pas dit supprimé', async ({ page }) => {
     await simulerAdministration(page);
+    // Une passerelle en panne (502), que le client ne relit pas : un 503, il le relit trois fois à la garde de l'adresse puis au formulaire
     const CHANTIER = /\/rest\/v1\/city_travaux\?.*id=eq\.00000000-aaaa-4bbb-8ccc-000000000000/;
     await page.route(CHANTIER, (route) => (route.request().method() === 'GET'
-      ? route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'upstream connect error' }) })
+      ? route.fulfill({ status: 502, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'upstream connect error' }) })
       : route.fallback()));
     await page.goto('/admin/travaux/00000000-aaaa-4bbb-8ccc-000000000000/');
-    await expect(messages(page).filter({ hasText: 'Le chantier ne s\'est pas chargé : le serveur n\'a pas pu traiter la demande. Réessayez dans quelques instants. Rien n\'a été modifié.' })).toBeVisible({ timeout: 15000 });
+    await expect(messages(page).filter({ hasText: 'Le chantier ne s\'est pas chargé : le serveur n\'a pas pu traiter la demande. Réessayez dans quelques instants. Rien n\'a été modifié.' })).toBeVisible();
     await expect(messages(page).filter({ hasText: 'introuvable' })).toHaveCount(0);
     await expect(page).toHaveURL(/\/admin\/travaux\/$/);
   });
