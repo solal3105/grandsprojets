@@ -169,7 +169,7 @@ test.describe('0.39 - Routes du site vitrine', () => {
   });
 
   // Les pages hors du prérendu ne tombent pas dans la page introuvable
-  for (const path of ['/video', '/roue', '/lien', '/tarification/appel-offres']) {
+  for (const path of ['/video', '/roue', '/lien']) {
     test(`0.39.12 - ${path} répond 200, pas 404`, async ({ request }) => {
       expect((await request.get(path)).status()).toBe(200);
     });
@@ -189,6 +189,43 @@ test.describe('0.39 - Routes du site vitrine', () => {
     await page.locator('.live').scrollIntoViewIfNeeded();
     await expect(cadre).toHaveAttribute('src', /\/travaux$/, { timeout: 10000 });
     await expect(page.locator('.live-url')).toContainText('travaux');
+  });
+
+  // Non-régression : ces pages étaient servies avec le HTML de l'accueil, son
+  // titre, sa canonical et « index, follow », jusqu'à l'exécution du script.
+  test('0.39.19 - Les pages hors des moteurs arrivent avec leur titre, leur canonical et noindex, sans JavaScript', async ({ request }) => {
+    const pages = [
+      ['/helios', 'Open Projets pour les clients Hélios | Open Projets'],
+      ['/tarification/estimation?population=12000&modules=carte&annees=1', 'Estimation budgétaire | Open Projets'],
+      ['/tarification/appel-offres', 'Open Projets dans un appel d’offres | Open Projets'],
+      ['/aide/guide-admin', 'Guide d’utilisation | Open Projets'],
+    ];
+    for (const [path, titre] of pages) {
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(200);
+      const html = await res.text();
+      expect(html, path).toContain(`<title>${titre}</title>`);
+      expect(html, path).toContain('<meta name="robots" content="noindex, nofollow">');
+      expect(html, path).toContain(`<link rel="canonical" href="https://openprojets.com${path.split('?')[0]}">`);
+    }
+  });
+
+  test('0.39.20 - Titres, descriptions et images de partage prennent l’apostrophe typographique', async ({ request }) => {
+    const pages = ['/', '/carte', '/travaux', '/participer', '/diagnostic', '/chantiers', '/tarification', '/a-propos', '/aide', '/confidentialite', '/helios', '/tarification/appel-offres', '/route-qui-nexiste-pas'];
+    for (const path of pages) {
+      const html = await (await request.get(path)).text();
+      const balises = [
+        html.match(/<title>([^<]*)<\/title>/)?.[1],
+        html.match(/<meta name="description" content="([^"]*)"/)?.[1],
+        html.match(/<meta property="og:image:alt" content="([^"]*)"/)?.[1],
+      ];
+      for (const texte of balises) expect(texte || '', path).not.toMatch(/'|&#39;|&#x27;/);
+    }
+    // À propos : l'éditeur est à Villeurbanne, et le titre porte le nom du site
+    const apropos = await (await request.get('/a-propos')).text();
+    expect(apropos).toMatch(/<title>[^<|]+ \| Open Projets<\/title>/);
+    expect(apropos).toContain('édité à Villeurbanne par VAZY');
+    expect(apropos).not.toContain('à Lyon par VAZY');
   });
 
   test('0.39.21 - Les pages des modules décrivent la carte publique telle qu’elle est : un onglet par module', async ({ page }) => {

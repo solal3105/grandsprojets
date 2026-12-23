@@ -147,16 +147,19 @@
 /ph/array/*         https://eu-assets.i.posthog.com/array/:splat    200!
 /ph/*               https://eu.i.posthog.com/:splat                 200!
 
-# Les pages du site vitrine hors du prérendu (hors des moteurs) : le routeur
+# Les pages du site vitrine hors des moteurs : prérendues, avec leur propre
+# titre et leur noindex dans le HTML servi
+/helios                       /home/helios.html                       200
+/tarification/estimation      /home/tarification/estimation.html      200
+/tarification/appel-offres    /home/tarification/appel-offres.html    200
+/aide/guide-admin             /home/aide/guide-admin.html             200
+/aide/guide-contributeur      /home/aide/guide-contributeur.html      200
+
+# Les écrans du stand et l'outil de l'équipe, hors du prérendu : le routeur
 # Vue les rend depuis l'index du build
-/helios                       /home/index.html      200
 /video                        /home/index.html      200
 /roue                         /home/index.html      200
 /lien                         /home/index.html      200
-/tarification/estimation      /home/index.html      200
-/tarification/appel-offres    /home/index.html      200
-/aide/guide-admin             /home/index.html      200
-/aide/guide-contributeur      /home/index.html      200
 
 # Les anciennes adresses du site
 /fonctionnalites    /                     301

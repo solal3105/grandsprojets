@@ -23,7 +23,7 @@ const DEFAULT_DESC = 'Publiez les projets urbains et les chantiers de votre comm
 const MODULE_PAGES = {
   carte: {
     title: 'Carte des projets urbains de votre commune | Open Projets',
-    description: "Chaque projet d'aménagement a sa fiche publique, avec sa propre adresse, sur une carte à vos couleurs. Vos habitants la consultent sans compte ni application.",
+    description: "Chaque projet d’aménagement a sa fiche publique, avec sa propre adresse, sur une carte à vos couleurs. Vos habitants la consultent sans compte ni application.",
   },
   travaux: {
     title: 'Les travaux du quotidien sur une carte | Open Projets',
@@ -31,15 +31,15 @@ const MODULE_PAGES = {
   },
   chantiers: {
     title: 'Chantiers et arrêtés de voirie en ligne | Open Projets',
-    description: "Les entreprises déposent leurs demandes en ligne, vos services instruisent dans un fil daté, et chaque chantier est suivi jusqu'à la réouverture de la rue.",
+    description: "Les entreprises déposent leurs demandes en ligne, vos services instruisent dans un fil daté, et chaque chantier est suivi jusqu’à la réouverture de la rue.",
   },
   participer: {
     title: 'Le signalement des habitants sur une carte | Open Projets',
     description: 'Un habitant signale un problème en deux minutes, sans créer de compte. Vous décidez de ce qui devient public et vous suivez le traitement sur la carte.',
   },
   diagnostic: {
-    title: "Le diagnostic de terrain assisté par l'IA | Open Projets",
-    description: "Posez une question sur une rue ou un quartier : l'assistant cherche dans les données du territoire et répond avec la carte, chaque phrase citant sa source.",
+    title: "Le diagnostic de terrain assisté par l’IA | Open Projets",
+    description: "Posez une question sur une rue ou un quartier : l’assistant cherche dans les données du territoire et répond avec la carte, chaque phrase citant sa source.",
   },
 }
 
@@ -51,7 +51,7 @@ const moduleRoutes = Object.entries(MODULE_PAGES).map(([key, seo]) => ({
   component: ModuleView,
   meta: {
     moduleKey: key, title: seo.title, description: seo.description, canonical: `${BASE}/${key}`,
-    ogImage: `${BASE}/img/og/${key}.jpg`, ogAlt: `${moduleByKey[key].name}, un module d'Open Projets`,
+    ogImage: `${BASE}/img/og/${key}.jpg`, ogAlt: `${moduleByKey[key].name}, un module d’Open Projets`,
   },
 }))
 
@@ -87,7 +87,7 @@ const routes = [
     component: () => import('./views/TarificationView.vue'),
     meta: {
       title: 'Estimez le prix pour votre collectivité | Open Projets',
-      description: "Estimez le prix d'Open Projets en trois réglages : la taille de votre commune, les modules que vous activez et la durée d'engagement. Montants hors taxes.",
+      description: "Estimez le prix d’Open Projets en trois réglages : la taille de votre commune, les modules que vous activez et la durée d’engagement. Montants hors taxes.",
       canonical: `${BASE}/tarification`,
     },
   },
@@ -98,7 +98,12 @@ const routes = [
     path: '/tarification/estimation',
     name: 'estimation',
     component: () => import('./views/EstimationView.vue'),
-    meta: { title: 'Estimation budgétaire | Open Projets', document: true, robots: 'noindex, nofollow' },
+    meta: {
+      title: 'Estimation budgétaire | Open Projets',
+      description: 'L’estimation budgétaire d’Open Projets, à imprimer ou à enregistrer en PDF. Elle donne un ordre de prix et ne vaut pas devis.',
+      document: true,
+      robots: 'noindex, nofollow',
+    },
   },
   {
     /* Le même estimateur pour un candidat à un appel d'offres : le montant du
@@ -108,8 +113,8 @@ const routes = [
     name: 'tarification-appel-offres',
     component: () => import('./views/TarificationMarcheView.vue'),
     meta: {
-      title: "Open Projets dans un appel d'offres | Open Projets",
-      description: "Chiffrez Open Projets dans votre réponse à un appel d'offres : le prix suit le montant du marché, et il n'est dû que si vous le remportez.",
+      title: "Open Projets dans un appel d’offres | Open Projets",
+      description: "Chiffrez Open Projets dans votre réponse à un appel d’offres : le prix suit le montant du marché, et il n’est dû que si vous le remportez.",
       robots: 'noindex, nofollow',
     },
   },
@@ -138,8 +143,8 @@ const routes = [
     name: 'a-propos',
     component: () => import('./views/AboutView.vue'),
     meta: {
-      title: 'Open Projets, un outil français au code public',
-      description: 'Open Projets est édité à Lyon par VAZY, Société à Mission. Code public, hébergement en Europe, données sous le contrôle de votre collectivité.',
+      title: 'Un outil français au code public | Open Projets',
+      description: 'Open Projets est édité à Villeurbanne par VAZY, Société à Mission. Code public, hébergement en Europe, données sous le contrôle de votre collectivité.',
       canonical: `${BASE}/a-propos`,
     },
   },
@@ -148,8 +153,8 @@ const routes = [
     name: 'aide',
     component: () => import('@/views/HelpView.vue'),
     meta: {
-      title: "Centre d'aide : les guides d'utilisation | Open Projets",
-      description: "Publier un projet, répondre à un signalement, annoncer un chantier ou interroger Diagnostic terrain : l'administration d'Open Projets, pas à pas.",
+      title: "Centre d’aide : les guides d’utilisation | Open Projets",
+      description: "Publier un projet, répondre à un signalement, annoncer un chantier ou interroger Diagnostic terrain : l’administration d’Open Projets, pas à pas.",
       canonical: `${BASE}/aide`,
     },
   },
@@ -158,15 +163,20 @@ const routes = [
     path: '/aide/guide-:role',
     name: 'guide-print',
     component: () => import('@/views/HelpPrintView.vue'),
-    meta: { title: "Guide d'utilisation | Open Projets", document: true, robots: 'noindex, nofollow' },
+    meta: {
+      title: 'Guide d’utilisation | Open Projets',
+      description: 'Le guide d’utilisation d’Open Projets pour votre rôle, à imprimer ou à enregistrer en PDF.',
+      document: true,
+      robots: 'noindex, nofollow',
+    },
   },
   {
     path: '/confidentialite',
     name: 'confidentialite',
     component: () => import('@/views/ConfidentialiteView.vue'),
     meta: {
-      title: "Confidentialité et mesure d'audience | Open Projets",
-      description: "Ce qu'Open Projets mesure sur ses espaces, ce qu'il ne mesure pas, et comment refuser cette mesure en un clic depuis votre navigateur.",
+      title: "Confidentialité et mesure d’audience | Open Projets",
+      description: "Ce qu’Open Projets mesure sur ses espaces, ce qu’il ne mesure pas, et comment refuser cette mesure en un clic depuis votre navigateur.",
       canonical: `${BASE}/confidentialite`,
     },
   },
@@ -179,7 +189,7 @@ const routes = [
     component: () => import('./views/HeliosView.vue'),
     meta: {
       title: 'Open Projets pour les clients Hélios | Open Projets',
-      description: "Client Hélios, retrouvez vos chantiers et vos projets d'aménagement sur une carte publique que vos habitants consultent sans compte ni application.",
+      description: "Client Hélios, retrouvez vos chantiers et vos projets d’aménagement sur une carte publique que vos habitants consultent sans compte ni application.",
       robots: 'noindex, nofollow',
     },
   },
@@ -192,8 +202,8 @@ const routes = [
     name: 'video',
     component: () => import('./views/VideoView.vue'),
     meta: {
-      title: "L'écran du stand | Open Projets",
-      description: "L'écran du stand d'Open Projets : le film du Diagnostic terrain en boucle, les cinq modules, les films et ce qu'on fait sur le stand.",
+      title: "L’écran du stand | Open Projets",
+      description: "L’écran du stand d’Open Projets : le film du Diagnostic terrain en boucle, les cinq modules, les films et ce qu’on fait sur le stand.",
       robots: 'noindex, nofollow',
       ecran: true,
     },
@@ -207,7 +217,7 @@ const routes = [
     component: () => import('./views/RoueView.vue'),
     meta: {
       title: 'Tournez la roue et gagnez un lot | Open Projets',
-      description: 'Sur le stand Open Projets, la roue des lots se lance au doigt et chaque case fait gagner le lot qu\'elle porte.',
+      description: 'Sur le stand Open Projets, la roue des lots se lance au doigt et chaque case fait gagner le lot qu’elle porte.',
       robots: 'noindex, nofollow',
       ecran: true,
     },
@@ -233,7 +243,7 @@ const routes = [
     component: () => import('./views/IntrouvableView.vue'),
     meta: {
       title: 'Page introuvable | Open Projets',
-      description: "Cette page n'existe pas. L'adresse est peut-être mal tapée, ou la page a changé de place.",
+      description: "Cette page n’existe pas. L’adresse est peut-être mal tapée, ou la page a changé de place.",
       robots: 'noindex, nofollow',
     },
   },
