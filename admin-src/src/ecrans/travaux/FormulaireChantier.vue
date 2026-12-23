@@ -105,10 +105,12 @@ const apercu = computed(() => ({
 onMounted(async () => {
   const [{ marque, fonds }, chantier] = await Promise.all([
     donneesEspace(),
-    props.id ? api.getTravauxItem(props.id).catch(() => null) : null,
+    // Une base qui ne répond pas n'a pas supprimé le chantier : l'échec se dit tel quel
+    props.id ? api.getTravauxItem(props.id).catch((e) => e) : null,
   ])
   espace.value = { ...vueEspace(marque), fonds, fondVille: marque?.default_basemap || null }
   if (props.id) {
+    if (chantier instanceof Error) { toast(`Le chantier ne s'est pas chargé : ${chantier.message}. Rien n'a été modifié.`, 'error'); router.replace(adresses.liste); return }
     if (!chantier) { toast('Ce chantier est introuvable : il a peut-être été supprimé.', 'error'); router.replace(adresses.liste); return }
     if (!peutGerer(store, chantier)) { toast('Vous ne pouvez modifier que les chantiers que vous avez proposés, tant qu\'ils attendent d\'être publiés.', 'error'); router.replace(adresses.liste); return }
     const geo = chantier.geojson_url ? await fetch(chantier.geojson_url).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null

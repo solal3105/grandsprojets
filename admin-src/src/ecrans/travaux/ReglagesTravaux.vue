@@ -89,9 +89,6 @@ async function enregistrer() {
   envoi.value = true
   try {
     await api.updateTravauxConfig({
-      ...props.reglages,
-      // Un module jamais réglé naît éteint : c'est la page Modules qui l'allume
-      enabled: props.reglages?.enabled ?? false,
       source_type: f.value.source,
       url: f.value.source === 'url' ? url : null,
       layers_to_display: [COUCHE_CHANTIERS, ...f.value.couches],

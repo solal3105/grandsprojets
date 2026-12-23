@@ -8,12 +8,9 @@ const COMPARTIMENT = 'travaux-geojson'
 /** Tous les chantiers de l'espace, publiés ou non, les plus récents d'abord. Une liste illisible lève : ce n'est pas une liste vide. */
 export const getTravaux = () => lignes(base().from('city_travaux').select('*').eq('ville', espace()).order('created_at', { ascending: false }))
 
-/** Un chantier (entier, ou ses seules `colonnes`), ou null s'il n'existe pas (ou plus) pour ce compte. */
-export async function getTravauxItem(id, colonnes = '*') {
-  const { data, error } = await base().from('city_travaux').select(colonnes).eq('id', id).maybeSingle()
-  if (error) console.warn('[administration] chantier', error)
-  return data || null
-}
+/** Un chantier (entier, ou ses seules `colonnes`), ou null s'il n'existe pas (ou plus) pour ce compte. Une lecture en échec lève. */
+export const getTravauxItem = (id, colonnes = '*') =>
+  lignes(base().from('city_travaux').select(colonnes).eq('id', id).maybeSingle())
 
 export const createTravaux = (champs) => lignes(base().from('city_travaux').insert({ ...champs, ville: espace() }).select().single())
 

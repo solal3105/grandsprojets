@@ -48,12 +48,15 @@ function refus(erreur, statut, gardes = []) {
   return Object.assign(new Error(francais ? erreur.message : phrase(code, statut), { cause: erreur }), { code })
 }
 
-/** Rend les lignes d'une réponse, ou lève son erreur dite en français. */
-export async function lignes(requete, { gardes } = {}) {
-  const { data, error, status } = await requete
-  if (error) throw refus(error, status, gardes)
-  return data
+/** Rend la réponse entière (ses lignes et leur décompte), ou lève son erreur dite en français. */
+export async function reponse(requete, { gardes } = {}) {
+  const r = await requete
+  if (r.error) throw refus(r.error, r.status, gardes)
+  return r
 }
+
+/** Rend les lignes d'une réponse, ou lève son erreur dite en français. */
+export const lignes = async (requete, options) => (await reponse(requete, options)).data
 
 /**
  * Supprime et rend les lignes retirées : la requête demande leur retour

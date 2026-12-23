@@ -1,5 +1,5 @@
 import { store } from '../store.js'
-import { base, cheminDepose, deposer, espace, lignes, slug, supprimees } from './client.js'
+import { base, cheminDepose, deposer, espace, lignes, reponse, slug, supprimees } from './client.js'
 import { compressImage, formatDepose } from './images.js'
 import { ilikeAny } from '../securite.js'
 import { documentsDuProjet } from '../documents.js'
@@ -30,17 +30,17 @@ export async function listContributions({ search = '', category, page = 1, pageS
   else if (moi && !store.isAdmin) q = q.or(`created_by.eq.${moi},approved.eq.true`)
   const debut = Math.max(0, (page - 1) * pageSize)
   q = q.order(TRIS.includes(sortBy) ? sortBy : 'created_at', { ascending: sortDir === 'asc' }).range(debut, debut + Math.max(1, pageSize) - 1)
-  const { data, error, count } = await q
-  if (error) throw error
+  const { data, count } = await reponse(q)
   return { items: data || [], count: count ?? data?.length ?? 0 }
 }
 
-/** Un projet (entier, ou ses seules `colonnes`), ou null s'il n'existe pas (ou plus) pour ce compte. */
-export async function getContribution(id, colonnes = '*') {
-  const { data, error } = await base().from('contribution_uploads').select(colonnes).eq('id', id).maybeSingle()
-  if (error) console.warn('[administration] lecture du projet', error)
-  return data || null
-}
+/**
+ * Un projet (entier, ou ses seules `colonnes`), ou null s'il n'existe pas (ou
+ * plus) pour ce compte. Une lecture en échec lève : une base qui ne répond pas
+ * n'est pas un projet supprimé.
+ */
+export const getContribution = (id, colonnes = '*') =>
+  lignes(base().from('contribution_uploads').select(colonnes).eq('id', id).maybeSingle())
 
 /** Crée la ligne d'un projet dans l'espace et rend son identifiant. */
 export async function createContributionRow(nom, categorie, description, lien) {
