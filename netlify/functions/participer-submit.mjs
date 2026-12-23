@@ -215,10 +215,12 @@ export default async (req, context) => {
 
     /* Sans le message de confirmation, le dépôt est un orphelin invisible de
        tous : mieux vaut le refuser franchement que laisser l'habitant croire
-       qu'il a signalé quelque chose. */
+       qu'il a signalé quelque chose. La ville passe avant le jeton dans le
+       lien : coupé par une messagerie, il mène encore à la carte de la
+       commune (participer-confirm). */
     const mail = await mailConfirmation({
       to: d.email,
-      confirmUrl: `${SITE}/api/participer/confirm?token=${row.confirm_token}`,
+      confirmUrl: `${SITE}/api/participer/confirm?ville=${d.ville}&token=${row.confirm_token}`,
       replyTo: ctx.settings?.notify_email || null,
       groupe: Boolean(appareilHash),
     });

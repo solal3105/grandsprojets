@@ -557,4 +557,15 @@ test.describe('0.7 - Carte : Signalement', () => {
     expect(await reperes()).toEqual(avant);
     expect(erreurs).toEqual([]);
   });
+
+  test('0.7.17 - RÉGRESSION : un lien de confirmation qui n\'a pas abouti le dit sur la carte de la commune, puis quitte l\'adresse', async ({ page }) => {
+    await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?participer=lien-invalide`);
+    await expect(page.getByText('Ce lien de confirmation ne mène à aucun signalement')).toBeVisible({ timeout: 20000 });
+    await expect(page).not.toHaveURL(/participer=/);
+    // Le Signalement fermé entre-temps : l'avis arrive sur la carte
+    await ouvrirCarte(page, `${CARTE}?participer=module-inactif`);
+    await expect(page.getByText('Les signalements sont fermés sur cette carte')).toBeVisible({ timeout: 20000 });
+    await expect(page).not.toHaveURL(/participer=/);
+  });
 });

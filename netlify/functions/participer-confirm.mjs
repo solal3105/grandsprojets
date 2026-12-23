@@ -10,12 +10,18 @@
    la page de suivi.
 
    Réponse en redirection : l'habitant arrive sur la carte, directement sur le
-   détail du signalement dont il a ouvert le lien.
+   détail du signalement dont il a ouvert le lien. Un lien coupé, périmé ou
+   qui n'aboutit pas mène à la carte de la commune avec un avis
+   (?participer=…), que la carte dit (carte-src/src/vues/participer/avis.js).
+   La commune est celle du signalement, à défaut celle que le lien porte
+   avant son jeton (participer-submit) ; sans elle (un lien d'avant), l'index
+   des villes.
    ============================================================================ */
 
 import {
   SITE,
   UUID_RE,
+  isValidCityCode,
   jsonResp,
   loadContext,
   suiviUrlOf,
@@ -24,12 +30,18 @@ import {
 import { hasServiceKey, svcSelect } from './lib/supabase-service.mjs';
 
 const redirect = (url) => new Response(null, { status: 302, headers: { Location: url, 'Cache-Control': 'no-store' } });
+const avis = (ville, quoi, module = 'participer') => redirect(ville
+  ? `${SITE}/ville/${ville}/${module}?participer=${quoi}`
+  : `${SITE}/ville/?participer=${quoi}`);
 
 export default async (req) => {
   if (req.method !== 'GET') return jsonResp(405, { error: 'Méthode non autorisée' });
 
-  const token = new URL(req.url).searchParams.get('token') || '';
-  if (!UUID_RE.test(token) || !hasServiceKey()) return redirect(`${SITE}/?participer=lien-invalide`);
+  const params = new URL(req.url).searchParams;
+  const token = params.get('token') || '';
+  let ville = isValidCityCode(params.get('ville') || '') ? params.get('ville') : null;
+  if (!UUID_RE.test(token)) return avis(ville, 'lien-invalide');
+  if (!hasServiceKey()) return avis(ville, 'erreur');
 
   try {
     const [row] = await svcSelect('participer_signalements', {
@@ -37,11 +49,12 @@ export default async (req) => {
       confirm_token: `eq.${token}`,
       limit: '1',
     });
-    if (!row) return redirect(`${SITE}/?participer=lien-invalide`);
+    if (!row) return avis(ville, 'lien-invalide');
+    ville = row.ville;
 
     // Module désactivé entre-temps : ne pas confirmer vers un suivi qui répondra 404
     const ctx = await loadContext(row.ville);
-    if (!ctx.enabled) return redirect(`${SITE}/?participer=module-inactif`);
+    if (!ctx.enabled) return avis(ville, 'module-inactif', 'carte');
 
     const suiviUrl = suiviUrlOf(row.ville, row.suivi_token);
     if (row.email_confirmed) return redirect(suiviUrl);
@@ -57,7 +70,7 @@ export default async (req) => {
     return redirect(suiviUrl);
   } catch (e) {
     console.error('[participer-confirm] ::', e?.message);
-    return redirect(`${SITE}/?participer=erreur`);
+    return avis(ville, 'erreur');
   }
 };
 

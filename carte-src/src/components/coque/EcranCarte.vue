@@ -21,6 +21,7 @@ import { poserTete } from '@/lib/tete.js'
 import VueParticiper from '@/vues/participer/VueParticiper.vue'
 import VueProjets from '@/vues/projets/VueProjets.vue'
 import VueTravaux from '@/vues/travaux/VueTravaux.vue'
+import { useAvisConfirmation } from '@/vues/participer/avis.js'
 import { metaCarte } from '@titres'
 
 /* L'écran d'un espace : la carte en plein écran, et par-dessus, le panneau
@@ -55,6 +56,8 @@ watch(module, (m) => {
   poserTete({ titre: meta.title, description: meta.description, favicon: props.espace.favicon })
   mesurer('module_opened', { module: m.cle })
 }, { immediate: true })
+
+useAvisConfirmation()
 
 // Les anciennes adresses d'un projet (?cat=…&project=…, partagées depuis la
 // carte d'avant) ouvrent le même projet
