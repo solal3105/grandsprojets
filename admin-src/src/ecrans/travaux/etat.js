@@ -1,10 +1,11 @@
 /* L'avancement d'un chantier, sa source et son icône par défaut : le
  * vocabulaire commun aux pages de la section Travaux. L'avancement se lit
- * dans ses dates, jour après jour, comme sur la carte publique : la colonne
- * `etat` n'en garde que la valeur du jour de l'enregistrement. `point` est la
- * classe du thème de la pastille ; `trait` la même couleur en hexadécimal
- * pour la carte et la frise (Mapbox ne lit pas les variables CSS) ; `groupe`
- * le filtre de la liste qui le range. */
+ * dans ses dates, jour après jour, comme sur la carte publique et dans le
+ * flux public (`etatParDates`, de `lib/chantiers.js`). `point` est la classe
+ * du thème de la pastille ; `trait` la même couleur en hexadécimal pour la
+ * carte et la frise (Mapbox ne lit pas les variables CSS) ; `groupe` le
+ * filtre de la liste qui le range. */
+import { etatParDates } from '@/lib/chantiers.js'
 import { aujourdhuiAParis, jourCalendaire } from '@/lib/dates.js'
 
 export const ETATS = [
@@ -13,19 +14,6 @@ export const ETATS = [
   { valeur: 'termine', libelle: 'Terminé', point: 'bg-muted-foreground/60', trait: '#9ca3af', groupe: 'termines' },
 ]
 export const etatDe = (valeur) => ETATS.find((e) => e.valeur === valeur) || ETATS[0]
-
-/**
- * `en_cours`, `a_venir` ou `termine` à la date du jour (à Paris), comme sur la
- * carte publique : un chantier est en cours de son premier jour au soir du
- * dernier ; sans dates, il l'est chaque jour.
- */
-export function etatParDates(debut, fin, maintenant = new Date()) {
-  const ajd = aujourdhuiAParis(maintenant)
-  const [d, f] = [jourCalendaire(debut), jourCalendaire(fin)]
-  if (f && f < ajd) return 'termine'
-  if (d && d > ajd) return 'a_venir'
-  return 'en_cours'
-}
 
 /** L'avancement d'un chantier (son entrée de ETATS), lu dans ses dates. */
 export const etatDuChantier = (c, maintenant) => etatDe(etatParDates(c.date_debut, c.date_fin, maintenant))
