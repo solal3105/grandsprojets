@@ -12,8 +12,9 @@ import { quandFondPose, retirerCouches } from '@admin/carte/nouvelle.js'
 const CLE = Symbol('carte')
 
 export function fournirCarte() {
-  // `posees` compte les poses de couches : les interactions se branchent sur les nouvelles
-  const etat = { map: shallowRef(null), prete: ref(false), survol: shallowRef(null), posees: ref(0) }
+  // `posees` compte les poses de couches : les interactions se branchent sur les nouvelles ;
+  // `panne` : le plan ne se charge pas, et `map` ne viendra pas (CarteFond)
+  const etat = { map: shallowRef(null), prete: ref(false), survol: shallowRef(null), posees: ref(0), panne: ref(false) }
   provide(CLE, etat)
   return etat
 }

@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ApercuSurvol from '@/components/carte/ApercuSurvol.vue'
 import { useCarte } from '@/composables/carte.js'
 import { useSansAnimation } from '@/composables/ecran.js'
@@ -23,7 +23,7 @@ const props = defineProps({
 })
 
 const conteneur = ref()
-const { map, prete, survol } = useCarte()
+const { map, prete, survol, panne } = useCarte()
 const { theme } = useTheme()
 const sansAnimation = useSansAnimation()
 
@@ -34,6 +34,22 @@ const fondVoulu = () => choisirFond(props.espace, theme.value, props.fond)
  * carte et la tourne un peu pour lire les volumes. */
 const INCLINAISON = 15
 const PENCHEE = { pitch: 58, bearing: -18 }
+
+/* Le plan ne se charge pas (Mapbox injoignable, réseau coupé) : Mapbox ne le
+ * dit que par son événement `error`, et la carte resterait blanche sans un
+ * mot. Une erreur venue avant le premier style est celle du plan : elle se
+ * dit sur la carte, au milieu de ce qu'on en voit, et les vues la lisent
+ * (`panne` de useCarte : l'étape « Où » du Signalement attend la carte).
+ * Ensuite, une tuile manquée ne vide pas la carte : Mapbox la redemande. */
+function surveillerPlan(m) {
+  const echec = () => { panne.value = true }
+  m.on('error', echec)
+  m.once('style.load', () => {
+    m.off('error', echec)
+    panne.value = false
+  })
+}
+const zoneVue = computed(() => Object.fromEntries(['top', 'right', 'bottom', 'left'].map((c) => [c, `${props.marges[c] || 0}px`])))
 
 onMounted(() => {
   const m = nouvelleCarte(conteneur.value, fondVoulu(), {
@@ -47,6 +63,7 @@ onMounted(() => {
   const zoomDeDepart = m.getZoom()
   // Pour les essais pilotés et la console : la carte se retrouve depuis son conteneur
   conteneur.value.__carte = m
+  surveillerPlan(m)
   // Les vues posent leurs couches dès que le style est là, sans attendre que
   // toutes les tuiles du fond soient arrivées : on voit les projets plus tôt
   m.once('style.load', () => {
@@ -96,5 +113,10 @@ watch(() => props.marges, (marges) => map.value?.easeTo({ padding: marges, durat
   <div class="absolute inset-0">
     <div ref="conteneur" class="size-full" role="region" aria-label="Carte" />
     <ApercuSurvol :etat="survol" :marges="marges" />
+    <div v-if="panne" class="pointer-events-none absolute flex items-center justify-center p-6" :style="zoneVue">
+      <p role="status" class="verre max-w-xs rounded-2xl px-4 py-3 text-center text-sm leading-snug">
+        Le plan de la carte ne se charge pas, faute de réseau ou parce que le service de cartes ne répond pas. Rechargez la page quand la connexion est revenue.
+      </p>
+    </div>
   </div>
 </template>

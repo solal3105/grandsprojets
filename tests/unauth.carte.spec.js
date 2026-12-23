@@ -428,6 +428,20 @@ test.describe('0.5 - Carte : recherche', () => {
     await expect(page.locator('.repere-adresse')).toBeAttached();
   });
 
+  test('0.5.5 - RÉGRESSION : une recherche d\'adresses en panne ou hors ligne ne dit pas « Rien ne correspond »', async ({ page }) => {
+    await ouvrirCarte(page);
+    await page.route('https://data.geopf.fr/**', (route) => route.fulfill({ status: 503, body: 'indisponible' }));
+    await page.getByRole('button', { name: /Chercher un projet/ }).click();
+    await page.keyboard.type('12 rue de la Halle');
+    const dialogue = page.getByRole('dialog');
+    await expect(dialogue.getByText('La recherche d\'adresses ne répond pas, ou la connexion est coupée. Vérifiez votre connexion, puis réessayez.')).toBeVisible({ timeout: 10000 });
+    await expect(dialogue.getByText('Rien ne correspond')).toHaveCount(0);
+    // Le service revenu, « Réessayer » relance la même recherche
+    await simulerAdresses(page);
+    await dialogue.getByRole('button', { name: 'Réessayer' }).click();
+    await expect(dialogue.getByRole('option', { name: /1 Place Bellecour/ })).toBeVisible();
+  });
+
   test('0.5.4 - RÉGRESSION : les adresses se cherchent dans le département de l\'espace, plus dans toute la France', async ({ page }) => {
     await ouvrirCarte(page);
     const tape = 'combe aux loups';
