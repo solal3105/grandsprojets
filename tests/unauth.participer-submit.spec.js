@@ -30,6 +30,7 @@ function installerFausseBase(etat = {}) {
   const e = {
     moduleActif: true,
     reglages: { notify_email: 'mairie@example.org' },
+    marque: 'Ville de Test',
     categories: [{ category_key: 'voirie', label: 'Voirie', enabled: true }],
     ligne: null, // le dépôt que désigne un lien de confirmation
     panne: false,
@@ -55,6 +56,7 @@ function installerFausseBase(etat = {}) {
     if (p === '/rest/v1/city_modules') return reponse(e.moduleActif === null ? [] : [{ enabled: e.moduleActif }]);
     if (p === '/rest/v1/participer_settings') return reponse(e.reglages ? [e.reglages] : []);
     if (p === '/rest/v1/participer_categories') return reponse(e.categories);
+    if (p === '/rest/v1/city_branding') return reponse([{ brand_name: e.marque }]);
     if (p === '/rest/v1/participer_signalements' && methode === 'GET' && appel.params.confirm_token) {
       return e.panne ? new Response('panne', { status: 503 }) : reponse(e.ligne ? [e.ligne] : []);
     }
@@ -111,6 +113,11 @@ test.describe('0.91 - Dépôt d\'un signalement citoyen, de bout en bout', () =>
     expect(mail.corps.to).toEqual(['Habitant@Example.org']);
     // La ville passe avant le jeton : un lien coupé mène encore à la carte de la commune
     expect(JSON.stringify(mail.corps)).toContain('/api/participer/confirm?ville=test-e2e&token=jeton-confirmation');
+    // Le message dit la carte et la catégorie, lues en base, jamais ce que la personne a écrit
+    expect(mail.corps.text).toContain('Carte : Ville de Test');
+    expect(mail.corps.text).toContain('Catégorie : Voirie');
+    expect(JSON.stringify(mail.corps)).not.toContain('Nid de poule');
+    expect(JSON.stringify(mail.corps)).not.toContain('1 rue A');
     expect(appelsVers(appels, '/rest/v1/participer_signalements', 'DELETE')).toHaveLength(0);
   });
 

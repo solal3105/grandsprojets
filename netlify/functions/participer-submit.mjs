@@ -180,9 +180,8 @@ export default async (req, context) => {
       return jsonResp(403, { error: ctx.settings.pause_message || 'Les dépôts sont momentanément suspendus' }, cors);
     }
     const categories = await loadCategories(d.ville, { enabledOnly: true });
-    if (!categories.some((c) => c.category_key === d.categoryKey)) {
-      return jsonResp(400, { error: 'Catégorie inconnue' }, cors);
-    }
+    const categorie = categories.find((c) => c.category_key === d.categoryKey);
+    if (!categorie) return jsonResp(400, { error: 'Catégorie inconnue' }, cors);
 
     const ipHash = await hashIp(context?.ip);
     if (await quotaAtteint(d, ipHash, ctx.settings)) {
@@ -223,6 +222,9 @@ export default async (req, context) => {
       confirmUrl: `${SITE}/api/participer/confirm?ville=${d.ville}&token=${row.confirm_token}`,
       replyTo: ctx.settings?.notify_email || null,
       groupe: Boolean(appareilHash),
+      ville: d.ville,
+      espace: ctx.espace,
+      categorie: categorie.label || null,
     });
     if (mail.status !== 'envoye') {
       await svcDelete(TABLE, { id: `eq.${id}` });
