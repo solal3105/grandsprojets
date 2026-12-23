@@ -95,6 +95,18 @@ test.describe('20.3 - Signalement', () => {
     await expect(liste).toHaveCount(3);
   });
 
+  test('20.3.18 - Une clé prise entre-temps ailleurs, que seule la base voit, est dite sous le champ', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/categories/');
+    await page.locator('#ptcat-add').click();
+    await page.locator('#ptc-label').fill('Éclairage public en panne');
+    await page.locator('#ptc-key').fill('eclairage');
+    // Pendant ce temps, une autre page crée une catégorie de même clé
+    await page.evaluate(() => window.__base.tables.participer_categories.push({ id: 'c-ailleurs', ville: 'ville-exemple', category_key: 'eclairage', label: 'Éclairage', enabled: true, sort_order: 9 }));
+    await page.locator('#ptc-save').click();
+    await expect(page.locator('#ptc-form [data-slot="field-error"]').filter({ hasText: 'Une autre catégorie porte déjà cette clé : choisissez-en une autre.' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'n\'a pas été enregistrée' })).toHaveCount(0);
+  });
+
   test('20.3.5 - Statuts : renommer un statut, la file le reprend', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/participer/statuts/');
     await page.getByRole('button', { name: 'Modifier le statut Résolu' }).click();

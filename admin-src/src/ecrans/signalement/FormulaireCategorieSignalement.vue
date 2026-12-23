@@ -81,7 +81,8 @@ async function enregistrer() {
   }))
   envoi.value = false
   if (error) {
-    if (/duplicate|unique/i.test(error.message)) { erreurs.value.cle = 'Une autre catégorie porte déjà cette clé : choisissez-en une autre.'; return }
+    // Créée entre-temps ailleurs : la base refuse la clé en double (23505)
+    if (error.code === '23505') { erreurs.value.cle = 'Une autre catégorie porte déjà cette clé : choisissez-en une autre.'; return }
     toast(`La catégorie n'a pas été enregistrée : ${error.message}`, 'error')
     return
   }
