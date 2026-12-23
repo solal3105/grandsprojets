@@ -1,7 +1,7 @@
 /* L'état d'un chantier, lu de ses dates : à venir, en cours ou terminé. Ses dates sont des jours
  * du calendrier, comptés en jours depuis 1970 (`lib/donnees/travaux.js`) : il est en cours de son
  * premier jour au soir du dernier. L'orange et le vert ne disent ici qu'un état réel. */
-import { dateCourte, dateLongue } from '@admin/dates.js'
+import { dateCourte, dateLongue, formatDate } from '@admin/dates.js'
 import { avancement, jourDAujourdhui, jourEcrit } from '@/lib/donnees/travaux.js'
 
 const ecrit = (n) => (n == null ? '' : jourEcrit(n))
@@ -25,13 +25,16 @@ export function etatChantier(c, jour = jourDAujourdhui()) {
   }
 }
 
-/** « 2 déc. → 15 janv. », ou la seule borne connue. */
-export function periodeCourte(c) {
+/* « 2 déc. → 15 déc. » dans l'année en cours, « 2 mars 2026 → 26 mars 2027 » dès qu'une borne
+ * en sort : sans année, une période ne se lit qu'au présent. La seule borne connue, sinon. */
+export function periodeCourte(c, jour = jourDAujourdhui()) {
   const [debut, fin] = [ecrit(c.debut), ecrit(c.fin)]
   if (!debut && !fin) return 'Dates non communiquées'
-  if (!debut) return `jusqu'au ${dateCourte(fin)}`
-  if (!fin) return `depuis le ${dateCourte(debut)}`
-  return `${dateCourte(debut)} → ${dateCourte(fin)}`
+  const annee = ecrit(jour).slice(0, 4)
+  const date = [debut, fin].every((j) => !j || j.startsWith(annee)) ? dateCourte : formatDate
+  if (!debut) return `jusqu'au ${date(fin)}`
+  if (!fin) return `depuis le ${date(debut)}`
+  return `${date(debut)} → ${date(fin)}`
 }
 
 /** Où est le chantier, en une ligne : « 12 rue X · Lyon », sans répéter la commune. */

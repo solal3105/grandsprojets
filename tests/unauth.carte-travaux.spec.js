@@ -84,6 +84,38 @@ test.describe('0.125 - Carte : les jours d\'un chantier', () => {
       // Une fin le surlendemain : deux jours encore, quelle que soit l'heure
       await lignes(page).filter({ hasText: 'cours Lafayette' }).click();
       await expect(fiche(page)).toContainText('Encore 2 jours');
+      await fiche(page).getByRole('button', { name: 'Tous les chantiers' }).click();
+      // Sur plus d'une année, la période de la liste dit ses années
+      await expect(lignes(page).filter({ hasText: 'quai Perrache' })).toContainText('2 mars 2026 → 26 mars 2027');
+      await expect(lignes(page).filter({ hasText: 'rue Garibaldi' })).toContainText('1 déc. → 23 déc.');
+    });
+
+    test('0.125.2 - La frise s\'annonce par sa date, les familles comptent le jour montré, la liste vide dit quoi faire', async ({ page }) => {
+      await ouvrirTravaux(page, '2026-12-23T23:30:00+01:00');
+      await expect(curseur(page)).toHaveAttribute('aria-valuetext', 'Aujourd\'hui, 4 chantiers ouverts');
+      const familles = page.getByRole('group', { name: 'Familles de travaux' });
+      await expect(familles.getByRole('button', { name: /^Voirie/ })).toHaveText(/Voirie\s*1$/);
+      await expect(familles.getByRole('button', { name: /^Réseaux/ })).toHaveText(/Réseaux\s*1$/);
+
+      await curseur(page).focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(curseur(page)).toHaveAttribute('aria-valuetext', 'Le jeudi 24 décembre, 2 chantiers ouverts');
+      await expect(familles.getByRole('button', { name: /^Voirie/ })).toHaveText(/Voirie\s*0$/);
+      // Hors de l'année en cours, la date dit son année
+      await page.keyboard.press('End');
+      await expect(curseur(page)).toHaveAttribute('aria-valuetext', 'Le mercredi 22 septembre 2027, 0 chantier ouvert');
+      await panneau(page).getByRole('button', { name: 'Voir tout le territoire' }).click();
+      await expect(panneau(page)).toContainText('Aucun chantier ouvert ce jour-là sur tout le territoire. Choisissez un autre jour sur la frise.');
+    });
+
+    test('0.125.3 - Ouvrir un chantier à venir mène la frise à ses dates, le refermer la ramène', async ({ page }) => {
+      await ouvrirTravaux(page, '2026-12-23T23:30:00+01:00', '?chantier=debut-le-28');
+      await expect(fiche(page)).toContainText('À venir');
+      await expect(fiche(page)).toContainText('Commence dans 5 jours');
+      await expect(curseur(page)).toHaveAttribute('aria-valuenow', String(numeroDuJour('2026-12-28')));
+      await fiche(page).getByRole('button', { name: 'Tous les chantiers' }).click();
+      await expect(curseur(page)).toHaveAttribute('aria-valuenow', String(numeroDuJour('2026-12-23')));
+      await expect(compte(page)).toHaveText('4 ouverts ce jour-là');
     });
   });
 
@@ -94,9 +126,9 @@ test.describe('0.125 - Carte : les jours d\'un chantier', () => {
       await ouvrirTravaux(page, '2026-12-24T00:30:00+01:00', '?chantier=fin-le-23');
       await expect(fiche(page)).toContainText('Terminé');
       await expect(fiche(page)).toContainText('Terminé le 23 décembre 2026');
-      // La frise montre son dernier jour ; sans chantier choisi, elle montre aujourd'hui
+      // La frise montre son dernier jour, puis revient à aujourd'hui
       await expect(curseur(page)).toHaveAttribute('aria-valuenow', String(numeroDuJour('2026-12-23')));
-      await page.goto(TRAVAUX, { waitUntil: 'domcontentloaded' });
+      await fiche(page).getByRole('button', { name: 'Tous les chantiers' }).click();
       await expect(curseur(page)).toHaveAttribute('aria-valuenow', String(numeroDuJour('2026-12-24')));
       await expect(compte(page)).toHaveText('2 ouverts ce jour-là');
       await expect(lignes(page).filter({ hasText: 'Branchement électrique' })).toHaveCount(0);
