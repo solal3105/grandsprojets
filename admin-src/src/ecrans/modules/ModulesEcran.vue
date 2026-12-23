@@ -32,6 +32,9 @@ const regle = ref(null)
 const panneau = ref(false)
 
 const ordre = (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+// Un administrateur de l'espace règle Travaux dans sa page ; un contributeur n'y a pas accès
+const reservee = computed(() => `Ajouter, retirer ou renommer un module de la carte publique se demande à un super administrateur.${
+  store.isAdmin ? ' Les réglages propres à chaque module restent dans sa page, comme Travaux.' : ''}`)
 
 async function charger() {
   chargement.value = true
@@ -169,7 +172,7 @@ async function supprimer(m) {
   <PageReservee
     v-if="!store.isGlobalAdmin"
     titre="Modules"
-    texte="Ajouter, retirer ou renommer un module de la carte publique se demande à un super administrateur. Les réglages propres à chaque module restent dans sa page, comme Travaux."
+    :texte="reservee"
   />
   <div v-else class="mx-auto max-w-6xl">
     <EnTete titre="Modules">

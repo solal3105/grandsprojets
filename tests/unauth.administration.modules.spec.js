@@ -189,6 +189,14 @@ test.describe('20.8 - Modules', () => {
     expect(await enBase(page, 'diagnostic')).toMatchObject({ label: 'Diagnostic', enabled: false, config: { ouvert: true } });
   });
 
+  test('20.8.11 - La page réservée ne parle des réglages de Travaux qu\'à qui peut les ouvrir', async ({ page }) => {
+    await ouvrirAdministration(page, PAGE);
+    await expect(page.getByText('Les réglages propres à chaque module restent dans sa page, comme Travaux.')).toBeVisible();
+    await ouvrirAdministration(page, PAGE, { role: 'invited' });
+    await expect(page.getByText('Ajouter, retirer ou renommer un module de la carte publique se demande à un super administrateur.')).toBeVisible();
+    await expect(page.getByText('comme Travaux')).toHaveCount(0);
+  });
+
   test('20.8.12 - Une suppression que la base écarte sans erreur ne passe pas pour faite', async ({ page }) => {
     await ouvrirAdministration(page, PAGE, SUPER);
     await page.evaluate(() => { window.__ecartees = ['city_modules']; });
