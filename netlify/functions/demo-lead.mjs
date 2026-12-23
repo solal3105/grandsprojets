@@ -16,7 +16,7 @@ import { envoyerMessageDemo } from './lib/demo-mail.mjs';
 import { ipHashOf, reservePublicMail, mayKeep, maySend, heldMail } from './lib/public-mail.mjs';
 import { FORMULAIRE_CORS, jsonResp } from './lib/http.mjs';
 import { hasServiceKey, svcSelect, svcInsert } from './lib/supabase-service.mjs';
-import { erreurAdresse } from '../../home-src/src/lib/coordonnees.mjs';
+import { erreurAdresse } from '../../admin-src/src/lib/coordonnees.js';
 
 /* Ce que le formulaire accepte en vingt-quatre heures, compté par la base
    (`lib/public-mail.mjs`). Par origine, en demandes : on borne l'abus sans

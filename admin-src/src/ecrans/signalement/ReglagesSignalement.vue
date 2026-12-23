@@ -12,6 +12,7 @@ import ChampNombre from '@/components/ChampNombre.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
+import { estAdresse } from '@/lib/coordonnees.js'
 import { useGardeDepart } from '@/lib/garde.js'
 import * as api from '@/lib/api.js'
 import { toast, confirm } from '@/lib/messages.js'
@@ -26,9 +27,6 @@ const relireReferentiel = inject('relireReferentiel')
 // Les valeurs que prend l'espace tant qu'il n'a rien réglé (celles de la table)
 const DEFAUTS = { intro_text: '', success_text: '', notify_email: '', alerte_jours: 7, paused: false, pause_message: '', quota_email_jour: 5, quota_ip_jour: 20, retention_mois: 12 }
 const CHAMPS = Object.keys(DEFAUTS)
-// La règle d'une adresse des fonctions serveur du Signalement (EMAIL_RE, netlify/functions/lib/participer-common.mjs) :
-// une adresse mal tapée couperait en silence les alertes et les rappels
-const ADRESSE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i
 
 const etat = ref('lecture')
 const erreur = ref('')
@@ -57,7 +55,8 @@ onMounted(lire)
 
 async function enregistrer() {
   const texte = (k) => String(f.value[k] || '').trim() || null
-  if (texte('notify_email') && !ADRESSE.test(texte('notify_email'))) {
+  // Une adresse mal tapée couperait en silence les alertes et les rappels
+  if (texte('notify_email') && !estAdresse(texte('notify_email'))) {
     erreurEmail.value = 'Cette adresse est incomplète ou mal écrite : écrivez-la en entier, par exemple participation@ma-commune.fr. Rien n\'a été enregistré.'
     document.getElementById('ptcfg-email')?.focus()
     return

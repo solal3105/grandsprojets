@@ -475,7 +475,7 @@ import { chargerTerritoire, cleValide } from '../data/territoires.mjs'
 import { chiffrerTerritoire, nomPresume } from '../data/voirie.mjs'
 import { modules, moduleByKey } from '../data/modules.js'
 import { SITE_URL, UGAP_FICHE_URL } from '@/data/siteUrls.js'
-import { erreurAdresse, erreurTelephone } from '../lib/coordonnees.mjs'
+import { erreurAdresse, erreurTelephone } from '@admin/coordonnees.js'
 import {
   POPULATION, REPERES, ENGAGEMENTS, SEUILS, SOUS_LES_SEUILS, MISE_EN_SERVICE,
   estimer, estTarife, prixUnitaire, poidsDe, curseurVersPopulation, populationVersCurseur, borner,
@@ -675,7 +675,7 @@ const prixModule = (cle) => (cle === 'chantiers' ? chiffrage.value?.mensuel || 0
  * en copie invisible, et range la demande avec les demandes de contact.
  * `mailee` dit si le message est bien parti : sans lui, l'équipe n'est pas
  * prévenue, et l'écran ne promet ni message ni réponse. Les coordonnées se
- * vérifient avant l'envoi avec la règle du serveur (lib/coordonnees.mjs). */
+ * vérifient avant l'envoi avec la règle du serveur (admin-src/src/lib/coordonnees.js). */
 const demande = ref({ email: '', telephone: '', envoi: false, envoyee: false, mailee: false, erreur: '' })
 
 async function envoyerEstimation() {

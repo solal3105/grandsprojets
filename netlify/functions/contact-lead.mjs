@@ -15,7 +15,7 @@ import { ipHashOf, reservePublicMail, mayKeep, maySend } from './lib/public-mail
 import { envoyerEmail, EQUIPE } from './lib/mail.mjs';
 import { FORMULAIRE_CORS, jsonResp } from './lib/http.mjs';
 import { hasServiceKey, svcInsert } from './lib/supabase-service.mjs';
-import { erreurAdresse } from '../../home-src/src/lib/coordonnees.mjs';
+import { erreurAdresse } from '../../admin-src/src/lib/coordonnees.js';
 
 /* Ce que le formulaire accepte en vingt-quatre heures. Les messages vont à
    l'équipe : le plafond par adresse ne protège donc que contre la répétition,

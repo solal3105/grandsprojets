@@ -20,7 +20,7 @@ import { FORMULAIRE_CORS, jsonResp } from './lib/http.mjs';
 import { hasServiceKey, svcInsert } from './lib/supabase-service.mjs';
 import { POIDS, POPULATION, ENGAGEMENTS, borner, estTarife, euros, estimer } from '../../home-src/src/data/tarification.mjs';
 import { nombre } from '../../admin-src/src/lib/nombres.js';
-import { erreurAdresse, erreurTelephone } from '../../home-src/src/lib/coordonnees.mjs';
+import { erreurAdresse, erreurTelephone } from '../../admin-src/src/lib/coordonnees.js';
 
 /* Ce que le formulaire accepte en vingt-quatre heures, compté par la base
    (`lib/public-mail.mjs`). Par adresse, en messages : celle d'un tiers ne doit

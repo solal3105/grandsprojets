@@ -67,7 +67,7 @@ import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import Bouton from '@/components/Bouton.vue'
 import Champ from '@/components/Champ.vue'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { erreurAdresse } from '@/lib/coordonnees.mjs'
+import { erreurAdresse } from '@admin/coordonnees.js'
 
 /* Le champ message s'ecrit tout seul tant qu'on n'y a pas touche.
  *

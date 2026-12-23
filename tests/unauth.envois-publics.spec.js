@@ -7,7 +7,7 @@ import tarifLead, { LIMITS as TARIF } from '../netlify/functions/tarif-lead.mjs'
 import contactLead, { LIMITS as CONTACT } from '../netlify/functions/contact-lead.mjs';
 import { EQUIPE } from '../netlify/functions/lib/mail.mjs';
 import { ipHashOf } from '../netlify/functions/lib/public-mail.mjs';
-import { erreurAdresse, erreurTelephone } from '../home-src/src/lib/coordonnees.mjs';
+import { erreurAdresse, erreurTelephone } from '../admin-src/src/lib/coordonnees.js';
 
 /**
  * Les e-mails demandés sans compte : le lien d'une carte de démonstration

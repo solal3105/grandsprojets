@@ -2,7 +2,8 @@
  * site. La page les vérifie avant l'envoi, et les fonctions qui les reçoivent
  * (netlify/functions/contact-lead.mjs, tarif-lead.mjs, demo-lead.mjs) avec la
  * même règle : ce que le navigateur laisse partir, le serveur l'accepte, et
- * un refus se dit avec les mêmes mots, en nommant le champ à corriger. */
+ * un refus se dit avec les mêmes mots, en nommant le champ à corriger.
+ * L'administration y lit la même règle pour une adresse qu'elle enregistre. */
 
 // Volontairement permissive : ne pas rejeter une adresse réelle mal formée à
 // la marge, pas valider la RFC 5322. Le domaine doit porter son point : sans
@@ -13,9 +14,12 @@ const ADRESSE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i
 // le message envoyé à l'adresse saisie, qui ne porte aucun texte libre.
 const TELEPHONE = /^[\d\s().+-]{6,30}$/
 
+/** Une adresse e-mail à laquelle un message peut partir */
+export const estAdresse = (valeur) => ADRESSE.test(String(valeur ?? '').trim())
+
 /** Ce qui ne va pas dans une adresse e-mail, ou '' quand elle convient */
 export function erreurAdresse(valeur) {
-  return ADRESSE.test(String(valeur ?? '').trim())
+  return estAdresse(valeur)
     ? ''
     : 'Vérifiez votre adresse e-mail : elle s’écrit sous la forme nom@exemple.fr.'
 }
