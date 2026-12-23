@@ -16,6 +16,12 @@
        aussi, aucun email ne part ;
      - `a_confirmer` : l'email de confirmation part, comme sans identifiant.
 
+   Un nouvel essai après une réponse perdue (ascenseur, tunnel, fonction
+   coupée après l'insertion) renvoie le même dépôt : même navigateur, même
+   adresse, même contenu. Il n'en fait pas un second : le serveur reconnaît
+   celui de la dernière heure et répond comme la première fois, sans nouvel
+   email (`depotDejaRecu`).
+
    Garde-fous : honeypot invisible (`website`), quotas journaliers par IP salée
    et par email (administrables dans participer_settings), photo bornée à 4 Mo
    après compression cliente, module activable/suspendable par ville.
@@ -47,6 +53,7 @@ import {
   svcDelete,
   svcRpc,
   storageUpload,
+  storageDownload,
   storageDelete,
 } from './lib/supabase-service.mjs';
 
@@ -109,20 +116,54 @@ async function quotaAtteint({ ville, emailNorm }, ipHash, settings) {
   return byIp >= (settings?.quota_ip_jour ?? 20) || byEmail >= (settings?.quota_email_jour ?? 5);
 }
 
+/** Les dépôts faits depuis ce navigateur avec cette adresse, et le début de la série en cours. */
+const duNavigateur = ({ ville, emailNorm }, appareilHash) => ({ ville: `eq.${ville}`, email: `eq.${emailNorm}`, appareil_hash: `eq.${appareilHash}` });
+const debutDeSerie = () => new Date(Date.now() - LOT_FENETRE_MINUTES * 60000).toISOString();
+
 /**
  * Ce navigateur est-il reconnu pour cette adresse, ou une série est-elle en
  * cours ? Un signalement anonymisé n'a plus d'adresse : il ne compte plus, la
  * reconnaissance s'éteint avec la rétention.
  */
-async function reconnaissance({ ville, emailNorm }, appareilHash) {
+async function reconnaissance(d, appareilHash) {
   if (!appareilHash) return { reconnu: false, serieEnCours: false };
-  const memes = { ville: `eq.${ville}`, email: `eq.${emailNorm}`, appareil_hash: `eq.${appareilHash}` };
-  const depuis = new Date(Date.now() - LOT_FENETRE_MINUTES * 60000).toISOString();
+  const memes = duNavigateur(d, appareilHash);
   const [confirmes, recents] = await Promise.all([
     svcCount(TABLE, { ...memes, email_confirmed: 'eq.true' }),
-    svcCount(TABLE, { ...memes, email_confirmed: 'eq.false', created_at: `gte.${depuis}` }),
+    svcCount(TABLE, { ...memes, email_confirmed: 'eq.false', created_at: `gte.${debutDeSerie()}` }),
   ]);
   return { reconnu: confirmes > 0, serieEnCours: recents > 0 };
+}
+
+/** Les dépôts de ce navigateur avec cette adresse qui attendent encore la confirmation. */
+const enAttente = (d, appareilHash) => svcCount(TABLE, { ...duNavigateur(d, appareilHash), email_confirmed: 'eq.false' });
+
+/**
+ * Le même dépôt, déjà reçu dans la dernière heure depuis ce navigateur avec
+ * cette adresse : même catégorie, même point, mêmes mots, même adresse écrite
+ * et même photo (comparée octet par octet, seulement quand tout le reste est
+ * identique). Rend la réponse qu'il a reçue, ou null. Sans identifiant de
+ * navigateur, rien ne permet de dire que c'est la même personne qui réessaie.
+ */
+async function depotDejaRecu(d, appareilHash) {
+  if (!appareilHash) return null;
+  const recus = await svcSelect(TABLE, {
+    select: 'reference,email_confirmed,description,adresse,photo_path',
+    ...duNavigateur(d, appareilHash),
+    category_key: `eq.${d.categoryKey}`, lat: `eq.${d.lat}`, lng: `eq.${d.lng}`, created_at: `gte.${debutDeSerie()}`,
+    order: 'created_at.desc',
+  });
+  for (const r of recus) {
+    if (r.description !== d.description || r.adresse !== d.adresse || Boolean(r.photo_path) !== Boolean(d.photo)) continue;
+    // Une photo gardée qui ne se relit pas : dans le doute, c'est un autre dépôt, rien ne se perd
+    const gardee = d.photo ? await storageDownload(BUCKET_PHOTOS, r.photo_path).catch(() => null) : null;
+    if (d.photo && !gardee?.bytes.equals(d.photo.bytes)) continue;
+    if (r.email_confirmed) return { ok: true, etat: 'transmis', reference: r.reference };
+    // Seul en attente, il a reçu l'email de confirmation ; sinon il a rejoint la série des autres
+    const n = await enAttente(d, appareilHash);
+    return n > 1 ? { ok: true, etat: 'ajoute', en_attente: n } : { ok: true, etat: 'a_confirmer' };
+  }
+  return null;
 }
 
 /**
@@ -184,12 +225,19 @@ export default async (req, context) => {
     const categorie = categories.find((c) => c.category_key === d.categoryKey);
     if (!categorie) return jsonResp(400, { error: 'Catégorie inconnue' }, cors);
 
+    // Le nouvel essai d'un dépôt reçu passe avant les quotas : il n'en ajoute aucun
+    const appareilHash = d.appareil ? await hashAppareil(d.appareil) : null;
+    const dejaRecu = await depotDejaRecu(d, appareilHash);
+    if (dejaRecu) {
+      console.log(`[participer-submit] nouvel essai d'un dépôt déjà reçu pour ${d.ville} (${dejaRecu.etat}) : rien de plus`);
+      return jsonResp(200, dejaRecu, cors);
+    }
+
     const ipHash = await hashIp(context?.ip);
     if (await quotaAtteint(d, ipHash, ctx.settings)) {
       return jsonResp(429, { error: 'Trop de signalements aujourd\'hui - réessayez demain' }, cors);
     }
 
-    const appareilHash = d.appareil ? await hashAppareil(d.appareil) : null;
     const { reconnu, serieEnCours } = await reconnaissance(d, appareilHash);
     const { id, row, photoPath } = await enregistrer(d, ipHash, appareilHash);
     const { reference } = row;
@@ -206,11 +254,9 @@ export default async (req, context) => {
         console.error(`[participer-submit] ${reference} transmission directe impossible, confirmation par email ::`, e?.message);
       }
     } else if (serieEnCours) {
-      const enAttente = await svcCount(TABLE, {
-        ville: `eq.${d.ville}`, email: `eq.${d.emailNorm}`, appareil_hash: `eq.${appareilHash}`, email_confirmed: 'eq.false',
-      });
-      console.log(`[participer-submit] ${reference} déposé pour ${d.ville} (rejoint une série, ${enAttente} en attente)`);
-      return jsonResp(200, { ok: true, etat: 'ajoute', en_attente: enAttente }, cors);
+      const n = await enAttente(d, appareilHash);
+      console.log(`[participer-submit] ${reference} déposé pour ${d.ville} (rejoint une série, ${n} en attente)`);
+      return jsonResp(200, { ok: true, etat: 'ajoute', en_attente: n }, cors);
     }
 
     /* Sans le message de confirmation, le dépôt est un orphelin invisible de
