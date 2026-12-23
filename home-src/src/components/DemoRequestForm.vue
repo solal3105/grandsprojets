@@ -1,6 +1,6 @@
 <template>
   <div class="rounded-[22px] border border-line bg-white p-6 shadow-flottant sm:p-9">
-    <form @submit.prevent="handleSubmit">
+    <form @submit.prevent="handleSubmit" @input="submitted = false">
       <FieldGroup class="gap-5">
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field>
@@ -43,7 +43,10 @@
           </div>
         </Field>
 
-        <Bouton type="submit" taille="lg" class="w-full" :fleche="!submitting" :disabled="submitting">
+        <!-- Envoyée, la demande vide le formulaire : le bouton attend une nouvelle
+             saisie (l'événement input du formulaire), pour qu'un second appui
+             ne bute pas sur des champs vides -->
+        <Bouton type="submit" taille="lg" class="w-full" :fleche="!submitting" :disabled="submitting || submitted">
           {{ submitting ? 'Envoi en cours...' : submitLabel }}
         </Bouton>
 
@@ -148,7 +151,6 @@ async function handleSubmit() {
   errorMsg.value = erreurAdresse(form.email)
   if (errorMsg.value) return
   submitting.value = true
-  submitted.value = false
 
   try {
     const payload = {

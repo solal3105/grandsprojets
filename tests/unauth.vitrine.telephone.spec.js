@@ -7,7 +7,8 @@ import { test, expect } from '@playwright/test';
  * Ce fichier tourne dans le projet `unauth-iphone` : WebKit, écran et toucher
  * d'un iPhone. Le menu du site y prend tout l'écran et bloque le défilement
  * de la page derrière lui : chacun de ses liens doit le refermer, y compris
- * vers la page où l'on est déjà, que le routeur ne suit pas.
+ * vers la page où l'on est déjà, que le routeur ne suit pas. Les formulaires
+ * y sont touchés deux fois de suite, et leurs champs sont étroits.
  */
 
 // Les défilements sans animation : la position se lit aussitôt
@@ -48,6 +49,29 @@ test.describe('0.130 - Le site vitrine sur un téléphone', () => {
     await expect(menu(page)).toHaveCount(0);
     await pageLibre(page);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  /* Non-régression : après l'envoi, le formulaire vidé gardait son bouton
+     actif, et un second appui faisait surgir « Fill out this field » au-dessus
+     du remerciement */
+  test('0.130.2 - une demande envoyée laisse le bouton au repos jusqu\'à la saisie suivante', async ({ page }) => {
+    let envois = 0;
+    await page.route('**/api/contact-lead', (route) => { envois += 1; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) }); });
+    await page.goto('/#contact', { waitUntil: 'domcontentloaded' });
+    const formulaire = page.locator('#contact form');
+    await formulaire.locator('#home-contact-name').fill('Hélène Martin');
+    await formulaire.locator('#home-contact-email').fill('helene.elue@exemple.fr');
+    await formulaire.locator('#home-contact-org').fill('Mairie de Trifouillis');
+    const bouton = formulaire.locator('button[type="submit"]');
+    await bouton.tap();
+    await expect(formulaire.getByRole('status')).toContainText('Merci pour votre demande');
+    await expect(bouton).toBeDisabled();
+    await bouton.tap({ force: true });
+    expect(envois).toBe(1);
+    // Une nouvelle saisie rend le bouton, pour une autre demande
+    await formulaire.locator('#home-contact-name').fill('Claire');
+    await expect(bouton).toBeEnabled();
+    await expect(formulaire.getByRole('status')).toHaveCount(0);
   });
 
   /* Non-régression : « Le nom de votre commune ou de votre i… » ; le texte
