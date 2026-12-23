@@ -37,12 +37,18 @@ function avecLaCommune(debut, nom, fin) {
 
 /* Les issues qui n'ouvrent aucun espace. Elles partagent le même écran, la
  * même demande d'adresse et la même sortie, sans rien emprunter à l'erreur :
- * le visiteur vient d'attendre trois minutes devant sa commune. */
+ * le visiteur vient d'attendre trois minutes devant sa commune.
+ *
+ * Elles ne promettent aucune suite : l'adresse laissée est enregistrée avec
+ * la commune (demo_leads), mais aucun message ne part sans carte à montrer,
+ * ni au visiteur ni à l'équipe, et la relance l'écarte (demo-relance.mjs). */
+const ADRESSE_SANS_CARTE = 'Votre adresse e-mail, pour que nous puissions vous écrire'
+
 export const CONSTATS = {
   'sans-projet': {
     embleme: 'loupe',
     titre: (nom) => avecLaCommune('Les projets', nom, ' ne sont pas encore documentés en ligne'),
-    adresse: 'Votre adresse e-mail pour que nous préparions votre carte',
+    adresse: ADRESSE_SANS_CARTE,
     relance: 'Refaire le recensement',
     // Le texte vient du serveur : il nomme la commune et enchaîne sur l'offre
     detail: null,
@@ -50,16 +56,16 @@ export const CONSTATS = {
   quota: {
     embleme: 'demain',
     titre: (nom) => avecLaCommune('Le recensement', nom, ' attendra demain'),
-    adresse: 'Votre adresse e-mail pour recevoir la carte demain',
+    adresse: ADRESSE_SANS_CARTE,
     relance: 'Refaire le recensement',
-    detail: 'Nous avons atteint notre nombre de générations pour aujourd’hui. Laissez-nous votre adresse : nous lançons la carte demain matin, puis nous vous envoyons son lien.',
+    detail: 'Nous avons atteint notre nombre de générations pour aujourd’hui. Revenez demain pour lancer la carte de votre commune.',
   },
   technique: {
     embleme: 'reprise',
     titre: (nom) => avecLaCommune('Le recensement', nom, ' s’est interrompu'),
-    adresse: 'Votre adresse e-mail pour que nous reprenions la carte',
+    adresse: ADRESSE_SANS_CARTE,
     relance: 'Réessayer cette commune',
-    detail: 'Notre machine n’a pas pu terminer la carte, et nous préférons ne rien vous montrer plutôt qu’un travail à moitié fait. Laissez-nous votre adresse : nous la reprendrons de notre côté et vous préviendrons dès qu’elle sera en ligne.',
+    detail: 'Notre machine n’a pas pu terminer la carte, et nous préférons ne rien vous montrer plutôt qu’un travail à moitié fait. Vous pouvez la relancer dès maintenant.',
   },
 }
 

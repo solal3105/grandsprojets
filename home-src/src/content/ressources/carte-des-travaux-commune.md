@@ -36,7 +36,7 @@ La conclusion pratique est simple : en France, on ne donne pas un coup de pellet
 
 ## Ce que font les collectivités : cinq modèles, du gratuit au sur-mesure
 
-Nous avons inspecté le code source de plusieurs pages travaux de collectivités (le détail complet est dans notre [banc d'essai de 9 pages travaux](/home/ressources/pages-travaux-exemples-collectivites)). Il en ressort un vrai continuum :
+Nous avons inspecté le code source de plusieurs pages travaux de collectivités (le détail complet est dans notre [banc d'essai de 9 pages travaux](/ressources/pages-travaux-exemples-collectivites)). Il en ressort un vrai continuum :
 
 - **[Veigné](https://www.veigne.fr/ma-vie-veigne/travaux-amenagements/carte-interactive-des-travaux)** (Indre-et-Loire, ~6 800 habitants) : une carte Google My Maps gratuite, doublée d'un texte daté et tenu à jour. Le niveau zéro d'outillage, et pourtant l'un des exemples les plus honnêtes du panel.
 - **[Saint-Cergues](https://www.saint-cergues.fr/Carte-des-travaux-en-cours)** (Haute-Savoie, ~3 700 habitants) : une carte Leaflet générée par le plugin cartographique de son CMS, qui géolocalise les arrêtés de circulation. La preuve qu'une commune de moins de 4 000 habitants peut géolocaliser ses travaux.
@@ -66,7 +66,7 @@ Ce qu'une commune de 5 000 habitants doit retenir de ce cas, ce n'est pas le bud
 
 **5. Trois statuts suffisent.** À venir, en cours, terminé. Résistez à la tentation des nomenclatures de service technique (phase APD, réception provisoire...) : elles parlent aux experts, pas aux riverains. Et les chantiers terminés ne doivent pas s'accumuler sur la carte : une carte encombrée de travaux finis depuis deux ans dit aux habitants qu'on ne s'en occupe plus. C'est pour cela que dans le module Travaux d'Open Projets, ces trois statuts sont natifs et les chantiers terminés s'archivent : le choix d'interface fait la politique éditoriale.
 
-**6. Branchez la carte sur vos canaux existants.** Un lien dans chaque publication travaux sur les réseaux, une intégration sur le site, une mention dans le bulletin, et le lien dans chaque [courrier aux riverains](/home/ressources/informer-les-riverains-travaux). Sur le terrain, un [QR code sur le panneau ou la barrière de chantier](/home/ressources/qr-code-panneau-chantier) fait le pont entre la rue et la fiche.
+**6. Branchez la carte sur vos canaux existants.** Un lien dans chaque publication travaux sur les réseaux, une intégration sur le site, une mention dans le bulletin, et le lien dans chaque [courrier aux riverains](/ressources/informer-les-riverains-travaux). Sur le terrain, un [QR code sur le panneau ou la barrière de chantier](/ressources/qr-code-panneau-chantier) fait le pont entre la rue et la fiche.
 
 ## Ce que les habitants en attendent
 

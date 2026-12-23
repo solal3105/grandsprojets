@@ -224,6 +224,24 @@ export function pourcent(taux) {
   return `${Math.round((Number(taux) || 0) * 100)} %`
 }
 
+/* Une estimation est établie un jour et vaut soixante jours. Les jours
+ * s'écrivent comme un champ de date (« 2026-12-23 ») : c'est ainsi que le
+ * lien du document les porte, pour qu'il dise la même chose à chaque
+ * ouverture. */
+const VALIDITE_JOURS = 60
+const deuxChiffres = (n) => String(n).padStart(2, '0')
+
+/** Le jour d'une date, à l'heure du lieu ; aujourd'hui par défaut */
+export const jourDe = (date = new Date()) => `${date.getFullYear()}-${deuxChiffres(date.getMonth() + 1)}-${deuxChiffres(date.getDate())}`
+
+/** Le dernier jour de validité d'une estimation établie tel jour */
+export function finDeValidite(etablie) {
+  // Lu à midi : aucun fuseau ne fait glisser le jour à la veille
+  const d = new Date(`${etablie}T12:00:00`)
+  d.setDate(d.getDate() + VALIDITE_JOURS)
+  return jourDe(d)
+}
+
 
 /* Le prix dans une réponse à un appel d'offres (page /tarification/appel-offres).
  *

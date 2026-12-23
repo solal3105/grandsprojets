@@ -7,6 +7,10 @@
 
 export const SITE_URL = 'https://openprojets.com'
 
+/* La boîte de VAZY, l'éditeur, imprimée aussi sur la carte postale du salon :
+ * c'est là qu'on écrit pour exercer ses droits sur ses données. */
+export const CONTACT_EMAIL = 'contact@vazy.app'
+
 // Démo salon : le visiteur tape sa commune, la carte se construit sous ses yeux.
 export const DEMO_KIOSK_URL = `${SITE_URL}/demo/`
 

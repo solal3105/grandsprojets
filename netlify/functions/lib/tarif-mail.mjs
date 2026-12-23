@@ -14,7 +14,7 @@
    ============================================================================ */
 
 import { envoyerEmail, EXPEDITEUR_DEFAUT, EQUIPE } from './mail.mjs';
-import { estimer, euros } from '../../../home-src/src/data/tarification.mjs';
+import { estimer, euros, jourDe, finDeValidite } from '../../../home-src/src/data/tarification.mjs';
 import { nombre } from '../../../admin-src/src/lib/nombres.js';
 import { SITE, courriel, texte, bouton, lien, encart, releve, intertitre, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
 
@@ -63,6 +63,10 @@ export function resumer({ population, modules, annees, prix = {}, territoire = n
   if (reponses?.sans?.length) reglages.set('sans', reponses.sans.join(','));
   const document = new URLSearchParams(reglages);
   if (territoire?.nom) document.set('collectivite', territoire.nom);
+  // Le document est établi le jour de la demande : ouvert plus tard, il garde ses dates
+  const etablie = jourDe();
+  document.set('etablie', etablie);
+  document.set('valide', finDeValidite(etablie));
   return {
     habitants: nombre(e.population),
     collectivite: territoire?.nom || '',

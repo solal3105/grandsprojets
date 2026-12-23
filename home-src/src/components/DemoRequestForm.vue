@@ -1,6 +1,6 @@
 <template>
   <div class="rounded-[22px] border border-line bg-white p-6 shadow-flottant sm:p-9">
-    <form @submit.prevent="handleSubmit">
+    <form @submit.prevent="handleSubmit" @input="submitted = false">
       <FieldGroup class="gap-5">
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field>
@@ -43,12 +43,15 @@
           </div>
         </Field>
 
-        <Bouton type="submit" taille="lg" class="w-full" :fleche="!submitting" :disabled="submitting">
+        <!-- Envoyée, la demande vide le formulaire : le bouton attend une nouvelle
+             saisie (l'événement input du formulaire), pour qu'un second appui
+             ne bute pas sur des champs vides -->
+        <Bouton type="submit" taille="lg" class="w-full" :fleche="!submitting" :disabled="submitting || submitted">
           {{ submitting ? 'Envoi en cours...' : submitLabel }}
         </Bouton>
 
         <p v-if="submitted" class="rounded-xl bg-success/10 px-4 py-3 text-center text-sm font-medium text-success" role="status">
-          Merci pour votre demande de démo. Nous reviendrons vers vous dans les meilleurs délais.
+          Merci pour votre demande. Nous reviendrons vers vous dans les meilleurs délais.
         </p>
 
         <p v-if="errorMsg" class="text-center text-sm font-medium text-destructive" role="alert">
@@ -64,6 +67,7 @@ import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import Bouton from '@/components/Bouton.vue'
 import Champ from '@/components/Champ.vue'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { erreurAdresse } from '@/lib/coordonnees.mjs'
 
 /* Le champ message s'ecrit tout seul tant qu'on n'y a pas touche.
  *
@@ -119,6 +123,9 @@ onUnmounted(() => clearTimeout(minuteur))
 
 const props = defineProps({
   referrer: { type: String, default: 'home' },
+  // Ce que la page joint au message, à la suite de ce qu'écrit le visiteur
+  // (le lien de l'estimation, sur la tarification)
+  contexte: { type: String, default: '' },
   submitLabel: { type: String, default: 'Envoyer la demande' },
   idPrefix: { type: String, default: 'demo' },
   // Les exemples des champs : une collectivité par défaut, une entreprise
@@ -140,9 +147,10 @@ const submitted = ref(false)
 const errorMsg = ref('')
 
 async function handleSubmit() {
+  // L'adresse se vérifie avec la règle du serveur, qui dit le champ à corriger
+  errorMsg.value = erreurAdresse(form.email)
+  if (errorMsg.value) return
   submitting.value = true
-  submitted.value = false
-  errorMsg.value = ''
 
   try {
     const payload = {
@@ -150,7 +158,7 @@ async function handleSubmit() {
       email: form.email,
       phone: form.phone || null,
       organization: form.organization,
-      message: form.message || '',
+      message: [form.message, props.contexte].filter(Boolean).join('\n\n'),
       referrer: props.referrer,
     }
 
@@ -160,6 +168,12 @@ async function handleSubmit() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
+    // Un refus dit ce qu'il faut corriger : les mots du serveur s'affichent tels quels
+    const corps = res.ok ? null : await res.json().catch(() => ({}))
+    if (res.status === 400 && corps.error) {
+      errorMsg.value = corps.error
+      return
+    }
     if (!res.ok) throw new Error(`contact-lead ${res.status}`)
 
     // La conversion du site vitrine. `referrer` dit d'où vient la demande
@@ -176,7 +190,7 @@ async function handleSubmit() {
   } catch (err) {
     console.error('[DemoRequestForm] Error:', err)
     window.OPAnalytics?.capture('contact_request_failed', { referrer: props.referrer })
-    errorMsg.value = "Nous n'avons pas pu enregistrer votre demande. Vérifiez votre connexion et réessayez dans un instant."
+    errorMsg.value = "Nous n'avons pas pu enregistrer votre demande. Réessayez dans un instant."
   } finally {
     submitting.value = false
   }

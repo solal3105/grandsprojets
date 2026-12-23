@@ -68,7 +68,8 @@ import { nombre } from '@admin/nombres.js'
 const props = defineProps({
   id: { type: String, required: true },
   etiquette: { type: String, default: 'Nom de votre collectivité' },
-  placeholder: { type: String, default: 'Le nom de votre commune ou de votre intercommunalité' },
+  // Court : il doit tenir en entier dans le champ d'un téléphone
+  placeholder: { type: String, default: 'Commune ou intercommunalité' },
   departements: { type: Boolean, default: false },
   // Dans une fenêtre qui défile, une liste flottante serait coupée : elle
   // prend alors sa place dans le flux, sous le champ

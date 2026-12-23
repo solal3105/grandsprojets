@@ -16,6 +16,7 @@ import { envoyerMessageDemo } from './lib/demo-mail.mjs';
 import { ipHashOf, reservePublicMail, mayKeep, maySend, heldMail } from './lib/public-mail.mjs';
 import { FORMULAIRE_CORS, jsonResp } from './lib/http.mjs';
 import { hasServiceKey, svcSelect, svcInsert } from './lib/supabase-service.mjs';
+import { erreurAdresse } from '../../home-src/src/lib/coordonnees.mjs';
 
 /* Ce que le formulaire accepte en vingt-quatre heures, compté par la base
    (`lib/public-mail.mjs`). Par origine, en demandes : on borne l'abus sans
@@ -25,9 +26,6 @@ import { hasServiceKey, svcSelect, svcInsert } from './lib/supabase-service.mjs'
    grosse journée connue (9 adresses). */
 export const LIMITS = { ip: 40, recipient: 5, total: 300 };
 
-// Volontairement permissif : le but est de ne pas rejeter une adresse réelle
-// mal formée à la marge, pas de valider la RFC 5322.
-const EMAIL_RE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i;
 const VILLE_RE = /^essai-[a-z0-9-]+$/;
 const INSEE_RE = /^(?:\d{2}|2[AB])\d{3}$/i;
 
@@ -80,7 +78,8 @@ export default async (req, context) => {
   // requête mal formée est refusée pour ce qu'elle est, que la base soit
   // joignable ou non. C'est aussi ce qui rend le contrat testable sans clés.
   const email = String(body?.email || '').trim().slice(0, 180);
-  if (!EMAIL_RE.test(email)) return json(400, { error: 'Adresse e-mail invalide' });
+  const erreur = erreurAdresse(email);
+  if (erreur) return json(400, { error: erreur });
 
   const ville = String(body?.ville || '').trim();
   if (ville && !VILLE_RE.test(ville)) return json(400, { error: 'Paramètre ville invalide' });

@@ -15,7 +15,7 @@
         </ul>
       </div>
 
-      <DemoRequestForm :referrer="referrer" :id-prefix="`${referrer}-contact`" :email-placeholder="emailPlaceholder" :org-placeholder="orgPlaceholder" />
+      <DemoRequestForm :referrer="referrer" :contexte="contexte" :id-prefix="`${referrer}-contact`" :email-placeholder="emailPlaceholder" :org-placeholder="orgPlaceholder" />
     </div>
   </section>
 </template>
@@ -26,10 +26,12 @@ import { Invoice01Icon, SecurityCheckIcon, SquareUnlock02Icon } from '@hugeicons
 import DemoRequestForm from '@/components/DemoRequestForm.vue'
 
 /* D'où vient la demande : `home` pour le site, `helios` sur la page des
- * clients Hélios, `appel-offres` sur celle des candidats aux appels d'offres.
- * La valeur part avec la demande et dans la mesure. */
+ * clients Hélios, `appel-offres` sur celle des candidats aux appels d'offres,
+ * `tarification` sur l'estimateur. La valeur part avec la demande et dans la
+ * mesure ; `contexte`, ce que la page joint au message (voir DemoRequestForm). */
 defineProps({
   referrer: { type: String, default: 'home' },
+  contexte: { type: String, default: '' },
   titre: { type: String, default: 'Nous montons votre espace avec vous' },
   texte: { type: String, default: 'Dites-nous quel territoire vous représentez. Nous vous rappelons et préparons la démonstration sur vos vraies données.' },
   emailPlaceholder: { type: String, default: 'email@collectivite.fr' },

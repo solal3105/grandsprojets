@@ -351,31 +351,38 @@ test.describe('Démo salon - écran de fin et adresse', () => {
     await envoyer(page, SANS_PROJET);
     await expect(titreDeFin(page)).toHaveText('Les projets d’Oyonnax ne sont pas encore documentés en ligne');
     await expect(page.getByText('ne documentent aujourd’hui aucun projet')).toBeVisible();
-    await expect(page.getByLabel('Votre adresse e-mail pour que nous préparions votre carte')).toBeVisible();
+    await expect(page.getByLabel('Votre adresse e-mail, pour que nous puissions vous écrire')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Essayer une autre commune' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Découvrir la carte' })).toHaveCount(0);
     await expect(page.getByRole('img', { name: /QR code/ })).toHaveCount(0);
   });
 
   /* Non-régression : une panne rendait une vignette rouge et un « Recommencer »
-     qui ne recommençait rien. Le jargon du serveur reste dans la console. */
-  test('0.34.6 - une panne technique propose une reprise et une adresse', async ({ page }) => {
+     qui ne recommençait rien. Le jargon du serveur reste dans la console.
+     Non-régression aussi : l'écran promettait de reprendre la carte et de
+     prévenir le visiteur, ce que rien ne fait (aucun message ne part sans carte). */
+  test('0.34.6 - une panne technique propose une reprise et une adresse, sans promettre de suite', async ({ page }) => {
     await preparer(page);
     await lancer(page, page);
     await envoyer(page, { type: 'error', message: 'Brouillon incomplet : relancez la génération.' });
     await expect(titreDeFin(page)).toHaveText('Le recensement d’Oyonnax s’est interrompu');
     await expect(page.getByText('Brouillon')).toHaveCount(0);
     await expect(page.getByText('Notre machine n’a pas pu terminer la carte')).toBeVisible();
+    await expect(page.getByText('vous préviendrons')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Réessayer cette commune' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Envoyer' })).toBeVisible();
   });
 
-  test('0.34.8 - le quota du jour propose de recevoir la carte demain', async ({ page }) => {
+  /* Non-régression : l'écran promettait de lancer la carte le lendemain matin
+     et d'en envoyer le lien ; rien ne la relance, rien ne l'envoie */
+  test('0.34.8 - le quota du jour invite à revenir demain, sans promettre la carte', async ({ page }) => {
     await preparer(page);
     await lancer(page, page);
     await envoyer(page, { type: 'error', kind: 'quota', message: 'Le quota de démonstrations du jour est atteint.' });
     await expect(titreDeFin(page)).toHaveText('Le recensement d’Oyonnax attendra demain');
-    await expect(page.getByText('demain matin')).toBeVisible();
+    await expect(page.getByText('Revenez demain pour lancer la carte de votre commune.')).toBeVisible();
+    await expect(page.getByText('nous vous envoyons son lien')).toHaveCount(0);
+    await expect(page.getByLabel('Votre adresse e-mail, pour que nous puissions vous écrire')).toBeVisible();
   });
 
   /* Non-régression : la commune suivante héritait des libellés de la précédente */

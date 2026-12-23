@@ -403,4 +403,151 @@ test.describe('0.39 - L\'estimateur de prix', () => {
     await expect.poll(() => page.locator('#tarif-abonnement').textContent().then(nombreDe)).toBe(Math.round(b.mensuel));
     await expect(page.locator('[data-module="chantiers"]')).toContainText('2 espaces, un par commune');
   });
+
+  /* Non-régression : le lien vers l'intercommunalité chiffrait toute la page
+     pour elle, et « Fermer sans enregistrer » y laissait ce prix, Chantiers
+     décoché mais chiffré, sous le nom de la commune changé */
+  test('0.39.13 - fermer le parcours sans enregistrer rend l\'estimation de la commune', async ({ page }) => {
+    const reponse = (route, corps) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) });
+    // Une fois la commune lue, l'intercommunalité peut être retenue en route
+    let retenue = null;
+    await page.route('https://geo.api.gouv.fr/**', async (route) => {
+      const url = route.request().url();
+      if (url.includes('/communes/01001')) return reponse(route, { nom: 'Alpha', code: '01001', population: 1500, epci: { code: '200000001', nom: 'CC Essai' } });
+      await retenue;
+      if (url.includes('/epcis/200000001/communes')) return reponse(route, [{ nom: 'Alpha', code: '01001', population: 1500 }, { nom: 'Beta', code: '01002', population: 400 }]);
+      if (url.includes('/epcis/200000001')) return reponse(route, { nom: 'CC Essai', code: '200000001', type: 'CC' });
+      return reponse(route, []);
+    });
+    await page.route('https://data.ofgl.fr/**', (route) => reponse(route, [{ code_insee: '01001', valeur: 30000 }, { code_insee: '01002', valeur: 12000 }]));
+
+    await page.goto(`${PAGE}?population=1500&modules=carte&annees=2&territoire=commune-01001`, { waitUntil: 'domcontentloaded' });
+    const commune = Math.round(attendu({ population: 1500, poids: [1], annees: 2 }).mensuel);
+    const telleQuelle = async () => {
+      await expect(page.locator('#tarif-territoire')).toContainText(/Alpha\s*Commune · CC Essai · 1\s500 habitants/);
+      await expect.poll(() => page.locator('#tarif-abonnement').textContent().then(nombreDe)).toBe(commune);
+      await expect.poll(() => decodeURIComponent(page.url())).toMatch(/territoire=commune-01001/);
+      await expect(page.locator('[data-module="chantiers"]')).toHaveAttribute('aria-checked', 'false');
+      await expect(page.locator('[data-module="chantiers"]')).not.toContainText('€');
+    };
+    await telleQuelle();
+
+    // Le lien chiffre l'intercommunalité, la croix referme sans rien garder
+    const boite = page.getByRole('dialog');
+    const fermer = boite.getByRole('button', { name: 'Fermer sans enregistrer' });
+    await page.locator('[data-module="chantiers"]').click();
+    await boite.locator('[data-vers-interco]').click();
+    await expect(page.locator('#tarif-territoire')).toContainText('Intercommunalité de 2 communes');
+    await fermer.click();
+    await expect(boite).toHaveCount(0);
+    await telleQuelle();
+
+    // Refermé pendant que l'intercommunalité se charge : son arrivée ne change plus rien
+    let liberer;
+    retenue = new Promise((r) => { liberer = r; });
+    await page.locator('[data-module="chantiers"]').click();
+    await boite.locator('[data-vers-interco]').click();
+    await fermer.click();
+    await expect(boite).toHaveCount(0);
+    const arrivee = page.waitForResponse((r) => r.url().includes('/epcis/200000001/communes'));
+    liberer();
+    await arrivee;
+    await page.waitForTimeout(300);
+    await telleQuelle();
+  });
+
+  /* Non-régression : l'adresse sans « .fr » et le numéro avec son poste
+     partaient, le serveur les refusait, et la page disait seulement de
+     réessayer : Hélène réessayait à l'identique */
+  test('0.39.14 - une adresse ou un numéro mal écrits disent quel champ corriger, et un refus du serveur dit le sien', async ({ page }) => {
+    await page.goto(`${PAGE}?population=12000&modules=carte&annees=3`, { waitUntil: 'domcontentloaded' });
+    const envois = [];
+    const refus = 'Les réglages de cette estimation sont incomplets. Rechargez la page, puis réessayez.';
+    await page.route('**/api/tarif-lead', (route) => {
+      envois.push(route.request().postDataJSON());
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: refus }) });
+    });
+    const alerte = page.locator('#tarif-envoi-form [role="alert"]');
+    const envoyer = () => page.locator('#tarif-envoi-form button[type="submit"]').click();
+
+    // Le navigateur accepte une adresse sans point (type="email") : la page la vérifie avant d'envoyer
+    await page.locator('#tarif-envoi-email').fill('helene.elue+1@exemple');
+    await envoyer();
+    await expect(alerte).toContainText('Vérifiez votre adresse e-mail');
+    await page.locator('#tarif-envoi-email').fill('helene.elue+1@exemple.fr');
+    await page.locator('#tarif-envoi-tel').fill('04 50 20 00 00 poste 12');
+    await envoyer();
+    await expect(alerte).toContainText('Vérifiez votre numéro de téléphone');
+    expect(envois).toHaveLength(0);
+
+    // Ce que le serveur refuse encore, ses mots le disent
+    await page.locator('#tarif-envoi-tel').fill('04 50 20 00 00');
+    await envoyer();
+    await expect(alerte).toHaveText(refus);
+    expect(envois).toHaveLength(1);
+    await expect(page.locator('#tarif-envoi-merci')).toHaveCount(0);
+  });
+
+  /* Non-régression : sans message parti, la page annonçait qu'« un membre de
+     l'équipe vous écrit », alors que personne n'était prévenu */
+  test('0.39.15 - sans message parti, la page ne promet ni message ni réponse, et mène au formulaire', async ({ page }) => {
+    await page.goto(`${PAGE}?population=12000&modules=carte&annees=3`, { waitUntil: 'domcontentloaded' });
+    await page.route('**/api/tarif-lead', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, stored: true, mailed: false }) }));
+    await page.locator('#tarif-envoi-email').fill('helene.elue+3@exemple.fr');
+    await page.locator('#tarif-envoi-form button[type="submit"]').click();
+    const merci = page.locator('#tarif-envoi-merci');
+    await expect(merci).toContainText('L’estimation n’a pas pu partir par e-mail.');
+    await expect(merci).not.toContainText('vous écrit');
+    await merci.getByRole('link', { name: 'le formulaire en bas de page' }).click();
+    await expect(page).toHaveURL(/\/tarification\?.*population=12000.*#contact$/);
+  });
+
+  /* Non-régression : le bouton menait à /#contact, sur l'accueil, et la
+     demande partait comme une demande de démonstration, sans l'estimation */
+  test('0.39.16 - « Nous écrire à propos de cette estimation » garde les réglages et joint l\'estimation à la demande', async ({ page }) => {
+    await page.goto(`${PAGE}?population=12000&modules=carte,travaux&annees=3`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#tarif-abonnement')).toBeVisible();
+    await page.getByRole('link', { name: 'Nous écrire à propos de cette estimation' }).click();
+    await expect(page).toHaveURL(/\/tarification\?.*population=12000.*#contact$/);
+
+    let recu = null;
+    await page.route('**/api/contact-lead', async (route) => {
+      recu = route.request().postDataJSON();
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+    });
+    await page.locator('#tarification-contact-name').fill('Hélène Martin');
+    await page.locator('#tarification-contact-email').fill('helene.elue@exemple.fr');
+    await page.locator('#tarification-contact-org').fill('Mairie de Trifouillis');
+    await page.locator('#contact button[type="submit"]').click();
+    await expect(page.locator('#contact [role="status"]')).toContainText('Merci pour votre demande');
+    expect(recu.referrer).toBe('tarification');
+    const lien = new URL(recu.message.match(/Estimation : (\S+)/)?.[1] || 'https://absent.invalid/');
+    expect(lien.origin + lien.pathname).toBe('https://openprojets.com/tarification');
+    expect(Object.fromEntries(lien.searchParams)).toMatchObject({ population: '12000', modules: 'carte,travaux', annees: '3' });
+  });
+
+  /* Non-régression : le document prenait la date du jour d'ouverture, et sa
+     validité courait de là ; le lien du message ne portait aucune date */
+  test('0.39.17 - le document d\'estimation garde la date de la demande et sa validité', async ({ page }) => {
+    const date = (intitule) => page.locator('#estimation dt', { hasText: intitule }).locator('xpath=following-sibling::dd');
+    await page.goto(`${PAGE}/estimation?population=12000&modules=carte&annees=3&etablie=2026-11-02`, { waitUntil: 'domcontentloaded' });
+    await expect(date('Établie le')).toHaveText('2 novembre 2026');
+    await expect(date('Valable jusqu')).toHaveText('1 janvier 2027');
+
+    // Le document préparé par l'équipe est daté du jour où elle l'établit
+    const jour = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    await page.goto(`${PAGE}?population=12000&modules=carte&annees=3&commercial=1`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#estimation-form input[type="text"]').nth(0).fill('Ville de Trifouillis');
+    await page.locator('#estimation-form button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/tarification\/estimation\?/);
+    expect(new URL(page.url()).searchParams.get('etablie')).toBe(jour(new Date()));
+  });
+
+  // Non-régression : « 2 ans -10 % par an » pouvait se lire comme 10 % de plus chaque année
+  test('0.39.18 - chaque durée d\'engagement dit sur quoi porte sa remise', async ({ page }) => {
+    await page.goto(`${PAGE}?population=12000&modules=carte&annees=3`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-annees="1"]')).toContainText('Plein tarif');
+    await expect(page.locator('[data-annees="2"]')).toContainText('-10 % sur l’abonnement');
+    await expect(page.locator('[role="radiogroup"]').first()).not.toContainText('par an');
+  });
 });
