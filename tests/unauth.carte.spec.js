@@ -198,6 +198,15 @@ test.describe('0.2 - Carte : chargement', () => {
       }, { timeout: 5000 }).toBe(true);
     });
 
+    test('0.2.11 - RÉGRESSION : pendant que la carte se lit, l\'écran montre sa barre et son tiroir, pas un gris vide', async ({ page }) => {
+      // La lecture de l'espace ne répond pas : la carte reste en lecture
+      await page.route('**/rest/v1/city_branding**', () => {});
+      await page.goto(CARTE, { waitUntil: 'domcontentloaded' });
+      const attente = page.locator('[aria-busy="true"]');
+      await expect(attente.getByRole('region', { name: 'Panneau de la carte' })).toBeVisible({ timeout: 20000 });
+      await expect.poll(() => attente.locator('[data-slot="skeleton"]').evaluateAll((os) => os.filter((o) => o.getBoundingClientRect().height > 0).length)).toBeGreaterThan(3);
+    });
+
     test.describe('petit', () => {
       test.use({ viewport: { width: 320, height: 568 } });
 
