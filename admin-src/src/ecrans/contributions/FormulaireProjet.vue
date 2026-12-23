@@ -240,7 +240,14 @@ function fait(etape, valeur) {
 }
 
 async function enregistrer() {
-  if (envoi.value || !valider()) return
+  if (envoi.value) return
+  // Rien n'a changé : rien ne s'écrit, et rien ne s'annonce comme enregistré
+  if (edition.value && !modifie.value) {
+    toast('Aucune modification à enregistrer : le projet reste tel quel.', 'info')
+    router.push(adresses.projet(base.id))
+    return
+  }
+  if (!valider()) return
   envoi.value = true
   echec.value = ''
   const creation = base.id == null

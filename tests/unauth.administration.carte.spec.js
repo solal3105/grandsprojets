@@ -389,6 +389,17 @@ test.describe('20.2 - Carte', () => {
     await expect(page.getByRole('alertdialog')).toContainText('« Patrimoine » sera supprimée. Son projet reste enregistré, mais la carte ne le range plus dans aucune catégorie');
   });
 
+  test('20.2.20 - Enregistrer un projet sans rien y changer n\'écrit rien, et le dit', async ({ page }) => {
+    // Le projet a un article : l'éditeur qui s'ouvre dessus n'est pas un changement
+    await ouvrirAdministration(page, '/admin/contributions/modifier/101/');
+    await expect(page.locator('#cw-name')).toHaveValue('Réaménagement de la place de la Mairie');
+    await page.locator('#cw-submit').click();
+    await expect(messages(page).filter({ hasText: 'Aucune modification à enregistrer : le projet reste tel quel.' })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/contributions\/101\/$/);
+    expect(await ecrits(page, 'update', 'contribution_uploads')).toEqual([]);
+    expect(await ecrits(page, 'depot')).toEqual([]);
+  });
+
   test('20.2.23 - Un tracé KML ou GPX refusé dit comment s\'en sortir', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/contributions/nouveau/');
     await page.locator('#cw-geojson-file').setInputFiles({ name: 'trace.kml', mimeType: 'application/vnd.google-earth.kml+xml', buffer: Buffer.from('<kml xmlns="http://www.opengis.net/kml/2.2"/>') });
