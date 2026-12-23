@@ -80,6 +80,8 @@ const SUIVI = [
   { type: 'creation', created_at: '2026-11-20T10:00:00Z' },
   { type: 'publication', created_at: '2026-11-20T11:00:00Z' },
 ];
+// Les liens de suivi reçus par e-mail : un dépôt pas encore publié, et un autre déjà sur la carte
+const PERSO = { 'jeton-essai': { published: false }, 'jeton-publie': { published: true } };
 
 /**
  * Simule les routes du module Signalement. Rend la liste des corps reçus
@@ -93,9 +95,10 @@ async function simulerSignalement(page, { depots = [] } = {}) {
     if (chemin === '/config') return route.fulfill({ json: REGLAGE });
     if (chemin === '/geojson') return route.fulfill({ json: SIGNALEMENTS });
     if (chemin === '/detail' && url.searchParams.get('token')) {
-      if (url.searchParams.get('token') !== 'jeton-essai') return route.fulfill({ status: 404, json: { error: 'Lien inconnu' } });
+      const perso = PERSO[url.searchParams.get('token')];
+      if (!perso) return route.fulfill({ status: 404, json: { error: 'Lien inconnu' } });
       return route.fulfill({ json: {
-        signalement: { id: 'sig-perso', reference: 'MET-2026-0099', category_key: 'voirie', statut_key: 'nouveau', description: 'Mon signalement', adresse: 'Quai Claude Bernard', lat: 45.75, lng: 4.84, created_at: '2026-12-01T09:00:00Z', email_confirmed: true, published: false },
+        signalement: { id: 'sig-perso', reference: 'MET-2026-0099', category_key: 'voirie', statut_key: 'nouveau', description: 'Mon signalement', adresse: 'Quai Claude Bernard', lat: 45.75, lng: 4.84, created_at: '2026-12-01T09:00:00Z', email_confirmed: true, ...perso },
         events: [{ type: 'creation', created_at: '2026-12-01T09:00:00Z' }],
       } });
     }
@@ -489,17 +492,21 @@ test.describe('0.7 - Carte : Signalement', () => {
     await expect(page.getByText('Transmis à votre collectivité')).toBeVisible();
     // Le jeton ne reste ni dans l'adresse, ni dans l'historique
     expect(page.url()).not.toContain('jeton-essai');
-    // Une page personnelle n'a pas d'adresse à partager
+    // Une page personnelle n'a pas d'adresse à partager, et un dépôt pas encore publié rien à retirer de la carte
     await expect(page.getByRole('button', { name: 'Partager' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Demander le retrait de ce contenu' })).toHaveCount(0);
   });
 
-  test('0.7.5 - Une demande de retrait part avec son motif', async ({ page }) => {
+  test('0.7.5 - Une demande de retrait part avec son motif, et ne promet une réponse qu\'à qui a laissé son adresse', async ({ page }) => {
     const envois = await simulerSignalement(page);
     await ouvrirCarte(page, `${SIGNALEMENT}?signalement=sig-2`);
     await page.getByRole('button', { name: 'Demander le retrait de ce contenu' }).click({ timeout: 20000 });
     await page.getByLabel('Motif du retrait').fill('Mon adresse personnelle apparaît.');
     await page.getByRole('button', { name: 'Transmettre à la collectivité' }).click();
     await expect(page.getByText('Demande de retrait transmise')).toBeVisible();
+    // Sans adresse e-mail, personne ne peut répondre : la page ne promet plus de réponse sous un mois
+    await expect(page.getByText('la collectivité ne pourra pas vous répondre')).toBeVisible();
+    await expect(page.getByText('vous répond sous un mois')).toHaveCount(0);
     expect(envois).toHaveLength(1);
     expect(envois[0]).toMatchObject({ chemin: '/retrait', corps: { ville: VILLE, id: 'sig-2', motif: 'Mon adresse personnelle apparaît.', email: null, website: '' } });
   });
@@ -687,6 +694,45 @@ test.describe('0.7 - Carte : Signalement', () => {
     await page.getByRole('button', { name: 'Envoyer mon signalement' }).click();
     await expect(page.getByText('Le message de confirmation est parti à marc.habitant@exemple.fr')).toBeVisible();
     expect(envois).toHaveLength(1);
+  });
+
+  test('0.7.14 - RÉGRESSION : depuis sa page de suivi, l\'auteur d\'un signalement publié peut en demander le retrait', async ({ page }) => {
+    const envois = await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?participer_suivi=jeton-publie`);
+    await expect(page.getByText('Cette page de suivi est personnelle')).toBeVisible({ timeout: 20000 });
+    await page.getByRole('button', { name: 'Demander le retrait de ce contenu' }).click();
+    await page.getByLabel('Motif du retrait').fill('Je me suis trompé de rue.');
+    await page.getByLabel('Votre e-mail pour la réponse').fill('auteur@exemple.fr');
+    await page.getByRole('button', { name: 'Transmettre à la collectivité' }).click();
+    await expect(page.getByText('La collectivité vous répond sous un mois, à l\'adresse que vous avez laissée.')).toBeVisible();
+    expect(envois).toHaveLength(1);
+    expect(envois[0]).toMatchObject({ chemin: '/retrait', corps: { ville: VILLE, id: 'sig-perso', email: 'auteur@exemple.fr' } });
+  });
+
+  test('0.7.15 - RÉGRESSION : le suivi dit s\'il n\'a aucune étape publiée ou s\'il n\'a pas pu être lu', async ({ page }) => {
+    await simulerSignalement(page);
+    await page.route((url) => url.pathname === '/api/participer/detail' && url.searchParams.has('id'), (route) => (
+      new URL(route.request().url()).searchParams.get('id') === 'sig-1'
+        ? route.fulfill({ status: 500, json: { error: 'Erreur serveur' } })
+        : route.fulfill({ json: { signalement: {}, events: [] } })));
+    await ouvrirCarte(page, `${SIGNALEMENT}?signalement=sig-2`);
+    const suivi = page.getByRole('region', { name: 'Suivi du signalement' });
+    await expect(suivi).toContainText('Aucune étape de suivi n\'est publiée pour ce signalement.', { timeout: 20000 });
+    await page.getByRole('button', { name: 'Tous les signalements' }).click();
+    await page.getByRole('button', { name: /tout voir/ }).click();
+    await page.getByLabel('Panneau de la carte').locator('ul > li > button', { hasText: 'Voirie abîmée' }).click();
+    await expect(suivi).toContainText('Le suivi ne se charge pas pour le moment.');
+  });
+
+  test('0.7.16 - RÉGRESSION : les paragraphes d\'une description restent séparés', async ({ page }) => {
+    await simulerSignalement(page);
+    const avecParagraphes = structuredClone(SIGNALEMENTS);
+    avecParagraphes.features[1].properties.description = 'Le lampadaire clignote.\n\nIl s\'éteint la nuit.';
+    await page.route((url) => url.pathname === '/api/participer/geojson', (route) => route.fulfill({ json: avecParagraphes }));
+    await ouvrirCarte(page, `${SIGNALEMENT}?signalement=sig-2`);
+    const description = page.locator('blockquote', { hasText: 'Le lampadaire clignote.' });
+    await expect(description).toBeVisible({ timeout: 20000 });
+    expect(await description.evaluate((el) => el.innerText)).toMatch(/clignote\.\n+Il s'éteint/);
   });
 
   test('0.7.17 - RÉGRESSION : un lien de confirmation qui n\'a pas abouti le dit sur la carte de la commune, puis quitte l\'adresse', async ({ page }) => {
