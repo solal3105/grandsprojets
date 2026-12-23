@@ -13,7 +13,7 @@ Habitant (carte publique)                    Équipe (admin)
   └→ POST /api/participer/submit               file de traitement
       email de confirmation (double opt-in)    └→ POST /api/participer/update
       sauf série en cours / navigateur reconnu     statut / publier / rejeter /
-  └→ GET /api/participer/confirm?token=            doublon / supprimer
+  └→ GET /api/participer/confirm?ville=&token=     doublon / supprimer
       transmet la série, un accusé groupé
   └→ carte : GET /api/participer/geojson           (JWT + rôle revérifiés serveur)
   └→ suivi : /ville/<ville>/participer?participer_suivi=<token>
@@ -93,7 +93,7 @@ suivant d'un appareil partagé. Après chaque envoi, le panneau propose
 | `participer-geojson.mjs` | GET `/geojson?ville=` | public (signalements PUBLIÉS, props whitelistées) |
 | `participer-detail.mjs` | GET `/detail?token=` ou `?ville=&id=` | public (suivi personnel / détail publié) |
 | `participer-submit.mjs` | POST `/submit` | public (honeypot, quotas, photo 4 Mo max) |
-| `participer-confirm.mjs` | GET `/confirm?token=` | public (double opt-in, transmet toute la série du navigateur, redirige vers le suivi) |
+| `participer-confirm.mjs` | GET `/confirm?ville=&token=` | public (double opt-in, transmet toute la série du navigateur, redirige vers le suivi ; un lien coupé, périmé ou en échec mène à la carte de la commune avec un avis `?participer=`) |
 | `participer-update.mjs` | POST `/update` | JWT + rôle revérifié serveur |
 | `participer-retrait.mjs` | POST `/retrait` | public (droit d'effacement, consigné + email mairie) |
 | `participer-scheduled.mjs` | planifiée `@daily` | purge non-confirmés (7 j, par lots de 100), anonymisation (rétention par ville, signalements + contacts de retrait), alerte anti « module fantôme » (jalonnée seulement si l'email part) |

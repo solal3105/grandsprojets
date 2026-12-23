@@ -133,4 +133,15 @@ test.describe('0.40 - L\'estimateur de prix : le message au demandeur', () => {
     expect(r.status).toBe('echec');
     expect(appels).toHaveLength(0);
   });
+
+  /* Non-régression : le lien ne portait aucune date, et le document prenait
+     celle du jour où on l'ouvrait */
+  test('0.40.8 - le lien du document porte le jour de la demande et la fin de sa validité', async () => {
+    const jour = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const maintenant = new Date();
+    const fin = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + 60);
+    const lien = new URL(resumer(DEMANDE).document);
+    expect(lien.searchParams.get('etablie')).toBe(jour(maintenant));
+    expect(lien.searchParams.get('valide')).toBe(jour(fin));
+  });
 });

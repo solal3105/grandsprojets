@@ -55,3 +55,34 @@ export function dateCourte(date) {
 
 /** « janv », « févr », « mars » : le mois d'une frise, sans point, pour tenir sous son repère. */
 export const moisCourt = (date) => MOIS.format(lire(date)).replace('.', '')
+
+/* Le jour du calendrier, celui des dates d'un chantier : la carte, sa frise et l'administration
+ * comptent en jours de Paris, où sont les collectivités, quel que soit le fuseau de qui regarde.
+ * Un jour écrit (« 2026-12-23 », ou suivi d'une heure sans fuseau) est ce jour-là ; un instant
+ * (une heure et son fuseau, « 2026-12-22T23:00:00Z ») est le jour qu'il est alors à Paris. Écrit
+ * « 2026-12-23 », le jour se compare tel quel et se lit par les fonctions ci-dessus. */
+const A_PARIS = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' })
+const JOUR_ECRIT = /^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?$/
+
+/** Le jour du calendrier d'une date, écrit « 2026-12-23 » ; '' quand elle manque ou ne se lit pas. */
+export function jourCalendaire(date) {
+  const ecrit = typeof date === 'string' ? JOUR_ECRIT.exec(date.trim()) : null
+  if (ecrit) {
+    const [, annee, mois, jour] = ecrit
+    const d = new Date(Date.UTC(annee, mois - 1, jour))
+    return d.getUTCMonth() === mois - 1 && d.getUTCDate() === Number(jour) ? `${annee}-${mois}-${jour}` : ''
+  }
+  const d = date == null || date === '' ? null : new Date(date)
+  if (!d || !valide(d)) return ''
+  const p = Object.fromEntries(A_PARIS.formatToParts(d).map((x) => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day}`
+}
+
+/* Aujourd'hui à Paris, écrit « 2026-12-23 ». Le jour n'y change qu'à minuit, une minute ronde :
+ * il se relit une fois par minute, pas pour chacun des chantiers d'une longue liste. */
+let duJour = { minute: NaN, jour: '' }
+export function aujourdhuiAParis(maintenant = new Date()) {
+  const minute = Math.floor(maintenant.getTime() / 60000)
+  if (minute !== duJour.minute) duJour = { minute, jour: jourCalendaire(maintenant) }
+  return duJour.jour
+}

@@ -50,8 +50,9 @@ const onglet = computed({
   get: () => vue.value.page,
   set: (page) => router.replace(page === 'reglages' ? adresses.reglages : adresses.liste),
 })
-// La page Travaux de la carte publique de l'espace, que l'agent compare à ce qu'il saisit
-const carte = computed(() => (store.city ? `/ville/${encodeURIComponent(store.city)}/travaux` : null))
+// La page Travaux de la carte publique de l'espace, que l'agent compare à ce qu'il saisit :
+// seulement quand le module y paraît
+const carte = computed(() => (store.city && mode.value.actif ? `/ville/${encodeURIComponent(store.city)}/travaux` : null))
 const peutCreer = computed(() => reglages.value !== undefined && mode.value.source === 'saisie')
 </script>
 

@@ -22,7 +22,7 @@ const OG_DEFAULT = {
   image: `${BASE_ORIGIN}/img/og/open-projets.jpg`,
   alt: 'Open Projets : les cinq modules, de la carte des projets au diagnostic terrain',
 };
-const ogModule = (key, name) => ({ image: `${BASE_ORIGIN}/img/og/${key}.jpg`, alt: `${name}, un module d'Open Projets` });
+const ogModule = (key, name) => ({ image: `${BASE_ORIGIN}/img/og/${key}.jpg`, alt: `${name}, un module d’Open Projets` });
 
 const DEFAULT = {
   title: 'La carte des projets de votre collectivité | Open Projets',
@@ -37,7 +37,7 @@ const PAGES = {
   '/carte': {
     breadcrumb: 'Carte des projets urbains',
     title: 'Carte des projets urbains de votre commune | Open Projets',
-    description: "Chaque projet d'aménagement a sa fiche publique, avec sa propre adresse, sur une carte à vos couleurs. Vos habitants la consultent sans compte ni application.",
+    description: "Chaque projet d’aménagement a sa fiche publique, avec sa propre adresse, sur une carte à vos couleurs. Vos habitants la consultent sans compte ni application.",
     canonical: `${BASE_ORIGIN}/carte`,
     og: ogModule('carte', 'Carte des projets urbains'),
   },
@@ -58,39 +58,39 @@ const PAGES = {
   '/chantiers': {
     breadcrumb: 'Chantiers et arrêtés',
     title: 'Chantiers et arrêtés de voirie en ligne | Open Projets',
-    description: "Les entreprises déposent leurs demandes en ligne, vos services instruisent dans un fil daté, et chaque chantier est suivi jusqu'à la réouverture de la rue.",
+    description: "Les entreprises déposent leurs demandes en ligne, vos services instruisent dans un fil daté, et chaque chantier est suivi jusqu’à la réouverture de la rue.",
     canonical: `${BASE_ORIGIN}/chantiers`,
     og: ogModule('chantiers', 'Chantiers et arrêtés'),
   },
   '/diagnostic': {
     breadcrumb: 'Diagnostic terrain',
-    title: "Le diagnostic de terrain assisté par l'IA | Open Projets",
-    description: "Posez une question sur une rue ou un quartier : l'assistant cherche dans les données du territoire et répond avec la carte, chaque phrase citant sa source.",
+    title: "Le diagnostic de terrain assisté par l’IA | Open Projets",
+    description: "Posez une question sur une rue ou un quartier : l’assistant cherche dans les données du territoire et répond avec la carte, chaque phrase citant sa source.",
     canonical: `${BASE_ORIGIN}/diagnostic`,
     og: ogModule('diagnostic', 'Diagnostic terrain'),
   },
   '/tarification': {
     breadcrumb: 'Tarification',
     title: 'Estimez le prix pour votre collectivité | Open Projets',
-    description: "Estimez le prix d'Open Projets en trois réglages : la taille de votre commune, les modules que vous activez et la durée d'engagement. Montants hors taxes.",
+    description: "Estimez le prix d’Open Projets en trois réglages : la taille de votre commune, les modules que vous activez et la durée d’engagement. Montants hors taxes.",
     canonical: `${BASE_ORIGIN}/tarification`,
   },
   '/a-propos': {
     breadcrumb: 'À propos',
-    title: 'Open Projets, un outil français au code public',
-    description: 'Open Projets est édité à Lyon par VAZY, Société à Mission. Code public, hébergement en Europe, données sous le contrôle de votre collectivité.',
+    title: 'Un outil français au code public | Open Projets',
+    description: 'Open Projets est édité à Villeurbanne par VAZY, Société à Mission. Code public, hébergement en Europe, données sous le contrôle de votre collectivité.',
     canonical: `${BASE_ORIGIN}/a-propos`,
   },
   '/aide': {
     breadcrumb: 'Aide',
-    title: "Centre d'aide : les guides d'utilisation | Open Projets",
-    description: "Publier un projet, répondre à un signalement, annoncer un chantier ou interroger Diagnostic terrain : l'administration d'Open Projets, pas à pas.",
+    title: "Centre d’aide : les guides d’utilisation | Open Projets",
+    description: "Publier un projet, répondre à un signalement, annoncer un chantier ou interroger Diagnostic terrain : l’administration d’Open Projets, pas à pas.",
     canonical: `${BASE_ORIGIN}/aide`,
   },
   '/confidentialite': {
     breadcrumb: 'Confidentialité',
-    title: "Confidentialité et mesure d'audience | Open Projets",
-    description: "Ce qu'Open Projets mesure sur ses espaces, ce qu'il ne mesure pas, et comment refuser cette mesure en un clic depuis votre navigateur.",
+    title: "Confidentialité et mesure d’audience | Open Projets",
+    description: "Ce qu’Open Projets mesure sur ses espaces, ce qu’il ne mesure pas, et comment refuser cette mesure en un clic depuis votre navigateur.",
     canonical: `${BASE_ORIGIN}/confidentialite`,
   },
   '/alternative-panneaupocket': {
@@ -166,7 +166,7 @@ const ORGANIZATION = {
   '@id': ORG_ID,
   name: 'Open Projets',
   legalName: 'VAZY',
-  description: 'Open Projets est la carte interactive des projets urbains et des chantiers des collectivités, éditée par VAZY, Société à Mission lyonnaise.',
+  description: 'Open Projets est la carte interactive des projets urbains et des chantiers des collectivités, éditée par VAZY, Société à Mission établie à Villeurbanne.',
   url: `${BASE_ORIGIN}/`,
   logo: {
     '@type': 'ImageObject',
@@ -174,7 +174,7 @@ const ORGANIZATION = {
   },
   address: {
     '@type': 'PostalAddress',
-    addressLocality: 'Lyon',
+    addressLocality: 'Villeurbanne',
     addressCountry: 'FR',
   },
   sameAs: [
@@ -276,19 +276,17 @@ export default async (request, context) => {
   const html = await response.text();
   const enriched = injectMeta(html, meta);
 
-  return new Response(enriched, {
-    status: response.status,
-    headers: {
-      ...Object.fromEntries(response.headers.entries()),
-      'Content-Type': 'text/html; charset=utf-8',
-      // Comme toute page HTML du site (_headers) : le navigateur revalide à
-      // chaque visite. Avec max-age=600 et stale-while-revalidate, une page
-      // republiée restait affichée dans son ancienne version, sur Safari en
-      // particulier, jusqu'à dix minutes puis une visite de plus.
-      'Cache-Control': 'public, max-age=0, must-revalidate',
-      'X-Robots-Tag': 'index, follow, max-snippet:-1, max-image-preview:large',
-    },
-  });
+  // Headers.set remplace l'en-tête de la page prérendue : recopiés dans un
+  // objet, « content-type » et « Content-Type » partaient tous les deux, en liste
+  const headers = new Headers(response.headers);
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  // Comme toute page HTML du site (_headers) : le navigateur revalide à
+  // chaque visite. Avec max-age=600 et stale-while-revalidate, une page
+  // republiée restait affichée dans son ancienne version, sur Safari en
+  // particulier, jusqu'à dix minutes puis une visite de plus.
+  headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  headers.set('X-Robots-Tag', 'index, follow, max-snippet:-1, max-image-preview:large');
+  return new Response(enriched, { status: response.status, headers });
 };
 
 export const config = {

@@ -1,18 +1,25 @@
 <script setup>
+import { onMounted, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { ArrowLeft01Icon, Link01Icon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import { Button } from '@/components/ui/button'
+import { useEchap } from '@/composables/page.js'
 
 /* La barre d'un élément ouvert : revenir à la liste, l'action la plus
  * fréquente, à l'encre et toujours en vue (elle reste en haut quand on fait
  * défiler l'élément) ; et copier son adresse pour la partager (elle rouvre la
- * carte sur lui). Une page personnelle n'a pas d'adresse à partager. */
+ * carte sur lui). Une page personnelle n'a pas d'adresse à partager. Au
+ * clavier, l'élément ouvert prend le focus par ce retour, et Échap y revient. */
 defineProps({
   retour: { type: String, required: true },
   partage: { type: Boolean, default: true },
 })
-defineEmits(['fermer'])
+const emit = defineEmits(['fermer'])
+
+const bouton = ref(null)
+onMounted(() => bouton.value?.$el?.focus({ preventScroll: true }))
+useEchap(() => emit('fermer'))
 
 async function partager() {
   const adresse = location.href
@@ -28,7 +35,7 @@ async function partager() {
 
 <template>
   <div class="sticky top-0 z-10 flex items-center justify-between gap-2 pt-2 pb-1">
-    <Button class="h-10 rounded-full pr-4 pl-3 text-[0.875rem] shadow-[0_6px_16px_-6px_rgb(0_0_0/0.35)]" @click="$emit('fermer')">
+    <Button ref="bouton" class="h-10 rounded-full pr-4 pl-3 text-[0.875rem] shadow-[0_6px_16px_-6px_rgb(0_0_0/0.35)]" @click="emit('fermer')">
       <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
       {{ retour }}
     </Button>

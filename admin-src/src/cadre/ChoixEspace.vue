@@ -39,7 +39,7 @@ const teinte = computed(() => (props.couleur ? { backgroundColor: props.couleur,
 async function charger() {
   let liste = []
   try { liste = await api.getAvailableCities() } catch (e) { console.warn('[administration] espaces', e) }
-  // Un contributeur ne lit pas la liste des espaces : on lui montre ceux de son compte
+  // La liste illisible, on montre les espaces du compte sous leur code
   if (!liste.length) liste = store.villes.filter((v) => v !== 'global').map((v) => ({ value: v, label: v }))
   espaces.value = liste
 }

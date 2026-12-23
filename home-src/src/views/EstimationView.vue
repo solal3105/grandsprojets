@@ -26,7 +26,7 @@
           <p class="mt-1 text-sm text-ink-soft">Document indicatif, non contractuel</p>
           <dl class="mt-4 text-xs text-ink-soft leading-relaxed">
             <div v-if="suivi" class="flex justify-end gap-2"><dt>Référence</dt><dd id="estimation-suivi" class="font-medium text-ink tabular-nums">{{ suivi }}</dd></div>
-            <div class="flex justify-end gap-2"><dt>Établie le</dt><dd class="font-medium text-ink">{{ dateLongue(aujourdhui) }}</dd></div>
+            <div class="flex justify-end gap-2"><dt>Établie le</dt><dd class="font-medium text-ink">{{ dateLongue(etablie) }}</dd></div>
             <div class="flex justify-end gap-2"><dt>Valable jusqu'au</dt><dd class="font-medium text-ink">{{ dateLongue(validite) }}</dd></div>
           </dl>
         </div>
@@ -180,7 +180,7 @@ import { chiffrerTerritoire, resumeVoirie } from '../data/voirie.mjs'
 import { modules, moduleByKey } from '../data/modules.js'
 import {
   POPULATION, ENGAGEMENTS, SOUS_LES_SEUILS, MISE_EN_SERVICE,
-  estimer, estTarife, borner, euros, pourcent,
+  estimer, estTarife, borner, euros, pourcent, jourDe, finDeValidite,
 } from '../data/tarification.mjs'
 import { nombre, pluriel } from '@admin/nombres.js'
 
@@ -227,15 +227,13 @@ const collectivite = computed(() => texte('collectivite'))
 const contact = computed(() => texte('contact'))
 const suivi = computed(() => texte('suivi', 40))
 
-const aujourdhui = new Date()
-/* La validité : la date donnée, sinon soixante jours */
-const validite = computed(() => {
-  const d = new Date(String(route.query.valide || ''))
-  if (!Number.isNaN(d.getTime())) return d
-  const v = new Date(aujourdhui)
-  v.setDate(v.getDate() + 60)
-  return v
-})
+/* Les dates du document, quand l'adresse les porte : le lien du message
+ * d'estimation le date du jour de la demande, et il garde ses dates à chaque
+ * ouverture. Sans elles, il est établi aujourd'hui, pour soixante jours. */
+const JOUR = /^\d{4}-\d{2}-\d{2}$/
+const jourLu = (cle) => (JOUR.test(String(route.query[cle] || '')) ? String(route.query[cle]) : '')
+const etablie = computed(() => jourLu('etablie') || jourDe())
+const validite = computed(() => jourLu('valide') || finDeValidite(etablie.value))
 
 function imprimer() {
   window.print()

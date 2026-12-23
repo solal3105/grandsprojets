@@ -1,7 +1,7 @@
 <script setup>
 import { refDebounced } from '@vueuse/core'
 import { ListboxFilter } from 'reka-ui'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Location01Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
@@ -13,13 +13,14 @@ import { chercherAdresses } from '@/lib/donnees/adresses.js'
 import { lireReglage, lireSignalements } from '@/lib/donnees/participer.js'
 import { lireProjets } from '@/lib/donnees/projets.js'
 import { lireChantiers } from '@/lib/donnees/travaux.js'
-import { dateCourte } from '@admin/dates.js'
+import { periodeCourte } from '@/vues/travaux/etat.js'
 import { comparable } from '@admin/texte.js'
 
 /* Une seule recherche pour toute la carte : un projet, un chantier, un
  * signalement, ou une adresse (Géoplateforme). Elle ne lit que les modules
  * que l'espace a ouverts, et seulement quand on l'ouvre. Choisir un résultat
- * ouvre son module et le montre sur la carte. */
+ * ouvre son module et le montre sur la carte. Les résultats suivent la frappe ;
+ * seules les adresses, demandées au réseau, attendent qu'elle se pose. */
 const props = defineProps({ espace: { type: Object, required: true } })
 const ouvert = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['adresse'])
@@ -27,6 +28,7 @@ const router = useRouter()
 
 const texte = ref('')
 const cherche = refDebounced(texte, 180)
+const filtre = ref(null)
 const donnees = ref(null)
 const adresses = ref([])
 const enCours = ref(false)
@@ -51,12 +53,23 @@ async function charger() {
     })),
   }
 }
-watch(ouvert, (o) => {
-  if (o) charger()
-  else texte.value = ''
+watch(ouvert, async (o) => {
+  if (!o) { texte.value = ''; return }
+  await charger()
+  premierEnAvant()
 })
 
-const mots = computed(() => comparable(cherche.value).split(/\s+/).filter(Boolean))
+/* La frappe met en avant le premier résultat, qu'Entrée choisit. Ce qui arrive
+ * après elle (les projets lus à l'ouverture, les adresses) peut remplacer
+ * celui qui l'était : si plus aucun ne l'est, le premier de la liste prend sa
+ * place, comme par la touche Début du champ. */
+async function premierEnAvant() {
+  await nextTick()
+  const champ = filtre.value?.$el
+  if (champ && !champ.hasAttribute('aria-activedescendant')) champ.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }))
+}
+
+const mots = computed(() => comparable(texte.value).split(/\s+/).filter(Boolean))
 const trouve = (liste, n) => (mots.value.length ? liste.filter((x) => mots.value.every((m) => x.cherche.includes(m))).slice(0, n) : [])
 
 const projets = computed(() => {
@@ -73,7 +86,8 @@ watch(cherche, async (q) => {
   controleur = new AbortController()
   enCours.value = true
   try {
-    adresses.value = await chercherAdresses(q, props.espace.centre, controleur.signal)
+    adresses.value = await chercherAdresses(q, props.espace, controleur.signal)
+    premierEnAvant()
   } catch { /* une frappe plus récente a pris la main */ }
   enCours.value = false
 })
@@ -89,9 +103,9 @@ function choisirAdresse(a) {
   emit('adresse', a)
 }
 
-const rien = computed(() => cherche.value.trim().length >= 3 && !enCours.value
+// « Rien » attend la réponse des adresses pour ce qui est tapé
+const rien = computed(() => texte.value.trim().length >= 3 && cherche.value === texte.value && !enCours.value
   && !projets.value.length && !chantiers.value.length && !signalements.value.length && !adresses.value.length)
-const dates = (c) => [c.debut, c.fin].map((t) => dateCourte(t) || '…').join(' → ')
 </script>
 
 <template>
@@ -103,6 +117,7 @@ const dates = (c) => [c.debut, c.fin].map((t) => dateCourte(t) || '…').join(' 
         <div class="flex items-center gap-3 border-b px-5">
           <Icone :icone="Search01Icon" class="size-5 shrink-0 text-muted-foreground" />
           <ListboxFilter
+            ref="filtre"
             v-model="texte"
             auto-focus
             class="h-14 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
@@ -113,7 +128,7 @@ const dates = (c) => [c.debut, c.fin].map((t) => dateCourte(t) || '…').join(' 
         </div>
         <CommandList class="max-h-[min(60vh,32rem)] p-2">
           <p v-if="rien" class="px-4 py-10 text-center text-sm text-muted-foreground">
-            Rien ne correspond à « {{ cherche }} ». Essayez un autre mot, ou une adresse avec sa commune.
+            Rien ne correspond à « {{ texte }} ». Essayez un autre mot, ou une adresse avec sa commune.
           </p>
           <CommandGroup v-if="projets.length" :heading="mots.length ? 'Projets' : 'Projets récents'">
             <CommandItem v-for="p in projets" :key="`p${p.id}`" :value="`p${p.id}`" class="gap-3 py-2" @select="aller('carte', { projet: p.id })">
@@ -130,7 +145,7 @@ const dates = (c) => [c.debut, c.fin].map((t) => dateCourte(t) || '…').join(' 
               <IconeDonnee :icone="c.icone || 'fa-solid fa-road-barrier'" :couleur="module('travaux')?.couleur" class="size-10 rounded-xl" />
               <span class="min-w-0 flex-1">
                 <span class="block truncate">{{ c.nom }}</span>
-                <span class="block truncate text-xs font-normal text-muted-foreground">{{ c.adresse || c.commune }} · {{ dates(c) }}</span>
+                <span class="block truncate text-xs font-normal text-muted-foreground">{{ c.adresse || c.commune }} · {{ periodeCourte(c) }}</span>
               </span>
             </CommandItem>
           </CommandGroup>

@@ -5,6 +5,7 @@ import { client } from './client.js'
 import { lienSur } from '@admin/securite.js'
 import { lire, unefois } from './memoire.js'
 import { rendreMarkdown } from '@admin/markdown.js'
+import { documentsDuProjet } from '@admin/documents.js'
 
 const COLONNES = 'id,project_name,category,category_slug,slug,cover_url,meta,description,markdown_url,official_url,created_at'
 
@@ -84,11 +85,9 @@ export function lireArticle(adresse) {
   })
 }
 
-/** Les documents de concertation rattachés au projet. */
-export async function lireDossiers(nomProjet) {
-  const lignes = await lire(
-    client().from('consultation_dossiers').select('id,title,pdf_url').eq('project_name', nomProjet).order('title'),
-  )
+/** Les documents de concertation du projet, retrouvés comme dans l'administration (@admin/documents.js). */
+export async function lireDossiers(p) {
+  const lignes = await documentsDuProjet({ id: p.id, nom: p.nom }, { base: client(), lire })
   return lignes.map((d) => ({ id: d.id, titre: d.title, adresse: lienSur(d.pdf_url) })).filter((d) => d.adresse)
 }
 

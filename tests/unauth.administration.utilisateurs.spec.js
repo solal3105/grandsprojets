@@ -77,4 +77,25 @@ test.describe('20.5 - Utilisateurs', () => {
     await expect(messages(page).filter({ hasText: 'agent.urbanisme@ville-exemple.fr' })).toBeVisible();
     expect(await invitations(page)).toEqual([expect.objectContaining({ email: 'agent.urbanisme@ville-exemple.fr', ville: 'ville-exemple', role: 'invited' })]);
   });
+
+  test('20.5.6 - Un contributeur qui ouvre la page par son adresse lit qu\'elle est réservée, sans rien lire de l\'équipe', async ({ page }) => {
+    const lectures = [];
+    page.on('request', (r) => { if (r.url().includes('/rest/v1/rpc/')) lectures.push(r.url()); });
+    await ouvrirAdministration(page, PAGE, { role: 'invited' });
+    await expect(page.getByRole('heading', { level: 1, name: 'Utilisateurs' })).toBeVisible();
+    await expect(page.getByText('Page réservée aux administrateurs')).toBeVisible();
+    await expect(page.getByText('pour inviter une personne ou changer un rôle, demandez-le à l\'un d\'eux')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Inviter une personne' })).toHaveCount(0);
+    await expect(lignes(page)).toHaveCount(0);
+    expect(lectures).toEqual([]);
+  });
+
+  test('20.5.7 - Le menu de rôle ne s\'offre qu\'à un administrateur, comme la garde de la base', async () => {
+    const { roleFige } = await import('../admin-src/src/ecrans/utilisateurs/equipe.js');
+    const voirie = { id: 'u3', role: 'invited', ville: ['ville-exemple'] };
+    const compte = (role, villes) => ({ user: { id: 'moi' }, isAdmin: role === 'admin', isGlobalAdmin: role === 'admin' && villes.includes('global'), villes });
+    expect(roleFige(voirie, compte('invited', ['ville-exemple']))).toBe('Seul un administrateur peut changer le rôle d\'un compte.');
+    expect(roleFige(voirie, compte('admin', ['ville-exemple']))).toBe('');
+    expect(roleFige(voirie, compte('admin', ['global']))).toBe('');
+  });
 });

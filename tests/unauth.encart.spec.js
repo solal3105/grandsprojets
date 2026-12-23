@@ -59,7 +59,8 @@ test.describe('0.35.2 - Encart : variante carte d\'essai', () => {
     await expect(encart(page)).toContainText('Carte d\'essai', { timeout: 10000 });
     await expect(encart(page).getByRole('link', { name: /Découvrir Open Projets/ }))
       .toHaveAttribute('href', 'https://openprojets.com/?ref=essai-invite');
-    await expect(encart(page).getByRole('link', { name: /Voir l'espace Métropole de Lyon/ }))
+    // L'espace de démonstration se nomme comme tel : la Métropole de Lyon ne l'alimente pas
+    await expect(encart(page).getByRole('link', { name: /Voir l'espace de démonstration/ }))
       .toHaveAttribute('href', 'https://openprojets.com/ville/metropole-lyon/carte');
   });
 

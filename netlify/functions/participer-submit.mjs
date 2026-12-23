@@ -41,6 +41,7 @@ import {
 } from './lib/participer-common.mjs';
 import {
   hasServiceKey,
+  svcSelect,
   svcInsert,
   svcCount,
   svcDelete,
@@ -180,9 +181,8 @@ export default async (req, context) => {
       return jsonResp(403, { error: ctx.settings.pause_message || 'Les dépôts sont momentanément suspendus' }, cors);
     }
     const categories = await loadCategories(d.ville, { enabledOnly: true });
-    if (!categories.some((c) => c.category_key === d.categoryKey)) {
-      return jsonResp(400, { error: 'Catégorie inconnue' }, cors);
-    }
+    const categorie = categories.find((c) => c.category_key === d.categoryKey);
+    if (!categorie) return jsonResp(400, { error: 'Catégorie inconnue' }, cors);
 
     const ipHash = await hashIp(context?.ip);
     if (await quotaAtteint(d, ipHash, ctx.settings)) {
@@ -215,12 +215,18 @@ export default async (req, context) => {
 
     /* Sans le message de confirmation, le dépôt est un orphelin invisible de
        tous : mieux vaut le refuser franchement que laisser l'habitant croire
-       qu'il a signalé quelque chose. */
+       qu'il a signalé quelque chose. La ville passe avant le jeton dans le
+       lien : coupé par une messagerie, il mène encore à la carte de la
+       commune (participer-confirm). Le nom de la carte n'y est qu'un repère :
+       s'il ne se lit pas, le message part sans lui. */
+    const [marque] = await svcSelect('city_branding', { select: 'brand_name', ville: `eq.${d.ville}`, limit: '1' }).catch(() => []);
     const mail = await mailConfirmation({
       to: d.email,
-      confirmUrl: `${SITE}/api/participer/confirm?token=${row.confirm_token}`,
+      confirmUrl: `${SITE}/api/participer/confirm?ville=${d.ville}&token=${row.confirm_token}`,
       replyTo: ctx.settings?.notify_email || null,
       groupe: Boolean(appareilHash),
+      espace: String(marque?.brand_name || '').trim() || null,
+      categorie: categorie.label || null,
     });
     if (mail.status !== 'envoye') {
       await svcDelete(TABLE, { id: `eq.${id}` });

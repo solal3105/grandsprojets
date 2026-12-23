@@ -321,12 +321,19 @@ async function expedier({ to, subject, text, titre, apercu, corps, replyTo, pied
 }
 
 /**
- * 1er message : lien de confirmation du dépôt.
+ * 1er message : lien de confirmation du dépôt. Il dit sur quelle carte et
+ * dans quelle catégorie, deux faits lus en base, jamais ce que la personne a
+ * écrit : son adresse n'est pas encore prouvée, et le message ne doit pas
+ * porter le texte de n'importe qui vers n'importe quelle boîte.
  * `groupe` : le dépôt vient d'un navigateur identifié, le lien transmettra donc
  * aussi les autres dépôts de ce navigateur. Sans lui, la phrase qui l'annonce
  * serait fausse et n'est pas écrite.
  */
-export function mailConfirmation({ to, confirmUrl, replyTo, groupe = false }) {
+export function mailConfirmation({ to, confirmUrl, replyTo, groupe = false, espace = null, categorie = null }) {
+  const faits = [
+    ...(espace ? [['Carte', espace]] : []),
+    ...(categorie ? [['Catégorie', categorie]] : []),
+  ];
   const serie = 'Un seul clic suffit : ce lien transmet aussi les autres points que vous signalerez '
     + 'depuis le même navigateur avec cette adresse, et vous n\'aurez plus à confirmer les suivants.';
   return expedier({
@@ -336,10 +343,11 @@ export function mailConfirmation({ to, confirmUrl, replyTo, groupe = false }) {
     text: [
       'Bonjour,',
       '',
-      'Vous venez de déposer un signalement sur la carte participative de votre collectivité.',
-      'Pour le transmettre, confirmez votre adresse en ouvrant ce lien :',
+      'Vous venez de déposer un signalement sur la carte participative de votre collectivité. Pour le transmettre, confirmez votre adresse en ouvrant ce lien :',
       confirmUrl,
       '',
+      ...faits.map(([libelle, valeur]) => `${libelle} : ${valeur}`),
+      ...(faits.length ? [''] : []),
       ...(groupe ? [serie, ''] : []),
       `Sans confirmation sous ${PURGE_AFTER_DAYS} jours, le signalement sera supprimé.`,
       "Si vous n'êtes pas à l'origine de ce dépôt, ignorez simplement ce message.",
@@ -349,6 +357,7 @@ export function mailConfirmation({ to, confirmUrl, replyTo, groupe = false }) {
     corps: [
       texte('Bonjour,'),
       texte('Vous venez de déposer un signalement sur la carte participative de votre collectivité. Pour le transmettre, confirmez votre adresse :'),
+      ...(faits.length ? [releve(faits.map(([libelle, valeur]) => [libelle, echapper(valeur)]))] : []),
       bouton(confirmUrl, 'Confirmer mon signalement'),
       ...(groupe ? [texte(echapper(serie))] : []),
       texte(`Sans confirmation sous ${PURGE_AFTER_DAYS} jours, le signalement sera supprimé. Si vous n'êtes pas à l'origine de ce dépôt, ignorez simplement ce message.`),
@@ -375,7 +384,7 @@ export function mailAccuse({ to, items, replyTo }) {
         'Vous pouvez suivre son traitement à tout moment ici :',
         suiviUrl,
         '',
-        'Vous serez informé par email à chaque étape de son traitement.',
+        'Vous serez informé par e-mail à chaque étape de son traitement.',
       ].join('\n'),
       titre: 'Votre signalement est transmis',
       apercu: `Sa référence est ${reference}. Vous serez informé à chaque étape.`,
@@ -393,6 +402,7 @@ export function mailAccuse({ to, items, replyTo }) {
     });
   }
   const precision = (it) => [it.categorie, it.adresse].filter(Boolean).join(', ');
+  const etat = `Vos ${items.length} signalements ont bien été transmis à votre collectivité. Chacun a sa référence et sa page de suivi :`;
   return expedier({
     to,
     replyTo,
@@ -400,16 +410,16 @@ export function mailAccuse({ to, items, replyTo }) {
     text: [
       'Bonjour,',
       '',
-      `Vos ${items.length} signalements ont bien été transmis à votre collectivité. Chacun a sa référence et sa page de suivi :`,
+      etat,
       '',
       ...items.flatMap((it) => [`${it.reference} (${precision(it)}) :`, it.suiviUrl, '']),
-      'Vous serez informé par email à chaque étape de leur traitement.',
+      'Vous serez informé par e-mail à chaque étape de leur traitement.',
     ].join('\n'),
     titre: `Vos ${items.length} signalements sont transmis`,
     apercu: 'Chacun a sa référence et sa page de suivi.',
     corps: [
       texte('Bonjour,'),
-      texte(`Vos ${items.length} signalements ont bien été transmis à votre collectivité. Chacun a sa référence et sa page de suivi :`),
+      texte(echapper(etat)),
       releve(items.map((it) => [precision(it) || it.reference, lien(it.suiviUrl, `Suivre ${it.reference}`)])),
       texte('Vous serez informé par e-mail à chaque étape de leur traitement.'),
     ],

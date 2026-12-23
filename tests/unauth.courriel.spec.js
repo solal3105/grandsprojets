@@ -150,6 +150,17 @@ test.describe('0.105 - E-mails sur la charte de la gamme', () => {
     expect(envois[1].html).toContain('déposé avec cette adresse');
   });
 
+  test('0.105.10 - RÉGRESSION : la confirmation d\'un signalement dit sa carte et sa catégorie, jamais ce que la personne a écrit', async () => {
+    // Le message ne disait ni la commune ni ce qu'on confirmait ; l'adresse n'étant pas prouvée, il ne porte que des faits lus en base
+    await mailConfirmation({ to: 'a@b.fr', confirmUrl: SUIVI, espace: 'Grand Lyon', categorie: 'Voirie <b>' });
+    const { html, text } = envois[0];
+    expect(text).toContain('Carte : Grand Lyon');
+    expect(text).toContain('Catégorie : Voirie <b>');
+    expect(html).toContain('Grand Lyon');
+    expect(html).toContain('Voirie &lt;b&gt;');
+    expect(text).toContain('Pour le transmettre');
+  });
+
   test('0.105.6 - le logo et la police sont servis par le site, aux adresses écrites dans le gabarit', () => {
     const html = courriel({ titre: 'x', corps: '' });
     const logo = /src="https:\/\/openprojets\.com\/img\/logos\/([^"]+)"/.exec(html)?.[1];

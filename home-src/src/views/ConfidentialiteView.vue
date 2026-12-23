@@ -105,8 +105,8 @@
 
         <p class="mt-12 text-ink-soft leading-relaxed max-w-[65ch]">
           Pour exercer vos droits d'accès, de rectification ou d'effacement, ou
-          pour toute question sur ce traitement, écrivez-nous depuis la
-          <router-link to="/contact" class="font-medium text-ink underline decoration-black/20 underline-offset-4 hover:decoration-ink">page contact</router-link>.
+          pour toute question sur ce traitement, écrivez-nous à
+          <a :href="`mailto:${CONTACT_EMAIL}`" class="font-medium text-ink underline decoration-black/20 underline-offset-4 hover:decoration-ink">{{ CONTACT_EMAIL }}</a>.
         </p>
         </div>
       </div>
@@ -144,6 +144,7 @@ import Icone from '@/components/Icone.vue'
 import { ref, computed, onMounted } from 'vue'
 import { ChartColumnIcon, ShieldBanIcon, Tick02Icon, UnavailableIcon } from '@hugeicons/core-free-icons'
 import FondTrame from '@/components/FondTrame.vue'
+import { CONTACT_EMAIL } from '@/data/siteUrls.js'
 
 const optedOut = ref(false)
 const actif = ref(false)
@@ -259,7 +260,7 @@ const participer = [
   },
   {
     term: 'La collectivité est responsable de ce traitement',
-    desc: 'Le signalement citoyen relève de la mission d\'intérêt public de la collectivité qui a activé le module. Open Projets traite ces données pour son compte et les héberge dans l\'Union européenne. Pour exercer vos droits, adressez-vous à la collectivité concernée ou écrivez-nous depuis la page contact.',
+    desc: `Le signalement citoyen relève de la mission d'intérêt public de la collectivité qui a activé le module. Open Projets traite ces données pour son compte et les héberge dans l'Union européenne. Pour exercer vos droits, adressez-vous à la collectivité concernée ou écrivez-nous à ${CONTACT_EMAIL}.`,
   },
   {
     term: 'Le texte d\'un signalement peut être transmis à OpenAI, aux États-Unis',

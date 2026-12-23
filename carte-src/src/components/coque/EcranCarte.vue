@@ -21,6 +21,7 @@ import { poserTete } from '@/lib/tete.js'
 import VueParticiper from '@/vues/participer/VueParticiper.vue'
 import VueProjets from '@/vues/projets/VueProjets.vue'
 import VueTravaux from '@/vues/travaux/VueTravaux.vue'
+import { useAvisConfirmation } from '@/vues/participer/avis.js'
 import { metaCarte } from '@titres'
 
 /* L'écran d'un espace : la carte en plein écran, et par-dessus, le panneau
@@ -55,6 +56,8 @@ watch(module, (m) => {
   poserTete({ titre: meta.title, description: meta.description, favicon: props.espace.favicon })
   mesurer('module_opened', { module: m.cle })
 }, { immediate: true })
+
+useAvisConfirmation()
 
 // Les anciennes adresses d'un projet (?cat=…&project=…, partagées depuis la
 // carte d'avant) ouvrent le même projet
@@ -118,8 +121,6 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
 
 <template>
   <div class="fixed inset-0 overflow-hidden" :style="{ '--tiroir': `${telephone ? hauteurTiroir : 0}px` }">
-    <CarteFond :espace="espace" :fond="fond" :marges="marges" :penchee="penchee" />
-
     <!-- Ordinateur : le panneau à gauche -->
     <Motion
       v-if="!telephone"
@@ -182,5 +183,8 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
     />
 
     <Recherche v-if="reglage('search')" v-model:open="recherche" :espace="espace" @adresse="montrerAdresse" />
+
+    <!-- Sous tout le reste, mais la dernière au clavier : le panneau et les commandes passent avant la carte et ses sources -->
+    <CarteFond :espace="espace" :fond="fond" :marges="marges" :penchee="penchee" class="-z-10" />
   </div>
 </template>

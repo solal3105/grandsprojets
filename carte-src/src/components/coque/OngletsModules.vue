@@ -3,7 +3,10 @@ import { Motion } from 'motion-v'
 
 /* Les modules de l'espace (Carte, Travaux, Signalement), dans l'ordre et sous
  * les noms que la collectivité a réglés. L'onglet ouvert porte la couleur de
- * son module : elle dit où l'on est, jamais ce qu'on peut faire. */
+ * son module : elle dit où l'on est, jamais ce qu'on peut faire. Chaque onglet
+ * prend la largeur de son nom, puis sa part de la place qui reste : sur un
+ * petit écran, un nom long n'est pas coupé pour laisser la même place aux
+ * courts. */
 defineProps({
   ville: { type: String, required: true },
   modules: { type: Array, required: true },
@@ -15,11 +18,7 @@ const TEINTES = { carte: 'text-mod-carte', travaux: 'text-mod-travaux', particip
 </script>
 
 <template>
-  <nav
-    aria-label="Modules de la carte"
-    class="grid gap-1 rounded-full bg-foreground/[0.06] p-1"
-    :style="{ gridTemplateColumns: `repeat(${modules.length}, minmax(0, 1fr))` }"
-  >
+  <nav aria-label="Modules de la carte" class="flex gap-1 rounded-full bg-foreground/[0.06] p-1">
     <RouterLink
       v-for="m in modules"
       :key="m.cle"
@@ -30,7 +29,7 @@ const TEINTES = { carte: 'text-mod-carte', travaux: 'text-mod-travaux', particip
       <a
         :href="href"
         :aria-current="m.cle === actif ? 'page' : undefined"
-        class="relative flex h-9 min-w-0 items-center justify-center gap-2 rounded-full px-2 text-[0.8125rem] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 aria-[current=page]:text-foreground"
+        class="relative flex h-9 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-full px-1.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 aria-[current=page]:text-foreground"
         @click="navigate"
       >
         <Motion

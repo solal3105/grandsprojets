@@ -32,7 +32,8 @@ import { INTERACTIVES, SOURCE, mettreEnAvant, ouvrirGroupe, poserSignalements, t
  * traitement, et le bouton pour signaler à son tour. La liste suit la zone
  * affichée ; les catégories et le statut filtrent la carte et la liste. Le
  * lien de suivi reçu par e-mail (?participer_suivi=) ouvre le signalement de
- * son auteur, même avant sa publication. */
+ * son auteur, même avant sa publication. L'avis d'un lien de confirmation qui
+ * n'a pas abouti (?participer=) est lu par EcranCarte, sur tout module. */
 defineProps({ module: { type: Object, required: true } })
 
 const { espace, deplier } = usePage()
@@ -45,18 +46,15 @@ const flux = useChoix('signaler')
 const route = useRoute()
 const router = useRouter()
 
-/* Le jeton de suivi et l'avis de confirmation sont lus puis retirés de
- * l'adresse au plus tôt : ni l'historique ni la mesure d'audience ne les
- * gardent (analytics.js masque aussi le jeton). */
-const { participer_suivi: jeton, participer: avis } = route.query
-if (jeton || avis) {
+/* Le jeton de suivi est lu puis retiré de l'adresse au plus tôt : ni
+ * l'historique ni la mesure d'audience ne le gardent (analytics.js le masque
+ * aussi). */
+const { participer_suivi: jeton } = route.query
+if (jeton) {
   const requete = { ...route.query }
   delete requete.participer_suivi
-  delete requete.participer
   router.replace({ query: requete })
 }
-if (avis === 'lien-invalide') toast.warning('Ce lien de confirmation n\'est plus valide', { description: 'Il a déjà servi ou a expiré. Votre signalement confirmé reste suivi par la collectivité.' })
-if (avis === 'erreur') toast.error('La confirmation n\'a pas abouti', { description: 'Réessayez avec le lien reçu par e-mail dans un instant.' })
 
 const perso = shallowRef(null)
 if (jeton) {
@@ -110,7 +108,10 @@ const fermerDetail = () => {
   if (perso.value) perso.value = null
   else choix.fermer()
 }
-const signaler = computed(() => flux.valeur.value === '1' && reglage.value && !enPause.value)
+// Le formulaire est ouvert à l'une de ses étapes (?signaler=1 à 4), chacune en haut de la colonne
+const signaler = computed(() => flux.valeur.value != null && reglage.value && !enPause.value)
+const formulaire = ref(null)
+watch(() => flux.valeur.value, () => formulaire.value?.$el?.scrollTo?.({ top: 0 }), { flush: 'post' })
 
 useCouches((m) => poserSignalements(m, donnees.value.geojson, reglage.value.categories, theme.value), () => donnees.value && reglage.value)
 const { montrer } = useInteraction({
@@ -267,6 +268,7 @@ const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
       <Motion
         v-if="signaler"
         key="signaler"
+        ref="formulaire"
         class="defilement overflow-y-auto px-5 pb-6"
         :initial="{ opacity: 0, y: 24 }"
         :animate="{ opacity: 1, y: 0 }"

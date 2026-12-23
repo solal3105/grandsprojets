@@ -14,7 +14,7 @@ Chaque début de mandat produit le même document. Quarante pages, une belle pho
 
 Faites le test autour de vous : combien de vos habitants savent citer trois projets que la commune s'est engagée à livrer d'ici 2032 ? Combien savent ce qui va se passer dans leur rue ? Le problème n'est presque jamais le contenu du plan. C'est son support.
 
-Ce guide s'adresse aux équipes qui préparent l'annonce de leur plan de mandat 2026-2032 : élus, secrétaires généraux de mairie, chargés de communication (pour les communes de moins de 5 000 habitants, notre [checklist communication de début de mandat](/home/ressources/communication-debut-de-mandat-petite-commune) en est le complément naturel). Il explique pourquoi la fenêtre de publication idéale est maintenant, ce qui distingue une carte de mandat utile d'une plaquette interactive, et comment la construire en six étapes, avec les pièges vus sur le terrain.
+Ce guide s'adresse aux équipes qui préparent l'annonce de leur plan de mandat 2026-2032 : élus, secrétaires généraux de mairie, chargés de communication (pour les communes de moins de 5 000 habitants, notre [checklist communication de début de mandat](/ressources/communication-debut-de-mandat-petite-commune) en est le complément naturel). Il explique pourquoi la fenêtre de publication idéale est maintenant, ce qui distingue une carte de mandat utile d'une plaquette interactive, et comment la construire en six étapes, avec les pièges vus sur le terrain.
 
 ## Le paradoxe du plan de mandat
 
@@ -65,7 +65,7 @@ Et ce qu'une carte de mandat n'est pas : un SIG d'expert (vos habitants ne liron
 
 **4. Nommer la personne qui met à jour, et fixer le rythme.** C'est l'étape que tout le monde saute, et c'est elle qui décide du sort de la carte. Une carte qui affiche « travaux : démarrage septembre 2026 » en février 2027 fait plus de dégâts que pas de carte du tout. Le rythme réaliste : une passe de mise à jour après chaque conseil municipal, car les délibérations sont la source naturelle des changements de statut. Une personne nommée, une heure par mois. C'est d'ailleurs le critère qui devrait guider votre choix d'outil, quel qu'il soit : changer un statut ou une date doit prendre deux clics, pas une formation. Si vous ne pouvez pas garantir cette heure mensuelle, ne publiez pas encore.
 
-**5. Publier au bon moment, brancher les canaux existants.** Le bon moment, on l'a vu : l'annonce du plan de mandat, entre le débat d'orientation budgétaire et le vote du budget 2027. Le jour J, la carte s'intègre sur le site de la commune, un [QR code](/home/ressources/qr-code-panneau-chantier) part dans le magazine municipal, le lien accompagne le communiqué à la presse locale. Ensuite, chaque actualité projet renvoie vers sa fiche : c'est la fiche qui cumule l'audience au fil des années, pas l'article d'annonce.
+**5. Publier au bon moment, brancher les canaux existants.** Le bon moment, on l'a vu : l'annonce du plan de mandat, entre le débat d'orientation budgétaire et le vote du budget 2027. Le jour J, la carte s'intègre sur le site de la commune, un [QR code](/ressources/qr-code-panneau-chantier) part dans le magazine municipal, le lien accompagne le communiqué à la presse locale. Ensuite, chaque actualité projet renvoie vers sa fiche : c'est la fiche qui cumule l'audience au fil des années, pas l'article d'annonce.
 
 **6. Faire vivre la carte aux jalons du mandat.** Mars 2027 : un an de mandat, la presse locale et l'opposition feront les comptes. Une carte « promis, lancé, livré » est le meilleur support de bilan qui existe : ce sont des faits datés, pas un discours. Rebelote à mi-mandat en 2029, puis au bilan de 2032. La même carte sert les trois rendez-vous ; c'est un investissement qui s'amortit sur six ans.
 
@@ -81,7 +81,7 @@ Et ce qu'une carte de mandat n'est pas : un SIG d'expert (vos habitants ne liron
 
 Trois familles de solutions, honnêtement.
 
-**Une page web bien faite**, comme celles d'Ivry-sur-Seine ou de Moissy-Cramayel. C'est déjà beaucoup mieux qu'un PDF, à la portée de toute commune disposant d'un site correct. Sa limite : pas d'entrée géographique, pas de statuts évolutifs, et la mise à jour dépend de la refonte de la page. Pour voir ce que font concrètement neuf collectivités, du village à la capitale, nous avons publié un [banc d'essai détaillé des pages travaux et projets](/home/ressources/pages-travaux-exemples-collectivites).
+**Une page web bien faite**, comme celles d'Ivry-sur-Seine ou de Moissy-Cramayel. C'est déjà beaucoup mieux qu'un PDF, à la portée de toute commune disposant d'un site correct. Sa limite : pas d'entrée géographique, pas de statuts évolutifs, et la mise à jour dépend de la refonte de la page. Pour voir ce que font concrètement neuf collectivités, du village à la capitale, nous avons publié un [banc d'essai détaillé des pages travaux et projets](/ressources/pages-travaux-exemples-collectivites).
 
 **Le SIG de la collectivité**, pour celles qui en ont un. Puissant, mais conçu pour les services techniques : l'interface, le vocabulaire et les couches de données parlent aux experts, rarement aux habitants.
 

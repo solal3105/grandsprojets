@@ -1,17 +1,34 @@
-/* L'avancement d'un chantier (colonne `etat`), sa source et son icône par
- * défaut : le vocabulaire commun aux pages de la section Travaux.
- * `point` est la classe du thème de la pastille ; `trait` la même couleur en
- * hexadécimal pour la carte et la frise (Mapbox ne lit pas les variables
- * CSS) ; `groupe` le filtre de la liste qui le range (« Prévu » va avec « À
- * venir »). */
+/* L'avancement d'un chantier, sa source et son icône par défaut : le
+ * vocabulaire commun aux pages de la section Travaux. L'avancement se lit
+ * dans ses dates, jour après jour, comme sur la carte publique : la colonne
+ * `etat` n'en garde que la valeur du jour de l'enregistrement. `point` est la
+ * classe du thème de la pastille ; `trait` la même couleur en hexadécimal
+ * pour la carte et la frise (Mapbox ne lit pas les variables CSS) ; `groupe`
+ * le filtre de la liste qui le range. */
+import { aujourdhuiAParis, jourCalendaire } from '@/lib/dates.js'
 
 export const ETATS = [
   { valeur: 'en_cours', libelle: 'En cours', point: 'bg-success', trait: '#0d9f6e', groupe: 'en-cours' },
   { valeur: 'a_venir', libelle: 'À venir', point: 'bg-sky-500', trait: '#0ea5e9', groupe: 'a-venir' },
-  { valeur: 'prevu', libelle: 'Prévu', point: 'bg-indigo-400', trait: '#818cf8', groupe: 'a-venir' },
   { valeur: 'termine', libelle: 'Terminé', point: 'bg-muted-foreground/60', trait: '#9ca3af', groupe: 'termines' },
 ]
 export const etatDe = (valeur) => ETATS.find((e) => e.valeur === valeur) || ETATS[0]
+
+/**
+ * `en_cours`, `a_venir` ou `termine` à la date du jour (à Paris), comme sur la
+ * carte publique : un chantier est en cours de son premier jour au soir du
+ * dernier ; sans dates, il l'est chaque jour.
+ */
+export function etatParDates(debut, fin, maintenant = new Date()) {
+  const ajd = aujourdhuiAParis(maintenant)
+  const [d, f] = [jourCalendaire(debut), jourCalendaire(fin)]
+  if (f && f < ajd) return 'termine'
+  if (d && d > ajd) return 'a_venir'
+  return 'en_cours'
+}
+
+/** L'avancement d'un chantier (son entrée de ETATS), lu dans ses dates. */
+export const etatDuChantier = (c, maintenant) => etatDe(etatParDates(c.date_debut, c.date_fin, maintenant))
 
 export const ICONE_CHANTIER = 'fa-solid fa-helmet-safety'
 // La couleur des chantiers sur la carte publique, tant que l'espace n'en a pas choisi
@@ -40,10 +57,13 @@ export function periode(debut, fin, formatDate) {
 }
 
 const JOUR = 86400000
-/** Le jour d'une date « 2026-03-10 » (ou d'un horodatage), à midi pour ignorer les changements d'heure. */
-export const jourDe = (v) => (v ? new Date(`${String(v).slice(0, 10)}T12:00:00`) : null)
-/** Aujourd'hui, à midi. */
-export const aujourdhui = (maintenant = new Date()) => jourDe(maintenant.toLocaleDateString('sv-SE'))
+/** Le jour d'une date « 2026-03-10 » (ou d'un horodatage, au jour de Paris), à midi pour ignorer les changements d'heure. */
+export const jourDe = (v) => {
+  const jour = jourCalendaire(v)
+  return jour ? new Date(`${jour}T12:00:00`) : null
+}
+/** Aujourd'hui à Paris, à midi. */
+export const aujourdhui = (maintenant = new Date()) => jourDe(aujourdhuiAParis(maintenant))
 const ecart = (a, b) => Math.round((b - a) / JOUR)
 const jours = (n) => (n <= 1 ? (n === 1 ? 'demain' : 'aujourd\'hui') : `dans ${n} jours`)
 const passe = (n) => (n <= 1 ? (n === 1 ? 'hier' : 'aujourd\'hui') : `il y a ${n} jours`)
@@ -51,15 +71,12 @@ const passe = (n) => (n <= 1 ? (n === 1 ? 'hier' : 'aujourd\'hui') : `il y a ${n
 /**
  * Où en est un chantier à la date du jour, d'après ses dates : la part du
  * temps écoulée (`part`, de 0 à 1, null sans les deux dates ou avant le début) et une phrase
- * courte (« Fin dans 12 jours »). `depasse` signale un chantier saisi encore
- * en cours ou à venir alors que sa fin est passée : sa fiche est à mettre à
- * jour.
+ * courte (« Finit dans 12 jours »).
  */
 export function avancementDe(c, maintenant = new Date()) {
   const debut = jourDe(c.date_debut)
   const fin = jourDe(c.date_fin)
   const ajd = aujourdhui(maintenant)
-  const depasse = !!fin && fin < ajd && c.etat !== 'termine'
   let part = null
   if (debut && fin && fin >= debut && debut <= ajd) part = Math.min(1, Math.max(0, (ajd - debut) / Math.max(fin - debut, JOUR)))
   let texte = 'Sans dates'
@@ -67,8 +84,11 @@ export function avancementDe(c, maintenant = new Date()) {
   else if (debut && debut > ajd) texte = `Commence ${jours(ecart(ajd, debut))}`
   else if (fin) texte = ecart(ajd, fin) === 0 ? 'Finit aujourd\'hui' : `Finit ${jours(ecart(ajd, fin))}`
   else if (debut) texte = `Commencé ${passe(ecart(debut, ajd))}`
-  return { part, texte, depasse }
+  return { part, texte }
 }
 
 /** Le nombre de jours entre aujourd'hui et une date (positif dans le futur). */
-export const joursAvant = (date, maintenant = new Date()) => (date ? ecart(aujourdhui(maintenant), jourDe(date)) : null)
+export function joursAvant(date, maintenant = new Date()) {
+  const jour = jourDe(date)
+  return jour ? ecart(aujourdhui(maintenant), jour) : null
+}

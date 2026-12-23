@@ -115,6 +115,11 @@ export default async (req) => {
           if (!isAdmin) return jsonResp(403, { error: 'Le rejet est réservé aux administrateurs' }, cors);
           if (!message) return jsonResp(400, { error: 'Un motif est obligatoire pour un rejet' }, cors);
         }
+        /* Le même statut ne se réapplique pas : sans message, rien ne change et
+           l'habitant ne reçoit pas une seconde fois le même avis ; avec un
+           message, seul le message part, et la date de clôture reste la sienne. */
+        const memeStatut = statutKey === row.statut_key && (!body?.doublon_de || body.doublon_de === row.doublon_de);
+        if (memeStatut && !message) return jsonResp(409, { error: 'Ce signalement a déjà ce statut, rien n\'a été envoyé à l\'habitant' }, cors);
         const patch = {
           statut_key: statutKey,
           closed_at: STATUTS_CLOS.has(statutKey) ? new Date().toISOString() : null,
@@ -133,7 +138,9 @@ export default async (req) => {
             patch.doublon_de = duplicateOf;
           }
         }
-        const [updated] = await svcUpdate('participer_signalements', { id: `eq.${id}`, select: TEAM_COLUMNS }, patch);
+        const [updated] = memeStatut
+          ? await svcSelect('participer_signalements', { select: TEAM_COLUMNS, id: `eq.${id}`, limit: '1' })
+          : await svcUpdate('participer_signalements', { id: `eq.${id}`, select: TEAM_COLUMNS }, patch);
         await insertEvent({
           signalementId: id, ville, type: 'statut',
           oldStatut: row.statut_key, newStatut: statutKey,

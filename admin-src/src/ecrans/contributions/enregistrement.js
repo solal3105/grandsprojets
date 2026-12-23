@@ -49,7 +49,7 @@ export async function enregistrerProjet(fiche, base, fait) {
   } else {
     await etape('Les informations du projet n\'ont pas pu être enregistrées', () =>
       api.updateContribution(id, { project_name: nom, category: categorie, ...champs }))
-    // La fiche publique retrouve les documents par le nom du projet
+    // Ses documents portent aussi son nom : la base n'en accepte un, ou un changement, que s'il porte celui de son projet
     if (base.nom && base.nom !== nom) {
       await etape('Les documents n\'ont pas suivi le nouveau nom du projet', () => api.renameConsultationDossiers(id, nom))
     }

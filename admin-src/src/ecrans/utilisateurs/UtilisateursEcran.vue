@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Alert02Icon, Mail01Icon, RefreshIcon, Search01Icon, UserAdd01Icon, UserGroupIcon, UserIcon, UserShield01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -9,6 +9,7 @@ import EnTete from '@/components/EnTete.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import Onglets from '@/components/Onglets.vue'
+import PageReservee from '@/components/PageReservee.vue'
 import { comparable } from '@/lib/texte.js'
 import { ROLES, annoncerInvitation, jamaisConnecte } from './equipe.js'
 import InviterPersonne from './InviterPersonne.vue'
@@ -19,9 +20,10 @@ import { toast, confirm } from '@/lib/messages.js'
 
 /* L'équipe d'un espace : qui y a accès, avec quel rôle, qui n'a jamais
  * ouvert son invitation. On y invite une personne, on lui renvoie son
- * invitation, on change son rôle. L'écran ne propose un changement
- * de rôle que là où la base l'accepte (garde profiles_rights_guard) : la
- * protection reste en base. */
+ * invitation, on change son rôle. La page est celle des administrateurs :
+ * un contributeur qui l'ouvre par son adresse lit qu'elle leur est réservée.
+ * L'écran ne propose un changement de rôle que là où la base l'accepte
+ * (garde profiles_rights_guard) : la protection reste en base. */
 
 // Le nom public de l'espace (« Ville exemple ») plutôt que son code, dès que la base l'a rendu
 const nomEspace = ref(store.city)
@@ -46,7 +48,7 @@ async function charger() {
     chargement.value = false
   }
 }
-onMounted(charger)
+if (store.isAdmin) charger()
 
 const nombre = computed(() => ({
   all: comptes.value.length,
@@ -108,7 +110,13 @@ async function changerRole(u, nouveau) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl">
+  <PageReservee
+    v-if="!store.isAdmin"
+    role="admin"
+    titre="Utilisateurs"
+    texte="L'équipe de l'espace est gérée par ses administrateurs : pour inviter une personne ou changer un rôle, demandez-le à l'un d'eux."
+  />
+  <div v-else class="mx-auto max-w-6xl">
     <EnTete titre="Utilisateurs">
       <Button id="users-invite-btn" @click="invitation = true">
         <Icone :icone="UserAdd01Icon" /> Inviter une personne

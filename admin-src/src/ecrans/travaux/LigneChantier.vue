@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { Alert02Icon, Clock01Icon, Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon, Tick02Icon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
+import { Clock01Icon, Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon, Tick02Icon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,17 +14,17 @@ import Icone from '@/components/Icone.vue'
 import PastilleEtat from '@/components/PastilleEtat.vue'
 import TuileIcone from '@/components/TuileIcone.vue'
 import { adresses } from './adresses.js'
-import { ICONE_CHANTIER, avancementDe, etatDe, periode } from './etat.js'
+import { ICONE_CHANTIER, avancementDe, etatDuChantier, periode } from './etat.js'
 import { store } from '@/lib/store.js'
 import { formatDate } from '@/lib/dates.js'
 
 /* Une ligne de la liste des chantiers : son icône sur la carte, son nom, sa
- * nature et son adresse, puis où il en est (une barre du temps écoulé entre
- * ses dates, « Finit dans 12 jours ») et s'il attend d'être publié. La ligne
- * répond à la carte : survolée, son chantier grossit ; cliquée, il est
+ * nature et son adresse, puis où il en est d'après ses dates (une barre du
+ * temps écoulé, « Finit dans 12 jours ») et s'il attend d'être publié. La
+ * ligne répond à la carte : survolée, son chantier grossit ; cliquée, il est
  * cadré (`choisir`). Le nom ouvre le chantier ; quand la carte lit un flux
- * open data, la ligne se lit seulement et son nom choisit le chantier. Un
- * chantier saisi encore en cours alors que sa fin est passée le signale. */
+ * open data, ou que le compte ne peut pas modifier ce chantier, la ligne se
+ * lit seulement et son nom choisit le chantier. */
 const props = defineProps({
   chantier: { type: Object, required: true },
   couleur: { type: String, default: '' },
@@ -37,12 +37,11 @@ const router = useRouter()
 
 const c = computed(() => props.chantier)
 const nom = computed(() => c.value.name || 'Chantier sans nom')
-const etat = computed(() => etatDe(c.value.etat))
+const etat = computed(() => etatDuChantier(c.value))
 const details = computed(() => [c.value.nature, c.value.localisation].filter(Boolean).join(' · '))
 const dates = computed(() => periode(c.value.date_debut, c.value.date_fin, formatDate))
 const avancement = computed(() => avancementDe(c.value))
 const aValider = computed(() => !c.value.approved && !props.lectureSeule)
-const depasse = computed(() => avancement.value.depasse && !props.lectureSeule)
 
 // Un clic sur la ligne choisit le chantier, sauf sur ce qui a déjà son geste (lien, bouton, menu)
 function cliquer(e) {
@@ -90,19 +89,12 @@ function cliquer(e) {
           <TooltipContent>Dates annoncées sur la carte publique</TooltipContent>
         </Tooltip>
       </div>
-      <div v-if="aValider || depasse" class="mt-1 flex flex-wrap gap-1.5 sm:hidden">
-        <Badge v-if="aValider" variant="outline"><Icone :icone="Clock01Icon" /> À valider</Badge>
-        <Badge v-if="depasse" variant="warning"><Icone :icone="Alert02Icon" /> Fin passée</Badge>
+      <div v-if="aValider" class="mt-1 flex flex-wrap gap-1.5 sm:hidden">
+        <Badge variant="outline"><Icone :icone="Clock01Icon" /> À valider</Badge>
       </div>
     </ItemContent>
 
     <ItemActions class="relative z-10 shrink-0 gap-2 self-center">
-      <Tooltip v-if="depasse">
-        <TooltipTrigger as-child>
-          <Badge variant="warning" class="hidden sm:inline-flex"><Icone :icone="Alert02Icon" /> Fin passée</Badge>
-        </TooltipTrigger>
-        <TooltipContent class="max-w-64 text-pretty">Sa date de fin est passée mais il est encore « {{ etat.libelle }} » : passez-le en Terminé, ou repoussez sa fin.</TooltipContent>
-      </Tooltip>
       <Badge v-if="aValider" variant="outline" class="hidden sm:inline-flex"><Icone :icone="Clock01Icon" /> À valider</Badge>
       <template v-if="!lectureSeule">
         <Button v-if="store.isAdmin && aValider" variant="outline" size="sm" class="hidden md:inline-flex" data-action="approve" :data-id="c.id" :disabled="occupe" @click="emit('publier', true)">

@@ -11,9 +11,9 @@ base de données, pages servies en production).
 |---|---|---|
 | `/` et les pages du site vitrine (`/carte`, `/travaux`, `/participer`, `/chantiers`, `/diagnostic`, `/tarification`, `/a-propos`, `/aide`, `/confidentialite`, `/alternative-*`, `/ressources`) | pré-rendu Vite (`home-src/scripts/prerender.mjs`, fichiers dans `/home/`, servis par `_redirects`) puis edge `home-seo` | page complète (HTML rendu), titre, description et canonical posés par le routeur et figés au prérendu, JSON-LD ajouté par l'edge (WebPage ou Article, BreadcrumbList, Organization) |
 | `/ressources/{slug}` | idem, métas lues dans `home/ressources/manifest.json` | guide complet |
-| `/ville/{ville}/carte`, `/ville/{ville}/travaux`, `/ville/{ville}/participer` | l'application de la carte (`carte-src`, page `/carte-publique/index.html`) puis edge `carte-seo` | titre, description, canonical, robots (`city_branding.indexable`) et données structurées par ville et par module ; h1 masqué. La carte elle-même exige JavaScript, et reprend en changeant de module les titres de `netlify/lib/titres-pages.mjs`, ceux que l'edge a posés. Ville inconnue : la même application, sous le titre « Cette carte n'existe pas », en `noindex` et sans adresse canonique (servie en 200 : un 404 d'edge function est repris par les règles de `_redirects`), et c'est elle qui affiche l'écran d'erreur avec un lien vers `/ville/` ; module non activé : 301 vers la carte. |
+| `/ville/{ville}/carte`, `/ville/{ville}/travaux`, `/ville/{ville}/participer` | l'application de la carte (`carte-src`, page `/carte-publique/index.html`) puis edge `carte-seo` | titre, description, canonical, robots (`city_branding.indexable`) et données structurées par ville et par module ; h1 masqué. La carte elle-même exige JavaScript, et reprend en changeant de module les titres de `netlify/lib/titres-pages.mjs`, ceux que l'edge a posés. Ville inconnue : la même application en 404, sous le titre « Cette carte n’existe pas » (onglet, partage, h1 masqué), en `noindex` et sans adresse canonique, et c'est elle qui affiche l'écran d'erreur avec un lien vers `/ville/` (le corps d'un 404 rendu par une edge function arrive au navigateur et s'exécute) ; module non activé : 301 vers la carte. |
 | `/ville/` | edge `ville-hub` (index) sur la page `ville.html` de `carte-src` | toutes les villes qui ont une fiche, rangées par région (un `h2` par région, la plus fournie en tête), avec leur département et leur nombre de projets, et des liens vers chaque page de ville. La région vient de `city_branding.insee` croisé avec la table de référence `fr_departements` ; sans elle la page retombe sur une liste unique. La même liste rangée part en JSON (`#vh-villes`) : l'application (`PageVilles.vue`) en fait la liste, sa recherche, ses régions et la carte de France (Mapbox) |
-| `/ville/{ville}` | edge `ville-hub` sur la page `ville.html` de `carte-src` | titre, lien vers la carte et liste des projets de la ville (200 au plus) vers leurs fiches, JSON-LD CollectionPage + ItemList ; l'application (`PageVille.vue`) remplace ce contenu par la liste filtrable et la carte de la ville. Une ville sans projet est servie en 200 hors index |
+| `/ville/{ville}` | edge `ville-hub` sur la page `ville.html` de `carte-src` | titre, lien vers la carte et liste des projets de la ville (200 au plus) vers leurs fiches, JSON-LD CollectionPage + ItemList ; l'application (`PageVille.vue`) remplace ce contenu par la liste filtrable et la carte de la ville. Une ville inconnue (ni marque ni projet en base) répond 404 comme sa carte ; une ville sans projet est servie en 200 hors index |
 | `/fiche/{ville}/{catégorie}/{slug}` | edge `fiche-ssr` (sur la page `fiche.html` de `carte-src`) | fil d'Ariane, titre, article markdown rendu en HTML, description, image, projets liés du même espace, lien vers le hub |
 | `/cartes/` | edge `cartes` | 301 vers `/ville/` : la page du site qui listait les cartes d'essai doublait l'index des villes, retirée le 06/12/2026. Seul l'écran du stand vit à cette adresse (`?kiosk=1`), hors des moteurs (`noindex`) |
 | `/demo/` | statique | l'écran de démonstration |
@@ -65,9 +65,15 @@ Les pages qui ne doivent pas être indexées le disent elles-mêmes :
 (`/aide/guide-*`), le document d'estimation (`/tarification/estimation`) et la
 page des clients Hélios (`/helios`, absente du menu et du plan du site)
 portent un `noindex` (balise posée par le routeur, en-tête `X-Robots-Tag`
-posé par `_headers`). `/fiche/` sans projet, une fiche inconnue et une ville
-sans projet sont servies en 200 avec l'en-tête `X-Robots-Tag: noindex` (le
-client doit s'exécuter pour afficher l'écran d'erreur).
+posé par `_headers`). Une fiche ou une ville inconnues répondent 404, hors
+index, sous le titre que dit leur écran (`PAGE_INCONNUE` de
+`netlify/lib/titres-pages.mjs`, posé par `notFoundPage` de
+`netlify/edge-functions/_lib/seo.js`) : l'application s'exécute sur la page en
+404 et affiche son écran d'erreur. Le 404 suit une réponse de la base, jamais
+une lecture en échec (`fetchRows(…, { strict: true })`) : sans réponse, la
+coquille est servie en 200 hors index et l'application relit elle-même. `/fiche/`
+sans projet et une ville sans projet restent en 200 avec l'en-tête
+`X-Robots-Tag: noindex`, comme la balise de leur coquille.
 
 ## Anciennes adresses du site et de la carte
 
@@ -173,11 +179,13 @@ Le H1 et l'introduction visibles restent complets. Ajouter un nouveau guide
 ne demande aucun champ SEO supplémentaire ni modification du routeur.
 
 Les hubs parlent de projets « recensés sur le territoire ». Sur les espaces
-`essai-*`, une mention visible sur le hub et les fiches précise qu'Open Projets
-les publie à partir de sources publiques, sans participation de la commune.
-Le `publisher` des fiches et leur `og:site_name` désignent Open Projets ; la
-ville reste le sujet (`about`), le titre et le fil d'Ariane. Les espaces des
-collectivités conservent leur attribution.
+`essai-*` et sur l'espace de démonstration (`metropole-lyon`), qu'Open Projets
+alimente lui-même, une mention visible sur le hub et les fiches précise qu'Open
+Projets les publie à partir de sources publiques (`provenance()` de
+`netlify/lib/project-seo.mjs`, une seule source pour l'application et les
+edges). Le `publisher` des fiches et leur `og:site_name` désignent alors Open
+Projets ; la ville reste le sujet (`about`), le titre et le fil d'Ariane. Les
+espaces des collectivités conservent leur attribution.
 
 - Carte (`/ville/{ville}/carte`) : `{nom de la structure} : la carte des projets et des travaux | Open Projets`, le suffixe sacrifié si le nom est long ; `/travaux` et `/participer` ont leur propre formule (edge `carte-seo`). Chaque espace a aussi sa page `/ville/{ville}`.
 - Accueil du site (`/`) : « La carte des projets de votre collectivité | Open Projets » ; pages de modules : « Carte des projets urbains de votre commune », « Les travaux du quotidien sur une carte »… (routeur et edge `home-seo`).

@@ -31,8 +31,11 @@ import {
   absUrl,
   fetchRows,
   fetchAllRows,
+  notFoundPage,
 } from './_lib/seo.js';
-import { isGeneratedSpace } from '../lib/project-seo.mjs';
+import { departementCode } from '../lib/catalogue-cartes.mjs';
+import { GENERATED_SPACE_DEFINITION, isGeneratedSpace, provenance, spaceKind } from '../lib/project-seo.mjs';
+import { PAGE_INCONNUE } from '../lib/titres-pages.mjs';
 
 // Plafond du contenu pré-rendu et des données structurées : au-delà, les plus
 // récents (seul l'espace « france » dépasse aujourd'hui) ; l'application, elle,
@@ -66,6 +69,7 @@ const projetsMot = n => `${frNumber(n)} ${n > 1 ? 'projets' : 'projet'}`;
 
 /* ─── Supabase REST ─── */
 
+// Lectures strictes : une ville n'est inconnue (404) que si la base a répondu
 function fetchProjects(ville) {
   return fetchRows('contribution_uploads', {
     select: 'project_name,cover_url,category,category_slug,slug,ville',
@@ -73,7 +77,7 @@ function fetchProjects(ville) {
     approved: 'eq.true',
     order: 'created_at.desc',
     limit: String(MAX_PROJECTS + 1), // +1 pour détecter la troncature
-  });
+  }, { strict: true });
 }
 
 function fetchCityBranding(ville) {
@@ -81,7 +85,7 @@ function fetchCityBranding(ville) {
     select: 'brand_name,logo_url,indexable',
     ville: `eq.${ville}`,
     limit: '1',
-  }).then(rows => rows[0] || null);
+  }, { strict: true }).then(rows => rows[0] || null);
 }
 
 /** Le logo de la collectivité, s'il est vraiment le sien : la création d'un
@@ -91,13 +95,6 @@ function fetchCityBranding(ville) {
 function cityLogo(branding) {
   const url = safeUrl(branding?.logo_url) || safeUrl(branding?.dark_logo_url);
   return !url || /classic_color\.png$/i.test(url) ? '' : url;
-}
-
-/** Code département d'un code INSEE : 2A/2B en Corse, 3 chiffres outre-mer. */
-function departementCode(insee) {
-  const s = String(insee || '').trim().toUpperCase();
-  if (!/^(?:[0-9]{2}|2A|2B)[0-9]{3}$/.test(s)) return '';
-  return s.startsWith('97') || s.startsWith('98') ? s.slice(0, 3) : s.slice(0, 2);
 }
 
 /** Les villes qui ont au moins une fiche publiée, avec leur nombre de projets. */
@@ -208,19 +205,21 @@ const filAriane = (nom, canonical) => ({
    ne compte ni les villes ni les projets du site : elle les montre. */
 
 const INDEX_TITRE = 'Les projets urbains, ville par ville';
-const INDEX_INTRO = 'Les projets urbains des collectivités, ville par ville : pour chacune, la liste de ses projets, leur avancement et leur place sur la carte.';
+const INDEX_INTRO = 'Les projets urbains, ville par ville : pour chacune, la liste de ses projets, leur avancement et leur place sur la carte.';
 
 function contenuIndex(groups) {
   const regions = groups.map(g => `
   <section>
     <h2>${escHtml(g.nom)}</h2>
     <ul>${g.villes.map(v => `
-      <li><a href="/ville/${encodeURIComponent(v.slug)}">${escHtml(v.label)}</a>${v.departement ? `, ${escHtml(v.departement)}` : ''} (${projetsMot(v.count)})</li>`).join('')}
+      <li><a href="/ville/${encodeURIComponent(v.slug)}">${escHtml(v.label)}</a>${v.departement ? `, ${escHtml(v.departement)}` : ''} (${projetsMot(v.count)})${spaceKind(v.slug) ? `, ${escHtml(spaceKind(v.slug))}` : ''}</li>`).join('')}
     </ul>
   </section>`).join('');
+  const essais = groups.some(g => g.villes.some(v => isGeneratedSpace(v.slug)));
   return `
   <h1>${INDEX_TITRE}</h1>
-  <p>${escHtml(INDEX_INTRO)}</p>${regions}
+  <p>${escHtml(INDEX_INTRO)}</p>${essais ? `
+  <p>${escHtml(GENERATED_SPACE_DEFINITION)}</p>` : ''}${regions}
   <p>Votre commune n'est pas dans cette liste ? <a href="/demo/">Construire la carte de ma commune</a></p>
   <p>Vous représentez une collectivité ? <a href="/">Découvrir Open Projets</a></p>`;
 }
@@ -293,8 +292,8 @@ function contenuVille({ villeSlug, villeLabel, projects, truncated }) {
   return `
   <nav aria-label="Fil d'Ariane"><a href="/">Open Projets</a> › <a href="/ville/">Villes</a> › <span>${escHtml(villeLabel)}</span></nav>
   <h1>${escHtml(villeLabel)} : les projets urbains</h1>
-  <p>${projetsMot(projects.length)} sur le territoire, chacun avec sa description, son avancement et sa place sur la carte.</p>${isGeneratedSpace(villeSlug) ? `
-  <p>Ces projets sont recensés par Open Projets à partir de sources publiques, sans participation de la commune.</p>` : ''}
+  <p>${projetsMot(projects.length)} sur le territoire, chacun avec sa description, son avancement et sa place sur la carte.</p>${provenance(villeSlug) ? `
+  <p>${escHtml(provenance(villeSlug).hub)}</p>` : ''}
   <p><a href="${escAttr(carte)}">Ouvrir la carte</a></p>
   <ul>${projects.map(p => `
     <li><a href="${escAttr(adresseFiche(p))}">${escHtml(p.project_name)}</a>${p.category ? ` (${escHtml(p.category)})` : ''}</li>`).join('')}
@@ -332,8 +331,10 @@ export default async (request, context) => {
 
   let projects = [];
   let branding = null;
+  let answered = false;
   try {
     [projects, branding] = await Promise.all([fetchProjects(villeSlug), fetchCityBranding(villeSlug)]);
+    answered = true;
   } catch (e) {
     console.error('[ville-hub] Fetch Supabase échoué:', e);
   }
@@ -346,9 +347,12 @@ export default async (request, context) => {
     .slice(0, MAX_PROJECTS);
 
   const response = await responsePromise;
-  // Ville sans projet → page servie en 200 mais jamais indexée (l'application
-  // dit si la ville existe). Sans validateurs de cache : une revalidation 304
-  // renverrait un corps vide.
+  // Ville inconnue (la base n'en a ni la marque ni un projet) : 404, et
+  // l'application dit que la carte n'existe pas
+  if (answered && !branding && projects.length === 0) return notFoundPage(response, PAGE_INCONNUE.ville);
+  // Ville sans projet, ou base muette → page servie en 200 mais jamais
+  // indexée (l'application dit si la ville existe). Sans validateurs de
+  // cache : une revalidation 304 renverrait un corps vide.
   if (projects.length === 0) {
     return new Response(response.body, {
       status: 200,
@@ -367,9 +371,10 @@ export default async (request, context) => {
   const villeLabel = branding?.brand_name || humanize(villeSlug);
   const canonical = `${BASE_ORIGIN}/ville/${encodeURIComponent(villeSlug)}`;
   // Une phrase entière, jamais une énumération des catégories brutes de la
-  // base : leur libellé est saisi par la collectivité
+  // base : leur libellé est saisi par la collectivité. Le nom ouvre la phrase,
+  // pour ne jamais accorder d'article devant un nom venu de la base
   const description = summarize(
-    `${frNumber(projects.length)} ${projects.length > 1 ? 'projets recensés' : 'projet recensé'} sur le territoire de ${villeLabel} : pour chacun, sa description, son avancement et sa place sur la carte.`,
+    `${villeLabel} : ${frNumber(projects.length)} ${projects.length > 1 ? 'projets recensés' : 'projet recensé'} sur le territoire, pour chacun sa description, son avancement et sa place sur la carte.`,
     160
   );
   // Un espace retiré des moteurs (city_branding.indexable = false) reste
@@ -384,7 +389,7 @@ export default async (request, context) => {
     jsonLd: [{
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: `Les grands projets de ${villeLabel}`,
+      name: `${villeLabel} : les projets urbains`,
       description,
       url: canonical,
       inLanguage: 'fr',

@@ -1,5 +1,6 @@
 import { shallowRef, watch } from 'vue'
 import { entitesDe } from '@/lib/geo.js'
+import { etatDuChantier } from './etat.js'
 
 /* Les tracés des chantiers saisis dans l'administration, pour la carte de la
  * liste : chacun a son fichier GeoJSON dans le stockage (`geojson_url`), lu
@@ -43,7 +44,7 @@ export function collectionDe(chantiers, traces) {
   for (const c of chantiers) {
     const morceaux = c.geometrie ? [{ geometry: c.geometrie }] : traces?.get(c.id) || []
     for (const m of morceaux) {
-      if (m.geometry) features.push({ type: 'Feature', geometry: m.geometry, properties: { _id: String(c.id), _etat: c.etat || 'en_cours' } })
+      if (m.geometry) features.push({ type: 'Feature', geometry: m.geometry, properties: { _id: String(c.id), _etat: etatDuChantier(c).valeur } })
     }
   }
   return { type: 'FeatureCollection', features }

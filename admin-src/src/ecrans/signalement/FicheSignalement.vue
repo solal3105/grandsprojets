@@ -44,10 +44,16 @@ const statut = ref('')
 const message = ref('')
 const erreurMessage = ref('')
 const occupe = ref(false)
+// La réponse commencée, par signalement : fermer la fiche, ou en ouvrir une autre, ne la perd pas
+const brouillons = new Map()
 const agrandie = ref(false)
 
 const statuts = computed(() => referentiel.statuts.filter((x) => store.isAdmin || x.statut_key !== 'rejete' || x.statut_key === s.value?.statut_key))
 const notifie = computed(() => !!statutDe(referentiel, statut.value)?.notify)
+// Le même statut sans message ne changerait rien : le bouton attend. Avec un message, seul le message part
+const memeStatut = computed(() => statut.value === s.value?.statut_key)
+const rienAEnvoyer = computed(() => memeStatut.value && !message.value.trim())
+const libelleEnvoi = computed(() => (!memeStatut.value ? 'Appliquer le statut' : notifie.value ? 'Envoyer le message' : 'Ajouter le message'))
 const point = computed(() => (s.value?.lat == null || s.value?.lng == null ? null : {
   type: 'FeatureCollection',
   features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [s.value.lng, s.value.lat] }, properties: {} }],
@@ -58,13 +64,19 @@ const dates = computed(() => [
   s.value.anonymized_at && 'données personnelles effacées',
 ].filter(Boolean).join(', '))
 
-watch(() => props.signalement, (nouveau, avant) => {
+watch(() => props.signalement, (nouveau) => {
   if (!nouveau) return
-  const autre = nouveau.id !== avant?.id
+  // La fiche fermée garde le dernier signalement montré : le rouvrir n'est pas en ouvrir un autre
+  const autre = nouveau.id !== s.value?.id
+  if (autre && s.value) {
+    if (rienAEnvoyer.value) brouillons.delete(s.value.id)
+    else brouillons.set(s.value.id, { statut: statut.value, message: message.value })
+  }
   s.value = nouveau
   if (autre) {
-    statut.value = nouveau.statut_key
-    message.value = ''
+    const brouillon = brouillons.get(nouveau.id)
+    statut.value = brouillon?.statut ?? nouveau.statut_key
+    message.value = brouillon?.message ?? ''
     erreurMessage.value = ''
     lirePhoto(nouveau)
   }
@@ -104,7 +116,9 @@ async function appliquer() {
   try {
     const r = await api.participerAction('set_statut', s.value.id, { statut_key: statut.value, message_public: texte || null })
     // Seul le serveur sait si le courriel est parti (adresse confirmée, statut qui prévient, données déjà effacées)
-    toast(r.notifie ? 'Statut appliqué : l\'habitant est prévenu par courriel.' : 'Statut appliqué.', 'success')
+    toast(memeStatut.value
+      ? (r.notifie ? 'Message envoyé : l\'habitant le reçoit par courriel.' : 'Message ajouté : l\'habitant le lit sur sa page de suivi.')
+      : (r.notifie ? 'Statut appliqué : l\'habitant est prévenu par courriel.' : 'Statut appliqué.'), 'success')
     message.value = ''
     emit('change', r.signalement)
   } catch (e) {
@@ -239,7 +253,7 @@ async function supprimer() {
             <FieldDescription v-else>{{ notifie ? 'L\'habitant le reçoit par courriel et le lit sur sa page de suivi.' : 'L\'habitant le lit sur sa page de suivi. Ce statut n\'envoie pas de courriel.' }}</FieldDescription>
           </Field>
         </FieldGroup>
-        <Button id="ptadm-apply" :disabled="occupe" @click="appliquer">Appliquer le statut</Button>
+        <Button id="ptadm-apply" :disabled="occupe || rienAEnvoyer" @click="appliquer">{{ libelleEnvoi }}</Button>
       </section>
 
       <!-- Historique -->

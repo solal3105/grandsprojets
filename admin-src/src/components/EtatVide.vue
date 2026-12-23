@@ -5,7 +5,9 @@ import Icone from './Icone.vue'
 
 /* Une liste vide, une page sans contenu ou une lecture en échec : ce qui se
  * passe, en une phrase, puis ce qu'on peut faire (slot, un ou deux boutons).
- * `seul` le pose sur un fond en pointillés quand il n'est pas dans une carte. */
+ * `seul` le pose sur un fond en pointillés quand il n'est pas dans une carte.
+ * Le texte peut commencer par un refus de la base, écrit sans majuscule pour
+ * suivre « … : » dans un message : sa première lettre passe en capitale. */
 const props = defineProps({
   icone: { type: [Array, Object], required: true },
   titre: { type: String, required: true },
@@ -22,7 +24,7 @@ const props = defineProps({
         <Icone :icone="icone" />
       </EmptyMedia>
       <EmptyTitle class="text-base font-semibold">{{ titre }}</EmptyTitle>
-      <EmptyDescription v-if="texte" class="text-pretty">{{ texte }}</EmptyDescription>
+      <EmptyDescription v-if="texte" class="text-pretty first-letter:uppercase">{{ texte }}</EmptyDescription>
     </EmptyHeader>
     <EmptyContent v-if="$slots.default" class="flex-row flex-wrap justify-center gap-2"><slot /></EmptyContent>
   </Empty>

@@ -6,7 +6,8 @@ import { computed, ref, watch } from 'vue'
  * Replié, il montre les modules et le titre de la vue ; à mi-hauteur, la
  * liste ; déplié, tout l'écran sous la barre de l'espace. On le tire par sa
  * poignée ou son en-tête ; un geste vif l'emporte sur la distance. La hauteur
- * visible est rendue à la page, qui garde le centre de la carte au-dessus. */
+ * visible est rendue à la page, qui garde le centre de la carte au-dessus
+ * (jusqu'à mi-hauteur). */
 const niveau = defineModel('niveau', { type: String, default: 'milieu' })
 const emit = defineEmits(['hauteur'])
 
@@ -28,7 +29,10 @@ const visible = computed(() => {
   const base = hauteurs.value[niveau.value]
   return tire.value == null ? base : Math.min(hauteurs.value.haut, Math.max(96, base - tire.value))
 })
-watch(() => hauteurs.value[niveau.value], (h) => emit('hauteur', h), { immediate: true })
+/* Déplié, le tiroir couvre la carte : elle garde la place de mi-hauteur. Son
+ * centre ne bouge pas quand on l'agrandit, et le logo de Mapbox reste sous le
+ * tiroir au lieu de monter sur la barre de l'espace. */
+watch(() => Math.min(hauteurs.value[niveau.value], hauteurs.value.milieu), (h) => emit('hauteur', h), { immediate: true })
 
 let depart = null
 function poser(e) {

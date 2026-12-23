@@ -1,4 +1,4 @@
-import { base, espace, jeton, lignes } from './client.js'
+import { base, espace, jeton, lignes, reponse, supprimees } from './client.js'
 import { ilikeAny } from '../securite.js'
 
 /* Le module Signalement : les signalements de l'espace, leurs catégories,
@@ -28,8 +28,7 @@ export async function listParticiperSignalements({ statutKeys = null, categoryKe
   // Le texte saisi devient un motif, jamais de la grammaire de filtre
   const recherche = ilikeAny(['reference', 'description', 'adresse'], search)
   if (recherche) q = q.or(recherche)
-  const { data, error, count } = await q
-  if (error) throw error
+  const { data, count } = await reponse(q)
   return { rows: data || [], total: count || 0 }
 }
 
@@ -38,16 +37,17 @@ export const getParticiperSignalement = (id) => lignes(confirmes(COLONNES).eq('i
 /**
  * Tous les signalements de l'espace sans leur texte, pour la carte et les
  * chiffres de la file : lus par pages de 1 000 (la base plafonne chaque
- * réponse, en silence) jusqu'à `max`.
+ * réponse, en silence), tous, sans quoi les chiffres d'un grand espace
+ * seraient faux. L'identifiant départage deux dépôts de la même seconde : une
+ * page ne reprend ni ne saute jamais un signalement de la précédente.
  */
-export async function getParticiperApercu({ max = 5000 } = {}) {
+export async function getParticiperApercu() {
   const tous = []
-  for (let debut = 0; debut < max; debut += 1000) {
-    const page = await lignes(confirmes(COLONNES_APERCU).order('created_at', { ascending: false }).range(debut, Math.min(debut + 1000, max) - 1))
+  for (let debut = 0; ; debut += 1000) {
+    const page = await lignes(confirmes(COLONNES_APERCU).order('created_at', { ascending: false }).order('id').range(debut, debut + 999))
     tous.push(...page)
-    if (page.length < 1000) break
+    if (page.length < 1000) return tous
   }
-  return tous
 }
 
 /** L'historique d'un signalement, tous événements compris. */
@@ -78,7 +78,7 @@ export function upsertParticiperCategory(cat) {
   return lignes(q.select().single())
 }
 
-export const deleteParticiperCategory = (id) => lignes(base().from('participer_categories').delete().eq('id', id).eq('ville', espace()))
+export const deleteParticiperCategory = (id) => supprimees(base().from('participer_categories').delete().eq('id', id).eq('ville', espace()).select('id'))
 
 export async function getParticiperStatuts() {
   const { data, error } = await parOrdre('participer_statuts')

@@ -19,7 +19,9 @@
  * Chaque écriture reçue par la base est notée dans `window.__base.journal`
  * (lu par `journal`, `ecrits`). Les pannes se provoquent par l'adresse ou par
  * un drapeau posé sur `window` avant l'appel (`__stRefus`, `__modPanne`...),
- * listés dans PANNES et VIDES.
+ * listés dans PANNES et VIDES. `__ecartees` liste les tables dont une règle
+ * d'accès écarte les lignes à supprimer : comme PostgREST, la suppression ne
+ * retire rien et ne lève rien.
  */
 
 import { readFileSync } from 'node:fs';
@@ -283,11 +285,12 @@ function baseSimulee(D, roleCompte) {
     [() => window.__stEnPanne, 'city_branding', 'select', interdit('city_branding'), (r) => !sansDroit(r)],
     [() => window.__stRefus, 'city_branding', 'update', rls('city_branding')],
     [() => window.__idxRefus, 'city_branding', 'update', refus('JSON object requested, multiple (or no) rows returned', 'PGRST116', 406)],
-    [() => window.__idxGarde, 'city_branding', 'update', refus('Seul un super administrateur peut changer le référencement d\'un espace.', 'P0001', 400)],
+    // La garde de la base (city_indexing_guard) refuse en français, sous le code des droits
+    [() => window.__idxGarde, 'city_branding', 'update', refus('Seul un super administrateur peut changer les espaces proposés aux moteurs de recherche', '42501', 403)],
     [() => adresse.get('idx') === 'panne', 'city_indexing_overview', 'select', interdit('city_indexing_overview'), sansDroit],
     [() => adresse.get('idx') === 'journal-panne', 'city_indexing_log', 'select', interdit('city_indexing_log')],
     [() => window.__modPanne, 'city_modules', 'select', interdit('city_modules')],
-    [() => window.__modRefus, 'city_modules', 'upsert', rls('city_modules')],
+    [() => window.__modRefus, 'city_modules', 'update', rls('city_modules')],
     [() => window.__modRefusSuppression, 'city_modules', 'delete', interdit('city_modules')],
     [() => window.__dgRefus, 'diagnostic_layers', 'insert', rls('diagnostic_layers')],
     [() => window.__dgRefus, 'diagnostic_layers', 'update', interdit('diagnostic_layers')],
@@ -433,8 +436,8 @@ function baseSimulee(D, roleCompte) {
       for (const l of visees) { const avant = { ...l }; Object.assign(l, corps); apres(table, 'update', avant, l); }
       return representation ? rendre(visees) : reponse(204);
     }
-    const retirees = t.filter(garde);
-    tables[table] = t.filter((l) => !garde(l));
+    const retirees = (window.__ecartees || []).includes(table) ? [] : t.filter(garde);
+    tables[table] = t.filter((l) => !retirees.includes(l));
     return representation ? rendre(retirees) : reponse(204);
   }
 

@@ -1,7 +1,8 @@
 <script setup>
 import { refDebounced, useStorage } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import {
   Alert02Icon, ArrowLeft01Icon, ArrowRight01Icon, Camera01Icon, Cancel01Icon, Location01Icon, PlusSignIcon, SentIcon,
@@ -13,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { useCarte } from '@/composables/carte.js'
-import { usePage } from '@/composables/page.js'
+import { useChoix, useEchap, usePage } from '@/composables/page.js'
 import { adresseDuPoint } from '@/lib/donnees/adresses.js'
 import { encoderPhoto, envoyerSignalement, identifiantAppareil } from '@/lib/donnees/participer.js'
 import { mesurer } from '@/lib/mesure.js'
@@ -23,7 +24,10 @@ import Viseur from './Viseur.vue'
  * l'adresse suit), quoi (les catégories de la collectivité), les précisions
  * (mots, photo, adresse), puis l'adresse e-mail qui confirme et suit le
  * dépôt. Les mêmes contrôles et la même réponse que la carte actuelle : tout
- * passe par /api/participer/submit. */
+ * passe par /api/participer/submit. L'étape est dans l'adresse (?signaler=1
+ * à 4) : le retour de l'appareil revient à l'étape d'avant sans rien perdre.
+ * Chacune s'ouvre en haut (VueParticiper) sur son titre, que prennent le
+ * clavier et le lecteur d'écran. */
 const props = defineProps({
   reglage: { type: Object, required: true },
   ville: { type: String, required: true },
@@ -32,14 +36,34 @@ const emit = defineEmits(['fermer'])
 
 const { map } = useCarte()
 const { deplier } = usePage()
+const router = useRouter()
+const flux = useChoix('signaler')
 
 const ETAPES = ['Où', 'Quoi', 'Précisions', 'Suivi']
-const etape = ref(0)
+const etape = computed(() => Math.min(Math.max(Number.parseInt(flux.valeur.value, 10) || 1, 1), ETAPES.length) - 1)
 const sens = ref(1)
-const aller = (i) => { sens.value = i > etape.value ? 1 : -1; etape.value = i }
+watch(etape, (e, avant) => { sens.value = e > avant ? 1 : -1 })
+const aller = (i) => flux.ouvrir(i + 1)
 
-// Où : le centre de la carte, et l'adresse la plus proche
 const point = ref(null)
+const categorie = ref(null)
+const reponse = ref(null)
+// La fin s'affiche sur la première étape (voir envoyer) : en changer, c'est recommencer
+watch(etape, (e) => { if (e) reponse.value = null })
+const retour = () => (etape.value && !reponse.value ? flux.revenir(etape.value) : emit('fermer'))
+useEchap(retour)
+
+const titre = ref(null)
+watch(titre, (el) => el?.focus({ preventScroll: true }), { flush: 'post' })
+
+// Une étape ne s'ouvre qu'avec ce qu'elle demande (une adresse rouverte, l'historique) : sinon, la première qui manque
+const possible = computed(() => (!point.value ? 0 : !categorie.value ? 1 : ETAPES.length - 1))
+watch([etape, possible], ([e, p]) => { if (e > p && !reponse.value) flux.revenir(p + 1) }, { immediate: true })
+
+/* Où : le centre de la carte, et l'adresse la plus proche. Le repère ne suit
+ * la carte qu'à cette étape : ensuite, regarder la carte ou agrandir le
+ * panneau ne déplace plus le point posé. Le champ « Adresse ou repère » suit
+ * l'adresse lue tant qu'on n'y a pas écrit autre chose. */
 const adresse = ref('')
 const adresseSaisie = ref('')
 const leve = ref(false)
@@ -51,22 +75,33 @@ async function relirePoint() {
   controleur?.abort()
   controleur = new AbortController()
   try {
-    adresse.value = await adresseDuPoint(point.value, controleur.signal)
-    adresseSaisie.value = adresse.value
+    const lue = await adresseDuPoint(point.value, controleur.signal)
+    if (adresseSaisie.value === adresse.value) adresseSaisie.value = lue
+    adresse.value = lue
   } catch { /* le geste suivant a pris la main */ }
 }
 const lever = () => { leve.value = true }
-onMounted(() => deplier('milieu'))
+const ici = computed(() => etape.value === 0 && !reponse.value)
 // Le formulaire peut s'ouvrir avant la carte (une adresse ?signaler=1 rouverte) : le repère attend qu'elle soit là
-watch(map, (m, _, nettoyer) => {
-  if (!m) return
-  if (m.getZoom() < 15) m.easeTo({ zoom: 16, duration: 900 })
-  m.on('movestart', lever)
-  m.on('moveend', relirePoint)
-  relirePoint()
+watch([map, ici], ([m, actif], _, nettoyer) => {
+  if (!m || !actif) return
+  let quitte = false
   nettoyer(() => {
+    quitte = true
     m.off('movestart', lever)
     m.off('moveend', relirePoint)
+  })
+  // Le panneau d'abord, la carte ensuite : son mouvement n'est pas interrompu par celui des marges
+  deplier('milieu').then(() => {
+    if (quitte) return
+    m.on('movestart', lever)
+    m.on('moveend', relirePoint)
+    // De retour à cette étape, la carte retrouve le point posé
+    if (point.value) m.easeTo({ center: point.value, duration: 600 })
+    else {
+      if (m.getZoom() < 15) m.easeTo({ zoom: 16, duration: 900 })
+      relirePoint()
+    }
   })
 }, { immediate: true })
 onBeforeUnmount(() => controleur?.abort())
@@ -86,12 +121,11 @@ const assezPres = ref(true)
 const verifierZoom = () => { assezPres.value = map.value.getZoom() >= 15 }
 watch(point, verifierZoom)
 
-// Quoi
-const categorie = ref(null)
+// Quoi : choisir une catégorie mène aux précisions, le temps de voir le choix marqué
 const choisie = computed(() => props.reglage.categories.find((c) => c.cle === categorie.value))
 function choisir(cle) {
   categorie.value = cle
-  setTimeout(() => aller(2), 260)
+  setTimeout(() => { if (etape.value === 1) aller(2) }, 260)
 }
 
 // Précisions
@@ -114,24 +148,31 @@ async function prendrePhoto(e) {
   }
 }
 
-// Suivi
+// Suivi : une adresse mal formée le dit à l'envoi, et le champ la garde pour qu'on la corrige
 const email = useStorage('op.participer.email', '', sessionStorage)
 const piege = ref('')
 const emailValide = computed(() => /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i.test(email.value.trim()))
+const emailFaux = ref(false)
+watch(email, () => { emailFaux.value = false })
+const champEmail = ref(null)
 const retention = computed(() => Number(props.reglage.reglages.retention_mois) || 12)
 const envoi = ref(false)
 const echec = ref('')
-const reponse = ref(null)
 const serie = ref(false)
 
 async function envoyer() {
-  if (!emailValide.value || envoi.value) return
+  if (envoi.value) return
+  if (!emailValide.value) {
+    emailFaux.value = true
+    champEmail.value?.$el?.focus()
+    return
+  }
   envoi.value = true
   echec.value = ''
   try {
     const appareil = identifiantAppareil()
     serie.value = Boolean(appareil)
-    reponse.value = await envoyerSignalement({
+    const r = await envoyerSignalement({
       ville: props.ville,
       category_key: categorie.value,
       lat: point.value[1],
@@ -144,9 +185,18 @@ async function envoyer() {
       ...(appareil ? { appareil } : {}),
     })
     mesurer('participer_submitted', {
-      ville: props.ville, category: categorie.value, photo: Boolean(photo.value), etat: reponse.value?.etat || null,
+      ville: props.ville, category: categorie.value, photo: Boolean(photo.value), etat: r?.etat || null,
     })
-    aller(4)
+    /* Parti : la saisie se vide (revenir en arrière ne le renverrait pas une
+     * deuxième fois), la fin s'affiche, et l'historique revient à la première
+     * étape : le retour de l'appareil mène ensuite à la liste. */
+    reponse.value = r
+    categorie.value = null
+    description.value = ''
+    photo.value = null
+    apercu.value = ''
+    adresseSaisie.value = adresse.value
+    router.go(-etape.value)
   } catch (err) {
     echec.value = err.message || 'L\'envoi n\'a pas abouti. Réessayez dans un instant.'
   } finally {
@@ -156,6 +206,7 @@ async function envoyer() {
 
 const merci = computed(() => {
   const r = reponse.value
+  const a = email.value.trim()
   if (r?.etat === 'transmis') {
     return { titre: 'Signalement transmis', texte: `Votre signalement ${r.reference || ''} est transmis à votre collectivité. Vous recevez par e-mail le lien pour suivre son traitement.` }
   }
@@ -164,82 +215,95 @@ const merci = computed(() => {
     return {
       titre: 'Point enregistré',
       texte: n > 2
-        ? `Il attend la même confirmation que les précédents : le lien reçu par e-mail transmettra vos ${n} points d'un coup.`
-        : 'Il attend la même confirmation que le précédent : le lien reçu par e-mail les transmettra tous les deux d\'un coup.',
+        ? `Il attend la même confirmation que les précédents : le lien reçu à ${a} transmettra vos ${n} points d'un coup.`
+        : `Il attend la même confirmation que le précédent : le lien reçu à ${a} les transmettra tous les deux d'un coup.`,
     }
   }
   return {
     titre: 'Presque terminé',
     texte: props.reglage.reglages.success_text
       || 'Dernière étape : ouvrez l\'e-mail que nous venons de vous envoyer et confirmez votre signalement. Pensez à vérifier vos indésirables.',
-    suite: serie.value ? 'D\'autres points à signaler ? Déposez-les depuis ce navigateur : le même lien les transmettra tous d\'un coup.' : '',
+    adresse: `Le message de confirmation est parti à ${a}. Si cette adresse est fausse, déposez de nouveau votre signalement avec la bonne.`,
+    suite: serie.value ? `D'autres points à signaler ? Déposez-les depuis ce navigateur : le même lien les transmettra tous d'un coup.` : '',
   }
 })
 
-function recommencer() {
-  categorie.value = null
-  description.value = ''
-  photo.value = null
-  apercu.value = ''
-  reponse.value = null
-  aller(0)
-}
+const recommencer = () => { reponse.value = null }
 const adresseVue = refDebounced(adresse, 120)
 </script>
 
 <template>
   <div class="pt-1">
-    <Viseur v-if="etape === 0" :leve="leve" />
+    <Viseur v-if="ici" :leve="leve" />
 
-    <div v-if="etape < 4" class="flex items-center justify-between gap-2">
-      <Button variant="ghost" size="sm" class="-ml-2 text-muted-foreground hover:text-foreground" @click="etape ? aller(etape - 1) : emit('fermer')">
-        <Icone :icone="etape ? ArrowLeft01Icon : Cancel01Icon" data-icon="inline-start" />
-        {{ etape ? 'Retour' : 'Annuler' }}
-      </Button>
-      <span class="text-xs text-muted-foreground tabular-nums">Étape {{ etape + 1 }} sur 4</span>
-    </div>
-    <div v-if="etape < 4" class="mt-2 grid grid-cols-4 gap-1.5" aria-hidden="true">
-      <span v-for="(e, i) in ETAPES" :key="e" class="h-1 overflow-hidden rounded-full bg-foreground/10">
-        <span class="block h-full rounded-full bg-foreground transition-[width] duration-500 ease-sortie" :style="{ width: i <= etape ? '100%' : '0%' }" />
-      </span>
-    </div>
+    <template v-if="!reponse">
+      <div class="flex items-center justify-between gap-2">
+        <Button variant="ghost" size="sm" class="-ml-2 text-muted-foreground hover:text-foreground" @click="retour">
+          <Icone :icone="etape ? ArrowLeft01Icon : Cancel01Icon" data-icon="inline-start" />
+          {{ etape ? 'Retour' : 'Annuler' }}
+        </Button>
+        <span class="text-xs text-muted-foreground tabular-nums">Étape {{ etape + 1 }} sur 4</span>
+      </div>
+      <div class="mt-2 grid grid-cols-4 gap-1.5" aria-hidden="true">
+        <span v-for="(e, i) in ETAPES" :key="e" class="h-1 overflow-hidden rounded-full bg-foreground/10">
+          <span class="block h-full rounded-full bg-foreground transition-[width] duration-500 ease-sortie" :style="{ width: i <= etape ? '100%' : '0%' }" />
+        </span>
+      </div>
+    </template>
 
     <AnimatePresence mode="wait" :custom="sens">
-      <!-- Où -->
-      <Motion v-if="etape === 0" key="ou" :initial="{ opacity: 0, x: 24 * sens }" :animate="{ opacity: 1, x: 0 }" :exit="{ opacity: 0, x: -24 * sens }" :transition="{ duration: 0.25 }" class="mt-5">
-        <h3 class="font-heading text-[1.375rem] leading-tight font-semibold tracking-tight">Où est-ce ?</h3>
-        <p class="mt-1 text-[0.9375rem] text-muted-foreground">Déplacez la carte pour poser le repère sur l'endroit exact.</p>
-        <div class="mt-4 flex items-start gap-3 rounded-2xl bg-foreground/[0.04] p-3.5">
-          <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background shadow-sm dark:bg-white/10"><Icone :icone="Location01Icon" class="size-4" /></span>
-          <div class="min-w-0 flex-1">
-            <p class="text-xs text-muted-foreground">{{ leve ? 'Le repère se déplace…' : 'Le repère est posé' }}</p>
-            <p class="truncate text-sm font-medium transition-opacity" :class="leve && 'opacity-40'">{{ adresseVue || 'Adresse en cours de lecture' }}</p>
-          </div>
-        </div>
-        <p v-if="!assezPres" class="mt-3 text-[0.8125rem] text-muted-foreground">Zoomez davantage pour viser l'endroit exact.</p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <Button size="lg" :disabled="!point || leve" @click="aller(1)">
-            Poser le repère ici
-            <Icone :icone="ArrowRight01Icon" data-icon="inline-end" />
+      <!-- Fin -->
+      <Motion v-if="reponse" key="merci" :initial="{ opacity: 0, scale: 0.96 }" :animate="{ opacity: 1, scale: 1 }" :transition="{ duration: 0.35 }" class="flex flex-col items-center pt-8 text-center">
+        <svg viewBox="0 0 64 64" class="size-16" aria-hidden="true">
+          <Motion as="circle" cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3" class="text-success" :initial="{ pathLength: 0 }" :animate="{ pathLength: 1 }" :transition="{ duration: 0.6, ease: 'easeOut' }" />
+          <Motion as="path" d="M20 33l8 8 16-17" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="text-success" :initial="{ pathLength: 0 }" :animate="{ pathLength: 1 }" :transition="{ delay: 0.45, duration: 0.4, ease: 'easeOut' }" />
+        </svg>
+        <h3 ref="titre" tabindex="-1" class="mt-5 font-heading text-[1.375rem] font-semibold tracking-tight outline-none">{{ merci.titre }}</h3>
+        <p class="mt-2 max-w-xs text-[0.9375rem] leading-relaxed text-muted-foreground">{{ merci.texte }}</p>
+        <p v-if="merci.adresse" class="mt-2 max-w-xs text-[0.8125rem] leading-relaxed text-muted-foreground">{{ merci.adresse }}</p>
+        <p v-if="merci.suite" class="mt-2 max-w-xs text-[0.8125rem] leading-relaxed text-muted-foreground">{{ merci.suite }}</p>
+        <div class="mt-6 flex flex-wrap justify-center gap-2">
+          <Button size="lg" @click="recommencer">
+            <Icone :icone="PlusSignIcon" data-icon="inline-start" />
+            Signaler un autre point
           </Button>
-          <Button variant="outline" size="lg" :disabled="localiser" @click="maPosition">
-            <Spinner v-if="localiser" data-icon="inline-start" />
-            <Icone v-else :icone="Location01Icon" data-icon="inline-start" />
-            Ma position
-          </Button>
+          <Button variant="ghost" size="lg" @click="emit('fermer')">Voir les signalements</Button>
         </div>
       </Motion>
 
-      <!-- Quoi -->
+      <!-- Où. Sur un téléphone, l'adresse lue et « Poser le repère ici » restent au bas du tiroir, quelle que
+           soit sa hauteur : au besoin, le titre défile dessous (-bottom-6 annule la marge basse de la colonne) -->
+      <Motion v-else-if="etape === 0" key="ou" :initial="{ opacity: 0, x: 24 * sens }" :animate="{ opacity: 1, x: 0 }" :exit="{ opacity: 0, x: -24 * sens }" :transition="{ duration: 0.25 }" class="mt-4">
+        <h3 ref="titre" tabindex="-1" class="font-heading text-[1.375rem] leading-tight font-semibold tracking-tight outline-none">Où est-ce ?</h3>
+        <p class="mt-1 text-[0.9375rem] text-muted-foreground">Déplacez la carte pour viser l'endroit exact.</p>
+        <p v-if="!assezPres" class="mt-2 text-[0.8125rem] text-muted-foreground">Zoomez davantage pour viser l'endroit exact.</p>
+        <div class="-mx-5 mt-3 px-5 pt-2 pb-3 max-md:sticky max-md:-bottom-6 max-md:bg-card max-md:before:pointer-events-none max-md:before:absolute max-md:before:inset-x-0 max-md:before:bottom-full max-md:before:h-4 max-md:before:bg-linear-to-t max-md:before:from-card">
+          <p class="flex items-center gap-2 text-sm font-medium">
+            <Icone :icone="Location01Icon" class="size-4 shrink-0 text-muted-foreground" />
+            <span class="truncate" :class="leve && 'text-muted-foreground'">{{ leve ? 'Le repère se déplace…' : adresseVue || 'Adresse en cours de lecture' }}</span>
+          </p>
+          <div class="mt-2.5 flex gap-2">
+            <Button size="lg" class="flex-1" :disabled="!point || leve" @click="aller(1)">
+              Poser le repère ici
+              <Icone :icone="ArrowRight01Icon" data-icon="inline-end" />
+            </Button>
+            <Button variant="outline" size="icon-lg" aria-label="Ma position" :disabled="localiser" @click="maPosition">
+              <Spinner v-if="localiser" />
+              <Icone v-else :icone="Location01Icon" />
+            </Button>
+          </div>
+        </div>
+      </Motion>
+
+      <!-- Quoi : chaque catégorie est un bouton qui la choisit et passe aux précisions -->
       <Motion v-else-if="etape === 1" key="quoi" :initial="{ opacity: 0, x: 24 * sens }" :animate="{ opacity: 1, x: 0 }" :exit="{ opacity: 0, x: -24 * sens }" :transition="{ duration: 0.25 }" class="mt-5">
-        <h3 class="font-heading text-[1.375rem] leading-tight font-semibold tracking-tight">Que se passe-t-il ?</h3>
-        <div class="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Catégorie du signalement">
+        <h3 ref="titre" tabindex="-1" class="font-heading text-[1.375rem] leading-tight font-semibold tracking-tight outline-none">Que se passe-t-il ?</h3>
+        <div class="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Catégorie du signalement">
           <button
             v-for="c in reglage.categories"
             :key="c.cle"
             type="button"
-            role="radio"
-            :aria-checked="categorie === c.cle"
+            :aria-current="categorie === c.cle || undefined"
             class="flex flex-col items-start gap-2.5 rounded-2xl border bg-background/50 p-3 text-left transition-all outline-none hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/30 active:scale-[0.98] dark:bg-white/[0.03]"
             :class="categorie === c.cle ? 'border-foreground ring-1 ring-foreground' : 'border-foreground/10'"
             @click="choisir(c.cle)"
@@ -259,8 +323,10 @@ const adresseVue = refDebounced(adresse, 120)
           <IconeDonnee :icone="choisie?.icone" :couleur="choisie?.couleur" class="size-8 rounded-lg text-xs" />
           <p class="text-sm font-medium">{{ choisie?.nom }}</p>
         </div>
-        <h3 class="mt-3 font-heading text-[1.375rem] leading-tight font-semibold tracking-tight">Quelques précisions</h3>
-        <p class="mt-1 text-[0.9375rem] text-muted-foreground">Facultatif, mais une photo et quelques mots aident la collectivité à agir.</p>
+        <h3 ref="titre" tabindex="-1" class="mt-3 font-heading text-[1.375rem] leading-tight font-semibold tracking-tight outline-none">Quelques précisions</h3>
+        <p class="mt-1 text-[0.9375rem] text-muted-foreground">
+          Facultatif, mais une photo et quelques mots aident la collectivité à agir.
+        </p>
         <label for="sig-description" class="mt-4 block text-sm font-medium">Ce que vous constatez</label>
         <Textarea id="sig-description" v-model="description" maxlength="1000" rows="3" class="mt-1.5 rounded-2xl" placeholder="Par exemple : le feu reste au rouge pour les piétons depuis lundi." />
         <p class="mt-1 text-right text-[0.6875rem] text-muted-foreground tabular-nums">{{ description.length }} / 1000</p>
@@ -272,7 +338,7 @@ const adresseVue = refDebounced(adresse, 120)
               <Icone :icone="Cancel01Icon" />
             </Button>
           </div>
-          <label v-else class="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-foreground/20 p-4 transition-colors hover:border-foreground/40 hover:bg-foreground/[0.03]">
+          <label v-else class="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-foreground/20 p-4 transition-colors hover:border-foreground/40 hover:bg-foreground/[0.03] has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/30">
             <input type="file" accept="image/*" class="sr-only" @change="prendrePhoto" />
             <span class="flex size-10 items-center justify-center rounded-xl bg-foreground/[0.06]">
               <Spinner v-if="encodage" />
@@ -295,12 +361,29 @@ const adresseVue = refDebounced(adresse, 120)
       </Motion>
 
       <!-- Suivi -->
-      <Motion v-else-if="etape === 3" key="suivi" :initial="{ opacity: 0, x: 24 * sens }" :animate="{ opacity: 1, x: 0 }" :exit="{ opacity: 0, x: -24 * sens }" :transition="{ duration: 0.25 }" class="mt-5">
-        <h3 class="font-heading text-[1.375rem] leading-tight font-semibold tracking-tight">Pour vous tenir informé</h3>
-        <p class="mt-1 text-[0.9375rem] text-muted-foreground">Vous confirmez le signalement par e-mail, puis vous suivez son traitement. Aucun compte à créer.</p>
+      <Motion v-else key="suivi" :initial="{ opacity: 0, x: 24 * sens }" :animate="{ opacity: 1, x: 0 }" :exit="{ opacity: 0, x: -24 * sens }" :transition="{ duration: 0.25 }" class="mt-5">
+        <h3 ref="titre" tabindex="-1" class="font-heading text-[1.375rem] leading-tight font-semibold tracking-tight outline-none">Pour vous tenir informé</h3>
+        <p class="mt-1 text-[0.9375rem] text-muted-foreground">
+          Vous confirmez le signalement par e-mail, puis vous suivez son traitement. Aucun compte à créer.
+        </p>
         <form class="mt-4" novalidate @submit.prevent="envoyer">
           <label for="sig-email" class="block text-sm font-medium">Votre adresse e-mail</label>
-          <Input id="sig-email" v-model="email" type="email" maxlength="180" autocomplete="email" required class="mt-1.5" placeholder="prenom.nom@exemple.fr" />
+          <Input
+            id="sig-email"
+            ref="champEmail"
+            v-model="email"
+            type="email"
+            maxlength="180"
+            autocomplete="email"
+            required
+            class="mt-1.5"
+            placeholder="prenom.nom@exemple.fr"
+            :aria-invalid="emailFaux || undefined"
+            :aria-describedby="emailFaux ? 'sig-email-erreur' : undefined"
+          />
+          <p v-if="emailFaux" id="sig-email-erreur" class="mt-1.5 text-[0.8125rem] text-destructive">
+            Cette adresse e-mail est incomplète ou mal écrite. Vérifiez-la : elle doit avoir la forme prenom.nom@exemple.fr, sans espace.
+          </p>
           <input v-model="piege" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="sr-only" />
           <p class="mt-2 text-xs leading-relaxed text-muted-foreground">
             Elle sert uniquement à confirmer puis suivre ce signalement. Elle n'est jamais publiée et sera supprimée au plus tard {{ retention }} mois après la clôture.
@@ -311,30 +394,12 @@ const adresseVue = refDebounced(adresse, 120)
             En cas de danger immédiat, n'utilisez pas ce formulaire : appelez le 112.
           </p>
           <p v-if="echec" role="alert" class="mt-3 rounded-2xl bg-destructive/10 p-3 text-[0.8125rem] text-destructive">{{ echec }}</p>
-          <Button type="submit" size="lg" class="mt-5 w-full" :disabled="!emailValide || envoi">
+          <Button type="submit" size="lg" class="mt-5 w-full" :disabled="envoi">
             <Spinner v-if="envoi" data-icon="inline-start" />
             <Icone v-else :icone="SentIcon" data-icon="inline-start" />
             {{ envoi ? 'Envoi en cours' : 'Envoyer mon signalement' }}
           </Button>
         </form>
-      </Motion>
-
-      <!-- Merci -->
-      <Motion v-else key="merci" :initial="{ opacity: 0, scale: 0.96 }" :animate="{ opacity: 1, scale: 1 }" :transition="{ duration: 0.35 }" class="flex flex-col items-center pt-8 text-center">
-        <svg viewBox="0 0 64 64" class="size-16" aria-hidden="true">
-          <Motion as="circle" cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3" class="text-success" :initial="{ pathLength: 0 }" :animate="{ pathLength: 1 }" :transition="{ duration: 0.6, ease: 'easeOut' }" />
-          <Motion as="path" d="M20 33l8 8 16-17" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="text-success" :initial="{ pathLength: 0 }" :animate="{ pathLength: 1 }" :transition="{ delay: 0.45, duration: 0.4, ease: 'easeOut' }" />
-        </svg>
-        <h3 class="mt-5 font-heading text-[1.375rem] font-semibold tracking-tight">{{ merci.titre }}</h3>
-        <p class="mt-2 max-w-xs text-[0.9375rem] leading-relaxed text-muted-foreground">{{ merci.texte }}</p>
-        <p v-if="merci.suite" class="mt-2 max-w-xs text-[0.8125rem] leading-relaxed text-muted-foreground">{{ merci.suite }}</p>
-        <div class="mt-6 flex flex-wrap justify-center gap-2">
-          <Button size="lg" @click="recommencer">
-            <Icone :icone="PlusSignIcon" data-icon="inline-start" />
-            Signaler un autre point
-          </Button>
-          <Button variant="ghost" size="lg" @click="emit('fermer')">Voir les signalements</Button>
-        </div>
       </Motion>
     </AnimatePresence>
   </div>

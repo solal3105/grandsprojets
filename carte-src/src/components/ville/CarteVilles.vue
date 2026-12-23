@@ -83,12 +83,14 @@ function filtrer() {
 
 function cadrerSurLaListe(duree) {
   if (!carte) return
-  if (!props.montrees) {
+  const gardes = props.montrees && donnees().features.filter((f) => props.montrees.includes(f.properties.slug))
+  // Toutes les villes, ou aucune (une recherche sans résultat) : la France, jamais
+  // le cadre de la frappe d'avant
+  if (!gardes?.length) {
     carte.fitBounds(FRANCE, { padding: telephone.value ? 16 : 48, duration: duree, essential: true })
     return
   }
-  const gardes = donnees().features.filter((f) => props.montrees.includes(f.properties.slug))
-  if (gardes.length) cadrer(carte, gardes, { maxZoom: 9, marge: telephone.value ? 28 : 80, duree })
+  cadrer(carte, gardes, { maxZoom: 9, marge: telephone.value ? 28 : 80, duree })
 }
 
 function allumer(slug) {

@@ -27,9 +27,13 @@ const REPO_ROOT = resolve(__dirname, '../..')
 const HOME_DIR = resolve(REPO_ROOT, 'home')
 const CONTENT_DIR = resolve(__dirname, '../src/content/ressources')
 
-// Pages statiques à prerendre. Hors liste, donc servies par le fallback SPA :
-// /helios, /aide/guide-*, /tarification/estimation et /tarification/appel-offres
-// (noindex), les redirections (/contact, /fonctionnalites, /tarifs, /modules).
+// Pages statiques à prerendre. Les pages hors des moteurs en sont aussi : sans
+// leur propre HTML, elles recevaient celui de l'accueil (son titre, sa
+// canonical, son « index, follow »), et l'aperçu d'un lien partagé, celui du
+// document d'estimation envoyé par e-mail compris, montrait l'accueil. Hors
+// liste, donc servis par le fallback SPA : les écrans du stand et l'outil de
+// l'équipe (/video, /roue, /lien), les redirections (/contact, /fonctionnalites,
+// /tarifs, /modules).
 const STATIC_ROUTES = [
   '/',
   '/carte',
@@ -45,6 +49,12 @@ const STATIC_ROUTES = [
   '/alternative-cityall-lumiplan',
   '/alternative-neocity',
   '/ressources',
+  // Hors des moteurs (noindex)
+  '/tarification/estimation',
+  '/tarification/appel-offres',
+  '/helios',
+  '/aide/guide-admin',
+  '/aide/guide-contributeur',
 ]
 
 // La page d'une adresse inconnue, écrite dans /home/404.html : la dernière

@@ -41,6 +41,7 @@ const choixCouches = computed(() => props.couches.map((c) => ({
   valeur: c.name, libelle: c.name, icone: iconeCategorie({ icon_class: c.icon }, 'fa-solid fa-layer-group'), attrs: { 'data-layer': c.name },
 })))
 const erreurNom = ref('')
+const NOM_PRIS = 'Une autre catégorie de l\'espace porte déjà ce nom : choisissez-en un autre.'
 const envoi = ref(false)
 
 // Le formulaire repart de la catégorie ouverte à chaque ouverture
@@ -73,7 +74,7 @@ watch(() => f.value.nom, () => { erreurNom.value = '' })
 async function enregistrer() {
   if (!cle.value) { erreurNom.value = 'Donnez un nom à la catégorie.'; return }
   if (props.categories.some((c) => c.category === cle.value && c.category !== props.categorie?.category)) {
-    erreurNom.value = 'Une autre catégorie de l\'espace porte déjà ce nom : choisissez-en un autre.'
+    erreurNom.value = NOM_PRIS
     return
   }
   // Les réglages de tracé inconnus de ce formulaire sont gardés tels quels
@@ -100,7 +101,9 @@ async function enregistrer() {
     ouvert.value = false
     emit('enregistre')
   } catch (e) {
-    toast(`La catégorie n'a pas pu être enregistrée : ${e.message}`, 'error')
+    // Un nom pris entre-temps ailleurs (un autre onglet, une autre personne) : la base le refuse avant que rien ne bouge
+    if (e?.code === '23505') erreurNom.value = NOM_PRIS
+    else toast(`La catégorie n'a pas pu être enregistrée : ${e.message}`, 'error')
   } finally {
     envoi.value = false
   }

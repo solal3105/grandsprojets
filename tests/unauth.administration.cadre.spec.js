@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, COMPTE } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, simulerAdministration, messages, COMPTE } from './fixtures/administration-simulee.js';
 
 /**
  * 20.1 - Administration : le cadre
@@ -12,6 +12,10 @@ import { ouvrirAdministration, COMPTE } from './fixtures/administration-simulee.
 
 const menu = (page) => page.getByRole('navigation', { name: 'Pages de l\'administration' });
 const choixEspace = (page) => page.getByRole('button', { name: /^Espace / });
+const espaceOuvert = (page, nom) => expect(choixEspace(page)).toHaveAttribute('aria-label', new RegExp(`^Espace ${nom}`));
+const attendreOuverture = (page) => page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
+// Le dernier espace choisi dans le navigateur, par un autre onglet ou une visite précédente
+const dernierEspace = (page, code) => page.addInitScript((c) => localStorage.setItem('adm-selected-city', c), code);
 
 async function changerEspace(page, nom) {
   await choixEspace(page).click();
@@ -179,5 +183,113 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await expect(page).toHaveURL(/\/admin\/travaux\/$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Travaux' })).toBeVisible();
     expect(perdu).toBe(false);
+  });
+
+  test('20.1.13 - Un compte illisible à l\'ouverture le dit, au lieu d\'ouvrir une administration amputée', async ({ page }) => {
+    await simulerAdministration(page, { role: 'global' });
+    // Une erreur 500 : supabase-js réessaie un 503 pendant sept secondes avant de la rendre
+    await page.route(/\/rest\/v1\/profiles\?/, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST000', message: 'Service Unavailable', details: null, hint: null }) }));
+    await page.goto('/admin/contributions/');
+    const accueil = page.locator('#adm-splash');
+    await expect(accueil).toContainText('L\'administration ne s\'est pas ouverte.');
+    await expect(accueil).toContainText('Votre compte n\'a pas pu être lu. Réessayez dans un instant.');
+    await expect(accueil.getByRole('link', { name: 'Réessayer' })).toHaveAttribute('href', '/admin/');
+    await expect(menu(page)).toHaveCount(0);
+  });
+
+  test('20.1.14 - Un espace gardé qui n\'existe plus ne se rouvre pas', async ({ page }) => {
+    // Une ville supprimée depuis la visite précédente
+    await dernierEspace(page, 'rouvray');
+    const lectures = [];
+    page.on('request', (r) => { if (r.url().includes('/rest/v1/contribution_uploads')) lectures.push(r.url()); });
+    await ouvrirAdministration(page, '/admin/contributions/', { role: 'global' });
+    await espaceOuvert(page, 'Ville exemple');
+    await expect(page.locator('#contrib-list-body li[data-id]')).toHaveCount(20);
+    expect(lectures.filter((u) => u.includes('rouvray'))).toEqual([]);
+    expect(await page.evaluate(() => localStorage.getItem('adm-selected-city'))).toBe('ville-exemple');
+  });
+
+  test('20.1.15 - Un contributeur de deux espaces les choisit par leur nom', async ({ page }) => {
+    await simulerAdministration(page, { role: 'invited' });
+    await page.addInitScript(() => { window.__base.tables.profiles[0].ville = ['ville-exemple', 'agglo-exemple']; });
+    await page.goto('/admin/contributions/');
+    await attendreOuverture(page);
+    await choixEspace(page).click();
+    await expect(page.getByRole('option')).toContainText(['Ville exemple', 'Agglomération exemple']);
+  });
+
+  test('20.1.16 - Changer d\'espace depuis la page d\'un projet ramène à la liste du nouvel espace', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/102/', { role: 'global' });
+    await expect(page.getByRole('heading', { level: 1, name: 'Piste cyclable de la route de Lyon' })).toBeVisible();
+    await changerEspace(page, 'Besançon');
+    await expect(page).toHaveURL(/\/admin\/contributions\/$/);
+    await espaceOuvert(page, 'Besançon');
+    await expect(page.getByRole('heading', { level: 1, name: 'Carte' })).toBeVisible();
+  });
+
+  test('20.1.17 - La page d\'un projet s\'ouvre dans l\'espace du projet, quel que soit le dernier espace choisi', async ({ page }) => {
+    await dernierEspace(page, 'besancon');
+    await ouvrirAdministration(page, '/admin/contributions/modifier/102/', { role: 'global' });
+    await espaceOuvert(page, 'Ville exemple');
+    await expect(page.getByLabel('Nom du projet')).toHaveValue('Piste cyclable de la route de Lyon');
+    // Les catégories proposées sont celles de son espace : la sienne n'y est pas « supprimée »
+    await expect(page.locator('#cw-cat-pills [data-cat]')).toHaveCount(4);
+    await expect(page.locator('#cw-cat-pills')).not.toContainText('supprimée');
+  });
+
+  test('20.1.18 - Deux onglets : chacun garde son espace, au rechargement aussi', async ({ page, context }) => {
+    await ouvrirAdministration(page, '/admin/contributions/', { role: 'global' });
+    const autre = await context.newPage();
+    await ouvrirAdministration(autre, '/admin/contributions/', { role: 'global' });
+    await changerEspace(autre, 'Besançon');
+    await espaceOuvert(autre, 'Besançon');
+    await page.reload();
+    await attendreOuverture(page);
+    await espaceOuvert(page, 'Ville exemple');
+    // Un nouvel onglet reprend le dernier espace choisi
+    const nouvel = await context.newPage();
+    await ouvrirAdministration(nouvel, '/admin/contributions/', { role: 'global' });
+    await espaceOuvert(nouvel, 'Besançon');
+  });
+
+  test('20.1.19 - Le projet d\'un espace que le compte n\'a pas ne s\'ouvre pas sous le sien', async ({ page }) => {
+    await simulerAdministration(page, { role: 'invited' });
+    // Un projet de Besançon, lisible par tous comme les autres projets
+    await page.addInitScript(() => {
+      const projets = window.__base.tables.contribution_uploads;
+      projets.push({ ...projets.find((p) => p.id === 103), id: 900, ville: 'besancon', project_name: 'Projet de Besançon' });
+    });
+    await page.goto('/admin/contributions/900/');
+    await expect(messages(page).filter({ hasText: 'Ce projet appartient à un autre espace, que votre compte ne peut pas ouvrir. Pour y accéder, demandez à un administrateur de cet espace de vous inviter.' })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/contributions\/$/);
+    await espaceOuvert(page, 'Ville exemple');
+    await expect(page.getByText('Projet de Besançon')).toHaveCount(0);
+  });
+
+  test('20.1.20 - Changer d\'espace pendant une saisie demande confirmation', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/', { role: 'global' });
+    const nom = page.getByLabel('Nom du projet');
+    await nom.fill('Belvédère du parc');
+    await changerEspace(page, 'Besançon');
+    const dialogue = page.getByRole('alertdialog');
+    await expect(dialogue).toContainText('Quitter sans enregistrer ?');
+    await dialogue.getByRole('button', { name: 'Annuler' }).click();
+    await espaceOuvert(page, 'Ville exemple');
+    await expect(nom).toHaveValue('Belvédère du parc');
+    await changerEspace(page, 'Besançon');
+    await dialogue.getByRole('button', { name: 'Quitter' }).click();
+    await espaceOuvert(page, 'Besançon');
+    await expect(nom).toHaveValue('');
+
+    // Sur la page d'un projet, rester garde la page et l'espace du projet
+    await page.goto('/admin/contributions/modifier/102/');
+    await attendreOuverture(page);
+    await espaceOuvert(page, 'Ville exemple');
+    await nom.fill('Piste cyclable prolongée');
+    await changerEspace(page, 'Besançon');
+    await dialogue.getByRole('button', { name: 'Annuler' }).click();
+    await expect(page).toHaveURL(/\/admin\/contributions\/modifier\/102\/$/);
+    await espaceOuvert(page, 'Ville exemple');
+    await expect(nom).toHaveValue('Piste cyclable prolongée');
   });
 });

@@ -289,10 +289,15 @@
 
               <!-- Recevoir l'estimation par e-mail : la demande part par
                    /api/tarif-lead, qui envoie les montants et le lien du
-                   document, l'équipe en copie invisible. -->
+                   document, l'équipe en copie invisible. Sans ce message,
+                   personne n'est prévenu : l'écran mène au formulaire. -->
               <div id="tarif-envoi" class="mt-6 rounded-2xl bg-white/10 p-4">
                 <p v-if="demande.envoyee" id="tarif-envoi-merci" class="text-sm leading-relaxed" role="status">
-                  {{ demande.mailee ? `C'est envoyé à ${demande.email}.` : `Nous avons bien reçu votre demande : un membre de l'équipe vous écrit à ${demande.email}.` }}
+                  <template v-if="demande.mailee">C'est envoyé à {{ demande.email }}.</template>
+                  <template v-else>
+                    L’estimation n’a pas pu partir par e-mail. Pour en parler avec nous, écrivez-nous par
+                    <router-link :to="{ query: route.query, hash: '#contact' }" class="font-semibold underline underline-offset-2">le formulaire en bas de page</router-link>.
+                  </template>
                 </p>
                 <form v-else id="tarif-envoi-form" @submit.prevent="envoyerEstimation">
                   <p class="text-sm leading-relaxed">Recevez cette estimation par e-mail, avec le document à imprimer. Elle ne vous engage à rien.</p>
@@ -315,7 +320,8 @@
                 </form>
               </div>
 
-              <Bouton :to="{ hash: '#contact' }" variante="sombre" taille="lg" fleche class="mt-6 w-full">
+              <!-- L'adresse garde les réglages : un rechargement ou un lien copié retrouve l'estimation -->
+              <Bouton :to="{ query: route.query, hash: '#contact' }" variante="sombre" taille="lg" fleche class="mt-6 w-full">
                 Nous écrire à propos de cette estimation
               </Bouton>
             </div>
@@ -431,7 +437,7 @@
       </div>
     </section>
 
-    <ContactBlock />
+    <ContactBlock referrer="tarification" :contexte="estimationJointe" />
 
     <ChantiersParcours
       v-model:ouvert="parcoursOuvert"
@@ -442,7 +448,7 @@
       :deja-retenu="retenus.includes('chantiers')"
       @choisir-territoire="choisirTerritoire"
       @valider="validerChantiers"
-      @abandonner="(etape) => mesurer('pricing_chantiers_wizard_abandoned', { step: etape, territory_key: territoire?.cle || null })"
+      @abandonner="abandonnerParcours"
     />
   </div>
 </template>
@@ -468,11 +474,12 @@ import ChantiersParcours from '../components/ChantiersParcours.vue'
 import { chargerTerritoire, cleValide } from '../data/territoires.mjs'
 import { chiffrerTerritoire, nomPresume } from '../data/voirie.mjs'
 import { modules, moduleByKey } from '../data/modules.js'
-import { UGAP_FICHE_URL } from '@/data/siteUrls.js'
+import { SITE_URL, UGAP_FICHE_URL } from '@/data/siteUrls.js'
+import { erreurAdresse, erreurTelephone } from '@admin/coordonnees.js'
 import {
   POPULATION, REPERES, ENGAGEMENTS, SEUILS, SOUS_LES_SEUILS, MISE_EN_SERVICE,
   estimer, estTarife, prixUnitaire, poidsDe, curseurVersPopulation, populationVersCurseur, borner,
-  euros, pourcent,
+  euros, pourcent, jourDe, finDeValidite,
 } from '../data/tarification.mjs'
 import { nombre, pluriel } from '@admin/nombres.js'
 import { useChiffreAnime } from '../composables/useChiffreAnime.js'
@@ -549,15 +556,21 @@ const erreurTerritoire = ref('')
 const reponsesChantiers = ref(initial.reponses)
 const parcoursOuvert = ref(false)
 
+/* Le numéro du dernier chargement demandé : un chargement arrivé après un
+ * autre choix, ou après la fermeture du parcours, ne s'applique plus */
+let dernierChargement = 0
+
 /* `reponses` : celles que le parcours transmet en passant d'une commune à son
  * intercommunalité ; `depuisPage` : une collectivité choisie sur la page, qui
  * relance les questions de Chantiers quand le module est coché */
 async function choisirTerritoire(p, reponses = null, depuisPage = false) {
+  const numero = ++dernierChargement
   erreurTerritoire.value = ''
   if (!p) { territoire.value = null; return }
   chargementTerritoire.value = true
   try {
     const t = await chargerTerritoire(p.cle)
+    if (numero !== dernierChargement) return
     territoire.value = t
     population.value = borner(t.population)
     if (!destinataire.value.collectivite) destinataire.value.collectivite = t.nom
@@ -571,10 +584,11 @@ async function choisirTerritoire(p, reponses = null, depuisPage = false) {
     }
     mesurer('pricing_territory_selected', { territory_key: t.cle, territory_name: t.nom, territory_type: t.type, population: t.population, source: depuisPage ? 'page' : 'wizard' })
   } catch (err) {
+    if (numero !== dernierChargement) return
     console.error('[Tarification] territoire illisible :', err)
     erreurTerritoire.value = "Nous n'avons pas pu lire les chiffres publics de ce territoire. Réessayez dans un instant, ou indiquez un nombre d'habitants."
   } finally {
-    chargementTerritoire.value = false
+    if (numero === dernierChargement) chargementTerritoire.value = false
   }
 }
 
@@ -657,15 +671,17 @@ const remiseSur = (cle) => (estimation.value.remiseModules.module === cle ? esti
 const prixModule = (cle) => (cle === 'chantiers' ? chiffrage.value?.mensuel || 0 : prixUnitaire(population.value) * poidsDe(cle))
 
 /* L'estimation par e-mail : une adresse, un téléphone si l'on veut, et les
- * réglages du moment. La fonction /api/tarif-lead prévient l'équipe, envoie
- * l'accusé de réception et range la demande avec les demandes de contact.
- * `mailee` dit si l'accusé est bien parti : l'écran ne promet un message que
- * s'il a eu lieu. */
+ * réglages du moment. La fonction /api/tarif-lead envoie l'estimation, l'équipe
+ * en copie invisible, et range la demande avec les demandes de contact.
+ * `mailee` dit si le message est bien parti : sans lui, l'équipe n'est pas
+ * prévenue, et l'écran ne promet ni message ni réponse. Les coordonnées se
+ * vérifient avant l'envoi avec la règle du serveur (admin-src/src/lib/coordonnees.js). */
 const demande = ref({ email: '', telephone: '', envoi: false, envoyee: false, mailee: false, erreur: '' })
 
 async function envoyerEstimation() {
+  demande.value.erreur = erreurAdresse(demande.value.email) || erreurTelephone(demande.value.telephone)
+  if (demande.value.erreur) return
   demande.value.envoi = true
-  demande.value.erreur = ''
   try {
     const r = await fetch('/api/tarif-lead', {
       method: 'POST',
@@ -683,6 +699,8 @@ async function envoyerEstimation() {
       }),
     })
     const corps = await r.json().catch(() => ({}))
+    // Un refus du serveur dit ce qu'il faut corriger : ses mots s'affichent tels quels
+    if (r.status === 400 && corps.error) { demande.value.erreur = corps.error; return }
     if (!r.ok || !corps.ok) throw new Error(corps.error || `HTTP ${r.status}`)
     demande.value.envoyee = true
     demande.value.mailee = corps.mailed === true
@@ -714,10 +732,31 @@ const jauge = computed(() => {
   }
 })
 
-/* Le parcours Chantiers : chaque ouverture est mesurée avec ce qui l'a déclenchée */
+/* Le parcours Chantiers : chaque ouverture est mesurée avec ce qui l'a
+ * déclenchée. Il peut changer la collectivité de toute la page en chemin
+ * (d'une commune à son intercommunalité) : la page retient où elle en était,
+ * pour que « Fermer sans enregistrer » la rende telle quelle. */
+let avantParcours = null
 function ouvrirParcours(declencheur) {
+  avantParcours = {
+    territoire: territoire.value,
+    population: population.value,
+    reponses: reponsesChantiers.value,
+    collectivite: destinataire.value.collectivite,
+  }
   parcoursOuvert.value = true
   mesurer('pricing_chantiers_wizard_opened', { trigger: declencheur, territory_key: territoire.value?.cle || null })
+}
+function abandonnerParcours(etape) {
+  mesurer('pricing_chantiers_wizard_abandoned', { step: etape, territory_key: territoire.value?.cle || null })
+  // Un chargement encore en route ne s'appliquera plus
+  dernierChargement++
+  chargementTerritoire.value = false
+  erreurTerritoire.value = ''
+  territoire.value = avantParcours.territoire
+  population.value = avantParcours.population
+  reponsesChantiers.value = avantParcours.reponses
+  destinataire.value.collectivite = avantParcours.collectivite
 }
 
 /* L'état réglé, une fois le visiteur arrêté une seconde et demie : ce qu'il a
@@ -757,28 +796,28 @@ watch([population, retenus, annees, territoire, reponsesChantiers], () => {
   router.replace({ query: requete() })
 })
 
+/* Ce que le formulaire de contact de la page joint à la demande : le lien de
+ * l'estimation, pour que l'équipe rouvre ce que le visiteur a regardé */
+const estimationJointe = computed(() => `Estimation : ${SITE_URL}${router.resolve({ path: route.path, query: requete() }).fullPath}`)
+
 onMounted(() => {
   if (initial.territoire) choisirTerritoire({ cle: initial.territoire })
   // L'ancre reste : on arrive ici par /tarification#ugap depuis la page À propos
   else if (!route.query.population) router.replace({ query: requete(), hash: route.hash })
 })
 
-/* Le destinataire de l'estimation. La validité par défaut : soixante jours. */
-const dansSoixanteJours = () => {
-  const d = new Date()
-  d.setDate(d.getDate() + 60)
-  return d.toISOString().slice(0, 10)
-}
+/* Le destinataire de l'estimation, et sa validité : soixante jours par défaut */
 const destinataire = ref({
   collectivite: String(route.query.collectivite || ''),
   contact: String(route.query.contact || ''),
   suivi: String(route.query.suivi || ''),
-  valide: String(route.query.valide || dansSoixanteJours()),
+  valide: String(route.query.valide || finDeValidite(jourDe())),
 })
 
 function ouvrirEstimation() {
   mesurer('pricing_estimate_document_opened', { modules: retenus.value, years: annees.value, territory_key: territoire.value?.cle || null })
-  const q = { ...requete(), collectivite: destinataire.value.collectivite.trim() }
+  // Le document garde le jour où il est établi : son lien, copié, dit la même chose à chaque ouverture
+  const q = { ...requete(), collectivite: destinataire.value.collectivite.trim(), etablie: jourDe() }
   if (destinataire.value.contact.trim()) q.contact = destinataire.value.contact.trim()
   if (destinataire.value.suivi.trim()) q.suivi = destinataire.value.suivi.trim()
   if (destinataire.value.valide) q.valide = destinataire.value.valide

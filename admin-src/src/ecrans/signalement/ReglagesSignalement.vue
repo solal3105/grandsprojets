@@ -1,8 +1,8 @@
 <script setup>
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { Alert02Icon, Message01Icon, Notification01Icon, PauseCircleIcon, RefreshIcon, RotateLeft01Icon, Shield01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
@@ -12,6 +12,8 @@ import ChampNombre from '@/components/ChampNombre.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
+import { estAdresse } from '@/lib/coordonnees.js'
+import { useGardeDepart } from '@/lib/garde.js'
 import * as api from '@/lib/api.js'
 import { toast, confirm } from '@/lib/messages.js'
 
@@ -32,7 +34,10 @@ const f = ref({ ...DEFAUTS })
 const enPlace = ref({ ...DEFAUTS })
 const envoi = ref(false)
 const restauration = ref(false)
+const erreurEmail = ref('')
 const modifie = computed(() => CHAMPS.some((k) => f.value[k] !== enPlace.value[k]))
+useGardeDepart(() => modifie.value && !envoi.value, { title: 'Quitter sans enregistrer ?', message: 'Les réglages modifiés du module Signalement seront perdus.' })
+watch(() => f.value.notify_email, () => { erreurEmail.value = '' })
 
 async function lire() {
   etat.value = 'lecture'
@@ -49,8 +54,14 @@ async function lire() {
 onMounted(lire)
 
 async function enregistrer() {
-  envoi.value = true
   const texte = (k) => String(f.value[k] || '').trim() || null
+  // Une adresse mal tapée couperait en silence les alertes et les rappels
+  if (texte('notify_email') && !estAdresse(texte('notify_email'))) {
+    erreurEmail.value = 'Cette adresse est incomplète ou mal écrite : écrivez-la en entier, par exemple participation@ma-commune.fr. Rien n\'a été enregistré.'
+    document.getElementById('ptcfg-email')?.focus()
+    return
+  }
+  envoi.value = true
   const { data, error } = await api.resultat(api.saveParticiperSettings({
     intro_text: texte('intro_text'),
     success_text: texte('success_text'),
@@ -114,10 +125,11 @@ async function restaurer() {
 
       <SectionFormulaire id="ptcfg-sect-notif" :icone="Notification01Icon" titre="Vos notifications" description="Où arrivent les nouveaux signalements et les rappels.">
         <FieldGroup>
-          <Field>
+          <Field :data-invalid="erreurEmail ? true : undefined">
             <FieldLabel for="ptcfg-email">Adresse de la collectivité</FieldLabel>
-            <Input id="ptcfg-email" v-model="f.notify_email" type="email" maxlength="180" autocomplete="off" placeholder="participation@ma-commune.fr" />
-            <FieldDescription>Elle reçoit chaque nouveau signalement, les rappels et les demandes de retrait. Quand un habitant répond à un message de l'équipe, il écrit à cette adresse.</FieldDescription>
+            <Input id="ptcfg-email" v-model="f.notify_email" type="email" maxlength="180" autocomplete="off" :aria-invalid="!!erreurEmail" placeholder="participation@ma-commune.fr" />
+            <FieldError v-if="erreurEmail">{{ erreurEmail }}</FieldError>
+            <FieldDescription v-else>Elle reçoit chaque nouveau signalement, les rappels et les demandes de retrait. Quand un habitant répond à un message de l'équipe, il écrit à cette adresse.</FieldDescription>
           </Field>
           <Field>
             <FieldLabel for="ptcfg-alerte">Rappel d'un signalement sans réponse</FieldLabel>

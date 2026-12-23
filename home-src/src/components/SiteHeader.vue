@@ -89,7 +89,7 @@
     </div>
 
     <Transition name="menu">
-      <div v-if="mobile" id="menu-mobile" class="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-white lg:hidden">
+      <div v-if="mobile" id="menu-mobile" class="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-white lg:hidden" @click="suivreLien">
         <div class="conteneur py-6">
           <p class="chapeau">Les modules</p>
           <ul class="mt-3 divide-y divide-line">
@@ -120,7 +120,7 @@
 <script setup>
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowDown01Icon, Cancel01Icon, Menu01Icon } from '@hugeicons/core-free-icons'
 import LogoSvg from '@/components/LogoSvg.vue'
@@ -144,6 +144,17 @@ function ouvrir() { clearTimeout(minuteur); ouvert.value = true }
 function fermerBientot() { minuteur = setTimeout(() => { ouvert.value = false }, 120) }
 
 watch(() => route.fullPath, () => { ouvert.value = false; mobile.value = false })
+
+/* Chaque lien du menu le referme, y compris vers la page où l'on est déjà :
+ * le routeur ne navigue pas alors (l'adresse ne change pas), il vise
+ * seulement l'ancre. Un lien sans ancre remonte en haut de la page, comme le
+ * ferait un lien ordinaire du navigateur. */
+function suivreLien(e) {
+  const lien = e.target.closest('a[href]')
+  if (!lien) return
+  mobile.value = false
+  if (lien.href === location.href && !lien.hash) nextTick(() => window.scrollTo({ top: 0 }))
+}
 watch(mobile, (v) => { document.documentElement.style.overflow = v ? 'hidden' : '' })
 
 const surDefilement = () => { defile.value = window.scrollY > 8 }

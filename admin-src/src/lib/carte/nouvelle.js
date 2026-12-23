@@ -22,6 +22,7 @@ const GLYPHES = 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf'
 
 /** Les mots des commandes et des gestes, en français. */
 export const LOCALE = {
+  'Map.Title': 'Carte interactive',
   'NavigationControl.ZoomIn': 'Zoomer',
   'NavigationControl.ZoomOut': 'Dézoomer',
   'NavigationControl.ResetBearing': 'Remettre le nord en haut',

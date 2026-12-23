@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import Icone from '@/components/Icone.vue'
-import { aujourdhui, avancementDe, etatDe, jourDe, periode } from './etat.js'
+import { aujourdhui, avancementDe, etatDuChantier, jourDe, periode } from './etat.js'
 import { formatDate, moisCourt } from '@/lib/dates.js'
 
 /* La frise des chantiers : chacun est une barre entre ses dates, sur neuf
@@ -34,7 +34,7 @@ const aujourdhuiA = position(ajd)
 const barres = computed(() => props.chantiers.map((c) => {
   const debut = jourDe(c.date_debut)
   const fin = jourDe(c.date_fin)
-  const etat = etatDe(c.etat)
+  const etat = etatDuChantier(c)
   const base = { c, etat, nom: c.name || 'Chantier sans nom', dates: periode(c.date_debut, c.date_fin, formatDate), avancement: avancementDe(c) }
   if (!debut && !fin) return { ...base, sansDates: true }
   // Une seule date : la barre court jusqu'au bord de la fenêtre de ce côté
@@ -90,7 +90,7 @@ const barres = computed(() => props.chantiers.map((c) => {
             <Tooltip v-else>
               <TooltipTrigger as-child>
                 <span
-                  :class="['absolute inset-y-0.5 flex items-center overflow-hidden px-2.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset ring-(--trait)/45', b.coupeAvant ? 'rounded-r-full' : b.coupeApres ? 'rounded-l-full' : 'rounded-full', b.c.etat === 'termine' ? 'text-muted-foreground' : 'text-foreground']"
+                  :class="['absolute inset-y-0.5 flex items-center overflow-hidden px-2.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset ring-(--trait)/45', b.coupeAvant ? 'rounded-r-full' : b.coupeApres ? 'rounded-l-full' : 'rounded-full', b.etat.valeur === 'termine' ? 'text-muted-foreground' : 'text-foreground']"
                   :style="{ left: `${b.gauche}%`, width: `${b.largeur}%`, '--trait': b.etat.trait, backgroundColor: 'color-mix(in oklab, var(--trait) 16%, var(--card))' }"
                 >
                   <!-- Le temps déjà écoulé du chantier, plus soutenu -->

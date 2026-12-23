@@ -28,7 +28,7 @@ Soyons précis, parce que c'est là que beaucoup d'articles dérapent : un SIG s
 
 Ce que ces outils publient, ce sont des cartes. Une carte n'est pas une page. Une page a sa propre adresse, un texte rédigé pour être lu, un titre et une description que les moteurs indexent, et parfois un formulaire par lequel un habitant renvoie quelque chose. C'est la seule nuance qui tienne, et elle explique presque tous les malentendus.
 
-Elle explique aussi un chiffre inconfortable du [même baromètre](https://observatoire.data-publica.eu/wp-content/uploads/2025/11/Observatoire-Data-Publica-Barome%CC%80tre-2025.pdf) : l'amélioration de l'information et de la transparence vis-à-vis des citoyens recule comme objectif, de 59 % en 2024 à 43 % en 2025, alors que 79 % des Français se disent mal informés de ce que les services publics font de leurs données. La donnée progresse en interne, la restitution au public marque le pas. Savoir [qui tient la carte publique en mairie](/home/ressources/qui-tient-la-carte-en-mairie) n'est donc pas une querelle d'organigramme.
+Elle explique aussi un chiffre inconfortable du [même baromètre](https://observatoire.data-publica.eu/wp-content/uploads/2025/11/Observatoire-Data-Publica-Barome%CC%80tre-2025.pdf) : l'amélioration de l'information et de la transparence vis-à-vis des citoyens recule comme objectif, de 59 % en 2024 à 43 % en 2025, alors que 79 % des Français se disent mal informés de ce que les services publics font de leurs données. La donnée progresse en interne, la restitution au public marque le pas. Savoir [qui tient la carte publique en mairie](/ressources/qui-tient-la-carte-en-mairie) n'est donc pas une querelle d'organigramme.
 
 ## Qui est vraiment tenu de publier, et à partir de quel seuil ?
 
@@ -74,7 +74,7 @@ Pour la voirie, les projets, les équipements, aucun texte ne désigne un déten
 
 **L'outil aval ne modifie jamais la donnée de production.** Il en consomme une copie publiable, ce qui permet à un agent de travailler la page sans risque pour la base. C'est la limite honnête d'un outil comme le nôtre : Open Projets consomme du GeoJSON et rien d'autre, il ne parle ni WFS, ni WMS, ni Shapefile, il ne reprojette pas, et la mise en ligne d'une page demande quelques minutes.
 
-**Le contenu rédigé appartient au service qui écrit.** Le nom lisible, le texte, les dates, le contact : ce n'est pas de la donnée géographique, c'est de l'éditorial. La même mécanique vaut pour la [publication des travaux de voirie à partir du SIG](/home/ressources/travaux-voirie-sig-publication), et c'est la ligne de partage entre [SIG et outil métier](/home/ressources/sig-ou-outil-metier-commune).
+**Le contenu rédigé appartient au service qui écrit.** Le nom lisible, le texte, les dates, le contact : ce n'est pas de la donnée géographique, c'est de l'éditorial. La même mécanique vaut pour la [publication des travaux de voirie à partir du SIG](/ressources/travaux-voirie-sig-publication), et c'est la ligne de partage entre [SIG et outil métier](/ressources/sig-ou-outil-metier-commune).
 
 ## L'essentiel en six points
 

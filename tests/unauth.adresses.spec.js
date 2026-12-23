@@ -159,15 +159,19 @@ test.describe('0.72 - La carte d\'une collectivité : titre par ville et par mod
     expect(await res.text()).toMatch(/<meta\s+name="robots"\s+content="noindex, follow"/);
   });
 
-  test('0.72.4 - Une ville inconnue est servie hors index, sans adresse canonique', async ({ request }) => {
+  test('0.72.4 - Une ville inconnue répond 404, hors index, sous le titre de son écran et sans adresse canonique', async ({ request }) => {
     // L'application dit elle-même que la carte n'existe pas (unauth.carte 0.2.2)
     const res = await request.get('/ville/ville-qui-nexiste-pas-xyz/carte');
-    expect(res.status()).toBe(200);
+    expect(res.status()).toBe(404);
     expect(res.headers()['x-robots-tag'] || '').toContain('noindex');
     const html = await res.text();
-    expect(html).toContain("<title>Cette carte n'existe pas | Open Projets</title>");
+    expect(html).toContain('<title>Cette carte n’existe pas | Open Projets</title>');
+    expect(html).toContain('<meta property="og:title" content="Cette carte n’existe pas | Open Projets">');
+    expect(html).toContain('<meta name="twitter:title" content="Cette carte n’existe pas | Open Projets">');
+    expect(html).toContain('<h1 class="visually-hidden">Cette carte n’existe pas</h1>');
     expect(html).toMatch(/<meta\s+name="robots"\s+content="noindex"/);
     expect(html).not.toContain('rel="canonical"');
+    expect(html).not.toContain('og:url');
   });
 
   test('0.72.5 - Le HTML de la carte est le même pour chaque module : scripts et styles en absolu', async ({ request }) => {

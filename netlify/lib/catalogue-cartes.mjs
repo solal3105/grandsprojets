@@ -92,8 +92,10 @@ export function nomDepuisSlug(slug) {
     .join(' ');
 }
 
-/** Code département d'un code INSEE : 2A/2B en Corse, 3 chiffres outre-mer (même règle que ville-hub) */
-function departementCode(insee) {
+/** Code département d'un code INSEE : 2A/2B en Corse, 3 chiffres outre-mer.
+    La seule règle : l'index des villes (ville-hub) et la recherche d'adresse
+    de la carte la lisent aussi. */
+export function departementCode(insee) {
   const s = String(insee || '').trim().toUpperCase();
   if (!/^(?:[0-9]{2}|2A|2B)[0-9]{3}$/.test(s)) return '';
   return s.startsWith('97') || s.startsWith('98') ? s.slice(0, 3) : s.slice(0, 2);

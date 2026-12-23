@@ -169,7 +169,7 @@ test.describe('0.39 - Routes du site vitrine', () => {
   });
 
   // Les pages hors du prérendu ne tombent pas dans la page introuvable
-  for (const path of ['/video', '/roue', '/lien', '/tarification/appel-offres']) {
+  for (const path of ['/video', '/roue', '/lien']) {
     test(`0.39.12 - ${path} répond 200, pas 404`, async ({ request }) => {
       expect((await request.get(path)).status()).toBe(200);
     });
@@ -189,6 +189,87 @@ test.describe('0.39 - Routes du site vitrine', () => {
     await page.locator('.live').scrollIntoViewIfNeeded();
     await expect(cadre).toHaveAttribute('src', /\/travaux$/, { timeout: 10000 });
     await expect(page.locator('.live-url')).toContainText('travaux');
+  });
+
+  // Non-régression : ces pages étaient servies avec le HTML de l'accueil, son
+  // titre, sa canonical et « index, follow », jusqu'à l'exécution du script.
+  test('0.39.19 - Les pages hors des moteurs arrivent avec leur titre, leur canonical et noindex, sans JavaScript', async ({ request }) => {
+    const pages = [
+      ['/helios', 'Open Projets pour les clients Hélios | Open Projets'],
+      ['/tarification/estimation?population=12000&modules=carte&annees=1', 'Estimation budgétaire | Open Projets'],
+      ['/tarification/appel-offres', 'Open Projets dans un appel d’offres | Open Projets'],
+      ['/aide/guide-admin', 'Guide d’utilisation | Open Projets'],
+    ];
+    for (const [path, titre] of pages) {
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(200);
+      const html = await res.text();
+      expect(html, path).toContain(`<title>${titre}</title>`);
+      expect(html, path).toContain('<meta name="robots" content="noindex, nofollow">');
+      expect(html, path).toContain(`<link rel="canonical" href="https://openprojets.com${path.split('?')[0]}">`);
+    }
+  });
+
+  test('0.39.20 - Titres, descriptions et images de partage prennent l’apostrophe typographique', async ({ request }) => {
+    const pages = ['/', '/carte', '/travaux', '/participer', '/diagnostic', '/chantiers', '/tarification', '/a-propos', '/aide', '/confidentialite', '/helios', '/tarification/appel-offres', '/route-qui-nexiste-pas'];
+    for (const path of pages) {
+      const html = await (await request.get(path)).text();
+      const balises = [
+        html.match(/<title>([^<]*)<\/title>/)?.[1],
+        html.match(/<meta name="description" content="([^"]*)"/)?.[1],
+        html.match(/<meta property="og:image:alt" content="([^"]*)"/)?.[1],
+      ];
+      for (const texte of balises) expect(texte || '', path).not.toMatch(/'|&#39;|&#x27;/);
+    }
+    // À propos : l'éditeur est à Villeurbanne, et le titre porte le nom du site
+    const apropos = await (await request.get('/a-propos')).text();
+    expect(apropos).toMatch(/<title>[^<|]+ \| Open Projets<\/title>/);
+    expect(apropos).toContain('édité à Villeurbanne par VAZY');
+    expect(apropos).not.toContain('à Lyon par VAZY');
+  });
+
+  test('0.39.21 - Les pages des modules décrivent la carte publique telle qu’elle est : un onglet par module', async ({ page }) => {
+    for (const path of ['/carte', '/travaux', '/participer']) {
+      await visiter(page, path);
+      // Chaque onglet de la carte publique ne montre que ses objets
+      await expect(page.locator('#app'), path).not.toContainText(/s'affichent sur la même carte|propre carte/);
+    }
+    await visiter(page, '/carte');
+    await expect(page.locator('#app')).toContainText('Les signalements de vos habitants ont leur onglet sur la même carte publique que vos projets.');
+    await expect(page.locator('#app')).toContainText('Les chantiers en cours ont leur propre onglet');
+  });
+
+  // Non-régression : le lien menait au formulaire de démonstration, qui exige
+  // une organisation et remercie pour une « demande de démo ».
+  test('0.39.22 - Pour exercer ses droits, la page Confidentialité donne une adresse où écrire', async ({ page }) => {
+    await visiter(page, '/confidentialite');
+    const droits = page.locator('#app').getByText('Pour exercer vos droits d\'accès');
+    await expect(droits.getByRole('link', { name: 'contact@vazy.app' })).toHaveAttribute('href', 'mailto:contact@vazy.app');
+    await expect(page.locator('#app a[href="/contact"]')).toHaveCount(0);
+    await expect(page.locator('#app')).toContainText('adressez-vous à la collectivité concernée ou écrivez-nous à contact@vazy.app.');
+  });
+
+  test('0.39.23 - Le générateur de carte porte le même nom partout où l’accueil y mène', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await visiter(page, '/');
+    // L'en-tête, l'accueil et le pied de page : trois entrées, un seul libellé
+    await expect(page.getByRole('link', { name: 'La carte de ma commune', exact: true })).toHaveCount(3);
+    for (const ancien of ['Voir la carte de ma commune', 'Construire la carte de votre commune']) {
+      await expect(page.getByRole('link', { name: ancien })).toHaveCount(0);
+    }
+  });
+
+  // Non-régression : les guides se liaient par /home/ressources/…, une
+  // redirection de plus, et l'un parlait encore du « module Participer »
+  test('0.39.24 - Les guides se lient à leur propre adresse et nomment le module Signalement', async ({ request }) => {
+    const index = await (await request.get('/ressources')).text();
+    const guides = [...new Set([...index.matchAll(/href="(\/ressources\/[a-z0-9-]+)"/g)].map((m) => m[1]))];
+    expect(guides.length).toBeGreaterThan(5);
+    for (const guide of guides) {
+      const html = await (await request.get(guide)).text();
+      expect(html, guide).not.toContain('href="/home/ressources/');
+      expect(html, guide).not.toContain('module Participer');
+    }
   });
 
 });

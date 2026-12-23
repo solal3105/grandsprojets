@@ -26,7 +26,7 @@
 
         <div class="mt-9 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
           <Bouton :to="CONTACT_ANCRE" taille="lg" fleche class="w-full sm:w-auto">Demander une démo</Bouton>
-          <Bouton :to="{ hash: '#essayer' }" variante="contour" taille="lg" class="w-full sm:w-auto">Voir la carte de ma commune</Bouton>
+          <Bouton :to="{ hash: '#essayer' }" variante="contour" taille="lg" class="w-full sm:w-auto">La carte de ma commune</Bouton>
         </div>
 
         <!-- Les cinq modules, nommés dès l'ouverture : chacun mène à sa page. -->

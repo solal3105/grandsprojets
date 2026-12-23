@@ -15,22 +15,21 @@ import { ipHashOf, reservePublicMail, mayKeep, maySend } from './lib/public-mail
 import { envoyerEmail, EQUIPE } from './lib/mail.mjs';
 import { FORMULAIRE_CORS, jsonResp } from './lib/http.mjs';
 import { hasServiceKey, svcInsert } from './lib/supabase-service.mjs';
+import { erreurAdresse } from '../../admin-src/src/lib/coordonnees.js';
 
 /* Ce que le formulaire accepte en vingt-quatre heures. Les messages vont à
    l'équipe : le plafond par adresse ne protège donc que contre la répétition,
    celui du formulaire entier contre un script. */
 export const LIMITS = { ip: 10, recipient: 3, total: 60 };
 
-// Même règle que les autres formulaires : permissive, pas la RFC 5322.
-const EMAIL_RE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i;
 const REFERRER_RE = /^[a-z0-9-]{1,40}$/;
 
 const json = (status, body) => jsonResp(status, body, FORMULAIRE_CORS);
 const champ = (v, max) => String(v ?? '').trim().slice(0, max);
 
-/** Lit la demande et la borne ; null si un champ obligatoire manque. */
+/** Lit la demande et la borne. */
 export function lireDemande(body) {
-  const demande = {
+  return {
     full_name: champ(body?.full_name, 120),
     email: champ(body?.email, 180),
     phone: champ(body?.phone, 30) || null,
@@ -38,9 +37,12 @@ export function lireDemande(body) {
     message: champ(body?.message, 4000),
     referrer: REFERRER_RE.test(String(body?.referrer || '')) ? body.referrer : 'home',
   };
-  if (!demande.full_name || !demande.organization || !EMAIL_RE.test(demande.email)) return null;
-  return demande;
 }
+
+/* Ce qui manque, dit avec les mots du formulaire, que la page affiche tel quel */
+const erreurDe = (d) => (!d.full_name || !d.organization
+  ? 'Indiquez votre nom et celui de votre organisation.'
+  : erreurAdresse(d.email));
 
 function texteEquipe(d) {
   return [
@@ -68,7 +70,8 @@ export default async (req, context) => {
     return json(400, { error: 'Corps de requête invalide' });
   }
   const demande = lireDemande(body);
-  if (!demande) return json(400, { error: 'Nom, adresse e-mail et organisation sont attendus' });
+  const erreur = erreurDe(demande);
+  if (erreur) return json(400, { error: erreur });
 
   const reservation = await reservePublicMail({ kind: 'contact', ipHash: await ipHashOf(context?.ip), email: demande.email, limits: LIMITS });
   // Réponse neutre : l'écran remercie, on n'annonce pas un quota

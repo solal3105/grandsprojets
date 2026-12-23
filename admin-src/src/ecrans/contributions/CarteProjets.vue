@@ -24,6 +24,8 @@ import { lireTrace } from './traces.js'
 const props = defineProps({
   // [{ id, nom, categorie (ligne de category_icons ou null), publie, trace }]
   projets: { type: Array, required: true },
+  // Faux tant que les projets ne sont pas lus, ou si leur lecture a échoué : la carte ne dit alors aucun nombre
+  lus: { type: Boolean, default: true },
   class: { type: null, default: undefined },
 })
 const survol = defineModel('survol', { default: null })
@@ -156,7 +158,7 @@ onBeforeUnmount(() => { jeton++; arreterDessin(); bulle?.remove() })
       <!-- Mapbox pose position: relative sur son conteneur : il remplit donc un cadre placé -->
       <div class="absolute inset-0"><div ref="conteneur" class="size-full" role="region" aria-label="Carte des projets de la liste" /></div>
       <!-- Combien de projets la carte montre, et comment se reconnaissent ceux qui attendent leur validation -->
-      <div class="pointer-events-none absolute top-4 left-4 flex items-center gap-3 rounded-full bg-background/85 px-3.5 py-2 text-xs font-medium shadow-sm ring-1 ring-foreground/5 backdrop-blur-md">
+      <div v-if="lus" class="pointer-events-none absolute top-4 left-4 flex items-center gap-3 rounded-full bg-background/85 px-3.5 py-2 text-xs font-medium shadow-sm ring-1 ring-foreground/5 backdrop-blur-md">
         <span id="contrib-carte-nombre" class="tabular-nums">{{ pluriel(projets.length, 'projet', 'projets') }}</span>
         <span v-if="projets.some((p) => !p.publie)" class="inline-flex items-center gap-1.5 text-muted-foreground"><span class="size-3 rounded-full bg-background ring-[2.5px] ring-foreground/60 ring-inset" /> À valider</span>
       </div>

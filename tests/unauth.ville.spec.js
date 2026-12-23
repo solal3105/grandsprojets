@@ -98,10 +98,17 @@ test.describe('0.26 - Pages des villes : pré-rendu', () => {
     expect(html).toMatch(/\.js #vh-ssr\s*\{\s*display:\s*none/);
   });
 
-  test('0.26.4 - Ville inconnue : 200, jamais indexée', async ({ page }) => {
+  test('0.26.4 - Ville inconnue : 404, jamais indexée, sous le titre de son écran', async ({ page }) => {
     const response = await page.request.get('/ville/ville-inexistante-xyz-999');
-    expect(response.status()).toBe(200);
+    expect(response.status()).toBe(404);
     expect(response.headers()['x-robots-tag']).toContain('noindex');
+    const html = await response.text();
+    expect(html).toContain('<title>Cette carte n’existe pas | Open Projets</title>');
+    expect(html).toMatch(/<meta name="robots" content="noindex">/);
+    expect(html).not.toContain('rel="canonical"');
+    // L'application s'exécute sur la page en 404 et le dit
+    await page.goto('/ville/ville-inexistante-xyz-999', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Cette carte n\'existe pas')).toBeVisible({ timeout: 20000 });
   });
 
   test('0.26.5 - Toutes les villes : indexable, une ItemList, la ville découverte reliée', async ({ page }) => {
@@ -356,5 +363,98 @@ test.describe('0.27 - Pages des villes : parcours', () => {
     await expect(apercu).toBeVisible();
     await page.mouse.click(point.x, point.y);
     await expect(page).toHaveURL(new RegExp(`/fiche/${CITY.ville}/`), { timeout: 15000 });
+  });
+
+  /** Les villes de la liste, telles que ville-hub les range. */
+  const regionsDeLaListe = async (page) => villesDe(await (await page.request.get('/ville/')).text());
+  const sansAccent = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  test('0.27.10 - Toutes les villes : tiret ou espace, « œ » ou « oe », apostrophe droite, courbe ou absente trouvent la même ville', async ({ page }) => {
+    const villes = (await regionsDeLaListe(page)).flatMap((r) => r.villes);
+    // Pour un nom à tiret, un nom à apostrophe et un nom à « œ » de la liste, ce qu'on tape au clavier
+    const essais = [
+      villes.find((v) => /\p{L}-\p{L}/u.test(v.label) && !/['’œ]/i.test(v.label)),
+      villes.find((v) => /['’]/.test(v.label)),
+      villes.find((v) => /œ/i.test(v.label)),
+    ].filter(Boolean).flatMap((v) => [...new Set([
+      sansAccent(v.label).replace(/-/g, ' '),
+      v.label.replace(/'/g, '’'),
+      sansAccent(v.label).replace(/['’]/g, ''),
+      sansAccent(v.label).replace(/œ/g, 'oe'),
+    ])].map((saisie) => ({ saisie, nom: v.label })));
+    test.skip(!essais.length, 'Aucun nom composé dans la liste');
+
+    await page.goto('/ville/', { waitUntil: 'domcontentloaded' });
+    const champ = page.getByRole('searchbox', { name: 'Chercher une ville' });
+    for (const { saisie, nom } of essais) {
+      await champ.fill(saisie);
+      await expect(lignesVilles(page).filter({ hasText: nom }).first(), `« ${saisie} »`).toBeVisible();
+    }
+  });
+
+  test('0.27.11 - Toutes les villes : le nom d\'une région ne fait pas entrer toutes ses villes', async ({ page }) => {
+    const regions = await regionsDeLaListe(page);
+    // Une région dont le nom n'est celui d'aucune ville ni d'aucun département de la liste
+    const noms = regions.flatMap((r) => r.villes.map((v) => sansAccent(`${v.label} ${v.departement}`)));
+    const region = regions.find((r) => r.code !== 'zz' && r.villes.length > 1 && !noms.some((n) => n.includes(sansAccent(r.nom))));
+    test.skip(!region, 'Aucune région à essayer');
+
+    await page.goto('/ville/', { waitUntil: 'domcontentloaded' });
+    await expect(lignesVilles(page).first()).toBeVisible();
+    await page.getByRole('searchbox', { name: 'Chercher une ville' }).fill(region.nom);
+    await expect(lignesVilles(page)).toHaveCount(0);
+  });
+
+  test('0.27.12 - Toutes les villes : la ville cherchée hors de la région choisie est annoncée, un clic la montre', async ({ page }) => {
+    const regions = (await regionsDeLaListe(page)).filter((r) => r.villes.length);
+    test.skip(regions.length < 2, 'Une seule région dans la liste');
+    const [choisie, autre] = regions;
+    const nomsChoisie = choisie.villes.map((v) => sansAccent(`${v.label} ${v.departement}`));
+    const ville = autre.villes.find((v) => !nomsChoisie.some((n) => n.includes(sansAccent(v.label))));
+    test.skip(!ville, 'Aucune ville propre à une autre région');
+
+    await page.goto('/ville/', { waitUntil: 'domcontentloaded' });
+    const regionsBarre = page.getByRole('group', { name: 'Régions' });
+    await regionsBarre.getByRole('button', { name: choisie.nom, exact: true }).click();
+    await page.getByRole('searchbox', { name: 'Chercher une ville' }).fill(ville.label);
+    await expect(page.getByText(`Aucune ville de la région choisie ne s'appelle « ${ville.label} ».`)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Construire la carte de cette commune' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Chercher dans toutes les régions' }).click();
+    await expect(regionsBarre.getByRole('button', { name: 'Toutes les régions' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(lignesVilles(page).filter({ hasText: ville.label }).first()).toBeVisible();
+  });
+
+  test('0.27.13 - Toutes les villes : les régions ne prennent qu\'un arrêt de Tab, et Entrée mène à la première ville trouvée', async ({ page }) => {
+    await page.goto('/ville/', { waitUntil: 'domcontentloaded' });
+    await expect(lignesVilles(page).first()).toBeVisible();
+    const champ = page.getByRole('searchbox', { name: 'Chercher une ville' });
+    const regionsBarre = page.getByRole('group', { name: 'Régions' });
+
+    // Du champ, Tab mène à la région choisie, les flèches passent aux autres,
+    // et le Tab suivant sur la première ville
+    await champ.focus();
+    await page.keyboard.press('Tab');
+    await expect(regionsBarre.getByRole('button', { name: 'Toutes les régions' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(regionsBarre.getByRole('button').nth(1)).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(lignesVilles(page).first()).toBeFocused();
+
+    const nom = (await lignesVilles(page).nth(1).locator('.font-medium').textContent()).trim();
+    await champ.fill(nom);
+    await champ.press('Enter');
+    await expect(lignesVilles(page).first()).toBeFocused();
+  });
+
+  test('0.27.14 - Toutes les villes : une carte d\'essai et l\'espace de démonstration se disent dans la liste', async ({ page }) => {
+    const villes = (await regionsDeLaListe(page)).flatMap((r) => r.villes);
+    const essai = villes.find((v) => v.slug.startsWith('essai-'));
+    test.skip(!essai, 'Aucune carte d\'essai dans la liste');
+    await page.goto('/ville/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Une carte d\'essai est construite par Open Projets à partir de sources publiques, sans participation de la commune.')).toBeVisible();
+    await expect(page.locator(`main section a[href="/ville/${essai.slug}"]`)).toContainText('carte d\'essai');
+    const demo = page.locator('main section a[href="/ville/metropole-lyon"]');
+    if (await demo.count()) await expect(demo).toContainText('espace de démonstration');
   });
 });

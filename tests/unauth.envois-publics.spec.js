@@ -7,6 +7,7 @@ import tarifLead, { LIMITS as TARIF } from '../netlify/functions/tarif-lead.mjs'
 import contactLead, { LIMITS as CONTACT } from '../netlify/functions/contact-lead.mjs';
 import { EQUIPE } from '../netlify/functions/lib/mail.mjs';
 import { ipHashOf } from '../netlify/functions/lib/public-mail.mjs';
+import { erreurAdresse, erreurTelephone } from '../admin-src/src/lib/coordonnees.js';
 
 /**
  * Les e-mails demandés sans compte : le lien d'une carte de démonstration
@@ -301,6 +302,34 @@ test.describe('0.96 - Envois sans compte : les formulaires', () => {
     baseEnPanne = true;
     delete process.env.RESEND_API_KEY;
     expect((await contact('dgs@mairie.fr')).status).toBe(502);
+  });
+
+  /* Non-régression : le serveur refusait ce que le navigateur acceptait, avec
+     un message que l'écran ne montrait pas */
+  test('0.96.15 - Une adresse ou un numéro mal écrits sont refusés avec le champ à corriger, selon la règle du navigateur', async () => {
+    const adresse = 'helene.elue+1@exemple';
+    const refus = { status: 400, json: { error: erreurAdresse(adresse) } };
+    expect(refus.json.error).toContain('adresse e-mail');
+    expect(await contact(adresse)).toEqual(refus);
+    expect(await tarif(adresse)).toEqual(refus);
+    expect(await demo(adresse)).toEqual(refus);
+    for (const telephone of ['04 50 20 00 00 poste 12', '06 12 34 56 78 (standard)']) {
+      const r = await appel(tarifLead, '/api/tarif-lead', { email: 'helene.elue@exemple.fr', telephone, population: 12000, modules: ['carte'], annees: 3 });
+      expect(r).toEqual({ status: 400, json: { error: erreurTelephone(telephone) } });
+      expect(r.json.error).toContain('téléphone');
+    }
+    expect((await contact('dgs@mairie.fr', IP, { organization: '' })).json.error).toContain('organisation');
+    expect(await journal()).toEqual([]);
+    // Ce que la règle du navigateur laisse passer, le serveur l'accepte
+    expect(erreurAdresse('helene.elue+1@exemple.fr')).toBe('');
+    expect((await tarif('helene.elue+1@exemple.fr')).status).toBe(200);
+  });
+
+  test('0.96.16 - Ni ligne ni message : l’estimation apprend aussi que sa demande est perdue', async () => {
+    baseEnPanne = true;
+    delete process.env.RESEND_API_KEY;
+    expect((await tarif('dgs@mairie.fr')).status).toBe(502);
+    expect(mails).toEqual([]);
   });
 
 });

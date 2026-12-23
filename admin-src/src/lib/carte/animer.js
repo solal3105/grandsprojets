@@ -30,14 +30,18 @@ export function dessinerLigne(map, couche, couleur, { duree = 1100, sansAnimatio
   }
   let image = 0
   const debut = performance.now()
+  // Arrêté par l'appelant, ou par la carte retirée avant la fin du dessin
+  const arreter = () => { cancelAnimationFrame(image); map.off('remove', arreter) }
   const pas = (maintenant) => {
     if (!map.getLayer(couche)) return
     const t = Math.min(1, (maintenant - debut) / duree)
     map.setPaintProperty(couche, 'line-gradient', degradeJusqua(couleur, 1 - (1 - t) ** 3))
     if (t < 1) image = requestAnimationFrame(pas)
+    else map.off('remove', arreter)
   }
   image = requestAnimationFrame(pas)
-  return () => cancelAnimationFrame(image)
+  map.once('remove', arreter)
+  return arreter
 }
 
 /* L'arrivée des couches d'une vue : elles se fondent sur la carte et les
@@ -74,19 +78,25 @@ export function faireEntrer(map, ids, { duree = 700, delai = 120 } = {}) {
     map.setPaintProperty(m.id, `${m.prop}-transition`, { duration: 0, delay: 0 })
     map.setPaintProperty(m.id, m.prop, m.depart)
   }
+  // Une carte retirée en route (la page quittée) ne s'interroge plus : Mapbox lève alors sur toute question
+  let image = 0
+  let minuterie = 0
+  const arreter = () => { cancelAnimationFrame(image); clearTimeout(minuterie) }
+  map.once('remove', arreter)
   // Le point de départ doit avoir été dessiné avant que le mouvement parte
-  map.once('render', () => requestAnimationFrame(() => {
+  map.once('render', () => { image = requestAnimationFrame(() => {
     for (const m of mouvements) {
       if (!map.getLayer(m.id)) continue
       map.setPaintProperty(m.id, `${m.prop}-transition`, { duration: duree, delay: delai })
       map.setPaintProperty(m.id, m.prop, m.arrivee)
     }
-    setTimeout(() => {
+    minuterie = setTimeout(() => {
+      map.off('remove', arreter)
       for (const [m, transition] of transitions) {
         if (map.getLayer(m.id)) map.setPaintProperty(m.id, `${m.prop}-transition`, transition ?? { duration: 300, delay: 0 })
       }
     }, duree + delai + 50)
-  }))
+  }) })
   map.triggerRepaint()
 }
 
