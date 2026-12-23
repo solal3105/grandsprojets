@@ -309,6 +309,19 @@ test.describe('20.4 - Travaux', () => {
     await expect(page.getByRole('group', { name: 'État du chantier' })).toHaveCount(0);
   });
 
+  test('20.4.14 - Module éteint ou absent : la tuile ne promet plus la carte, et la page n\'y mène plus', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/?tw=eteint');
+    await expect(tuile(page, '')).toContainText('3 publiés, hors de la carte publique');
+    await expect(page.getByRole('link', { name: 'Voir sur la carte publique' })).toHaveCount(0);
+    await ouvrirAdministration(page, '/admin/travaux/?tw=absent', { role: 'global' });
+    await expect(page.locator('#tw-banner')).toContainText('Le module Travaux n\'est pas dans l\'espace');
+    await expect(tuile(page, '')).toContainText('3 publiés, hors de la carte publique');
+    await expect(page.getByRole('link', { name: 'Voir sur la carte publique' })).toHaveCount(0);
+    // Allumé, il y mène
+    await ouvrirAdministration(page, '/admin/travaux/');
+    await expect(page.getByRole('link', { name: 'Voir sur la carte publique' })).toHaveAttribute('href', '/ville/ville-exemple/travaux');
+  });
+
   // Le jour d'un chantier est celui de Paris : l'administration dit la même chose que la carte publique, quel que soit le fuseau
   test.describe('le 23 décembre à 23 h 30 à Paris, vu d\'Auckland où c\'est déjà le 24', () => {
     test.use({ timezoneId: 'Pacific/Auckland' });

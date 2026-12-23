@@ -115,8 +115,10 @@ const tuiles = computed(() => {
   ]
   if (!lectureSeule.value) {
     const aValider = nombre(l, 'a-valider')
+    // Publiés, ils ne sont sur la carte publique que si le module y est allumé
+    const ou = props.reglages === undefined ? '' : mode.value.actif ? ' sur la carte' : ', hors de la carte publique'
     return [
-      { valeur: 'tous', libelle: 'Tous les chantiers', compte: l.length, detail: `${pluriel(l.length - aValider, 'publié', 'publiés')} sur la carte`, attrs: { 'data-status': '' } },
+      { valeur: 'tous', libelle: 'Tous les chantiers', compte: l.length, detail: `${pluriel(l.length - aValider, 'publié', 'publiés')}${ou}`, attrs: { 'data-status': '' } },
       { valeur: 'a-valider', libelle: 'À valider', compte: aValider, detail: aValider ? 'Attendent un administrateur' : 'Rien en attente', attrs: { 'data-status': 'pending' } },
       ...avancement,
     ]
