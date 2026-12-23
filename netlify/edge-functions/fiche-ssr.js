@@ -728,10 +728,9 @@ export default async (request, context) => {
       });
     }
     const response = await context.next();
-    return new Response(response.body, {
-      status: response.status,
-      headers: { ...Object.fromEntries(response.headers.entries()), 'X-Robots-Tag': 'noindex, nofollow' },
-    });
+    const headers = new Headers(response.headers);
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return new Response(response.body, { status: response.status, headers });
   }
 
   // Lancer le fetch de la page statique immédiatement : il ne dépend d'aucune
@@ -766,13 +765,9 @@ export default async (request, context) => {
   //     son écran « Ce projet n'est pas en ligne ».
   if (!project) {
     const response = await responsePromise;
-    return new Response(response.body, {
-      status: 200,
-      headers: {
-        ...Object.fromEntries(response.headers.entries()),
-        'X-Robots-Tag': 'noindex, nofollow',
-      },
-    });
+    const headers = new Headers(response.headers);
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return new Response(response.body, { status: 200, headers });
   }
 
   // Récupérer projets liés + branding ville + page de référence + article markdown en parallèle
@@ -829,16 +824,14 @@ export default async (request, context) => {
     : 'index, follow, max-image-preview:large, max-snippet:-1';
   html = html.replace(/(<meta\s+name="robots"\s+content=")[^"]*"/, (_, p1) => `${p1}${robots}"`);
 
-  // Retourner la page enrichie avec cache court (les données changent)
-  return new Response(html, {
-    status: 200,
-    headers: {
-      ...Object.fromEntries(response.headers.entries()),
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=300, max-age=60, stale-while-revalidate=600',
-      'X-Robots-Tag': robots,
-    },
-  });
+  // Retourner la page enrichie avec cache court (les données changent).
+  // Headers.set remplace l'en-tête de la coquille : recopiés dans un objet,
+  // « content-type » et « Content-Type » partaient tous les deux, en liste
+  const headers = new Headers(response.headers);
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  headers.set('Cache-Control', 'public, s-maxage=300, max-age=60, stale-while-revalidate=600');
+  headers.set('X-Robots-Tag', robots);
+  return new Response(html, { status: 200, headers });
 };
 
 export const config = {

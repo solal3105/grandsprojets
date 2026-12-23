@@ -7,6 +7,7 @@ import { groupByVille } from '../netlify/functions/lib/projects-index.mjs';
 import { renderSitemap } from '../netlify/functions/lib/sitemap.mjs';
 import ficheSsr from '../netlify/edge-functions/fiche-ssr.js';
 import villeHub from '../netlify/edge-functions/ville-hub.js';
+import homeSeo from '../netlify/edge-functions/home-seo.js';
 
 const contentDir = 'home-src/src/content/ressources';
 const articles = readdirSync(contentDir).filter((name) => name.endsWith('.md')).map((name) => {
@@ -160,7 +161,7 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
   });
 
   /** Rejoue une edge function sur sa coquille, la base répondant `rows(table, url)`. */
-  async function servir(edge, shell, chemin, rows) {
+  async function servir(edge, shell, chemin, rows, entetes = { 'Content-Type': 'text/html' }) {
     const original = globalThis.fetch;
     globalThis.fetch = async (input) => {
       const url = new URL(String(input));
@@ -168,7 +169,7 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     };
     try {
       const response = await edge(new Request(`https://openprojets.com${chemin}`), {
-        next: async () => new Response(readFileSync(shell, 'utf8'), { headers: { 'Content-Type': 'text/html' } }),
+        next: async () => new Response(readFileSync(shell, 'utf8'), { headers: entetes }),
       });
       return { response, html: await response.text() };
     } finally { globalThis.fetch = original; }
@@ -237,5 +238,20 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     expect(robots).toMatch(/>Métropole de Lyon<\/a>, Rhône \(1 projet\), espace de démonstration<\/li>/);
     expect(robots).toMatch(/>Lumières<\/a>, Rhône \(1 projet\)<\/li>/);
     expect(robots).not.toContain('des collectivités, ville par ville');
+  });
+
+  test('0.75.14 - RÉGRESSION : une fiche et une page du site n’envoient qu’un type et qu’une règle de cache', async () => {
+    // La coquille arrive comme Netlify la sert, avec ses propres en-têtes
+    const coquille = { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'public,max-age=0,must-revalidate' };
+    const projet = { project_name: 'T6 nord', category: 'mobilite', category_slug: 'mobilite', slug: 't6-nord', ville: 'metropole-lyon', created_at: '2025-01-01T00:00:00Z' };
+    const { response: fiche } = await servir(ficheSsr, 'carte-src/fiche.html', '/fiche/metropole-lyon/mobilite/t6-nord',
+      (table) => (table === 'contribution_uploads' ? [projet] : []), coquille);
+    const accueil = await homeSeo(new Request('https://openprojets.com/'), {
+      next: async () => new Response('<html><head><title>Open Projets</title></head><body></body></html>', { headers: coquille }),
+    });
+    expect(fiche.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(fiche.headers.get('cache-control')).toBe('public, s-maxage=300, max-age=60, stale-while-revalidate=600');
+    expect(accueil.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(accueil.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
   });
 });
