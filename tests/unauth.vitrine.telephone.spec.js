@@ -74,6 +74,34 @@ test.describe('0.130 - Le site vitrine sur un téléphone', () => {
     await expect(formulaire.getByRole('status')).toHaveCount(0);
   });
 
+  /* Non-régression : une adresse sans « .fr », que le navigateur accepte et
+     que le serveur refuse, s'annonçait comme une panne de connexion */
+  test('0.130.4 - le formulaire de contact dit quel champ corriger, et un refus du serveur dit le sien', async ({ page }) => {
+    const envois = [];
+    const refus = 'Indiquez votre nom et celui de votre organisation.';
+    await page.route('**/api/contact-lead', (route) => {
+      envois.push(route.request().postDataJSON());
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: refus }) });
+    });
+    await page.goto('/#contact', { waitUntil: 'domcontentloaded' });
+    const formulaire = page.locator('#contact form');
+    await formulaire.locator('#home-contact-name').fill('Hélène Martin');
+    await formulaire.locator('#home-contact-email').fill('helene.elue+1@exemple');
+    await formulaire.locator('#home-contact-org').fill('Mairie de Trifouillis');
+    const bouton = formulaire.locator('button[type="submit"]');
+    const alerte = page.locator('#contact').getByRole('alert');
+    await bouton.tap();
+    await expect(alerte).toContainText('Vérifiez votre adresse e-mail');
+    expect(envois).toHaveLength(0);
+
+    // Ce que le serveur refuse encore, ses mots le disent
+    await formulaire.locator('#home-contact-email').fill('helene.elue+1@exemple.fr');
+    await bouton.tap();
+    await expect(alerte).toHaveText(refus);
+    expect(envois).toHaveLength(1);
+    await expect(formulaire.getByRole('status')).toHaveCount(0);
+  });
+
   /* Non-régression : « Le nom de votre commune ou de votre i… » ; le texte
      d'invite plus large que son champ était coupé */
   test('0.130.3 - les textes d\'invite des recherches de la tarification tiennent dans leur champ', async ({ page }) => {
