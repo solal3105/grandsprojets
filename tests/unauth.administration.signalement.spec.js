@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, ecrits, messages } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, simulerAdministration, ecrits, messages } from './fixtures/administration-simulee.js';
 import majSignalement from '../netlify/functions/participer-update.mjs';
 
 /**
@@ -364,6 +364,24 @@ test.describe('20.3 - Signalement', () => {
     await expect(fiche.locator('#ptadm-message')).toHaveValue('Une équipe passe demain matin.');
     await expect(fiche.locator('#ptadm-statut').getByRole('radio', { name: 'Pris en compte' })).toBeChecked();
     expect(await actions(page)).toEqual([]);
+  });
+
+  test('20.3.22 - Pendant la lecture de la file, les pastilles de catégorie attendent leur nombre', async ({ page }) => {
+    await simulerAdministration(page);
+    // L'aperçu de la file (sans les descriptions) tarde à répondre
+    let lacher;
+    const aperculu = new Promise((r) => { lacher = r; });
+    await page.route(/\/rest\/v1\/participer_signalements\?/, async (route) => {
+      if (!new URL(route.request().url()).searchParams.get('select')?.includes('description')) await aperculu;
+      return route.fallback();
+    });
+    await page.goto('/admin/participer/');
+    await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
+    const chantier = page.locator('#pt-categories [data-categorie="chantier"]');
+    await expect(lignes(page)).toHaveCount(2);
+    await expect(chantier).toHaveText(/Problème sur un chantier\s*-$/);
+    lacher();
+    await expect(chantier).toHaveText(/Problème sur un chantier\s*1$/);
   });
 
   test('20.3.17 - Au-delà de 5 000 signalements, les chiffres de la file les comptent tous', async ({ page }) => {

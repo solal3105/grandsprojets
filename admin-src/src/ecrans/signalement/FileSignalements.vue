@@ -46,7 +46,9 @@ const exportEnCours = ref(false)
 const fileCourante = computed(() => FILES.find((f) => f.valeur === etat.file))
 const chiffres = computed(() => (apercu.lu && !apercu.erreur ? calculer(apercu.lignes, { alerte: apercu.alerte }) : null))
 const dansLaFile = computed(() => filtrer(apercu.lignes, { file: etat.file }))
+// Pas de nombre tant que l'aperçu n'est pas lu : une catégorie en attente n'est pas une catégorie vide
 const nombresParCategorie = computed(() => {
+  if (!apercu.lu || apercu.erreur) return null
   const n = {}
   for (const s of dansLaFile.value) n[s.category_key] = (n[s.category_key] || 0) + 1
   return n
