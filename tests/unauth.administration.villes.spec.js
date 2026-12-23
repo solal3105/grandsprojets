@@ -99,6 +99,16 @@ test.describe('20.7 - Villes', () => {
     await expect(ligne(page, 'noyal')).toHaveCount(1);
   });
 
+  test('20.7.13 - Une suppression que la base écarte sans erreur est dite, la ville reste', async ({ page }) => {
+    await ouvrirAdministration(page, LISTE, SUPER);
+    // La règle d'accès écarte la ligne : la base ne supprime rien et ne lève rien
+    await page.evaluate(() => { window.__ecartees = ['city_branding']; });
+    await supprimer(page, 'Noyal-Châtillon-sur-Seiche');
+    await expect(messages(page).filter({ hasText: 'n\'a pas été supprimée : votre compte n\'en a pas le droit, ou la suppression était déjà faite. Rechargez la page pour voir ce qui reste' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'est supprimée.' })).toHaveCount(0);
+    await expect(ligne(page, 'noyal')).toHaveCount(1);
+  });
+
   test('20.7.7 - Supprimer l\'espace administré passe sur une ville restante', async ({ page }) => {
     await ouvrirAdministration(page, LISTE, SUPER);
     await ligne(page, 'metropole-lyon').getByRole('button', { name: 'Administrer' }).click();

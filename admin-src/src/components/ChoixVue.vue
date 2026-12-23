@@ -75,34 +75,39 @@ watch(vue, (v) => montrer(v || props.repli, true))
 watch(() => [props.fond, theme.value, props.fonds], () => { if (carte) changerFond(carte, fond()) })
 
 /* ── Chercher une commune ou une adresse (Nominatim, OpenStreetMap) ── */
+const AUCUN_LIEU = 'Aucun lieu ne porte ce nom.'
+const SANS_REPONSE = 'La recherche de lieux ne répond pas. Déplacez la carte à la main, ou réessayez dans un instant.'
 const recherche = ref('')
 const resultats = ref([])
 const ouverte = ref(false)
-const introuvable = ref(false)
+// Ce que dit la liste quand elle ne propose rien : aucun lieu trouvé, ou le service muet
+const avis = ref('')
 let minuterie = null
 let demande = 0
 watch(recherche, (q) => {
   clearTimeout(minuterie)
-  introuvable.value = false
+  avis.value = ''
   if (q.trim().length < 3) { resultats.value = []; ouverte.value = false; return }
   minuterie = setTimeout(() => chercher(q.trim()), 350)
 })
+const lieu = (x) => {
+  const parties = String(x.display_name || '').split(',').map((s) => s.trim())
+  return { nom: parties[0], detail: parties.slice(1, 3).join(', '), lng: Number(x.lon), lat: Number(x.lat), emprise: x.boundingbox?.map(Number) }
+}
 async function chercher(q) {
   const numero = ++demande
+  let lus = null
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=fr&q=${encodeURIComponent(q)}`)
-    if (!r.ok || numero !== demande) return
-    const lus = await r.json()
-    if (numero !== demande) return
-    resultats.value = lus.map((x) => {
-      const parties = String(x.display_name || '').split(',').map((s) => s.trim())
-      return { nom: parties[0], detail: parties.slice(1, 3).join(', '), lng: Number(x.lon), lat: Number(x.lat), emprise: x.boundingbox?.map(Number) }
-    })
-    introuvable.value = !resultats.value.length
-    ouverte.value = true
+    if (r.ok) lus = await r.json()
   } catch (e) {
     console.warn('[administration] recherche d\'un lieu', e)
   }
+  if (numero !== demande) return
+  // Deux lieux qui s'affichent pareil ne font qu'un choix : le premier, le service les rangeant du plus pertinent au moins pertinent
+  resultats.value = (lus || []).map(lieu).filter((r, i, tous) => tous.findIndex((x) => x.nom === r.nom && x.detail === r.detail) === i)
+  avis.value = !lus ? SANS_REPONSE : resultats.value.length ? '' : AUCUN_LIEU
+  ouverte.value = true
 }
 function aller(r) {
   if (!carte) return
@@ -136,11 +141,11 @@ function premier() { if (resultats.value.length) aller(resultats.value[0]) }
           :aria-controls="`${id}-resultats`"
           @keydown.enter.prevent="premier"
           @keydown.esc="ouverte = false"
-          @focus="ouverte = resultats.length > 0 || introuvable"
+          @focus="ouverte = resultats.length > 0 || !!avis"
         />
       </InputGroup>
       <div v-if="ouverte" :id="`${id}-resultats`" class="absolute inset-x-0 top-full z-20 mt-1.5 overflow-hidden rounded-2xl bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10">
-        <p v-if="introuvable" class="px-3 py-2.5 text-sm text-muted-foreground">Aucun lieu ne porte ce nom.</p>
+        <p v-if="avis" class="px-3 py-2.5 text-sm text-pretty text-muted-foreground">{{ avis }}</p>
         <button
           v-for="(r, i) in resultats"
           :key="i"

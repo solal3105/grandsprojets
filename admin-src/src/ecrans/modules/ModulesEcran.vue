@@ -20,7 +20,8 @@ import { toast, confirm } from '@/lib/messages.js'
  * administrateurs (Diagnostic terrain). On en allume ou éteint un,
  * on change son nom, son icône ou sa place, on en ajoute ou on en supprime.
  * Réservé aux super administrateurs.
- * Chaque écriture garde les réglages propres du module (config). */
+ * Chaque écriture ne porte que ce qu'elle change : les réglages propres du
+ * module (config), et ce qu'une autre page a réglé entre-temps, restent. */
 
 const modules = ref([])
 const chargement = ref(true)
@@ -31,6 +32,9 @@ const regle = ref(null)
 const panneau = ref(false)
 
 const ordre = (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+// Un administrateur de l'espace règle Travaux dans sa page ; un contributeur n'y a pas accès
+const reservee = computed(() => `Ajouter, retirer ou renommer un module de la carte publique se demande à un super administrateur.${
+  store.isAdmin ? ' Les réglages propres à chaque module restent dans sa page, comme Travaux.' : ''}`)
 
 async function charger() {
   chargement.value = true
@@ -57,10 +61,8 @@ const effet = (cle, oui) => (reserveAdministration(cle)
   ? (oui ? 'les administrateurs de l\'espace y ont accès' : 'les administrateurs de l\'espace n\'y ont plus accès')
   : (oui ? 'la carte publique le propose' : 'la carte publique ne le propose plus'))
 
-/** Écrit un module, ses réglages compris ; rend la ligne enregistrée, ou lève l'erreur. */
-const ecrire = (m, champs) => api.upsertCityModule(m.module_key, {
-  label: m.label, icon_class: m.icon_class, sort_order: m.sort_order, enabled: m.enabled, config: m.config || {}, ...champs,
-})
+/** Écrit les seuls champs donnés d'un module ; rend la ligne enregistrée, ou lève l'erreur. */
+const ecrire = (m, champs) => api.updateCityModule(m.module_key, champs)
 function remplacer(ligne) {
   modules.value = modules.value.map((x) => (x.module_key === ligne.module_key ? ligne : x)).sort(ordre)
 }
@@ -124,7 +126,7 @@ async function enregistrerReglage(champs) {
 async function ajouter(t) {
   ajout.value = false
   try {
-    const ligne = await ecrire({ module_key: t.cle }, {
+    const ligne = await api.addCityModule(t.cle, {
       label: t.label, icon_class: t.icon_class, sort_order: modules.value.length, enabled: true, config: {},
     })
     modules.value = [...modules.value, ligne].sort(ordre)
@@ -133,6 +135,12 @@ async function ajouter(t) {
     if (depart) toast(`Module ${t.label} ajouté, mais ses statuts et catégories de départ n'ont pas été créés : ${depart.message}`, 'warning')
     else toast(`Module ${t.label} ajouté : ${effet(t.cle, true)}.`, 'success')
   } catch (e) {
+    // Ajouté entre-temps depuis une autre page : il n'est pas écrasé, la liste relue le montre
+    if (e.code === '23505') {
+      await charger()
+      toast(`Le module ${t.label} était déjà dans l'espace : la liste vient d'être relue.`, 'warning')
+      return
+    }
     toast(`Le module ${t.label} n'a pas été ajouté : ${e.message || 'erreur inconnue'}`, 'error')
   }
 }
@@ -164,7 +172,7 @@ async function supprimer(m) {
   <PageReservee
     v-if="!store.isGlobalAdmin"
     titre="Modules"
-    texte="Ajouter, retirer ou renommer un module de la carte publique se demande à un super administrateur. Les réglages propres à chaque module restent dans sa page, comme Travaux."
+    :texte="reservee"
   />
   <div v-else class="mx-auto max-w-6xl">
     <EnTete titre="Modules">
