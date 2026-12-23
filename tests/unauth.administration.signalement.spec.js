@@ -481,6 +481,31 @@ test.describe('20.3 - Signalement', () => {
     await expect(chantier).toHaveText(/Problème sur un chantier\s*1$/);
   });
 
+  test('20.3.23 - Une réponse commencée survit au rechargement de l\'onglet, et son envoi l\'efface', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/');
+    const fiche = page.locator('#pt-detail');
+    const statut = (nom) => fiche.locator('#ptadm-statut').getByRole('radio', { name: nom });
+    const rouvrir = async () => {
+      await page.reload();
+      await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
+      await ouvrir(page, 'SIG-2611');
+    };
+    await ouvrir(page, 'SIG-2611');
+    await statut('Pris en compte').click();
+    await fiche.locator('#ptadm-message').fill('Une équipe passe demain matin.');
+    // Le téléphone recharge l'onglet resté en arrière-plan : la réponse est toujours là
+    await rouvrir();
+    await expect(fiche.locator('#ptadm-message')).toHaveValue('Une équipe passe demain matin.');
+    await expect(statut('Pris en compte')).toBeChecked();
+
+    await fiche.locator('#ptadm-apply').click();
+    await expect(messages(page).filter({ hasText: 'Statut appliqué au signalement SIG-2611' })).toBeVisible();
+    // Envoyée, elle ne revient plus (la base simulée, elle, repart de zéro au rechargement)
+    await rouvrir();
+    await expect(fiche.locator('#ptadm-message')).toHaveValue('');
+    await expect(statut('Reçu')).toBeChecked();
+  });
+
   test('20.3.17 - Au-delà de 5 000 signalements, les chiffres de la file les comptent tous', async ({ page }) => {
     // Un espace qui a résolu 5 200 signalements, posé avant le chargement de la base simulée
     await page.addInitScript(() => {

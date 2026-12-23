@@ -13,6 +13,7 @@ import Icone from '@/components/Icone.vue'
 import MiniCarte from '@/components/MiniCarte.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import { duree, joursDepuis } from './apercu.js'
+import { brouillonDe, garderBrouillon, oublierBrouillon } from './brouillons.js'
 import ParcoursSignalement from './ParcoursSignalement.vue'
 import {
   AVANT_PUBLICATION, EVENEMENTS, couleurCategorieSignalement, couleurStatut, libelleCategorie, libelleStatut, statutDe,
@@ -48,8 +49,6 @@ const erreurMessage = ref('')
 const envois = reactive(new Map())
 const occupe = computed(() => envois.has(s.value?.id))
 const envoiStatut = computed(() => envois.get(s.value?.id) === 'set_statut')
-// La réponse commencée, par signalement : fermer la fiche, ou en ouvrir une autre, ne la perd pas
-const brouillons = new Map()
 const agrandie = ref(false)
 
 const statuts = computed(() => referentiel.statuts.filter((x) => store.isAdmin || x.statut_key !== 'rejete' || x.statut_key === s.value?.statut_key))
@@ -72,13 +71,9 @@ watch(() => props.signalement, (nouveau) => {
   if (!nouveau) return
   // La fiche fermée garde le dernier signalement montré : le rouvrir n'est pas en ouvrir un autre
   const autre = nouveau.id !== s.value?.id
-  if (autre && s.value) {
-    if (rienAEnvoyer.value) brouillons.delete(s.value.id)
-    else brouillons.set(s.value.id, { statut: statut.value, message: message.value })
-  }
   s.value = nouveau
   if (autre) {
-    const brouillon = brouillons.get(nouveau.id)
+    const brouillon = brouillonDe(nouveau.id)
     statut.value = brouillon?.statut ?? nouveau.statut_key
     message.value = brouillon?.message ?? ''
     erreurMessage.value = ''
@@ -87,6 +82,12 @@ watch(() => props.signalement, (nouveau) => {
   lireHistorique(nouveau)
 }, { immediate: true })
 watch([statut, message], () => { erreurMessage.value = '' })
+// La réponse commencée est gardée à chaque frappe, pour son seul signalement ; sans rien à envoyer, il n'y a pas de brouillon
+watch([statut, message, () => s.value?.statut_key], () => {
+  if (!s.value) return
+  if (rienAEnvoyer.value) oublierBrouillon(s.value.id)
+  else garderBrouillon(s.value.id, { statut: statut.value, message: message.value })
+})
 
 // Tant qu'il n'est pas publié, la photo n'a qu'une adresse signée de courte durée
 async function lirePhoto(ligne) {
@@ -147,8 +148,8 @@ function oublierEnvoye(id, envoi) {
     if (message.value.trim() === envoi.texte) message.value = ''
     return
   }
-  const brouillon = brouillons.get(id)
-  if (brouillon?.statut === envoi.statut && brouillon.message.trim() === envoi.texte) brouillons.delete(id)
+  const brouillon = brouillonDe(id)
+  if (brouillon?.statut === envoi.statut && brouillon.message.trim() === envoi.texte) oublierBrouillon(id)
 }
 
 async function appliquer() {
@@ -197,7 +198,7 @@ async function supprimer() {
   try {
     await agir(ligne, 'delete')
     toast(`Signalement ${ligne.reference} supprimé.`, 'success')
-    brouillons.delete(ligne.id)
+    oublierBrouillon(ligne.id)
     emit('supprime', ligne.id)
   } catch (e) {
     toast(`Le signalement ${ligne.reference} n'a pas été supprimé : ${e.message}`, 'error')
