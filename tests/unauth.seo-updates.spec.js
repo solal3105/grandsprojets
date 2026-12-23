@@ -279,4 +279,40 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
       expect(muette.html, chemin).not.toContain('n’est pas en ligne');
     }
   });
+
+  test('0.75.16 - RÉGRESSION : la carte d’un espace dit ce qu’elle montre, sans promettre des travaux, et ses aperçus de partage disent vrai', async () => {
+    const espace = (modules) => (table) => (
+      table === 'city_branding' ? [{ ville: 'divonne', brand_name: 'Divonne-les-Bains', indexable: true }]
+        : table === 'city_modules' ? modules.map((module_key) => ({ module_key, enabled: true }))
+          : []);
+    const metas = (html) => ({
+      titre: html.match(/<title>([^<]*)<\/title>/)[1],
+      description: html.match(/<meta\s+name="description"\s+content="([^"]*)"/)[1],
+      partage: [...html.matchAll(/<meta\s+(?:property|name)="(?:og|twitter):(?:title|description|image:alt)"\s+content="([^"]*)"/g)].map((m) => m[1]),
+      nom: [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+        .flatMap((m) => JSON.parse(m[1])['@graph'] || []).find((n) => n['@type'] === 'WebApplication')?.name,
+    });
+    // L'apostrophe droite, telle quelle ou échappée par la fonction
+    const droite = /'|&#0*39;|&#x0*27;|&apos;/i;
+
+    const sans = metas((await servir(carteSeo, 'carte-src/index.html', '/ville/divonne/carte', espace(['carte']))).html);
+    expect(sans.titre).toBe('Divonne-les-Bains : la carte des projets | Open Projets');
+    expect(sans.nom).toBe('Carte des projets, Divonne-les-Bains');
+    for (const texte of [sans.titre, sans.description, ...sans.partage]) expect(texte).not.toMatch(/travaux|chantiers/i);
+
+    // Les chantiers ont leur page, quand l'espace a le module Travaux
+    const travaux = metas((await servir(carteSeo, 'carte-src/index.html', '/ville/divonne/travaux', espace(['carte', 'travaux']))).html);
+    expect(travaux.titre).toContain('les travaux en cours');
+
+    // Apostrophe courbe dans tout ce que montre un aperçu de partage
+    const signalement = metas((await servir(carteSeo, 'carte-src/index.html', '/ville/divonne/participer', espace(['carte', 'participer']))).html);
+    for (const texte of [sans.description, signalement.description, ...sans.partage, ...signalement.partage]) expect(texte).not.toMatch(droite);
+    expect(signalement.description).toContain('l’espace public');
+
+    // Les dimensions déclarées de l'image de partage sont les siennes
+    const { html } = await servir(carteSeo, 'carte-src/index.html', '/ville/divonne/carte', espace(['carte']));
+    const image = readFileSync(`.${new URL(html.match(/<meta property="og:image" content="([^"]+)"/)[1]).pathname}`);
+    const declare = (cote) => Number(html.match(new RegExp(`<meta property="og:image:${cote}" content="(\\d+)"`))[1]);
+    expect([declare('width'), declare('height')]).toEqual([image.readUInt32BE(16), image.readUInt32BE(20)]);
+  });
 });

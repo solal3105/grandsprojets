@@ -27,7 +27,9 @@ export function fitTitle(head, suffix, maxLen = 60) {
 /* Titre (60 caractères au plus) et description (160 au plus) de la carte
    d'une ville, par module. Le nom de la ville ouvre la phrase : « Métropole de
    Lyon : la carte… », pour ne jamais avoir à accorder un article devant un nom
-   venu de la base. */
+   venu de la base. Chaque page dit ce qu'elle montre : la carte, les projets ;
+   les chantiers ont leur page, sous Travaux, quand l'espace a ce module. Ce
+   texte part dans les aperçus de partage : apostrophe courbe. */
 export function metaCarte(module, brand) {
   const nom = String(brand || '').trim();
   switch (module) {
@@ -40,14 +42,14 @@ export function metaCarte(module, brand) {
     case 'participer':
       return {
         title: fitTitle(`${nom} : signaler un problème sur la voie publique`, 'Open Projets'),
-        description: `${nom} : signalez un problème sur l'espace public et suivez le traitement de votre signalement sur une carte, sans compte ni application.`,
+        description: `${nom} : signalez un problème sur l’espace public et suivez le traitement de votre signalement sur une carte, sans compte ni application.`,
         name: `Signalement, ${nom}`,
       };
     default:
       return {
-        title: fitTitle(`${nom} : la carte des projets et des travaux`, 'Open Projets'),
-        description: `${nom} : consultez les projets d'aménagement et les chantiers sur une carte. Chaque projet a sa fiche, son avancement et ses liens officiels.`,
-        name: `Carte des projets et travaux, ${nom}`,
+        title: fitTitle(`${nom} : la carte des projets`, 'Open Projets'),
+        description: `${nom} : consultez les projets d’aménagement sur une carte. Chaque projet a sa fiche, son avancement et ses liens.`,
+        name: `Carte des projets, ${nom}`,
       };
   }
 }
