@@ -100,7 +100,7 @@ export const getIndexingOverview = () => lignes(base().from('city_indexing_overv
 /** Propose ou retire un espace des moteurs de recherche ; rend sa ligne relue. */
 export async function setCityIndexable(ville, indexable) {
   const c = base()
-  await lignes(c.from('city_branding').update({ indexable: !!indexable }).eq('ville', ville).select('ville').single())
+  await lignes(c.from('city_branding').update({ indexable: !!indexable }).eq('ville', ville).select('ville').single(), { gardes: ['42501'] })
   return lignes(c.from('city_indexing_overview').select('*').eq('ville', ville).single())
 }
 

@@ -283,7 +283,8 @@ function baseSimulee(D, roleCompte) {
     [() => window.__stEnPanne, 'city_branding', 'select', interdit('city_branding'), (r) => !sansDroit(r)],
     [() => window.__stRefus, 'city_branding', 'update', rls('city_branding')],
     [() => window.__idxRefus, 'city_branding', 'update', refus('JSON object requested, multiple (or no) rows returned', 'PGRST116', 406)],
-    [() => window.__idxGarde, 'city_branding', 'update', refus('Seul un super administrateur peut changer le référencement d\'un espace.', 'P0001', 400)],
+    // La garde de la base (city_indexing_guard) refuse en français, sous le code des droits
+    [() => window.__idxGarde, 'city_branding', 'update', refus('Seul un super administrateur peut changer les espaces proposés aux moteurs de recherche', '42501', 403)],
     [() => adresse.get('idx') === 'panne', 'city_indexing_overview', 'select', interdit('city_indexing_overview'), sansDroit],
     [() => adresse.get('idx') === 'journal-panne', 'city_indexing_log', 'select', interdit('city_indexing_log')],
     [() => window.__modPanne, 'city_modules', 'select', interdit('city_modules')],

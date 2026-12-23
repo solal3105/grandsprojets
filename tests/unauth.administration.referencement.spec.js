@@ -79,17 +79,19 @@ test.describe('20.9 - Référencement', () => {
     };
     await page.evaluate(() => { window.__idxRefus = true; });
     await retirerBesancon();
-    await expect(messages(page).filter({ hasText: 'Rechargez la page et réessayez' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'Le changement n\'a pas été enregistré : ce que vous modifiez a disparu, ou votre compte n\'a plus le droit d\'y toucher. Rechargez la page, puis réessayez' })).toBeVisible();
     await expect(interrupteur(page, 'Besançon')).toHaveAttribute('aria-checked', 'true');
 
+    // La garde de la base écrit déjà en français : son message reste tel quel
     await page.evaluate(() => { window.__idxRefus = false; window.__idxGarde = true; });
     await retirerBesancon();
-    await expect(messages(page).filter({ hasText: 'Seul un super administrateur' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'Le changement n\'a pas été enregistré : Seul un super administrateur peut changer les espaces proposés aux moteurs de recherche' })).toBeVisible();
   });
 
   test('20.9.5 - Lecture en échec, journal illisible, journal vide', async ({ page }) => {
     await ouvrirAdministration(page, PAGE + '?idx=panne', SUPER);
     await expect(page.getByText('Les espaces ne se sont pas chargés')).toBeVisible();
+    await expect(page.getByText('votre compte n\'en a pas le droit. Rechargez la page pour voir vos droits à jour.')).toBeVisible();
     await expect(page.getByText('Derniers changements')).toHaveCount(0);
     await page.goto(PAGE + '?idx=journal-panne');
     await expect(lignes(page)).toHaveCount(ESPACES.length);

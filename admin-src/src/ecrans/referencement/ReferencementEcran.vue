@@ -82,10 +82,7 @@ async function basculer(ligne, propose) {
     toast(`L'espace « ${displayName(ligne)} » est ${propose ? 'proposé aux moteurs' : 'retiré des moteurs'}. Le plan du site suit dans l'heure, Google à son rythme.`, 'success')
     await lireJournal()
   } catch (e) {
-    // PGRST116 : aucune ligne modifiée (droits) ; sinon le message de la base est déjà une phrase
-    toast(e?.code === 'PGRST116'
-      ? 'Le changement n\'a pas été enregistré. Rechargez la page et réessayez.'
-      : `Le changement n'a pas été enregistré : ${e?.message || 'erreur inconnue'}`, 'error')
+    toast(`Le changement n'a pas été enregistré : ${e?.message || 'erreur inconnue'}`, 'error')
   } finally {
     const reste = new Set(occupes.value)
     reste.delete(ligne.ville)
