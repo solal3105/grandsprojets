@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, simulerAdministration, COMPTE } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, simulerAdministration, messages, COMPTE } from './fixtures/administration-simulee.js';
 
 /**
  * 20.1 - Administration : le cadre
@@ -216,6 +216,54 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await attendreOuverture(page);
     await choixEspace(page).click();
     await expect(page.getByRole('option')).toContainText(['Ville exemple', 'Agglomération exemple']);
+  });
+
+  test('20.1.16 - Changer d\'espace depuis la page d\'un projet ramène à la liste du nouvel espace', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/102/', { role: 'global' });
+    await expect(page.getByRole('heading', { level: 1, name: 'Piste cyclable de la route de Lyon' })).toBeVisible();
+    await changerEspace(page, 'Besançon');
+    await expect(page).toHaveURL(/\/admin\/contributions\/$/);
+    await espaceOuvert(page, 'Besançon');
+    await expect(page.getByRole('heading', { level: 1, name: 'Carte' })).toBeVisible();
+  });
+
+  test('20.1.17 - La page d\'un projet s\'ouvre dans l\'espace du projet, quel que soit le dernier espace choisi', async ({ page }) => {
+    await dernierEspace(page, 'besancon');
+    await ouvrirAdministration(page, '/admin/contributions/modifier/102/', { role: 'global' });
+    await espaceOuvert(page, 'Ville exemple');
+    await expect(page.getByLabel('Nom du projet')).toHaveValue('Piste cyclable de la route de Lyon');
+    // Les catégories proposées sont celles de son espace : la sienne n'y est pas « supprimée »
+    await expect(page.locator('#cw-cat-pills [data-cat]')).toHaveCount(4);
+    await expect(page.locator('#cw-cat-pills')).not.toContainText('supprimée');
+  });
+
+  test('20.1.18 - Deux onglets : chacun garde son espace, au rechargement aussi', async ({ page, context }) => {
+    await ouvrirAdministration(page, '/admin/contributions/', { role: 'global' });
+    const autre = await context.newPage();
+    await ouvrirAdministration(autre, '/admin/contributions/', { role: 'global' });
+    await changerEspace(autre, 'Besançon');
+    await espaceOuvert(autre, 'Besançon');
+    await page.reload();
+    await attendreOuverture(page);
+    await espaceOuvert(page, 'Ville exemple');
+    // Un nouvel onglet reprend le dernier espace choisi
+    const nouvel = await context.newPage();
+    await ouvrirAdministration(nouvel, '/admin/contributions/', { role: 'global' });
+    await espaceOuvert(nouvel, 'Besançon');
+  });
+
+  test('20.1.19 - Le projet d\'un espace que le compte n\'a pas ne s\'ouvre pas sous le sien', async ({ page }) => {
+    await simulerAdministration(page, { role: 'invited' });
+    // Un projet de Besançon, lisible par tous comme les autres projets
+    await page.addInitScript(() => {
+      const projets = window.__base.tables.contribution_uploads;
+      projets.push({ ...projets.find((p) => p.id === 103), id: 900, ville: 'besancon', project_name: 'Projet de Besançon' });
+    });
+    await page.goto('/admin/contributions/900/');
+    await expect(messages(page).filter({ hasText: 'Ce projet appartient à un autre espace, que votre compte ne peut pas ouvrir. Pour y accéder, demandez à un administrateur de cet espace de vous inviter.' })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/contributions\/$/);
+    await espaceOuvert(page, 'Ville exemple');
+    await expect(page.getByText('Projet de Besançon')).toHaveCount(0);
   });
 
 });

@@ -264,4 +264,18 @@ test.describe('20.4 - Travaux', () => {
     expect(avancementDe({ etat: 'en_cours', date_debut: '2026-11-01' }, maintenant)).toMatchObject({ part: null, texte: 'Commencé il y a 32 jours' });
     expect(avancementDe({ etat: 'en_cours' }, maintenant)).toMatchObject({ texte: 'Sans dates' });
   });
+
+  test('20.4.13 - La page d\'un chantier s\'ouvre dans l\'espace du chantier ; changer d\'espace ramène à la liste', async ({ page }) => {
+    // Un autre onglet a choisi l'Agglomération exemple en dernier
+    await page.addInitScript(() => localStorage.setItem('adm-selected-city', 'agglo-exemple'));
+    await ouvrirAdministration(page, '/admin/travaux/00000000-aaaa-4bbb-8ccc-000000000000/', { role: 'global' });
+    const espace = page.getByRole('button', { name: /^Espace / });
+    await expect(espace).toHaveAttribute('aria-label', /^Espace Ville exemple/);
+    await expect(page.getByLabel('Nom du chantier')).toHaveValue('Réfection de la chaussée, rue de la République');
+    await espace.click();
+    await page.getByRole('option', { name: 'Agglomération exemple' }).click();
+    await expect(page).toHaveURL(/\/admin\/travaux\/$/);
+    await expect(espace).toHaveAttribute('aria-label', /^Espace Agglomération exemple/);
+  });
+
 });

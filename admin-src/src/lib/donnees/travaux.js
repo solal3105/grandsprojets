@@ -6,8 +6,9 @@ import { base, deposer, espace, lignes } from './client.js'
 /** Tous les chantiers de l'espace, publiés ou non, les plus récents d'abord. Une liste illisible lève : ce n'est pas une liste vide. */
 export const getTravaux = () => lignes(base().from('city_travaux').select('*').eq('ville', espace()).order('created_at', { ascending: false }))
 
-export async function getTravauxItem(id) {
-  const { data, error } = await base().from('city_travaux').select('*').eq('id', id).maybeSingle()
+/** Un chantier (entier, ou ses seules `colonnes`), ou null s'il n'existe pas (ou plus) pour ce compte. */
+export async function getTravauxItem(id, colonnes = '*') {
+  const { data, error } = await base().from('city_travaux').select(colonnes).eq('id', id).maybeSingle()
   if (error) console.warn('[administration] chantier', error)
   return data || null
 }

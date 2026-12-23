@@ -1,12 +1,20 @@
 import { START_LOCATION, createRouter, createWebHistory } from 'vue-router'
+import * as api from './lib/api.js'
+import { toast } from './lib/messages.js'
+import { espaceOuvrable, store } from './lib/store.js'
 
 /* Les adresses de l'administration, sous /admin/. Chaque section est une page
  * du menu (meta.section) ; ses sous-pages sont des routes nommées que l'écran
  * de la section lit (route.name, route.params) : il reste monté quand on
  * passe de l'une à l'autre, avec sa carte et ce qu'il a déjà lu. Une adresse
  * inconnue mène à la page de sa section, ou à la Carte. Diagnostic terrain
- * prend toute la largeur de la page (meta.plein). */
+ * prend toute la largeur de la page (meta.plein). La page d'un objet d'un
+ * espace (meta.objet) s'ouvre dans l'espace de cet objet (plus bas). */
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+
+// Les objets d'un espace qu'ouvre une adresse : leur nom dans un message, et la lecture de leur espace
+const PROJET = { nom: 'projet', lire: (id) => api.getContribution(Number(id), 'ville') }
+const CHANTIER = { nom: 'chantier', lire: (id) => api.getTravauxItem(id.toLowerCase(), 'ville') }
 
 /** Une adresse inconnue dans une section ramène à sa première page, en gardant la requête. */
 const versLaPremiere = (name) => ({ path: ':reste(.*)*', redirect: (to) => ({ name, query: to.query }) })
@@ -21,8 +29,8 @@ const routes = [
       { path: '', name: 'carte-liste' },
       { path: 'categories/', name: 'carte-categories' },
       { path: 'nouveau/', name: 'carte-nouveau' },
-      { path: ':id(\\d+)/', name: 'carte-projet' },
-      { path: 'modifier/:id(\\d+)/', name: 'carte-modifier' },
+      { path: ':id(\\d+)/', name: 'carte-projet', meta: { objet: PROJET } },
+      { path: 'modifier/:id(\\d+)/', name: 'carte-modifier', meta: { objet: PROJET } },
       versLaPremiere('carte-liste'),
     ],
   },
@@ -46,7 +54,7 @@ const routes = [
       { path: '', name: 'travaux-liste' },
       { path: 'config/', name: 'travaux-reglages' },
       { path: 'nouveau/', name: 'travaux-nouveau' },
-      { path: `:id(${UUID})/`, name: 'travaux-chantier' },
+      { path: `:id(${UUID})/`, name: 'travaux-chantier', meta: { objet: CHANTIER } },
       versLaPremiere('travaux-liste'),
     ],
   },
@@ -124,3 +132,60 @@ function recharger(adresse) {
 router.onError((erreur, vers) => {
   if (MORCEAU_PERDU.test(erreur?.message || '')) recharger(router.resolve(vers).href)
 })
+
+/* L'espace d'une page. Un projet ou un chantier appartient à son espace : son
+ * adresse ouvre sa page dans cet espace, quel que soit celui de l'onglet (lien
+ * ouvert dans un autre onglet, page rechargée, retour arrière), si le compte
+ * peut l'ouvrir ; sinon on revient à la liste de la section. Changer d'espace
+ * depuis la page d'un objet ramène à la première page de sa section. L'espace
+ * change avec l'adresse, quand la navigation aboutit : la page ne s'ouvre
+ * jamais sur l'autre espace, et une navigation que la garde d'un formulaire
+ * retient (lib/garde.js) laisse l'espace tel quel. */
+const espacesVises = new WeakMap()
+let espaceDemande = null
+
+// Le changement d'espace demandé par le menu accompagne la navigation qu'il lance
+router.beforeEach((to) => {
+  if (espaceDemande) espacesVises.set(to, espaceDemande)
+  espaceDemande = null
+})
+
+// L'espace de l'objet se lit après les gardes des formulaires : un formulaire
+// qui change lui-même d'adresse en enregistrant a déjà répondu à la sienne
+router.beforeResolve(async (to) => {
+  const objet = to.meta.objet
+  if (!objet || espacesVises.has(to)) return
+  const ville = (await objet.lire(to.params.id).catch(() => null))?.ville
+  // Introuvable ou illisible, la page le dit ; dans l'espace de l'onglet, elle s'ouvre telle quelle
+  if (!ville || ville === store.city) return
+  // Si la base ne peut pas dire que cet espace existe encore, la page s'ouvre quand même dans l'espace de l'objet
+  if (await espaceOuvrable(ville).catch(() => true)) { espacesVises.set(to, ville); return }
+  // Un super administrateur ouvre tous les espaces : celui-ci a été supprimé
+  toast(store.isGlobalAdmin
+    ? `Ce ${objet.nom} appartient à un espace qui n'existe plus : il ne peut pas s'ouvrir.`
+    : `Ce ${objet.nom} appartient à un autre espace, que votre compte ne peut pas ouvrir. Pour y accéder, demandez à un administrateur de cet espace de vous inviter.`, 'error')
+  return { path: `/${to.meta.section}/` }
+})
+
+router.afterEach((to, from, echec) => {
+  const ville = espacesVises.get(to)
+  if (ville && !echec) store.setCity(ville)
+})
+
+/**
+ * Change l'espace de l'onglet, depuis le menu. La page d'un objet revient à la
+ * première page de sa section.
+ */
+export async function changerEspace(code) {
+  const ouverte = router.currentRoute.value
+  if (!ouverte.params.id) {
+    store.setCity(code)
+    return
+  }
+  espaceDemande = code
+  try {
+    await router.replace({ path: `/${ouverte.meta.section}/` })
+  } finally {
+    espaceDemande = null
+  }
+}

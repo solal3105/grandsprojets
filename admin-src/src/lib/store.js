@@ -3,20 +3,22 @@ import { supabase } from './session.js'
 
 /* Le compte connecté et l'espace sur lequel il travaille. L'état est réactif :
  * un composant qui lit `store.city` ou `store.isAdmin` (gabarit, computed,
- * watch) suit l'espace et le compte sans s'abonner. Le choix de l'espace est
- * gardé d'une visite à l'autre. Deux compteurs disent aux lecteurs de
- * relire : la liste des espaces (une ville créée ou supprimée) et la marque
- * de l'espace (son nom ou son logo changés par la page Structure). */
+ * watch) suit l'espace et le compte sans s'abonner. L'espace est celui de
+ * l'onglet, qui le retrouve en se rechargeant même si un autre onglet en a
+ * choisi un autre ; un nouvel onglet reprend le dernier espace choisi. Deux
+ * compteurs disent aux lecteurs de relire : la liste des espaces (une ville
+ * créée ou supprimée) et la marque de l'espace (son nom ou son logo changés
+ * par la page Structure). */
 const CLE_ESPACE = 'adm-selected-city'
 
 const etat = reactive({ session: null, profil: null, ville: null, versionEspaces: 0, versionMarque: 0 })
 
-function garderEspace(code) {
-  try { localStorage.setItem(CLE_ESPACE, code) } catch { /* le choix vaut pour la visite */ }
+function garderPourLOnglet(code) {
+  try { sessionStorage.setItem(CLE_ESPACE, code) } catch { /* l'onglet garde son espace jusqu'à sa fermeture */ }
 }
 
 function espaceGarde() {
-  try { return localStorage.getItem(CLE_ESPACE) } catch { return null }
+  try { return sessionStorage.getItem(CLE_ESPACE) || localStorage.getItem(CLE_ESPACE) } catch { return null }
 }
 
 export const store = {
@@ -34,7 +36,8 @@ export const store = {
   setCity(code) {
     if (!code || etat.ville === code) return
     etat.ville = code
-    garderEspace(code)
+    garderPourLOnglet(code)
+    try { localStorage.setItem(CLE_ESPACE, code) } catch { /* le choix vaut pour la visite */ }
   },
 
   /** Une ville a été créée ou supprimée : la liste des espaces se relit. */
@@ -83,11 +86,15 @@ export async function ouvrirSession() {
   }
   etat.profil = profil
 
-  // Un espace gardé que la base ne peut pas vérifier est repris tel quel
+  // Retrouver l'espace gardé n'est pas un nouveau choix : le dernier espace
+  // choisi, celui que reprend un nouvel onglet, ne change pas. Un espace gardé
+  // que la base ne peut pas vérifier reste celui de l'onglet.
   const garde = espaceGarde()
   const siennes = store.villes.filter((v) => v !== 'global')
-  if (garde && await espaceOuvrable(garde).catch(() => true)) etat.ville = garde
-  else if (siennes.length) store.setCity(siennes[0])
+  if (garde && await espaceOuvrable(garde).catch(() => true)) {
+    etat.ville = garde
+    garderPourLOnglet(garde)
+  } else if (siennes.length) store.setCity(siennes[0])
 
   // Une session perdue (déconnexion dans un autre onglet) ramène à la connexion
   supabase.auth.onAuthStateChange((_evenement, session) => {

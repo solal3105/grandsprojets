@@ -38,9 +38,9 @@ export async function listContributions({ search = '', category, page = 1, pageS
   }
 }
 
-/** Un projet entier, ou null s'il n'existe pas (ou plus) pour ce compte. */
-export async function getContribution(id) {
-  const { data, error } = await base().from('contribution_uploads').select('*').eq('id', id).maybeSingle()
+/** Un projet (entier, ou ses seules `colonnes`), ou null s'il n'existe pas (ou plus) pour ce compte. */
+export async function getContribution(id, colonnes = '*') {
+  const { data, error } = await base().from('contribution_uploads').select(colonnes).eq('id', id).maybeSingle()
   if (error) console.warn('[administration] lecture du projet', error)
   return data || null
 }
