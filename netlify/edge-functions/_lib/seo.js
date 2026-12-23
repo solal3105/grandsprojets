@@ -1,5 +1,6 @@
 /* ============================================================================
-   Helpers partagés des edge functions de pré-rendu SEO (fiche-ssr, ville-hub).
+   Helpers partagés des edge functions de pré-rendu SEO (fiche-ssr, ville-hub,
+   carte-seo).
 
    Ces deux fonctions partageaient 46 lignes significatives strictement
    identiques : échappement, troncature, humanisation d'un slug, nettoyage
@@ -13,6 +14,7 @@
    ============================================================================ */
 
 import { fetchProjectResponse } from '../../lib/project-seo.mjs';
+import { fitTitle } from '../../lib/titres-pages.mjs';
 import { SUPABASE_URL, ANON_HEADERS } from '../../lib/supabase-public.mjs';
 
 export const BASE_ORIGIN = 'https://openprojets.com';
@@ -69,7 +71,7 @@ export function summarize(text, maxLen = 160) {
 }
 
 // Le titre d'une page : partagé avec l'application de la carte (titres-pages.mjs)
-export { fitTitle } from '../../lib/titres-pages.mjs';
+export { fitTitle };
 
 /** Transforme un slug en label lisible : "sport-culture" → "Sport Culture". */
 export function humanize(slug) {
@@ -121,17 +123,24 @@ export function safeHexColor(color) {
 export { isValidCityCode } from '../../../admin-src/src/lib/securite.js';
 
 /**
- * Lecture PostgREST. Retourne toujours un tableau : une erreur réseau ou RLS
- * doit dégrader le rendu SEO, jamais le faire échouer.
+ * Lecture PostgREST. Une réponse en erreur (RLS, colonne absente) rend un
+ * tableau vide : le rendu SEO se dégrade, il n'échoue pas. Une panne du
+ * réseau lève.
  * @param {string} path - nom de la table
  * @param {Object} params - paramètres PostgREST (select, eq, order, limit…)
+ * @param {{ strict?: boolean }} [options] - strict : une réponse en erreur lève
+ *   aussi. Aucune ligne veut alors dire que la base a répondu qu'il n'y en a
+ *   pas : une page inconnue n'est servie en 404 que sur cette réponse-là.
  * @returns {Promise<Array>}
  */
-export async function fetchRows(path, params) {
+export async function fetchRows(path, params, { strict = false } = {}) {
   const url = new URL(`/rest/v1/${path}`, SUPABASE_URL);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   const resp = await (path === 'contribution_uploads' ? fetchProjectResponse : fetch)(url.toString(), { headers: ANON_HEADERS });
-  if (!resp.ok) return [];
+  if (!resp.ok) {
+    if (strict) throw new Error(`${path} ${resp.status}`);
+    return [];
+  }
   const rows = await resp.json();
   return Array.isArray(rows) ? rows : [];
 }
@@ -161,4 +170,31 @@ export async function fetchAllRows(path, params, maxRows = 20000) {
     if (chunk.length < PAGE) break;
   }
   return rows;
+}
+
+/**
+ * Une page inconnue (une ville, un projet) : la coquille de l'application, qui
+ * dit elle-même que la page n'existe pas et mène ailleurs. Le serveur la sert
+ * en 404 et hors des moteurs, sous un titre qui le dit aussi (onglet, partage,
+ * h1 masqué), sans adresse canonique ni adresse de partage. Un 404 rendu par une edge function
+ * arrive tel quel au navigateur (comme celui de lien-court).
+ * @param {Response} response - la coquille, servie par context.next()
+ * @param {string} heading - ce que dit l'écran (titres-pages.mjs, PAGE_INCONNUE)
+ * @returns {Promise<Response>}
+ */
+export async function notFoundPage(response, heading) {
+  if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
+  const title = fitTitle(heading, 'Open Projets');
+  const html = (await response.text())
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${escHtml(title)}</title>`)
+    .replace(/(<meta\s+(?:property="og:title"|name="twitter:title")\s+content=")[^"]*"/g, (_, p1) => `${p1}${escAttr(title)}"`)
+    .replace(/(<h1 class="visually-hidden">)[^<]*/, (_, p1) => `${p1}${escHtml(heading)}`)
+    .replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, () => '<meta name="robots" content="noindex">')
+    .replace(/<link\s+rel="(?:canonical|alternate)"[^>]*>\s*/g, '')
+    .replace(/<meta\s+property="og:url"[^>]*>\s*/, '');
+  const headers = new Headers(response.headers);
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  headers.set('X-Robots-Tag', 'noindex');
+  return new Response(html, { status: 404, headers });
 }

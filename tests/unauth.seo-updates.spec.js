@@ -8,6 +8,7 @@ import { renderSitemap } from '../netlify/functions/lib/sitemap.mjs';
 import ficheSsr from '../netlify/edge-functions/fiche-ssr.js';
 import villeHub from '../netlify/edge-functions/ville-hub.js';
 import homeSeo from '../netlify/edge-functions/home-seo.js';
+import carteSeo from '../netlify/edge-functions/carte-seo.js';
 
 const contentDir = 'home-src/src/content/ressources';
 const articles = readdirSync(contentDir).filter((name) => name.endsWith('.md')).map((name) => {
@@ -165,7 +166,9 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     const original = globalThis.fetch;
     globalThis.fetch = async (input) => {
       const url = new URL(String(input));
-      return Response.json(rows(url.pathname.split('/').pop(), url));
+      // Une table peut répondre en erreur : la réponse est alors rendue telle quelle
+      const lignes = rows(url.pathname.split('/').pop(), url);
+      return lignes instanceof Response ? lignes : Response.json(lignes);
     };
     try {
       const response = await edge(new Request(`https://openprojets.com${chemin}`), {
@@ -253,5 +256,27 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     expect(fiche.headers.get('cache-control')).toBe('public, s-maxage=300, max-age=60, stale-while-revalidate=600');
     expect(accueil.headers.get('content-type')).toBe('text/html; charset=utf-8');
     expect(accueil.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
+  });
+
+  test('0.75.15 - RÉGRESSION : une page inconnue répond 404 quand la base l’a dit, jamais quand elle n’a pas répondu', async () => {
+    const pages = [
+      [ficheSsr, 'carte-src/fiche.html', '/fiche/metropole-lyon/mobilite/projet-inconnu'],
+      [villeHub, 'carte-src/ville.html', '/ville/inconnue-xyz'],
+      [carteSeo, 'carte-src/index.html', '/ville/inconnue-xyz/carte'],
+    ];
+    for (const [edge, shell, chemin] of pages) {
+      const inconnue = await servir(edge, shell, chemin, () => []);
+      expect(inconnue.response.status, chemin).toBe(404);
+      expect(inconnue.response.headers.get('x-robots-tag'), chemin).toBe('noindex');
+      expect(inconnue.html, chemin).toContain('<meta name="robots" content="noindex">');
+      expect(inconnue.html, chemin).not.toContain('rel="canonical"');
+
+      // La base en erreur : la coquille, hors index, que l'application relira elle-même
+      const muette = await servir(edge, shell, chemin, () => new Response('{}', { status: 503 }));
+      expect(muette.response.status, chemin).toBe(200);
+      expect(muette.html, chemin).toMatch(/<meta name="robots" content="noindex/);
+      expect(muette.html, chemin).not.toContain('n’existe pas');
+      expect(muette.html, chemin).not.toContain('n’est pas en ligne');
+    }
   });
 });

@@ -127,6 +127,7 @@ test.describe('0.2 - Carte : chargement', () => {
 
   test('0.2.2 - Une ville inconnue le dit et mène à la liste des villes, hors index', async ({ page }) => {
     const reponse = await page.goto('/ville/nexistepas-xyz/carte', { waitUntil: 'domcontentloaded' });
+    expect(reponse?.status()).toBe(404);
     expect(reponse?.headers()['x-robots-tag'] || '').toContain('noindex');
     await expect(page.getByText('Cette carte n\'existe pas')).toBeVisible({ timeout: 20000 });
     await expect(page.getByRole('link', { name: 'Voir les villes' })).toHaveAttribute('href', '/ville/');

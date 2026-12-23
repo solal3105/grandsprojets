@@ -98,10 +98,17 @@ test.describe('0.26 - Pages des villes : pré-rendu', () => {
     expect(html).toMatch(/\.js #vh-ssr\s*\{\s*display:\s*none/);
   });
 
-  test('0.26.4 - Ville inconnue : 200, jamais indexée', async ({ page }) => {
+  test('0.26.4 - Ville inconnue : 404, jamais indexée, sous le titre de son écran', async ({ page }) => {
     const response = await page.request.get('/ville/ville-inexistante-xyz-999');
-    expect(response.status()).toBe(200);
+    expect(response.status()).toBe(404);
     expect(response.headers()['x-robots-tag']).toContain('noindex');
+    const html = await response.text();
+    expect(html).toContain('<title>Cette carte n’existe pas | Open Projets</title>');
+    expect(html).toMatch(/<meta name="robots" content="noindex">/);
+    expect(html).not.toContain('rel="canonical"');
+    // L'application s'exécute sur la page en 404 et le dit
+    await page.goto('/ville/ville-inexistante-xyz-999', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Cette carte n\'existe pas')).toBeVisible({ timeout: 20000 });
   });
 
   test('0.26.5 - Toutes les villes : indexable, une ItemList, la ville découverte reliée', async ({ page }) => {

@@ -54,3 +54,11 @@ export function metaCarte(module, brand) {
 
 /** Le titre de la fiche d'un projet : son nom, puis celui de la collectivité s'il tient. */
 export const titreFiche = (nomProjet, nomStructure) => fitTitle(nomProjet, nomStructure);
+
+/* Une page qui n'existe pas, sous le titre que dit son écran : une ville
+   inconnue, sur sa carte comme sur la page de ses projets (EspaceIntrouvable),
+   ou un projet qui n'est pas en ligne (PageFiche). */
+export const PAGE_INCONNUE = {
+  ville: 'Cette carte n’existe pas',
+  projet: 'Ce projet n’est pas en ligne',
+};

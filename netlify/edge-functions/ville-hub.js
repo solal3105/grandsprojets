@@ -31,8 +31,10 @@ import {
   absUrl,
   fetchRows,
   fetchAllRows,
+  notFoundPage,
 } from './_lib/seo.js';
 import { GENERATED_SPACE_DEFINITION, isGeneratedSpace, provenance, spaceKind } from '../lib/project-seo.mjs';
+import { PAGE_INCONNUE } from '../lib/titres-pages.mjs';
 
 // Plafond du contenu pré-rendu et des données structurées : au-delà, les plus
 // récents (seul l'espace « france » dépasse aujourd'hui) ; l'application, elle,
@@ -66,6 +68,7 @@ const projetsMot = n => `${frNumber(n)} ${n > 1 ? 'projets' : 'projet'}`;
 
 /* ─── Supabase REST ─── */
 
+// Lectures strictes : une ville n'est inconnue (404) que si la base a répondu
 function fetchProjects(ville) {
   return fetchRows('contribution_uploads', {
     select: 'project_name,cover_url,category,category_slug,slug,ville',
@@ -73,7 +76,7 @@ function fetchProjects(ville) {
     approved: 'eq.true',
     order: 'created_at.desc',
     limit: String(MAX_PROJECTS + 1), // +1 pour détecter la troncature
-  });
+  }, { strict: true });
 }
 
 function fetchCityBranding(ville) {
@@ -81,7 +84,7 @@ function fetchCityBranding(ville) {
     select: 'brand_name,logo_url,indexable',
     ville: `eq.${ville}`,
     limit: '1',
-  }).then(rows => rows[0] || null);
+  }, { strict: true }).then(rows => rows[0] || null);
 }
 
 /** Le logo de la collectivité, s'il est vraiment le sien : la création d'un
@@ -334,8 +337,10 @@ export default async (request, context) => {
 
   let projects = [];
   let branding = null;
+  let answered = false;
   try {
     [projects, branding] = await Promise.all([fetchProjects(villeSlug), fetchCityBranding(villeSlug)]);
+    answered = true;
   } catch (e) {
     console.error('[ville-hub] Fetch Supabase échoué:', e);
   }
@@ -348,9 +353,12 @@ export default async (request, context) => {
     .slice(0, MAX_PROJECTS);
 
   const response = await responsePromise;
-  // Ville sans projet → page servie en 200 mais jamais indexée (l'application
-  // dit si la ville existe). Sans validateurs de cache : une revalidation 304
-  // renverrait un corps vide.
+  // Ville inconnue (la base n'en a ni la marque ni un projet) : 404, et
+  // l'application dit que la carte n'existe pas
+  if (answered && !branding && projects.length === 0) return notFoundPage(response, PAGE_INCONNUE.ville);
+  // Ville sans projet, ou base muette → page servie en 200 mais jamais
+  // indexée (l'application dit si la ville existe). Sans validateurs de
+  // cache : une revalidation 304 renverrait un corps vide.
   if (projects.length === 0) {
     return new Response(response.body, {
       status: 200,

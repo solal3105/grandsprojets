@@ -590,6 +590,24 @@ test.describe('0.9 - Fiche : états d\'erreur', () => {
     await expect(page.getByRole('link', { name: 'Voir la carte des projets' })).toHaveAttribute('href', '/ville/metropole-lyon/carte');
   });
 
+  test('0.9.4 - RÉGRESSION : un projet inconnu répond 404, hors index partout, sous le titre de son écran', async ({ page }) => {
+    // Même réponse pour une catégorie écrite en majuscules ou accentuée : l'adresse n'est pas celle du projet
+    for (const adresse of ['/fiche/metropole-lyon/mobilite/projet-inconnu-xyz', '/fiche/metropole-lyon/URBANISME/parc-aux-herissons']) {
+      const response = await page.request.get(adresse, { maxRedirects: 0 });
+      expect(response.status()).toBe(404);
+      expect(response.headers()['x-robots-tag']).toContain('noindex');
+      const html = await response.text();
+      expect(html).toContain('<title>Ce projet n’est pas en ligne | Open Projets</title>');
+      expect(html).toContain('<meta property="og:title" content="Ce projet n’est pas en ligne | Open Projets">');
+      expect(html).toMatch(/<meta name="robots" content="noindex">/);
+      expect(html).not.toContain('rel="canonical"');
+      expect(html).not.toContain('og:url');
+    }
+    // L'application s'exécute sur la page en 404 et le dit
+    await waitForFicheBoot(page, '/fiche/metropole-lyon/mobilite/projet-inconnu-xyz');
+    await expect(page.getByText('Ce projet n\'est pas en ligne')).toBeVisible();
+  });
+
   test('0.9.5 - Ville inconnue : même écran, sans erreur', async ({ page }) => {
     const erreurs = [];
     page.on('pageerror', (e) => erreurs.push(e.message));

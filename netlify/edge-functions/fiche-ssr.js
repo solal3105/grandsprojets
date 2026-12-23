@@ -25,10 +25,11 @@ import {
   safeHexColor,
   isValidCityCode,
   fetchRows,
+  notFoundPage,
 } from './_lib/seo.js';
 import { isPublishedByOpenProjets, projectLinkLabel, projectModifiedAt, provenance } from '../lib/project-seo.mjs';
 // Le titre de la fiche, repris par l'application quand on navigue
-import { titreFiche } from '../lib/titres-pages.mjs';
+import { PAGE_INCONNUE, titreFiche } from '../lib/titres-pages.mjs';
 
 /* ─── Markdown → HTML (rendu serveur, sans dépendance) ───
    Sous-ensemble de ce que rend le client (marked + DOMPurify) : titres,
@@ -256,6 +257,7 @@ function mdToHtml(rawMd) {
 
 /* ─── Supabase REST helpers (fetchRows partagé avec ville-hub) ─── */
 
+// Lectures strictes : une fiche n'est inconnue (404) que si la base a répondu
 function fetchProjectBySlug(villeSlug, categorySlug, projSlug) {
   return fetchRows('contribution_uploads', {
     select: 'project_name,description,cover_url,official_url,geojson_url,markdown_url,category,category_slug,slug,ville,created_at,content_updated_at',
@@ -264,7 +266,7 @@ function fetchProjectBySlug(villeSlug, categorySlug, projSlug) {
     ville: `eq.${villeSlug}`,
     approved: 'eq.true',
     limit: '1',
-  }).then(rows => rows[0] || null);
+  }, { strict: true }).then(rows => rows[0] || null);
 }
 
 /** La page qui remplace une fiche retirée ou fusionnée (table fiche_redirections), ou null. */
@@ -275,7 +277,7 @@ function fetchRedirection(villeSlug, categorySlug, projSlug) {
     category_slug: `eq.${categorySlug}`,
     slug: `eq.${projSlug}`,
     limit: '1',
-  }).then(rows => rows[0]?.cible || null);
+  }, { strict: true }).then(rows => rows[0]?.cible || null);
 }
 
 /** Label d'une catégorie : la table category_icons n'a pas de colonne label,
@@ -741,17 +743,26 @@ export default async (request, context) => {
   let project = null;
   let related = [];
   let cityBrand = null;
+  // La base a répondu à chaque lecture : sans projet, la fiche n'existe pas
+  let answered = false;
 
   try {
     project = await fetchProjectBySlug(villeSlug, categorySlug, projSlug);
+    answered = true;
   } catch (e) {
     console.error('[fiche-ssr] Fetch project failed:', e);
   }
 
   // Fiche retirée ou fusionnée : 301 vers la page qui la remplace, pour que
   // les moteurs y reportent ce que l'adresse avait gagné
-  if (!project) {
-    const cible = await fetchRedirection(villeSlug, categorySlug, projSlug).catch(() => null);
+  if (!project && answered) {
+    let cible = null;
+    try {
+      cible = await fetchRedirection(villeSlug, categorySlug, projSlug);
+    } catch (e) {
+      answered = false;
+      console.error('[fiche-ssr] Fetch redirection failed:', e);
+    }
     if (cible) {
       return new Response(null, {
         status: 301,
@@ -760,11 +771,13 @@ export default async (request, context) => {
     }
   }
 
-  // Pas de projet trouvé → servir la page normalement (200) mais avec noindex
-  // ⚠️  Ne pas retourner 404 : l'application doit s'exécuter pour afficher
-  //     son écran « Ce projet n'est pas en ligne ».
+  // Pas de projet. La base l'a dit : 404, et l'application affiche son écran
+  // « Ce projet n'est pas en ligne » (le corps d'un 404 s'exécute comme un
+  // autre). Elle n'a pas répondu : la coquille hors index, l'application
+  // relira le projet elle-même.
   if (!project) {
     const response = await responsePromise;
+    if (answered) return notFoundPage(response, PAGE_INCONNUE.projet);
     const headers = new Headers(response.headers);
     headers.set('X-Robots-Tag', 'noindex, nofollow');
     return new Response(response.body, { status: 200, headers });
