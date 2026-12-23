@@ -1,7 +1,9 @@
-import { base, deposer, espace, lignes, supprimees } from './client.js'
+import { base, cheminDans, deposer, espace, lignes, supprimees } from './client.js'
 
 /* Les chantiers saisis dans l'espace (city_travaux) et leurs tracés, déposés
  * dans le compartiment public `travaux-geojson`, rangés par ville. */
+
+const COMPARTIMENT = 'travaux-geojson'
 
 /** Tous les chantiers de l'espace, publiés ou non, les plus récents d'abord. Une liste illisible lève : ce n'est pas une liste vide. */
 export const getTravaux = () => lignes(base().from('city_travaux').select('*').eq('ville', espace()).order('created_at', { ascending: false }))
@@ -16,8 +18,21 @@ export const createTravaux = (champs) => lignes(base().from('city_travaux').inse
 
 export const updateTravaux = (id, champs) => lignes(base().from('city_travaux').update(champs).eq('id', id).select().single())
 
-export const deleteTravaux = (id) => supprimees(base().from('city_travaux').delete().eq('id', id).select('id'))
+/**
+ * Supprime un chantier, puis son tracé : la ligne d'abord, pour qu'un refus
+ * laisse le chantier entier. Seul un tracé rangé sous l'espace du chantier
+ * est retiré ; un tracé resté en place n'empêche pas la suppression
+ * (signalé dans la console).
+ */
+export async function deleteTravaux(id) {
+  const c = base()
+  const [chantier] = await supprimees(c.from('city_travaux').delete().eq('id', id).select('ville, geojson_url'))
+  const chemin = cheminDans(COMPARTIMENT, chantier.geojson_url)
+  if (!chemin?.startsWith(`${chantier.ville}/`)) return
+  const { data, error } = await c.storage.from(COMPARTIMENT).remove([chemin])
+  if (error || !data?.length) console.warn('[administration] tracé du chantier resté en place', chemin, error || '')
+}
 
 /** Dépose le tracé d'un chantier (FeatureCollection) et rend son adresse. */
 export const uploadTravauxGeoJSON = (geojson) =>
-  deposer('travaux-geojson', `${espace()}/${crypto.randomUUID()}.geojson`, new Blob([JSON.stringify(geojson)], { type: 'application/json' }), 'application/json')
+  deposer(COMPARTIMENT, `${espace()}/${crypto.randomUUID()}.geojson`, new Blob([JSON.stringify(geojson)], { type: 'application/json' }), 'application/json')

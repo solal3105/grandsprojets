@@ -109,6 +109,8 @@ test.describe('20.4 - Travaux', () => {
     await dialogue.getByRole('button', { name: 'Supprimer' }).click();
     await expect(messages(page).filter({ hasText: 'Chantier supprimé.' })).toBeVisible();
     await expect(page.getByText('Rénovation de la place des Terreaux')).toHaveCount(0);
+    // Son tracé part avec lui
+    expect(await ecrits(page, 'retrait', 'travaux-geojson')).toEqual([['retrait', 'travaux-geojson', ['ville-exemple/c3.geojson']]]);
 
     await page.getByRole('searchbox').fill('reseaux');
     await expect(lignes(page)).toHaveCount(1);
@@ -155,6 +157,8 @@ test.describe('20.4 - Travaux', () => {
     await expect(messages(page).filter({ hasText: 'Le chantier n\'a pas été supprimé : votre compte n\'en a pas le droit, ou la suppression était déjà faite. Rechargez la page pour voir ce qui reste' })).toBeVisible();
     await expect(messages(page).filter({ hasText: 'Chantier supprimé.' })).toHaveCount(0);
     await expect(lignes(page).filter({ hasText: 'Rénovation de la place des Terreaux' })).toHaveCount(1);
+    // La ligne passe d'abord : un chantier gardé garde son tracé
+    expect(await ecrits(page, 'retrait', 'travaux-geojson')).toHaveLength(0);
   });
 
   test('20.4.5 - Avec un flux, l\'adresse de création ramène à la liste', async ({ page }) => {

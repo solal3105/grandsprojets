@@ -85,12 +85,15 @@ export async function deposer(compartiment, chemin, contenu, contentType) {
   return stockage.getPublicUrl(chemin).data.publicUrl
 }
 
-/** Le chemin, dans le compartiment `uploads`, d'une de ses adresses publiques. */
-export function cheminDepose(adresse) {
-  const marque = '/object/public/uploads/'
+/** Le chemin, dans un compartiment, d'une de ses adresses publiques ; null pour une adresse d'ailleurs. */
+export function cheminDans(compartiment, adresse) {
+  const marque = `/object/public/${compartiment}/`
   const i = String(adresse || '').indexOf(marque)
   return i === -1 ? null : adresse.slice(i + marque.length)
 }
+
+/** Le chemin, dans le compartiment `uploads`, d'une de ses adresses publiques. */
+export const cheminDepose = (adresse) => cheminDans('uploads', adresse)
 
 /** Pour un écran qui traite le refus sur place : { data, error } au lieu d'une erreur levée. */
 export const resultat = (promesse) => promesse.then((data) => ({ data, error: null }), (error) => ({ data: null, error }))
