@@ -499,8 +499,12 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
   est fusionné pour cause de doublon : les confondre revenait à mentir sur le
   motif du rejet. Sur une carte courte, ce décompte est tu : afficher cinq
   rejets au-dessus de deux projets retenus insiste sur ce qui manque
-- SEO : villes `essai-*` exclues du sitemap et du llms.txt, hubs et fiches en
-  noindex
+- SEO : les villes `essai-*` sont indexées comme les autres espaces, par choix
+  (sitemap, llms.txt, index `/ville/`, hubs et fiches) ; seul
+  `city_branding.indexable = false` retire un espace des moteurs. L'index les
+  dit « carte d'essai », et leur hub et leurs fiches disent qu'Open Projets
+  publie leurs projets sans la commune (`provenance()` de
+  `netlify/lib/project-seo.mjs`)
 - Modèles IA : `gpt-4o` par défaut (`DEMO_OPENAI_MODEL`) ; le tri, le
   rapprochement, la sélection et le juge des images sont sur `gpt-4.1`, le
   rattachement des lieux et les articles sur `gpt-5.4-mini`, chacun avec sa
@@ -758,10 +762,10 @@ SUPABASE_SERVICE_ROLE_KEY=<la clé service>
    et `netlify/functions/lib/demo-tranches.mjs`
    (les routes `/api/demo-generate`, `/api/demo-lead` et `/api/demo-apercu` sont
    déclarées dans ces fichiers, rien dans netlify.toml)
-3. Retirer les 5 garde-fous marqués « essai- » : deux dans
-   `netlify/functions/sitemap.mjs`, un dans `netlify/functions/llms-txt.mjs`,
-   un dans `netlify/edge-functions/ville-hub.js`, un dans
-   `netlify/edge-functions/fiche-ssr.js` (rechercher `essai-`)
+3. Retirer ce qui distingue les cartes d'essai : `isGeneratedSpace()` de
+   `netlify/lib/project-seo.mjs` et ce qui le lit (rechercher
+   `isGeneratedSpace`, `provenance(`, `spaceKind(` et `essai-`), dont
+   `PREFIXE_ESSAI` de `netlify/lib/catalogue-cartes.mjs`
 4. Données : `delete from contribution_uploads where ville like 'essai-%';`
    `delete from city_modules where ville like 'essai-%';`
    `delete from city_branding where ville like 'essai-%';`

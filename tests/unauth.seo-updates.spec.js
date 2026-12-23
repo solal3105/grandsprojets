@@ -6,6 +6,7 @@ import { projectModifiedAt, fetchProjectResponse } from '../netlify/lib/project-
 import { groupByVille } from '../netlify/functions/lib/projects-index.mjs';
 import { renderSitemap } from '../netlify/functions/lib/sitemap.mjs';
 import ficheSsr from '../netlify/edge-functions/fiche-ssr.js';
+import villeHub from '../netlify/edge-functions/ville-hub.js';
 
 const contentDir = 'home-src/src/content/ressources';
 const articles = readdirSync(contentDir).filter((name) => name.endsWith('.md')).map((name) => {
@@ -136,7 +137,8 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     const response = await request.get('/ville/essai-paris');
     const html = await response.text();
     expect(response.headers()['x-robots-tag']).toMatch(/^index/);
-    expect(html).toContain('projets recensés sur le territoire de Paris');
+    expect(html).toContain('Paris : ');
+    expect(html).toContain('projets recensés sur le territoire');
     expect(html).not.toContain('Paris publie');
     expect(html).toContain('sans participation de la commune');
   });
@@ -151,8 +153,77 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main h1')).toBeVisible({ timeout: 20000 });
     await expect(page.locator('[data-provenance]')).toContainText('publiée par Open Projets');
+    // L'espace de démonstration est publié par Open Projets, lui aussi
     await page.goto('/fiche/metropole-lyon/urbanisme/parc-aux-herissons', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main h1')).toBeVisible({ timeout: 20000 });
-    await expect(page.locator('[data-provenance]')).toHaveCount(0);
+    await expect(page.locator('[data-provenance]')).toHaveText('Cette fiche est publiée par Open Projets à partir de sources publiques, sur son espace de démonstration.');
+  });
+
+  /** Rejoue une edge function sur sa coquille, la base répondant `rows(table, url)`. */
+  async function servir(edge, shell, chemin, rows) {
+    const original = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+      const url = new URL(String(input));
+      return Response.json(rows(url.pathname.split('/').pop(), url));
+    };
+    try {
+      const response = await edge(new Request(`https://openprojets.com${chemin}`), {
+        next: async () => new Response(readFileSync(shell, 'utf8'), { headers: { 'Content-Type': 'text/html' } }),
+      });
+      return { response, html: await response.text() };
+    } finally { globalThis.fetch = original; }
+  }
+  const ldDe = (html, type) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+    .map((m) => JSON.parse(m[1])).find((item) => item['@type'] === type);
+
+  test('0.75.10 - Une fiche de l’espace de démonstration est publiée par Open Projets, jamais par la collectivité dont il porte le nom', async () => {
+    const projet = {
+      project_name: 'T6 nord', category: 'mobilite', category_slug: 'mobilite', slug: 't6-nord',
+      ville: 'metropole-lyon', description: 'Un tramway.', created_at: '2025-01-01T00:00:00Z',
+    };
+    const { html } = await servir(ficheSsr, 'carte-src/fiche.html', '/fiche/metropole-lyon/mobilite/t6-nord', (table) => (
+      table === 'contribution_uploads' ? [projet]
+        : table === 'city_branding' ? [{ brand_name: 'Métropole de Lyon', indexable: true, logo_url: 'https://example.test/lyon.png' }]
+          : []));
+    const ld = ldDe(html, 'Article');
+    expect(ld.publisher.name).toBe('Open Projets');
+    expect(ld.publisher.logo.url).not.toContain('lyon.png');
+    expect(html).toContain('<meta property="og:site_name" content="Open Projets">');
+    expect(html).toContain('Cette fiche est publiée par Open Projets à partir de sources publiques, sur son espace de démonstration.');
+    // Le nom ouvre la phrase : jamais « de Métropole de Lyon »
+    expect(html).toContain('Métropole de Lyon : tous les projets');
+    expect(html).not.toContain('de Métropole de Lyon');
+  });
+
+  test('0.75.11 - La page des projets de l’espace de démonstration dit qui les publie, son nom en tête de phrase', async () => {
+    const { html } = await servir(villeHub, 'carte-src/ville.html', '/ville/metropole-lyon', (table) => (
+      table === 'contribution_uploads'
+        ? [{ project_name: 'T6 nord', category: 'mobilite', category_slug: 'mobilite', slug: 't6-nord', ville: 'metropole-lyon' }]
+        : table === 'city_branding' ? [{ brand_name: 'Métropole de Lyon', indexable: true }] : []));
+    expect(html).toContain('Ces projets sont recensés par Open Projets à partir de sources publiques, sur son espace de démonstration.');
+    expect(html).toContain('content="Métropole de Lyon : 1 projet recensé sur le territoire');
+    expect(ldDe(html, 'CollectionPage').name).toBe('Métropole de Lyon : les projets urbains');
+    expect(html).not.toContain('de Métropole de Lyon');
+  });
+
+  test('0.75.12 - L’index des villes dit lesquelles sont des cartes d’essai et laquelle est l’espace de démonstration', async () => {
+    const { html } = await servir(villeHub, 'carte-src/ville.html', '/ville/', (table) => ({
+      contribution_uploads: [{ ville: 'essai-cremieu' }, { ville: 'metropole-lyon' }, { ville: 'lumieres' }],
+      city_branding: [
+        { ville: 'essai-cremieu', brand_name: 'Crémieu', insee: '38138' },
+        { ville: 'metropole-lyon', brand_name: 'Métropole de Lyon', insee: '69123' },
+        { ville: 'lumieres', brand_name: 'Lumières', insee: '69123' },
+      ],
+      fr_departements: [
+        { code: '38', nom: 'Isère', region_code: '84', region_nom: 'Auvergne-Rhône-Alpes' },
+        { code: '69', nom: 'Rhône', region_code: '84', region_nom: 'Auvergne-Rhône-Alpes' },
+      ],
+    })[table] || []);
+    const robots = html.match(/<div id="vh-ssr">([\s\S]*?)\n<\/div>/)?.[1] || '';
+    expect(robots).toContain('Une carte d&#x27;essai est construite par Open Projets à partir de sources publiques, sans participation de la commune.');
+    expect(robots).toMatch(/>Crémieu<\/a>, Isère \(1 projet\), carte d&#x27;essai<\/li>/);
+    expect(robots).toMatch(/>Métropole de Lyon<\/a>, Rhône \(1 projet\), espace de démonstration<\/li>/);
+    expect(robots).toMatch(/>Lumières<\/a>, Rhône \(1 projet\)<\/li>/);
+    expect(robots).not.toContain('des collectivités, ville par ville');
   });
 });

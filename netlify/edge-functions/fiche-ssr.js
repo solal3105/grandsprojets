@@ -26,7 +26,7 @@ import {
   isValidCityCode,
   fetchRows,
 } from './_lib/seo.js';
-import { isGeneratedSpace, projectModifiedAt } from '../lib/project-seo.mjs';
+import { isPublishedByOpenProjets, projectModifiedAt, provenance } from '../lib/project-seo.mjs';
 // Le titre de la fiche, repris par l'application quand on navigue
 import { titreFiche } from '../lib/titres-pages.mjs';
 
@@ -388,21 +388,25 @@ async function fetchMarkdownArticle(markdownUrl) {
   }
 }
 
+/** La description d'un projet qui n'en a pas : le nom de la structure ouvre
+ * la phrase, pour ne jamais accorder d'article devant un nom venu de la base. */
+const descriptionParDefaut = (name, catLabel, structureName) => (structureName
+  ? `${structureName} : ${name}, un projet ${catLabel}.`
+  : `${name}, un projet ${catLabel}.`);
+
 /* ─── JSON-LD builders ─── */
 
 function buildArticleJsonLd(project, category, catLabel, canonical, cityBrand, structureName, articlePlain) {
   const name = project.project_name;
-  const defaultDesc = structureName
-    ? `Découvrez ${name}, projet ${catLabel} sur le territoire de ${structureName}.`
-    : `Découvrez le projet ${catLabel} : ${name}.`;
-  const desc = summarize(stripMarkdown(project.description || '') || articlePlain || defaultDesc, 300);
+  const desc = summarize(stripMarkdown(project.description || '') || articlePlain || descriptionParDefaut(name, catLabel, structureName), 300);
   const cover = project.cover_url || `${BASE_ORIGIN}/img/cover/meta.png`;
   const created = projectModifiedAt({ created_at: project.created_at });
   const modified = projectModifiedAt(project);
 
-  const generated = isGeneratedSpace(project.ville);
-  const publisherName = generated ? 'Open Projets' : structureName || 'Open Projets';
-  const publisherLogo = (!generated && cityBrand?.logo_url) || `${BASE_ORIGIN}/img/logos/classic_color.png`;
+  // Une carte d'essai ou l'espace de démonstration : la collectivité n'a rien publié
+  const parOpenProjets = isPublishedByOpenProjets(project.ville);
+  const publisherName = parOpenProjets ? 'Open Projets' : structureName || 'Open Projets';
+  const publisherLogo = (!parOpenProjets && cityBrand?.logo_url) || `${BASE_ORIGIN}/img/logos/classic_color.png`;
 
   const ld = {
     '@context': 'https://schema.org',
@@ -513,9 +517,8 @@ function buildSsrContentBlock(project, category, catLabel, related, cityBrand, s
       </div>
     </header>`;
 
-  if (isGeneratedSpace(ville)) {
-    html += '<p>Cette fiche est publiée par Open Projets à partir de sources publiques, sans participation de la commune.</p>';
-  }
+  const origine = provenance(ville)?.fiche;
+  if (origine) html += `<p>${escHtml(origine)}</p>`;
 
   // Article complet si disponible (même logique que l'application : la
   // description est masquée quand un markdown existe).
@@ -577,7 +580,7 @@ ${articleHtml}
   if (ville) {
     html += `
     <nav class="fv2-ssr__hub" aria-label="Navigation ville">
-      <a href="${escAttr(hubHref)}">Tous les projets de ${rootLabel}</a>
+      <a href="${escAttr(hubHref)}">${rootLabel} : tous les projets</a>
     </nav>`;
   }
 
@@ -599,11 +602,8 @@ function injectIntoHtml(html, project, category, catLabel, canonical, related, c
   const structureName = cityBrand?.brand_name
     || (project.ville ? humanizeCategory(project.ville) : '');
 
-  const defaultDesc = structureName
-    ? `Découvrez ${name}, projet ${catLabel} sur le territoire de ${structureName}.`
-    : `Découvrez ${name}, un projet ${catLabel}.`;
   // Description : celle du projet, sinon un extrait de l'article, sinon le générique
-  const metaDesc = summarize(stripMarkdown(project.description || '') || articlePlain || defaultDesc, 160);
+  const metaDesc = summarize(stripMarkdown(project.description || '') || articlePlain || descriptionParDefaut(name, catLabel, structureName), 160);
   // Image de partage = cover du projet si elle existe, sinon fallback générique
   const cover = project.cover_url || `${BASE_ORIGIN}/img/cover/meta.png`;
   const pageTitle = titreFiche(name, structureName);
@@ -625,7 +625,7 @@ function injectIntoHtml(html, project, category, catLabel, canonical, related, c
   );
 
   // 3. Open Graph - site_name dynamique (nom de la structure)
-  const ogSiteName = isGeneratedSpace(project.ville) ? 'Open Projets' : structureName || 'Open Projets';
+  const ogSiteName = isPublishedByOpenProjets(project.ville) ? 'Open Projets' : structureName || 'Open Projets';
   html = html.replace(
     /(<meta\s+property="og:site_name"\s+content=")[^"]*"/,
     (_, p1) => `${p1}${escAttr(ogSiteName)}"`

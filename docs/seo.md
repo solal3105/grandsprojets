@@ -173,11 +173,13 @@ Le H1 et l'introduction visibles restent complets. Ajouter un nouveau guide
 ne demande aucun champ SEO supplémentaire ni modification du routeur.
 
 Les hubs parlent de projets « recensés sur le territoire ». Sur les espaces
-`essai-*`, une mention visible sur le hub et les fiches précise qu'Open Projets
-les publie à partir de sources publiques, sans participation de la commune.
-Le `publisher` des fiches et leur `og:site_name` désignent Open Projets ; la
-ville reste le sujet (`about`), le titre et le fil d'Ariane. Les espaces des
-collectivités conservent leur attribution.
+`essai-*` et sur l'espace de démonstration (`metropole-lyon`), qu'Open Projets
+alimente lui-même, une mention visible sur le hub et les fiches précise qu'Open
+Projets les publie à partir de sources publiques (`provenance()` de
+`netlify/lib/project-seo.mjs`, une seule source pour l'application et les
+edges). Le `publisher` des fiches et leur `og:site_name` désignent alors Open
+Projets ; la ville reste le sujet (`about`), le titre et le fil d'Ariane. Les
+espaces des collectivités conservent leur attribution.
 
 - Carte (`/ville/{ville}/carte`) : `{nom de la structure} : la carte des projets et des travaux | Open Projets`, le suffixe sacrifié si le nom est long ; `/travaux` et `/participer` ont leur propre formule (edge `carte-seo`). Chaque espace a aussi sa page `/ville/{ville}`.
 - Accueil du site (`/`) : « La carte des projets de votre collectivité | Open Projets » ; pages de modules : « Carte des projets urbains de votre commune », « Les travaux du quotidien sur une carte »… (routeur et edge `home-seo`).

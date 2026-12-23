@@ -439,4 +439,15 @@ test.describe('0.27 - Pages des villes : parcours', () => {
     await champ.press('Enter');
     await expect(lignesVilles(page).first()).toBeFocused();
   });
+
+  test('0.27.14 - Toutes les villes : une carte d\'essai et l\'espace de démonstration se disent dans la liste', async ({ page }) => {
+    const villes = (await regionsDeLaListe(page)).flatMap((r) => r.villes);
+    const essai = villes.find((v) => v.slug.startsWith('essai-'));
+    test.skip(!essai, 'Aucune carte d\'essai dans la liste');
+    await page.goto('/ville/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Une carte d\'essai est construite par Open Projets à partir de sources publiques, sans participation de la commune.')).toBeVisible();
+    await expect(page.locator(`main section a[href="/ville/${essai.slug}"]`)).toContainText('carte d\'essai');
+    const demo = page.locator('main section a[href="/ville/metropole-lyon"]');
+    if (await demo.count()) await expect(demo).toContainText('espace de démonstration');
+  });
 });

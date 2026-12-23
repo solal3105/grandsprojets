@@ -25,7 +25,7 @@ import { adresseFiche, lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
 import { comparable } from '@admin/texte.js'
 import { accord, pluriel } from '@admin/nombres.js'
-import { isGeneratedSpace } from '@projet-seo'
+import { provenance } from '@projet-seo'
 
 /* La page d'une ville (/ville/{ville}) : ses projets en liste, et à côté la
  * même chose sur la carte. Chercher ou choisir une catégorie filtre les deux ;
@@ -142,8 +142,8 @@ const entreeLigne = (i) => (i < 12 ? entree(i + 4) : {})
           <template v-else-if="projets">Aucun projet n'est encore publié ici.</template>
           <Skeleton v-else class="h-5 w-4/5" />
         </Motion>
-        <Motion v-if="isGeneratedSpace(espace.ville)" v-bind="entree(3)" as="p" class="mt-3 max-w-[34rem] text-sm leading-relaxed text-pretty text-muted-foreground">
-          Ces projets sont recensés par Open Projets à partir de sources publiques, sans participation de la commune.
+        <Motion v-if="provenance(espace.ville)" v-bind="entree(3)" as="p" class="mt-3 max-w-[34rem] text-sm leading-relaxed text-pretty text-muted-foreground" data-provenance>
+          {{ provenance(espace.ville).hub }}
         </Motion>
         <Motion v-bind="entree(4)" class="mt-7 flex flex-wrap gap-2">
           <Button as="a" :href="`/ville/${espace.ville}/carte`" size="lg" class="h-11 px-5 text-[0.9375rem]">

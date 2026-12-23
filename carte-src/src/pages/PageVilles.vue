@@ -15,6 +15,7 @@ import { mesurer } from '@/lib/mesure.js'
 import { lienSur } from '@admin/securite.js'
 import { comparable, initialesNom } from '@admin/texte.js'
 import { pluriel } from '@admin/nombres.js'
+import { GENERATED_SPACE_DEFINITION, isGeneratedSpace, spaceKind } from '@projet-seo'
 
 /* Toutes les villes (/ville/) : la liste rangée par région, et à côté les
  * mêmes villes sur la carte de France. Chercher ou choisir une région filtre
@@ -27,13 +28,23 @@ const sansAnimation = useSansAnimation()
 function lireRegions() {
   try {
     const regions = JSON.parse(document.getElementById('vh-villes')?.textContent || '[]')
-    return regions.map((r) => ({ ...r, villes: r.villes.map((v) => ({ ...v, logo: lienSur(v.logo), cle: comparable(`${v.label} ${v.departement}`) })) }))
+    return regions.map((r) => ({
+      ...r,
+      villes: r.villes.map((v) => ({
+        ...v,
+        logo: lienSur(v.logo),
+        cle: comparable(`${v.label} ${v.departement}`),
+        // Une carte d'essai ou l'espace de démonstration se dit dans la liste, pas seulement une fois ouvert
+        precision: [v.departement, spaceKind(v.slug)].filter(Boolean).join(' · '),
+      })),
+    }))
   } catch {
     return []
   }
 }
 const regions = lireRegions()
 const toutes = regions.flatMap((r) => r.villes)
+const essais = toutes.some((v) => isGeneratedSpace(v.slug))
 
 const recherche = ref('')
 const region = ref('')
@@ -76,7 +87,8 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
           Les projets urbains, ville par ville
         </Motion>
         <Motion v-bind="entree(1)" as="p" class="mt-4 max-w-[34rem] text-[1.0625rem] leading-relaxed text-pretty text-muted-foreground">
-          Choisissez une collectivité pour voir ses projets, leur avancement et leur place sur la carte.
+          Choisissez une ville pour voir ses projets, leur avancement et leur place sur la carte.
+          <template v-if="essais">{{ GENERATED_SPACE_DEFINITION }}</template>
         </Motion>
       </div>
     </header>
@@ -166,7 +178,7 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-medium">{{ v.label }}</span>
-                <span v-if="v.departement" class="block truncate text-xs text-muted-foreground">{{ v.departement }}</span>
+                <span v-if="v.precision" class="block truncate text-xs text-muted-foreground">{{ v.precision }}</span>
               </span>
               <span class="shrink-0 text-sm text-muted-foreground tabular-nums">{{ pluriel(v.count, 'projet', 'projets') }}</span>
               <Icone :icone="ArrowRight01Icon" class="size-4 shrink-0 text-muted-foreground opacity-0 transition-[opacity,translate] duration-300 ease-sortie group-hover:translate-x-0.5 group-hover:opacity-100" />
