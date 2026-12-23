@@ -44,7 +44,7 @@
             <template v-if="etape === 'territoire'">
               <h2 id="parcours-titre" class="titre">Pour quelle collectivité ?</h2>
               <div class="mt-5">
-                <TerritoireRecherche id="parcours-territoire" ref="recherche" :departements="true" en-ligne placeholder="Votre commune, intercommunalité ou département" @choisir="(p) => emit('choisir-territoire', p)" />
+                <TerritoireRecherche id="parcours-territoire" ref="recherche" :departements="true" en-ligne placeholder="Nom de la collectivité" @choisir="(p) => emit('choisir-territoire', p)" />
               </div>
               <p v-if="chargement" class="mt-4 inline-flex items-center gap-2 text-sm text-ink-muted" role="status"><Icone :icone="Loading03Icon" class="w-4 h-4 animate-spin" /> Lecture des chiffres publics</p>
               <p v-if="erreur" class="mt-4 text-sm text-destructive" role="alert">{{ erreur }}</p>

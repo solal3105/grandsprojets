@@ -49,4 +49,26 @@ test.describe('0.130 - Le site vitrine sur un téléphone', () => {
     await pageLibre(page);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
+
+  /* Non-régression : « Le nom de votre commune ou de votre i… » ; le texte
+     d'invite plus large que son champ était coupé */
+  test('0.130.3 - les textes d\'invite des recherches de la tarification tiennent dans leur champ', async ({ page }) => {
+    const tient = (champ) => champ.evaluate(async (el) => {
+      await document.fonts.ready;
+      const s = getComputedStyle(el);
+      const c = document.createElement('canvas').getContext('2d');
+      c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+      const place = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+      return { invite: el.placeholder, deborde: c.measureText(el.placeholder).width > place };
+    });
+    await page.goto('/tarification', { waitUntil: 'domcontentloaded' });
+    const recherche = page.locator('#tarif-collectivite');
+    await expect(recherche).toBeVisible();
+    expect(await tient(recherche)).toMatchObject({ deborde: false });
+    // Celle du parcours de Chantiers, qui demande d'abord la collectivité
+    await page.locator('[data-module="chantiers"]').tap();
+    const parcours = page.getByRole('dialog').locator('#parcours-territoire');
+    await expect(parcours).toBeVisible();
+    expect(await tient(parcours)).toMatchObject({ deborde: false });
+  });
 });
