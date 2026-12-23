@@ -233,4 +233,27 @@ test.describe('20.6 - Structure', () => {
     await expect(nom(page)).toHaveCount(0);
     expect(await journal(page)).toEqual([]);
   });
+
+  test('20.6.13 - La recherche d\'un lieu dit quand le service ne répond pas, et ne propose pas deux fois le même lieu', async ({ page }) => {
+    const recherche = page.getByRole('searchbox', { name: 'Vue' });
+    const panne = page.getByText('La recherche de lieux ne répond pas. Déplacez la carte à la main, ou réessayez dans un instant.');
+    await ouvrirAdministration(page, '/admin/structure/');
+    // Coupure réseau, puis service en erreur : la liste le dit au lieu de rester muette
+    await page.route('https://nominatim.openstreetmap.org/**', (r) => r.abort('internetdisconnected'));
+    await recherche.fill('Lorient');
+    await expect(panne).toBeVisible();
+    await page.route('https://nominatim.openstreetmap.org/**', (r) => r.fulfill({ status: 503, body: 'Service Unavailable' }));
+    await recherche.fill('Quimper');
+    await expect(panne).toBeVisible();
+    // Le service répond la commune deux fois (son contour et son point) : un seul choix
+    await page.route('https://nominatim.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify([
+      { display_name: 'Vannes, Morbihan, Bretagne, France métropolitaine, 56000, France', lat: '47.6586', lon: '-2.7599', boundingbox: ['47.6290', '47.6880', '-2.8070', '-2.6980'] },
+      { display_name: 'Vannes, Morbihan, Bretagne, France métropolitaine, France', lat: '47.6559', lon: '-2.7603', boundingbox: ['47.6359', '47.6759', '-2.7803', '-2.7403'] },
+      { display_name: 'Vannes-le-Châtel, Meurthe-et-Moselle, Grand Est, France métropolitaine, France', lat: '48.5689', lon: '5.7881' },
+    ]) }));
+    await recherche.fill('Vannes');
+    await expect(page.getByRole('button', { name: /^Vannes/ })).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Vannes Morbihan, Bretagne' })).toHaveCount(1);
+    await expect(panne).toHaveCount(0);
+  });
 });
