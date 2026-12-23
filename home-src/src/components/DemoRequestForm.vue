@@ -48,7 +48,7 @@
         </Bouton>
 
         <p v-if="submitted" class="rounded-xl bg-success/10 px-4 py-3 text-center text-sm font-medium text-success" role="status">
-          Merci pour votre demande de démo. Nous reviendrons vers vous dans les meilleurs délais.
+          Merci pour votre demande. Nous reviendrons vers vous dans les meilleurs délais.
         </p>
 
         <p v-if="errorMsg" class="text-center text-sm font-medium text-destructive" role="alert">
@@ -120,6 +120,9 @@ onUnmounted(() => clearTimeout(minuteur))
 
 const props = defineProps({
   referrer: { type: String, default: 'home' },
+  // Ce que la page joint au message, à la suite de ce qu'écrit le visiteur
+  // (le lien de l'estimation, sur la tarification)
+  contexte: { type: String, default: '' },
   submitLabel: { type: String, default: 'Envoyer la demande' },
   idPrefix: { type: String, default: 'demo' },
   // Les exemples des champs : une collectivité par défaut, une entreprise
@@ -153,7 +156,7 @@ async function handleSubmit() {
       email: form.email,
       phone: form.phone || null,
       organization: form.organization,
-      message: form.message || '',
+      message: [form.message, props.contexte].filter(Boolean).join('\n\n'),
       referrer: props.referrer,
     }
 

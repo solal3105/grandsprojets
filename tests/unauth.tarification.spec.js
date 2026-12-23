@@ -501,4 +501,28 @@ test.describe('0.39 - L\'estimateur de prix', () => {
     await merci.getByRole('link', { name: 'le formulaire en bas de page' }).click();
     await expect(page).toHaveURL(/\/tarification\?.*population=12000.*#contact$/);
   });
+
+  /* Non-régression : le bouton menait à /#contact, sur l'accueil, et la
+     demande partait comme une demande de démonstration, sans l'estimation */
+  test('0.39.16 - « Nous écrire à propos de cette estimation » garde les réglages et joint l\'estimation à la demande', async ({ page }) => {
+    await page.goto(`${PAGE}?population=12000&modules=carte,travaux&annees=3`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#tarif-abonnement')).toBeVisible();
+    await page.getByRole('link', { name: 'Nous écrire à propos de cette estimation' }).click();
+    await expect(page).toHaveURL(/\/tarification\?.*population=12000.*#contact$/);
+
+    let recu = null;
+    await page.route('**/api/contact-lead', async (route) => {
+      recu = route.request().postDataJSON();
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+    });
+    await page.locator('#tarification-contact-name').fill('Hélène Martin');
+    await page.locator('#tarification-contact-email').fill('helene.elue@exemple.fr');
+    await page.locator('#tarification-contact-org').fill('Mairie de Trifouillis');
+    await page.locator('#contact button[type="submit"]').click();
+    await expect(page.locator('#contact [role="status"]')).toContainText('Merci pour votre demande');
+    expect(recu.referrer).toBe('tarification');
+    const lien = new URL(recu.message.match(/Estimation : (\S+)/)?.[1] || 'https://absent.invalid/');
+    expect(lien.origin + lien.pathname).toBe('https://openprojets.com/tarification');
+    expect(Object.fromEntries(lien.searchParams)).toMatchObject({ population: '12000', modules: 'carte,travaux', annees: '3' });
+  });
 });

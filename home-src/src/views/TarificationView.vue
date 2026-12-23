@@ -320,7 +320,8 @@
                 </form>
               </div>
 
-              <Bouton :to="{ hash: '#contact' }" variante="sombre" taille="lg" fleche class="mt-6 w-full">
+              <!-- L'adresse garde les réglages : un rechargement ou un lien copié retrouve l'estimation -->
+              <Bouton :to="{ query: route.query, hash: '#contact' }" variante="sombre" taille="lg" fleche class="mt-6 w-full">
                 Nous écrire à propos de cette estimation
               </Bouton>
             </div>
@@ -436,7 +437,7 @@
       </div>
     </section>
 
-    <ContactBlock />
+    <ContactBlock referrer="tarification" :contexte="estimationJointe" />
 
     <ChantiersParcours
       v-model:ouvert="parcoursOuvert"
@@ -473,7 +474,7 @@ import ChantiersParcours from '../components/ChantiersParcours.vue'
 import { chargerTerritoire, cleValide } from '../data/territoires.mjs'
 import { chiffrerTerritoire, nomPresume } from '../data/voirie.mjs'
 import { modules, moduleByKey } from '../data/modules.js'
-import { UGAP_FICHE_URL } from '@/data/siteUrls.js'
+import { SITE_URL, UGAP_FICHE_URL } from '@/data/siteUrls.js'
 import { erreurAdresse, erreurTelephone } from '../lib/coordonnees.mjs'
 import {
   POPULATION, REPERES, ENGAGEMENTS, SEUILS, SOUS_LES_SEUILS, MISE_EN_SERVICE,
@@ -794,6 +795,10 @@ function requete() {
 watch([population, retenus, annees, territoire, reponsesChantiers], () => {
   router.replace({ query: requete() })
 })
+
+/* Ce que le formulaire de contact de la page joint à la demande : le lien de
+ * l'estimation, pour que l'équipe rouvre ce que le visiteur a regardé */
+const estimationJointe = computed(() => `Estimation : ${SITE_URL}${router.resolve({ path: route.path, query: requete() }).fullPath}`)
 
 onMounted(() => {
   if (initial.territoire) choisirTerritoire({ cle: initial.territoire })
