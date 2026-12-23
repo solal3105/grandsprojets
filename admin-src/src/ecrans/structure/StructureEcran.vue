@@ -4,7 +4,7 @@ import {
   Alert02Icon, IdentityCardIcon, Image01Icon, LinkSquare02Icon, MapsGlobal01Icon, PaintBucketIcon, RefreshIcon, SlidersHorizontalIcon,
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,21 +15,24 @@ import ChoixVue from '@/components/ChoixVue.vue'
 import EnTete from '@/components/EnTete.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
+import PageReservee from '@/components/PageReservee.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
 import { oublierEspace } from '@/lib/espace.js'
 import BoutonsCarte from './BoutonsCarte.vue'
 import { PLATEFORME, changements, copie, lire } from './formulaire.js'
 import { HEX6, contrasteAvecBlanc } from '@/lib/couleur.js'
+import { useGardeDepart } from '@/lib/garde.js'
 import { store } from '@/lib/store.js'
 import * as api from '@/lib/api.js'
 import { toast } from '@/lib/messages.js'
 
 /* La structure de l'espace, telle que la carte publique la montre : son nom,
  * ses logos et son icône d'onglet, sa couleur, la vue et le fond sur lesquels
- * elle s'ouvre, ses boutons et les espaces de son sélecteur. Elle relit la
- * marque en s'ouvrant et n'enregistre que ce qui a changé (formulaire.js). Une
- * lecture en échec ne montre pas de formulaire : enregistré, il effacerait les
- * logos et les réglages de l'espace. */
+ * elle s'ouvre, ses boutons et les espaces de son sélecteur. La page est celle
+ * des administrateurs de l'espace. Elle relit la marque en s'ouvrant et
+ * n'enregistre que ce qui a changé (formulaire.js). Une lecture en échec ne
+ * montre pas de formulaire : enregistré, il effacerait les logos et les
+ * réglages de l'espace. */
 
 const FRANCE = { centre: [2.35, 46.85], zoom: 5 } // la carte d'un espace dont la vue n'est pas réglée
 const SELECTEUR = 'city'
@@ -50,6 +53,7 @@ const f = ref(null)
 const aucuneImage = () => Object.fromEntries(IMAGES.map((i) => [i.cle, { fichier: null, retiree: false }]))
 const images = ref(aucuneImage())
 const erreurEspaces = ref('')
+const erreurNom = ref('')
 const envoi = ref(false)
 // Change à chaque lecture : la liste des espaces relit alors leurs noms, celui-ci compris
 const lecture = ref(0)
@@ -62,6 +66,7 @@ function poser(m) {
   f.value = copie(enPlace.value)
   images.value = aucuneImage()
   erreurEspaces.value = ''
+  erreurNom.value = ''
   lecture.value++
 }
 
@@ -78,19 +83,27 @@ async function charger() {
   poser(m)
   etat.value = 'lu'
 }
-charger()
+if (store.isAdmin) charger()
 
 const modifie = computed(() => !!f.value && (
   Object.keys(changements(f.value, enPlace.value, catalogue.value)).length > 0
   || Object.values(images.value).some((c) => c.fichier || c.retiree)
 ))
+useGardeDepart(() => modifie.value && !envoi.value, { title: 'Quitter sans enregistrer ?', message: 'Les changements faits sur la structure seront perdus.' })
 const adresseCarte = computed(() => `${location.origin}/ville/${encodeURIComponent(store.city)}/carte`)
 const fondPlateforme = computed(() => fonds.value.find((b) => b.is_default)?.label)
 const couleurClaire = computed(() => HEX6.test(f.value?.couleur || '') && contrasteAvecBlanc(f.value.couleur) < 3)
 watch(() => [f.value?.espaces.length, f.value?.boutons.includes(SELECTEUR)], () => { erreurEspaces.value = '' })
+watch(() => f.value?.nom, (nom) => { if (nom?.trim()) erreurNom.value = '' })
 
 async function enregistrer() {
   const v = f.value
+  if (!v.nom.trim()) {
+    erreurNom.value = 'Donnez un nom à l\'espace.'
+    toast(erreurNom.value, 'error')
+    document.getElementById('st-brand-name')?.focus()
+    return
+  }
   if (catalogue.value.length && v.boutons.includes(SELECTEUR) && !v.espaces.length) {
     erreurEspaces.value = 'Ajoutez au moins un espace, ou masquez le sélecteur d\'espace.'
     return
@@ -123,7 +136,13 @@ function annuler() { poser(marque.value) }
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl">
+  <PageReservee
+    v-if="!store.isAdmin"
+    role="admin"
+    titre="Structure"
+    texte="Le nom, les logos, la couleur et la carte de l'espace sont réglés par ses administrateurs : pour les changer, demandez-le à l'un d'eux."
+  />
+  <div v-else class="mx-auto max-w-6xl">
     <EnTete titre="Structure" />
 
     <div class="mt-8 max-w-3xl">
@@ -138,10 +157,11 @@ function annuler() { poser(marque.value) }
       <div v-else class="space-y-6">
         <SectionFormulaire id="st-sect-identite" :icone="IdentityCardIcon" titre="Identité" description="Le nom de l'espace et l'adresse de sa carte publique.">
           <FieldGroup>
-            <Field>
+            <Field :data-invalid="erreurNom ? true : undefined">
               <FieldLabel for="st-brand-name">Nom de l'espace</FieldLabel>
-              <Input id="st-brand-name" v-model="f.nom" maxlength="80" autocomplete="off" placeholder="Métropole de Lyon" />
-              <FieldDescription>Il s'affiche en tête de la carte publique et dans le menu de l'administration.</FieldDescription>
+              <Input id="st-brand-name" v-model="f.nom" maxlength="80" autocomplete="off" placeholder="Métropole de Lyon" :aria-invalid="!!erreurNom" />
+              <FieldError v-if="erreurNom">{{ erreurNom }}</FieldError>
+              <FieldDescription v-else>Il s'affiche en tête de la carte publique et dans le menu de l'administration.</FieldDescription>
             </Field>
             <div class="space-y-2">
               <p class="text-sm font-medium">Carte publique</p>

@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, ecrits, messages, table } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, ecrits, journal, messages, table } from './fixtures/administration-simulee.js';
 
 /**
  * 20.6 - Administration en Vue : Structure
@@ -186,5 +186,51 @@ test.describe('20.6 - Structure', () => {
     await expect(messages(page).filter({ hasText: 'Structure enregistrée.' })).toBeVisible();
     expect(await derniereEcriture(page, 1)).toEqual({ brand_name: 'Ville exemple (mairie)' });
     expect(await marque(page)).toMatchObject({ brand_name: 'Ville exemple (mairie)', primary_color: '#1D4ED8', logo_url: '/img/logos/autre.png' });
+  });
+
+  test('20.6.10 - Le nom de l\'espace ne s\'efface pas', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/structure/');
+    await nom(page).fill('   ');
+    await enregistrer(page);
+    await expect(champErreur(page, 'Donnez un nom à l\'espace.')).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'Donnez un nom à l\'espace.' })).toBeVisible();
+    await expect(nom(page)).toBeFocused();
+    expect(await ecrits(page, 'update', 'city_branding')).toHaveLength(0);
+    await nom(page).fill('Ville exemple (mairie)');
+    await expect(champErreur(page, 'Donnez un nom')).toHaveCount(0);
+    await enregistrer(page);
+    expect(await derniereEcriture(page, 1)).toEqual({ brand_name: 'Ville exemple (mairie)' });
+  });
+
+  test('20.6.11 - Quitter la page avec des changements demande confirmation', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/utilisateurs/');
+    await menu(page).getByRole('link', { name: 'Structure' }).click();
+    await nom(page).fill('Brouillon');
+    const dialogue = page.getByRole('alertdialog');
+    // Par le menu : Annuler garde la page et sa saisie
+    await menu(page).getByRole('link', { name: 'Utilisateurs' }).click();
+    await expect(dialogue).toContainText('Quitter sans enregistrer ?');
+    await expect(dialogue).toContainText('Les changements faits sur la structure seront perdus.');
+    await dialogue.getByRole('button', { name: 'Annuler' }).click();
+    await expect(page).toHaveURL(/\/admin\/structure\/$/);
+    await expect(nom(page)).toHaveValue('Brouillon');
+    // Par le retour du navigateur, puis en confirmant
+    await page.goBack();
+    await expect(dialogue).toContainText('Quitter sans enregistrer ?');
+    await dialogue.getByRole('button', { name: 'Annuler' }).click();
+    await expect(page).toHaveURL(/\/admin\/structure\/$/);
+    await expect(nom(page)).toHaveValue('Brouillon');
+    await menu(page).getByRole('link', { name: 'Utilisateurs' }).click();
+    await dialogue.getByRole('button', { name: 'Quitter' }).click();
+    await expect(page).toHaveURL(/\/admin\/utilisateurs\/$/);
+    expect(await ecrits(page, 'update', 'city_branding')).toHaveLength(0);
+  });
+
+  test('20.6.12 - Un contributeur qui ouvre la page par son adresse lit qu\'elle est réservée, et rien n\'est écrit', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/structure/', { role: 'invited' });
+    await expect(page.getByText('Page réservée aux administrateurs', { exact: true })).toBeVisible();
+    await expect(page.getByText('Le nom, les logos, la couleur et la carte de l\'espace sont réglés par ses administrateurs')).toBeVisible();
+    await expect(nom(page)).toHaveCount(0);
+    expect(await journal(page)).toEqual([]);
   });
 });
