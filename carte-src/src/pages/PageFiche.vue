@@ -3,7 +3,6 @@ import { useScroll } from '@vueuse/core'
 import { Motion } from 'motion-v'
 import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
-import { toast } from 'vue-sonner'
 import {
   ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Calendar03Icon, File02Icon, Link01Icon, MapsLocation01Icon, Moon02Icon, Route01Icon, Sun03Icon,
 } from '@hugeicons/core-free-icons'
@@ -19,6 +18,7 @@ import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireEspace } from '@/lib/donnees/espace.js'
 import { adresseFiche, lireArticle, lireDossiers, lireProjet, lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
+import { partager } from '@/lib/partage.js'
 import { dateLongue } from '@admin/dates.js'
 import { resumeTrace } from '@admin/geo.js'
 import { projectLinkLabel, provenance } from '@projet-seo'
@@ -66,6 +66,7 @@ const logo = computed(() => (theme.value === 'dark' ? espace.value?.logoSombre :
 // Une carte d'essai ou l'espace de démonstration : la fiche dit qui la publie, comme celle que lit Google
 const origine = computed(() => provenance(route.params.ville)?.fiche)
 const misEnLigne = computed(() => dateLongue(projet.value?.creeLe))
+const COPIEE = { titre: 'Adresse de la fiche copiée' }
 const retourCarte = computed(() => ({ name: 'carte', params: { ville: route.params.ville, module: 'carte' }, query: projet.value ? { projet: projet.value.id } : {} }))
 // Sans espace, la carte des collectivités (une page du site, hors de l'application)
 const retourSansEspace = computed(() => (espace.value ? `/ville/${espace.value.ville}/carte` : '/ville/'))
@@ -101,15 +102,6 @@ const lecture = computed(() => {
   return h > 0 ? Math.min(1, y.value / h) : 0
 })
 
-async function partager() {
-  try {
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ url: location.href, title: document.title })
-    else {
-      await navigator.clipboard.writeText(location.href)
-      toast.success('Adresse de la fiche copiée')
-    }
-  } catch { /* partage annulé */ }
-}
 const SORTIE = [0.16, 1, 0.3, 1]
 const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16, filter: 'blur(8px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { delay: 0.05 + i * 0.08, duration: 0.6, ease: SORTIE } })
 // Ce qui est plus bas paraît en arrivant à l'écran, une fois
@@ -152,7 +144,7 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
         <Button variant="ghost" size="icon-sm" :aria-label="theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'" @click="basculer">
           <Icone :icone="theme === 'dark' ? Sun03Icon : Moon02Icon" />
         </Button>
-        <Button variant="ghost" size="icon-sm" aria-label="Partager la fiche" @click="partager">
+        <Button variant="ghost" size="icon-sm" aria-label="Partager la fiche" @click="partager({ copiee: COPIEE })">
           <Icone :icone="Link01Icon" />
         </Button>
       </div>

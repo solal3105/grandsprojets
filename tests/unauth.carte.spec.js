@@ -345,6 +345,28 @@ test.describe('0.4 - Carte : projets', () => {
     await expect(page.getByRole('link', { name: /Lire la fiche du projet/ })).toHaveAttribute('href', fiche);
   });
 
+  test.describe('sur un écran tactile', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    test('0.4.4 - RÉGRESSION : fermer la feuille de partage ne dit rien, et un partage refusé par le navigateur copie l\'adresse', async ({ page, context }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      // La feuille de partage du système : la personne la ferme (AbortError), ou le navigateur la refuse (NotAllowedError)
+      await page.addInitScript(() => {
+        navigator.share = () => Promise.reject(new DOMException('', window.__refus || 'AbortError'));
+      });
+      await ouvrirCarte(page);
+      await lignesProjets(page).first().click();
+      const toasts = page.locator('[data-sonner-toast]');
+      await page.getByRole('button', { name: 'Partager' }).click();
+      await page.waitForTimeout(600);
+      await expect(toasts).toHaveCount(0);
+      await page.evaluate(() => { window.__refus = 'NotAllowedError'; });
+      await page.getByRole('button', { name: 'Partager' }).click();
+      await expect(toasts).toContainText('Adresse copiée');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+    });
+  });
+
   test('0.4.3 - Une catégorie filtre la liste et se combine, « Tout » la rend entière', async ({ page }) => {
     await ouvrirCarte(page);
     await expect(lignesProjets(page).first()).toBeVisible({ timeout: 20000 });

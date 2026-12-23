@@ -177,6 +177,28 @@ test.describe('0.4.3 - Intégrée au site d\'une commune, la carte défile avec 
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(avant + 200);
   });
 
+  test('0.4.3.4 - RÉGRESSION : Partager copie l\'adresse même quand le cadre refuse le presse-papiers, et la montre quand rien ne copie', async ({ page, baseURL, context }) => {
+    // Le cadre n'a pas allow="clipboard-write" : le navigateur refuse son presse-papiers
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const { cadre } = await ouvrirHote(page, baseURL, '/ville/metropole-lyon/carte');
+    await cadre.getByLabel('Panneau de la carte').locator('ul > li > button').first().click();
+    await cadre.getByRole('button', { name: 'Partager' }).click();
+    await expect(cadre.locator('[data-sonner-toast]')).toContainText('Adresse copiée');
+    const adresse = await page.frames().find((f) => f.url().includes('projet='))?.evaluate(() => location.href);
+    expect(adresse).toMatch(/\/ville\/metropole-lyon\/carte\?projet=\d+/);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(adresse);
+
+    // Aucune copie possible : l'écran le dit et montre l'adresse, jusqu'à ce qu'on le ferme
+    await page.addInitScript(() => { document.execCommand = () => false; });
+    await page.reload();
+    await cadre.getByLabel('Panneau de la carte').locator('ul > li > button').first().click();
+    await cadre.getByRole('button', { name: 'Partager' }).click();
+    const avis = cadre.locator('[data-sonner-toast]').filter({ hasText: 'L\'adresse n\'a pas pu être copiée' });
+    await expect(avis).toContainText(/\/ville\/metropole-lyon\/carte\?projet=\d+/);
+    await avis.getByRole('button', { name: 'Fermer' }).click();
+    await expect(avis).toHaveCount(0);
+  });
+
   test('0.4.3.3 - Dans le cadre de Phaos, la carte reste une application : la molette la zoome, la page ne bouge pas', async ({ page, baseURL }) => {
     // Phaos masque son adresse (referrer vide) : la carte s'y reconnaît dans son cadre (0.4.2.4)
     const { cadre, carte, boite } = await ouvrirHote(page, baseURL, '/ville/metropole-lyon/carte', '/tests/fixtures/phaos-host-noreferrer.html');
