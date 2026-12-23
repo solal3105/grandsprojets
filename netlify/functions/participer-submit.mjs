@@ -225,6 +225,7 @@ export default async (req, context) => {
       confirmUrl: `${SITE}/api/participer/confirm?ville=${d.ville}&token=${row.confirm_token}`,
       replyTo: ctx.settings?.notify_email || null,
       groupe: Boolean(appareilHash),
+      ville: d.ville,
       espace: String(marque?.brand_name || '').trim() || null,
       categorie: categorie.label || null,
     });

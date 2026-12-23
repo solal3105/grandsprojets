@@ -24,6 +24,7 @@ import { lireReglage, lireSignalements, lireSuiviPersonnel } from '@/lib/donnees
 import { mesurer } from '@/lib/mesure.js'
 import { dateLongue, ilYA } from '@admin/dates.js'
 import { accord } from '@admin/nombres.js'
+import { isGeneratedSpace } from '@projet-seo'
 import DetailSignalement from './DetailSignalement.vue'
 import Signaler from './Signaler.vue'
 import { INTERACTIVES, SOURCE, mettreEnAvant, ouvrirGroupe, poserSignalements, teinterGroupes } from '@admin/carte/signalements.js'
@@ -112,6 +113,8 @@ const fermerDetail = () => {
 const signaler = computed(() => flux.valeur.value != null && reglage.value && !enPause.value)
 const formulaire = ref(null)
 watch(() => flux.valeur.value, () => formulaire.value?.$el?.scrollTo?.({ top: 0 }), { flush: 'post' })
+// Une carte d'essai est faite sans la commune : elle ne promet pas d'envoi à la collectivité
+const essai = isGeneratedSpace(espace.value.ville)
 
 useCouches((m) => poserSignalements(m, donnees.value.geojson, reglage.value.categories, theme.value), () => donnees.value && reglage.value)
 const { montrer } = useInteraction({
@@ -188,7 +191,9 @@ const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
           </Button>
           <p v-else class="rounded-2xl bg-foreground/[0.04] p-4 text-sm">{{ reglage.reglages.pause_message || 'Les dépôts sont momentanément suspendus.' }}</p>
           <p class="text-[0.8125rem] leading-relaxed text-muted-foreground">
-            {{ reglage.reglages.intro_text || 'Signalez un problème ou une idée à votre collectivité, sans créer de compte.' }}
+            {{ essai
+              ? 'Cette carte d\'essai a été faite sans la commune : les signalements déposés ici ne lui sont pas transmis. Pour qu\'elle intervienne, contactez directement votre mairie.'
+              : reglage.reglages.intro_text || 'Signalez un problème ou une idée à votre collectivité, sans créer de compte.' }}
           </p>
         </template>
         <Skeleton v-else-if="!erreur" class="h-12 rounded-full" />
