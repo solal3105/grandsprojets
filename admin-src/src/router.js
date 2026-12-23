@@ -1,5 +1,6 @@
 import { START_LOCATION, createRouter, createWebHistory } from 'vue-router'
 import * as api from './lib/api.js'
+import { departPermis } from './lib/garde.js'
 import { toast } from './lib/messages.js'
 import { espaceOuvrable, store } from './lib/store.js'
 
@@ -173,13 +174,14 @@ router.afterEach((to, from, echec) => {
 })
 
 /**
- * Change l'espace de l'onglet, depuis le menu. La page d'un objet revient à la
+ * Change l'espace de l'onglet, depuis le menu. Un formulaire qui a des
+ * changements demande d'abord confirmation ; la page d'un objet revient à la
  * première page de sa section.
  */
 export async function changerEspace(code) {
   const ouverte = router.currentRoute.value
   if (!ouverte.params.id) {
-    store.setCity(code)
+    if (await departPermis()) store.setCity(code)
     return
   }
   espaceDemande = code

@@ -10,6 +10,7 @@ import BarreEnregistrement from '@/components/BarreEnregistrement.vue'
 import ChoixPastilles from '@/components/ChoixPastilles.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
 import Icone from '@/components/Icone.vue'
+import { useGardeDepart } from '@/lib/garde.js'
 import { couleurDonnee, iconeDonnee } from '@/lib/presentation.js'
 import { estAdresseWeb } from '@/lib/securite.js'
 import { COULEUR_CHANTIER } from './etat.js'
@@ -59,6 +60,7 @@ const choixCouches = computed(() => (couches.value || []).map((c) => ({
   valeur: c.name, libelle: c.name, icone: iconeDonnee(c.icon, 'fa-solid fa-layer-group'), attrs: { 'data-layer': c.name },
 })))
 watch(() => props.reglages, (r) => { enPlace.value = lire(r); f.value = copie(enPlace.value) })
+useGardeDepart(() => modifie.value && !envoi.value, { title: 'Quitter sans enregistrer ?', message: 'Les réglages modifiés du module Travaux seront perdus.' })
 watch(() => [f.value.source, f.value.url], () => { erreurUrl.value = '' })
 
 // L'essai du flux : ce que la carte publique en lirait, avant d'enregistrer

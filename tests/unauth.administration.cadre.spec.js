@@ -266,4 +266,30 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await expect(page.getByText('Projet de Besançon')).toHaveCount(0);
   });
 
+  test('20.1.20 - Changer d\'espace pendant une saisie demande confirmation', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/', { role: 'global' });
+    const nom = page.getByLabel('Nom du projet');
+    await nom.fill('Belvédère du parc');
+    await changerEspace(page, 'Besançon');
+    const dialogue = page.getByRole('alertdialog');
+    await expect(dialogue).toContainText('Quitter sans enregistrer ?');
+    await dialogue.getByRole('button', { name: 'Annuler' }).click();
+    await espaceOuvert(page, 'Ville exemple');
+    await expect(nom).toHaveValue('Belvédère du parc');
+    await changerEspace(page, 'Besançon');
+    await dialogue.getByRole('button', { name: 'Quitter' }).click();
+    await espaceOuvert(page, 'Besançon');
+    await expect(nom).toHaveValue('');
+
+    // Sur la page d'un projet, rester garde la page et l'espace du projet
+    await page.goto('/admin/contributions/modifier/102/');
+    await attendreOuverture(page);
+    await espaceOuvert(page, 'Ville exemple');
+    await nom.fill('Piste cyclable prolongée');
+    await changerEspace(page, 'Besançon');
+    await dialogue.getByRole('button', { name: 'Annuler' }).click();
+    await expect(page).toHaveURL(/\/admin\/contributions\/modifier\/102\/$/);
+    await espaceOuvert(page, 'Ville exemple');
+    await expect(nom).toHaveValue('Piste cyclable prolongée');
+  });
 });
