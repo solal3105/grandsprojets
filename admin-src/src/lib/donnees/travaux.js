@@ -1,4 +1,4 @@
-import { base, deposer, espace, lignes } from './client.js'
+import { base, deposer, espace, lignes, supprimees } from './client.js'
 
 /* Les chantiers saisis dans l'espace (city_travaux) et leurs tracés, déposés
  * dans le compartiment public `travaux-geojson`, rangés par ville. */
@@ -16,7 +16,7 @@ export const createTravaux = (champs) => lignes(base().from('city_travaux').inse
 
 export const updateTravaux = (id, champs) => lignes(base().from('city_travaux').update(champs).eq('id', id).select().single())
 
-export const deleteTravaux = (id) => lignes(base().from('city_travaux').delete().eq('id', id))
+export const deleteTravaux = (id) => supprimees(base().from('city_travaux').delete().eq('id', id).select('id'))
 
 /** Dépose le tracé d'un chantier (FeatureCollection) et rend son adresse. */
 export const uploadTravauxGeoJSON = (geojson) =>

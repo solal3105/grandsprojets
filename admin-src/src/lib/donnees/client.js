@@ -55,6 +55,17 @@ export async function lignes(requete, { gardes } = {}) {
   return data
 }
 
+/**
+ * Supprime et rend les lignes retirées : la requête demande leur retour
+ * (`.select(…)`). Une ligne que les règles de la base écartent ne lève rien ;
+ * aucune ligne retirée est donc un refus, jamais un succès.
+ */
+export async function supprimees(requete) {
+  const retirees = await lignes(requete)
+  if (!retirees?.length) throw new Error('votre compte n\'en a pas le droit, ou la suppression était déjà faite. Rechargez la page pour voir ce qui reste')
+  return retirees
+}
+
 /** Le jeton de la session, pour les fonctions serveur qui revérifient le compte. */
 export function jeton() {
   const t = store.session?.access_token

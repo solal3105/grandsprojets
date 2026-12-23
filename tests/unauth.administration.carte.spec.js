@@ -128,6 +128,19 @@ test.describe('20.2 - Carte', () => {
     await expect(page.getByText('Rien à valider')).toBeVisible();
   });
 
+  test('20.2.21 - Une suppression que la base écarte sans erreur est dite, et le projet reste', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/');
+    await onglet(page, 'pending').click();
+    // La règle d'accès écarte la ligne : la base ne supprime rien et ne lève rien
+    await page.evaluate(() => { window.__ecartees = ['contribution_uploads']; });
+    await ligne(page, 102).getByRole('button', { name: 'Actions du projet Piste cyclable de la route de Lyon' }).click();
+    await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click();
+    await expect(messages(page).filter({ hasText: 'Le projet n\'a pas pu être supprimé : votre compte n\'en a pas le droit, ou la suppression était déjà faite. Rechargez la page pour voir ce qui reste' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'Projet supprimé' })).toHaveCount(0);
+    await expect(ligne(page, 102)).toHaveCount(1);
+  });
+
   test('20.2.3 - La page d\'un projet le retire de la carte', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/contributions/');
     await ligne(page, 103).getByRole('link', { name: 'Sentier des coteaux' }).click();

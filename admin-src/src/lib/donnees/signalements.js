@@ -1,4 +1,4 @@
-import { base, espace, jeton, lignes } from './client.js'
+import { base, espace, jeton, lignes, supprimees } from './client.js'
 import { ilikeAny } from '../securite.js'
 
 /* Le module Signalement : les signalements de l'espace, leurs catégories,
@@ -78,7 +78,7 @@ export function upsertParticiperCategory(cat) {
   return lignes(q.select().single())
 }
 
-export const deleteParticiperCategory = (id) => lignes(base().from('participer_categories').delete().eq('id', id).eq('ville', espace()))
+export const deleteParticiperCategory = (id) => supprimees(base().from('participer_categories').delete().eq('id', id).eq('ville', espace()).select('id'))
 
 export async function getParticiperStatuts() {
   const { data, error } = await parOrdre('participer_statuts')

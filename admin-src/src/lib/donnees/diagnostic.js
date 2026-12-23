@@ -1,5 +1,5 @@
 import { store } from '../store.js'
-import { base, espace, jeton, lignes } from './client.js'
+import { base, espace, jeton, lignes, supprimees } from './client.js'
 import { clientDuRelais } from './relais-diagnostic.js'
 
 /* Diagnostic terrain : les données que la collectivité ajoute pour
@@ -55,8 +55,7 @@ function fichierDeCouche(ville, ref, adresseBase = base().supabaseUrl) {
  */
 export async function deleteDiagnosticLayer(id) {
   const c = base(), ville = espace()
-  const [couche] = await lignes(c.from('diagnostic_layers').delete().eq('id', id).eq('ville', ville).select('source_type, source_ref'))
-  if (!couche) throw new Error('la base n\'a retiré aucune couche, vérifiez vos droits sur cet espace')
+  const [couche] = await supprimees(c.from('diagnostic_layers').delete().eq('id', id).eq('ville', ville).select('source_type, source_ref'))
   const fichier = couche.source_type === 'storage' ? fichierDeCouche(ville, couche.source_ref) : null
   if (!fichier) return true
   const { data, error } = await c.storage.from(fichier.compartiment).remove([fichier.chemin])

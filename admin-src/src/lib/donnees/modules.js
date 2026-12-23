@@ -1,4 +1,4 @@
-import { base, espace, lignes } from './client.js'
+import { base, espace, lignes, supprimees } from './client.js'
 
 /* Les modules de l'espace (city_modules : libellé, icône, place, état et
  * réglages propres dans `config`), et les réglages du module Travaux. */
@@ -17,7 +17,7 @@ export const upsertCityModule = (cle, champs) => lignes(base().from('city_module
   updated_at: new Date().toISOString(),
 }, { onConflict: 'ville,module_key' }).select().single())
 
-export const deleteCityModule = (cle) => lignes(base().from('city_modules').delete().eq('ville', espace()).eq('module_key', cle))
+export const deleteCityModule = (cle) => supprimees(base().from('city_modules').delete().eq('ville', espace()).eq('module_key', cle).select('module_key'))
 
 /** Le module Travaux de l'espace, ses réglages à plat ; null s'il n'existe pas. */
 export async function getTravauxConfig() {

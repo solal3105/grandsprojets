@@ -1,5 +1,5 @@
 import { store } from '../store.js'
-import { base, deposer, espace, lignes, slug } from './client.js'
+import { base, deposer, espace, lignes, slug, supprimees } from './client.js'
 import { compressImage, formatDepose } from './images.js'
 
 /* Les espaces : ceux que le compte administre, la marque de chacun
@@ -88,7 +88,7 @@ export async function createCity(champs) {
 }
 
 export async function deleteCity(ville) {
-  await lignes(base().from('city_branding').delete().eq('ville', ville))
+  await supprimees(base().from('city_branding').delete().eq('ville', ville).select('ville'))
   marques.delete(ville)
 }
 

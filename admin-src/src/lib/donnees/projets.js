@@ -1,5 +1,5 @@
 import { store } from '../store.js'
-import { base, cheminDepose, deposer, espace, lignes, slug } from './client.js'
+import { base, cheminDepose, deposer, espace, lignes, slug, supprimees } from './client.js'
 import { compressImage, formatDepose } from './images.js'
 import { ilikeAny } from '../securite.js'
 
@@ -89,7 +89,7 @@ export async function deleteContribution(id) {
     if (error) console.warn('[administration] fichiers du projet restés en place', error)
   }
   if (dossiers.length) await lignes(c.from('consultation_dossiers').delete().eq('project_name', projet.project_name))
-  await lignes(c.from('contribution_uploads').delete().eq('id', id))
+  await supprimees(c.from('contribution_uploads').delete().eq('id', id).select('id'))
 }
 
 /* ── Fichiers d'un projet, rangés par catégorie et par nom ── */
@@ -136,7 +136,7 @@ export const renameConsultationDossiers = (id, nom) =>
   lignes(base().from('consultation_dossiers').update({ project_name: nom }).eq('contribution_id', id))
 
 export const deleteConsultationDossier = (id) =>
-  lignes(base().from('consultation_dossiers').delete().eq('id', id))
+  supprimees(base().from('consultation_dossiers').delete().eq('id', id).select('id'))
 
 /* ── Catégories de l'espace (category_icons, clé : ville et nom) ── */
 
@@ -186,11 +186,8 @@ export async function updateCategory(nom, changements) {
   return projets.length
 }
 
-export async function deleteCategory(nom) {
-  const retirees = await lignes(base().from('category_icons').delete().eq('ville', espace()).eq('category', nomCategorie(nom)).select('category'))
-  // Une suppression refusée par les règles de la base ne lève rien : elle ne supprime rien
-  if (!retirees.length) throw new Error('aucune catégorie supprimée, vérifiez vos droits sur cet espace')
-}
+export const deleteCategory = (nom) =>
+  supprimees(base().from('category_icons').delete().eq('ville', espace()).eq('category', nomCategorie(nom)).select('category'))
 
 /** Les couches de données de l'espace (table layers), que montre une catégorie. */
 export async function getLayers() {

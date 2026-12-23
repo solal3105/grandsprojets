@@ -147,4 +147,15 @@ test.describe('20.8 - Modules', () => {
     await page.getByRole('menuitem', { name: 'Supprimer' }).click();
     await expect(page.getByRole('alertdialog')).toContainText('questions posées, fichiers déposés');
   });
+
+  test('20.8.12 - Une suppression que la base écarte sans erreur ne passe pas pour faite', async ({ page }) => {
+    await ouvrirAdministration(page, PAGE, SUPER);
+    await page.evaluate(() => { window.__ecartees = ['city_modules']; });
+    await actions(page, 'Signaler');
+    await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le module' }).click();
+    await expect(messages(page).filter({ hasText: 'Le module Signaler n\'a pas été supprimé : votre compte n\'en a pas le droit, ou la suppression était déjà faite.' })).toBeVisible();
+    await expect(ligne(page, 'participer')).toHaveCount(1);
+    await expect(messages(page).filter({ hasText: 'Module Signaler supprimé.' })).toHaveCount(0);
+  });
 });

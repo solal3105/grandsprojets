@@ -145,6 +145,18 @@ test.describe('20.4 - Travaux', () => {
     await expect(page.locator('#travaux-list-body a')).toHaveCount(0);
   });
 
+  test('20.4.19 - Une suppression que la base écarte sans erreur est dite, et le chantier reste', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/');
+    // La règle d'accès écarte la ligne : la base ne supprime rien et ne lève rien
+    await page.evaluate(() => { window.__ecartees = ['city_travaux']; });
+    await page.getByRole('button', { name: 'Actions du chantier Rénovation de la place des Terreaux' }).click();
+    await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click();
+    await expect(messages(page).filter({ hasText: 'Le chantier n\'a pas été supprimé : votre compte n\'en a pas le droit, ou la suppression était déjà faite. Rechargez la page pour voir ce qui reste' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'Chantier supprimé.' })).toHaveCount(0);
+    await expect(lignes(page).filter({ hasText: 'Rénovation de la place des Terreaux' })).toHaveCount(1);
+  });
+
   test('20.4.5 - Avec un flux, l\'adresse de création ramène à la liste', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/travaux/nouveau/?tw=flux');
     await expect(page).toHaveURL(/\/admin\/travaux\/(\?.*)?$/);

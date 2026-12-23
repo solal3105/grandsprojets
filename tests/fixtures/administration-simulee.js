@@ -19,7 +19,9 @@
  * Chaque écriture reçue par la base est notée dans `window.__base.journal`
  * (lu par `journal`, `ecrits`). Les pannes se provoquent par l'adresse ou par
  * un drapeau posé sur `window` avant l'appel (`__stRefus`, `__modPanne`...),
- * listés dans PANNES et VIDES.
+ * listés dans PANNES et VIDES. `__ecartees` liste les tables dont une règle
+ * d'accès écarte les lignes à supprimer : comme PostgREST, la suppression ne
+ * retire rien et ne lève rien.
  */
 
 import { readFileSync } from 'node:fs';
@@ -434,8 +436,8 @@ function baseSimulee(D, roleCompte) {
       for (const l of visees) { const avant = { ...l }; Object.assign(l, corps); apres(table, 'update', avant, l); }
       return representation ? rendre(visees) : reponse(204);
     }
-    const retirees = t.filter(garde);
-    tables[table] = t.filter((l) => !garde(l));
+    const retirees = (window.__ecartees || []).includes(table) ? [] : t.filter(garde);
+    tables[table] = t.filter((l) => !retirees.includes(l));
     return representation ? rendre(retirees) : reponse(204);
   }
 
