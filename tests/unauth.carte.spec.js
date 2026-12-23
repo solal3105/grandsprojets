@@ -558,6 +558,20 @@ test.describe('0.7 - Carte : Signalement', () => {
     expect(erreurs).toEqual([]);
   });
 
+  test('0.7.12 - RÉGRESSION : au clavier, un signalement ouvert prend le focus, et Échap le referme sur sa ligne', async ({ page }) => {
+    await simulerSignalement(page);
+    await ouvrirCarte(page, SIGNALEMENT);
+    await page.getByRole('button', { name: /tout voir/ }).click({ timeout: 20000 });
+    const ligne = page.getByLabel('Panneau de la carte').locator('ul > li > button', { hasText: 'Éclairage en panne' });
+    await ligne.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/[?&]signalement=sig-2/);
+    await expect(page.getByRole('button', { name: 'Tous les signalements' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page).not.toHaveURL(/[?&]signalement=/);
+    await expect(ligne).toBeFocused();
+  });
+
   test('0.7.17 - RÉGRESSION : un lien de confirmation qui n\'a pas abouti le dit sur la carte de la commune, puis quitte l\'adresse', async ({ page }) => {
     await simulerSignalement(page);
     await ouvrirCarte(page, `${SIGNALEMENT}?participer=lien-invalide`);
