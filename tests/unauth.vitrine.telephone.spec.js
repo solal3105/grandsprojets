@@ -1,0 +1,52 @@
+// @ts-check
+import { test, expect } from '@playwright/test';
+
+/**
+ * 0.130 - Le site vitrine sur un téléphone (Safari d'iPhone)
+ *
+ * Ce fichier tourne dans le projet `unauth-iphone` : WebKit, écran et toucher
+ * d'un iPhone. Le menu du site y prend tout l'écran et bloque le défilement
+ * de la page derrière lui : chacun de ses liens doit le refermer, y compris
+ * vers la page où l'on est déjà, que le routeur ne suit pas.
+ */
+
+// Les défilements sans animation : la position se lit aussitôt
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+const menu = (page) => page.locator('#menu-mobile');
+async function ouvrirMenu(page) {
+  await page.getByRole('button', { name: 'Ouvrir le menu' }).tap();
+  await expect(menu(page)).toBeVisible();
+}
+// Le menu ouvert pose `overflow: hidden` sur la page ; refermé, il le retire
+const pageLibre = (page) => expect.poll(() => page.evaluate(() => document.documentElement.style.overflow)).toBe('');
+
+test.describe('0.130 - Le site vitrine sur un téléphone', () => {
+  /* Non-régression : retoucher « Demander une démo » une fois au formulaire,
+     ou « Accueil » sur l'accueil, laissait le menu ouvert et la page bloquée */
+  test('0.130.1 - le menu se referme sur chacun de ses liens, même vers la page ouverte', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await ouvrirMenu(page);
+    await menu(page).getByRole('link', { name: 'Demander une démo' }).tap();
+    await expect(menu(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/#contact$/);
+
+    // Remonter, puis retoucher le même lien : le menu se ferme et la page revient au formulaire
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await ouvrirMenu(page);
+    await menu(page).getByRole('link', { name: 'Demander une démo' }).tap();
+    await expect(menu(page)).toHaveCount(0);
+    await pageLibre(page);
+    await expect(page.locator('#contact')).toBeInViewport();
+
+    // « Accueil » sur l'accueil défilé : le menu se ferme et la page remonte
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+    await ouvrirMenu(page);
+    await menu(page).getByRole('link', { name: 'Accueil', exact: true }).tap();
+    await expect(menu(page)).toHaveCount(0);
+    await pageLibre(page);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+});
