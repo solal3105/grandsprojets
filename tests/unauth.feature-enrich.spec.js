@@ -45,6 +45,17 @@ test.describe('0.21 - Contrat d\'enrichissement des features', () => {
     expect(vides(enrichTravaux(nue(), ligneDe(TRAVAUX_COLUMNS)))).toEqual(['code_insee']);
   });
 
+  test('0.21.5 - RÉGRESSION : l\'avancement d\'un chantier servi se lit dans ses dates, pas dans la colonne figée au jour de l\'enregistrement', () => {
+    // La colonne etat garde la valeur du jour où le chantier a été enregistré : ici, toujours « à venir »
+    const servi = (dates) => enrichTravaux(nue(), { id: 1, name: 'x', etat: 'a_venir', ...dates }).properties.etat;
+    expect(servi({ date_debut: '2020-03-02', date_fin: '2020-06-30' })).toBe('termine');
+    expect(servi({ date_debut: '2020-03-02', date_fin: '2099-06-30' })).toBe('en_cours');
+    expect(servi({ date_debut: '2099-03-02' })).toBe('a_venir');
+    // Sans dates, un chantier est en cours chaque jour, comme sur la carte publique
+    expect(servi({})).toBe('en_cours');
+    expect(TRAVAUX_COLUMNS.split(',')).not.toContain('etat');
+  });
+
   test('0.21.4 - created_by n\'est jamais exposé dans un GeoJSON public', async ({ request }) => {
     const f = enrichTravaux(nue(), { id: 1, name: 'x', created_by: 'uuid-secret' });
     expect('created_by' in f.properties).toBe(false);

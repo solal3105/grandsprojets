@@ -4,6 +4,7 @@
  * n'a pas de lecteur : chaque propriété recopiée sur chaque entité d'un projet
  * pèse sur toute la carte (« Voie Lyonnaise 10 » compte 85 entités). */
 
+import { etatParDates } from '../../../admin-src/src/lib/chantiers.js';
 
 /**
  * Décimales conservées sur les coordonnées.
@@ -70,7 +71,8 @@ function enrichTravaux(feature, chantier) {
   p.chantier_id = chantier.id;
   p.project_name = chantier.name;
   p.nature_travaux = chantier.nature || '';
-  p.etat = chantier.etat || '';
+  // L'avancement du jour, lu dans les dates comme sur la carte : la colonne etat n'en garde que celui du jour de l'enregistrement
+  p.etat = etatParDates(chantier.date_debut, chantier.date_fin);
   p.date_debut = chantier.date_debut || '';
   p.date_fin = chantier.date_fin || '';
   p.last_update = chantier.last_update || '';
@@ -86,7 +88,7 @@ function enrichTravaux(feature, chantier) {
 
 /** Colonnes que chaque chemin de données DOIT sélectionner pour enrichir. */
 const CONTRIBUTION_COLUMNS = 'id,project_name,category,cover_url,geojson_url';
-const TRAVAUX_COLUMNS = 'id,name,nature,etat,date_debut,date_fin,last_update,description,icon,localisation,approved,geojson_url';
+const TRAVAUX_COLUMNS = 'id,name,nature,date_debut,date_fin,last_update,description,icon,localisation,approved,geojson_url';
 
 /**
  * Applique un enrichisseur à un GeoJSON quelconque (Feature ou FeatureCollection).

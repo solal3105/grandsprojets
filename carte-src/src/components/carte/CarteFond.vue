@@ -43,6 +43,8 @@ onMounted(() => {
     maxPitch: 70,
     ...props.options,
   })
+  // Un zoom changé avant la fin du chargement : une vue, ou la personne, a mené la carte ailleurs
+  const zoomDeDepart = m.getZoom()
   // Pour les essais pilotés et la console : la carte se retrouve depuis son conteneur
   conteneur.value.__carte = m
   // Les vues posent leurs couches dès que le style est là, sans attendre que
@@ -55,8 +57,16 @@ onMounted(() => {
     replierAttribution(m)
     relief(m, true)
     // La place du panneau est prise en compte dès l'arrivée : la ville se pose au centre de ce qu'on voit
-    if (sansAnimation.value) m.jumpTo({ pitch: INCLINAISON, padding: props.marges })
-    else m.easeTo({ zoom: props.espace.zoom, pitch: INCLINAISON, bearing: 0, padding: props.marges, duration: 2600, easing: (t) => 1 - (1 - t) ** 4 })
+    const droite = () => ({ pitch: INCLINAISON, bearing: 0, padding: props.marges })
+    if (sansAnimation.value) m.jumpTo(droite())
+    /* Une adresse qui ouvre un chantier, un signalement ou le formulaire a
+     * déjà mené la carte vers lui pendant que le fond se chargeait : l'arrivée
+     * ne la ramène pas sur la ville, elle la redresse une fois ce vol fini. */
+    else if (m.isZooming() || m.getZoom() !== zoomDeDepart) {
+      const redresser = () => m.easeTo({ ...droite(), duration: 800 })
+      if (m.isMoving()) m.once('moveend', redresser)
+      else redresser()
+    } else m.easeTo({ ...droite(), zoom: props.espace.zoom, duration: 2600, easing: (t) => 1 - (1 - t) ** 4 })
   })
 })
 
