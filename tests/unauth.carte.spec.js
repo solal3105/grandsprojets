@@ -355,6 +355,20 @@ test.describe('0.5 - Carte : recherche', () => {
     await expect(dialogue).toBeHidden();
     await expect(page.locator('.repere-adresse')).toBeAttached();
   });
+
+  test('0.5.4 - RÉGRESSION : les adresses se cherchent dans le département de l\'espace, plus dans toute la France', async ({ page }) => {
+    await ouvrirCarte(page);
+    const tape = 'combe aux loups';
+    const demande = page.waitForRequest((r) => r.url().startsWith('https://data.geopf.fr/geocodage/search')
+      && new URL(r.url()).searchParams.get('q') === tape);
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type(tape);
+    const params = new URL((await demande).url()).searchParams;
+    // La Métropole de Lyon (city_branding.insee 69123) : le Rhône, et d'abord autour du centre de l'espace
+    expect(params.get('depcode')).toBe('69');
+    expect(Number(params.get('lon'))).toBeGreaterThan(4);
+    expect(Number(params.get('lat'))).toBeGreaterThan(45);
+  });
 });
 
 // ─────────────────────────────────────────────────────────

@@ -33,6 +33,7 @@ import {
   fetchAllRows,
   notFoundPage,
 } from './_lib/seo.js';
+import { departementCode } from '../lib/catalogue-cartes.mjs';
 import { GENERATED_SPACE_DEFINITION, isGeneratedSpace, provenance, spaceKind } from '../lib/project-seo.mjs';
 import { PAGE_INCONNUE } from '../lib/titres-pages.mjs';
 
@@ -94,13 +95,6 @@ function fetchCityBranding(ville) {
 function cityLogo(branding) {
   const url = safeUrl(branding?.logo_url) || safeUrl(branding?.dark_logo_url);
   return !url || /classic_color\.png$/i.test(url) ? '' : url;
-}
-
-/** Code département d'un code INSEE : 2A/2B en Corse, 3 chiffres outre-mer. */
-function departementCode(insee) {
-  const s = String(insee || '').trim().toUpperCase();
-  if (!/^(?:[0-9]{2}|2A|2B)[0-9]{3}$/.test(s)) return '';
-  return s.startsWith('97') || s.startsWith('98') ? s.slice(0, 3) : s.slice(0, 2);
 }
 
 /** Les villes qui ont au moins une fiche publiée, avec leur nombre de projets. */

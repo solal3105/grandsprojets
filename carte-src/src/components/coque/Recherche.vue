@@ -86,7 +86,7 @@ watch(cherche, async (q) => {
   controleur = new AbortController()
   enCours.value = true
   try {
-    adresses.value = await chercherAdresses(q, props.espace.centre, controleur.signal)
+    adresses.value = await chercherAdresses(q, props.espace, controleur.signal)
     premierEnAvant()
   } catch { /* une frappe plus récente a pris la main */ }
   enCours.value = false
