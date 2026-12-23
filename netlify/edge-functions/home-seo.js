@@ -276,19 +276,17 @@ export default async (request, context) => {
   const html = await response.text();
   const enriched = injectMeta(html, meta);
 
-  return new Response(enriched, {
-    status: response.status,
-    headers: {
-      ...Object.fromEntries(response.headers.entries()),
-      'Content-Type': 'text/html; charset=utf-8',
-      // Comme toute page HTML du site (_headers) : le navigateur revalide à
-      // chaque visite. Avec max-age=600 et stale-while-revalidate, une page
-      // republiée restait affichée dans son ancienne version, sur Safari en
-      // particulier, jusqu'à dix minutes puis une visite de plus.
-      'Cache-Control': 'public, max-age=0, must-revalidate',
-      'X-Robots-Tag': 'index, follow, max-snippet:-1, max-image-preview:large',
-    },
-  });
+  // Headers.set remplace l'en-tête de la page prérendue : recopiés dans un
+  // objet, « content-type » et « Content-Type » partaient tous les deux, en liste
+  const headers = new Headers(response.headers);
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  // Comme toute page HTML du site (_headers) : le navigateur revalide à
+  // chaque visite. Avec max-age=600 et stale-while-revalidate, une page
+  // republiée restait affichée dans son ancienne version, sur Safari en
+  // particulier, jusqu'à dix minutes puis une visite de plus.
+  headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  headers.set('X-Robots-Tag', 'index, follow, max-snippet:-1, max-image-preview:large');
+  return new Response(enriched, { status: response.status, headers });
 };
 
 export const config = {

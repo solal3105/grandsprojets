@@ -7,10 +7,10 @@
    (city_branding.indexable) et les données structurées. Cette fonction les
    pose à la volée, comme ville-hub le fait pour la page de la ville.
 
-   • Ville inconnue → l'application, hors index, qui le dit et renvoie vers
-     l'index des villes. Servie en 200 : un 404 rendu par une edge function
-     n'arrive pas au navigateur, Netlify reprend alors les règles de
-     _redirects et servirait la coquille du hub sous cette adresse.
+   • Ville inconnue → 404, hors index : l'application le dit et renvoie vers
+     l'index des villes (notFoundPage). Une base qui ne répond pas ne fait
+     pas une ville inconnue : la coquille neutre, et l'application relit
+     l'espace elle-même.
    • Module non activé sur la ville → 301 vers la carte de la ville : l'adresse
      n'existe pas, l'application ignorerait de toute façon le module.
    • Le HTML de départ porte des valeurs neutres : si cette fonction ne
@@ -22,29 +22,14 @@ import {
   escAttr,
   escHtml,
   fetchRows,
+  notFoundPage,
 } from './_lib/seo.js';
 // Titre et description par module, repris par l'application quand on navigue
-import { metaCarte, MODULES_CARTE } from '../lib/titres-pages.mjs';
+import { metaCarte, MODULES_CARTE, PAGE_INCONNUE } from '../lib/titres-pages.mjs';
 
 const PUBLIC_MODULES = new Set(MODULES_CARTE);
 const SLUG = /^[a-z0-9-]{1,60}$/;
 const ORG_ID = `${BASE_ORIGIN}/#organization`;
-
-/* Une ville inconnue : l'application le dit elle-même (son écran « Cette carte
-   n'existe pas » mène à l'index des villes), sur une page hors index et sans
-   adresse canonique. */
-async function notFound(response) {
-  if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
-  const html = (await response.text())
-    .replace(/<title>[^<]*<\/title>/, () => '<title>Cette carte n\'existe pas | Open Projets</title>')
-    .replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, () => '<meta name="robots" content="noindex">')
-    .replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>\s*/, '');
-  const headers = new Headers(response.headers);
-  headers.set('Content-Type', 'text/html; charset=utf-8');
-  headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-  headers.set('X-Robots-Tag', 'noindex');
-  return new Response(html, { status: 200, headers });
-}
 
 function injectMeta(html, { title, description, canonical, robots, jsonLd }) {
   const rep = (re, value) => { html = html.replace(re, () => value); };
@@ -78,15 +63,18 @@ export default async (request, context) => {
   const module = String(parts[2] || '').toLowerCase();
   if (!SLUG.test(villeSlug) || !PUBLIC_MODULES.has(module)) return await context.next();
 
-  // La page de départ et les données de la ville, en parallèle
+  // La page de départ et les données de la ville, en parallèle. La marque se
+  // lit strictement : sans réponse de la base (null), la coquille neutre
   const [response, brandingRows, moduleRows] = await Promise.all([
     context.next(),
-    fetchRows('city_branding', { select: 'ville,brand_name,indexable', ville: `eq.${villeSlug}`, limit: '1' }),
+    fetchRows('city_branding', { select: 'ville,brand_name,indexable', ville: `eq.${villeSlug}`, limit: '1' }, { strict: true }).catch(() => null),
     fetchRows('city_modules', { select: 'module_key,enabled', ville: `eq.${villeSlug}` }),
   ]);
 
-  const branding = brandingRows?.[0];
-  if (!branding) return notFound(response);
+  if (!brandingRows) return response;
+  const branding = brandingRows[0];
+  // L'écran « Cette carte n'existe pas » de l'application mène à l'index des villes
+  if (!branding) return notFoundPage(response, PAGE_INCONNUE.ville);
 
   const enabled = new Set((moduleRows || []).filter((m) => m.enabled).map((m) => String(m.module_key)));
   // La carte reste l'adresse de repli d'une ville : un module non activé y renvoie

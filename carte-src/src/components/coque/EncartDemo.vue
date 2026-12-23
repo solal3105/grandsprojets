@@ -4,7 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { ArrowRight01Icon, ArrowUpRight01Icon, Cancel01Icon, InformationCircleIcon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import { Button } from '@/components/ui/button'
-import { isGeneratedSpace } from '@projet-seo'
+import { DEMO_SPACE, isDemoSpace, isGeneratedSpace } from '@projet-seo'
 
 /* L'encart des espaces de démonstration et des cartes d'essai : jamais dans
  * un cadre, jamais sur l'espace d'une collectivité. Fermé, il se replie en pastille, jamais ne
@@ -28,13 +28,13 @@ const VARIANTES = {
     titre: 'Cette carte a été générée automatiquement',
     texte: 'À partir des seules sources publiques, sans la commune. Un espace Open Projets, lui, est alimenté par les équipes de la collectivité.',
     action: { libelle: 'Découvrir Open Projets', adresse: 'https://openprojets.com/?ref=essai-invite' },
-    lien: { libelle: 'Voir l\'espace Métropole de Lyon', adresse: 'https://openprojets.com/ville/metropole-lyon/carte' },
+    lien: { libelle: 'Voir l\'espace de démonstration', adresse: `https://openprojets.com/ville/${DEMO_SPACE}/carte` },
   },
 }
 
 const variante = computed(() => {
   try { if (window.self !== window.top) return null } catch { return null }
-  if (['default', 'metropole-lyon'].includes(props.ville)) return VARIANTES.demo
+  if (isDemoSpace(props.ville)) return VARIANTES.demo
   if (isGeneratedSpace(props.ville)) return VARIANTES.essai
   return null
 })

@@ -5,6 +5,7 @@ import { client } from './client.js'
 import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@admin/categories.js'
 import { couleurDonnee, iconeDonnee } from '@admin/presentation.js'
 import { isValidCityCode, lienSur } from '@admin/securite.js'
+import { departementCode } from '@catalogue'
 import { MODULES_CARTE } from '@titres'
 import { lire, unefois } from './memoire.js'
 
@@ -96,6 +97,8 @@ export function lireEspace(ville) {
       favicon: lienSur(marque.favicon_url),
       couleur: couleurDonnee(marque.primary_color, '#14AE5C'),
       centre: [Number(marque.center_lng) || 2.35, Number(marque.center_lat) || 46.6],
+      // Le département de sa commune (city_branding.insee), vide sans elle
+      departement: departementCode(marque.insee),
       zoom: Number(marque.zoom) || 11,
       fondPrefere: marque.default_basemap || null,
       modules: listeModules.length ? listeModules : [module({ module_key: 'carte', label: 'Carte' })],

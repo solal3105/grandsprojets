@@ -139,6 +139,7 @@ const cote = computed(() => (props.telephone ? 'bottom' : 'left'))
               <button
                 type="button"
                 class="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left text-sm hover:bg-muted"
+                :aria-pressed="!fond"
                 @click="choisirFond(null)"
               >
                 <span class="flex size-8 items-center justify-center rounded-lg bg-muted text-xs"><Icone :icone="theme === 'dark' ? Moon02Icon : Sun03Icon" class="size-4" /></span>
@@ -150,6 +151,7 @@ const cote = computed(() => (props.telephone ? 'bottom' : 'left'))
                 :key="f.name"
                 type="button"
                 class="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left text-sm hover:bg-muted"
+                :aria-pressed="fond === f.name"
                 @click="choisirFond(f.name)"
               >
                 <span class="flex size-8 items-center justify-center rounded-lg bg-muted text-xs"><i :class="iconeDonnee(f.icon, 'fa-solid fa-map')" aria-hidden="true" /></span>
@@ -163,6 +165,7 @@ const cote = computed(() => (props.telephone ? 'bottom' : 'left'))
                   :key="f.name"
                   type="button"
                   class="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left text-sm hover:bg-muted"
+                  :aria-pressed="fond === f.name"
                   @click="choisirFond(f.name)"
                 >
                   <span class="flex size-8 items-center justify-center rounded-lg bg-muted text-xs"><i :class="iconeDonnee(f.icon, 'fa-solid fa-image')" aria-hidden="true" /></span>

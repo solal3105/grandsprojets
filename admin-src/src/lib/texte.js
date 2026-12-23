@@ -1,5 +1,14 @@
-/** Un texte comparable à un autre : sans accents ni majuscules, pour chercher comme on tape. */
-export const comparable = (texte) => String(texte ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+/**
+ * Un texte comparable à un autre, pour chercher comme on tape : sans accents ni
+ * majuscules, « œ » et « æ » en deux lettres, sans apostrophe (« l’arbresle »,
+ * « l'arbresle » et « larbresle » se valent), et tout autre signe, le tiret
+ * compris, lu comme une espace (« saint etienne » trouve Saint-Étienne).
+ */
+export const comparable = (texte) => String(texte ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/œ/g, 'oe').replace(/æ/g, 'ae')
+  .replace(/['‘’ʼ]/g, '')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  .trim()
 
 /** « camille.durand@ville.fr » se lit « Camille Durand ». */
 export function nomLisible(email) {
@@ -39,5 +48,5 @@ export function deLaCommune(nom) {
   const texte = String(nom || '').trim()
   const article = /^(Le|Les) (.+)$/.exec(texte)
   if (article) return [article[1] === 'Le' ? 'du ' : 'des ', article[2]]
-  return [/^[aeiouyhœæ]/.test(comparable(texte)) ? 'd’' : 'de ', texte]
+  return [/^[aeiouyh]/.test(comparable(texte)) ? 'd’' : 'de ', texte]
 }

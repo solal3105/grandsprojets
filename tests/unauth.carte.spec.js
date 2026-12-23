@@ -143,9 +143,17 @@ test.describe('0.2 - Carte : chargement', () => {
 
   test('0.2.2 - Une ville inconnue le dit et mène à la liste des villes, hors index', async ({ page }) => {
     const reponse = await page.goto('/ville/nexistepas-xyz/carte', { waitUntil: 'domcontentloaded' });
+    expect(reponse?.status()).toBe(404);
     expect(reponse?.headers()['x-robots-tag'] || '').toContain('noindex');
     await expect(page.getByText('Cette carte n\'existe pas')).toBeVisible({ timeout: 20000 });
     await expect(page.getByRole('link', { name: 'Voir les villes' })).toHaveAttribute('href', '/ville/');
+  });
+
+  test('0.2.8 - Une adresse en majuscules ouvre la carte de la ville, écrite en minuscules', async ({ page }) => {
+    await ouvrirCarte(page, '/ville/Metropole-Lyon/carte');
+    await expect(page).toHaveURL(new RegExp(`/ville/${VILLE}/carte$`));
+    await expect(lignesProjets(page).first()).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText('Cette carte n\'existe pas')).toHaveCount(0);
   });
 
   test('0.2.3 - L\'ancienne adresse ?city= mène à la carte de la ville', async ({ page }) => {
@@ -205,6 +213,17 @@ test.describe('0.2 - Carte : chargement', () => {
           .map((s) => s.textContent));
         expect(coupes).toEqual([]);
       });
+    });
+
+    test('0.2.9 - RÉGRESSION : après le choix d\'un fond, aucune infobulle ne couvre le bouton du thème, qui répond au premier toucher', async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'light' });
+      await ouvrirCarte(page);
+      await page.getByRole('button', { name: /^Fond/ }).tap();
+      await page.getByRole('button', { name: 'Satellite', exact: true }).tap();
+      await expect(page.getByRole('button', { name: 'Satellite', exact: true })).toBeHidden();
+      await page.getByRole('button', { name: 'Passer en sombre' }).tap({ timeout: 5000 });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
     });
   });
 });
@@ -352,6 +371,50 @@ test.describe('0.5 - Carte : recherche', () => {
     await page.keyboard.type('place bellecour');
     await expect(page.getByRole('dialog').getByRole('option', { name: /1 Place Bellecour/ })).toBeVisible({ timeout: 10000 });
   });
+
+  test('0.5.3 - RÉGRESSION : Entrée choisit le premier résultat, celui de la frappe comme l\'adresse arrivée après elle', async ({ page }) => {
+    await ouvrirCarte(page);
+    // Un projet loin des projets récents, que la recherche montre avant la frappe
+    const ligne = lignesProjets(page).nth(7);
+    await expect(ligne).toBeVisible({ timeout: 20000 });
+    const nom = (await ligne.innerText()).split('\n').map((l) => l.trim()).find(Boolean);
+    const dialogue = page.getByRole('dialog');
+    const adresse = dialogue.getByRole('option', { name: /1 Place Bellecour/ });
+
+    await page.keyboard.press('Control+k');
+    await expect(dialogue).toBeVisible();
+    await page.keyboard.type(nom, { delay: 50 });
+    // L'adresse simulée arrive la dernière : la liste est complète
+    await expect(adresse).toBeVisible({ timeout: 10000 });
+    const premier = (await dialogue.getByRole('option').first().innerText()).split('\n')[0].trim();
+    await page.keyboard.press('Enter');
+    await expect(dialogue).toBeHidden();
+    await expect(page).toHaveURL(/[?&]projet=/);
+    await expect(page.getByLabel('Panneau de la carte').getByRole('heading', { name: premier })).toBeVisible();
+
+    // Une adresse seule : elle arrive après la frappe, et c'est elle qu'Entrée choisit
+    await page.getByRole('button', { name: 'Tous les projets' }).click();
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('quai imaginaire', { delay: 50 });
+    await expect(adresse).toHaveAttribute('data-highlighted', '', { timeout: 10000 });
+    await page.keyboard.press('Enter');
+    await expect(dialogue).toBeHidden();
+    await expect(page.locator('.repere-adresse')).toBeAttached();
+  });
+
+  test('0.5.4 - RÉGRESSION : les adresses se cherchent dans le département de l\'espace, plus dans toute la France', async ({ page }) => {
+    await ouvrirCarte(page);
+    const tape = 'combe aux loups';
+    const demande = page.waitForRequest((r) => r.url().startsWith('https://data.geopf.fr/geocodage/search')
+      && new URL(r.url()).searchParams.get('q') === tape);
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type(tape);
+    const params = new URL((await demande).url()).searchParams;
+    // La Métropole de Lyon (city_branding.insee 69123) : le Rhône, et d'abord autour du centre de l'espace
+    expect(params.get('depcode')).toBe('69');
+    expect(Number(params.get('lon'))).toBeGreaterThan(4);
+    expect(Number(params.get('lat'))).toBeGreaterThan(45);
+  });
 });
 
 // ─────────────────────────────────────────────────────────
@@ -375,6 +438,20 @@ test.describe('0.6 - Carte : réglages', () => {
     for (const nom of ['Zoomer', 'Dézoomer', 'Me situer']) {
       await expect(page.getByRole('button', { name: nom, exact: true })).toBeVisible();
     }
+  });
+
+  test('0.6.6 - Le fond choisi est dit aux lecteurs d\'écran, pas seulement coché', async ({ page }) => {
+    await ouvrirCarte(page);
+    const fonds = page.getByRole('button', { name: /^Fond/ });
+    const selonTheme = page.getByRole('button', { name: 'Selon le thème' });
+    const satellite = page.getByRole('button', { name: 'Satellite', exact: true });
+    await fonds.click();
+    await expect(selonTheme).toHaveAttribute('aria-pressed', 'true');
+    await expect(satellite).toHaveAttribute('aria-pressed', 'false');
+    await satellite.click();
+    await fonds.click();
+    await expect(satellite).toHaveAttribute('aria-pressed', 'true');
+    await expect(selonTheme).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('0.6.4 - La carte s\'ouvre en volume, et le bouton l\'incline franchement puis la redresse', async ({ page }) => {

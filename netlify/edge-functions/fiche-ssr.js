@@ -25,10 +25,11 @@ import {
   safeHexColor,
   isValidCityCode,
   fetchRows,
+  notFoundPage,
 } from './_lib/seo.js';
-import { isGeneratedSpace, projectModifiedAt } from '../lib/project-seo.mjs';
+import { isPublishedByOpenProjets, projectLinkLabel, projectModifiedAt, provenance } from '../lib/project-seo.mjs';
 // Le titre de la fiche, repris par l'application quand on navigue
-import { titreFiche } from '../lib/titres-pages.mjs';
+import { PAGE_INCONNUE, titreFiche } from '../lib/titres-pages.mjs';
 
 /* ─── Markdown → HTML (rendu serveur, sans dépendance) ───
    Sous-ensemble de ce que rend le client (marked + DOMPurify) : titres,
@@ -256,6 +257,7 @@ function mdToHtml(rawMd) {
 
 /* ─── Supabase REST helpers (fetchRows partagé avec ville-hub) ─── */
 
+// Lectures strictes : une fiche n'est inconnue (404) que si la base a répondu
 function fetchProjectBySlug(villeSlug, categorySlug, projSlug) {
   return fetchRows('contribution_uploads', {
     select: 'project_name,description,cover_url,official_url,geojson_url,markdown_url,category,category_slug,slug,ville,created_at,content_updated_at',
@@ -264,7 +266,7 @@ function fetchProjectBySlug(villeSlug, categorySlug, projSlug) {
     ville: `eq.${villeSlug}`,
     approved: 'eq.true',
     limit: '1',
-  }).then(rows => rows[0] || null);
+  }, { strict: true }).then(rows => rows[0] || null);
 }
 
 /** La page qui remplace une fiche retirée ou fusionnée (table fiche_redirections), ou null. */
@@ -275,7 +277,7 @@ function fetchRedirection(villeSlug, categorySlug, projSlug) {
     category_slug: `eq.${categorySlug}`,
     slug: `eq.${projSlug}`,
     limit: '1',
-  }).then(rows => rows[0]?.cible || null);
+  }, { strict: true }).then(rows => rows[0]?.cible || null);
 }
 
 /** Label d'une catégorie : la table category_icons n'a pas de colonne label,
@@ -388,21 +390,25 @@ async function fetchMarkdownArticle(markdownUrl) {
   }
 }
 
+/** La description d'un projet qui n'en a pas : le nom de la structure ouvre
+ * la phrase, pour ne jamais accorder d'article devant un nom venu de la base. */
+const descriptionParDefaut = (name, catLabel, structureName) => (structureName
+  ? `${structureName} : ${name}, un projet ${catLabel}.`
+  : `${name}, un projet ${catLabel}.`);
+
 /* ─── JSON-LD builders ─── */
 
 function buildArticleJsonLd(project, category, catLabel, canonical, cityBrand, structureName, articlePlain) {
   const name = project.project_name;
-  const defaultDesc = structureName
-    ? `Découvrez ${name}, projet ${catLabel} sur le territoire de ${structureName}.`
-    : `Découvrez le projet ${catLabel} : ${name}.`;
-  const desc = summarize(stripMarkdown(project.description || '') || articlePlain || defaultDesc, 300);
+  const desc = summarize(stripMarkdown(project.description || '') || articlePlain || descriptionParDefaut(name, catLabel, structureName), 300);
   const cover = project.cover_url || `${BASE_ORIGIN}/img/cover/meta.png`;
   const created = projectModifiedAt({ created_at: project.created_at });
   const modified = projectModifiedAt(project);
 
-  const generated = isGeneratedSpace(project.ville);
-  const publisherName = generated ? 'Open Projets' : structureName || 'Open Projets';
-  const publisherLogo = (!generated && cityBrand?.logo_url) || `${BASE_ORIGIN}/img/logos/classic_color.png`;
+  // Une carte d'essai ou l'espace de démonstration : la collectivité n'a rien publié
+  const parOpenProjets = isPublishedByOpenProjets(project.ville);
+  const publisherName = parOpenProjets ? 'Open Projets' : structureName || 'Open Projets';
+  const publisherLogo = (!parOpenProjets && cityBrand?.logo_url) || `${BASE_ORIGIN}/img/logos/classic_color.png`;
 
   const ld = {
     '@context': 'https://schema.org',
@@ -513,9 +519,8 @@ function buildSsrContentBlock(project, category, catLabel, related, cityBrand, s
       </div>
     </header>`;
 
-  if (isGeneratedSpace(ville)) {
-    html += '<p>Cette fiche est publiée par Open Projets à partir de sources publiques, sans participation de la commune.</p>';
-  }
+  const origine = provenance(ville)?.fiche;
+  if (origine) html += `<p>${escHtml(origine)}</p>`;
 
   // Article complet si disponible (même logique que l'application : la
   // description est masquée quand un markdown existe).
@@ -541,7 +546,7 @@ ${articleHtml}
   if (officialUrl) {
     html += `
     <section>
-      <p>Site officiel : <a href="${escAttr(safeUrl(officialUrl))}" rel="noopener noreferrer">${escHtml(officialUrl)}</a></p>
+      <p><a href="${escAttr(safeUrl(officialUrl))}" rel="noopener noreferrer">${escHtml(projectLinkLabel(officialUrl))}</a></p>
     </section>`;
   }
 
@@ -577,7 +582,7 @@ ${articleHtml}
   if (ville) {
     html += `
     <nav class="fv2-ssr__hub" aria-label="Navigation ville">
-      <a href="${escAttr(hubHref)}">Tous les projets de ${rootLabel}</a>
+      <a href="${escAttr(hubHref)}">${rootLabel} : tous les projets</a>
     </nav>`;
   }
 
@@ -599,11 +604,8 @@ function injectIntoHtml(html, project, category, catLabel, canonical, related, c
   const structureName = cityBrand?.brand_name
     || (project.ville ? humanizeCategory(project.ville) : '');
 
-  const defaultDesc = structureName
-    ? `Découvrez ${name}, projet ${catLabel} sur le territoire de ${structureName}.`
-    : `Découvrez ${name}, un projet ${catLabel}.`;
   // Description : celle du projet, sinon un extrait de l'article, sinon le générique
-  const metaDesc = summarize(stripMarkdown(project.description || '') || articlePlain || defaultDesc, 160);
+  const metaDesc = summarize(stripMarkdown(project.description || '') || articlePlain || descriptionParDefaut(name, catLabel, structureName), 160);
   // Image de partage = cover du projet si elle existe, sinon fallback générique
   const cover = project.cover_url || `${BASE_ORIGIN}/img/cover/meta.png`;
   const pageTitle = titreFiche(name, structureName);
@@ -625,7 +627,7 @@ function injectIntoHtml(html, project, category, catLabel, canonical, related, c
   );
 
   // 3. Open Graph - site_name dynamique (nom de la structure)
-  const ogSiteName = isGeneratedSpace(project.ville) ? 'Open Projets' : structureName || 'Open Projets';
+  const ogSiteName = isPublishedByOpenProjets(project.ville) ? 'Open Projets' : structureName || 'Open Projets';
   html = html.replace(
     /(<meta\s+property="og:site_name"\s+content=")[^"]*"/,
     (_, p1) => `${p1}${escAttr(ogSiteName)}"`
@@ -728,10 +730,9 @@ export default async (request, context) => {
       });
     }
     const response = await context.next();
-    return new Response(response.body, {
-      status: response.status,
-      headers: { ...Object.fromEntries(response.headers.entries()), 'X-Robots-Tag': 'noindex, nofollow' },
-    });
+    const headers = new Headers(response.headers);
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return new Response(response.body, { status: response.status, headers });
   }
 
   // Lancer le fetch de la page statique immédiatement : il ne dépend d'aucune
@@ -742,17 +743,26 @@ export default async (request, context) => {
   let project = null;
   let related = [];
   let cityBrand = null;
+  // La base a répondu à chaque lecture : sans projet, la fiche n'existe pas
+  let answered = false;
 
   try {
     project = await fetchProjectBySlug(villeSlug, categorySlug, projSlug);
+    answered = true;
   } catch (e) {
     console.error('[fiche-ssr] Fetch project failed:', e);
   }
 
   // Fiche retirée ou fusionnée : 301 vers la page qui la remplace, pour que
   // les moteurs y reportent ce que l'adresse avait gagné
-  if (!project) {
-    const cible = await fetchRedirection(villeSlug, categorySlug, projSlug).catch(() => null);
+  if (!project && answered) {
+    let cible = null;
+    try {
+      cible = await fetchRedirection(villeSlug, categorySlug, projSlug);
+    } catch (e) {
+      answered = false;
+      console.error('[fiche-ssr] Fetch redirection failed:', e);
+    }
     if (cible) {
       return new Response(null, {
         status: 301,
@@ -761,18 +771,16 @@ export default async (request, context) => {
     }
   }
 
-  // Pas de projet trouvé → servir la page normalement (200) mais avec noindex
-  // ⚠️  Ne pas retourner 404 : l'application doit s'exécuter pour afficher
-  //     son écran « Ce projet n'est pas en ligne ».
+  // Pas de projet. La base l'a dit : 404, et l'application affiche son écran
+  // « Ce projet n'est pas en ligne » (le corps d'un 404 s'exécute comme un
+  // autre). Elle n'a pas répondu : la coquille hors index, l'application
+  // relira le projet elle-même.
   if (!project) {
     const response = await responsePromise;
-    return new Response(response.body, {
-      status: 200,
-      headers: {
-        ...Object.fromEntries(response.headers.entries()),
-        'X-Robots-Tag': 'noindex, nofollow',
-      },
-    });
+    if (answered) return notFoundPage(response, PAGE_INCONNUE.projet);
+    const headers = new Headers(response.headers);
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return new Response(response.body, { status: 200, headers });
   }
 
   // Récupérer projets liés + branding ville + page de référence + article markdown en parallèle
@@ -829,16 +837,14 @@ export default async (request, context) => {
     : 'index, follow, max-image-preview:large, max-snippet:-1';
   html = html.replace(/(<meta\s+name="robots"\s+content=")[^"]*"/, (_, p1) => `${p1}${robots}"`);
 
-  // Retourner la page enrichie avec cache court (les données changent)
-  return new Response(html, {
-    status: 200,
-    headers: {
-      ...Object.fromEntries(response.headers.entries()),
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=300, max-age=60, stale-while-revalidate=600',
-      'X-Robots-Tag': robots,
-    },
-  });
+  // Retourner la page enrichie avec cache court (les données changent).
+  // Headers.set remplace l'en-tête de la coquille : recopiés dans un objet,
+  // « content-type » et « Content-Type » partaient tous les deux, en liste
+  const headers = new Headers(response.headers);
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  headers.set('Cache-Control', 'public, s-maxage=300, max-age=60, stale-while-revalidate=600');
+  headers.set('X-Robots-Tag', robots);
+  return new Response(html, { status: 200, headers });
 };
 
 export const config = {

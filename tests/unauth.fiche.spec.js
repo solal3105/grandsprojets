@@ -205,6 +205,35 @@ test.describe('0.6 - Fiche : l\'application', () => {
     await expect(page.locator('main h1')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
+
+  test('0.6.13 - Le lien d\'un projet nomme le site où il mène, sans le dire officiel', async ({ page }) => {
+    test.skip(!VALID_PROJECT, 'Aucun projet trouvé en base');
+    // Le lien de bien des fiches est leur source : ici, un article de presse
+    const source = 'https://www.journal-exemple.fr/actualite/un-article';
+    await page.route(/\/rest\/v1\/contribution_uploads/, async (route) => {
+      const reponse = await route.fetch();
+      const lu = await reponse.json();
+      const avecLien = (p) => ({ ...p, official_url: source });
+      await route.fulfill({ response: reponse, json: Array.isArray(lu) ? lu.map(avecLien) : avecLien(lu) });
+    });
+    await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
+    await expect(page.getByRole('link', { name: 'En savoir plus sur journal-exemple.fr' })).toHaveAttribute('href', source);
+    await expect(page.getByText(/Site officiel/)).toHaveCount(0);
+    // Les lectures encore en route (projets voisins) ne survivent pas à l'essai
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('0.6.14 - Revenir aux projets d\'une ville rend la liste avec son filtre de catégorie', async ({ page }) => {
+    test.skip(!VALID_PROJECT || !VALID_CAT_SLUG, 'Aucun projet trouvé en base');
+    await page.goto(`/ville/${VALID_CITY}#c=${VALID_CAT_SLUG}`, { waitUntil: 'domcontentloaded' });
+    const fiches = page.locator('main ul a[href^="/fiche/"]');
+    await expect(fiches.first()).toBeVisible({ timeout: 20000 });
+    await fiches.first().click();
+    await expect(page.locator('main h1')).toBeVisible({ timeout: 20000 });
+    await page.getByRole('link', { name: 'Retour aux projets' }).click();
+    await expect(page).toHaveURL(new RegExp(`/ville/${VALID_CITY}#c=${VALID_CAT_SLUG}$`));
+    await expect(fiches.first()).toBeVisible({ timeout: 20000 });
+  });
 });
 
 // ═════════════════════════════════════════════════════════
@@ -441,8 +470,8 @@ test.describe('0.8 - Fiche : SSR', () => {
     test.skip(!VALID_PROJECT, 'Aucun projet trouvé en base');
     const response = await page.request.get(ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
     const html = await response.text();
-    // Si le SSR contient "Site officiel", le lien doit être présent
-    if (html.includes('Site officiel')) {
+    // Si le SSR porte le lien du projet, il s'ouvre sans donner la main à la page
+    if (html.includes('En savoir plus')) {
       expect(html).toMatch(/rel="noopener noreferrer"/);
     }
   });
@@ -559,6 +588,24 @@ test.describe('0.9 - Fiche : états d\'erreur', () => {
     await waitForFicheBoot(page, '/fiche/metropole-lyon/velo/projet-qui-nexiste-pas-xyz-999');
     await expect(page.getByText('Ce projet n\'est pas en ligne')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Voir la carte des projets' })).toHaveAttribute('href', '/ville/metropole-lyon/carte');
+  });
+
+  test('0.9.4 - RÉGRESSION : un projet inconnu répond 404, hors index partout, sous le titre de son écran', async ({ page }) => {
+    // Même réponse pour une catégorie écrite en majuscules ou accentuée : l'adresse n'est pas celle du projet
+    for (const adresse of ['/fiche/metropole-lyon/mobilite/projet-inconnu-xyz', '/fiche/metropole-lyon/URBANISME/parc-aux-herissons']) {
+      const response = await page.request.get(adresse, { maxRedirects: 0 });
+      expect(response.status()).toBe(404);
+      expect(response.headers()['x-robots-tag']).toContain('noindex');
+      const html = await response.text();
+      expect(html).toContain('<title>Ce projet n’est pas en ligne | Open Projets</title>');
+      expect(html).toContain('<meta property="og:title" content="Ce projet n’est pas en ligne | Open Projets">');
+      expect(html).toMatch(/<meta name="robots" content="noindex">/);
+      expect(html).not.toContain('rel="canonical"');
+      expect(html).not.toContain('og:url');
+    }
+    // L'application s'exécute sur la page en 404 et le dit
+    await waitForFicheBoot(page, '/fiche/metropole-lyon/mobilite/projet-inconnu-xyz');
+    await expect(page.getByText('Ce projet n\'est pas en ligne')).toBeVisible();
   });
 
   test('0.9.5 - Ville inconnue : même écran, sans erreur', async ({ page }) => {

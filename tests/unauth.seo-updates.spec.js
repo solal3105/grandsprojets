@@ -6,6 +6,9 @@ import { projectModifiedAt, fetchProjectResponse } from '../netlify/lib/project-
 import { groupByVille } from '../netlify/functions/lib/projects-index.mjs';
 import { renderSitemap } from '../netlify/functions/lib/sitemap.mjs';
 import ficheSsr from '../netlify/edge-functions/fiche-ssr.js';
+import villeHub from '../netlify/edge-functions/ville-hub.js';
+import homeSeo from '../netlify/edge-functions/home-seo.js';
+import carteSeo from '../netlify/edge-functions/carte-seo.js';
 
 const contentDir = 'home-src/src/content/ressources';
 const articles = readdirSync(contentDir).filter((name) => name.endsWith('.md')).map((name) => {
@@ -136,7 +139,8 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     const response = await request.get('/ville/essai-paris');
     const html = await response.text();
     expect(response.headers()['x-robots-tag']).toMatch(/^index/);
-    expect(html).toContain('projets recensés sur le territoire de Paris');
+    expect(html).toContain('Paris : ');
+    expect(html).toContain('projets recensés sur le territoire');
     expect(html).not.toContain('Paris publie');
     expect(html).toContain('sans participation de la commune');
   });
@@ -151,8 +155,164 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main h1')).toBeVisible({ timeout: 20000 });
     await expect(page.locator('[data-provenance]')).toContainText('publiée par Open Projets');
+    // L'espace de démonstration est publié par Open Projets, lui aussi
     await page.goto('/fiche/metropole-lyon/urbanisme/parc-aux-herissons', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main h1')).toBeVisible({ timeout: 20000 });
-    await expect(page.locator('[data-provenance]')).toHaveCount(0);
+    await expect(page.locator('[data-provenance]')).toHaveText('Cette fiche est publiée par Open Projets à partir de sources publiques, sur son espace de démonstration.');
+  });
+
+  /** Rejoue une edge function sur sa coquille, la base répondant `rows(table, url)`. */
+  async function servir(edge, shell, chemin, rows, entetes = { 'Content-Type': 'text/html' }) {
+    const original = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+      const url = new URL(String(input));
+      // Une table peut répondre en erreur : la réponse est alors rendue telle quelle
+      const lignes = rows(url.pathname.split('/').pop(), url);
+      return lignes instanceof Response ? lignes : Response.json(lignes);
+    };
+    try {
+      const response = await edge(new Request(`https://openprojets.com${chemin}`), {
+        next: async () => new Response(readFileSync(shell, 'utf8'), { headers: entetes }),
+      });
+      return { response, html: await response.text() };
+    } finally { globalThis.fetch = original; }
+  }
+  const ldDe = (html, type) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+    .map((m) => JSON.parse(m[1])).find((item) => item['@type'] === type);
+
+  test('0.75.10 - Une fiche de l’espace de démonstration est publiée par Open Projets, jamais par la collectivité dont il porte le nom', async () => {
+    const projet = {
+      project_name: 'T6 nord', category: 'mobilite', category_slug: 'mobilite', slug: 't6-nord',
+      ville: 'metropole-lyon', description: 'Un tramway.', created_at: '2025-01-01T00:00:00Z',
+    };
+    const { html } = await servir(ficheSsr, 'carte-src/fiche.html', '/fiche/metropole-lyon/mobilite/t6-nord', (table) => (
+      table === 'contribution_uploads' ? [projet]
+        : table === 'city_branding' ? [{ brand_name: 'Métropole de Lyon', indexable: true, logo_url: 'https://example.test/lyon.png' }]
+          : []));
+    const ld = ldDe(html, 'Article');
+    expect(ld.publisher.name).toBe('Open Projets');
+    expect(ld.publisher.logo.url).not.toContain('lyon.png');
+    expect(html).toContain('<meta property="og:site_name" content="Open Projets">');
+    expect(html).toContain('Cette fiche est publiée par Open Projets à partir de sources publiques, sur son espace de démonstration.');
+    // Le nom ouvre la phrase : jamais « de Métropole de Lyon »
+    expect(html).toContain('Métropole de Lyon : tous les projets');
+    expect(html).not.toContain('de Métropole de Lyon');
+  });
+
+  test('0.75.11 - La page des projets de l’espace de démonstration dit qui les publie, son nom en tête de phrase', async () => {
+    const { html } = await servir(villeHub, 'carte-src/ville.html', '/ville/metropole-lyon', (table) => (
+      table === 'contribution_uploads'
+        ? [{ project_name: 'T6 nord', category: 'mobilite', category_slug: 'mobilite', slug: 't6-nord', ville: 'metropole-lyon' }]
+        : table === 'city_branding' ? [{ brand_name: 'Métropole de Lyon', indexable: true }] : []));
+    expect(html).toContain('Ces projets sont recensés par Open Projets à partir de sources publiques, sur son espace de démonstration.');
+    expect(html).toContain('content="Métropole de Lyon : 1 projet recensé sur le territoire');
+    expect(ldDe(html, 'CollectionPage').name).toBe('Métropole de Lyon : les projets urbains');
+    expect(html).not.toContain('de Métropole de Lyon');
+  });
+
+  test('0.75.13 - Le lien d’un projet nomme le site où il mène, sans le dire officiel', async () => {
+    const projet = {
+      project_name: 'Voie Lyonnaise 12', category: 'velo', category_slug: 'velo', slug: 'voie-lyonnaise-12',
+      ville: 'essai-lyon', description: 'Une piste cyclable.', created_at: '2025-01-01T00:00:00Z',
+      official_url: 'https://www.cyclopolis.fr/voie-lyonnaise-12',
+    };
+    const { html } = await servir(ficheSsr, 'carte-src/fiche.html', '/fiche/essai-lyon/velo/voie-lyonnaise-12', (table) => (
+      table === 'contribution_uploads' ? [projet] : table === 'city_branding' ? [{ brand_name: 'Lyon', indexable: true }] : []));
+    expect(html).toContain('rel="noopener noreferrer">En savoir plus sur cyclopolis.fr</a>');
+    expect(html).not.toContain('Site officiel');
+  });
+
+  test('0.75.12 - L’index des villes dit lesquelles sont des cartes d’essai et laquelle est l’espace de démonstration', async () => {
+    const { html } = await servir(villeHub, 'carte-src/ville.html', '/ville/', (table) => ({
+      contribution_uploads: [{ ville: 'essai-cremieu' }, { ville: 'metropole-lyon' }, { ville: 'lumieres' }],
+      city_branding: [
+        { ville: 'essai-cremieu', brand_name: 'Crémieu', insee: '38138' },
+        { ville: 'metropole-lyon', brand_name: 'Métropole de Lyon', insee: '69123' },
+        { ville: 'lumieres', brand_name: 'Lumières', insee: '69123' },
+      ],
+      fr_departements: [
+        { code: '38', nom: 'Isère', region_code: '84', region_nom: 'Auvergne-Rhône-Alpes' },
+        { code: '69', nom: 'Rhône', region_code: '84', region_nom: 'Auvergne-Rhône-Alpes' },
+      ],
+    })[table] || []);
+    const robots = html.match(/<div id="vh-ssr">([\s\S]*?)\n<\/div>/)?.[1] || '';
+    expect(robots).toContain('Une carte d&#x27;essai est construite par Open Projets à partir de sources publiques, sans participation de la commune.');
+    expect(robots).toMatch(/>Crémieu<\/a>, Isère \(1 projet\), carte d&#x27;essai<\/li>/);
+    expect(robots).toMatch(/>Métropole de Lyon<\/a>, Rhône \(1 projet\), espace de démonstration<\/li>/);
+    expect(robots).toMatch(/>Lumières<\/a>, Rhône \(1 projet\)<\/li>/);
+    expect(robots).not.toContain('des collectivités, ville par ville');
+  });
+
+  test('0.75.14 - RÉGRESSION : une fiche et une page du site n’envoient qu’un type et qu’une règle de cache', async () => {
+    // La coquille arrive comme Netlify la sert, avec ses propres en-têtes
+    const coquille = { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'public,max-age=0,must-revalidate' };
+    const projet = { project_name: 'T6 nord', category: 'mobilite', category_slug: 'mobilite', slug: 't6-nord', ville: 'metropole-lyon', created_at: '2025-01-01T00:00:00Z' };
+    const { response: fiche } = await servir(ficheSsr, 'carte-src/fiche.html', '/fiche/metropole-lyon/mobilite/t6-nord',
+      (table) => (table === 'contribution_uploads' ? [projet] : []), coquille);
+    const accueil = await homeSeo(new Request('https://openprojets.com/'), {
+      next: async () => new Response('<html><head><title>Open Projets</title></head><body></body></html>', { headers: coquille }),
+    });
+    expect(fiche.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(fiche.headers.get('cache-control')).toBe('public, s-maxage=300, max-age=60, stale-while-revalidate=600');
+    expect(accueil.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(accueil.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
+  });
+
+  test('0.75.15 - RÉGRESSION : une page inconnue répond 404 quand la base l’a dit, jamais quand elle n’a pas répondu', async () => {
+    const pages = [
+      [ficheSsr, 'carte-src/fiche.html', '/fiche/metropole-lyon/mobilite/projet-inconnu'],
+      [villeHub, 'carte-src/ville.html', '/ville/inconnue-xyz'],
+      [carteSeo, 'carte-src/index.html', '/ville/inconnue-xyz/carte'],
+    ];
+    for (const [edge, shell, chemin] of pages) {
+      const inconnue = await servir(edge, shell, chemin, () => []);
+      expect(inconnue.response.status, chemin).toBe(404);
+      expect(inconnue.response.headers.get('x-robots-tag'), chemin).toBe('noindex');
+      expect(inconnue.html, chemin).toContain('<meta name="robots" content="noindex">');
+      expect(inconnue.html, chemin).not.toContain('rel="canonical"');
+
+      // La base en erreur : la coquille, hors index, que l'application relira elle-même
+      const muette = await servir(edge, shell, chemin, () => new Response('{}', { status: 503 }));
+      expect(muette.response.status, chemin).toBe(200);
+      expect(muette.html, chemin).toMatch(/<meta name="robots" content="noindex/);
+      expect(muette.html, chemin).not.toContain('n’existe pas');
+      expect(muette.html, chemin).not.toContain('n’est pas en ligne');
+    }
+  });
+
+  test('0.75.16 - RÉGRESSION : la carte d’un espace dit ce qu’elle montre, sans promettre des travaux, et ses aperçus de partage disent vrai', async () => {
+    const espace = (modules) => (table) => (
+      table === 'city_branding' ? [{ ville: 'divonne', brand_name: 'Divonne-les-Bains', indexable: true }]
+        : table === 'city_modules' ? modules.map((module_key) => ({ module_key, enabled: true }))
+          : []);
+    const metas = (html) => ({
+      titre: html.match(/<title>([^<]*)<\/title>/)[1],
+      description: html.match(/<meta\s+name="description"\s+content="([^"]*)"/)[1],
+      partage: [...html.matchAll(/<meta\s+(?:property|name)="(?:og|twitter):(?:title|description|image:alt)"\s+content="([^"]*)"/g)].map((m) => m[1]),
+      nom: [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+        .flatMap((m) => JSON.parse(m[1])['@graph'] || []).find((n) => n['@type'] === 'WebApplication')?.name,
+    });
+    // L'apostrophe droite, telle quelle ou échappée par la fonction
+    const droite = /'|&#0*39;|&#x0*27;|&apos;/i;
+
+    const sans = metas((await servir(carteSeo, 'carte-src/index.html', '/ville/divonne/carte', espace(['carte']))).html);
+    expect(sans.titre).toBe('Divonne-les-Bains : la carte des projets | Open Projets');
+    expect(sans.nom).toBe('Carte des projets, Divonne-les-Bains');
+    for (const texte of [sans.titre, sans.description, ...sans.partage]) expect(texte).not.toMatch(/travaux|chantiers/i);
+
+    // Les chantiers ont leur page, quand l'espace a le module Travaux
+    const travaux = metas((await servir(carteSeo, 'carte-src/index.html', '/ville/divonne/travaux', espace(['carte', 'travaux']))).html);
+    expect(travaux.titre).toContain('les travaux en cours');
+
+    // Apostrophe courbe dans tout ce que montre un aperçu de partage
+    const signalement = metas((await servir(carteSeo, 'carte-src/index.html', '/ville/divonne/participer', espace(['carte', 'participer']))).html);
+    for (const texte of [sans.description, signalement.description, ...sans.partage, ...signalement.partage]) expect(texte).not.toMatch(droite);
+    expect(signalement.description).toContain('l’espace public');
+
+    // Les dimensions déclarées de l'image de partage sont les siennes
+    const { html } = await servir(carteSeo, 'carte-src/index.html', '/ville/divonne/carte', espace(['carte']));
+    const image = readFileSync(`.${new URL(html.match(/<meta property="og:image" content="([^"]+)"/)[1]).pathname}`);
+    const declare = (cote) => Number(html.match(new RegExp(`<meta property="og:image:${cote}" content="(\\d+)"`))[1]);
+    expect([declare('width'), declare('height')]).toEqual([image.readUInt32BE(16), image.readUInt32BE(20)]);
   });
 });

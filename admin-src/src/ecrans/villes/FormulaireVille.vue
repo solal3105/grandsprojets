@@ -10,7 +10,7 @@ import EnTete from '@/components/EnTete.vue'
 import LienRetour from '@/components/LienRetour.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
 import { useGardeDepart } from '@/lib/garde.js'
-import { comparable } from '@/lib/texte.js'
+import { slugify } from '@/lib/securite.js'
 import { adresses } from './adresses.js'
 import { store } from '@/lib/store.js'
 import * as api from '@/lib/api.js'
@@ -36,13 +36,11 @@ const envoi = ref(false)
 const fonds = ref([])
 api.getBasemaps().then((l) => { fonds.value = l || [] }).catch(() => {})
 
-/** Le code tiré d'un nom : « Saint-Étienne Métropole » donne saint-etienne-metropole. */
-const codeDe = (nom) => comparable(nom).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
-
-// Le code suit le nom tant qu'on ne l'a pas écrit soi-même
+// Le code suit le nom tant qu'on ne l'a pas écrit soi-même : « Saint-Étienne
+// Métropole » donne saint-etienne-metropole
 watch(() => f.nom, (nom) => {
   if (nom.trim()) erreurs.nom = ''
-  if (!codeSaisi.value) f.code = codeDe(nom)
+  if (!codeSaisi.value) f.code = slugify(nom)
 })
 watch(() => f.code, () => { erreurs.code = '' })
 watch(() => f.vue, (v) => { if (v) erreurs.vue = '' })

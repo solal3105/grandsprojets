@@ -2,11 +2,15 @@
  * repris l'API Adresse de data.gouv.fr. Ouvert, sans clé. */
 const API = 'https://data.geopf.fr/geocodage'
 
-/** Les adresses qui répondent à ce qu'on tape, les plus proches du centre d'abord. */
-export async function chercherAdresses(texte, [lng, lat], signal) {
+/** Les adresses qui répondent à ce qu'on tape, les plus proches du centre de
+ * l'espace d'abord. La proximité ne fait que les ranger : quand l'espace a un
+ * département, la recherche s'y tient, sans proposer une rue du même nom à
+ * l'autre bout du pays. */
+export async function chercherAdresses(texte, { centre: [lng, lat], departement }, signal) {
   const q = String(texte || '').trim()
   if (q.length < 3) return []
   const params = new URLSearchParams({ q, limit: '5', lon: String(lng), lat: String(lat) })
+  if (departement) params.set('depcode', departement)
   const r = await fetch(`${API}/search?${params}`, { signal })
   if (!r.ok) return []
   const { features = [] } = await r.json()

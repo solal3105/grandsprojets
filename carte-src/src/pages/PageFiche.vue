@@ -20,16 +20,15 @@ import { lireEspace } from '@/lib/donnees/espace.js'
 import { adresseFiche, lireArticle, lireDossiers, lireProjet, lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
 import { dateLongue } from '@admin/dates.js'
-import { deLaCommune } from '@admin/texte.js'
 import { resumeTrace } from '@admin/geo.js'
-import { isGeneratedSpace } from '@projet-seo'
+import { projectLinkLabel, provenance } from '@projet-seo'
 import { titreFiche } from '@titres'
 
 /* La fiche d'un projet, à son adresse publique : une page qui se lit comme un
- * article. Son titre et son résumé, sa grande image, le texte rédigé par la
- * collectivité, et à côté, le tracé sur la carte, les repères (catégorie,
- * date, site officiel) et les documents de concertation. Puis les autres
- * projets de la même catégorie. */
+ * article. Son titre et son résumé, sa grande image, son texte, et à côté, le
+ * tracé sur la carte, les repères (catégorie, date, lien vers une autre page)
+ * et les documents de concertation. Puis les autres projets de la même
+ * catégorie. */
 const route = useRoute()
 const { theme, basculer } = useTheme()
 const sansAnimation = useSansAnimation()
@@ -64,22 +63,31 @@ watch(() => route.params, async ({ ville, categorie, projet: slug }) => {
 const categorie = computed(() => espace.value?.categories.find((c) => c.cle === projet.value?.categorie))
 const couleur = computed(() => categorie.value?.couleur || couleurDuTheme('--mod-carte'))
 const logo = computed(() => (theme.value === 'dark' ? espace.value?.logoSombre : espace.value?.logo))
-// Une carte d'essai est recensée par Open Projets sans la commune : la fiche le dit, comme celle que lit Google
-const genere = computed(() => isGeneratedSpace(route.params.ville))
+// Une carte d'essai ou l'espace de démonstration : la fiche dit qui la publie, comme celle que lit Google
+const origine = computed(() => provenance(route.params.ville)?.fiche)
 const misEnLigne = computed(() => dateLongue(projet.value?.creeLe))
 const retourCarte = computed(() => ({ name: 'carte', params: { ville: route.params.ville, module: 'carte' }, query: projet.value ? { projet: projet.value.id } : {} }))
 // Sans espace, la carte des collectivités (une page du site, hors de l'application)
 const retourSansEspace = computed(() => (espace.value ? `/ville/${espace.value.ville}/carte` : '/ville/'))
 // Ouverte depuis la page des projets d'une ville (hors de l'application), la
-// fiche y ramène, avec son filtre de catégorie
+// fiche y ramène. L'adresse d'où l'on vient n'en garde pas le filtre de
+// catégorie (#c=) : quand cette page est juste derrière dans l'historique de
+// l'onglet, y revenir la rend telle qu'on l'a laissée, filtre et défilement
 const depuisHub = (() => {
   try {
     const r = new URL(document.referrer)
-    return r.origin === location.origin && /^\/ville\/[a-z0-9-]+\/?$/i.test(r.pathname) ? r.pathname + r.hash : null
+    return r.origin === location.origin && /^\/ville\/[a-z0-9-]+\/?$/i.test(r.pathname) ? r.pathname : null
   } catch {
     return null
   }
 })()
+function revenirAuxProjets(e) {
+  if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  // Première page de la fiche dans cet onglet (vue-router n'y note rien derrière)
+  if (window.history.length < 2 || window.history.state?.back) return
+  e.preventDefault()
+  window.history.back()
+}
 
 // Le titre que fiche-ssr a posé pour les robots, et le même en naviguant
 watchEffect(() => {
@@ -125,7 +133,7 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
           <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
           Les cartes
         </Button>
-        <Button v-else-if="depuisHub" as="a" :href="depuisHub" variant="ghost" size="sm" class="-ml-2">
+        <Button v-else-if="depuisHub" as="a" :href="depuisHub" variant="ghost" size="sm" class="-ml-2" @click="revenirAuxProjets">
           <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
           <span class="hidden sm:inline">Retour aux projets</span>
           <span class="sm:hidden">Projets</span>
@@ -180,8 +188,8 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
         <Motion v-if="projet.resume" v-bind="entree(2)" as="p" class="mt-6 max-w-3xl text-lg leading-relaxed text-foreground/70 sm:text-xl">
           {{ projet.resume }}
         </Motion>
-        <Motion v-if="genere" v-bind="entree(3)" as="p" class="mt-5 max-w-3xl text-sm text-muted-foreground" data-provenance>
-          Cette fiche est publiée par Open Projets à partir de sources publiques, sans participation de la commune.
+        <Motion v-if="origine" v-bind="entree(3)" as="p" class="mt-5 max-w-3xl text-sm text-muted-foreground" data-provenance>
+          {{ origine }}
         </Motion>
       </section>
 
@@ -240,7 +248,7 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
           </Motion>
 
           <Button v-if="projet.siteOfficiel" as="a" :href="projet.siteOfficiel" target="_blank" rel="noopener noreferrer" variant="outline" size="lg" class="w-full">
-            Site officiel du projet
+            {{ projectLinkLabel(projet.siteOfficiel) }}
             <Icone :icone="ArrowUpRight01Icon" data-icon="inline-end" />
           </Button>
 
@@ -282,7 +290,7 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
       <footer class="border-t">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:px-6">
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <RouterLink :to="retourCarte" class="font-medium text-foreground hover:underline hover:underline-offset-4">La carte des projets {{ deLaCommune(espace.nom).join('') }}</RouterLink>
+            <RouterLink :to="retourCarte" class="font-medium text-foreground hover:underline hover:underline-offset-4">{{ espace.nom }} : la carte des projets</RouterLink>
             <a :href="`/ville/${espace.ville}`" class="hover:text-foreground hover:underline hover:underline-offset-4">Tous les projets en liste</a>
           </div>
           <a href="https://openprojets.com/?ref=fiche" target="_blank" rel="noopener" class="hover:text-foreground">Propulsé par Open Projets</a>
