@@ -3,6 +3,7 @@
  * contrôles, mêmes plafonds, même confirmation par e-mail). */
 import { couleurDonnee, iconeDonnee } from '@admin/presentation.js'
 import { lienSur } from '@admin/securite.js'
+import { garder, lire } from '@admin/stockage.js'
 import { unefois } from './memoire.js'
 
 const API = '/api/participer'
@@ -122,17 +123,12 @@ export const demanderRetrait = (contenu) => appel('/retrait', contenu)
 /* Un identifiant tiré au hasard et gardé par ce navigateur, joint à chaque
  * dépôt : une série de points part avec une seule confirmation (même clé que
  * la carte actuelle). Sans stockage, chaque dépôt demande sa confirmation. */
+const CLE_APPAREIL = 'op.participer.appareil'
 export function identifiantAppareil() {
-  try {
-    let v = localStorage.getItem('op.participer.appareil')
-    if (!v && crypto?.randomUUID) {
-      v = crypto.randomUUID()
-      localStorage.setItem('op.participer.appareil', v)
-    }
-    return v || null
-  } catch {
-    return null
-  }
+  const v = lire(CLE_APPAREIL)
+  if (v || !crypto?.randomUUID) return v
+  const tire = crypto.randomUUID()
+  return garder(CLE_APPAREIL, tire) ? tire : null
 }
 
 /** La photo ré-encodée en WebP : plus de métadonnées (position du domicile…), poids borné. */

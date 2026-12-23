@@ -1,5 +1,5 @@
 <script setup>
-import { refDebounced, useStorage } from '@vueuse/core'
+import { refDebounced } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -18,6 +18,7 @@ import { useChoix, useEchap, usePage } from '@/composables/page.js'
 import { adresseDuPoint } from '@/lib/donnees/adresses.js'
 import { encoderPhoto, envoyerSignalement, identifiantAppareil } from '@/lib/donnees/participer.js'
 import { mesurer } from '@/lib/mesure.js'
+import { garder, lire } from '@admin/stockage.js'
 import Viseur from './Viseur.vue'
 
 /* Signaler, en quatre temps : où (la carte bouge sous un repère fixe, et
@@ -149,7 +150,9 @@ async function prendrePhoto(e) {
 }
 
 // Suivi : une adresse mal formée le dit à l'envoi, et le champ la garde pour qu'on la corrige
-const email = useStorage('op.participer.email', '', sessionStorage)
+const CLE_EMAIL = 'op.participer.email'
+const email = ref(lire(CLE_EMAIL, 'session') || '')
+watch(email, (v) => garder(CLE_EMAIL, v, 'session'))
 const piege = ref('')
 const emailValide = computed(() => /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i.test(email.value.trim()))
 const emailFaux = ref(false)

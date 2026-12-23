@@ -856,6 +856,27 @@ test.describe('0.7 - Carte : Signalement', () => {
     expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.mapboxgl-map')))).toBe(false);
   });
 
+  // ─── Réseau faible, stockage refusé (deuxième vague) ───
+
+  test('0.7.23 - RÉGRESSION : le formulaire s\'ouvre et part quand le navigateur refuse le stockage', async ({ page }) => {
+    // Cookies tiers bloqués dans le cadre d'une commune, Safari sur « Bloquer tous les cookies » : lire le stockage lève
+    await page.addInitScript(() => {
+      for (const nom of ['localStorage', 'sessionStorage']) {
+        Object.defineProperty(window, nom, { get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); } });
+      }
+    });
+    const erreurs = erreursDe(page);
+    const envois = await simulerSignalement(page);
+    await ouvrirCarte(page, SIGNALEMENT);
+    await page.getByRole('button', { name: 'Signaler un problème' }).click({ timeout: 20000 });
+    await expect(page.getByText('Où est-ce ?')).toBeVisible();
+    await deposer(page, 'Voirie abîmée', 'essai@exemple.fr');
+    await expect(page.getByText('Presque terminé')).toBeVisible();
+    // Sans stockage, aucun identifiant de navigateur : chaque dépôt demande sa confirmation
+    expect(envois[0].corps.appareil).toBeUndefined();
+    expect(erreurs).toEqual([]);
+  });
+
   test.describe('sur un téléphone', () => {
     test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 

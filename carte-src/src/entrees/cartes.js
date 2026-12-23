@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import PageStand from '@/pages/PageStand.vue'
 import { KIOSQUE } from '@/lib/cartes/stand.js'
+import { garder, lire } from '@admin/stockage.js'
 import '@/style.css'
 
 /* /cartes/?kiosk=1 : l'écran des communes du stand. Sans kiosk=1, l'edge
@@ -13,8 +14,7 @@ import '@/style.css'
 if (!KIOSQUE) {
   window.location.replace('/ville/')
 } else {
-  try {
-    if (!localStorage.getItem('demo-theme')) localStorage.setItem('demo-theme', 'dark')
-  } catch { /* stockage indisponible : chaque écran garde son défaut */ }
+  // Stockage refusé : chaque écran garde son défaut
+  if (!lire('demo-theme')) garder('demo-theme', 'dark')
   createApp(PageStand).mount('#app')
 }
