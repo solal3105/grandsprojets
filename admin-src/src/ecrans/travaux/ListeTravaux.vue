@@ -16,7 +16,7 @@ import { pluriel } from '@/lib/nombres.js'
 import { couleurDonnee } from '@/lib/presentation.js'
 import { comparable } from '@/lib/texte.js'
 import { adresses } from './adresses.js'
-import { COULEUR_CHANTIER, ETATS, etatDe, joursAvant, modeDe } from './etat.js'
+import { COULEUR_CHANTIER, etatDe, etatDuChantier, joursAvant, modeDe } from './etat.js'
 import { useFlux } from './flux.js'
 import { collectionDe, useTraces } from './traces.js'
 import ApercuChantier from './ApercuChantier.vue'
@@ -86,7 +86,7 @@ function chercher(liste) {
 }
 const saisisCherches = computed(() => chercher(chantiers.value))
 const fluxCherches = computed(() => chercher(flux.chantiers.value))
-const groupe = (c) => etatDe(c.etat).groupe
+const groupe = (c) => etatDuChantier(c).groupe
 const FILTRES = {
   tous: () => true,
   'a-valider': (c) => !c.approved,
@@ -102,16 +102,16 @@ const bientot = (n, un, plusieurs, quand, aucun) => (n ? `${pluriel(n, un, plusi
 // Les tuiles : un chiffre par avancement, et une phrase sur ce qui arrive bientôt
 const tuiles = computed(() => {
   const l = enFlux.value ? fluxCherches.value : saisisCherches.value
-  const prochainement = (cle, dans) => l.filter((c) => {
-    const j = joursAvant(cle === 'fin' ? c.date_fin : c.date_debut)
-    return j !== null && j >= 0 && j <= dans
+  // La phrase d'une tuile ne compte que ses chantiers : ceux dont la date dite tombe entre de et a jours
+  const proches = (filtre, date, de, a) => l.filter((c) => {
+    const j = joursAvant(c[date])
+    return FILTRES[filtre](c) && j !== null && j >= de && j <= a
   }).length
-  const recents = l.filter((c) => groupe(c) === 'termines' && (joursAvant(c.date_fin) ?? -99) >= -30).length
   const enCours = nombre(l, 'en-cours')
   const avancement = [
-    { valeur: 'en-cours', libelle: 'En cours', compte: enCours, trait: ETATS[0].trait, detail: bientot(prochainement('fin', 7), 'finit', 'finissent', 'd\'ici 7 jours', enCours ? 'Aucun ne finit d\'ici 7 jours' : 'Aucun en ce moment'), attrs: { 'data-status': 'en-cours' } },
-    { valeur: 'a-venir', libelle: 'À venir', compte: nombre(l, 'a-venir'), trait: ETATS[1].trait, detail: bientot(prochainement('debut', 30), 'commence', 'commencent', 'd\'ici 30 jours', 'Aucun d\'ici 30 jours'), attrs: { 'data-status': 'a-venir' } },
-    { valeur: 'termines', libelle: 'Terminés', compte: nombre(l, 'termines'), trait: ETATS[3].trait, detail: bientot(recents, 'fini', 'finis', 'depuis 30 jours', 'Aucun depuis 30 jours'), attrs: { 'data-status': 'termines' } },
+    { valeur: 'en-cours', libelle: 'En cours', compte: enCours, trait: etatDe('en_cours').trait, detail: bientot(proches('en-cours', 'date_fin', 0, 7), 'finit', 'finissent', 'd\'ici 7 jours', enCours ? 'Aucun ne finit d\'ici 7 jours' : 'Aucun en ce moment'), attrs: { 'data-status': 'en-cours' } },
+    { valeur: 'a-venir', libelle: 'À venir', compte: nombre(l, 'a-venir'), trait: etatDe('a_venir').trait, detail: bientot(proches('a-venir', 'date_debut', 0, 30), 'commence', 'commencent', 'd\'ici 30 jours', 'Aucun d\'ici 30 jours'), attrs: { 'data-status': 'a-venir' } },
+    { valeur: 'termines', libelle: 'Terminés', compte: nombre(l, 'termines'), trait: etatDe('termine').trait, detail: bientot(proches('termines', 'date_fin', -30, 0), 'fini', 'finis', 'depuis 30 jours', 'Aucun depuis 30 jours'), attrs: { 'data-status': 'termines' } },
   ]
   if (!lectureSeule.value) {
     const aValider = nombre(l, 'a-valider')
@@ -133,16 +133,19 @@ const tuiles = computed(() => {
 // Une tuile qui disparaît avec la source ramène à la première
 watch(tuiles, (liste) => { if (!liste.some((o) => o.valeur === etat.filtre)) etat.filtre = liste[0].valeur })
 
-const RANG = { en_cours: 0, a_venir: 1, prevu: 1, termine: 2 }
+const RANG = { en_cours: 0, a_venir: 1, termine: 2 }
 const trier = {
   'created_at:desc': (a, b) => String(b.created_at).localeCompare(String(a.created_at)),
   'created_at:asc': (a, b) => String(a.created_at).localeCompare(String(b.created_at)),
   'name:asc': (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'fr', { sensitivity: 'base' }),
   // Dans l'ordre de leur avancement : en cours (ceux qui finissent le plus tôt d'abord),
   // à venir (les plus proches d'abord), terminés (les derniers finis d'abord)
-  avancement: (a, b) => (RANG[a.etat] ?? 0) - (RANG[b.etat] ?? 0) || (a.etat === 'termine'
-    ? String(b.date_fin || '').localeCompare(String(a.date_fin || ''))
-    : String((a.etat === 'en_cours' ? a.date_fin : a.date_debut) || '9').localeCompare(String((b.etat === 'en_cours' ? b.date_fin : b.date_debut) || '9'))),
+  avancement: (a, b) => {
+    const [ea, eb] = [etatDuChantier(a).valeur, etatDuChantier(b).valeur]
+    return RANG[ea] - RANG[eb] || (ea === 'termine'
+      ? String(b.date_fin || '').localeCompare(String(a.date_fin || ''))
+      : String((ea === 'en_cours' ? a.date_fin : a.date_debut) || '9').localeCompare(String((eb === 'en_cours' ? b.date_fin : b.date_debut) || '9')))
+  },
 }
 const visibles = computed(() => (duFlux.value ? fluxCherches.value : saisisCherches.value)
   .filter(FILTRES[etat.filtre] || FILTRES.tous)
@@ -177,9 +180,9 @@ const VIDES_FLUX = {
 }
 const VIDES_SAISIS = {
   'a-valider': { titre: 'Rien à valider', texte: 'Les chantiers proposés par l\'équipe attendront ici qu\'un administrateur les publie.' },
-  'en-cours': { titre: 'Aucun chantier en cours', texte: 'Un chantier saisi « En cours » paraît ici, avec le temps qu\'il lui reste.' },
+  'en-cours': { titre: 'Aucun chantier en cours', texte: 'Un chantier paraît ici de son premier jour au dernier, avec le temps qu\'il lui reste.' },
   'a-venir': { titre: 'Aucun chantier à venir', texte: 'Annoncez les chantiers à venir : les habitants les voient sur la carte avant qu\'ils commencent.' },
-  termines: { titre: 'Aucun chantier terminé', texte: 'Un chantier passé en « Terminé » reste consultable ici.' },
+  termines: { titre: 'Aucun chantier terminé', texte: 'Un chantier paraît ici le lendemain de son dernier jour, et reste consultable.' },
 }
 const vide = computed(() => {
   if (etat.recherche.trim()) return { icone: Search01Icon, titre: 'Aucun chantier ne correspond', texte: 'Aucun nom, nature ni adresse de chantier ne contient ce que vous avez saisi.', effacer: true }

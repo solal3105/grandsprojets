@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, ecrits, depose, messages, STOCKAGE } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, simulerAdministration, ecrits, depose, messages, STOCKAGE } from './fixtures/administration-simulee.js';
 
 /**
  * 20.4 - Administration en Vue : Travaux
@@ -15,6 +15,26 @@ const champErreur = (page, texte) => page.locator('[data-slot="field-error"]').f
 const barre = (page) => page.getByText('Modifications non enregistrées');
 // Un jour « 2027-03-10 » à n jours d'aujourd'hui
 const dansJours = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString('sv-SE');
+
+/**
+ * L'administration sur la base simulée, à l'heure dite si on la donne (l'horloge part de là et
+ * avance), ses chantiers changés avant le chargement : `valeurs[i]` va sur le i-ème.
+ */
+async function ouvrirAvecChantiers(page, chemin, valeurs, { role = 'admin', instant } = {}) {
+  if (instant) await page.clock.install({ time: new Date(instant) });
+  await simulerAdministration(page, { role });
+  await page.addInitScript((v) => { window.__base.tables.city_travaux.forEach((c, i) => Object.assign(c, v[i])); }, valeurs);
+  await page.goto(chemin);
+  await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
+}
+const tuile = (page, statut) => page.locator(`[data-status="${statut}"]`);
+// Les chantiers de la base simulée à des dates fixes, autour du 23 décembre 2026
+const AUTOUR_DU_23 = [
+  { date_debut: '2026-12-01', date_fin: '2026-12-23' },
+  { date_debut: '2026-12-10', date_fin: '2026-12-25' },
+  { date_debut: '2026-12-28', date_fin: '2027-02-01' },
+  { date_debut: '2026-03-02', date_fin: '2026-12-22' },
+];
 
 /** Choisit la période du chantier sur le calendrier : un clic pour le début, un pour la fin. */
 async function choisirPeriode(page, debut, fin) {
@@ -43,14 +63,12 @@ test.describe('20.4 - Travaux', () => {
 
     await page.getByLabel('Nom du chantier').fill('Reprise des trottoirs, rue Garibaldi');
     await page.getByLabel('Nature des travaux').fill('Voirie');
-    // Des dates à venir sur un chantier « En cours » : la page propose de le passer « À venir »
+    // Sans dates, il est en cours chaque jour ; des dates à venir le font « À venir », comme sur la carte publique
+    await expect(page.locator('#tw-etat')).toContainText('Sans dates, ce chantier est montré « En cours » chaque jour');
     const [debut, fin] = [dansJours(20), dansJours(75)];
     await choisirPeriode(page, debut, fin);
     await expect(page.locator('#tw-periode')).toContainText('8 semaines');
-    await expect(page.locator('#tw-etat-suggestion')).toContainText('D\'après ses dates, ce chantier est « À venir ».');
-    await page.locator('#tw-etat-suggestion').getByRole('button').click();
-    await expect(page.locator('#tw-etat-suggestion')).toHaveCount(0);
-    await expect(page.locator('[data-val="a_venir"]')).toHaveAttribute('data-state', 'on');
+    await expect(page.locator('#tw-etat')).toContainText('D\'après ses dates, ce chantier est « À venir » aujourd\'hui');
     await page.locator('#cw-geojson-file').setInputFiles(TRACE);
     await expect(champErreur(page, 'Donnez un nom')).toHaveCount(0);
     // L'aperçu suit la saisie
@@ -203,7 +221,7 @@ test.describe('20.4 - Travaux', () => {
     await expect(page.locator('[data-status=""]')).toContainText('4');
     await expect(page.locator('[data-status=""]')).toContainText('3 publiés sur la carte');
     await expect(page.locator('[data-status="en-cours"]')).toContainText('2');
-    // « Prévu » se range avec « À venir »
+    // Ses dates à venir la rangent dans « À venir »
     await page.locator('[data-status="a-venir"]').click();
     await expect(lignes(page)).toHaveCount(1);
     await expect(lignes(page)).toContainText('Création d\'une piste cyclable');
@@ -254,14 +272,67 @@ test.describe('20.4 - Travaux', () => {
   });
 
   test('20.4.12 - L\'avancement d\'un chantier se lit dans ses dates', async () => {
-    const { avancementDe } = await import('../admin-src/src/ecrans/travaux/etat.js');
-    const maintenant = new Date('2026-12-03T10:00:00');
-    expect(avancementDe({ etat: 'en_cours', date_debut: '2026-11-23', date_fin: '2026-12-13' }, maintenant)).toEqual({ part: 0.5, texte: 'Finit dans 10 jours', depasse: false });
-    expect(avancementDe({ etat: 'a_venir', date_debut: '2026-12-04', date_fin: '2027-01-04' }, maintenant)).toMatchObject({ part: null, texte: 'Commence demain' });
-    expect(avancementDe({ etat: 'termine', date_debut: '2026-10-01', date_fin: '2026-11-30' }, maintenant)).toMatchObject({ part: 1, texte: 'Fini il y a 3 jours', depasse: false });
-    // Encore « En cours » après sa fin : la liste le signale
-    expect(avancementDe({ etat: 'en_cours', date_debut: '2026-10-01', date_fin: '2026-12-02' }, maintenant)).toMatchObject({ texte: 'Fini hier', depasse: true });
-    expect(avancementDe({ etat: 'en_cours', date_debut: '2026-11-01' }, maintenant)).toMatchObject({ part: null, texte: 'Commencé il y a 32 jours' });
-    expect(avancementDe({ etat: 'en_cours' }, maintenant)).toMatchObject({ texte: 'Sans dates' });
+    const { avancementDe, etatDuChantier } = await import('../admin-src/src/ecrans/travaux/etat.js');
+    const maintenant = new Date('2026-12-03T10:00:00+01:00');
+    expect(avancementDe({ date_debut: '2026-11-23', date_fin: '2026-12-13' }, maintenant)).toEqual({ part: 0.5, texte: 'Finit dans 10 jours' });
+    expect(avancementDe({ date_debut: '2026-12-04', date_fin: '2027-01-04' }, maintenant)).toMatchObject({ part: null, texte: 'Commence demain' });
+    expect(avancementDe({ date_debut: '2026-10-01', date_fin: '2026-11-30' }, maintenant)).toMatchObject({ part: 1, texte: 'Fini il y a 3 jours' });
+    expect(avancementDe({ date_debut: '2026-11-01' }, maintenant)).toMatchObject({ part: null, texte: 'Commencé il y a 32 jours' });
+    expect(avancementDe({}, maintenant)).toMatchObject({ texte: 'Sans dates' });
+    // Les dates l'emportent sur la colonne `etat` : marqué « Terminé », un chantier qui n'a pas commencé est à venir
+    expect(etatDuChantier({ etat: 'termine', date_debut: '2026-12-08', date_fin: '2027-01-04' }, maintenant).valeur).toBe('a_venir');
+    expect(etatDuChantier({ etat: 'en_cours', date_debut: '2026-10-01', date_fin: '2026-12-02' }, maintenant).valeur).toBe('termine');
+    expect(etatDuChantier({ etat: 'prevu' }, maintenant).valeur).toBe('en_cours');
+    // Le jour est celui de Paris, quel que soit le fuseau : son dernier jour, un chantier est en cours jusqu'à minuit
+    const soir = new Date('2026-12-13T23:30:00+01:00');
+    const lendemain = new Date('2026-12-14T00:30:00+01:00');
+    expect(etatDuChantier({ date_debut: '2026-11-23', date_fin: '2026-12-13' }, soir).valeur).toBe('en_cours');
+    expect(avancementDe({ date_debut: '2026-11-23', date_fin: '2026-12-13' }, soir).texte).toBe('Finit aujourd\'hui');
+    expect(etatDuChantier({ date_debut: '2026-11-23', date_fin: '2026-12-13' }, lendemain).valeur).toBe('termine');
+    expect(avancementDe({ date_debut: '2026-11-23', date_fin: '2026-12-13' }, lendemain).texte).toBe('Fini hier');
+  });
+
+  test('20.4.13 - Marqué « Terminé » avant d\'avoir commencé, un chantier est à venir, et chaque tuile ne compte que les siens', async ({ page }) => {
+    // Le 23 décembre 2026 ; la place des Terreaux, enregistrée « Terminé », commence le 28
+    const dates = [{ date_debut: '2026-12-11', date_fin: '2027-02-01' }, { date_debut: '2026-11-28', date_fin: '2027-01-12' }, { date_debut: '2027-02-01', date_fin: '2027-04-22' }, { date_debut: '2026-12-28', date_fin: '2027-02-01' }];
+    await ouvrirAvecChantiers(page, '/admin/travaux/', dates, { instant: '2026-12-23T10:00:00+01:00' });
+    const terreaux = lignes(page).filter({ hasText: 'Rénovation de la place des Terreaux' });
+    await expect(terreaux).toContainText('À venir');
+    await expect(terreaux).toContainText('Commence dans 5 jours');
+    await expect(terreaux).not.toContainText('Terminé');
+    await expect(tuile(page, 'termines')).toHaveText(/Terminés\s*0\s*Aucun depuis 30 jours/);
+    await expect(tuile(page, 'a-venir')).toHaveText(/À venir\s*2\s*1 commence d'ici 30 jours/);
+    await expect(tuile(page, 'en-cours')).toHaveText(/En cours\s*2\s*Aucun ne finit d'ici 7 jours/);
+    // Le formulaire dit l'avancement que donnent ses dates, sans le faire choisir
+    await page.goto('/admin/travaux/00000003-aaaa-4bbb-8ccc-000000000003/');
+    await expect(page.locator('#tw-etat')).toContainText('D\'après ses dates, ce chantier est « À venir » aujourd\'hui');
+    await expect(page.getByRole('group', { name: 'État du chantier' })).toHaveCount(0);
+  });
+
+  // Le jour d'un chantier est celui de Paris : l'administration dit la même chose que la carte publique, quel que soit le fuseau
+  test.describe('le 23 décembre à 23 h 30 à Paris, vu d\'Auckland où c\'est déjà le 24', () => {
+    test.use({ timezoneId: 'Pacific/Auckland' });
+    test('20.4.16 - Le dernier jour, un chantier finit aujourd\'hui', async ({ page }) => {
+      await ouvrirAvecChantiers(page, '/admin/travaux/', AUTOUR_DU_23, { instant: '2026-12-23T23:30:00+01:00' });
+      const chaussee = lignes(page).filter({ hasText: 'Réfection de la chaussée' });
+      await expect(chaussee).toContainText('En cours');
+      await expect(chaussee).toContainText('Finit aujourd\'hui');
+      await expect(lignes(page).filter({ hasText: 'Création d\'une piste cyclable' })).toContainText('Commence dans 5 jours');
+      await expect(tuile(page, 'en-cours')).toHaveText(/En cours\s*2\s*2 finissent d'ici 7 jours/);
+      await expect(tuile(page, 'termines')).toHaveText(/Terminés\s*1\s*1 fini depuis 30 jours/);
+    });
+  });
+
+  test.describe('le 24 décembre à 0 h 30 à Paris, vu de Los Angeles où c\'est encore le 23', () => {
+    test.use({ timezoneId: 'America/Los_Angeles' });
+    test('20.4.17 - Le lendemain de son dernier jour, un chantier est terminé', async ({ page }) => {
+      await ouvrirAvecChantiers(page, '/admin/travaux/', AUTOUR_DU_23, { instant: '2026-12-24T00:30:00+01:00' });
+      const chaussee = lignes(page).filter({ hasText: 'Réfection de la chaussée' });
+      await expect(chaussee).toContainText('Terminé');
+      await expect(chaussee).toContainText('Fini hier');
+      await expect(lignes(page).filter({ hasText: 'Création d\'une piste cyclable' })).toContainText('Commence dans 4 jours');
+      await expect(tuile(page, 'en-cours')).toHaveText(/En cours\s*1\s*1 finit d'ici 7 jours/);
+      await expect(tuile(page, 'termines')).toHaveText(/Terminés\s*2\s*2 finis depuis 30 jours/);
+    });
   });
 });

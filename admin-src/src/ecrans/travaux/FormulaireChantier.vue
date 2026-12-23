@@ -1,16 +1,15 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Alert02Icon, Calendar03Icon, Location01Icon, MagicWand01Icon, Note01Icon, PaintBoardIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Alert02Icon, Calendar03Icon, Location01Icon, Note01Icon, PaintBoardIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Progress } from '@/components/ui/progress'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import CarteTrace from '@/components/CarteTrace.vue'
 import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
 import ChoixIcone from '@/components/ChoixIcone.vue'
@@ -23,8 +22,7 @@ import { collection, entitesDe } from '@/lib/geo.js'
 import { useGardeDepart } from '@/lib/garde.js'
 import { couleurDonnee } from '@/lib/presentation.js'
 import { adresses } from './adresses.js'
-import { COULEUR_CHANTIER, ETATS, ICONE_CHANTIER, etatDe } from './etat.js'
-import { etatParDates } from './flux.js'
+import { COULEUR_CHANTIER, ICONE_CHANTIER, etatDuChantier } from './etat.js'
 import ApercuChantier from './ApercuChantier.vue'
 import ChoixPeriode from './ChoixPeriode.vue'
 import { store } from '@/lib/store.js'
@@ -32,13 +30,13 @@ import * as api from '@/lib/api.js'
 import { toast } from '@/lib/messages.js'
 
 /* Créer ou modifier un chantier, sur une seule page : ce que la carte en
- * dit, son avancement et sa période (au calendrier), son emplacement et son
- * icône. La colonne de droite, comme pour un projet de la carte, porte la
- * publication, ce qui manque à la fiche, l'enregistrement et le chantier tel
- * qu'il paraîtra sur la carte publique, mis à jour pendant la saisie. Le nom
- * et l'emplacement sont obligatoires : sans tracé, un chantier n'a pas de
- * place sur la carte (la base le refuse). Quand les dates disent un autre
- * avancement que celui choisi, la page le propose. */
+ * dit, sa période (au calendrier), dont se déduit son avancement comme sur
+ * la carte publique, son emplacement et son icône. La colonne de droite,
+ * comme pour un projet de la carte, porte la publication, ce qui manque à la
+ * fiche, l'enregistrement et le chantier tel qu'il paraîtra sur la carte
+ * publique, mis à jour pendant la saisie. Le nom et l'emplacement sont
+ * obligatoires : sans tracé, un chantier n'a pas de place sur la carte (la
+ * base le refuse). */
 const props = defineProps({
   id: { type: String, default: null },
   reglages: { type: Object, default: null },
@@ -53,7 +51,7 @@ let origine = null
 const traceIllisible = ref(false)
 
 // Ce que montre le formulaire
-const VIDE = { nom: '', nature: '', localisation: '', description: '', etat: 'en_cours', debut: '', fin: '', icone: ICONE_CHANTIER, publier: store.isAdmin }
+const VIDE = { nom: '', nature: '', localisation: '', description: '', debut: '', fin: '', icone: ICONE_CHANTIER, publier: store.isAdmin }
 const f = reactive({ ...VIDE })
 // shallowRef : un tracé importé peut compter des centaines de milliers de points
 const entites = shallowRef([])
@@ -77,13 +75,11 @@ const aidePublication = computed(() => {
   return edition.value && base.approuve ? 'Le chantier est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Le chantier paraîtra sur la carte publique dès l\'enregistrement.'
 })
 
-// L'avancement que disent les dates, proposé quand il diffère de celui choisi (« Prévu » vaut « À venir »)
-const etatDesDates = computed(() => {
-  if (!f.debut && !f.fin) return null
-  const e = etatParDates(f.debut, f.fin)
-  const choisi = f.etat === 'prevu' ? 'a_venir' : f.etat
-  return e === choisi ? null : etatDe(e)
-})
+// L'avancement se lit dans les dates, ici comme sur la carte publique : la page dit lequel
+const etatDuJour = computed(() => etatDuChantier({ date_debut: f.debut, date_fin: f.fin }))
+const phraseEtat = computed(() => (f.debut || f.fin
+  ? `D'après ses dates, ce chantier est « ${etatDuJour.value.libelle} » aujourd'hui. Son avancement suit le calendrier : pour le changer, modifiez ses dates.`
+  : 'Sans dates, ce chantier est montré « En cours » chaque jour. Donnez-lui une période pour qu\'il paraisse à venir ou terminé.'))
 
 // Ce que la fiche du chantier contient déjà, dans l'ordre de la page
 const reperes = computed(() => [
@@ -100,7 +96,7 @@ function aller(section) { element(section)?.scrollIntoView({ behavior: 'smooth',
 // Le chantier tel que la carte publique le montrera, pendant la saisie
 const apercu = computed(() => ({
   name: f.nom.trim(), nature: f.nature.trim(), localisation: f.localisation.trim(), description: f.description.trim(),
-  etat: f.etat, date_debut: f.debut || null, date_fin: f.fin || null, icon: f.icone,
+  date_debut: f.debut || null, date_fin: f.fin || null, icon: f.icone,
 }))
 
 /* ── Chargement ── */
@@ -126,7 +122,6 @@ function remplir() {
   Object.assign(base, { nom: c.name || '', approuve: !!c.approved, trace: c.geojson_url || '' })
   Object.assign(f, {
     nom: c.name || '', nature: c.nature || '', localisation: c.localisation || '', description: c.description || '',
-    etat: ETATS.some((e) => e.valeur === c.etat) ? c.etat : 'en_cours',
     debut: (c.date_debut || '').slice(0, 10), fin: (c.date_fin || '').slice(0, 10),
     icone: c.icon || ICONE_CHANTIER, publier: !!c.approved,
   })
@@ -188,7 +183,8 @@ async function enregistrer() {
       nature: f.nature.trim() || null,
       localisation: f.localisation.trim() || null,
       description: f.description.trim() || null,
-      etat: f.etat,
+      // La valeur du jour, pour qui lit la colonne ; l'écran et la carte la relisent dans les dates
+      etat: etatDuJour.value.valeur,
       date_debut: f.debut || null,
       date_fin: f.fin || null,
       icon: f.icone || ICONE_CHANTIER,
@@ -259,42 +255,17 @@ async function enregistrer() {
             </FieldGroup>
           </SectionFormulaire>
 
-          <SectionFormulaire id="tw-sect-planning" :icone="Calendar03Icon" titre="Avancement" description="Quand le chantier a lieu, et où il en est.">
+          <SectionFormulaire id="tw-sect-planning" :icone="Calendar03Icon" titre="Avancement" description="Quand le chantier a lieu : où il en est s'en déduit, jour après jour.">
             <FieldGroup>
               <Field>
                 <FieldLabel for="tw-periode">Période <span class="font-normal text-muted-foreground">(facultatif)</span></FieldLabel>
                 <ChoixPeriode id="tw-periode" v-model:debut="f.debut" v-model:fin="f.fin" />
                 <FieldDescription>La carte publique annonce ces dates, et la frise des travaux les dessine.</FieldDescription>
               </Field>
-              <FieldSet class="gap-3">
-                <FieldLegend variant="label" class="mb-0">État</FieldLegend>
-                <ToggleGroup
-                  id="tw-etat-picker"
-                  type="single"
-                  variant="outline"
-                  :spacing="2"
-                  :model-value="f.etat"
-                  aria-label="État du chantier"
-                  class="w-full flex-wrap"
-                  @update:model-value="(v) => { if (v) f.etat = v }"
-                >
-                  <ToggleGroupItem
-                    v-for="e in ETATS"
-                    :key="e.valeur"
-                    :value="e.valeur"
-                    :data-val="e.valeur"
-                    class="h-9 gap-2 px-3.5 data-[state=on]:border-primary data-[state=on]:bg-primary/8 data-[state=on]:text-foreground dark:data-[state=on]:bg-primary/15"
-                  >
-                    <span :class="['size-2 shrink-0 rounded-full', e.point]" aria-hidden="true" />
-                    {{ e.libelle }}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-                <div v-if="etatDesDates" id="tw-etat-suggestion" class="flex flex-col gap-2.5 rounded-2xl bg-muted/60 px-3.5 py-3 text-sm sm:flex-row sm:items-center">
-                  <Icone :icone="MagicWand01Icon" class="hidden size-4 shrink-0 text-muted-foreground sm:block" />
-                  <p class="flex-1 text-pretty">D'après ses dates, ce chantier est « {{ etatDesDates.libelle }} ».</p>
-                  <Button variant="outline" size="sm" class="shrink-0" @click="f.etat = etatDesDates.valeur">Le passer « {{ etatDesDates.libelle }} »</Button>
-                </div>
-              </FieldSet>
+              <div id="tw-etat" class="flex items-start gap-2.5 rounded-2xl bg-muted/60 px-3.5 py-3 text-sm" aria-live="polite">
+                <span :class="['mt-1.5 size-2 shrink-0 rounded-full', etatDuJour.point]" aria-hidden="true" />
+                <p class="flex-1 text-pretty">{{ phraseEtat }}</p>
+              </div>
             </FieldGroup>
           </SectionFormulaire>
 

@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import Icone from '@/components/Icone.vue'
 import MiniCarte from '@/components/MiniCarte.vue'
 import { nombre, pluriel } from '@/lib/nombres.js'
-import { etatDe } from './etat.js'
+import { etatDuChantier } from './etat.js'
 
 /* Ce que donne un flux avant qu'on l'enregistre : combien de chantiers, ce
  * que la carte publique pourra en dire (dates, adresse, emplacement), les
@@ -64,7 +64,7 @@ const exemples = computed(() => props.chantiers.slice(0, 3))
         </ul>
         <ul v-if="exemples.length" class="grid gap-1.5 text-sm" aria-label="Premiers chantiers du flux">
           <li v-for="c in exemples" :key="c.id" class="flex min-w-0 items-center gap-2">
-            <span class="size-1.5 shrink-0 rounded-full" :style="{ backgroundColor: etatDe(c.etat).trait }" aria-hidden="true" />
+            <span class="size-1.5 shrink-0 rounded-full" :style="{ backgroundColor: etatDuChantier(c).trait }" aria-hidden="true" />
             <span class="truncate">{{ c.name || 'Chantier sans nom' }}</span>
             <span v-if="c.localisation" class="hidden truncate text-muted-foreground sm:inline">· {{ c.localisation }}</span>
           </li>
