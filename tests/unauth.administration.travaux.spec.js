@@ -410,7 +410,7 @@ test.describe('20.4 - Travaux', () => {
     });
   });
 
-  test('20.4.13 - La page d\'un chantier s\'ouvre dans l\'espace du chantier ; changer d\'espace ramène à la liste', async ({ page }) => {
+  test('20.4.20 - La page d\'un chantier s\'ouvre dans l\'espace du chantier ; changer d\'espace ramène à la liste', async ({ page }) => {
     // Un autre onglet a choisi l'Agglomération exemple en dernier
     await page.addInitScript(() => localStorage.setItem('adm-selected-city', 'agglo-exemple'));
     await ouvrirAdministration(page, '/admin/travaux/00000000-aaaa-4bbb-8ccc-000000000000/', { role: 'global' });
@@ -423,7 +423,7 @@ test.describe('20.4 - Travaux', () => {
     await expect(espace).toHaveAttribute('aria-label', /^Espace Agglomération exemple/);
   });
 
-  test('20.4.14 - Réglages : quitter avec des changements demande confirmation', async ({ page }) => {
+  test('20.4.21 - Réglages : quitter avec des changements demande confirmation', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/travaux/config/');
     await page.locator('[data-source="url"]').click();
     await expect(barre(page)).toBeVisible();
