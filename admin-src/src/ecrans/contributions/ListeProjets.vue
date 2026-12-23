@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
-import { Add01Icon, Clock01Icon, Folder01Icon, LeftToRightListBulletIcon, MapsIcon, Search01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, Alert02Icon, Clock01Icon, Folder01Icon, LeftToRightListBulletIcon, MapsIcon, RefreshIcon, Search01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -23,7 +23,6 @@ import FiltreCategories from './FiltreCategories.vue'
 import LigneProjet from './LigneProjet.vue'
 import { store } from '@/lib/store.js'
 import * as api from '@/lib/api.js'
-import { toast } from '@/lib/messages.js'
 
 /* Les projets de l'espace, en liste à côté de leur carte : onglets par état
  * (avec leur nombre), recherche, tri, catégories en pastilles avec le nombre
@@ -36,6 +35,8 @@ const etat = etatListe(store.city)
 const projets = ref([])
 const total = ref(0)
 const chargement = ref(true)
+// La lecture de la liste a échoué : on le dit, plutôt qu'un espace sans projet
+const erreur = ref('')
 const categories = ref([])
 const equipe = ref(null)
 const enCours = ref(new Set())
@@ -55,8 +56,10 @@ const segments = computed(() => [
 ])
 // Le nombre de projets de chaque catégorie dans l'onglet ouvert, avec la recherche
 const repartition = ref(null)
-// Tous les projets de l'onglet et des filtres, sans la pagination de la liste
+// Tous les projets de l'onglet et des filtres, sans la pagination de la liste ;
+// tant qu'ils ne sont pas lus (ou que leur lecture a échoué), la carte ne dit aucun nombre
 const projetsCarte = ref([])
+const carteLue = ref(false)
 // Les nombres de l'onglet sans la catégorie choisie : ceux de la pastille « Toutes »
 const chiffresOnglet = ref({ attente: null, publies: null })
 const totalOnglet = computed(() => {
@@ -127,10 +130,12 @@ async function chargerCarte() {
       if (!items.length || tous.length >= count) break
     }
     projetsCarte.value = tous
+    carteLue.value = true
   } catch (e) {
     if (n !== jetonCarte) return
     console.warn('[administration] projets de la carte', e)
     projetsCarte.value = []
+    carteLue.value = false
   }
 }
 
@@ -153,9 +158,11 @@ async function charger() {
     projets.value = liste.items
     total.value = liste.count
     comptesFiltres.value = filtree.value ? { attente: attente.count, publies: publies.count } : null
+    erreur.value = ''
   } catch (e) {
     if (n !== jeton) return
-    toast(`La liste n'a pas pu se charger : ${e.message}`, 'error')
+    console.warn('[administration] liste des projets', e)
+    erreur.value = e.message
     projets.value = []
     total.value = 0
   }
@@ -168,11 +175,15 @@ watch(() => [etat.statut, etat.miens], chargerRepartition)
 watch(() => [etat.statut, etat.categorie, etat.tri, etat.miens], () => { etat.page = 1; charger() })
 watch(() => [etat.statut, etat.categorie, etat.miens], chargerCarte)
 watch(() => etat.page, charger)
-onMounted(() => {
+// Tout ce que la page lit ; « Réessayer », après une lecture en échec, le relit
+function lireTout() {
   charger()
   chargerCarte()
   chargerChiffres()
   api.getCategories().then((c) => { categories.value = c || []; chargerRepartition() }).catch(() => {})
+}
+onMounted(() => {
+  lireTout()
   auteursEspace().then((e) => { equipe.value = e })
 })
 
@@ -235,7 +246,10 @@ const vide = computed(() => {
       <div class="min-w-0">
         <!-- Liste -->
         <div v-if="large || affichage === 'liste'" id="contrib-list-body" class="overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10" :aria-busy="chargement">
-          <EtatVide v-if="!chargement && !projets.length" :icone="vide.icone" :titre="vide.titre" :texte="vide.texte">
+          <EtatVide v-if="!chargement && erreur" :icone="Alert02Icon" titre="La liste ne s'est pas chargée" :texte="`${erreur}.`">
+            <Button variant="outline" @click="lireTout"><Icone :icone="RefreshIcon" /> Réessayer</Button>
+          </EtatVide>
+          <EtatVide v-else-if="!chargement && !projets.length" :icone="vide.icone" :titre="vide.titre" :texte="vide.texte">
             <Button v-if="vide.effacer" variant="outline" @click="effacerFiltres">Effacer les filtres</Button>
             <Button v-else-if="vide.creer" as-child>
               <RouterLink :to="adresses.nouveau"><Icone :icone="Add01Icon" /> Nouveau projet</RouterLink>
@@ -266,12 +280,12 @@ const vide = computed(() => {
             />
           </ul>
         </div>
-        <CarteProjets v-else v-model:survol="survol" :projets="surCarte" class="h-[68dvh] min-h-96" @ouvrir="ouvrir" />
+        <CarteProjets v-else v-model:survol="survol" :projets="surCarte" :lus="carteLue" class="h-[68dvh] min-h-96" @ouvrir="ouvrir" />
 
         <PaginationListe id="contrib-pagination" v-model="etat.page" :total="total" :par-page="PAR_PAGE" class="mt-5" />
       </div>
 
-      <CarteProjets v-if="large" v-model:survol="survol" :projets="surCarte" class="sticky top-6 h-[calc(100dvh-19rem)] min-h-[30rem]" @ouvrir="ouvrir" />
+      <CarteProjets v-if="large" v-model:survol="survol" :projets="surCarte" :lus="carteLue" class="sticky top-6 h-[calc(100dvh-19rem)] min-h-[30rem]" @ouvrir="ouvrir" />
     </div>
   </Onglets>
 </template>

@@ -3,8 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { Motion } from 'motion-v'
 import {
-  ArrowUpRight01Icon, Clock01Icon, Delete02Icon, File01Icon, Globe02Icon, Link01Icon, Location01Icon, MoreHorizontalIcon,
-  PencilEdit02Icon, Tick02Icon, ViewOffSlashIcon,
+  Alert02Icon, ArrowUpRight01Icon, Clock01Icon, Delete02Icon, File01Icon, Globe02Icon, Link01Icon, Location01Icon, MoreHorizontalIcon,
+  PencilEdit02Icon, RefreshIcon, Tick02Icon, ViewOffSlashIcon,
 } from '@hugeicons/core-free-icons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Skeleton } from '@/components/ui/skeleton'
 import { Stepper, StepperDescription, StepperIndicator, StepperItem, StepperSeparator, StepperTitle } from '@/components/ui/stepper'
 import EnTete from '@/components/EnTete.vue'
+import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import LienRetour from '@/components/LienRetour.vue'
 import MiniCarte from '@/components/MiniCarte.vue'
@@ -44,6 +45,8 @@ const props = defineProps({ id: { type: Number, required: true } })
 const router = useRouter()
 
 const projet = ref(null)
+// La lecture du projet a échoué : ce n'est pas un projet supprimé, la page le dit
+const erreur = ref('')
 const categories = ref([])
 const equipe = ref(null)
 const dossiers = ref([])
@@ -68,12 +71,16 @@ const quand = computed(() => {
   return `${date.charAt(0).toUpperCase()}${date.slice(1)}${qui ? `, par ${qui}` : ''}.`
 })
 
-onMounted(async () => {
+onMounted(charger)
+
+async function charger() {
+  erreur.value = ''
   const [p, cats, e] = await Promise.all([
-    api.getContribution(props.id).catch(() => null),
+    api.getContribution(props.id).catch((err) => { erreur.value = err.message; return null }),
     api.getCategories().catch(() => []),
     auteursEspace(),
   ])
+  if (erreur.value) return
   if (!p) { toast('Ce projet est introuvable : il a peut-être été supprimé.', 'error'); router.replace(adresses.liste); return }
   categories.value = cats || []
   equipe.value = e
@@ -85,7 +92,7 @@ onMounted(async () => {
   ])
   dossiers.value = docs || []
   article.value = await rendreArticle(md)
-})
+}
 
 // L'article est rendu par markdown.js, comme sur la fiche publique : HTML nettoyé
 async function rendreArticle(md) {
@@ -135,7 +142,10 @@ async function supprimer() {
 
 <template>
   <div id="contrib-detail" class="mx-auto max-w-6xl">
-    <div v-if="!projet" aria-busy="true">
+    <EtatVide v-if="erreur" seul :icone="Alert02Icon" titre="Le projet ne s'est pas chargé" :texte="`${erreur}.`">
+      <Button variant="outline" @click="charger"><Icone :icone="RefreshIcon" /> Réessayer</Button>
+    </EtatVide>
+    <div v-else-if="!projet" aria-busy="true">
       <Skeleton class="h-4 w-28" />
       <Skeleton class="mt-8 h-12 w-3/4 rounded-2xl" />
       <Skeleton class="mt-4 h-4 w-1/2" />

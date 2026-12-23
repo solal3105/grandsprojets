@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
-  Alert02Icon, Attachment01Icon, Image02Icon, Location01Icon, News01Icon, Note01Icon, SparklesIcon,
+  Alert02Icon, Attachment01Icon, Image02Icon, Location01Icon, News01Icon, Note01Icon, RefreshIcon, SparklesIcon,
 } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
 import ChoixImage from '@/components/ChoixImage.vue'
 import ChoixPastilles from '@/components/ChoixPastilles.vue'
 import EnTete from '@/components/EnTete.vue'
+import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import LienRetour from '@/components/LienRetour.vue'
 import { couleurCategorie, iconeCategorie, nomCategorie } from '@/lib/categories.js'
@@ -49,6 +50,8 @@ const router = useRouter()
 
 const LIMITE_DESCRIPTION = 500
 const chargement = ref(true)
+// La lecture du projet a échoué : ce n'est pas un projet supprimé, la page le dit
+const erreurLecture = ref('')
 const categories = ref([])
 const espace = ref(null) // centre, zoom et fonds de la carte publique de l'espace
 const base = reactive({ id: props.id, nom: '', approuve: false, trace: false, couverture: '', article: false })
@@ -120,12 +123,17 @@ const aidePublication = computed(() => {
 const retour = computed(() => (edition.value ? adresses.projet(base.id) : adresses.liste))
 
 /* ── Chargement ── */
-onMounted(async () => {
+onMounted(charger)
+
+async function charger() {
+  erreurLecture.value = ''
+  chargement.value = true
   const [cats, { marque, fonds }, projet] = await Promise.all([
     api.getCategories().catch(() => []),
     donneesEspace(),
-    props.id != null ? api.getContribution(props.id).catch(() => null) : null,
+    props.id != null ? api.getContribution(props.id).catch((e) => { erreurLecture.value = e.message; return null }) : null,
   ])
+  if (erreurLecture.value) { chargement.value = false; return }
   categories.value = cats || []
   espace.value = { ...vueEspace(marque), fonds, fondVille: marque?.default_basemap || null }
   if (props.id != null) {
@@ -143,7 +151,7 @@ onMounted(async () => {
   modifie.value = false
   // Venu de la page du projet par un élément de sa fiche : on ouvre sa partie
   if (/^#cw-sect-[a-z]+$/.test(location.hash)) aller(location.hash.slice(1))
-})
+}
 
 async function remplir(p) {
   Object.assign(base, { nom: p.project_name || '', approuve: !!p.approved, trace: !!p.geojson_url, couverture: p.cover_url || '', article: !!p.markdown_url })
@@ -262,7 +270,10 @@ async function enregistrer() {
 
 <template>
   <div class="mx-auto max-w-6xl">
-    <div v-if="chargement" aria-busy="true">
+    <EtatVide v-if="erreurLecture" seul :icone="Alert02Icon" titre="Le projet ne s'est pas chargé" :texte="`${erreurLecture}. Rien n'a été modifié.`">
+      <Button variant="outline" @click="charger"><Icone :icone="RefreshIcon" /> Réessayer</Button>
+    </EtatVide>
+    <div v-else-if="chargement" aria-busy="true">
       <Skeleton class="h-4 w-28" />
       <Skeleton class="mt-8 h-12 w-2/3 rounded-2xl" />
       <Skeleton class="mt-4 h-4 w-1/2" />

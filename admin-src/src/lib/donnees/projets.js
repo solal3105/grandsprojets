@@ -14,28 +14,24 @@ const TRIS = ['created_at', 'project_name', 'category', 'id']
 /**
  * Les projets de l'espace, filtrés, triés et par pages : { items, count }.
  * Un contributeur voit les siens et ceux qui sont publiés ; `mineOnly` ne
- * garde que les siens. Une lecture en échec rend une liste vide.
+ * garde que les siens. Une lecture en échec lève son erreur : une base qui ne
+ * répond pas n'est pas un espace sans projet.
  */
 export async function listContributions({ search = '', category, page = 1, pageSize = 20, mineOnly = false, sortBy = 'created_at', sortDir = 'desc', approved, createdAfter } = {}) {
-  try {
-    let q = base().from('contribution_uploads').select(COLONNES_LISTE, { count: 'exact' }).eq('ville', espace())
-    if (category) q = q.eq('category', category)
-    if (typeof approved === 'boolean') q = q.eq('approved', approved)
-    if (createdAfter) q = q.gte('created_at', createdAfter)
-    const recherche = ilikeAny(['project_name', 'meta', 'description'], search)
-    if (recherche) q = q.or(recherche)
-    const moi = store.user?.id
-    if (moi && mineOnly) q = q.eq('created_by', moi)
-    else if (moi && !store.isAdmin) q = q.or(`created_by.eq.${moi},approved.eq.true`)
-    const debut = Math.max(0, (page - 1) * pageSize)
-    q = q.order(TRIS.includes(sortBy) ? sortBy : 'created_at', { ascending: sortDir === 'asc' }).range(debut, debut + Math.max(1, pageSize) - 1)
-    const { data, error, count } = await q
-    if (error) throw error
-    return { items: data || [], count: count ?? data?.length ?? 0 }
-  } catch (e) {
-    console.error('[administration] liste des projets', e)
-    return { items: [], count: 0 }
-  }
+  let q = base().from('contribution_uploads').select(COLONNES_LISTE, { count: 'exact' }).eq('ville', espace())
+  if (category) q = q.eq('category', category)
+  if (typeof approved === 'boolean') q = q.eq('approved', approved)
+  if (createdAfter) q = q.gte('created_at', createdAfter)
+  const recherche = ilikeAny(['project_name', 'meta', 'description'], search)
+  if (recherche) q = q.or(recherche)
+  const moi = store.user?.id
+  if (moi && mineOnly) q = q.eq('created_by', moi)
+  else if (moi && !store.isAdmin) q = q.or(`created_by.eq.${moi},approved.eq.true`)
+  const debut = Math.max(0, (page - 1) * pageSize)
+  q = q.order(TRIS.includes(sortBy) ? sortBy : 'created_at', { ascending: sortDir === 'asc' }).range(debut, debut + Math.max(1, pageSize) - 1)
+  const { data, error, count } = await q
+  if (error) throw error
+  return { items: data || [], count: count ?? data?.length ?? 0 }
 }
 
 /** Un projet entier, ou null s'il n'existe pas (ou plus) pour ce compte. */

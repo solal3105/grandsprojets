@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, ecrits, depose, messages, STOCKAGE } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, simulerAdministration, ecrits, depose, messages, STOCKAGE } from './fixtures/administration-simulee.js';
 
 /**
  * 20.2 - Administration en Vue : Carte (section contributions)
@@ -305,5 +305,25 @@ test.describe('20.2 - Carte', () => {
     await lignes(page).first().hover();
     await expect.poll(() => carte.evaluate((el) => el.__carte.getStyle().sources['op-projet-choisi'].data.features.length)).toBeGreaterThan(0);
     expect(externes).toEqual([]);
+  });
+
+  test('20.2.16 - Une base qui ne répond pas n\'est pas un espace sans projet : la liste le dit, puis se relit', async ({ page }) => {
+    await simulerAdministration(page);
+    // Les lectures des projets échouent, le reste de la base répond (la dernière route posée passe devant la base simulée)
+    const PROJETS = /\/rest\/v1\/contribution_uploads\?/;
+    const panne = (route) => (route.request().method() === 'GET'
+      ? route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'upstream connect error' }) })
+      : route.fallback());
+    await page.route(PROJETS, panne);
+    await page.goto('/admin/contributions/');
+    await expect(page.getByText('La liste ne s\'est pas chargée')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Aucun projet pour l\'instant')).toHaveCount(0);
+    // La carte ne compte pas ce qu'elle n'a pas pu lire
+    await expect(page.locator('#contrib-carte-nombre')).toHaveCount(0);
+
+    await page.unroute(PROJETS, panne);
+    await page.getByRole('button', { name: 'Réessayer' }).click();
+    await expect(lignes(page)).toHaveCount(20);
+    await expect(page.getByText('La liste ne s\'est pas chargée')).toHaveCount(0);
   });
 });
