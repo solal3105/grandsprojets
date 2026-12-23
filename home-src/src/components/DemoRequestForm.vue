@@ -64,6 +64,7 @@ import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import Bouton from '@/components/Bouton.vue'
 import Champ from '@/components/Champ.vue'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { erreurAdresse } from '@/lib/coordonnees.mjs'
 
 /* Le champ message s'ecrit tout seul tant qu'on n'y a pas touche.
  *
@@ -140,9 +141,11 @@ const submitted = ref(false)
 const errorMsg = ref('')
 
 async function handleSubmit() {
+  // L'adresse se vérifie avec la règle du serveur, qui dit le champ à corriger
+  errorMsg.value = erreurAdresse(form.email)
+  if (errorMsg.value) return
   submitting.value = true
   submitted.value = false
-  errorMsg.value = ''
 
   try {
     const payload = {
@@ -160,6 +163,12 @@ async function handleSubmit() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
+    // Un refus dit ce qu'il faut corriger : les mots du serveur s'affichent tels quels
+    const corps = res.ok ? null : await res.json().catch(() => ({}))
+    if (res.status === 400 && corps.error) {
+      errorMsg.value = corps.error
+      return
+    }
     if (!res.ok) throw new Error(`contact-lead ${res.status}`)
 
     // La conversion du site vitrine. `referrer` dit d'où vient la demande
@@ -176,7 +185,7 @@ async function handleSubmit() {
   } catch (err) {
     console.error('[DemoRequestForm] Error:', err)
     window.OPAnalytics?.capture('contact_request_failed', { referrer: props.referrer })
-    errorMsg.value = "Nous n'avons pas pu enregistrer votre demande. Vérifiez votre connexion et réessayez dans un instant."
+    errorMsg.value = "Nous n'avons pas pu enregistrer votre demande. Réessayez dans un instant."
   } finally {
     submitting.value = false
   }

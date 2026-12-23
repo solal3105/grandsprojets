@@ -20,6 +20,7 @@ import { FORMULAIRE_CORS, jsonResp } from './lib/http.mjs';
 import { hasServiceKey, svcInsert } from './lib/supabase-service.mjs';
 import { POIDS, POPULATION, ENGAGEMENTS, borner, estTarife, euros, estimer } from '../../home-src/src/data/tarification.mjs';
 import { nombre } from '../../admin-src/src/lib/nombres.js';
+import { erreurAdresse, erreurTelephone } from '../../home-src/src/lib/coordonnees.mjs';
 
 /* Ce que le formulaire accepte en vingt-quatre heures, compté par la base
    (`lib/public-mail.mjs`). Par adresse, en messages : celle d'un tiers ne doit
@@ -27,11 +28,6 @@ import { nombre } from '../../admin-src/src/lib/nombres.js';
    messages : très au-dessus de l'usage (une demande par jour au plus
    jusqu'ici). */
 export const LIMITS = { ip: 20, recipient: 3, total: 100 };
-
-// Volontairement permissif : ne pas rejeter une adresse réelle mal formée à
-// la marge, pas valider la RFC 5322.
-const EMAIL_RE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i;
-const TELEPHONE_RE = /^[\d\s().+-]{6,30}$/;
 
 const json = (status, body) => jsonResp(status, body, FORMULAIRE_CORS);
 
@@ -92,14 +88,14 @@ export default async (req, context) => {
     return json(400, { error: 'Corps de requête invalide' });
   }
 
+  // Les mots de la page, qu'elle affiche tels quels : ils disent quel champ corriger
   const email = String(body?.email || '').trim().slice(0, 180);
-  if (!EMAIL_RE.test(email)) return json(400, { error: 'Adresse e-mail invalide' });
-
   const telephone = String(body?.telephone || '').trim().slice(0, 30);
-  if (telephone && !TELEPHONE_RE.test(telephone)) return json(400, { error: 'Numéro de téléphone invalide' });
+  const erreur = erreurAdresse(email) || erreurTelephone(telephone);
+  if (erreur) return json(400, { error: erreur });
 
   const reglages = lireReglages(body);
-  if (!reglages) return json(400, { error: 'Réglages de l\'estimation invalides' });
+  if (!reglages) return json(400, { error: 'Les réglages de cette estimation sont incomplets. Rechargez la page, puis réessayez.' });
 
   const serviceDisponible = hasServiceKey();
   if (!serviceDisponible) console.warn('[tarif-lead] SUPABASE_SERVICE_ROLE_KEY absente : la demande ne sera pas enregistrée');
@@ -113,7 +109,8 @@ export default async (req, context) => {
     }
 
     /* Au plafond d'une adresse ou du formulaire, la demande est gardée sans
-       message : l'écran dit alors qu'on l'a bien reçue, sans promettre d'envoi. */
+       message : l'écran dit alors que l'estimation n'est pas partie, et
+       comment nous écrire. */
     const mail = maySend(reservation)
       ? await envoyerMessageTarif({ email, telephone, ...reglages })
       : heldMail(reservation);
@@ -145,6 +142,8 @@ export default async (req, context) => {
     }
 
     console.log(`[tarif-lead] demande reçue (${reglages.population} habitants, ${reglages.modules.length} module(s), message : ${mail.status}, enregistrée : ${stored})`);
+    // Ni ligne ni message : la demande serait perdue, l'écran doit le dire (comme contact-lead).
+    if (!stored && mail.status !== 'envoye') return json(502, { error: 'Demande impossible à enregistrer' });
     // `mailed` sert à l'écran : il ne promet un message que s'il est parti.
     return json(200, { ok: true, stored, mailed: mail.status === 'envoye' });
   } catch (e) {

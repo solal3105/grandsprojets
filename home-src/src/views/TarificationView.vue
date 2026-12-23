@@ -289,10 +289,15 @@
 
               <!-- Recevoir l'estimation par e-mail : la demande part par
                    /api/tarif-lead, qui envoie les montants et le lien du
-                   document, l'équipe en copie invisible. -->
+                   document, l'équipe en copie invisible. Sans ce message,
+                   personne n'est prévenu : l'écran mène au formulaire. -->
               <div id="tarif-envoi" class="mt-6 rounded-2xl bg-white/10 p-4">
                 <p v-if="demande.envoyee" id="tarif-envoi-merci" class="text-sm leading-relaxed" role="status">
-                  {{ demande.mailee ? `C'est envoyé à ${demande.email}.` : `Nous avons bien reçu votre demande : un membre de l'équipe vous écrit à ${demande.email}.` }}
+                  <template v-if="demande.mailee">C'est envoyé à {{ demande.email }}.</template>
+                  <template v-else>
+                    L’estimation n’a pas pu partir par e-mail. Pour en parler avec nous, écrivez-nous par
+                    <router-link :to="{ query: route.query, hash: '#contact' }" class="font-semibold underline underline-offset-2">le formulaire en bas de page</router-link>.
+                  </template>
                 </p>
                 <form v-else id="tarif-envoi-form" @submit.prevent="envoyerEstimation">
                   <p class="text-sm leading-relaxed">Recevez cette estimation par e-mail, avec le document à imprimer. Elle ne vous engage à rien.</p>
@@ -469,6 +474,7 @@ import { chargerTerritoire, cleValide } from '../data/territoires.mjs'
 import { chiffrerTerritoire, nomPresume } from '../data/voirie.mjs'
 import { modules, moduleByKey } from '../data/modules.js'
 import { UGAP_FICHE_URL } from '@/data/siteUrls.js'
+import { erreurAdresse, erreurTelephone } from '../lib/coordonnees.mjs'
 import {
   POPULATION, REPERES, ENGAGEMENTS, SEUILS, SOUS_LES_SEUILS, MISE_EN_SERVICE,
   estimer, estTarife, prixUnitaire, poidsDe, curseurVersPopulation, populationVersCurseur, borner,
@@ -664,15 +670,17 @@ const remiseSur = (cle) => (estimation.value.remiseModules.module === cle ? esti
 const prixModule = (cle) => (cle === 'chantiers' ? chiffrage.value?.mensuel || 0 : prixUnitaire(population.value) * poidsDe(cle))
 
 /* L'estimation par e-mail : une adresse, un téléphone si l'on veut, et les
- * réglages du moment. La fonction /api/tarif-lead prévient l'équipe, envoie
- * l'accusé de réception et range la demande avec les demandes de contact.
- * `mailee` dit si l'accusé est bien parti : l'écran ne promet un message que
- * s'il a eu lieu. */
+ * réglages du moment. La fonction /api/tarif-lead envoie l'estimation, l'équipe
+ * en copie invisible, et range la demande avec les demandes de contact.
+ * `mailee` dit si le message est bien parti : sans lui, l'équipe n'est pas
+ * prévenue, et l'écran ne promet ni message ni réponse. Les coordonnées se
+ * vérifient avant l'envoi avec la règle du serveur (lib/coordonnees.mjs). */
 const demande = ref({ email: '', telephone: '', envoi: false, envoyee: false, mailee: false, erreur: '' })
 
 async function envoyerEstimation() {
+  demande.value.erreur = erreurAdresse(demande.value.email) || erreurTelephone(demande.value.telephone)
+  if (demande.value.erreur) return
   demande.value.envoi = true
-  demande.value.erreur = ''
   try {
     const r = await fetch('/api/tarif-lead', {
       method: 'POST',
@@ -690,6 +698,8 @@ async function envoyerEstimation() {
       }),
     })
     const corps = await r.json().catch(() => ({}))
+    // Un refus du serveur dit ce qu'il faut corriger : ses mots s'affichent tels quels
+    if (r.status === 400 && corps.error) { demande.value.erreur = corps.error; return }
     if (!r.ok || !corps.ok) throw new Error(corps.error || `HTTP ${r.status}`)
     demande.value.envoyee = true
     demande.value.mailee = corps.mailed === true

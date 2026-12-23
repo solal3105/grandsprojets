@@ -455,4 +455,50 @@ test.describe('0.39 - L\'estimateur de prix', () => {
     await page.waitForTimeout(300);
     await telleQuelle();
   });
+
+  /* Non-régression : l'adresse sans « .fr » et le numéro avec son poste
+     partaient, le serveur les refusait, et la page disait seulement de
+     réessayer : Hélène réessayait à l'identique */
+  test('0.39.14 - une adresse ou un numéro mal écrits disent quel champ corriger, et un refus du serveur dit le sien', async ({ page }) => {
+    await page.goto(`${PAGE}?population=12000&modules=carte&annees=3`, { waitUntil: 'domcontentloaded' });
+    const envois = [];
+    const refus = 'Les réglages de cette estimation sont incomplets. Rechargez la page, puis réessayez.';
+    await page.route('**/api/tarif-lead', (route) => {
+      envois.push(route.request().postDataJSON());
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: refus }) });
+    });
+    const alerte = page.locator('#tarif-envoi-form [role="alert"]');
+    const envoyer = () => page.locator('#tarif-envoi-form button[type="submit"]').click();
+
+    // Le navigateur accepte une adresse sans point (type="email") : la page la vérifie avant d'envoyer
+    await page.locator('#tarif-envoi-email').fill('helene.elue+1@exemple');
+    await envoyer();
+    await expect(alerte).toContainText('Vérifiez votre adresse e-mail');
+    await page.locator('#tarif-envoi-email').fill('helene.elue+1@exemple.fr');
+    await page.locator('#tarif-envoi-tel').fill('04 50 20 00 00 poste 12');
+    await envoyer();
+    await expect(alerte).toContainText('Vérifiez votre numéro de téléphone');
+    expect(envois).toHaveLength(0);
+
+    // Ce que le serveur refuse encore, ses mots le disent
+    await page.locator('#tarif-envoi-tel').fill('04 50 20 00 00');
+    await envoyer();
+    await expect(alerte).toHaveText(refus);
+    expect(envois).toHaveLength(1);
+    await expect(page.locator('#tarif-envoi-merci')).toHaveCount(0);
+  });
+
+  /* Non-régression : sans message parti, la page annonçait qu'« un membre de
+     l'équipe vous écrit », alors que personne n'était prévenu */
+  test('0.39.15 - sans message parti, la page ne promet ni message ni réponse, et mène au formulaire', async ({ page }) => {
+    await page.goto(`${PAGE}?population=12000&modules=carte&annees=3`, { waitUntil: 'domcontentloaded' });
+    await page.route('**/api/tarif-lead', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, stored: true, mailed: false }) }));
+    await page.locator('#tarif-envoi-email').fill('helene.elue+3@exemple.fr');
+    await page.locator('#tarif-envoi-form button[type="submit"]').click();
+    const merci = page.locator('#tarif-envoi-merci');
+    await expect(merci).toContainText('L’estimation n’a pas pu partir par e-mail.');
+    await expect(merci).not.toContainText('vous écrit');
+    await merci.getByRole('link', { name: 'le formulaire en bas de page' }).click();
+    await expect(page).toHaveURL(/\/tarification\?.*population=12000.*#contact$/);
+  });
 });
