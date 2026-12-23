@@ -479,7 +479,7 @@ import { erreurAdresse, erreurTelephone } from '../lib/coordonnees.mjs'
 import {
   POPULATION, REPERES, ENGAGEMENTS, SEUILS, SOUS_LES_SEUILS, MISE_EN_SERVICE,
   estimer, estTarife, prixUnitaire, poidsDe, curseurVersPopulation, populationVersCurseur, borner,
-  euros, pourcent,
+  euros, pourcent, jourDe, finDeValidite,
 } from '../data/tarification.mjs'
 import { nombre, pluriel } from '@admin/nombres.js'
 import { useChiffreAnime } from '../composables/useChiffreAnime.js'
@@ -806,22 +806,18 @@ onMounted(() => {
   else if (!route.query.population) router.replace({ query: requete(), hash: route.hash })
 })
 
-/* Le destinataire de l'estimation. La validité par défaut : soixante jours. */
-const dansSoixanteJours = () => {
-  const d = new Date()
-  d.setDate(d.getDate() + 60)
-  return d.toISOString().slice(0, 10)
-}
+/* Le destinataire de l'estimation, et sa validité : soixante jours par défaut */
 const destinataire = ref({
   collectivite: String(route.query.collectivite || ''),
   contact: String(route.query.contact || ''),
   suivi: String(route.query.suivi || ''),
-  valide: String(route.query.valide || dansSoixanteJours()),
+  valide: String(route.query.valide || finDeValidite(jourDe())),
 })
 
 function ouvrirEstimation() {
   mesurer('pricing_estimate_document_opened', { modules: retenus.value, years: annees.value, territory_key: territoire.value?.cle || null })
-  const q = { ...requete(), collectivite: destinataire.value.collectivite.trim() }
+  // Le document garde le jour où il est établi : son lien, copié, dit la même chose à chaque ouverture
+  const q = { ...requete(), collectivite: destinataire.value.collectivite.trim(), etablie: jourDe() }
   if (destinataire.value.contact.trim()) q.contact = destinataire.value.contact.trim()
   if (destinataire.value.suivi.trim()) q.suivi = destinataire.value.suivi.trim()
   if (destinataire.value.valide) q.valide = destinataire.value.valide

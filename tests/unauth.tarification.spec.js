@@ -525,4 +525,21 @@ test.describe('0.39 - L\'estimateur de prix', () => {
     expect(lien.origin + lien.pathname).toBe('https://openprojets.com/tarification');
     expect(Object.fromEntries(lien.searchParams)).toMatchObject({ population: '12000', modules: 'carte,travaux', annees: '3' });
   });
+
+  /* Non-régression : le document prenait la date du jour d'ouverture, et sa
+     validité courait de là ; le lien du message ne portait aucune date */
+  test('0.39.17 - le document d\'estimation garde la date de la demande et sa validité', async ({ page }) => {
+    const date = (intitule) => page.locator('#estimation dt', { hasText: intitule }).locator('xpath=following-sibling::dd');
+    await page.goto(`${PAGE}/estimation?population=12000&modules=carte&annees=3&etablie=2026-11-02`, { waitUntil: 'domcontentloaded' });
+    await expect(date('Établie le')).toHaveText('2 novembre 2026');
+    await expect(date('Valable jusqu')).toHaveText('1 janvier 2027');
+
+    // Le document préparé par l'équipe est daté du jour où elle l'établit
+    const jour = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    await page.goto(`${PAGE}?population=12000&modules=carte&annees=3&commercial=1`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#estimation-form input[type="text"]').nth(0).fill('Ville de Trifouillis');
+    await page.locator('#estimation-form button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/tarification\/estimation\?/);
+    expect(new URL(page.url()).searchParams.get('etablie')).toBe(jour(new Date()));
+  });
 });
