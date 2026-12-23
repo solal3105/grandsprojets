@@ -2,6 +2,7 @@
  * flux open data que la collectivité a branché (city_modules.config.url), ou
  * les chantiers saisis dans l'administration (fonction travaux-geojson).
  * Les deux ramènent des entités aux mêmes propriétés, lues ci-dessous. */
+import { aujourdhuiAParis, jourCalendaire } from '@admin/dates.js'
 import { emprise } from '@admin/geo.js'
 import { iconeDonnee } from '@admin/presentation.js'
 import { lienSur } from '@admin/securite.js'
@@ -10,10 +11,19 @@ import { unefois } from './memoire.js'
 const JOUR = 86400000
 // Un chantier sans icône réglée prend celle des travaux, partout (liste, détail, repère)
 const ICONE_CHANTIER = 'fa-solid fa-person-digging'
-const date = (v) => {
-  const t = v ? new Date(v).getTime() : NaN
-  return Number.isNaN(t) ? null : t
+
+/* Les dates d'un chantier sont des jours du calendrier (de Paris, `jourCalendaire`), comptés ici
+ * en jours depuis le 1er janvier 1970 : la mesure de la liste, de la frise et du filtre de la
+ * carte. Son premier et son dernier jour comptent en entier. */
+const numero = (date) => {
+  const jour = jourCalendaire(date)
+  return jour ? Date.parse(jour) / JOUR : null
 }
+/** Aujourd'hui à Paris, en jours depuis 1970. */
+export const jourDAujourdhui = () => numero(aujourdhuiAParis())
+/** Le jour écrit (« 2026-12-23 ») d'un jour compté depuis 1970 : ce que lisent dateCourte et dateLongue. */
+export const jourEcrit = (n) => new Date(n * JOUR).toISOString().slice(0, 10)
+
 const texte = (...valeurs) => valeurs.map((v) => String(v ?? '').trim()).find(Boolean) || ''
 
 /** Les mesures de police (« Circulation alternée, Stationnement interdit ») en liste. */
@@ -34,15 +44,15 @@ function chantier(f, index) {
     nature,
     famille: texte(p.nature_chantier, p.nature_travaux, p.nature),
     etat: texte(p.etat),
-    debut: date(p.date_debut),
-    fin: date(p.date_fin),
+    debut: numero(p.date_debut),
+    fin: numero(p.date_fin),
     adresse: texte(p.adresse, p.localisation),
     commune: texte(p.commune),
     intervenant: texte(p.intervenant),
     mesures: mesures(p.mesures_police),
     description: texte(p.description),
     contact: lienSur(p.contact_url),
-    majLe: date(p.last_update),
+    majLe: jourCalendaire(p.last_update) || null,
   }
 }
 
@@ -68,10 +78,10 @@ export function lireChantiers(ville, config) {
         type: 'Feature',
         id: i,
         geometry: f.geometry,
-        // La carte filtre par date sans relire la liste : bornes en jours
+        // La carte filtre par date sans relire la liste : ses bornes, en jours
         properties: {
-          d: chantiers[i].debut == null ? -1e9 : Math.floor(chantiers[i].debut / JOUR),
-          f: chantiers[i].fin == null ? 1e9 : Math.floor(chantiers[i].fin / JOUR),
+          d: chantiers[i].debut ?? -1e9,
+          f: chantiers[i].fin ?? 1e9,
           i: chantiers[i].icone,
         },
       })),
@@ -80,13 +90,13 @@ export function lireChantiers(ville, config) {
   })
 }
 
-/** Un chantier est-il ouvert ce jour-là (en millisecondes) ? */
-export const ouvertLe = (c, t) => (c.debut == null || c.debut <= t) && (c.fin == null || c.fin >= t)
+/** Un chantier est-il ouvert ce jour-là (en jours depuis 1970), de son premier jour au soir du dernier ? */
+export const ouvertLe = (c, jour) => (c.debut == null || c.debut <= jour) && (c.fin == null || c.fin >= jour)
 
-/** L'avancement du chantier aujourd'hui, de 0 à 1, ou null sans dates. */
-export function avancement(c, maintenant = Date.now()) {
+/** La part de ses jours déjà passée, de 0 (son premier jour) à 1 (le dernier) ; null sans ses deux dates ou sur un seul jour. */
+export function avancement(c, jour = jourDAujourdhui()) {
   if (c.debut == null || c.fin == null || c.fin <= c.debut) return null
-  return Math.min(1, Math.max(0, (maintenant - c.debut) / (c.fin - c.debut)))
+  return Math.min(1, Math.max(0, (jour - c.debut) / (c.fin - c.debut)))
 }
 
 export { JOUR }

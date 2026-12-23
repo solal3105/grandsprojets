@@ -16,7 +16,7 @@ import { approcher, cadrer } from '@admin/carte/outils.js'
 import { attendrePoliceIcones } from '@admin/carte/pictos.js'
 import { accord } from '@admin/nombres.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
-import { JOUR, lireChantiers, ouvertLe } from '@/lib/donnees/travaux.js'
+import { jourDAujourdhui, lireChantiers, ouvertLe } from '@/lib/donnees/travaux.js'
 import DetailChantier from './DetailChantier.vue'
 import Frise from './Frise.vue'
 import { CHOISI, INTERACTIVES, SOURCE, filtrerParJour, mettreEnAvant, poserChantiers } from './couches.js'
@@ -40,7 +40,8 @@ Promise.all([lireChantiers(espace.value.ville, props.module.config), attendrePol
   .catch(() => { erreur.value = true })
 
 const couleur = props.module.couleur || couleurDuTheme('--mod-travaux')
-const jour = ref(Math.floor(Date.now() / JOUR))
+const jour = ref(jourDAujourdhui()) // en jours depuis 1970
+const ouvertCeJour = (c) => ouvertLe(c, jour.value)
 
 // Les familles de travaux les plus fréquentes deviennent des filtres
 const familles = ref([])
@@ -67,7 +68,7 @@ const dansZone = (c) => {
 }
 
 const ouverts = computed(() => (donnees.value?.chantiers || [])
-  .filter((c) => ouvertLe(c, jour.value * JOUR + JOUR / 2) && (!familles.value.length || familles.value.includes(c.famille))))
+  .filter((c) => ouvertCeJour(c) && (!familles.value.length || familles.value.includes(c.famille))))
 const visibles = computed(() => ouverts.value.filter(dansZone).sort((a, b) => (a.fin ?? Infinity) - (b.fin ?? Infinity)))
 
 // Une liste longue s'affiche par pages, la suite vient en défilant
@@ -121,8 +122,8 @@ watch([choisi, () => map.value, donnees], ([c, m, d]) => {
   const trace = mettreEnAvant(m, c ? c.id : null, entite, couleur)
   if (!c) return
   // Un chantier choisi hors de la date montrée : la frise va à ses dates
-  if (c.debut != null && c.debut > jour.value * JOUR + JOUR) jour.value = Math.floor(c.debut / JOUR)
-  if (c.fin != null && c.fin < jour.value * JOUR) jour.value = Math.floor(c.fin / JOUR)
+  if (c.debut != null && c.debut > jour.value) jour.value = c.debut
+  if (c.fin != null && c.fin < jour.value) jour.value = c.fin
   deplier('milieu').then(() => {
     if (choisi.value !== c) return
     approcher(m, [entite], { duree: sansAnimation.value ? 0 : 1200 })

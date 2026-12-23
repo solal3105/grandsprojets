@@ -4,17 +4,18 @@ import { computed } from 'vue'
 import { PauseIcon, PlayIcon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import { Slider } from '@/components/ui/slider'
-import { JOUR } from '@/lib/donnees/travaux.js'
+import { JOUR, jourDAujourdhui, jourEcrit } from '@/lib/donnees/travaux.js'
 import { moisCourt } from '@admin/dates.js'
 
 /* La frise des chantiers : combien sont ouverts chaque semaine, de trois mois
  * en arrière à neuf mois devant, et le jour que montre la carte. On le
  * choisit au curseur, on revient à aujourd'hui, ou on laisse défiler les
- * semaines pour voir la ville changer. */
+ * semaines pour voir la ville changer. Les jours sont ceux du calendrier,
+ * comptés depuis 1970 : `jour * JOUR` est leur minuit UTC, et s'écrit en UTC. */
 const props = defineProps({ chantiers: { type: Array, required: true } })
 const jour = defineModel({ type: Number, required: true }) // en jours depuis 1970
 
-const aujourdhui = Math.floor(Date.now() / JOUR)
+const aujourdhui = jourDAujourdhui()
 const DEBUT = aujourdhui - 91
 const FIN = aujourdhui + 273
 const SEMAINES = Math.ceil((FIN - DEBUT) / 7)
@@ -22,8 +23,8 @@ const SEMAINES = Math.ceil((FIN - DEBUT) / 7)
 const barres = computed(() => {
   const n = Array.from({ length: SEMAINES }, () => 0)
   for (const c of props.chantiers) {
-    const d = c.debut == null ? DEBUT : Math.floor(c.debut / JOUR)
-    const f = c.fin == null ? FIN : Math.floor(c.fin / JOUR)
+    const d = c.debut ?? DEBUT
+    const f = c.fin ?? FIN
     const a = Math.max(0, Math.floor((d - DEBUT) / 7))
     const b = Math.min(SEMAINES - 1, Math.floor((f - DEBUT) / 7))
     for (let i = a; i <= b; i++) n[i]++
@@ -36,20 +37,21 @@ const semaineChoisie = computed(() => Math.floor((jour.value - DEBUT) / 7))
 const mois = computed(() => {
   const liste = []
   const d = new Date(DEBUT * JOUR)
-  d.setDate(1)
-  d.setMonth(d.getMonth() + 1)
+  d.setUTCDate(1)
+  d.setUTCMonth(d.getUTCMonth() + 1)
   // Un mois sur deux : la frise tient dans la largeur du panneau
   while (d.getTime() < FIN * JOUR) {
-    const nom = d.getMonth() === 0 ? String(d.getFullYear()) : moisCourt(d)
-    liste.push({ cle: d.getTime(), x: ((d.getTime() / JOUR - DEBUT) / (FIN - DEBUT)) * 100, nom })
-    d.setMonth(d.getMonth() + 2)
+    const n = d.getTime() / JOUR
+    const nom = d.getUTCMonth() === 0 ? String(d.getUTCFullYear()) : moisCourt(jourEcrit(n))
+    liste.push({ cle: n, x: ((n - DEBUT) / (FIN - DEBUT)) * 100, nom })
+    d.setUTCMonth(d.getUTCMonth() + 2)
   }
   return liste
 })
 
 const libelle = computed(() => {
   if (jour.value === aujourdhui) return 'Aujourd\'hui'
-  const date = new Date(jour.value * JOUR).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const date = new Date(jour.value * JOUR).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
   return `Le ${date}`
 })
 

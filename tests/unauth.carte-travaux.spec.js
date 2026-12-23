@@ -1,0 +1,112 @@
+// @ts-check
+import { test, expect } from './fixtures/mapbox-simule.js';
+
+/**
+ * 0.125 - Carte : les jours d'un chantier (module Travaux)
+ *
+ * Les dates d'un chantier sont des jours du calendrier, ceux de Paris : la
+ * carte, la liste, la fiche et la frise disent la même chose quel que soit le
+ * fuseau de qui regarde et l'heure qu'il est, à 23 h 30 comme à 0 h 30. Les
+ * chantiers sont simulés (le flux de l'espace et la fonction travaux-geojson
+ * répondent par la même collection), le jour est fixé par l'horloge de la page.
+ */
+
+const TRAVAUX = '/ville/metropole-lyon/travaux';
+// Un jour du calendrier en jours depuis 1970 : ce que comptent la frise et le filtre de la carte
+const numeroDuJour = (jour) => Date.parse(jour) / 86400000;
+
+const chantier = (gid, name, famille, date_debut, date_fin, decalage) => ({
+  type: 'Feature',
+  geometry: { type: 'Point', coordinates: [4.835 + decalage, 45.764 + decalage / 2] },
+  properties: { gid, name, nature_chantier: famille, date_debut, date_fin, adresse: `${gid} rue de l'Essai`, commune: 'Lyon' },
+});
+const CHANTIERS = {
+  type: 'FeatureCollection',
+  features: [
+    chantier('fin-le-23', 'Réfection de la chaussée, rue Garibaldi', 'Voirie', '2026-12-01', '2026-12-23', 0),
+    chantier('fin-le-25', 'Remplacement de l\'éclairage, cours Lafayette', 'Éclairage public', '2026-12-10', '2026-12-25', 0.001),
+    chantier('debut-le-28', 'Création d\'un plateau piéton, rue Mercière', 'Voirie', '2026-12-28', '2027-02-01', 0.002),
+    chantier('treize-mois', 'Démolition de la friche, quai Perrache', 'Démolition', '2026-03-02', '2027-03-26', 0.003),
+    chantier('fin-le-22', 'Reprise du réseau d\'eaux pluviales', 'Réseaux', '2026-12-15', '2026-12-22', -0.001),
+    // Des instants plutôt que des jours : le 21 décembre à minuit à Paris, puis le 23 au soir
+    chantier('instants', 'Branchement électrique, rue Duguesclin', 'Réseaux', '2026-12-20T23:00:00Z', '2026-12-23T22:59:59Z', -0.002),
+  ],
+};
+
+/** Le flux de Lyon et la fonction des chantiers saisis répondent par les chantiers de l'essai. */
+async function simulerChantiers(page) {
+  const repondre = (route) => route.fulfill({ contentType: 'application/geo+json', body: JSON.stringify(CHANTIERS) });
+  await page.route('https://data.grandlyon.com/**', repondre);
+  await page.route('**/.netlify/functions/travaux-geojson**', repondre);
+}
+
+const panneau = (page) => page.getByLabel('Panneau de la carte');
+const lignes = (page) => panneau(page).locator('ul > li > button');
+const fiche = (page) => panneau(page).locator('article');
+// La frise reste lisible pendant qu'un chantier ouvert couvre la liste (rendue inerte)
+const curseur = (page) => page.getByRole('slider', { name: 'Jour montré sur la carte', includeHidden: true });
+const compte = (page) => panneau(page).getByText(/ouverts? ce jour-là/);
+
+/** Travaux à l'heure dite (l'horloge part de là et avance, les chiffres de la page s'animent), la liste chargée. */
+async function ouvrirTravaux(page, instant, requete = '') {
+  await page.clock.install({ time: new Date(instant) });
+  await simulerChantiers(page);
+  await page.goto(`${TRAVAUX}${requete}`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('region', { name: 'Carte', exact: true })).toBeAttached({ timeout: 20000 });
+  await expect(panneau(page).getByRole('heading', { name: 'Chantiers' })).toBeVisible({ timeout: 20000 });
+}
+
+/** Le jour que filtre la carte, lu sur sa couche des repères. */
+const jourDeLaCarte = (page) => page.getByRole('region', { name: 'Carte', exact: true }).evaluate((el) => {
+  const filtre = JSON.stringify(el.__carte?.getFilter('op-chantiers-pastilles') ?? null);
+  return Number(/\["<=",\["get","d"\],(-?\d+)\]/.exec(filtre)?.[1] ?? NaN);
+});
+
+test.describe('0.125 - Carte : les jours d\'un chantier', () => {
+
+  test.describe('le 23 décembre à 23 h 30 à Paris, vu d\'Auckland où c\'est déjà le 24', () => {
+    test.use({ timezoneId: 'Pacific/Auckland' });
+
+    test('0.125.1 - Un chantier est ouvert jusqu\'au soir de son dernier jour, partout pareil', async ({ page }) => {
+      await ouvrirTravaux(page, '2026-12-23T23:30:00+01:00');
+      // Ceux qui finissent le 23 (en jour comme en instant) sont encore ouverts : la liste, le compte et la carte le disent
+      await expect(compte(page)).toHaveText('4 ouverts ce jour-là');
+      await expect(lignes(page)).toHaveCount(4);
+      await expect(lignes(page).filter({ hasText: 'Branchement électrique' })).toHaveCount(1);
+      await expect(curseur(page)).toHaveAttribute('aria-valuenow', String(numeroDuJour('2026-12-23')));
+      await expect.poll(() => jourDeLaCarte(page)).toBe(numeroDuJour('2026-12-23'));
+
+      await lignes(page).filter({ hasText: 'rue Garibaldi' }).click();
+      await expect(fiche(page)).toContainText('En cours');
+      await expect(fiche(page)).toContainText('Se termine aujourd\'hui');
+      await expect(fiche(page)).toContainText('Du 1 décembre 2026 au 23 décembre 2026');
+      await fiche(page).getByRole('button', { name: 'Tous les chantiers' }).click();
+      // Une fin le surlendemain : deux jours encore, quelle que soit l'heure
+      await lignes(page).filter({ hasText: 'cours Lafayette' }).click();
+      await expect(fiche(page)).toContainText('Encore 2 jours');
+    });
+  });
+
+  test.describe('le 24 décembre à 0 h 30 à Paris, vu de Los Angeles où c\'est encore le 23', () => {
+    test.use({ timezoneId: 'America/Los_Angeles' });
+
+    test('0.125.4 - Le lendemain du dernier jour, le chantier est terminé, partout pareil', async ({ page }) => {
+      await ouvrirTravaux(page, '2026-12-24T00:30:00+01:00', '?chantier=fin-le-23');
+      await expect(fiche(page)).toContainText('Terminé');
+      await expect(fiche(page)).toContainText('Terminé le 23 décembre 2026');
+      // La frise montre son dernier jour ; sans chantier choisi, elle montre aujourd'hui
+      await expect(curseur(page)).toHaveAttribute('aria-valuenow', String(numeroDuJour('2026-12-23')));
+      await page.goto(TRAVAUX, { waitUntil: 'domcontentloaded' });
+      await expect(curseur(page)).toHaveAttribute('aria-valuenow', String(numeroDuJour('2026-12-24')));
+      await expect(compte(page)).toHaveText('2 ouverts ce jour-là');
+      await expect(lignes(page).filter({ hasText: 'Branchement électrique' })).toHaveCount(0);
+      await expect.poll(() => jourDeLaCarte(page)).toBe(numeroDuJour('2026-12-24'));
+
+      await lignes(page).filter({ hasText: 'cours Lafayette' }).click();
+      await expect(fiche(page)).toContainText('Se termine demain');
+      await fiche(page).getByRole('button', { name: 'Tous les chantiers' }).click();
+      await page.goto(`${TRAVAUX}?chantier=debut-le-28`, { waitUntil: 'domcontentloaded' });
+      await expect(fiche(page)).toContainText('Commence dans 4 jours');
+    });
+  });
+});
