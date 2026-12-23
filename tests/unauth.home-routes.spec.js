@@ -259,4 +259,17 @@ test.describe('0.39 - Routes du site vitrine', () => {
     }
   });
 
+  // Non-régression : les guides se liaient par /home/ressources/…, une
+  // redirection de plus, et l'un parlait encore du « module Participer »
+  test('0.39.24 - Les guides se lient à leur propre adresse et nomment le module Signalement', async ({ request }) => {
+    const index = await (await request.get('/ressources')).text();
+    const guides = [...new Set([...index.matchAll(/href="(\/ressources\/[a-z0-9-]+)"/g)].map((m) => m[1]))];
+    expect(guides.length).toBeGreaterThan(5);
+    for (const guide of guides) {
+      const html = await (await request.get(guide)).text();
+      expect(html, guide).not.toContain('href="/home/ressources/');
+      expect(html, guide).not.toContain('module Participer');
+    }
+  });
+
 });

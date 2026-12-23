@@ -45,13 +45,13 @@ Sur le terrain, les dispositifs vérifiables ne manquent pas :
 
 **Avant (idéalement deux semaines).** Une lettre aux adresses riveraines, avec les quatre informations que recommande le CNFPT : nature des travaux, durée prévisionnelle, plan de circulation, point de contact. Pour les chantiers longs ou sensibles, une réunion ou une permanence sur site. L'arrêté est publié dans les formes (électronique ou affichage selon votre cas), et affiché aux extrémités du chantier si vos textes locaux le prévoient.
 
-**Au démarrage.** La signalisation est posée conformément à l'arrêté (sans elle, rien n'est opposable aux usagers), le panneau de chantier est en place, et la fiche du chantier est en ligne : dates, impact, contact. Ne voyez pas cette fiche comme un chantier informatique : sur un site municipal classique, une page bien structurée fait l'affaire ; sur un outil dédié comme le nôtre, elle se crée en quelques minutes, QR code compris. L'important est le [QR code qui pointe vers cette fiche](/home/ressources/qr-code-panneau-chantier) plutôt que vers la page d'accueil du site.
+**Au démarrage.** La signalisation est posée conformément à l'arrêté (sans elle, rien n'est opposable aux usagers), le panneau de chantier est en place, et la fiche du chantier est en ligne : dates, impact, contact. Ne voyez pas cette fiche comme un chantier informatique : sur un site municipal classique, une page bien structurée fait l'affaire ; sur un outil dédié comme le nôtre, elle se crée en quelques minutes, QR code compris. L'important est le [QR code qui pointe vers cette fiche](/ressources/qr-code-panneau-chantier) plutôt que vers la page d'accueil du site.
 
 **Pendant.** Un point d'avancement régulier (hebdomadaire sur les chantiers qui gênent), la mise à jour de la fiche à chaque évolution de calendrier, et un canal identifié pour les réclamations : registre sur le chantier, adresse courriel dédiée, ou les deux. Un retard expliqué et daté se pardonne ; un silence, jamais.
 
 **Après.** Clore la fiche (statut « terminé », date réelle de fin), et pour les chantiers marquants, la lettre de fin recommandée par le CNFPT, avec un mot de remerciement pour la patience des riverains. C'est dix minutes de travail, et c'est ce dont les gens se souviennent.
 
-Le fil conducteur de cette méthode, c'est d'avoir un endroit unique et permanent où toute l'information du chantier vit et se met à jour : c'est exactement le rôle d'une [carte des travaux de la commune](/home/ressources/carte-des-travaux-commune). Le courrier, l'affichage et la réunion publique annoncent ; la carte, elle, reste.
+Le fil conducteur de cette méthode, c'est d'avoir un endroit unique et permanent où toute l'information du chantier vit et se met à jour : c'est exactement le rôle d'une [carte des travaux de la commune](/ressources/carte-des-travaux-commune). Le courrier, l'affichage et la réunion publique annoncent ; la carte, elle, reste.
 
 ## L'essentiel en six points
 
