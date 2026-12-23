@@ -160,6 +160,36 @@ test.describe('0.2 - Carte : chargement', () => {
         return l.y + l.height <= t.y;
       }, { timeout: 5000 }).toBe(true);
     });
+
+    test('0.2.6 - RÉGRESSION : déplié, le tiroir garde le logo de Mapbox sous lui, loin de la barre de l\'espace', async ({ page }) => {
+      await ouvrirCarte(page);
+      const tiroir = page.getByRole('region', { name: 'Panneau de la carte' });
+      const logo = page.locator('.mapboxgl-ctrl-logo');
+      await expect(logo).toBeVisible({ timeout: 20000 });
+      await page.getByRole('button', { name: 'Agrandir le panneau' }).tap();
+      await expect(page.getByRole('button', { name: 'Réduire le panneau' })).toBeVisible();
+      // Le tiroir déplié couvre la carte et son logo, qui ne montent plus sur la barre de l'espace
+      await expect.poll(async () => {
+        const [l, t] = await Promise.all([logo.boundingBox(), tiroir.boundingBox()]);
+        return l.y > t.y;
+      }, { timeout: 5000 }).toBe(true);
+    });
+
+    test.describe('petit', () => {
+      test.use({ viewport: { width: 320, height: 568 } });
+
+      test('0.2.7 - RÉGRESSION : les noms des modules tiennent entiers sur 320 pixels', async ({ page }) => {
+        await ouvrirCarte(page);
+        const coupes = await page.getByRole('navigation', { name: 'Modules de la carte' }).locator('a span').evaluateAll((noms) => noms
+          .filter((s) => {
+            const texte = document.createRange();
+            texte.selectNodeContents(s);
+            return texte.getBoundingClientRect().width > s.getBoundingClientRect().width + 0.5;
+          })
+          .map((s) => s.textContent));
+        expect(coupes).toEqual([]);
+      });
+    });
   });
 });
 
