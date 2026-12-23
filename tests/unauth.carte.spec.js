@@ -891,6 +891,126 @@ test.describe('0.7 - Carte : Signalement', () => {
     expect(erreurs).toEqual([]);
   });
 
+  test('0.7.24 - RÉGRESSION : sans réseau, l\'adresse du point d\'avant ne reste pas sous le repère déplacé', async ({ page }) => {
+    await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    await expect(page.getByText('1 Place Bellecour, 69002 Lyon')).toBeVisible({ timeout: 20000 });
+    // Le réseau tombe, la carte bouge jusqu'au bon trottoir
+    await page.route('https://data.geopf.fr/**', (route) => route.abort('internetdisconnected'));
+    await lireCarte(page, (el) => el.__carte.jumpTo({ center: [4.84, 45.77] }));
+    await expect(page.getByText('L\'adresse de ce point n\'a pas pu être lue. Vous pourrez l\'écrire avec les précisions.')).toBeVisible();
+    await expect(page.getByText('1 Place Bellecour, 69002 Lyon')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Poser le repère ici' }).click();
+    await categorieDuFormulaire(page, 'Voirie abîmée').click();
+    await expect(page.getByLabel('Adresse ou repère')).toHaveValue('');
+  });
+
+  test('0.7.25 - RÉGRESSION : un plan qui ne se charge pas le dit sur la carte et à l\'étape « Où »', async ({ page }) => {
+    await page.route(/^https:\/\/api\.mapbox\.com\/styles\//, (route) => route.abort('internetdisconnected'));
+    await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    await expect(page.getByRole('status').filter({ hasText: 'Le plan de la carte ne se charge pas' })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole('alert').filter({ hasText: 'le repère ne peut pas être posé' })).toBeVisible();
+    await expect(page.getByText('Adresse en cours de lecture')).toHaveCount(0);
+  });
+
+  test('0.7.26 - RÉGRESSION : un envoi lent dit qu\'il continue, sans être coupé', async ({ page }) => {
+    await simulerSignalement(page);
+    let liberer;
+    const attente = new Promise((r) => { liberer = r; });
+    await page.route('**/api/participer/submit', async (route) => {
+      await attente;
+      await route.fulfill({ json: { ok: true, etat: 'a_confirmer' } });
+    });
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    await deposer(page, 'Voirie abîmée', 'essai@exemple.fr');
+    const lent = page.getByRole('status').filter({ hasText: 'gardez cette page ouverte' });
+    await expect(lent).toBeHidden();
+    await expect(lent).toBeVisible({ timeout: 9000 });
+    // Toujours en cours au-delà de vingt secondes : rien ne coupe un envoi de photo en 3G
+    await page.waitForTimeout(15000);
+    await expect(page.getByRole('button', { name: 'Envoi en cours' })).toBeVisible();
+    liberer();
+    await expect(page.getByText('Presque terminé')).toBeVisible();
+  });
+
+  test('0.7.27 - RÉGRESSION : un envoi qui aboutit après qu\'on a quitté le Signalement se dit quand même', async ({ page }) => {
+    await simulerSignalement(page);
+    let liberer;
+    const attente = new Promise((r) => { liberer = r; });
+    await page.route('**/api/participer/submit', async (route) => {
+      await attente;
+      await route.fulfill({ json: { ok: true, etat: 'a_confirmer' } });
+    });
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    await deposer(page, 'Voirie abîmée', 'essai@exemple.fr');
+    await expect(page.getByRole('button', { name: 'Envoi en cours' })).toBeVisible();
+    const avant = page.url();
+    await page.getByRole('navigation', { name: 'Modules de la carte' }).locator(`a[href="${CARTE}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${CARTE}$`));
+    liberer();
+    const message = page.locator('[data-sonner-toast]').filter({ hasText: 'Presque terminé' });
+    await expect(message).toBeVisible();
+    await expect(message).toContainText('confirmez votre signalement');
+    await expect(message).toContainText('essai@exemple.fr');
+    // La fin ne remonte pas l'historique de la page quittée
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(new RegExp(`${CARTE}$`));
+    expect(avant).toContain('/participer');
+  });
+
+  test('0.7.28 - RÉGRESSION : une photo que le navigateur ne sait pas lire le dit', async ({ page }) => {
+    await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    const poser = page.getByRole('button', { name: 'Poser le repère ici' });
+    await expect(poser).toBeEnabled({ timeout: 20000 });
+    await poser.click();
+    await categorieDuFormulaire(page, 'Voirie abîmée').click();
+    // Une photo HEIC, que Chrome ne décode pas
+    await page.locator('input[type="file"]').setInputFiles({ name: 'IMG_2041.HEIC', mimeType: 'image/heic', buffer: Buffer.from('\0\0\0\x18ftypheic\0\0\0\0mif1heic') });
+    await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Cette photo ne peut pas être jointe' })).toBeVisible();
+  });
+
+  test('0.7.29 - RÉGRESSION : un lien de suivi lu pendant une coupure garde son jeton, et se réessaie', async ({ page }) => {
+    await simulerSignalement(page);
+    let coupe = true;
+    await page.route('**/api/participer/detail?token=*', (route) => (coupe ? route.abort('internetdisconnected') : route.fallback()));
+    await ouvrirCarte(page, `${SIGNALEMENT}?participer_suivi=jeton-essai`);
+    const message = page.locator('[data-sonner-toast]').filter({ hasText: 'Votre suivi n\'a pas pu être lu' });
+    await expect(message).toBeVisible({ timeout: 20000 });
+    await expect(message).toContainText('Vérifiez votre connexion');
+    await expect(page.getByText('ne mène à aucun signalement')).toHaveCount(0);
+    expect(page.url()).toContain('participer_suivi=jeton-essai');
+    coupe = false;
+    await message.getByRole('button', { name: 'Réessayer' }).click();
+    await expect(page.getByText('Cette page de suivi est personnelle')).toBeVisible();
+    await expect(page).not.toHaveURL(/jeton-essai/);
+  });
+
+  test('0.7.30 - RÉGRESSION : une coupure pendant l\'envoi se dit en français, avec quoi faire, et la saisie reste', async ({ page }) => {
+    await simulerSignalement(page);
+    await page.route('**/api/participer/submit', (route) => route.abort('internetdisconnected'));
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    await deposer(page, 'Voirie abîmée', 'essai@exemple.fr');
+    await expect(page.getByRole('alert')).toHaveText('Le service ne répond pas, ou la connexion est coupée. Vérifiez votre connexion, puis réessayez dans un instant.');
+    await expect(page.getByLabel('Votre adresse e-mail')).toHaveValue('essai@exemple.fr');
+  });
+
+  test('0.7.31 - RÉGRESSION : « Ma position » refusée par le site qui encadre la carte dit pourquoi, sans promettre de réglage', async ({ page, context, baseURL }) => {
+    await context.grantPermissions(['geolocation']);
+    await simulerSignalement(page);
+    await simulerAdresses(page);
+    // Le cadre d'une commune, sans allow="geolocation" : la position lui est refusée quoi qu'en dise la personne
+    await page.setContent(`<iframe src="${baseURL}${SIGNALEMENT}?signaler=1" style="width:1200px;height:800px;border:0"></iframe>`);
+    const cadre = page.frameLocator('iframe');
+    await expect(cadre.getByRole('button', { name: 'Poser le repère ici' })).toBeEnabled({ timeout: 30000 });
+    await cadre.getByRole('button', { name: 'Ma position' }).click();
+    const message = cadre.locator('[data-sonner-toast]');
+    await expect(message).toContainText('Le site qui affiche cette carte ne lui donne pas accès à votre position');
+    await expect(message).toContainText('Déplacez la carte');
+    await expect(message).not.toContainText('Autorisez');
+  });
+
   test.describe('sur un téléphone', () => {
     test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
