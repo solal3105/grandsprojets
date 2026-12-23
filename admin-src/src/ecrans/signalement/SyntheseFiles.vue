@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Alert02Icon, CheckmarkCircle02Icon, InboxIcon, Loading03Icon, Task01Icon } from '@hugeicons/core-free-icons'
 import { NumberTicker } from '@/components/ui/number-ticker'
 import Icone from '@/components/Icone.vue'
+import { nombre } from '@/lib/nombres.js'
 import { duree } from './apercu.js'
 import { FILES } from './referentiel.js'
 
@@ -34,7 +35,7 @@ function phrase(valeur) {
   }
   if (valeur === 'en-cours') return 'Pris en compte ou en cours de traitement.'
   if (valeur === 'clos') {
-    const resolus = c.resolus === 0 ? 'Aucun résolu' : c.resolus === 1 ? 'Un résolu' : `${c.resolus} résolus`
+    const resolus = c.resolus === 0 ? 'Aucun résolu' : c.resolus === 1 ? 'Un résolu' : `${nombre(c.resolus)} résolus`
     return c.delaiMedian == null ? `${resolus}.` : `${resolus}, clos en ${duree(c.delaiMedian)} en général.`
   }
   return 'Arrivées des douze derniers mois.'

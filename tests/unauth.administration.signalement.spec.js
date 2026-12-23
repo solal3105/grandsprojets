@@ -296,4 +296,20 @@ test.describe('20.3 - Signalement', () => {
     await expect(fiche.locator('#ptadm-statut').getByRole('radio', { name: 'Pris en compte' })).toBeChecked();
     expect(await actions(page)).toEqual([]);
   });
+
+  test('20.3.17 - Au-delà de 5 000 signalements, les chiffres de la file les comptent tous', async ({ page }) => {
+    // Un espace qui a résolu 5 200 signalements, posé avant le chargement de la base simulée
+    await page.addInitScript(() => {
+      const heure = 3600000, maintenant = Date.now();
+      window.__sigJeu = {
+        signalements: Array.from({ length: 5200 }, (_, i) => ({
+          id: `r${i}`, ville: 'ville-exemple', reference: `SIG-${10000 + i}`, category_key: 'autre', statut_key: 'resolu', description: 'Lampadaire réparé.', adresse: null,
+          photo_path: null, photo_url: null, lat: 45.764 + (i % 40) / 4000, lng: 4.835 + Math.floor(i / 40) / 4000, published: false,
+          created_at: new Date(maintenant - (i + 48) * heure).toISOString(), closed_at: new Date(maintenant - i * heure).toISOString(), anonymized_at: null,
+        })),
+      };
+    });
+    await ouvrirAdministration(page, '/admin/participer/');
+    await expect(onglet(page, 'clos')).toContainText(/5\s200 résolus/, { timeout: 20000 });
+  });
 });
