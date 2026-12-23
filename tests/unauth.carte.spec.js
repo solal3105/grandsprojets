@@ -225,6 +225,33 @@ test.describe('0.2 - Carte : chargement', () => {
       await expect(page.getByRole('tooltip')).toHaveCount(0);
     });
   });
+
+  test('0.2.10 - RÉGRESSION : une adresse qui ouvre un signalement garde la carte sur lui, même quand le fond finit de charger après', async ({ page }) => {
+    // Un fond dont les tuiles tardent : la carte finit de charger bien après que la vue a volé vers le signalement
+    await page.route(/^https:\/\/api\.mapbox\.com\/styles\/v1\//, (route) => route.fulfill({ json: {
+      ...PLAN_SIMULE,
+      sources: { lent: { type: 'vector', tiles: ['https://api.mapbox.com/v4/lent/{z}/{x}/{y}.pbf'], maxzoom: 14 } },
+      layers: [...PLAN_SIMULE.layers, { id: 'lent', type: 'fill', source: 'lent', 'source-layer': 'x' }],
+    } }));
+    await page.route('https://api.mapbox.com/v4/lent/**', async (route) => {
+      await new Promise((fin) => setTimeout(fin, 5000));
+      await route.fulfill({ status: 204, body: '' }).catch(() => {});
+    });
+    await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signalement=sig-1`);
+    const camera = () => lireCarte(page, (el) => ({ zoom: el.__carte.getZoom(), centre: el.__carte.getCenter().toArray(), cap: el.__carte.getBearing(), bouge: el.__carte.isMoving(), charge: el.__carte.loaded() }));
+    await expect.poll(async () => (await camera()).zoom, { timeout: 20000 }).toBeGreaterThan(15);
+    expect((await camera()).charge, 'la vue doit voler avant la fin du chargement').toBe(false);
+    // Le fond arrivé, l'arrivée de la carte ne la ramène pas sur toute la ville : elle la redresse
+    await expect.poll(async () => (await camera()).charge, { timeout: 30000 }).toBe(true);
+    await page.waitForTimeout(3000);
+    await expect.poll(async () => (await camera()).bouge, { timeout: 10000 }).toBe(false);
+    const fin = await camera();
+    expect(fin.zoom).toBeGreaterThan(15);
+    expect(Math.abs(fin.centre[0] - 4.8357)).toBeLessThan(0.002);
+    expect(Math.abs(fin.centre[1] - 45.764)).toBeLessThan(0.002);
+    expect(Math.round(fin.cap)).toBe(0);
+  });
 });
 
 // ─────────────────────────────────────────────────────────
