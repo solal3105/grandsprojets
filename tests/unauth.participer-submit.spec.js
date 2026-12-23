@@ -1,6 +1,8 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import submit, { lireSignalement } from '../netlify/functions/participer-submit.mjs';
+import confirmation from '../netlify/functions/participer-confirm.mjs';
+import { SITE } from '../netlify/functions/lib/participer-common.mjs';
 
 /**
  * Dépôt d'un signalement citoyen (/api/participer/submit) de bout en bout,
@@ -8,7 +10,8 @@ import submit, { lireSignalement } from '../netlify/functions/participer-submit.
  *
  * Les refus (email, catégorie, identifiant de navigateur) sont déjà couverts
  * par HTTP dans unauth.participer.spec.js ; ici, ce que personne ne vérifiait :
- * l'enregistrement réussi, ses trois issues et le nettoyage en cas d'échec.
+ * l'enregistrement réussi, ses trois issues et le nettoyage en cas d'échec,
+ * puis le lien de confirmation (/api/participer/confirm) qui n'aboutit pas.
  */
 
 // Lues à chaque appel par la fonction (jamais au chargement du module)
@@ -27,7 +30,10 @@ function installerFausseBase(etat = {}) {
   const e = {
     moduleActif: true,
     reglages: { notify_email: 'mairie@example.org' },
+    marque: 'Ville de Test',
     categories: [{ category_key: 'voirie', label: 'Voirie', enabled: true }],
+    ligne: null, // le dépôt que désigne un lien de confirmation
+    panne: false,
     compter: () => 0,
     insertionEchoue: false,
     mailEchoue: false,
@@ -50,6 +56,10 @@ function installerFausseBase(etat = {}) {
     if (p === '/rest/v1/city_modules') return reponse(e.moduleActif === null ? [] : [{ enabled: e.moduleActif }]);
     if (p === '/rest/v1/participer_settings') return reponse(e.reglages ? [e.reglages] : []);
     if (p === '/rest/v1/participer_categories') return reponse(e.categories);
+    if (p === '/rest/v1/city_branding') return reponse([{ brand_name: e.marque }]);
+    if (p === '/rest/v1/participer_signalements' && methode === 'GET' && appel.params.confirm_token) {
+      return e.panne ? new Response('panne', { status: 503 }) : reponse(e.ligne ? [e.ligne] : []);
+    }
     if (p === '/rest/v1/participer_signalements' && methode === 'GET') {
       const n = e.compter(appel.params);
       return new Response('[]', { status: 200, headers: { 'content-range': `0-0/${n}` } });
@@ -101,7 +111,13 @@ test.describe('0.91 - Dépôt d\'un signalement citoyen, de bout en bout', () =>
     expect(insertion.corps[0].ip_hash).toMatch(/^[0-9a-f]{24}$/);
     const [mail] = mails(appels);
     expect(mail.corps.to).toEqual(['Habitant@Example.org']);
-    expect(JSON.stringify(mail.corps)).toContain('/api/participer/confirm?token=jeton-confirmation');
+    // La ville passe avant le jeton : un lien coupé mène encore à la carte de la commune
+    expect(JSON.stringify(mail.corps)).toContain('/api/participer/confirm?ville=test-e2e&token=jeton-confirmation');
+    // Le message dit la carte et la catégorie, lues en base, jamais ce que la personne a écrit
+    expect(mail.corps.text).toContain('Carte : Ville de Test');
+    expect(mail.corps.text).toContain('Catégorie : Voirie');
+    expect(JSON.stringify(mail.corps)).not.toContain('Nid de poule');
+    expect(JSON.stringify(mail.corps)).not.toContain('1 rue A');
     expect(appelsVers(appels, '/rest/v1/participer_signalements', 'DELETE')).toHaveLength(0);
   });
 
@@ -215,5 +231,27 @@ test.describe('0.91 - Dépôt d\'un signalement citoyen, de bout en bout', () =>
       .toEqual({ error: 'Photo trop lourde (4 Mo max)' });
     expect(lireSignalement({ ...BASE, photo: `data:image/webp;base64,${Buffer.from('w').toString('base64')}` }).depot.photo)
       .toMatchObject({ mime: 'image/webp', ext: 'webp' });
+  });
+
+  /** Là où mène un lien de confirmation, ouvert avec ces paramètres. */
+  const confirmer = async (parametres) => (await confirmation(new Request(`https://openprojets.com/api/participer/confirm?${parametres}`))).headers.get('Location');
+  const JETON = '6f1c2d3e-4b5a-4c6d-8e9f-0a1b2c3d4e5f';
+
+  test('0.91.13 - RÉGRESSION : un lien de confirmation coupé ou périmé mène à la carte de la commune, avec un avis', async () => {
+    // Il menait à l'accueil du site, qui ne disait rien
+    installerFausseBase();
+    const avis = `${SITE}/ville/test-e2e/participer?participer=lien-invalide`;
+    expect(await confirmer('ville=test-e2e&token=6f1c2d3e-4b5a')).toBe(avis);
+    expect(await confirmer(`ville=test-e2e&token=${JETON}`)).toBe(avis);
+    // Un lien écrit avant que la ville n'y figure, ou à la ville mal formée : l'index des villes
+    expect(await confirmer(`token=${JETON}`)).toBe(`${SITE}/ville/?participer=lien-invalide`);
+    expect(await confirmer(`ville=..%2Fadmin&token=${JETON}`)).toBe(`${SITE}/ville/?participer=lien-invalide`);
+  });
+
+  test('0.91.14 - RÉGRESSION : Signalement fermé entre-temps ou base en panne, l\'avis arrive sur la carte de la commune', async () => {
+    installerFausseBase({ moduleActif: false, ligne: { id: 'x', ville: 'test-e2e', email: 'a@b.fr', email_confirmed: false, suivi_token: 'jeton-suivi', appareil_hash: null } });
+    expect(await confirmer(`token=${JETON}`)).toBe(`${SITE}/ville/test-e2e/carte?participer=module-inactif`);
+    installerFausseBase({ panne: true });
+    expect(await confirmer(`ville=test-e2e&token=${JETON}`)).toBe(`${SITE}/ville/test-e2e/participer?participer=erreur`);
   });
 });
