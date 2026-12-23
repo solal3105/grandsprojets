@@ -290,7 +290,7 @@ function baseSimulee(D, roleCompte) {
     [() => adresse.get('idx') === 'panne', 'city_indexing_overview', 'select', interdit('city_indexing_overview'), sansDroit],
     [() => adresse.get('idx') === 'journal-panne', 'city_indexing_log', 'select', interdit('city_indexing_log')],
     [() => window.__modPanne, 'city_modules', 'select', interdit('city_modules')],
-    [() => window.__modRefus, 'city_modules', 'upsert', rls('city_modules')],
+    [() => window.__modRefus, 'city_modules', 'update', rls('city_modules')],
     [() => window.__modRefusSuppression, 'city_modules', 'delete', interdit('city_modules')],
     [() => window.__dgRefus, 'diagnostic_layers', 'insert', rls('diagnostic_layers')],
     [() => window.__dgRefus, 'diagnostic_layers', 'update', interdit('diagnostic_layers')],

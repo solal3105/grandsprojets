@@ -18,6 +18,7 @@ import Icone from '@/components/Icone.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
 import { oublierEspace } from '@/lib/espace.js'
 import BoutonsCarte from './BoutonsCarte.vue'
+import { PLATEFORME, changements, copie, lire } from './formulaire.js'
 import { HEX6, contrasteAvecBlanc } from '@/lib/couleur.js'
 import { store } from '@/lib/store.js'
 import * as api from '@/lib/api.js'
@@ -25,12 +26,11 @@ import { toast } from '@/lib/messages.js'
 
 /* La structure de l'espace, telle que la carte publique la montre : son nom,
  * ses logos et son icône d'onglet, sa couleur, la vue et le fond sur lesquels
- * elle s'ouvre, ses boutons et les espaces de son sélecteur. Une lecture en
- * échec ne montre pas de formulaire : enregistré, il effacerait les logos et
- * les réglages de l'espace. */
+ * elle s'ouvre, ses boutons et les espaces de son sélecteur. Elle relit la
+ * marque en s'ouvrant et n'enregistre que ce qui a changé (formulaire.js). Une
+ * lecture en échec ne montre pas de formulaire : enregistré, il effacerait les
+ * logos et les réglages de l'espace. */
 
-const COULEUR_PAR_DEFAUT = '#14AE5C'
-const PLATEFORME = 'plateforme' // le fond de la plateforme, faute d'un choix (une liste n'accepte pas de valeur vide)
 const FRANCE = { centre: [2.35, 46.85], zoom: 5 } // la carte d'un espace dont la vue n'est pas réglée
 const SELECTEUR = 'city'
 const IMAGES = [
@@ -56,17 +56,6 @@ const lecture = ref(0)
 // Une image déjà envoyée n'est pas renvoyée si l'enregistrement est retenté
 const deposees = new WeakMap()
 
-const lire = (m) => ({
-  nom: m.brand_name || '',
-  couleur: HEX6.test(m.primary_color || '') ? m.primary_color.toLowerCase() : COULEUR_PAR_DEFAUT.toLowerCase(),
-  fond: m.default_basemap || PLATEFORME,
-  vue: m.center_lng != null && m.center_lat != null ? { centre: [Number(m.center_lng), Number(m.center_lat)], zoom: Math.round(Number(m.zoom) || 12) } : null,
-  boutons: [...(m.enabled_toggles || [])],
-  espaces: [...(m.enabled_cities || [])],
-})
-const copie = (v) => ({ ...v, vue: v.vue && { ...v.vue }, boutons: [...v.boutons], espaces: [...v.espaces] })
-const empreinte = (v) => JSON.stringify({ ...v, nom: v.nom.trim(), boutons: [...v.boutons].sort() })
-
 function poser(m) {
   marque.value = m
   enPlace.value = lire(m)
@@ -79,7 +68,7 @@ function poser(m) {
 async function charger() {
   etat.value = 'lecture'
   const [m, boutons, liste] = await Promise.all([
-    api.getBranding().catch(() => null),
+    api.getBranding({ relire: true }).catch(() => null),
     api.getUIToggles().catch(() => []),
     api.getBasemaps().catch(() => []),
   ])
@@ -92,7 +81,7 @@ async function charger() {
 charger()
 
 const modifie = computed(() => !!f.value && (
-  empreinte(f.value) !== empreinte(enPlace.value)
+  Object.keys(changements(f.value, enPlace.value, catalogue.value)).length > 0
   || Object.values(images.value).some((c) => c.fichier || c.retiree)
 ))
 const adresseCarte = computed(() => `${location.origin}/ville/${encodeURIComponent(store.city)}/carte`)
@@ -108,32 +97,18 @@ async function enregistrer() {
   }
   envoi.value = true
   try {
-    const adresses = {}
+    const ligne = changements(v, enPlace.value, catalogue.value)
     for (const { cle, colonne } of IMAGES) {
       const c = images.value[cle]
       if (c.fichier) {
         if (!deposees.has(c.fichier)) deposees.set(c.fichier, await api.uploadBrandingAsset(c.fichier, cle))
-        adresses[colonne] = deposees.get(c.fichier)
-      } else {
+        ligne[colonne] = deposees.get(c.fichier)
+      } else if (c.retiree) {
         // La base refuse un logo nul : une image retirée s'enregistre vide
-        adresses[colonne] = c.retiree ? '' : (marque.value[colonne] || '')
+        ligne[colonne] = ''
       }
     }
-    const connus = new Set(catalogue.value.map((b) => b.key))
-    const ligne = await api.updateBranding({
-      brand_name: v.nom.trim() || null,
-      ...adresses,
-      primary_color: v.couleur.toUpperCase(),
-      default_basemap: v.fond === PLATEFORME ? null : v.fond,
-      ...(v.vue && { center_lng: v.vue.centre[0], center_lat: v.vue.centre[1], zoom: v.vue.zoom }),
-      // Dans l'ordre du catalogue, et sans perdre ceux qu'il ne liste pas
-      enabled_toggles: [
-        ...catalogue.value.filter((b) => v.boutons.includes(b.key)).map((b) => b.key),
-        ...v.boutons.filter((k) => !connus.has(k)),
-      ],
-      enabled_cities: v.espaces.length ? v.espaces : null,
-    })
-    poser(ligne)
+    poser(await api.updateBranding(ligne))
     oublierEspace(store.city)
     // Le menu de l'administration montre le nom et le logo de l'espace : il les relit
     store.marqueChangee()

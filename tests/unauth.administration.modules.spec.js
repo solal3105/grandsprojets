@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, journal, ecrits, messages } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, journal, messages, table } from './fixtures/administration-simulee.js';
 
 /**
  * 20.8 - Administration en Vue : Modules (super administrateur)
@@ -8,6 +8,7 @@ import { ouvrirAdministration, journal, ecrits, messages } from './fixtures/admi
  * Les modules d'un espace, ceux de sa carte publique et Diagnostic terrain,
  * réservé à ses administrateurs : allumer, ranger, renommer, supprimer,
  * ajouter, sur la base simulée (tests/fixtures/administration-simulee.js).
+ * Chaque écriture ne porte que ce qu'elle change.
  */
 
 const PAGE = '/admin/modules/';
@@ -17,12 +18,21 @@ const ligne = (page, cle) => page.locator(`#mod-list-body [role="listitem"][data
 const interrupteur = (page, nom) => page.getByRole('switch', { name: `Proposer ${nom} sur la carte publique` });
 const actions = (page, nom) => page.getByRole('button', { name: `Actions du module ${nom}` }).click();
 
-/** La dernière écriture du module `cle`, une fois qu'il y en a `n`. */
+/** La dernière écriture du module `cle`, une fois qu'il y en a `n` : la ligne ajoutée, ou les seules colonnes changées. */
 async function ecrit(page, cle, n = 1) {
-  const duModule = async () => (await ecrits(page, 'upsert', 'city_modules')).filter((l) => l[2].module_key === cle);
+  const duModule = async () => (await journal(page))
+    .filter(([op, t, ligne]) => t === 'city_modules' && ['insert', 'update'].includes(op) && ligne.module_key === cle)
+    .map(([op, , ligne, colonnes]) => (op === 'insert' ? ligne : colonnes));
   await expect.poll(async () => (await duModule()).length).toBe(n);
-  return (await duModule()).at(-1)[2];
+  return (await duModule()).at(-1);
 }
+const enBase = async (page, cle) => (await table(page, 'city_modules')).find((m) => m.module_key === cle);
+/** Ce qu'une autre page, ou une autre personne, change pendant que celle-ci reste ouverte. */
+const changerAilleurs = (page, cle, champs) => page.evaluate(([k, c]) => {
+  const m = window.__base.tables.city_modules.find((x) => x.module_key === k);
+  Object.assign(m, c, { config: { ...m.config, ...c.config } });
+}, [cle, champs]);
+const quand = expect.any(String);
 
 test.describe('20.8 - Modules', () => {
 
@@ -40,14 +50,14 @@ test.describe('20.8 - Modules', () => {
   test('20.8.2 - Allumer garde les réglages, un refus laisse l\'interrupteur tel quel', async ({ page }) => {
     await ouvrirAdministration(page, PAGE, SUPER);
     await interrupteur(page, 'Signaler').click();
-    const e = await ecrit(page, 'participer');
-    expect(e).toMatchObject({ enabled: true, label: 'Signaler', sort_order: 2, config: { photos: true } });
+    expect(await ecrit(page, 'participer')).toEqual({ enabled: true, updated_at: quand });
+    expect(await enBase(page, 'participer')).toMatchObject({ enabled: true, label: 'Signaler', sort_order: 2, config: { photos: true } });
     await expect(messages(page).filter({ hasText: 'Module Signaler allumé' })).toBeVisible();
     await expect(interrupteur(page, 'Signaler')).toHaveAttribute('aria-checked', 'true');
 
     await page.evaluate(() => { window.__modRefus = true; });
     await interrupteur(page, 'Carte').click();
-    await expect(messages(page).filter({ hasText: 'n\'a pas été éteint' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'Le module Carte n\'a pas été éteint : votre compte n\'en a pas le droit.' })).toBeVisible();
     await expect(interrupteur(page, 'Carte')).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -60,11 +70,10 @@ test.describe('20.8 - Modules', () => {
     await expect(page.getByRole('menuitem', { name: 'Descendre d\'un rang' })).toHaveAttribute('data-disabled', '');
     await page.getByRole('menuitem', { name: 'Monter d\'un rang' }).click();
     await expect.poll(() => cles(page)).toEqual(['carte', 'participer', 'travaux']);
-    expect((await ecrit(page, 'participer')).sort_order).toBe(1);
-    const travaux = await ecrit(page, 'travaux');
-    expect(travaux.sort_order).toBe(2);
-    // Les réglages propres au module voyagent avec lui
-    expect(travaux.config).toMatchObject({ color: '#E8590C', layers_to_display: ['travaux'] });
+    expect(await ecrit(page, 'participer')).toEqual({ sort_order: 1, updated_at: quand });
+    expect(await ecrit(page, 'travaux')).toEqual({ sort_order: 2, updated_at: quand });
+    // Les réglages propres au module restent en place
+    expect((await enBase(page, 'travaux')).config).toMatchObject({ color: '#E8590C', layers_to_display: ['travaux'] });
   });
 
   test('20.8.4 - Renommer : nom vide refusé, réglages gardés', async ({ page }) => {
@@ -77,8 +86,8 @@ test.describe('20.8 - Modules', () => {
     await expect(page.locator('[data-slot="field-error"]').filter({ hasText: 'Donnez un nom au module.' })).toBeVisible();
     await page.getByLabel('Nom affiché').fill('Travaux');
     await page.locator('#mod-submit').click();
-    const e = await ecrit(page, 'travaux');
-    expect(e).toMatchObject({ label: 'Travaux', sort_order: 1, config: { color: '#E8590C' } });
+    expect(await ecrit(page, 'travaux')).toEqual({ label: 'Travaux', icon_class: 'fa-solid fa-helmet-safety', updated_at: quand });
+    expect(await enBase(page, 'travaux')).toMatchObject({ label: 'Travaux', sort_order: 1, config: { color: '#E8590C' } });
     await expect(page.locator('#mod-form')).toBeHidden();
     await expect(ligne(page, 'travaux').getByText('Travaux', { exact: true })).toBeVisible();
   });
@@ -93,7 +102,7 @@ test.describe('20.8 - Modules', () => {
     };
     await page.evaluate(() => { window.__modRefusSuppression = true; });
     await supprimer();
-    await expect(messages(page).filter({ hasText: 'n\'a pas été supprimé' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'Le module Signaler n\'a pas été supprimé : votre compte n\'en a pas le droit.' })).toBeVisible();
     await expect(ligne(page, 'participer')).toHaveCount(1);
 
     await page.evaluate(() => { window.__modRefusSuppression = false; });
@@ -119,6 +128,10 @@ test.describe('20.8 - Modules', () => {
     await page.addInitScript(() => { window.__modPanne = true; });
     await page.goto(PAGE);
     await expect(page.getByText('Les modules ne se sont pas chargés')).toBeVisible();
+    const refus = page.getByText('votre compte n\'en a pas le droit. Rechargez la page pour voir vos droits à jour.');
+    await expect(refus).toBeVisible();
+    // La phrase de la base, sans majuscule pour suivre « … : », en prend une seule dans l'état vide
+    expect(await refus.evaluate((p) => getComputedStyle(p, '::first-letter').textTransform)).toBe('uppercase');
     await expect(page.locator('#mod-add-btn')).toHaveCount(0);
   });
 
@@ -146,6 +159,34 @@ test.describe('20.8 - Modules', () => {
     await actions(page, 'Diagnostic terrain');
     await page.getByRole('menuitem', { name: 'Supprimer' }).click();
     await expect(page.getByRole('alertdialog')).toContainText('questions posées, fichiers déposés');
+  });
+
+  test('20.8.9 - Un réglage fait ailleurs pendant que la page est ouverte reste : renommer n\'écrit que le nom et l\'icône', async ({ page }) => {
+    await ouvrirAdministration(page, PAGE, SUPER);
+    await expect(interrupteur(page, 'Chantiers')).toHaveAttribute('aria-checked', 'true');
+    // Pendant ce temps, Travaux est éteint et passe sur un flux, depuis une autre page
+    await changerAilleurs(page, 'travaux', { enabled: false, config: { source_type: 'url', url: 'https://data.ville-exemple.fr/chantiers.geojson', color: '#1D4ED8' } });
+    await actions(page, 'Chantiers');
+    await page.getByRole('menuitem', { name: 'Modifier le nom et l\'icône' }).click();
+    await page.getByLabel('Nom affiché').fill('Travaux en ville');
+    await page.locator('#mod-submit').click();
+    await expect(messages(page).filter({ hasText: 'Module Travaux en ville enregistré.' })).toBeVisible();
+    expect(await ecrit(page, 'travaux')).toEqual({ label: 'Travaux en ville', icon_class: 'fa-solid fa-helmet-safety', updated_at: quand });
+    expect(await enBase(page, 'travaux')).toMatchObject({ label: 'Travaux en ville', enabled: false, config: { source_type: 'url', color: '#1D4ED8' } });
+    // La ligne montre la base, pas la lecture d'avant
+    await expect(interrupteur(page, 'Travaux en ville')).toHaveAttribute('aria-checked', 'false');
+  });
+
+  test('20.8.10 - Un module ajouté entre-temps ailleurs n\'est pas écrasé : la liste est relue', async ({ page }) => {
+    await ouvrirAdministration(page, PAGE, SUPER);
+    await expect.poll(() => cles(page)).toEqual(['carte', 'travaux', 'participer']);
+    // La liste lue, le module est ajouté depuis une autre page
+    await page.evaluate(() => window.__base.tables.city_modules.push({ ville: 'ville-exemple', module_key: 'diagnostic', label: 'Diagnostic', icon_class: 'fa-solid fa-magnifying-glass-chart', sort_order: 3, enabled: false, config: { ouvert: true } }));
+    await page.locator('#mod-add-btn').click();
+    await page.locator('#mod-add-dialog button[data-key="diagnostic"]').click();
+    await expect(messages(page).filter({ hasText: 'Le module Diagnostic terrain était déjà dans l\'espace : la liste vient d\'être relue.' })).toBeVisible();
+    await expect.poll(() => cles(page)).toEqual(['carte', 'travaux', 'participer', 'diagnostic']);
+    expect(await enBase(page, 'diagnostic')).toMatchObject({ label: 'Diagnostic', enabled: false, config: { ouvert: true } });
   });
 
   test('20.8.12 - Une suppression que la base écarte sans erreur ne passe pas pour faite', async ({ page }) => {

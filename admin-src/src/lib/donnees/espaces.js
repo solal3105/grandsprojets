@@ -20,12 +20,13 @@ export async function getAvailableCities() {
 /* La marque d'un espace, lue une fois par visite : on garde la promesse, les
  * lectures simultanées la partagent. Une lecture en échec, ou d'un espace qui
  * n'existe pas encore, est oubliée : la suivante relit. Une marque créée ou
- * enregistrée remplace celle gardée. */
+ * enregistrée remplace celle gardée ; la page qui va l'écrire la relit
+ * (`relire`), pour partir de la base et non d'une lecture ancienne. */
 const marques = new Map()
 
-export function getBrandingForCity(ville) {
+export function getBrandingForCity(ville, { relire = false } = {}) {
   if (!ville) return Promise.resolve(null)
-  if (!marques.has(ville)) {
+  if (relire || !marques.has(ville)) {
     marques.set(ville, Promise.resolve(base().from('city_branding').select('*').eq('ville', ville).maybeSingle()).then(({ data, error }) => {
       if (error) console.warn('[administration] marque de l\'espace', error)
       if (error || !data) marques.delete(ville)
@@ -35,7 +36,7 @@ export function getBrandingForCity(ville) {
   return marques.get(ville)
 }
 
-export const getBranding = () => getBrandingForCity(espace())
+export const getBranding = (options) => getBrandingForCity(espace(), options)
 
 async function updateCity(ville, champs) {
   const ligne = await lignes(base().from('city_branding').update(champs).eq('ville', ville).select().single())

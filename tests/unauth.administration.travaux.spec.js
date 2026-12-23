@@ -132,8 +132,11 @@ test.describe('20.4 - Travaux', () => {
     await page.locator('[data-layer="arrêts de bus"]').click();
     await enregistrer.click();
     await expect(messages(page).filter({ hasText: 'Réglages enregistrés.' })).toBeVisible();
-    const [[, , module]] = await ecrits(page, 'upsert', 'city_modules');
-    expect(module).toMatchObject({ ville: 'ville-exemple', module_key: 'travaux', label: 'Chantiers', sort_order: 1, config: { source_type: 'url', color: '#E8590C', layers_to_display: ['travaux', 'arrêts de bus'] } });
+    // Seuls les réglages partent : le nom, la place, l'état et la couleur restent ceux de la base
+    const [[, , cible, colonnes]] = await ecrits(page, 'update', 'city_modules');
+    expect(cible).toEqual({ ville: 'ville-exemple', module_key: 'travaux' });
+    expect(Object.keys(colonnes).sort()).toEqual(['config', 'updated_at']);
+    expect(colonnes.config).toEqual({ source_type: 'url', url: 'https://data.ville-exemple.fr/chantiers.geojson', color: '#E8590C', layers_to_display: ['travaux', 'arrêts de bus'] });
     await expect(barre(page)).toHaveCount(0);
 
     // La liste montre désormais les chantiers du flux ; ceux saisis ici se lisent seulement
@@ -145,6 +148,22 @@ test.describe('20.4 - Travaux', () => {
     await expect(lignes(page)).toHaveCount(4);
     await expect(page.locator('[data-action="edit"]')).toHaveCount(0);
     await expect(page.locator('#travaux-list-body a')).toHaveCount(0);
+  });
+
+  test('20.4.18 - Réglages : ce qu\'une autre page a changé pendant la visite reste en place', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/config/');
+    await expect(page.locator('[data-source="url"]')).toBeVisible();
+    // Les réglages lus, la page Modules renomme et éteint le module, et un réglage s'ajoute à sa config
+    await page.evaluate(() => {
+      const m = window.__base.tables.city_modules.find((x) => x.module_key === 'travaux');
+      Object.assign(m, { label: 'Travaux en ville', sort_order: 3, enabled: false, config: { ...m.config, regle_ailleurs: true } });
+    });
+    await page.locator('[data-source="url"]').click();
+    await page.getByLabel('Adresse du flux GeoJSON').fill('https://data.ville-exemple.fr/chantiers.geojson');
+    await page.getByRole('button', { name: 'Enregistrer les réglages' }).click();
+    await expect(messages(page).filter({ hasText: 'Réglages enregistrés.' })).toBeVisible();
+    const module = await page.evaluate(() => window.__base.tables.city_modules.find((x) => x.module_key === 'travaux'));
+    expect(module).toMatchObject({ label: 'Travaux en ville', sort_order: 3, enabled: false, config: { source_type: 'url', color: '#E8590C', regle_ailleurs: true } });
   });
 
   test('20.4.19 - Une suppression que la base écarte sans erreur est dite, et le chantier reste', async ({ page }) => {
@@ -266,7 +285,7 @@ test.describe('20.4 - Travaux', () => {
     await expect(page.locator('[data-mesure="emplacement"]')).toContainText('5 sur 5');
     await expect(page.locator('[data-mesure="dates"]')).toContainText('4 sur 5');
     // Essayer n'enregistre rien
-    expect(await ecrits(page, 'upsert', 'city_modules')).toHaveLength(0);
+    expect(await ecrits(page, 'update', 'city_modules')).toHaveLength(0);
   });
 
   test('20.4.12 - L\'avancement d\'un chantier se lit dans ses dates', async () => {
