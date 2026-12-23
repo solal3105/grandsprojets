@@ -1,8 +1,8 @@
 <script setup>
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { Alert02Icon, Message01Icon, Notification01Icon, PauseCircleIcon, RefreshIcon, RotateLeft01Icon, Shield01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
@@ -25,6 +25,9 @@ const relireReferentiel = inject('relireReferentiel')
 // Les valeurs que prend l'espace tant qu'il n'a rien réglé (celles de la table)
 const DEFAUTS = { intro_text: '', success_text: '', notify_email: '', alerte_jours: 7, paused: false, pause_message: '', quota_email_jour: 5, quota_ip_jour: 20, retention_mois: 12 }
 const CHAMPS = Object.keys(DEFAUTS)
+// La règle d'une adresse des fonctions serveur du Signalement (EMAIL_RE, netlify/functions/lib/participer-common.mjs) :
+// une adresse mal tapée couperait en silence les alertes et les rappels
+const ADRESSE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i
 
 const etat = ref('lecture')
 const erreur = ref('')
@@ -32,7 +35,9 @@ const f = ref({ ...DEFAUTS })
 const enPlace = ref({ ...DEFAUTS })
 const envoi = ref(false)
 const restauration = ref(false)
+const erreurEmail = ref('')
 const modifie = computed(() => CHAMPS.some((k) => f.value[k] !== enPlace.value[k]))
+watch(() => f.value.notify_email, () => { erreurEmail.value = '' })
 
 async function lire() {
   etat.value = 'lecture'
@@ -49,8 +54,13 @@ async function lire() {
 onMounted(lire)
 
 async function enregistrer() {
-  envoi.value = true
   const texte = (k) => String(f.value[k] || '').trim() || null
+  if (texte('notify_email') && !ADRESSE.test(texte('notify_email'))) {
+    erreurEmail.value = 'Cette adresse est incomplète ou mal écrite : écrivez-la en entier, par exemple participation@ma-commune.fr. Rien n\'a été enregistré.'
+    document.getElementById('ptcfg-email')?.focus()
+    return
+  }
+  envoi.value = true
   const { data, error } = await api.resultat(api.saveParticiperSettings({
     intro_text: texte('intro_text'),
     success_text: texte('success_text'),
@@ -114,10 +124,11 @@ async function restaurer() {
 
       <SectionFormulaire id="ptcfg-sect-notif" :icone="Notification01Icon" titre="Vos notifications" description="Où arrivent les nouveaux signalements et les rappels.">
         <FieldGroup>
-          <Field>
+          <Field :data-invalid="erreurEmail ? true : undefined">
             <FieldLabel for="ptcfg-email">Adresse de la collectivité</FieldLabel>
-            <Input id="ptcfg-email" v-model="f.notify_email" type="email" maxlength="180" autocomplete="off" placeholder="participation@ma-commune.fr" />
-            <FieldDescription>Elle reçoit chaque nouveau signalement, les rappels et les demandes de retrait. Quand un habitant répond à un message de l'équipe, il écrit à cette adresse.</FieldDescription>
+            <Input id="ptcfg-email" v-model="f.notify_email" type="email" maxlength="180" autocomplete="off" :aria-invalid="!!erreurEmail" placeholder="participation@ma-commune.fr" />
+            <FieldError v-if="erreurEmail">{{ erreurEmail }}</FieldError>
+            <FieldDescription v-else>Elle reçoit chaque nouveau signalement, les rappels et les demandes de retrait. Quand un habitant répond à un message de l'équipe, il écrit à cette adresse.</FieldDescription>
           </Field>
           <Field>
             <FieldLabel for="ptcfg-alerte">Rappel d'un signalement sans réponse</FieldLabel>

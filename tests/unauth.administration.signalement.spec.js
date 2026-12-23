@@ -186,4 +186,24 @@ test.describe('20.3 - Signalement', () => {
     expect(etat.entites).toBeGreaterThan(0);
     expect(etat.picto).toBe(true);
   });
+
+  test('20.3.13 - Réglages : une adresse de notification mal écrite est refusée sur place, rien ne part', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/config/');
+    const champ = page.locator('#ptcfg-email');
+    const erreur = page.locator('#ptcfg-sect-notif [data-slot="field-error"]');
+    // Le navigateur accepte une adresse sans domaine complet, le serveur la refuserait en silence
+    await champ.fill('participation@ville-exemple');
+    await page.getByRole('button', { name: 'Enregistrer les réglages' }).click();
+    await expect(erreur).toHaveText('Cette adresse est incomplète ou mal écrite : écrivez-la en entier, par exemple participation@ma-commune.fr. Rien n\'a été enregistré.');
+    await expect(champ).toBeFocused();
+    expect(await ecrits(page, 'upsert', 'participer_settings')).toEqual([]);
+    await expect(messages(page).filter({ hasText: 'Réglages enregistrés.' })).toHaveCount(0);
+
+    await champ.fill('alertes@ville-exemple.fr');
+    await expect(erreur).toHaveCount(0);
+    await page.getByRole('button', { name: 'Enregistrer les réglages' }).click();
+    await expect(messages(page).filter({ hasText: 'Réglages enregistrés.' })).toBeVisible();
+    const [[, , reglages]] = await ecrits(page, 'upsert', 'participer_settings');
+    expect(reglages).toMatchObject({ ville: 'ville-exemple', notify_email: 'alertes@ville-exemple.fr' });
+  });
 });
