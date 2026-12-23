@@ -542,4 +542,12 @@ test.describe('0.39 - L\'estimateur de prix', () => {
     await expect(page).toHaveURL(/\/tarification\/estimation\?/);
     expect(new URL(page.url()).searchParams.get('etablie')).toBe(jour(new Date()));
   });
+
+  // Non-régression : « 2 ans -10 % par an » pouvait se lire comme 10 % de plus chaque année
+  test('0.39.18 - chaque durée d\'engagement dit sur quoi porte sa remise', async ({ page }) => {
+    await page.goto(`${PAGE}?population=12000&modules=carte&annees=3`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-annees="1"]')).toContainText('Plein tarif');
+    await expect(page.locator('[data-annees="2"]')).toContainText('-10 % sur l’abonnement');
+    await expect(page.locator('[role="radiogroup"]').first()).not.toContainText('par an');
+  });
 });
