@@ -106,23 +106,17 @@ export function publicStorageUrl(path) {
 /* ─── Contexte d'une ville ─── */
 
 /**
- * Charge le contexte du module pour une ville : activation, réglages, et le
- * nom de l'espace, que les messages à l'habitant citent.
- * @returns {Promise<{enabled: boolean, settings: Object|null, espace: string|null}>}
+ * Charge le contexte du module pour une ville : activation + réglages.
+ * @returns {Promise<{enabled: boolean, settings: Object|null}>}
  */
 export async function loadContext(ville) {
-  const [modules, settings, marque] = await Promise.all([
+  const [modules, settings] = await Promise.all([
     svcSelect('city_modules', {
       select: 'enabled', ville: `eq.${ville}`, module_key: 'eq.participer', limit: '1',
     }),
     svcSelect('participer_settings', { select: '*', ville: `eq.${ville}`, limit: '1' }),
-    svcSelect('city_branding', { select: 'brand_name', ville: `eq.${ville}`, limit: '1' }),
   ]);
-  return {
-    enabled: modules[0]?.enabled === true,
-    settings: settings[0] || null,
-    espace: String(marque[0]?.brand_name || '').trim() || null,
-  };
+  return { enabled: modules[0]?.enabled === true, settings: settings[0] || null };
 }
 
 export function loadCategories(ville, { enabledOnly = false } = {}) {
@@ -314,7 +308,6 @@ const from = () => process.env.PARTICIPER_MAIL_FROM || EXPEDITEUR_DEFAUT;
    la mairie a réglé son adresse pour recevoir ceux de sa carte. */
 const PIED_HABITANT = "Vous recevez ce message parce qu'un signalement a été déposé avec cette adresse sur la "
   + "carte participative de votre collectivité. Votre adresse n'est jamais rendue publique.";
-
 const PIED_MAIRIE = "Vous recevez ce message parce que cette adresse est réglée pour recevoir les signalements "
   + "de votre carte participative, dans les réglages du module Signalement de l'administration.";
 
