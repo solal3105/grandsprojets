@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/sidebar'
 import Icone from '@/components/Icone.vue'
 import { store } from '@/lib/store.js'
+import { changerEspace } from '@/router.js'
 import ChoixEspace from './ChoixEspace.vue'
 import MenuCompte from './MenuCompte.vue'
 import { TEINTES, adresseAide, groupesVisibles, pageDe } from './sections.js'
@@ -31,9 +32,9 @@ const active = computed(() => pageDe(props.section)?.section)
 const aide = computed(() => adresseAide(props.section))
 const carte = computed(() => (store.city ? `/ville/${encodeURIComponent(store.city)}/carte` : '/'))
 
-function changerEspace(code) {
+function choisirEspace(code) {
   setOpenMobile(false)
-  store.setCity(code)
+  changerEspace(code)
 }
 </script>
 
@@ -51,7 +52,7 @@ function changerEspace(code) {
         </a>
         <SidebarTrigger class="hidden size-8 shrink-0 text-sidebar-foreground/70 hover:text-sidebar-foreground md:inline-flex" />
       </div>
-      <ChoixEspace :nom="marque.nom" :logo="marque.logo" :sombre="marque.sombre" :couleur="marque.couleur" @change="changerEspace" />
+      <ChoixEspace :nom="marque.nom" :logo="marque.logo" :sombre="marque.sombre" :couleur="marque.couleur" @change="choisirEspace" />
     </SidebarHeader>
 
     <SidebarContent>

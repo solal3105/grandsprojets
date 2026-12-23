@@ -12,6 +12,7 @@ import ChampNombre from '@/components/ChampNombre.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
+import { useGardeDepart } from '@/lib/garde.js'
 import * as api from '@/lib/api.js'
 import { toast, confirm } from '@/lib/messages.js'
 
@@ -33,6 +34,7 @@ const enPlace = ref({ ...DEFAUTS })
 const envoi = ref(false)
 const restauration = ref(false)
 const modifie = computed(() => CHAMPS.some((k) => f.value[k] !== enPlace.value[k]))
+useGardeDepart(() => modifie.value && !envoi.value, { title: 'Quitter sans enregistrer ?', message: 'Les réglages modifiés du module Signalement seront perdus.' })
 
 async function lire() {
   etat.value = 'lecture'

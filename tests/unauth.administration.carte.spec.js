@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { ouvrirAdministration, ecrits, depose, messages, STOCKAGE } from './fixtures/administration-simulee.js';
+import { ouvrirAdministration, simulerAdministration, ecrits, depose, messages, STOCKAGE } from './fixtures/administration-simulee.js';
 
 /**
  * 20.2 - Administration en Vue : Carte (section contributions)
@@ -305,5 +305,18 @@ test.describe('20.2 - Carte', () => {
     await lignes(page).first().hover();
     await expect.poll(() => carte.evaluate((el) => el.__carte.getStyle().sources['op-projet-choisi'].data.features.length)).toBeGreaterThan(0);
     expect(externes).toEqual([]);
+  });
+
+  test('20.2.15 - Sans espace ouvert, la carte ne s\'ouvre pas et n\'accuse pas le navigateur', async ({ page }) => {
+    await simulerAdministration(page, { role: 'invited' });
+    // Un compte rattaché à aucun espace
+    await page.addInitScript(() => { window.__base.tables.profiles[0].ville = []; });
+    await page.goto('/admin/contributions/');
+    await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
+    await expect(page.getByRole('button', { name: /^Espace / })).toHaveAttribute('aria-label', 'Espace Aucun espace');
+    const carte = page.getByRole('region', { name: 'Carte des projets de la liste' });
+    await expect(carte).toBeVisible();
+    await expect(page.getByText('Ce navigateur ne sait pas dessiner la carte')).toHaveCount(0);
+    expect(await carte.evaluate((el) => !!el.__carte)).toBe(false);
   });
 });

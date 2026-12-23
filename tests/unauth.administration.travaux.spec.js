@@ -374,4 +374,32 @@ test.describe('20.4 - Travaux', () => {
       await expect(tuile(page, 'termines')).toHaveText(/Terminés\s*2\s*2 finis depuis 30 jours/);
     });
   });
+
+  test('20.4.13 - La page d\'un chantier s\'ouvre dans l\'espace du chantier ; changer d\'espace ramène à la liste', async ({ page }) => {
+    // Un autre onglet a choisi l'Agglomération exemple en dernier
+    await page.addInitScript(() => localStorage.setItem('adm-selected-city', 'agglo-exemple'));
+    await ouvrirAdministration(page, '/admin/travaux/00000000-aaaa-4bbb-8ccc-000000000000/', { role: 'global' });
+    const espace = page.getByRole('button', { name: /^Espace / });
+    await expect(espace).toHaveAttribute('aria-label', /^Espace Ville exemple/);
+    await expect(page.getByLabel('Nom du chantier')).toHaveValue('Réfection de la chaussée, rue de la République');
+    await espace.click();
+    await page.getByRole('option', { name: 'Agglomération exemple' }).click();
+    await expect(page).toHaveURL(/\/admin\/travaux\/$/);
+    await expect(espace).toHaveAttribute('aria-label', /^Espace Agglomération exemple/);
+  });
+
+  test('20.4.14 - Réglages : quitter avec des changements demande confirmation', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/config/');
+    await page.locator('[data-source="url"]').click();
+    await expect(barre(page)).toBeVisible();
+    await page.locator('[data-tab="chantiers"]').click();
+    const dialogue = page.getByRole('alertdialog');
+    await expect(dialogue).toContainText('Les réglages modifiés du module Travaux seront perdus.');
+    await dialogue.getByRole('button', { name: 'Annuler' }).click();
+    await expect(page).toHaveURL(/\/admin\/travaux\/config\/$/);
+    await expect(barre(page)).toBeVisible();
+    await page.getByRole('navigation', { name: 'Pages de l\'administration' }).getByRole('link', { name: 'Carte' }).click();
+    await dialogue.getByRole('button', { name: 'Quitter' }).click();
+    await expect(page).toHaveURL(/\/admin\/contributions\/$/);
+  });
 });

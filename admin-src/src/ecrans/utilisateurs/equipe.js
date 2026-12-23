@@ -24,6 +24,7 @@ export function libelleRole(u) {
 
 /** Pourquoi le rôle d'un compte ne se change pas d'ici (miroir de la garde en base), ou rien. */
 export function roleFige(u, store) {
+  if (!store.isAdmin) return 'Seul un administrateur peut changer le rôle d\'un compte.'
   if (u.id === store.user?.id) return 'Personne ne change son propre rôle. Demandez-le à un autre administrateur.'
   if (store.isGlobalAdmin) return ''
   if (villes(u).some((v) => !store.villes.includes(v))) {

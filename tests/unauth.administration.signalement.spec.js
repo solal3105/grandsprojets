@@ -186,4 +186,21 @@ test.describe('20.3 - Signalement', () => {
     expect(etat.entites).toBeGreaterThan(0);
     expect(etat.picto).toBe(true);
   });
+
+  test('20.3.12 - Réglages : quitter avec des changements demande confirmation', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/config/');
+    const adresse = page.locator('#ptcfg-email');
+    await expect(adresse).toHaveValue('participation@ville-exemple.fr');
+    await adresse.fill('accueil@ville-exemple.fr');
+    await expect(page.getByRole('region', { name: 'Modifications non enregistrées' })).toBeVisible();
+    await onglet(page, 'file').click();
+    const dialogue = page.getByRole('alertdialog');
+    await expect(dialogue).toContainText('Les réglages modifiés du module Signalement seront perdus.');
+    await dialogue.getByRole('button', { name: 'Annuler' }).click();
+    await expect(page).toHaveURL(/\/admin\/participer\/config\/$/);
+    await expect(adresse).toHaveValue('accueil@ville-exemple.fr');
+    await onglet(page, 'file').click();
+    await dialogue.getByRole('button', { name: 'Quitter' }).click();
+    await expect(page).toHaveURL(/\/admin\/participer\/$/);
+  });
 });
