@@ -400,6 +400,17 @@ test.describe('20.2 - Carte', () => {
     expect(await ecrits(page, 'depot')).toEqual([]);
   });
 
+  test('20.2.22 - Quitter la liste pendant que sa carte s\'anime ne lève aucune erreur', async ({ page }) => {
+    const erreurs = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await ouvrirAdministration(page, '/admin/contributions/');
+    await page.locator('#contrib-new').click();
+    await expect(page).toHaveURL(/\/admin\/contributions\/nouveau\/$/);
+    // Les couches de la carte quittée finissent leur arrivée en moins de deux secondes
+    await page.waitForTimeout(2000);
+    expect(erreurs).toEqual([]);
+  });
+
   test('20.2.23 - Un tracé KML ou GPX refusé dit comment s\'en sortir', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/contributions/nouveau/');
     await page.locator('#cw-geojson-file').setInputFiles({ name: 'trace.kml', mimeType: 'application/vnd.google-earth.kml+xml', buffer: Buffer.from('<kml xmlns="http://www.opengis.net/kml/2.2"/>') });
