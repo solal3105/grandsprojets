@@ -612,4 +612,11 @@ test.describe('0.7 - Carte : Signalement', () => {
     await expect(page.getByText('Les signalements sont fermés sur cette carte')).toBeVisible({ timeout: 20000 });
     await expect(page).not.toHaveURL(/participer=/);
   });
+
+  test('0.7.19 - RÉGRESSION : la carte est nommée en français, et le clavier commence par la page, pas par ses mentions', async ({ page }) => {
+    await ouvrirCarte(page);
+    await expect(page.locator('canvas.mapboxgl-canvas')).toHaveAttribute('aria-label', 'Carte interactive');
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.mapboxgl-map')))).toBe(false);
+  });
 });
