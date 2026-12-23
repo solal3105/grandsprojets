@@ -6,6 +6,7 @@ import BoutonTheme from '@/components/BoutonTheme.vue'
 import Icone from '@/components/Icone.vue'
 import Marque from '@/components/Marque.vue'
 import { Button } from '@/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import CarteVilles from '@/components/ville/CarteVilles.vue'
 import ChampRecherche from '@/components/ville/ChampRecherche.vue'
 import { useSansAnimation } from '@/composables/ecran.js'
@@ -26,7 +27,7 @@ const sansAnimation = useSansAnimation()
 function lireRegions() {
   try {
     const regions = JSON.parse(document.getElementById('vh-villes')?.textContent || '[]')
-    return regions.map((r) => ({ ...r, villes: r.villes.map((v) => ({ ...v, logo: lienSur(v.logo), cle: comparable(`${v.label} ${v.departement} ${r.nom}`) })) }))
+    return regions.map((r) => ({ ...r, villes: r.villes.map((v) => ({ ...v, logo: lienSur(v.logo), cle: comparable(`${v.label} ${v.departement}`) })) }))
   } catch {
     return []
   }
@@ -36,24 +37,27 @@ const toutes = regions.flatMap((r) => r.villes)
 
 const recherche = ref('')
 const region = ref('')
-const regionsMontrees = computed(() => {
-  const q = comparable(recherche.value.trim())
-  return regions
-    .filter((r) => !region.value || r.code === region.value)
-    .map((r) => ({ ...r, villes: q ? r.villes.filter((v) => v.cle.includes(q)) : r.villes }))
-    .filter((r) => r.villes.length)
-})
+const correspond = (v) => v.cle.includes(comparable(recherche.value))
+const regionsMontrees = computed(() => regions
+  .filter((r) => !region.value || r.code === region.value)
+  .map((r) => ({ ...r, villes: r.villes.filter(correspond) }))
+  .filter((r) => r.villes.length))
+// La région choisie peut cacher la ville cherchée : celles des autres régions
+const ailleurs = computed(() => (region.value && !regionsMontrees.value.length ? toutes.filter(correspond).length : 0))
 const filtre = computed(() => Boolean(recherche.value.trim() || region.value))
 const montrees = computed(() => (filtre.value ? regionsMontrees.value.flatMap((r) => r.villes.map((v) => v.slug)) : null))
 
 const survolee = ref(null)
+const liste = ref()
+// Entrée dans la recherche mène à la première ville trouvée, sans repasser par les régions
+const allerALaPremiere = () => liste.value?.querySelector('section a')?.focus()
 function ouvrir(slug, depuis) {
   mesurer('city_index_clicked', { depuis })
   window.location.assign(`/ville/${encodeURIComponent(slug)}`)
 }
 const demo = computed(() => `/demo/${recherche.value.trim() ? `?q=${encodeURIComponent(recherche.value.trim())}` : ''}`)
 
-const PUCE = 'relative inline-flex h-8 shrink-0 items-center rounded-full px-3.5 text-[0.8125rem] font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
+const PUCE = 'relative h-8 shrink-0 rounded-full px-3.5 text-[0.8125rem] aria-pressed:bg-transparent data-[state=on]:bg-transparent'
 // Les premières villes entrent en cascade, les suivantes sans attendre
 const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
 </script>
@@ -90,17 +94,25 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
       </div>
     </div>
 
-    <main class="px-5 pb-16 sm:px-8 lg:px-10 [grid-area:liste]">
+    <main ref="liste" class="px-5 pb-16 sm:px-8 lg:px-10 [grid-area:liste]">
       <div class="sticky top-0 z-10 -mx-5 space-y-3 bg-background/85 px-5 pt-4 pb-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10">
-        <ChampRecherche v-model="recherche" libelle="Chercher une ville" exemple="Chercher une ville ou un département" />
-        <div v-if="regions.length > 1" role="group" aria-label="Régions" class="defilement-x -mx-5 flex gap-1 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10">
-          <button
+        <ChampRecherche v-model="recherche" libelle="Chercher une ville" exemple="Chercher une ville ou un département" @valider="allerALaPremiere" />
+        <!-- Un seul arrêt de Tab, les flèches passent d'une région à l'autre ; avec
+             une souris, la barre de défilement dit que la liste continue -->
+        <ToggleGroup
+          v-if="regions.length > 1"
+          type="single"
+          :spacing="1"
+          :model-value="region"
+          aria-label="Régions"
+          class="-mx-5 w-auto overflow-x-auto px-5 pb-1 [scrollbar-width:thin] pointer-coarse:defilement-x sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10"
+          @update:model-value="(code) => { if (code != null) region = code }"
+        >
+          <ToggleGroupItem
             v-for="r in [{ code: '', nom: 'Toutes les régions' }, ...regions]"
             :key="r.code"
-            type="button"
-            :class="[PUCE, region === r.code ? 'text-background' : 'text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground']"
-            :aria-pressed="region === r.code"
-            @click="region = r.code"
+            :value="r.code"
+            :class="[PUCE, region === r.code ? 'text-background hover:bg-transparent hover:text-background' : 'text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground']"
           >
             <Motion
               v-if="region === r.code"
@@ -109,8 +121,8 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
               :transition="sansAnimation ? { duration: 0 } : { type: 'spring', bounce: 0.2, duration: 0.5 }"
             />
             <span class="relative">{{ r.nom }}</span>
-          </button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
       </div>
 
       <p v-if="!toutes.length" class="mt-6 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
@@ -118,7 +130,14 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
       </p>
 
       <AnimatePresence>
-        <Motion v-if="toutes.length && !regionsMontrees.length" key="vide" v-bind="entree(0)" class="mt-6 rounded-3xl bg-muted/50 p-6">
+        <Motion v-if="toutes.length && !regionsMontrees.length && ailleurs" key="ailleurs" v-bind="entree(0)" class="mt-6 rounded-3xl bg-muted/50 p-6">
+          <p class="font-medium">Aucune ville de la région choisie ne s'appelle « {{ recherche.trim() }} ».</p>
+          <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
+            {{ ailleurs > 1 ? `${ailleurs} villes d'autres régions correspondent à votre recherche.` : 'Une ville d\'une autre région correspond à votre recherche.' }}
+          </p>
+          <Button class="mt-4" @click="region = ''">Chercher dans toutes les régions</Button>
+        </Motion>
+        <Motion v-else-if="toutes.length && !regionsMontrees.length" key="vide" v-bind="entree(0)" class="mt-6 rounded-3xl bg-muted/50 p-6">
           <p class="font-medium">Aucune ville de la liste ne s'appelle « {{ recherche.trim() }} ».</p>
           <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
             Nous pouvons construire sa carte à partir du site de la commune et de la presse locale. Ou corrigez l'orthographe et cherchez à nouveau.

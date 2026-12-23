@@ -5,11 +5,13 @@ import Icone from '@/components/Icone.vue'
 import { Input } from '@/components/ui/input'
 
 /* Le champ de recherche des pages des villes : la loupe, le texte, et la
- * croix qui le vide et rend la main au champ. */
+ * croix qui le vide et rend la main au champ. Entrée dans le champ le valide
+ * (`valider`). */
 defineProps({
   libelle: { type: String, required: true },
   exemple: { type: String, default: '' },
 })
+const emit = defineEmits(['valider'])
 const texte = defineModel({ type: String, default: '' })
 const champ = ref()
 
@@ -31,6 +33,7 @@ function vider() {
       autocomplete="off"
       spellcheck="false"
       class="h-12 rounded-full bg-foreground/[0.06] pr-12 pl-11 text-[0.9375rem] md:text-[0.9375rem] [&::-webkit-search-cancel-button]:hidden"
+      @keydown.enter="emit('valider')"
     />
     <button
       v-if="texte"

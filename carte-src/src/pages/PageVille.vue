@@ -74,7 +74,7 @@ const options = computed(() => {
 
 const recherche = ref('')
 const visibles = computed(() => {
-  const q = comparable(recherche.value.trim())
+  const q = comparable(recherche.value)
   return (projets.value || []).filter((p) => (!actives.value.length || actives.value.includes(p.categorie))
     && (!q || comparable(`${p.nom} ${p.resume} ${categorie(p.categorie)?.nom || ''}`).includes(q)))
 })
