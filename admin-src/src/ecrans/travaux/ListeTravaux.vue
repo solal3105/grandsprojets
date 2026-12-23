@@ -16,6 +16,7 @@ import { pluriel } from '@/lib/nombres.js'
 import { couleurDonnee } from '@/lib/presentation.js'
 import { comparable } from '@/lib/texte.js'
 import { adresses } from './adresses.js'
+import { peutGerer } from './droits.js'
 import { COULEUR_CHANTIER, etatDe, etatDuChantier, joursAvant, modeDe } from './etat.js'
 import { useFlux } from './flux.js'
 import { collectionDe, useTraces } from './traces.js'
@@ -161,6 +162,8 @@ watch(() => [etat.filtre, etat.recherche, etat.tri], () => { etat.page = 1 })
 const collection = computed(() => collectionDe(visibles.value, traces.value))
 const avecCarte = computed(() => !erreurListe.value && (enLecture.value || visibles.value.length > 0))
 const chantierChoisi = computed(() => visibles.value.find((c) => String(c.id) === choisi.value) || null)
+// Un contributeur ne modifie que ses chantiers encore à valider : les autres se lisent seulement
+const seLit = (c) => lectureSeule.value || !peutGerer(store, c)
 // Un chantier qui sort de la liste (filtre, recherche, suppression) n'est plus choisi
 watch(visibles, () => { if (choisi.value && !chantierChoisi.value) choisi.value = null })
 
@@ -326,7 +329,7 @@ async function supprimer(c) {
                 :key="c.id"
                 :chantier="c"
                 :couleur="couleur"
-                :lecture-seule="lectureSeule"
+                :lecture-seule="seLit(c)"
                 :occupe="occupes.has(c.id)"
                 :choisi="choisi === String(c.id)"
                 @choisir="choisir(String(c.id))"
@@ -360,7 +363,7 @@ async function supprimer(c) {
                     :transition="{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }"
                     class="absolute inset-x-3 bottom-3"
                   >
-                    <ApercuChantier :chantier="chantierChoisi" :couleur="couleur" :lecture-seule="lectureSeule" @fermer="choisi = null" />
+                    <ApercuChantier :chantier="chantierChoisi" :couleur="couleur" :lecture-seule="seLit(chantierChoisi)" @fermer="choisi = null" />
                   </Motion>
                 </AnimatePresence>
               </template>

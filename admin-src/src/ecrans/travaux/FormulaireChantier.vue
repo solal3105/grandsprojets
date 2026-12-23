@@ -22,6 +22,7 @@ import { collection, entitesDe } from '@/lib/geo.js'
 import { useGardeDepart } from '@/lib/garde.js'
 import { couleurDonnee } from '@/lib/presentation.js'
 import { adresses } from './adresses.js'
+import { peutGerer } from './droits.js'
 import { COULEUR_CHANTIER, ICONE_CHANTIER, etatDuChantier } from './etat.js'
 import ApercuChantier from './ApercuChantier.vue'
 import ChoixPeriode from './ChoixPeriode.vue'
@@ -36,7 +37,8 @@ import { toast } from '@/lib/messages.js'
  * fiche, l'enregistrement et le chantier tel qu'il paraîtra sur la carte
  * publique, mis à jour pendant la saisie. Le nom et l'emplacement sont
  * obligatoires : sans tracé, un chantier n'a pas de place sur la carte (la
- * base le refuse). */
+ * base le refuse). Un contributeur ne modifie que ses chantiers encore à
+ * valider, comme la base le permet. */
 const props = defineProps({
   id: { type: String, default: null },
   reglages: { type: Object, default: null },
@@ -108,6 +110,7 @@ onMounted(async () => {
   espace.value = { ...vueEspace(marque), fonds, fondVille: marque?.default_basemap || null }
   if (props.id) {
     if (!chantier) { toast('Ce chantier est introuvable : il a peut-être été supprimé.', 'error'); router.replace(adresses.liste); return }
+    if (!peutGerer(store, chantier)) { toast('Vous ne pouvez modifier que les chantiers que vous avez proposés, tant qu\'ils attendent d\'être publiés.', 'error'); router.replace(adresses.liste); return }
     const geo = chantier.geojson_url ? await fetch(chantier.geojson_url).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null
     origine = { chantier, entites: entitesDe(geo) }
     traceIllisible.value = !!chantier.geojson_url && !origine.entites.length

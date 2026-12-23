@@ -23,7 +23,8 @@ import { formatDate } from '@/lib/dates.js'
  * temps écoulé, « Finit dans 12 jours ») et s'il attend d'être publié. La
  * ligne répond à la carte : survolée, son chantier grossit ; cliquée, il est
  * cadré (`choisir`). Le nom ouvre le chantier ; quand la carte lit un flux
- * open data, la ligne se lit seulement et son nom choisit le chantier. */
+ * open data, ou que le compte ne peut pas modifier ce chantier, la ligne se
+ * lit seulement et son nom choisit le chantier. */
 const props = defineProps({
   chantier: { type: Object, required: true },
   couleur: { type: String, default: '' },

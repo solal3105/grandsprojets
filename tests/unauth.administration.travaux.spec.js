@@ -322,6 +322,32 @@ test.describe('20.4 - Travaux', () => {
     await expect(page.getByRole('link', { name: 'Voir sur la carte publique' })).toHaveAttribute('href', '/ville/ville-exemple/travaux');
   });
 
+  test('20.4.15 - Un contributeur ne modifie et ne supprime que ses chantiers encore à valider', async ({ page }) => {
+    // La piste cyclable est la sienne, à valider ; les trois autres viennent d'un autre compte
+    const auteurs = [{ created_by: 'u1' }, { created_by: 'u1' }, { created_by: 'moi' }, { created_by: 'u1' }];
+    await ouvrirAvecChantiers(page, '/admin/travaux/', auteurs, { role: 'invited' });
+    const autrui = lignes(page).filter({ hasText: 'Remplacement des conduites' });
+    await expect(autrui).toBeVisible();
+    await expect(autrui.getByRole('button', { name: /^Actions du chantier/ })).toHaveCount(0);
+    await expect(autrui.getByRole('link')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Actions du chantier Création d\'une piste cyclable' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Modifier' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Supprimer' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    // Sa fiche se lit, sans proposer de le modifier
+    await autrui.locator('[data-slot="item-description"]').click();
+    await expect(page.locator('#tw-apercu')).toContainText('Remplacement des conduites d\'eau potable');
+    await expect(page.locator('#tw-apercu').getByRole('link', { name: 'Modifier le chantier' })).toHaveCount(0);
+    // Son adresse de modification, tapée à la main, ramène à la liste et dit pourquoi
+    await page.goto('/admin/travaux/00000001-aaaa-4bbb-8ccc-000000000001/');
+    await expect(messages(page).filter({ hasText: 'Vous ne pouvez modifier que les chantiers que vous avez proposés, tant qu\'ils attendent d\'être publiés.' })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/travaux\/$/);
+    await expect(page.getByLabel('Nom du chantier')).toHaveCount(0);
+    // Le sien s'ouvre
+    await page.goto('/admin/travaux/00000002-aaaa-4bbb-8ccc-000000000002/');
+    await expect(page.getByLabel('Nom du chantier')).toHaveValue('Création d\'une piste cyclable');
+  });
+
   // Le jour d'un chantier est celui de Paris : l'administration dit la même chose que la carte publique, quel que soit le fuseau
   test.describe('le 23 décembre à 23 h 30 à Paris, vu d\'Auckland où c\'est déjà le 24', () => {
     test.use({ timezoneId: 'Pacific/Auckland' });
