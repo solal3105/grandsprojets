@@ -105,4 +105,16 @@ test.describe('20.9 - Référencement', () => {
     await expect(page.getByText('Page réservée aux super administrateurs')).toBeVisible();
     expect(await journal(page)).toEqual([]);
   });
+
+  test('20.9.7 - Le changement enregistré est dit fait, même quand la relecture qui le suit est coupée', async ({ page }) => {
+    await ouvrirAdministration(page, PAGE, SUPER);
+    // Le réseau tombe après l'écriture : la relecture de la ligne ne répond pas
+    await page.route(/\/rest\/v1\/city_indexing_overview\?.*ville=eq\./, (route) => route.abort('internetdisconnected'));
+    await interrupteur(page, 'Métropole de Lyon').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer des moteurs' }).click();
+    await expect(messages(page).filter({ hasText: 'L\'espace « Métropole de Lyon » est retiré des moteurs.' })).toBeVisible({ timeout: 15000 });
+    await expect(messages(page).filter({ hasText: 'n\'a pas été enregistré' })).toHaveCount(0);
+    await expect(interrupteur(page, 'Métropole de Lyon')).toHaveAttribute('aria-checked', 'false');
+    expect(await ecrits(page, 'update', 'city_branding')).toEqual([['update', 'city_branding', { ville: 'metropole-lyon' }, { indexable: false }]]);
+  });
 });

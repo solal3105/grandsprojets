@@ -98,11 +98,17 @@ export async function deleteCity(ville) {
 /** Chaque espace face aux moteurs de recherche (vue city_indexing_overview). */
 export const getIndexingOverview = () => lignes(base().from('city_indexing_overview').select('*').order('ville'))
 
-/** Propose ou retire un espace des moteurs de recherche ; rend sa ligne relue. */
+/**
+ * Propose ou retire un espace des moteurs de recherche. La garde de la base
+ * refuse en français, sous le code des droits (42501). Rend la ligne relue, ou
+ * null si la relecture échoue : le changement, lui, est enregistré.
+ */
 export async function setCityIndexable(ville, indexable) {
   const c = base()
   await lignes(c.from('city_branding').update({ indexable: !!indexable }).eq('ville', ville).select('ville').single(), { gardes: ['42501'] })
-  return lignes(c.from('city_indexing_overview').select('*').eq('ville', ville).single())
+  const { data, error } = await c.from('city_indexing_overview').select('*').eq('ville', ville).single()
+  if (error) console.warn('[administration] relecture du référencement', error)
+  return data
 }
 
 /** Les derniers changements d'indexation, du plus récent au plus ancien. */
