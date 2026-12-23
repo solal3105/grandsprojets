@@ -1,6 +1,6 @@
 <script setup>
 import { shallowRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import EcranCarte from '@/components/coque/EcranCarte.vue'
 import EspaceIntrouvable from '@/components/coque/EspaceIntrouvable.vue'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,6 +11,7 @@ import { lireProjets, lireTraces } from '@/lib/donnees/projets.js'
 /* La carte d'un espace, à son adresse : on lit l'espace, puis son écran
  * prend toute la page. Passer à un autre espace refait l'écran entier. */
 const route = useRoute()
+const router = useRouter()
 
 // Ce que lit le module ouvert part avec l'espace, sans l'attendre : chaque
 // lecture est faite une fois par visite, la vue reçoit celle déjà en route
@@ -21,7 +22,15 @@ const PRECHARGER = {
 
 // undefined : en lecture ; null : introuvable ; 'panne' : la base ne répond pas
 const espace = shallowRef(undefined)
-watch(() => route.params.ville, async (ville) => {
+watch([() => route.params.ville, () => route.params.module], async ([ville, module]) => {
+  // On quitte la carte pour une fiche : la page de la carte s'en va
+  if (route.name !== 'carte') return
+  // Le code d'un espace s'écrit en minuscules, comme l'edge et la page de la
+  // ville le lisent : /ville/Besancon/carte devient /ville/besancon/carte
+  if (ville !== ville.toLowerCase() || module !== module.toLowerCase()) {
+    router.replace({ name: 'carte', params: { ville: ville.toLowerCase(), module: module.toLowerCase() }, query: route.query, hash: route.hash })
+    return
+  }
   if (espace.value?.ville === ville) return
   espace.value = undefined
   // La vue dira elle-même une lecture en échec

@@ -132,6 +132,13 @@ test.describe('0.2 - Carte : chargement', () => {
     await expect(page.getByRole('link', { name: 'Voir les villes' })).toHaveAttribute('href', '/ville/');
   });
 
+  test('0.2.6 - Une adresse en majuscules ouvre la carte de la ville, écrite en minuscules', async ({ page }) => {
+    await ouvrirCarte(page, '/ville/Metropole-Lyon/carte');
+    await expect(page).toHaveURL(new RegExp(`/ville/${VILLE}/carte$`));
+    await expect(lignesProjets(page).first()).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText('Cette carte n\'existe pas')).toHaveCount(0);
+  });
+
   test('0.2.3 - L\'ancienne adresse ?city= mène à la carte de la ville', async ({ page }) => {
     await ouvrirCarte(page, `/?city=${VILLE}`);
     expect(new URL(page.url()).pathname).toBe(CARTE);
