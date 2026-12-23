@@ -1,6 +1,5 @@
 // @ts-check
 import { test, expect, PLAN_SIMULE } from './fixtures/mapbox-simule.js';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../netlify/lib/supabase-public.mjs';
 
 /**
  * La carte publique (application Vue de carte-src/, servie sous
@@ -821,25 +820,6 @@ test.describe('0.7 - Carte : Signalement', () => {
     await ouvrirCarte(page, `${CARTE}?participer=module-inactif`);
     await expect(page.getByText('Les signalements sont fermés sur cette carte')).toBeVisible({ timeout: 20000 });
     await expect(page).not.toHaveURL(/participer=/);
-  });
-
-  test('0.7.18 - RÉGRESSION : sur une carte d\'essai, rien ne promet une transmission à la commune', async ({ page, request }) => {
-    // Une carte d'essai au Signalement ouvert, lue sur la vraie base : elles vont et viennent
-    const r = await request.get(`${SUPABASE_URL}/rest/v1/city_modules?select=ville&module_key=eq.participer&enabled=eq.true&ville=like.essai-*&limit=1`, { headers: { apikey: SUPABASE_ANON_KEY } });
-    const [essai] = await r.json();
-    test.skip(!essai, 'Aucune carte d\'essai n\'a de Signalement ouvert');
-    const envois = await simulerSignalement(page, { depots: [{ ok: true, etat: 'transmis', reference: 'ESS-2026-0001' }] });
-    await ouvrirCarte(page, `/ville/${essai.ville}/participer`);
-    await expect(page.getByText('les signalements déposés ici ne lui sont pas transmis')).toBeVisible({ timeout: 20000 });
-    await page.getByRole('button', { name: 'Signaler un problème' }).click();
-    await allerAuSuivi(page);
-    await expect(page.getByText('il ne lui est pas transmis')).toBeVisible();
-    await page.getByLabel('Votre adresse e-mail').fill('essai@exemple.fr');
-    await page.getByRole('button', { name: 'Envoyer mon signalement' }).click();
-    await expect(page.getByText('Signalement enregistré')).toBeVisible();
-    await expect(page.getByText('sans être transmis à la commune')).toBeVisible();
-    await expect(page.getByText(/transmis à votre collectivité/)).toHaveCount(0);
-    expect(envois).toHaveLength(1);
   });
 
   test('0.7.19 - RÉGRESSION : la carte est nommée en français, et le clavier commence par la page, pas par ses mentions', async ({ page }) => {

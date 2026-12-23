@@ -13,9 +13,8 @@
 
 import { SUPABASE_URL, isValidCityCode, getCorsHeaders, preflightResp, jsonResp as reponseJson, sha256Hex } from './http.mjs';
 import { envoyerEmail, EXPEDITEUR_DEFAUT } from './mail.mjs';
-import { courriel, texte, bouton, lien, citation, encart, releve, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
+import { courriel, texte, bouton, lien, citation, releve, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
 import { svcSelect, svcInsert, svcUpdate } from './supabase-service.mjs';
-import { isGeneratedSpace } from '../../lib/project-seo.mjs';
 
 
 // Adresse publique du site : Netlify fournit URL (site de prod ou netlify dev)
@@ -274,7 +273,7 @@ export async function transmettreDepots(row, ctx) {
   }));
 
   const notify = ctx.settings?.notify_email || null;
-  await mailAccuse({ to: row.email, items, replyTo: notify, ville: row.ville });
+  await mailAccuse({ to: row.email, items, replyTo: notify });
 
   if (notify) {
     const ligne = (it) => `Référence : ${it.reference} - Catégorie : ${it.categorie}${it.adresse ? ` - ${it.adresse}` : ''}`;
@@ -316,13 +315,6 @@ const from = () => process.env.PARTICIPER_MAIL_FROM || EXPEDITEUR_DEFAUT;
 const PIED_HABITANT = "Vous recevez ce message parce qu'un signalement a été déposé avec cette adresse sur la "
   + "carte participative de votre collectivité. Votre adresse n'est jamais rendue publique.";
 
-/* Une carte d'essai (isGeneratedSpace) est faite par Open Projets sans la
-   commune, et aucune adresse de mairie n'y est réglée : ses messages ne
-   promettent ni transmission ni suivi, et disent à qui s'adresser. */
-const ESSAI = "Cette carte d'essai a été faite par Open Projets à partir de sources publiques, sans la commune : "
-  + "les signalements déposés ici ne lui sont pas transmis. Pour qu'elle intervienne, contactez directement votre mairie.";
-const PIED_ESSAI = "Vous recevez ce message parce qu'un signalement a été déposé avec cette adresse sur une "
-  + "carte d'essai d'Open Projets. Votre adresse n'est jamais rendue publique.";
 const PIED_MAIRIE = "Vous recevez ce message parce que cette adresse est réglée pour recevoir les signalements "
   + "de votre carte participative, dans les réglages du module Signalement de l'administration.";
 
@@ -344,16 +336,12 @@ async function expedier({ to, subject, text, titre, apercu, corps, replyTo, pied
  * aussi les autres dépôts de ce navigateur. Sans lui, la phrase qui l'annonce
  * serait fausse et n'est pas écrite.
  */
-export function mailConfirmation({ to, confirmUrl, replyTo, groupe = false, ville = '', espace = null, categorie = null }) {
-  const essai = isGeneratedSpace(ville);
-  const ou = essai
-    ? 'Vous venez de déposer un signalement sur une carte d\'essai d\'Open Projets. Pour l\'enregistrer, confirmez votre adresse'
-    : 'Vous venez de déposer un signalement sur la carte participative de votre collectivité. Pour le transmettre, confirmez votre adresse';
+export function mailConfirmation({ to, confirmUrl, replyTo, groupe = false, espace = null, categorie = null }) {
   const faits = [
-    ...(espace ? [['Carte', essai ? `${espace} (carte d'essai)` : espace]] : []),
+    ...(espace ? [['Carte', espace]] : []),
     ...(categorie ? [['Catégorie', categorie]] : []),
   ];
-  const serie = `Un seul clic suffit : ce lien ${essai ? 'enregistre' : 'transmet'} aussi les autres points que vous signalerez `
+  const serie = 'Un seul clic suffit : ce lien transmet aussi les autres points que vous signalerez '
     + 'depuis le même navigateur avec cette adresse, et vous n\'aurez plus à confirmer les suivants.';
   return expedier({
     to,
@@ -362,82 +350,69 @@ export function mailConfirmation({ to, confirmUrl, replyTo, groupe = false, vill
     text: [
       'Bonjour,',
       '',
-      `${ou} en ouvrant ce lien :`,
+      'Vous venez de déposer un signalement sur la carte participative de votre collectivité. Pour le transmettre, confirmez votre adresse en ouvrant ce lien :',
       confirmUrl,
       '',
       ...faits.map(([libelle, valeur]) => `${libelle} : ${valeur}`),
       ...(faits.length ? [''] : []),
-      ...(essai ? [ESSAI, ''] : []),
       ...(groupe ? [serie, ''] : []),
       `Sans confirmation sous ${PURGE_AFTER_DAYS} jours, le signalement sera supprimé.`,
       "Si vous n'êtes pas à l'origine de ce dépôt, ignorez simplement ce message.",
     ].join('\n'),
     titre: 'Confirmez votre signalement',
-    apercu: essai ? 'Un clic pour l\'enregistrer. Il n\'est pas transmis à la commune.' : 'Un clic pour le transmettre à votre collectivité.',
+    apercu: 'Un clic pour le transmettre à votre collectivité.',
     corps: [
       texte('Bonjour,'),
-      texte(`${echapper(ou)} :`),
+      texte('Vous venez de déposer un signalement sur la carte participative de votre collectivité. Pour le transmettre, confirmez votre adresse :'),
       ...(faits.length ? [releve(faits.map(([libelle, valeur]) => [libelle, echapper(valeur)]))] : []),
       bouton(confirmUrl, 'Confirmer mon signalement'),
-      ...(essai ? [encart(echapper(ESSAI))] : []),
       ...(groupe ? [texte(echapper(serie))] : []),
       texte(`Sans confirmation sous ${PURGE_AFTER_DAYS} jours, le signalement sera supprimé. Si vous n'êtes pas à l'origine de ce dépôt, ignorez simplement ce message.`),
     ],
-    pied: essai ? PIED_ESSAI : PIED_HABITANT,
   });
 }
 
 /**
  * Accusé de réception des signalements transmis ensemble : référence et lien
- * de suivi de chacun. Un seul message, qu'il y en ait un ou dix. Sur une carte
- * d'essai, ils sont enregistrés sans être transmis, et aucune étape ne suivra.
+ * de suivi de chacun. Un seul message, qu'il y en ait un ou dix.
  * @param {Array<{reference, categorie, adresse, suiviUrl}>} items
  */
-export function mailAccuse({ to, items, replyTo, ville = '' }) {
-  const essai = isGeneratedSpace(ville);
-  const pied = essai ? PIED_ESSAI : PIED_HABITANT;
-  const etapes = essai ? [] : ['Vous serez informé par e-mail à chaque étape de son traitement.'];
+export function mailAccuse({ to, items, replyTo }) {
   if (items.length === 1) {
     const { reference, categorie, adresse, suiviUrl } = items[0];
     return expedier({
       to,
       replyTo,
-      pied,
       subject: `Signalement ${reference} bien reçu`,
       text: [
         'Bonjour,',
         '',
-        essai ? `Votre signalement est bien enregistré. Sa référence est ${reference}.` : `Votre signalement a bien été transmis. Sa référence est ${reference}.`,
-        ...(essai ? [ESSAI] : []),
-        essai ? 'Vous pouvez le retrouver à tout moment ici :' : 'Vous pouvez suivre son traitement à tout moment ici :',
+        `Votre signalement a bien été transmis. Sa référence est ${reference}.`,
+        'Vous pouvez suivre son traitement à tout moment ici :',
         suiviUrl,
-        ...(etapes.length ? ['', ...etapes] : []),
+        '',
+        'Vous serez informé par e-mail à chaque étape de son traitement.',
       ].join('\n'),
-      titre: essai ? 'Votre signalement est enregistré' : 'Votre signalement est transmis',
-      apercu: `Sa référence est ${reference}. ${essai ? 'Il n\'est pas transmis à la commune.' : 'Vous serez informé à chaque étape.'}`,
+      titre: 'Votre signalement est transmis',
+      apercu: `Sa référence est ${reference}. Vous serez informé à chaque étape.`,
       corps: [
         texte('Bonjour,'),
-        texte(essai ? 'Votre signalement est bien enregistré sur cette carte d\'essai.' : 'Votre signalement a bien été transmis à votre collectivité.'),
-        ...(essai ? [encart(echapper(ESSAI))] : []),
+        texte('Votre signalement a bien été transmis à votre collectivité.'),
         releve([
           ['Référence', `<strong>${echapper(reference)}</strong>`],
           ...(categorie ? [['Catégorie', echapper(categorie)]] : []),
           ...(adresse ? [['Lieu', echapper(adresse)]] : []),
         ]),
-        bouton(suiviUrl, essai ? 'Voir mon signalement' : 'Suivre mon signalement'),
-        ...etapes.map((t) => texte(t)),
+        bouton(suiviUrl, 'Suivre mon signalement'),
+        texte('Vous serez informé par e-mail à chaque étape de son traitement.'),
       ],
     });
   }
   const precision = (it) => [it.categorie, it.adresse].filter(Boolean).join(', ');
-  const etat = essai
-    ? `Vos ${items.length} signalements sont bien enregistrés sur cette carte d'essai. Chacun a sa référence et sa page :`
-    : `Vos ${items.length} signalements ont bien été transmis à votre collectivité. Chacun a sa référence et sa page de suivi :`;
-  const etapesLot = essai ? [] : ['Vous serez informé par e-mail à chaque étape de leur traitement.'];
+  const etat = `Vos ${items.length} signalements ont bien été transmis à votre collectivité. Chacun a sa référence et sa page de suivi :`;
   return expedier({
     to,
     replyTo,
-    pied,
     subject: `Vos ${items.length} signalements sont bien reçus`,
     text: [
       'Bonjour,',
@@ -445,16 +420,15 @@ export function mailAccuse({ to, items, replyTo, ville = '' }) {
       etat,
       '',
       ...items.flatMap((it) => [`${it.reference} (${precision(it)}) :`, it.suiviUrl, '']),
-      ...(essai ? [ESSAI] : etapesLot),
+      'Vous serez informé par e-mail à chaque étape de leur traitement.',
     ].join('\n'),
-    titre: `Vos ${items.length} signalements sont ${essai ? 'enregistrés' : 'transmis'}`,
-    apercu: essai ? 'Ils ne sont pas transmis à la commune.' : 'Chacun a sa référence et sa page de suivi.',
+    titre: `Vos ${items.length} signalements sont transmis`,
+    apercu: 'Chacun a sa référence et sa page de suivi.',
     corps: [
       texte('Bonjour,'),
       texte(echapper(etat)),
-      ...(essai ? [encart(echapper(ESSAI))] : []),
-      releve(items.map((it) => [precision(it) || it.reference, lien(it.suiviUrl, `${essai ? 'Voir' : 'Suivre'} ${it.reference}`)])),
-      ...etapesLot.map((t) => texte(t)),
+      releve(items.map((it) => [precision(it) || it.reference, lien(it.suiviUrl, `Suivre ${it.reference}`)])),
+      texte('Vous serez informé par e-mail à chaque étape de leur traitement.'),
     ],
   });
 }

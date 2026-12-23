@@ -222,7 +222,6 @@ export default async (req, context) => {
       confirmUrl: `${SITE}/api/participer/confirm?ville=${d.ville}&token=${row.confirm_token}`,
       replyTo: ctx.settings?.notify_email || null,
       groupe: Boolean(appareilHash),
-      ville: d.ville,
       espace: ctx.espace,
       categorie: categorie.label || null,
     });

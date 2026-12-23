@@ -18,7 +18,6 @@ import { useChoix, useEchap, usePage } from '@/composables/page.js'
 import { adresseDuPoint } from '@/lib/donnees/adresses.js'
 import { encoderPhoto, envoyerSignalement, identifiantAppareil } from '@/lib/donnees/participer.js'
 import { mesurer } from '@/lib/mesure.js'
-import { isGeneratedSpace } from '@projet-seo'
 import Viseur from './Viseur.vue'
 
 /* Signaler, en quatre temps : où (la carte bouge sous un repère fixe, et
@@ -39,8 +38,6 @@ const { map } = useCarte()
 const { deplier } = usePage()
 const router = useRouter()
 const flux = useChoix('signaler')
-// Une carte d'essai est faite sans la commune : rien n'y promet un envoi qu'elle ne reçoit pas
-const essai = isGeneratedSpace(props.ville)
 
 const ETAPES = ['Où', 'Quoi', 'Précisions', 'Suivi']
 const etape = computed(() => Math.min(Math.max(Number.parseInt(flux.valeur.value, 10) || 1, 1), ETAPES.length) - 1)
@@ -211,18 +208,15 @@ const merci = computed(() => {
   const r = reponse.value
   const a = email.value.trim()
   if (r?.etat === 'transmis') {
-    return essai
-      ? { titre: 'Signalement enregistré', texte: `Votre signalement ${r.reference || ''} est enregistré sur cette carte d'essai, sans être transmis à la commune. Vous recevez par e-mail le lien pour le retrouver.` }
-      : { titre: 'Signalement transmis', texte: `Votre signalement ${r.reference || ''} est transmis à votre collectivité. Vous recevez par e-mail le lien pour suivre son traitement.` }
+    return { titre: 'Signalement transmis', texte: `Votre signalement ${r.reference || ''} est transmis à votre collectivité. Vous recevez par e-mail le lien pour suivre son traitement.` }
   }
-  const verbe = essai ? 'confirmera' : 'transmettra'
   if (r?.etat === 'ajoute') {
     const n = Number(r.en_attente) || 0
     return {
       titre: 'Point enregistré',
       texte: n > 2
-        ? `Il attend la même confirmation que les précédents : le lien reçu à ${a} ${verbe} vos ${n} points d'un coup.`
-        : `Il attend la même confirmation que le précédent : le lien reçu à ${a} les ${verbe} tous les deux d'un coup.`,
+        ? `Il attend la même confirmation que les précédents : le lien reçu à ${a} transmettra vos ${n} points d'un coup.`
+        : `Il attend la même confirmation que le précédent : le lien reçu à ${a} les transmettra tous les deux d'un coup.`,
     }
   }
   return {
@@ -230,7 +224,7 @@ const merci = computed(() => {
     texte: props.reglage.reglages.success_text
       || 'Dernière étape : ouvrez l\'e-mail que nous venons de vous envoyer et confirmez votre signalement. Pensez à vérifier vos indésirables.',
     adresse: `Le message de confirmation est parti à ${a}. Si cette adresse est fausse, déposez de nouveau votre signalement avec la bonne.`,
-    suite: serie.value ? `D'autres points à signaler ? Déposez-les depuis ce navigateur : le même lien les ${verbe} tous d'un coup.` : '',
+    suite: serie.value ? `D'autres points à signaler ? Déposez-les depuis ce navigateur : le même lien les transmettra tous d'un coup.` : '',
   }
 })
 
@@ -331,7 +325,7 @@ const adresseVue = refDebounced(adresse, 120)
         </div>
         <h3 ref="titre" tabindex="-1" class="mt-3 font-heading text-[1.375rem] leading-tight font-semibold tracking-tight outline-none">Quelques précisions</h3>
         <p class="mt-1 text-[0.9375rem] text-muted-foreground">
-          {{ essai ? 'Facultatif, mais une photo et quelques mots rendent le signalement plus clair.' : 'Facultatif, mais une photo et quelques mots aident la collectivité à agir.' }}
+          Facultatif, mais une photo et quelques mots aident la collectivité à agir.
         </p>
         <label for="sig-description" class="mt-4 block text-sm font-medium">Ce que vous constatez</label>
         <Textarea id="sig-description" v-model="description" maxlength="1000" rows="3" class="mt-1.5 rounded-2xl" placeholder="Par exemple : le feu reste au rouge pour les piétons depuis lundi." />
@@ -370,9 +364,7 @@ const adresseVue = refDebounced(adresse, 120)
       <Motion v-else key="suivi" :initial="{ opacity: 0, x: 24 * sens }" :animate="{ opacity: 1, x: 0 }" :exit="{ opacity: 0, x: -24 * sens }" :transition="{ duration: 0.25 }" class="mt-5">
         <h3 ref="titre" tabindex="-1" class="font-heading text-[1.375rem] leading-tight font-semibold tracking-tight outline-none">Pour vous tenir informé</h3>
         <p class="mt-1 text-[0.9375rem] text-muted-foreground">
-          {{ essai
-            ? 'Vous confirmez le signalement par e-mail. Cette carte d\'essai a été faite sans la commune : il ne lui est pas transmis. Pour qu\'elle intervienne, contactez votre mairie.'
-            : 'Vous confirmez le signalement par e-mail, puis vous suivez son traitement. Aucun compte à créer.' }}
+          Vous confirmez le signalement par e-mail, puis vous suivez son traitement. Aucun compte à créer.
         </p>
         <form class="mt-4" novalidate @submit.prevent="envoyer">
           <label for="sig-email" class="block text-sm font-medium">Votre adresse e-mail</label>

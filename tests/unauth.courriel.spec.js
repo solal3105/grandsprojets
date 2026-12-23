@@ -152,26 +152,13 @@ test.describe('0.105 - E-mails sur la charte de la gamme', () => {
 
   test('0.105.10 - RÉGRESSION : la confirmation d\'un signalement dit sa carte et sa catégorie, jamais ce que la personne a écrit', async () => {
     // Le message ne disait ni la commune ni ce qu'on confirmait ; l'adresse n'étant pas prouvée, il ne porte que des faits lus en base
-    await mailConfirmation({ to: 'a@b.fr', confirmUrl: SUIVI, ville: 'lyon', espace: 'Grand Lyon', categorie: 'Voirie <b>' });
+    await mailConfirmation({ to: 'a@b.fr', confirmUrl: SUIVI, espace: 'Grand Lyon', categorie: 'Voirie <b>' });
     const { html, text } = envois[0];
     expect(text).toContain('Carte : Grand Lyon');
     expect(text).toContain('Catégorie : Voirie <b>');
     expect(html).toContain('Grand Lyon');
     expect(html).toContain('Voirie &lt;b&gt;');
     expect(text).toContain('Pour le transmettre');
-  });
-
-  test('0.105.11 - RÉGRESSION : sur une carte d\'essai, ni la confirmation ni l\'accusé ne promettent une transmission à la commune', async () => {
-    await mailConfirmation({ to: 'a@b.fr', confirmUrl: SUIVI, groupe: true, ville: 'essai-cremieu', espace: 'Crémieu', categorie: 'Voirie' });
-    await mailAccuse({ to: 'a@b.fr', items: [ITEM], ville: 'essai-cremieu' });
-    await mailAccuse({ to: 'a@b.fr', items: [ITEM, { ...ITEM, reference: 'LYO-2' }], ville: 'essai-cremieu' });
-    expect(envois).toHaveLength(3);
-    for (const { html, text } of envois) {
-      for (const message of [html, text]) {
-        expect(message).toContain('ne lui sont pas transmis');
-        expect(message).not.toMatch(/transmettre|transmet |transmis à votre collectivité|à chaque étape/);
-      }
-    }
   });
 
   test('0.105.6 - le logo et la police sont servis par le site, aux adresses écrites dans le gabarit', () => {
