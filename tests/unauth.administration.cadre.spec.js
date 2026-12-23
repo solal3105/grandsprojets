@@ -13,6 +13,7 @@ import { ouvrirAdministration, simulerAdministration, COMPTE } from './fixtures/
 const menu = (page) => page.getByRole('navigation', { name: 'Pages de l\'administration' });
 const choixEspace = (page) => page.getByRole('button', { name: /^Espace / });
 const espaceOuvert = (page, nom) => expect(choixEspace(page)).toHaveAttribute('aria-label', new RegExp(`^Espace ${nom}`));
+const attendreOuverture = (page) => page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
 // Le dernier espace choisi dans le navigateur, par un autre onglet ou une visite précédente
 const dernierEspace = (page, code) => page.addInitScript((c) => localStorage.setItem('adm-selected-city', c), code);
 
@@ -206,6 +207,15 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await expect(page.locator('#contrib-list-body li[data-id]')).toHaveCount(20);
     expect(lectures.filter((u) => u.includes('rouvray'))).toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem('adm-selected-city'))).toBe('ville-exemple');
+  });
+
+  test('20.1.15 - Un contributeur de deux espaces les choisit par leur nom', async ({ page }) => {
+    await simulerAdministration(page, { role: 'invited' });
+    await page.addInitScript(() => { window.__base.tables.profiles[0].ville = ['ville-exemple', 'agglo-exemple']; });
+    await page.goto('/admin/contributions/');
+    await attendreOuverture(page);
+    await choixEspace(page).click();
+    await expect(page.getByRole('option')).toContainText(['Ville exemple', 'Agglomération exemple']);
   });
 
 });

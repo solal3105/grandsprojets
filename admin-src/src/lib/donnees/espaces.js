@@ -9,12 +9,20 @@ import { compressImage, formatDepose } from './images.js'
 
 const capitale = (code) => code.charAt(0).toUpperCase() + code.slice(1)
 
-/** Les espaces que le compte peut administrer : [{ value, label }]. */
+/**
+ * Les espaces où le compte travaille, sous leur nom : [{ value, label }]. Tous
+ * pour un super administrateur ; pour les autres, ceux de leur compte, dans
+ * son ordre, nommés par leur marque (lisible par tous, et déjà lue pour
+ * l'espace ouvert), d'après leur code si elle ne se lit pas.
+ */
 export async function getAvailableCities() {
-  if (!store.isAdmin) return []
-  if (!store.isGlobalAdmin) return store.villes.filter((v) => v !== 'global').map((v) => ({ value: v, label: capitale(v) }))
-  const villes = await lignes(base().from('city_branding').select('ville, brand_name').order('ville'))
-  return villes.map((v) => ({ value: v.ville, label: v.brand_name || capitale(v.ville) }))
+  if (store.isGlobalAdmin) {
+    const villes = await lignes(base().from('city_branding').select('ville, brand_name').order('ville'))
+    return villes.map((v) => ({ value: v.ville, label: v.brand_name || capitale(v.ville) }))
+  }
+  const siennes = store.villes.filter((v) => v !== 'global')
+  const marquesSiennes = await Promise.all(siennes.map((v) => getBrandingForCity(v)))
+  return siennes.map((v, i) => ({ value: v, label: marquesSiennes[i]?.brand_name || capitale(v) }))
 }
 
 /* La marque d'un espace, lue une fois par visite : on garde la promesse, les
