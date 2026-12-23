@@ -98,13 +98,19 @@ async function ouvrirDepuisCarte(id) {
   }
 }
 
-/** Le signalement ouvert a changé (statut, publication) : la file et la carte suivent, le panneau garde la ligne à jour. */
+/* Un signalement a changé (statut, publication) ou disparu : la file et la carte
+ * suivent. Le panneau ne suit que s'il montre ce signalement : une réponse
+ * arrivée en retard n'ouvre ni ne ferme jamais la fiche d'un autre. */
 function misAJour(ligne) {
-  if (ligne) ouvert.value = ligne
+  if (ligne && ouvert.value?.id === ligne.id) ouvert.value = ligne
   charger()
   relireApercu()
 }
-function supprime() { ouvert.value = null; charger(); relireApercu() }
+function supprime(id) {
+  if (ouvert.value?.id === id) ouvert.value = null
+  charger()
+  relireApercu()
+}
 function effacerFiltres() { etat.recherche = ''; etat.categories = [] }
 
 async function exporter() {

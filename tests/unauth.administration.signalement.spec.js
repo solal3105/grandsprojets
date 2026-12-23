@@ -18,6 +18,19 @@ const ligne = (page, reference) => lignes(page).filter({ hasText: reference });
 const onglet = (page, valeur) => page.locator(`[data-tab="${valeur}"]`);
 const actions = async (page) => (await ecrits(page, 'participer')).map(([, d]) => d);
 
+const ouvrir = (page, reference) => ligne(page, reference).getByRole('button').first().click();
+
+/**
+ * Retient les appels à la fonction des signalements, comme un réseau qui
+ * traîne : chacun attend qu'on le lâche vers la base simulée (`fallback`) ou
+ * qu'on le coupe (`abort`).
+ */
+async function retenirEnvois(page) {
+  const retenus = [];
+  await page.route('**/api/participer/update', (route) => { retenus.push(route); });
+  return retenus;
+}
+
 /**
  * La fonction des signalements elle-même, contre une fausse base et un faux
  * fournisseur de courriel : aucun appel réseau. SIG-2597 est en cours de
@@ -97,7 +110,7 @@ test.describe('20.3 - Signalement', () => {
 
     await fiche.locator('#ptadm-message').fill('Le passage est rouvert depuis mardi.');
     await fiche.locator('#ptadm-apply').click();
-    await expect(messages(page).filter({ hasText: 'Statut appliqué : l\'habitant est prévenu par courriel.' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'Statut appliqué au signalement SIG-2611 : l\'habitant est prévenu par courriel.' })).toBeVisible();
     expect(await actions(page)).toContainEqual({ action: 'set_statut', id: 'p0', ville: 'ville-exemple', statut_key: 'rejete', message_public: 'Le passage est rouvert depuis mardi.' });
   });
 
@@ -109,7 +122,7 @@ test.describe('20.3 - Signalement', () => {
     const dialogue = page.getByRole('alertdialog');
     await expect(dialogue).toContainText('Publier ce signalement sur la carte ?');
     await dialogue.getByRole('button', { name: 'Publier' }).click();
-    await expect(messages(page).filter({ hasText: 'Signalement publié sur la carte.' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'Signalement SIG-2597 publié sur la carte.' })).toBeVisible();
     expect(await actions(page)).toContainEqual(expect.objectContaining({ action: 'publish', id: 'p2', ville: 'ville-exemple' }));
     await expect(page.locator('#ptadm-unpublish')).toBeVisible();
   });
@@ -298,7 +311,7 @@ test.describe('20.3 - Signalement', () => {
     await fiche.locator('#ptadm-message').fill('Les travaux reprennent lundi.');
     await expect(envoi).toHaveText('Envoyer le message');
     await envoi.click();
-    await expect(messages(page).filter({ hasText: 'Message envoyé : l\'habitant le reçoit par courriel.' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'Message envoyé pour le signalement SIG-2597 : l\'habitant le reçoit par courriel.' })).toBeVisible();
     expect(await actions(page)).toEqual([{ action: 'set_statut', id: 'p2', ville: 'ville-exemple', statut_key: 'en_cours', message_public: 'Les travaux reprennent lundi.' }]);
     await expect(envoi).toBeDisabled();
     // Un autre statut se choisit et s'applique comme avant
@@ -364,6 +377,90 @@ test.describe('20.3 - Signalement', () => {
     await expect(fiche.locator('#ptadm-message')).toHaveValue('Une équipe passe demain matin.');
     await expect(fiche.locator('#ptadm-statut').getByRole('radio', { name: 'Pris en compte' })).toBeChecked();
     expect(await actions(page)).toEqual([]);
+  });
+
+  test('20.3.20 - Une réponse arrivée en retard ne touche qu\'à son signalement, et dit lequel', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/');
+    const retenus = await retenirEnvois(page);
+    const fiche = page.locator('#pt-detail');
+    const statut = (nom) => fiche.locator('#ptadm-statut').getByRole('radio', { name: nom });
+    await onglet(page, 'tous').click();
+    await ouvrir(page, 'SIG-2597');
+    await statut('Pris en compte').click();
+    await fiche.locator('#ptadm-apply').click();
+    await expect.poll(() => retenus.length).toBe(1);
+
+    // Le réseau traîne : l'agente passe à SIG-2611 et commence à lui répondre, puis la réponse de SIG-2597 arrive
+    await page.keyboard.press('Escape');
+    await expect(fiche).toBeHidden();
+    await ouvrir(page, 'SIG-2611');
+    await statut('En cours de traitement').click();
+    await fiche.locator('#ptadm-message').fill('Une équipe passe demain matin, merci de votre patience.');
+    await retenus[0].fallback();
+    await expect(messages(page)).toHaveCount(1);
+    await expect(fiche).toContainText('Référence SIG-2611');
+    await expect(fiche.locator('#ptadm-message')).toHaveValue('Une équipe passe demain matin, merci de votre patience.');
+    await expect(statut('En cours de traitement')).toBeChecked();
+    await expect(messages(page)).toHaveText('Statut appliqué au signalement SIG-2597 : l\'habitant est prévenu par courriel.');
+
+    // SIG-2597 a pris son statut, sans rien d'autre à envoyer
+    await page.keyboard.press('Escape');
+    await expect(ligne(page, 'SIG-2597')).toContainText('Pris en compte');
+    await ouvrir(page, 'SIG-2597');
+    await expect(statut('Pris en compte')).toBeChecked();
+    await expect(fiche.locator('#ptadm-apply')).toBeDisabled();
+
+    // Une réponse qui arrive fiche fermée ne la rouvre pas
+    await statut('En cours de traitement').click();
+    await fiche.locator('#ptadm-apply').click();
+    await expect.poll(() => retenus.length).toBe(2);
+    await page.keyboard.press('Escape');
+    await expect(fiche).toBeHidden();
+    await retenus[1].fallback();
+    await expect(messages(page)).toHaveCount(2);
+    await expect(fiche).toBeHidden();
+  });
+
+  test('20.3.21 - Un envoi sans réponse n\'attend que pour son signalement, et son nouvel essai dit ce qui était déjà fait', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/');
+    const retenus = await retenirEnvois(page);
+    const fiche = page.locator('#pt-detail');
+    const statut = (nom) => fiche.locator('#ptadm-statut').getByRole('radio', { name: nom });
+    const envoi = fiche.locator('#ptadm-apply');
+    await ouvrir(page, 'SIG-2611');
+    await statut('Pris en compte').click();
+    await envoi.click();
+    await expect.poll(() => retenus.length).toBe(1);
+    await expect(envoi).toHaveText('Envoi en cours…');
+    await expect(envoi).toBeDisabled();
+
+    await page.keyboard.press('Escape');
+    await ouvrir(page, 'SIG-2604');
+    await expect(fiche).toContainText('Référence SIG-2604');
+    await expect(fiche.locator('#ptadm-publish')).toBeEnabled();
+    await expect(fiche.locator('#ptadm-delete')).toBeEnabled();
+    await statut('En cours de traitement').click();
+    await expect(envoi).toHaveText('Appliquer le statut');
+    await expect(envoi).toBeEnabled();
+
+    // De retour sur SIG-2611, l'attente est toujours la sienne, jusqu'à ce que l'appel échoue
+    await page.keyboard.press('Escape');
+    await ouvrir(page, 'SIG-2611');
+    await expect(envoi).toHaveText('Envoi en cours…');
+    await retenus[0].abort('connectionreset');
+    await expect(messages(page).filter({ hasText: 'Le statut du signalement SIG-2611 n\'a pas été appliqué' })).toBeVisible();
+    await expect(envoi).toHaveText('Appliquer le statut');
+    await expect(envoi).toBeEnabled();
+    await expect(statut('Pris en compte')).toBeChecked();
+    expect(await actions(page)).toEqual([]);
+
+    // Le serveur avait pourtant reçu ce premier envoi : il reconnaît le nouvel essai, et l'écran ne prétend pas avoir écrit une seconde fois
+    await envoi.click();
+    await expect.poll(() => retenus.length).toBe(2);
+    const deja = await page.evaluate(() => ({ ...window.__base.tables.participer_signalements.find((x) => x.reference === 'SIG-2611'), statut_key: 'pris_en_compte' }));
+    await retenus[1].fulfill({ json: { ok: true, deja: true, signalement: deja } });
+    await expect(messages(page).filter({ hasText: 'Le signalement SIG-2611 avait déjà ce statut : rien n\'a été envoyé une seconde fois à l\'habitant.' })).toBeVisible();
+    await expect(envoi).toBeDisabled();
   });
 
   test('20.3.22 - Pendant la lecture de la file, les pastilles de catégorie attendent leur nombre', async ({ page }) => {
