@@ -408,6 +408,29 @@ test.describe('20.2 - Carte', () => {
     expect(retires.filter((f) => f.startsWith('pdf/')).sort()).toEqual(['pdf/900.pdf', 'pdf/901.pdf', 'pdf/903.pdf']);
   });
 
+  test('20.2.25 - Un ancien document que montre aussi la copie du projet sur une autre carte y reste quand on supprime celui-ci', async ({ page }) => {
+    await simulerAdministration(page);
+    // La copie du « Sentier des coteaux » sur la carte de l'agglomération, et un ancien document qui n'a que leur nom et leur catégorie
+    await page.addInitScript((stockage) => {
+      const { tables } = window.__base;
+      const sentier = tables.contribution_uploads.find((p) => p.id === 103);
+      tables.contribution_uploads.push({ ...sentier, id: 301, ville: 'agglo-exemple', created_at: new Date().toISOString(), cover_url: null });
+      tables.consultation_dossiers.push({ id: 904, contribution_id: null, project_name: 'Sentier des coteaux', category: sentier.category, title: 'Étude historique', pdf_url: `${stockage}/uploads/pdf/904.pdf` });
+    }, STOCKAGE);
+    const documents = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Documents', level: 2 }) }).locator('li');
+    await page.goto('/admin/contributions/103/');
+    await expect(documents).toHaveText(['Étude historique']);
+
+    await page.getByRole('navigation', { name: 'Pages de l\'administration' }).getByRole('link', { name: 'Carte' }).click();
+    await ligne(page, 103).getByRole('button', { name: 'Actions du projet Sentier des coteaux' }).click();
+    await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click();
+    await expect(messages(page).filter({ hasText: 'Projet supprimé' })).toBeVisible();
+    expect((await table(page, 'consultation_dossiers')).map((d) => d.id)).toContain(904);
+    const retraits = await ecrits(page, 'retrait', 'uploads');
+    expect(retraits.flatMap(([, , retires]) => retires)).not.toContain('pdf/904.pdf');
+  });
+
   test('20.2.19 - Supprimer une catégorie qui porte un seul projet le dit au singulier', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/contributions/categories/');
     await page.getByRole('button', { name: 'Actions de la catégorie Patrimoine' }).click();

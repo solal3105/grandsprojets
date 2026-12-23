@@ -2,12 +2,13 @@
  * retrouvés de la même façon par l'administration et par la fiche publique.
  *
  * Un document porte l'identifiant de son projet (contribution_id) : il se
- * retrouve par lui, quel que soit le nom qu'il porte encore. Les plus anciens
- * n'ont que le nom de leur projet, parfois dans une autre casse, et ce nom
- * peut être aussi celui de projets d'autres espaces : chacun ne va qu'à un
- * seul d'entre eux, celui de sa catégorie s'il y en a un, le plus ancien
- * d'abord. Un homonyme, du même espace ou d'un autre, ne montre donc jamais
- * les documents d'un autre projet. */
+ * retrouve par lui, quel que soit le nom qu'il porte encore, et aucun
+ * homonyme ne le voit. Les plus anciens n'ont que le nom et la catégorie de
+ * leur projet, parfois dans une autre casse, et ce nom peut être aussi celui
+ * de projets d'autres espaces : chacun va aux projets de son nom et de sa
+ * catégorie (en base, ce sont presque toujours des copies du même projet sur
+ * une autre carte, celle d'une intercommunalité par exemple), sinon au plus
+ * ancien de son nom. Un homonyme d'une autre catégorie ne le voit pas. */
 
 const COLONNES = 'id, title, pdf_url'
 
@@ -16,7 +17,9 @@ const motifExact = (nom) => nom.replace(/[\\%_]/g, '\\$&')
 const memeNom = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase()
 
 /**
- * Les documents d'un projet, par titre : [{ id, title, pdf_url }].
+ * Les documents d'un projet, par titre : [{ id, title, pdf_url, partage }].
+ * `partage` : un ancien document que montre aussi un autre projet, qui le
+ * garde quand celui-ci est supprimé.
  * @param {{ id: number|string, nom: string }} projet
  * @param {{ base: object, lire: (requete: object) => Promise<object[]> }} acces le client
  *   Supabase, et la lecture de l'application, qui rend les lignes d'une requête ou lève son erreur
@@ -31,10 +34,15 @@ export async function documentsDuProjet({ id, nom }, { base, lire }) {
   if (duNom.length) {
     const projets = (await lire(base.from('contribution_uploads').select('id, project_name, category').ilike('project_name', motifExact(nom)).order('created_at').order('id')))
       .filter((p) => memeNom(p.project_name, nom))
-    const projetDe = (d) => projets.find((p) => p.category === d.category) || projets[0]
-    siens = duNom.filter((d) => String(projetDe(d)?.id) === String(id))
+    const porteurs = (d) => {
+      const memeCategorie = projets.filter((p) => p.category === d.category)
+      return memeCategorie.length ? memeCategorie : projets.slice(0, 1)
+    }
+    siens = duNom.map((d) => ({ ...d, porteurs: porteurs(d) }))
+      .filter((d) => d.porteurs.some((p) => String(p.id) === String(id)))
+      .map((d) => ({ ...d, partage: d.porteurs.length > 1 }))
   }
   return [...rattaches, ...siens]
-    .map((d) => ({ id: d.id, title: d.title, pdf_url: d.pdf_url }))
+    .map((d) => ({ id: d.id, title: d.title, pdf_url: d.pdf_url, partage: Boolean(d.partage) }))
     .sort((a, b) => String(a.title ?? '').localeCompare(String(b.title ?? ''), 'fr'))
 }

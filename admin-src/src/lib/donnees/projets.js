@@ -70,15 +70,15 @@ export async function approveContribution(id, approved) {
 /**
  * Supprime un projet : ses fichiers d'abord (la base ne laisse retirer un
  * fichier qu'à qui peut écrire le projet qui le désigne), ses documents, puis
- * sa ligne. Ses documents sont ceux que montre sa fiche (lib/documents.js) :
- * ceux d'un homonyme restent à leur projet. Un fichier resté en place
- * n'empêche pas la suppression.
+ * sa ligne. Ses documents sont ceux que montre sa fiche (lib/documents.js),
+ * sauf un ancien document qu'un autre projet montre aussi : il reste au
+ * sien. Un fichier resté en place n'empêche pas la suppression.
  */
 export async function deleteContribution(id) {
   const projet = await getContribution(id)
   if (!projet) throw new Error('ce projet n\'existe plus')
   const c = base()
-  const dossiers = await getConsultationDossiers(projet)
+  const dossiers = (await getConsultationDossiers(projet)).filter((d) => !d.partage)
   const fichiers = [projet.geojson_url, projet.cover_url, projet.markdown_url, ...dossiers.map((d) => d.pdf_url)].map(cheminDepose).filter(Boolean)
   if (fichiers.length) {
     const { error } = await c.storage.from('uploads').remove(fichiers)
