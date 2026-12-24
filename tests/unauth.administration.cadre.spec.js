@@ -330,6 +330,16 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await expect(page).toHaveTitle('Carte - Administration - Open Projets');
   });
 
+  test('20.1.22 - Le logo, le compte et les espaces se nomment par ce qu\'ils affichent', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/', { role: 'global' });
+    // Une commande vocale les trouve par leur texte visible (WCAG 2.5.3)
+    await expect(page.getByRole('link', { name: /^Open Projets Administration\s*, retour au site$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mon compte' })).toHaveAccessibleName(`Mon compte : ${COMPTE.email} Super administrateur`);
+    // Les initiales d'un espace sont une vignette : le lecteur d'écran lit son nom seul
+    await choixEspace(page).click();
+    await expect(page.getByRole('option', { name: 'Métropole de Lyon', exact: true })).toBeVisible();
+  });
+
   test('20.1.23 - Zoomé à 400 %, la barre du haut défile avec la page au lieu d\'en garder le tiers', async ({ page }) => {
     const barre = page.locator('header').filter({ has: page.getByRole('button', { name: 'Ouvrir ou fermer le menu' }) });
     // Un portable de 1280 × 720 zoomé à 400 % montre 320 × 180 px CSS

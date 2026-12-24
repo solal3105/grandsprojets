@@ -65,6 +65,7 @@ watch([() => store.versionEspaces, () => store.versionMarque], charger, { immedi
           >
             <span
               id="adm-espace-vignette"
+              aria-hidden="true"
               :class="['flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl text-xs font-semibold group-data-[collapsible=icon]:size-8', logo && logoLisible ? [sombre ? 'bg-zinc-900' : 'bg-white', 'p-1 ring-1 ring-foreground/10'] : !teinte && 'bg-sidebar-primary text-sidebar-primary-foreground']"
               :style="logo && logoLisible ? null : teinte"
             >
@@ -85,7 +86,7 @@ watch([() => store.versionEspaces, () => store.versionMarque], charger, { immedi
               <CommandEmpty>Aucun espace ne porte ce nom.</CommandEmpty>
               <CommandGroup heading="Vos espaces">
                 <CommandItem v-for="e in espaces" :key="e.value" :value="e.value" class="[&>svg:last-child]:hidden">
-                  <span class="flex size-6 shrink-0 items-center justify-center rounded-lg bg-muted text-[0.65rem] font-semibold text-muted-foreground">{{ initialesNom(e.label) }}</span>
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-lg bg-muted text-[0.65rem] font-semibold text-muted-foreground" aria-hidden="true">{{ initialesNom(e.label) }}</span>
                   <span class="truncate">{{ e.label }}</span>
                   <Icone v-if="e.value === ville" :icone="Tick02Icon" class="ml-auto" />
                 </CommandItem>

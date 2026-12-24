@@ -75,7 +75,7 @@ const duree = computed(() => {
       />
       <div class="flex items-center justify-between gap-3 border-t px-3 py-2.5">
         <p class="text-xs text-muted-foreground" aria-live="polite">
-          {{ !debut ? 'Cliquez le premier jour du chantier.' : !fin ? 'Cliquez le dernier jour, ou laissez la fin ouverte.' : `Dure ${duree}.` }}
+          {{ !debut ? 'Choisissez le premier jour du chantier.' : !fin ? 'Choisissez le dernier jour, ou laissez la fin ouverte.' : `Dure ${duree}.` }}
         </p>
         <div class="flex shrink-0 gap-1.5">
           <Button v-if="debut || fin" variant="ghost" size="sm" @click="effacer">Effacer</Button>

@@ -236,7 +236,7 @@ test.describe('20.6 - Structure', () => {
 
   test('20.6.13 - La recherche d\'un lieu dit quand le service ne répond pas, et ne propose pas deux fois le même lieu', async ({ page }) => {
     const recherche = page.getByRole('searchbox', { name: 'Vue' });
-    const panne = page.getByText('La recherche de lieux ne répond pas. Déplacez la carte à la main, ou réessayez dans un instant.');
+    const panne = page.locator('#st-map-search-resultats').getByText('La recherche de lieux ne répond pas. Déplacez la carte à la main, ou réessayez dans un instant.');
     await ouvrirAdministration(page, '/admin/structure/');
     // Coupure réseau, puis service en erreur : la liste le dit au lieu de rester muette
     await page.route('https://nominatim.openstreetmap.org/**', (r) => r.abort('internetdisconnected'));
@@ -271,5 +271,21 @@ test.describe('20.6 - Structure', () => {
     // Le focus est resté dans le formulaire, juste avant la place de la barre : le Tab suivant n'y repart pas du menu
     const ou = await page.evaluate(() => ({ corps: document.activeElement === document.body, dansLaPage: !!document.activeElement?.closest('main') }));
     expect(ou).toEqual({ corps: false, dansLaPage: true });
+  });
+
+  test('20.6.15 - Les boutons d\'une image disent laquelle, et la recherche d\'un lieu annonce ce qu\'elle trouve', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/structure/');
+    // Trois images sur la page : trois paires de boutons qui ne se confondent pas
+    await expect(page.getByRole('button', { name: 'Remplacer : Logo de l\'espace sur fond sombre' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Retirer : Icône d\'onglet de l\'espace' })).toBeVisible();
+    // Le champ n'est pas une liste déroulante : il ne se dit pas ouvert ou fermé
+    const recherche = page.getByRole('searchbox', { name: 'Vue' });
+    await expect(recherche).not.toHaveAttribute('aria-expanded');
+    await page.route('https://nominatim.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify([
+      { display_name: 'Vannes, Morbihan, Bretagne, France', lat: '47.6586', lon: '-2.7599' },
+      { display_name: 'Vannes-le-Châtel, Meurthe-et-Moselle, Grand Est, France', lat: '48.5689', lon: '5.7881' },
+    ]) }));
+    await recherche.fill('Vannes');
+    await expect(page.locator('[aria-live="polite"]').filter({ hasText: '2 lieux trouvés : choisissez dans la liste qui suit le champ, ou appuyez sur Entrée pour aller au premier.' })).toHaveCount(1);
   });
 });

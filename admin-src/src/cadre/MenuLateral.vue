@@ -42,13 +42,14 @@ function choisirEspace(code) {
   <Sidebar variant="inset" collapsible="icon">
     <SidebarHeader class="gap-3 p-2">
       <div class="flex items-center gap-1">
-        <a href="/" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1 outline-none ring-sidebar-ring focus-visible:ring-2 group-data-[collapsible=icon]:hidden" aria-label="Open Projets, retour au site">
+        <a href="/" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1 outline-none ring-sidebar-ring focus-visible:ring-2 group-data-[collapsible=icon]:hidden">
           <img :src="LOGO" alt="" class="size-8 shrink-0 object-contain dark:hidden">
           <img :src="LOGO_SOMBRE" alt="" class="hidden size-8 shrink-0 object-contain dark:block">
           <span class="grid leading-tight">
             <span class="font-heading text-[0.95rem] font-semibold tracking-tight">Open Projets</span>
             <span class="text-xs text-sidebar-foreground/60">Administration</span>
           </span>
+          <span class="sr-only">, retour au site</span>
         </a>
         <SidebarTrigger class="hidden size-8 shrink-0 text-sidebar-foreground/70 hover:text-sidebar-foreground md:inline-flex" />
       </div>

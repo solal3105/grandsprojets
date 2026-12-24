@@ -575,4 +575,15 @@ test.describe('20.3 - Signalement', () => {
     await expect(fiche).toHaveCount(0);
     await expect(lignes(page).first().getByRole('button').first()).toBeFocused();
   });
+
+  test('20.3.26 - Chaque ligne se nomme par sa catégorie et sa référence, et le parcours dit l\'étape du moment', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/');
+    // Deux signalements d'une même catégorie ne s'annoncent pas pareil
+    await expect(ligne(page, 'SIG-2611').getByRole('button').first()).toHaveAccessibleName(/SIG-2611$/);
+    await ouvrir(page, 'SIG-2611');
+    const parcours = page.getByRole('list', { name: 'Parcours du signalement' });
+    await expect(parcours.getByRole('listitem')).toHaveText([/\(étape actuelle\)$/, /\(étape à venir\)$/, /\(étape à venir\)$/, /\(étape à venir\)$/]);
+    // Les étapes ne sont pas des titres : le plan de la fiche ne saute pas du niveau 2 au niveau 4
+    await expect(parcours.getByRole('heading')).toHaveCount(0);
+  });
 });

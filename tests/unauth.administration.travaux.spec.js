@@ -499,4 +499,10 @@ test.describe('20.4 - Travaux', () => {
     await page.locator('#tw-submit').click();
     await expect(page.locator('#tw-sect-location :focus')).toHaveCount(1);
   });
+
+  test('20.4.25 - Le calendrier de la période dit de choisir un jour, au clavier comme à la souris', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/nouveau/');
+    await page.locator('#tw-periode').click();
+    await expect(page.getByText('Choisissez le premier jour du chantier.')).toBeVisible();
+  });
 });
