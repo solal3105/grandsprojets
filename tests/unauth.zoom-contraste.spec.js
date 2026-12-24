@@ -140,4 +140,23 @@ test.describe('0.160 - Lire au zoom fort, au contraste élevé et au lecteur d\'
     expect(await contraste(page, couleur, '#ffffff', opacite)).toBeGreaterThanOrEqual(4.5);
   });
 
+  test.describe('le zoom du navigateur à 400 % sur un portable (320 × 180)', () => {
+    test.use({ viewport: { width: 320, height: 180 } });
+
+    test('0.160.5 - Travaux : chaque arrêt du clavier, du panneau aux commandes, se voit en entier', async ({ page }) => {
+      await ouvrirTravaux(page);
+      const vus = [];
+      for (let i = 0; i < 16; i++) {
+        await page.keyboard.press('Tab');
+        vus.push({ nom: await page.evaluate(() => (document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').trim().slice(0, 40)), vu: await focusEnVue(page) });
+      }
+      expect(vus.filter((v) => !v.vu), JSON.stringify(vus)).toEqual([]);
+      // Le parcours a traversé la liste des chantiers et atteint les commandes de la carte
+      expect(vus.some((v) => v.nom.startsWith('Réfection des trottoirs'))).toBe(true);
+      await tabJusqua(page, () => document.activeElement?.getAttribute('aria-label') === 'Fond et couches' || document.activeElement?.getAttribute('aria-label') === 'Fond de carte');
+      expect(await focusEnVue(page)).toBe(true);
+    });
+
+  });
+
 });

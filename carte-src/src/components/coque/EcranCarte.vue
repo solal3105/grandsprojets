@@ -78,6 +78,8 @@ if (project && route.params.module === 'carte') {
 // La place que prend le panneau : la carte centre ce qu'on regarde à côté
 const niveau = ref('milieu')
 const hauteurTiroir = ref(0)
+// Une fenêtre trop basse pour le tiroir (Tiroir.vue) : la carte en haut de la page, le panneau dessous
+const serre = ref(false)
 const marges = computed(() => (telephone.value
   ? { top: 72, right: 0, bottom: hauteurTiroir.value, left: 0 }
   : { top: 24, right: 72, bottom: 24, left: 440 }))
@@ -121,7 +123,11 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
 
 <template>
   <!-- Sur le papier, la page s'écoule : le panneau et sa liste entière, sans la carte (style.css) ni ses commandes -->
-  <div class="fixed inset-0 overflow-hidden print:static print:overflow-visible" :style="{ '--tiroir': `${telephone ? hauteurTiroir : 0}px` }">
+  <div
+    class="fixed inset-0 print:static print:overflow-visible"
+    :class="telephone && serre ? 'flex flex-col overflow-y-auto' : 'overflow-hidden'"
+    :style="{ '--tiroir': `${telephone ? hauteurTiroir : 0}px` }"
+  >
     <!-- Ordinateur : le panneau à gauche -->
     <Motion
       v-if="!telephone"
@@ -160,7 +166,7 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
       >
         <EnTeteEspace :espace="espace" compact @chercher="recherche = true" />
       </Motion>
-      <Tiroir v-model:niveau="niveau" @hauteur="hauteurTiroir = $event">
+      <Tiroir v-model:niveau="niveau" :class="serre && 'order-2'" @hauteur="hauteurTiroir = $event" @serre="serre = $event">
         <template v-if="plusieurs" #entete>
           <OngletsModules :ville="espace.ville" :modules="espace.modules" :actif="route.params.module" />
         </template>
@@ -168,10 +174,13 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
       </Tiroir>
     </template>
 
+    <!-- Le tiroir déplié couvre les commandes : elles ne se laissent plus atteindre au clavier.
+         Dans une fenêtre trop basse, elles tiennent tout le haut de la page, au-dessus du panneau -->
     <Motion
       v-bind="arrivee(0.3, { x: 16 })"
-      class="absolute right-3 z-10 print:hidden"
-      :class="telephone ? 'top-[76px]' : 'top-3'"
+      class="z-10 print:hidden"
+      :class="!telephone ? 'absolute top-3 right-3' : serre ? 'pointer-events-none order-1 flex min-h-dvh shrink-0 justify-end px-3 pt-[76px] pb-3 *:pointer-events-auto' : 'absolute top-[76px] right-3'"
+      :inert="(telephone && !serre && niveau === 'haut') || undefined"
     >
       <CommandesCarte v-model:fond="fond" v-model:penchee="penchee" :espace="espace" :telephone="telephone" />
     </Motion>
