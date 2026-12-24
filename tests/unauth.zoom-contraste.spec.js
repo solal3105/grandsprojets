@@ -286,4 +286,35 @@ test.describe('0.160 - Lire au zoom fort, au contraste élevé et au lecteur d\'
       });
     });
   });
+
+  // La charte de la gamme : le focus d'un composant de shadcn-vue (ici une région de l'index des villes)
+  test.describe('le focus de la charte', () => {
+    const regions = (page) => page.getByRole('group', { name: 'Régions' });
+    /** Au clavier sur « Toutes les régions », puis la flèche vers la suivante (le groupe n'a qu'un arrêt de Tab). */
+    async function versUneRegion(page) {
+      await page.goto('/ville/', { waitUntil: 'domcontentloaded' });
+      const toutes = regions(page).getByRole('button', { name: 'Toutes les régions' });
+      await expect(toutes).toBeVisible({ timeout: 20000 });
+      await focusClavier(page, toutes);
+      await page.keyboard.press('ArrowRight');
+      await expect(regions(page).getByRole('button', { name: 'Auvergne-Rhône-Alpes' })).toBeFocused();
+    }
+
+    test('0.160.16 - Un composant de la gamme a un contour de focus plein qui tient 3:1', async ({ page }) => {
+      await versUneRegion(page);
+      const c = await contour(page);
+      expect(c.style).toBe('solid');
+      expect(c.largeur).toBeGreaterThanOrEqual(2);
+      await expect.poll(async () => contraste(page, (await contour(page)).couleur, '#ffffff')).toBeGreaterThanOrEqual(3);
+    });
+
+    test.describe('au contraste élevé', () => {
+      test.use({ contextOptions: { forcedColors: 'active' } });
+
+      test('0.160.17 - Un composant de la gamme garde son contour de focus', async ({ page }) => {
+        await versUneRegion(page);
+        expect((await contour(page)).style).not.toBe('none');
+      });
+    });
+  });
 });

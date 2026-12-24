@@ -69,7 +69,8 @@
   --accent-foreground: oklch(0.205 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Le focus : 4,7:1 sur blanc, 4,1:1 sur l'encre (voir plus bas) */
+  --ring: oklch(0.556 0 0);
 
   /* Les états réels, lisibles en texte sur blanc */
   --destructive: oklch(0.577 0.245 27.325);
@@ -156,4 +157,30 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* La teinte du focus (voir plus bas) : un écran garde la sienne (`outline-foreground`) */
+  :focus-visible,
+  [data-slot='input-group']:has([data-slot='input-group-control']:focus-visible) {
+    outline-color: var(--ring);
+  }
+}
+
+/* Le focus au clavier, partout dans la gamme : un contour plein de 2 px, à la
+ * teinte de --ring, qui tient 3:1 au moins sur le fond en clair comme en sombre
+ * (WCAG 1.4.11, RGAA 10.7), posé sur l'anneau des composants, et que le contraste
+ * élevé de Windows garde quand il efface les ombres. Hors couche, son trait passe
+ * devant le `outline-none` des composants ; un écran règle encore sa teinte et son
+ * décalage (`outline-offset`), par exemple au-dedans d'un bloc qui rogne ce qui
+ * dépasse. Un point d'arrivée que le script focalise (tabindex="-1" : un titre,
+ * un panneau qui s'ouvre) n'en prend pas. */
+:focus-visible:not([tabindex='-1']) {
+  outline-style: solid;
+  outline-width: 2px;
+}
+/* Un champ composé (une icône, un bouton dans le cadre) le montre sur son cadre */
+[data-slot='input-group']:has([data-slot='input-group-control']:focus-visible) {
+  outline-style: solid;
+  outline-width: 2px;
+}
+[data-slot='input-group-control']:focus-visible {
+  outline-style: none;
 }
