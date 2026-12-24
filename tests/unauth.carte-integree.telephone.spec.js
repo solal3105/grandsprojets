@@ -71,7 +71,7 @@ test.describe('0.140 - La carte intégrée au site d\'une commune, sur un iPhone
     await expect(poser).toBeEnabled({ timeout: 20000 });
     await expect.poll(() => entierDansLeCadre(poser)).toBe(true);
     // L'adresse lue reste avec le bouton, au bas du tiroir (le titre de l'étape peut passer dessous)
-    await expect.poll(() => entierDansLeCadre(cadre.getByText('1 Place Bellecour, 69002 Lyon'))).toBe(true);
+    await expect.poll(() => entierDansLeCadre(cadre.getByText('1 Place Bellecour, 69002 Lyon', { exact: true }))).toBe(true);
     await poser.tap();
     await expect.poll(() => entierDansLeCadre(cadre.getByRole('heading', { name: 'Que se passe-t-il ?' }))).toBe(true);
   });

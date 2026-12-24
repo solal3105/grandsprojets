@@ -179,12 +179,16 @@ watch([choisi, () => map.value, donnees], ([s, m]) => {
 onBeforeUnmount(() => repere?.remove())
 
 const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
+// Le formulaire monte, un détail glisse de côté ; rien ne bouge quand les animations sont réduites
+const arrivee = (depart) => (sansAnimation.value ? {} : {
+  initial: { opacity: 0, ...depart }, animate: { opacity: 1, x: 0, y: 0 }, exit: { opacity: 0, ...depart }, transition: { duration: 0.32, ease: [0.16, 1, 0.3, 1] },
+})
 </script>
 
 <template>
   <div class="pile h-full">
     <div
-      class="defilement overflow-y-auto px-5 pb-6 transition-[opacity,translate] duration-300 ease-sortie"
+      class="defilement overflow-y-auto px-5 pb-6 transition-[opacity,translate] duration-300 ease-sortie motion-reduce:transition-none"
       :class="(choisi || signaler) && 'pointer-events-none absolute inset-0 -translate-x-6 opacity-0'"
       :inert="Boolean(choisi || signaler)"
     >
@@ -279,10 +283,7 @@ const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
         key="signaler"
         ref="formulaire"
         class="defilement overflow-y-auto px-5 pb-6"
-        :initial="{ opacity: 0, y: 24 }"
-        :animate="{ opacity: 1, y: 0 }"
-        :exit="{ opacity: 0, y: 24 }"
-        :transition="{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }"
+        v-bind="arrivee({ y: 24 })"
       >
         <Signaler :reglage="reglage" :ville="espace.ville" @fermer="flux.fermer()" />
       </Motion>
@@ -290,10 +291,7 @@ const delai = (i) => (sansAnimation.value || i > 12 ? 0 : 0.04 + i * 0.03)
         v-else-if="choisi && reglage"
         :key="choisi.id"
         class="defilement overflow-y-auto px-5 pb-6"
-        :initial="{ opacity: 0, x: 28 }"
-        :animate="{ opacity: 1, x: 0 }"
-        :exit="{ opacity: 0, x: 28 }"
-        :transition="{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }"
+        v-bind="arrivee({ x: 28 })"
       >
         <DetailSignalement :signalement="choisi" :reglage="reglage" :ville="espace.ville" :perso="perso" @fermer="fermerDetail" />
       </Motion>
