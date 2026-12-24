@@ -361,6 +361,24 @@ test.describe('0.8 - Garde-fous : importés, jamais lus sur window', () => {
     expect(r.paragraphes[1]).toMatch(/^Un second paragraphe\.<br><img src="x">$/);
     expect(r.piege).toBe(0);
   });
+
+  /**
+   * L'adresse de retour de la connexion (`?redirect=`), que l'administration
+   * pose et que le lien du courriel transporte : la page n'y mène que si elle
+   * est sur notre site, quelle que soit la façon dont on déguise une autre
+   * origine.
+   */
+  test('0.8.15 une adresse de retour ne mène jamais hors du site', () => {
+    const site = 'https://openprojets.com';
+    const f = (adresse) => S.cheminInterne(adresse, site);
+    expect(f('/admin/participer/?espace=ville-exemple')).toBe('/admin/participer/?espace=ville-exemple');
+    expect(f('/admin/contributions/123/#documents')).toBe('/admin/contributions/123/#documents');
+    for (const piege of ['//site-piege.fr/admin/', '/\\site-piege.fr', '/\t/site-piege.fr', '/\n/site-piege.fr', 'https://site-piege.fr/', 'javascript:alert(1)', 'admin/', '', null, undefined]) {
+      expect(f(piege), JSON.stringify(piege)).toBeNull();
+    }
+    // Le chemin rendu est celui que lit le navigateur, jamais le texte reçu
+    expect(f('/admin/../ville/lyon/carte')).toBe('/ville/lyon/carte');
+  });
 });
 
 /**
