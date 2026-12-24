@@ -4,6 +4,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useTheme } from '@/lib/theme.js'
 import * as api from '@/lib/api.js'
 import { toast } from '@/lib/messages.js'
+import { sortieAuClavier } from './editeur-clavier.js'
 
 /* L'article d'un projet, rédigé avec mise en forme dans l'éditeur Toast UI,
  * chargé à la première ouverture avec ses feuilles et ses mots en français.
@@ -62,6 +63,7 @@ onMounted(async () => {
     placeholder: 'Contexte, calendrier, chiffres clés, images : ce que la fiche publique raconte du projet.',
     toolbarItems: OUTILS,
     hooks: { addImageBlobHook: envoyerImage },
+    plugins: [[sortieAuClavier, { nom: 'Article du projet', aide: 'cw-md-aide' }]],
     events: { change: () => { dernier = editeur.getMarkdown(); texte.value = dernier } },
   })
 })
@@ -85,6 +87,9 @@ onBeforeUnmount(() => { demonte = true; editeur?.destroy(); editeur = null })
       class="min-h-[300px] font-mono leading-relaxed"
       placeholder="Rédigez l'article en Markdown : # pour un titre, **gras**, - pour une liste."
     />
-    <div v-else id="cw-editor" ref="hote" />
+    <template v-else>
+      <div id="cw-editor" ref="hote" />
+      <p id="cw-md-aide" class="mt-2 text-sm text-pretty text-muted-foreground">Au clavier, Tab passe à la suite de la page, sauf dans une liste, où il décale l'élément, et dans un tableau, où il passe à la cellule suivante. Où que soit le curseur, Échap puis Tab sort de l'éditeur.</p>
+    </template>
   </div>
 </template>

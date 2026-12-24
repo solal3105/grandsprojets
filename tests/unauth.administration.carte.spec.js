@@ -489,4 +489,35 @@ test.describe('20.2 - Carte', () => {
     await page.getByRole('button', { name: 'Réessayer' }).click();
     await expect(page.getByRole('heading', { name: 'Réaménagement de la place de la Mairie' })).toBeVisible();
   });
+  test('20.2.26 - L\'article se quitte au clavier : Tab sort d\'un paragraphe, décale dans une liste, et Échap puis Tab sort de partout', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    await page.locator('#cw-md-toggle').focus();
+    await page.keyboard.press('Enter');
+    const zone = page.getByRole('textbox', { name: 'Article du projet' });
+    await expect(zone).toBeFocused();
+    await expect(zone).toHaveAccessibleDescription(/Échap puis Tab sort de l'éditeur\.$/);
+    await page.keyboard.type('Le chantier commence en mars.');
+    // Tab passe à la suite (les documents) sans rien écrire, Maj+Tab revient
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#cw-add-doc')).toBeFocused();
+    await expect(zone).toHaveText('Le chantier commence en mars.');
+    await page.keyboard.press('Shift+Tab');
+    await expect(zone).toBeFocused();
+    // Dans une liste, Tab garde son rôle : il décale l'élément
+    await page.keyboard.press('Enter');
+    await page.locator('#cw-editor button.bullet-list').focus();
+    await page.keyboard.press('Enter');
+    await expect(zone).toBeFocused();
+    await page.keyboard.type('premier');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('second');
+    await page.keyboard.press('Tab');
+    await expect(zone).toBeFocused();
+    await expect(zone.locator('ul ul li')).toHaveText('second');
+    // Échap puis Tab sort, même d'une liste
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#cw-add-doc')).toBeFocused();
+  });
+
 });
