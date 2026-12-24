@@ -110,6 +110,24 @@ function redessinerApresTaille(map) {
   map.on('resize', () => requestAnimationFrame(() => map.triggerRepaint()))
 }
 
+/* La part de la couleur la plus fréquente dans la moitié basse d'une trame,
+ * toujours au sol même sous le ciel d'une vue rasante, réduite à 48 x 48
+ * points : près de 1, la carte ne montre qu'un aplat. */
+function partUnie(canvas) {
+  const c = document.createElement('canvas')
+  c.width = 48
+  c.height = 48
+  const ctx = c.getContext('2d', { willReadFrequently: true })
+  ctx.drawImage(canvas, 0, canvas.height / 2, canvas.width, canvas.height / 2, 0, 0, 48, 48)
+  const { data } = ctx.getImageData(0, 0, 48, 48)
+  const comptes = new Map()
+  for (let i = 0; i < data.length; i += 4) {
+    const cle = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4)
+    comptes.set(cle, (comptes.get(cle) || 0) + 1)
+  }
+  return Math.max(...comptes.values()) / (48 * 48)
+}
+
 export class Scene {
   /** @param {HTMLElement} conteneur la carte postale @param {HTMLCanvasElement | null} reflet le paysage */
   constructor(conteneur, reflet, { calme = false } = {}) {
@@ -119,6 +137,11 @@ export class Scene {
     // La couche posée sur chaque carte, et le moment de sa pose (le fondu en cours)
     this.couches = new Map()
     this.poses = new Map()
+    /* Les couches dont l'IGN a refusé des tuiles : une panne de son service
+     * (le WMTS puis trois fois le WMS ont échoué, tuiles-ign.js), pas une
+     * absence (404), que MapLibre ne signale pas. Une couche se pose sous un
+     * nouveau nom à chaque fois : la reposer redemande tout. */
+    this.refusees = new Set()
     // La carte de la seconde époque et son époque, à la première comparaison
     this.dessus = null
     this.epoqueDessus = null
@@ -137,6 +160,7 @@ export class Scene {
     })
     this.map.touchZoomRotate.disableRotation()
     redessinerApresTaille(this.map)
+    this.#suivreLesRefus(this.map)
     this.prete = preparer(this.map)
     this.map.on('zoomend', (ev) => {
       if (!ev.scene) this.zoomVoulu = this.map.getZoom()
@@ -165,6 +189,30 @@ export class Scene {
     }
     // La seconde époque suit chaque mouvement de la première ; une taille qui change, chaque carte la suit d'elle-même
     this.map.on('move', () => this.#suivre())
+  }
+
+  #suivreLesRefus(map) {
+    map.on('error', (ev) => {
+      if (ev.sourceId && ev.error?.name !== 'AbortError') this.refusees.add(ev.sourceId)
+    })
+  }
+
+  /** L'IGN a-t-il refusé des tuiles de l'époque posée (la seconde d'une comparaison avec `seconde`) ? */
+  refusee(seconde = false) {
+    return this.refusees.has(this.couches.get(seconde ? this.dessus : this.map))
+  }
+
+  /* Ce qui manque à la photo d'une carte pour l'imprimer, après la capture :
+   * 'attente' tant que les tuiles de son époque arrivent encore, 'panne'
+   * quand l'IGN en a refusé, rien quand la photo est là. Les tuiles fines de
+   * la capture (#affiner), demandées de nouveau, suffisent quand elles sont
+   * toutes arrivées ; une fine qui manque laisse voir celle de l'écran. */
+  #manque(map, fine) {
+    if (fine && map.isSourceLoaded(fine) && !this.refusees.has(fine)) return null
+    const posee = this.couches.get(map)
+    if (!posee) return null
+    if (!map.isSourceLoaded(posee)) return 'attente'
+    return this.refusees.has(posee) ? 'panne' : null
   }
 
   /** Recopie la carte postale dans le paysage : sa part centrale, à la forme de la page. */
@@ -262,6 +310,7 @@ export class Scene {
     if (e && !this.dessus) {
       this.dessus = new maplibregl.Map({ ...CARTE, container: conteneur, interactive: false, maxPitch: 80 })
       redessinerApresTaille(this.dessus)
+      this.#suivreLesRefus(this.dessus)
       this.dessusPrete = preparer(this.dessus)
       this.#suivre()
     }
@@ -326,11 +375,10 @@ export class Scene {
 
   /** L'époque posée montre-t-elle quelque chose ici, une fois la carte arrêtée,
    * le fondu fini et les tuiles arrivées ? Une époque que l'IGN ne couvre pas
-   * à cet endroit laisse un aplat : le fond de la carte (tuile absente ou
-   * transparente) ou le blanc d'une tuile vide. On réduit la moitié basse de
-   * la trame, toujours au sol même sous le ciel d'une vue rasante, à 48 x 48
-   * points et on regarde la part de la couleur la plus fréquente. La seconde
-   * époque se juge sur sa carte entière, pas sur la part que la page en montre. */
+   * à cet endroit, ou dont il a refusé les tuiles (`refusee`), laisse un
+   * aplat : le fond de la carte (tuile absente ou transparente) ou le blanc
+   * d'une tuile vide (`partUnie`). La seconde époque se juge sur sa carte
+   * entière, pas sur la part que la page en montre. */
   async montreQuelqueChose(seconde = false) {
     const map = seconde ? this.dessus : this.map
     if (!map) return true
@@ -340,20 +388,7 @@ export class Scene {
     // Une carte qui charge encore (l'IGN freine, le réseau traîne) ne dit rien
     // de ce que l'époque couvre : pas d'alerte sans preuve
     if (!(await this.#reposee(map, 20000))) return true
-    const part = await this.#lire(map, (canvas) => {
-      const c = document.createElement('canvas')
-      c.width = 48
-      c.height = 48
-      const ctx = c.getContext('2d', { willReadFrequently: true })
-      ctx.drawImage(canvas, 0, canvas.height / 2, canvas.width, canvas.height / 2, 0, 0, 48, 48)
-      const { data } = ctx.getImageData(0, 0, 48, 48)
-      const comptes = new Map()
-      for (let i = 0; i < data.length; i += 4) {
-        const cle = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4)
-        comptes.set(cle, (comptes.get(cle) || 0) + 1)
-      }
-      return Math.max(...comptes.values()) / (48 * 48)
-    })
+    const part = await this.#lire(map, partUnie)
     return part === null || part < 0.8
   }
 
@@ -417,10 +452,11 @@ export class Scene {
    * Elle est relevée le temps de la capture, puis rendue à l'écran, même en
    * cas d'échec, comme les couches fines sont retirées. Rend l'image de chaque
    * époque montrée : la première, puis la seconde quand on compare, prises au
-   * même instant, au même cadrage. */
+   * même instant, au même cadrage ; ou, quand la photo d'une époque n'est pas
+   * là, ce qui lui manque (#manque) : on n'imprime pas un aplat. */
   async capturer({ largeur, hauteur }) {
     const el = this.map.getContainer()
-    if (!el.clientWidth || !el.clientHeight) return []
+    if (!el.clientWidth || !el.clientHeight) return { images: [] }
     this.#arriver()
     this.map.stop()
     const cartes = this.epoqueDessus ? [this.map, this.dessus] : [this.map]
@@ -432,9 +468,11 @@ export class Scene {
       cartes.forEach((map, i) => fines.push(this.#affiner(map, epoques[i], densite)))
       this.#suivre()
       await Promise.all(cartes.map((map) => this.#reposee(map, 15000)))
+      const manque = cartes.map((map, i) => this.#manque(map, fines[i])).find(Boolean)
+      if (manque) return { images: [], manque }
       const images = []
       for (const map of cartes) images.push(await this.#lire(map, (canvas) => canvas.toDataURL('image/png')))
-      return images
+      return { images }
     } finally {
       cartes.forEach((map, i) => {
         try {

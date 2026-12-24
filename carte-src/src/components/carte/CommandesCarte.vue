@@ -76,7 +76,7 @@ const choisirFond = (nom) => {
 
 const titreFonds = computed(() => (fonds.value && couches.value.length ? 'Fond et couches' : fonds.value ? 'Fond de carte' : 'Couches'))
 
-const BOUTON = 'flex size-10 items-center justify-center text-foreground/80 transition-colors outline-none hover:bg-foreground/[0.06] hover:text-foreground focus-visible:bg-foreground/[0.06] disabled:opacity-50 [&_svg]:size-[1.15rem]'
+const BOUTON = 'flex size-10 items-center justify-center text-foreground/80 transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground disabled:opacity-50 [&_svg]:size-[1.15rem]'
 const cote = computed(() => (props.telephone ? 'bottom' : 'left'))
 </script>
 
@@ -113,7 +113,7 @@ const cote = computed(() => (props.telephone ? 'bottom' : 'left'))
           <TooltipTrigger as-child>
             <button
               type="button"
-              :class="[BOUTON, penchee && 'bg-foreground text-background! hover:bg-foreground/90']"
+              :class="[BOUTON, penchee && 'bg-foreground text-background! hover:bg-foreground/90 forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]!']"
               :aria-pressed="penchee"
               aria-label="Incliner la carte"
               @click="penchee = !penchee"
@@ -204,11 +204,11 @@ const cote = computed(() => (props.telephone ? 'bottom' : 'left'))
         <hr class="mx-2.5 h-px border-0 bg-foreground/8" aria-hidden="true" />
         <Tooltip>
           <TooltipTrigger as-child>
-            <button type="button" :class="BOUTON" :aria-label="theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'" @click="basculer">
+            <button type="button" :class="BOUTON" :aria-label="theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'" @click="basculer">
               <Icone :icone="theme === 'dark' ? Sun03Icon : Moon02Icon" />
             </button>
           </TooltipTrigger>
-          <TooltipContent :side="cote">{{ theme === 'dark' ? 'Passer en clair' : 'Passer en sombre' }}</TooltipContent>
+          <TooltipContent :side="cote">{{ theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre' }}</TooltipContent>
         </Tooltip>
       </template>
     </div>

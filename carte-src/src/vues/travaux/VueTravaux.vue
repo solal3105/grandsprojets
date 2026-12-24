@@ -23,7 +23,7 @@ import { jourDAujourdhui, lireChantiers, ouvertLe } from '@/lib/donnees/travaux.
 import DetailChantier from './DetailChantier.vue'
 import Frise from './Frise.vue'
 import { CHOISI, INTERACTIVES, SOURCE, filtrerParJour, mettreEnAvant, poserChantiers } from './couches.js'
-import { avancement, etatChantier, lieuChantier, periodeCourte } from './etat.js'
+import { avancement, etatChantier, lieuChantier, periodeCourte, periodeLongue } from './etat.js'
 
 /* Le module Travaux : les chantiers ouverts le jour que montre la frise, sur
  * la carte et dans la liste. La liste suit la zone affichée : déplacer la
@@ -213,22 +213,23 @@ const toutVoir = () => { if (map.value && ouverts.value.length) cadrer(map.value
           >
             <button
               type="button"
-              class="group flex w-full items-start gap-3 rounded-2xl p-2.5 text-left transition-colors outline-none hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:ring-3 focus-visible:ring-ring/30"
+              class="group flex w-full items-start gap-3 rounded-2xl p-2.5 text-left transition-colors hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
               @click="choix.ouvrir(c.cle)"
               @mouseenter="montrer(c.id)"
               @mouseleave="montrer(null)"
             >
               <IconeDonnee :icone="c.icone" :couleur="couleur" class="size-10 rounded-xl text-sm" />
               <span class="min-w-0 flex-1">
-                <span class="line-clamp-2 text-[0.9375rem] leading-snug font-medium">{{ c.nom }}</span>
-                <span class="mt-0.5 block truncate text-xs text-muted-foreground">{{ lieuChantier(c) || c.nature }}</span>
-                <span v-if="avancement(c) != null" class="mt-2 flex items-center gap-2">
-                  <span class="h-1 flex-1 overflow-hidden rounded-full bg-foreground/10">
+                <span class="block text-[0.9375rem] leading-snug font-medium break-words">{{ c.nom }}</span>
+                <span class="mt-0.5 block text-xs break-words text-muted-foreground">{{ lieuChantier(c) || c.nature }}</span>
+                <!-- La période se lit en entier (« Du 22 octobre au 24 janvier ») : la flèche n'est qu'à l'œil -->
+                <span class="flex items-center gap-2 text-[0.6875rem] text-muted-foreground" :class="avancement(c) != null ? 'mt-2' : 'mt-1'">
+                  <span v-if="avancement(c) != null" class="h-1 flex-1 overflow-hidden rounded-full bg-foreground/10">
                     <span class="block h-full rounded-full bg-foreground/70" :style="{ width: `${avancement(c) * 100}%` }" />
                   </span>
-                  <span class="shrink-0 text-[0.6875rem] text-muted-foreground tabular-nums">{{ periodeCourte(c) }}</span>
+                  <span :class="avancement(c) != null && 'shrink-0 tabular-nums'" aria-hidden="true">{{ periodeCourte(c) }}</span>
+                  <span class="sr-only">{{ periodeLongue(c) }}</span>
                 </span>
-                <span v-else class="mt-1 block text-[0.6875rem] text-muted-foreground">{{ periodeCourte(c) }}</span>
               </span>
             </button>
           </Motion>

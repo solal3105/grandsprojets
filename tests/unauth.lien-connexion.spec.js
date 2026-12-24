@@ -252,6 +252,25 @@ test.describe('0.98 - Lien de connexion', () => {
     await expect(champ(page)).toHaveValue('agent@metropole.fr');
   });
 
+  test('0.98.25 - RÉGRESSION : animations jouées, le lien parti donne le focus à « Vérifiez votre boîte mail », et « Changer d\'adresse » au champ', async ({ page }) => {
+    await page.route('**/api/lien-connexion', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"issue":"envoye"}' }));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // Un appareil plus lent que la durée devinée de l'ancien code : les animations à mi-vitesse
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.5 });
+    await page.goto('/login/', { waitUntil: 'domcontentloaded' });
+    await champ(page).fill('agent@metropole.fr');
+    await page.keyboard.press('Enter');
+    // Le nouveau titre n'existe qu'une fois l'ancien moment sorti : le focus l'attend, quel que soit le temps
+    await expect(page.getByRole('heading', { name: 'Vérifiez votre boîte mail' })).toBeFocused();
+    await page.getByRole('button', { name: "Changer d'adresse" }).click();
+    await expect(champ(page)).toBeFocused();
+    // Sa saisie est choisie : ce qu'on tape la remplace
+    await page.keyboard.type('elise@metropole.fr');
+    await expect(champ(page)).toHaveValue('elise@metropole.fr');
+  });
+
   test('0.98.11 - Retour d\'un lien périmé de Supabase : la page le dit', async ({ page }) => {
     await page.goto('/login/#error=access_denied&error_code=otp_expired', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('alert')).toContainText('Ce lien a expiré');

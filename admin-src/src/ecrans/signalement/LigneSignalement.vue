@@ -14,7 +14,9 @@ import { ICONE_CATEGORIE, categorieDe, couleurStatut, libelleCategorie, libelleS
  * (sinon l'icône de la catégorie), la catégorie et la référence, le début de
  * la description, le lieu et l'âge, le statut. Un signalement à traiter qui
  * attend plus que le délai de rappel le dit en couleur. Toute la ligne ouvre
- * le signalement ; la survoler montre son point sur la carte. */
+ * le signalement ; la survoler montre son point sur la carte. Le bouton de
+ * la ligne porte la catégorie et la référence : deux signalements de la même
+ * catégorie ne s'annoncent pas pareil. */
 const props = defineProps({
   signalement: { type: Object, required: true },
   ouvert: { type: Boolean, default: false },
@@ -47,10 +49,10 @@ const enRetard = computed(() => attente.value != null && attente.value > props.a
 
     <ItemContent class="min-w-0 gap-1">
       <ItemTitle class="w-full font-sans">
-        <button type="button" class="truncate text-left outline-none after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline" @click="emit('ouvrir')">
-          {{ libelleCategorie(referentiel, s.category_key) }}
+        <button type="button" class="group/titre flex min-w-0 items-baseline gap-2 text-left outline-none after:absolute after:inset-0 after:content-['']" @click="emit('ouvrir')">
+          <span class="truncate group-hover/titre:underline group-focus-visible/titre:underline">{{ libelleCategorie(referentiel, s.category_key) }}</span>
+          <span class="font-mono text-xs font-normal whitespace-nowrap text-muted-foreground">{{ s.reference }}</span>
         </button>
-        <span class="font-mono text-xs font-normal whitespace-nowrap text-muted-foreground">{{ s.reference }}</span>
       </ItemTitle>
       <p v-if="s.description" class="line-clamp-2 text-sm text-pretty text-foreground/80">{{ s.description }}</p>
       <ItemDescription class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8rem] [&_svg]:size-3.5">

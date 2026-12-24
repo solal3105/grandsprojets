@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Location01Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import Icone from '@/components/Icone.vue'
@@ -123,6 +123,13 @@ function aller(r) {
   }
 }
 function premier() { if (resultats.value.length) aller(resultats.value[0]) }
+// La liste qui paraît sous le champ se dit au lecteur d'écran : ce qu'elle propose, et comment y aller
+const annonce = computed(() => {
+  if (!ouverte.value) return ''
+  if (avis.value) return avis.value
+  const n = resultats.value.length
+  return `${n === 1 ? 'Un lieu trouvé' : `${n} lieux trouvés`} : choisissez dans la liste qui suit le champ, ou appuyez sur Entrée pour aller au premier.`
+})
 </script>
 
 <template>
@@ -136,16 +143,16 @@ function premier() { if (resultats.value.length) aller(resultats.value[0]) }
           type="search"
           autocomplete="off"
           placeholder="Une commune, une adresse"
-          :aria-expanded="ouverte"
           :aria-invalid="invalide || undefined"
-          :aria-controls="`${id}-resultats`"
           @keydown.enter.prevent="premier"
           @keydown.esc="ouverte = false"
           @focus="ouverte = resultats.length > 0 || !!avis"
         />
       </InputGroup>
+      <p class="sr-only" aria-live="polite">{{ annonce }}</p>
       <div v-if="ouverte" :id="`${id}-resultats`" class="absolute inset-x-0 top-full z-20 mt-1.5 overflow-hidden rounded-2xl bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10">
-        <p v-if="avis" class="px-3 py-2.5 text-sm text-pretty text-muted-foreground">{{ avis }}</p>
+        <!-- Dit au lecteur d'écran par la région au-dessus -->
+        <p v-if="avis" class="px-3 py-2.5 text-sm text-pretty text-muted-foreground" aria-hidden="true">{{ avis }}</p>
         <button
           v-for="(r, i) in resultats"
           :key="i"

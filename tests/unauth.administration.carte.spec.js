@@ -489,4 +489,209 @@ test.describe('20.2 - Carte', () => {
     await page.getByRole('button', { name: 'Réessayer' }).click();
     await expect(page.getByRole('heading', { name: 'Réaménagement de la place de la Mairie' })).toBeVisible();
   });
+
+  test('20.2.26 - L\'article se quitte au clavier : Tab sort d\'un paragraphe, décale dans une liste, et Échap puis Tab sort de partout', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    await page.locator('#cw-md-toggle').focus();
+    await page.keyboard.press('Enter');
+    const zone = page.getByRole('textbox', { name: 'Article du projet' });
+    await expect(zone).toBeFocused();
+    await expect(zone).toHaveAccessibleDescription(/Échap puis Tab sort de l'éditeur\.$/);
+    await page.keyboard.type('Le chantier commence en mars.');
+    // Tab passe à la suite (les documents) sans rien écrire, Maj+Tab revient
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#cw-add-doc')).toBeFocused();
+    await expect(zone).toHaveText('Le chantier commence en mars.');
+    await page.keyboard.press('Shift+Tab');
+    await expect(zone).toBeFocused();
+    // Dans une liste, Tab garde son rôle : il décale l'élément
+    await page.keyboard.press('Enter');
+    await page.locator('#cw-editor button.bullet-list').focus();
+    await page.keyboard.press('Enter');
+    await expect(zone).toBeFocused();
+    await page.keyboard.type('premier');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('second');
+    await page.keyboard.press('Tab');
+    await expect(zone).toBeFocused();
+    await expect(zone.locator('ul ul li')).toHaveText('second');
+    // Échap puis Tab sort, même d'une liste
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#cw-add-doc')).toBeFocused();
+  });
+
+  test('20.2.31 - L\'article qui s\'ouvre avec la page ne prend pas le focus au champ où l\'on écrit déjà', async ({ page }) => {
+    // L'éditeur arrive après le formulaire : on le retient le temps que Thomas commence à écrire
+    let lacher;
+    const retenu = new Promise((r) => { lacher = r; });
+    await page.route('**/admin/assets/*.js', async (route) => {
+      const reponse = await route.fetch();
+      const corps = await reponse.text();
+      if (corps.includes('moveCursorToStart')) await retenu;
+      await route.fulfill({ response: reponse, body: corps });
+    });
+    await ouvrirAdministration(page, '/admin/contributions/modifier/101/');
+    const nom = page.locator('#cw-name');
+    await nom.focus();
+    lacher();
+    await expect(page.locator('#cw-editor .toastui-editor-ww-container .ProseMirror')).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(nom).toBeFocused();
+  });
+
+  test('20.2.27 - Le tracé se dessine au clavier, la carte visant le point : Espace pose, Entrée termine, et le focus ne tombe jamais sur la page', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    const carte = page.locator('#cw-map canvas');
+    const barre = page.locator('#cw-draw-toolbar');
+    const consigne = barre.locator('[aria-live]');
+    await expect(carte).toBeVisible();
+    // Point : le focus va à la carte, la consigne dit les touches, un viseur montre le centre
+    await barre.locator('[data-tool="marker"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(carte).toBeFocused();
+    await expect(consigne).toHaveText('Point. Visez avec les flèches, puis Espace pose le point au centre de la carte.');
+    await expect(page.locator('#cw-draw-viseur')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press(' ');
+    await expect(barre).toContainText('1 point');
+    await expect(carte).toBeFocused();
+    // Ligne : Espace pose chaque point, Entrée termine
+    await barre.locator('[data-tool="line"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(carte).toBeFocused();
+    await page.keyboard.press(' ');
+    await expect(consigne).toHaveText('Ligne. 1 point posé, il en faut au moins 2. Espace pose le suivant au centre de la carte.');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press(' ');
+    await expect(consigne).toHaveText('Ligne. 2 points posés. Espace en pose un autre, Entrée termine.');
+    await page.keyboard.press('Enter');
+    await expect(barre).toContainText('1 point et 1 ligne');
+    await expect(carte).toBeFocused();
+    // Terminer ou abandonner par un bouton de la barre : le focus revient à l'outil
+    await barre.locator('[data-tool="polygon"]').focus();
+    await page.keyboard.press('Enter');
+    for (const fleche of ['ArrowUp', 'ArrowLeft', 'ArrowDown']) { await page.keyboard.press(' '); await page.keyboard.press(fleche); }
+    await page.locator('#cw-draw-finish-btn').focus();
+    await page.keyboard.press('Enter');
+    await expect(barre).toContainText('1 point, 1 ligne et 1 zone');
+    await expect(barre.locator('[data-tool="polygon"]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.locator('#cw-draw-cancel-tool').focus();
+    await page.keyboard.press('Enter');
+    await expect(barre.locator('[data-tool="polygon"]')).toBeFocused();
+    // À la souris, la consigne et le geste ne changent pas
+    await barre.locator('[data-tool="marker"]').click();
+    await expect(consigne).toHaveText('Point. Cliquez sur la carte pour poser le point.');
+    await expect(page.locator('#cw-draw-viseur')).toHaveCount(0);
+    await carte.click({ position: { x: 80, y: 80 } });
+    await expect(barre).toContainText('2 points, 1 ligne et 1 zone');
+  });
+
+  test('20.2.28 - Importer un tracé au clavier laisse le focus sur le fichier lu, qui se dit, puis sur la zone de dépôt', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    await page.getByRole('tab', { name: 'Dessiner' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Tab');
+    const depot = page.locator('#cw-geojson-drop');
+    await expect(depot).toBeFocused();
+    // Le fichier choisi (le sélecteur du système ne se pilote pas ici) est lu pendant que la zone a le focus
+    await page.locator('#cw-geojson-file').setInputFiles(TRACE);
+    const retirer = page.getByRole('button', { name: 'Retirer le fichier et son tracé' });
+    await expect(retirer).toBeFocused();
+    await expect(retirer).toHaveAccessibleDescription('trace.geojson 1 point, visible sur la carte ci-dessous');
+    await page.keyboard.press('Enter');
+    await expect(depot).toBeFocused();
+  });
+
+  test('20.2.29 - Publier ou supprimer un projet depuis sa ligne laisse le focus dans la liste, et Publier dit quel projet', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/');
+    await ligne(page, 101).getByRole('button', { name: 'Publier Réaménagement de la place de la Mairie sur la carte' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(messages(page).filter({ hasText: 'Projet publié sur la carte' })).toBeVisible();
+    await expect(ligne(page, 101).getByRole('link', { name: 'Réaménagement de la place de la Mairie' })).toBeFocused();
+    // Supprimer par le menu de la ligne : la confirmation, puis le projet qui prend sa place (ou le précédent, en bas de page)
+    const ids = await lignes(page).evaluateAll((l) => l.map((x) => x.dataset.id));
+    const voisin = ids[ids.indexOf('101') + 1] || ids[ids.indexOf('101') - 1];
+    await ligne(page, 101).getByRole('button', { name: 'Actions du projet Réaménagement de la place de la Mairie' }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(ligne(page, 101)).toHaveCount(0);
+    await expect(ligne(page, voisin).getByRole('link')).toBeFocused();
+  });
+
+  test('20.2.30 - Remonter une catégorie aux flèches garde le focus sur sa poignée, cran après cran', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/categories/');
+    const poignees = page.locator('#cat-list').getByRole('button', { name: /^Déplacer / });
+    await expect(poignees).toHaveCount(4);
+    const derniere = await poignees.nth(3).getAttribute('aria-label');
+    const nom = derniere.match(/^Déplacer (.+), 4e sur 4/)[1];
+    await poignees.nth(3).focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+    await expect(page.locator('#cat-list').getByRole('button', { name: `Déplacer ${nom}, 1e sur 4. Flèches haut et bas pour changer sa place.` })).toBeFocused();
+    await expect(messages(page).filter({ hasText: 'Ordre enregistré' })).toBeVisible();
+  });
+
+  test('20.2.32 - L\'erreur d\'un champ lui est rattachée, et le focus va au premier champ en erreur', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    const nomProjet = page.getByLabel('Nom du projet');
+    const pastilles = page.getByRole('group', { name: 'Catégorie du projet' });
+    await page.locator('#cw-submit').click();
+    await expect(nomProjet).toBeFocused();
+    await expect(nomProjet).toHaveAttribute('aria-invalid', 'true');
+    await expect(nomProjet).toHaveAccessibleDescription('Donnez un nom au projet.');
+    await expect(pastilles).toHaveAttribute('aria-invalid', 'true');
+    await expect(pastilles).toHaveAccessibleDescription('Choisissez la catégorie du projet.');
+    // Un seul message dit ce qui manque : les erreurs des champs ne s'annoncent pas toutes à la fois
+    await expect(messages(page).filter({ hasText: 'Il manque le nom, la catégorie et l\'emplacement du projet.' })).toBeVisible();
+    await expect(page.locator('[data-slot="field-error"][role="alert"]')).toHaveCount(0);
+    // Le nom donné, le focus va aux pastilles de la catégorie
+    await nomProjet.fill('Belvédère du parc');
+    await expect(nomProjet).toHaveAccessibleDescription('Affiché sur la carte et en titre de la fiche publique.');
+    await page.locator('#cw-submit').click();
+    await expect(pastilles.getByRole('button').first()).toBeFocused();
+    await pastilles.getByRole('button').first().click();
+    await expect(pastilles).toHaveAccessibleDescription('Elle donne au projet son icône et sa couleur sur la carte.');
+    await expect(pastilles).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('20.2.33 - Zoomé à 200 %, le bouton collant ne cache pas ce qui a le focus ; à 400 %, il ne colle plus', async ({ page }) => {
+    // Un portable de 1280 × 720 zoomé à 200 % montre 640 × 360 px CSS
+    await page.setViewportSize({ width: 640, height: 360 });
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    const interrupteur = page.getByRole('switch', { name: 'Publier sur la carte' });
+    // Sous la largeur d'un ordinateur, le seul bouton d'enregistrement visible est celui qui colle au bas de l'écran
+    const collant = page.locator('button:visible', { hasText: 'Publier le projet' });
+    // L'interrupteur posé juste sous le bouton collant, Thomas y arrive au clavier
+    await interrupteur.focus();
+    await page.keyboard.press('Shift+Tab');
+    await interrupteur.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+    await page.keyboard.press('Tab');
+    await expect(interrupteur).toBeFocused();
+    const [champ, bouton] = await Promise.all([interrupteur.boundingBox(), collant.boundingBox()]);
+    expect(champ.y + champ.height).toBeLessThanOrEqual(bouton.y);
+    // À 400 % (320 × 180), le bouton reste en fin de page
+    await page.setViewportSize({ width: 320, height: 180 });
+    await page.getByLabel('Nom du projet').focus();
+    await expect.poll(async () => (await collant.boundingBox())?.y).toBeGreaterThan(180);
+  });
+
+  test('20.2.34 - Les boutons de pagination portent leur nom en français', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/');
+    const suivante = page.getByRole('button', { name: 'Page suivante' });
+    await expect(page.getByRole('button', { name: 'Page précédente' })).toBeDisabled();
+    await suivante.click();
+    await expect(page.getByRole('button', { name: 'Page précédente' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: /Previous|Next/ })).toHaveCount(0);
+  });
+
+  test('20.2.35 - Un contributeur lit avant de proposer qu\'aucun message ne prévient l\'administrateur', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/', { role: 'invited' });
+    // La consigne ne vit pas que dans le message qui s'efface après l'envoi
+    await expect(page.locator('#cw-sect-publish')).toContainText('Aucun message ne le prévient : dites-lui que votre projet l\'attend.');
+  });
 });

@@ -46,15 +46,15 @@ const adresseVoisin = (ville) => ({ name: 'carte', params: { ville, module: rout
     <VignetteEspace :espace="espace" :compact="compact" />
   </div>
 
+  <!-- Le bouton se nomme par ce qu'il montre (le nom de l'espace), que reka-ui dit menu -->
   <DropdownMenu v-else v-model:open="ouvert">
     <DropdownMenuTrigger
-      class="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-1 pr-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-      :aria-label="`Menu de l'espace ${espace.nom}`"
+      class="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-1 pr-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
     >
       <VignetteEspace :espace="espace" :compact="compact" />
       <Icone
         :icone="ArrowDown01Icon"
-        class="size-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-sortie group-data-[state=open]:rotate-180"
+        class="size-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-sortie group-data-[state=open]:rotate-180 print:hidden"
       />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" :side-offset="10" class="w-72">

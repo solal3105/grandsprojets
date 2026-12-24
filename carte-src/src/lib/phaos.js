@@ -31,8 +31,19 @@ function dansUnCadreDePhaos() {
   }
 }
 
+/* Dans le cadre d'une page de notre propre site (l'écran du stand, la vitrine), qui règle elle-même ce que
+ * font les gestes. Le navigateur ne laisse lire l'adresse de la page hôte qu'à une page de même origine : celle
+ * d'une commune ou de Phaos lève, et le referrer, qui suit les pages ouvertes dans le cadre, ne le dirait pas. */
+function dansUnePageDuSite() {
+  try {
+    return window.parent.location.origin === window.location.origin
+  } catch {
+    return false
+  }
+}
+
 /** Vrai dans le cadre d'un autre site que Phaos (la page d'une commune) : la carte y est un bloc de sa page, qui défile avec elle. */
-export const integreeAUnSite = () => window.self !== window.top && !dansUnCadreDePhaos()
+export const integreeAUnSite = () => window.self !== window.top && !dansUnCadreDePhaos() && !dansUnePageDuSite()
 
 // Une minute avant que la session Supabase expire, Phaos est prévenu : il renvoie un jeton, et l'échange recommence
 let renouvellement = null

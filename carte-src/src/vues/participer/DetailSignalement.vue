@@ -1,6 +1,6 @@
 <script setup>
 import { Motion } from 'motion-v'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import { Clock01Icon, LockKeyIcon, Location01Icon, Mail01Icon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
@@ -13,7 +13,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { useSansAnimation } from '@/composables/ecran.js'
 import { demanderRetrait, lireSuivi } from '@/lib/donnees/participer.js'
+import { erreurAdresse } from '@admin/coordonnees.js'
 import { dateLongue, ilYA } from '@admin/dates.js'
 
 /* Un signalement ouvert : sa photo (qu'on agrandit), sa catégorie, son
@@ -30,6 +32,7 @@ const props = defineProps({
   perso: { type: Object, default: null },
 })
 defineEmits(['fermer'])
+const sansAnimation = useSansAnimation()
 
 const categorie = computed(() => props.reglage.categories.find((c) => c.cle === props.signalement.categorie))
 const statut = computed(() => props.reglage.statuts.find((s) => s.cle === props.signalement.statut))
@@ -63,6 +66,15 @@ const loupe = ref(false)
 const motif = ref('')
 const emailRetrait = ref('')
 const piege = ref('')
+/* Une adresse laissée est contrôlée par la règle du dépôt (coordonnees.js) :
+ * mal écrite, la réponse promise n'arriverait nulle part. L'erreur se lit au
+ * lecteur d'écran avec le champ, qui ne reprend le focus qu'une fois liée. */
+const erreurEmail = ref('')
+watch(emailRetrait, () => { erreurEmail.value = '' })
+const champEmail = ref(null)
+// Le formulaire laisse place à sa phrase de fin : elle prend le focus, que le formulaire retiré aurait perdu
+const fin = ref(null)
+watch(fin, (el) => el?.focus(), { flush: 'post' })
 // La phrase qui suit la demande dépend de l'adresse laissée : sans elle, personne ne peut répondre
 const retraitEnvoye = ref(null)
 const retraitEnCours = ref(false)
@@ -73,9 +85,17 @@ const apresRetrait = computed(() => {
 })
 async function retrait() {
   if (!motif.value.trim()) return
+  const email = emailRetrait.value.trim() || null
+  if (email && erreurAdresse(email)) {
+    erreurEmail.value = ''
+    await nextTick()
+    erreurEmail.value = erreurAdresse(email)
+    await nextTick()
+    champEmail.value?.$el?.focus()
+    return
+  }
   retraitEnCours.value = true
   try {
-    const email = emailRetrait.value.trim() || null
     await demanderRetrait({ ville: props.ville, id: props.signalement.id, motif: motif.value.trim(), email, website: piege.value })
     retraitEnvoye.value = { email }
     toast.success('Demande transmise à la collectivité')
@@ -85,7 +105,8 @@ async function retrait() {
     retraitEnCours.value = false
   }
 }
-const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { delay: 0.06 + i * 0.06, duration: 0.45, ease: [0.16, 1, 0.3, 1] } })
+// Rien ne bouge quand les animations sont réduites
+const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { delay: 0.06 + i * 0.06, duration: 0.45, ease: [0.16, 1, 0.3, 1] } })
 </script>
 
 <template>
@@ -104,7 +125,7 @@ const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, an
     </Motion>
 
     <Motion
-      :initial="{ opacity: 0, scale: 0.97 }"
+      :initial="sansAnimation ? false : { opacity: 0, scale: 0.97 }"
       :animate="{ opacity: 1, scale: 1 }"
       :transition="{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }"
       class="mt-3 overflow-hidden rounded-3xl"
@@ -158,7 +179,7 @@ const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, an
     </Motion>
     <!-- Le retrait ne vaut que pour un contenu publié, demandé par un visiteur ou par son auteur -->
     <Motion v-if="!perso || perso.publie" v-bind="entree(4)" :class="perso ? 'mt-3' : 'mt-8 border-t pt-4'">
-      <p v-if="retraitEnvoye" class="text-[0.8125rem] text-muted-foreground">{{ apresRetrait }}</p>
+      <p v-if="retraitEnvoye" ref="fin" tabindex="-1" class="text-[0.8125rem] text-muted-foreground outline-none">{{ apresRetrait }}</p>
       <Collapsible v-else>
         <CollapsibleTrigger as-child>
           <button type="button" class="text-[0.8125rem] font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
@@ -166,11 +187,25 @@ const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, an
           </button>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <form class="mt-3 space-y-2.5" @submit.prevent="retrait">
-            <Textarea v-model="motif" maxlength="500" rows="2" required class="rounded-2xl" placeholder="Pourquoi ce contenu doit-il être retiré ?" aria-label="Motif du retrait" />
-            <Input v-model="emailRetrait" type="email" maxlength="180" placeholder="Votre e-mail pour la réponse (facultatif)" aria-label="Votre e-mail pour la réponse" />
+          <!-- Des étiquettes qui restent à la frappe, pas un texte d'invite qui s'efface -->
+          <form class="mt-3" novalidate @submit.prevent="retrait">
+            <label for="retrait-motif" class="block text-[0.8125rem] font-medium">Pourquoi ce contenu doit-il être retiré ?</label>
+            <Textarea id="retrait-motif" v-model="motif" maxlength="500" rows="2" required class="mt-1.5 rounded-2xl" />
+            <label for="retrait-email" class="mt-3 block text-[0.8125rem] font-medium">Votre adresse e-mail pour la réponse (facultatif)</label>
+            <Input
+              id="retrait-email"
+              ref="champEmail"
+              v-model="emailRetrait"
+              type="email"
+              maxlength="180"
+              autocomplete="email"
+              class="mt-1.5"
+              :aria-invalid="erreurEmail ? 'true' : undefined"
+              :aria-describedby="erreurEmail ? 'retrait-email-erreur' : undefined"
+            />
+            <p v-if="erreurEmail" id="retrait-email-erreur" role="alert" class="mt-1.5 text-[0.8125rem] text-destructive">{{ erreurEmail }}</p>
             <input v-model="piege" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="sr-only" />
-            <Button type="submit" variant="outline" :disabled="!motif.trim() || retraitEnCours">Transmettre à la collectivité</Button>
+            <Button type="submit" variant="outline" class="mt-3" :disabled="!motif.trim() || retraitEnCours">Transmettre à la collectivité</Button>
           </form>
         </CollapsibleContent>
       </Collapsible>

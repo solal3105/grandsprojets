@@ -5,7 +5,9 @@ import { NumberTicker } from '@/components/ui/number-ticker'
 /* Les chiffres de la liste, qui sont aussi ses filtres : combien de chantiers
  * en tout, à valider, en cours, à venir, terminés, chacun avec une phrase
  * sur ce qui arrive (« 2 finissent cette semaine »). Une tuile choisie filtre
- * la liste, la carte et la frise ; on revient à tous par la première. */
+ * la liste, la carte et la frise ; on revient à tous par la première. Les
+ * tuiles passent à la ligne quand la largeur manque (téléphone, zoom fort) et
+ * leurs phrases aussi : aucune n'est coupée ni rangée hors de l'écran. */
 const modele = defineModel({ type: String, required: true })
 defineProps({ options: { type: Array, required: true } })
 </script>
@@ -16,7 +18,7 @@ defineProps({ options: { type: Array, required: true } })
     :spacing="3"
     :model-value="modele"
     aria-label="Filtrer les chantiers par avancement"
-    class="no-scrollbar -mx-1 grid w-[calc(100%+0.5rem)] auto-cols-[minmax(9.5rem,1fr)] grid-flow-col gap-2.5 overflow-x-auto px-1 py-1 sm:gap-3"
+    class="grid w-full grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2.5 sm:gap-3"
     @update:model-value="(v) => { if (v) modele = v }"
   >
     <ToggleGroupItem
@@ -28,13 +30,13 @@ defineProps({ options: { type: Array, required: true } })
     >
       <span class="flex w-full items-center gap-2 text-sm font-medium text-muted-foreground group-data-[state=on]/tuile:text-foreground">
         <span v-if="o.trait" class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: o.trait }" aria-hidden="true" />
-        <span class="truncate">{{ o.libelle }}</span>
+        <span class="min-w-0 text-pretty">{{ o.libelle }}</span>
       </span>
       <span class="flex w-full flex-col gap-0.5">
         <span class="text-[1.75rem] leading-none font-semibold tracking-tight text-foreground">
           <NumberTicker :value="o.compte" :duration="700" />
         </span>
-        <span class="min-h-4 truncate text-xs font-normal text-muted-foreground">{{ o.detail }}</span>
+        <span class="min-h-4 text-xs font-normal text-pretty text-muted-foreground">{{ o.detail }}</span>
       </span>
     </ToggleGroupItem>
   </ToggleGroup>

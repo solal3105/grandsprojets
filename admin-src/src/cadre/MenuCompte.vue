@@ -13,7 +13,9 @@ import { libelleRole } from './sections.js'
 import { seDeconnecter, store } from '@/lib/store.js'
 
 /* Le compte connecté, en pied du menu : son adresse, son rôle, et ce qu'on fait
- * de sa session (thème de l'écran, aide de la page ouverte, déconnexion). */
+ * de sa session (thème de l'écran, aide de la page ouverte, déconnexion). Le
+ * bouton se nomme par ce qu'il montre, précédé de « Mon compte » pour le
+ * lecteur d'écran : une commande vocale le trouve par le texte affiché. */
 defineProps({
   // La rubrique du centre d'aide qui décrit la page ouverte
   aide: { type: String, required: true },
@@ -30,10 +32,11 @@ const role = computed(() => libelleRole(store))
     <SidebarMenuItem>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <SidebarMenuButton size="lg" class="h-14 gap-3 px-2.5 data-[state=open]:bg-sidebar-accent" aria-label="Mon compte">
-            <Avatar class="size-9 rounded-xl group-data-[collapsible=icon]:size-8">
+          <SidebarMenuButton size="lg" class="h-14 gap-3 px-2.5 data-[state=open]:bg-sidebar-accent">
+            <Avatar class="size-9 rounded-xl group-data-[collapsible=icon]:size-8" aria-hidden="true">
               <AvatarFallback class="rounded-xl text-xs">{{ initiales(email) }}</AvatarFallback>
             </Avatar>
+            <span class="sr-only">Mon compte :</span>
             <span class="grid min-w-0 flex-1 leading-tight">
               <span class="truncate font-medium">{{ email }}</span>
               <span class="truncate text-xs text-sidebar-foreground/60">{{ role }}</span>

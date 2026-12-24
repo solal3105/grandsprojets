@@ -12,9 +12,9 @@ import { FORMAT } from '../carte-src/src/lib/carte-postale/format.js';
  * La carte postale (/carte-postale/, page carte-postale.html de carte-src).
  *
  * Aucun appel réel : le géocodage de la Géoplateforme et geo.api.gouv.fr
- * répondent par des données figées, les tuiles de l'IGN sont refusées (la
- * carte reste sur son fond), la mesure d'audience est remplacée par un
- * journal. Les calculs (époques, adresses, tuiles) se vérifient sans
+ * répondent par des données figées, les tuiles de l'IGN sont un damier écrit
+ * ici (une photo reconnaissable, qui n'est pas un aplat), la mesure d'audience
+ * est remplacée par un journal. Les calculs (époques, adresses, tuiles) se vérifient sans
  * navigateur, en important les modules eux-mêmes.
  */
 
@@ -43,7 +43,7 @@ async function ouvrir(page, geocodage = (route) => route.fulfill({ json: { type:
     body: 'window.__mesures = []; window.OPAnalytics = { capture: (e, p) => window.__mesures.push([e, p]), space: () => "carte-postale" };',
   }));
   await page.route('**/geo.api.gouv.fr/**', (route) => route.fulfill({ json: [CITY] }));
-  await page.route('**/data.geopf.fr/wmts?*', (route) => route.abort());
+  await page.route('**/data.geopf.fr/wmts?*', (route) => route.fulfill({ contentType: 'image/png', body: TUILE }));
   await page.route('**/data.geopf.fr/wms-r/**', (route) => route.abort());
   await page.route('**/data.geopf.fr/geocodage/search?*', geocodage);
   await page.goto('/carte-postale/', { waitUntil: 'domcontentloaded' });
@@ -122,6 +122,9 @@ function tuileDamier([r, g, b]) {
   ]);
 }
 
+// La tuile de chaque essai qui n'en demande pas d'autre
+const TUILE = tuileDamier([120, 130, 110]);
+
 const comparer = (page, forme) => page.getByRole('group', { name: 'Comparer deux époques' }).getByRole('button', { name: forme }).click();
 const seconde = (page) => page.locator('[data-seconde-epoque]');
 const bascule = (page) => page.getByRole('group', { name: 'Partie de la carte que change la frise' });
@@ -139,8 +142,8 @@ test.describe('0.40 - Carte postale : calculs', () => {
   });
 
   test("0.40.2 - L'accroche compte les années, et le présent a la sienne", () => {
-    expect(accroche(epoque('photo-1950'), 2026)).toBe("Cette carte a 69\u00a0ans.\nÀ vous d'écrire la suite.");
-    expect(accroche(epoque('aujourdhui'), 2026)).toMatch(/^Votre commune aujourd'hui\./);
+    expect(accroche(epoque('photo-1950'), 2026)).toBe('Cette carte a 69\u00a0ans.\nÀ vous d’écrire la suite.');
+    expect(accroche(epoque('aujourdhui'), 2026)).toMatch(/^Votre commune aujourd’hui\./);
     expect(accroche(null, 2026)).toMatch(/^Votre commune a une histoire\./);
   });
 
@@ -163,6 +166,22 @@ test.describe('0.40 - Carte postale : calculs', () => {
     const lus = lireResultats([...FEATURES, commune, { ...commune }, faux]);
     expect(lus.map((l) => l.nom)).toEqual(['12 Rue de la Liberté', 'Rue de la Liberté', 'Stade Pierre Rajon', 'Bourgoin-Jallieu']);
     expect(lus[2].commune.nom).toBe(CITY.nom);
+  });
+
+  test('0.40.11 - RÉGRESSION : une commune est proposée une fois, à son bourg, et ses homonymes se distinguent par leur département', () => {
+    // La réponse du géocodage pour « Cremieu » : la commune de la BD TOPO (son centre, dans les champs), son bourg, puis celle de la Base Adresse Nationale
+    const centre = lieu([5.260265, 45.730605], { name: ['Crémieu'], toponym: 'Crémieu', category: ['administratif', 'commune'], postcode: ['38460'], citycode: ['38138'], depcode: ['38'], extrafields: { population: '3536' }, _type: 'poi' });
+    const bourg = lieu([5.246186, 45.725815], { name: ['Crémieu'], toponym: 'Crémieu', category: ['lieu-dit habité', "zone d'habitation"], city: ['Crémieu'], postcode: ['38460'], citycode: ['38138'], _type: 'poi' });
+    const ban = lieu([5.255956, 45.729427], { label: 'Crémieu', name: 'Crémieu', type: 'municipality', city: 'Crémieu', citycode: '38138', postcode: '38460', population: 3536, context: '38, Isère, Auvergne-Rhône-Alpes', _type: 'address' });
+    const voisin = lieu([5.294165, 45.730976], { name: ['Plateau de Crémieu'], toponym: 'Plateau de Crémieu', category: ['plaine'], city: ['Siccieu-Saint-Julien-et-Carisieu'], postcode: ['38460'], citycode: ['38488'], _type: 'poi' });
+    const lus = lireResultats([centre, bourg, ban, voisin]);
+    expect(lus.map((l) => l.nom)).toEqual(['Crémieu', 'Plateau de Crémieu']);
+    expect(lus[0]).toMatchObject({ lng: 5.246186, lat: 45.725815, type: 'municipality', contexte: '38460 · 38, Isère, Auvergne-Rhône-Alpes', commune: { nom: 'Crémieu', code: '38138', population: 3536 } });
+
+    // Deux communes du même nom, que la BD TOPO seule propose : chacune dit son département
+    const homonyme = (cp, insee, dep) => lieu([1, 45], { name: ['Saint-Hippolyte'], toponym: 'Saint-Hippolyte', category: ['administratif', 'commune'], postcode: [cp], citycode: [insee], depcode: [dep], _type: 'poi' });
+    expect(lireResultats([homonyme('17430', '17346', '17'), homonyme('66510', '66176', '66')]).map((l) => l.contexte))
+      .toEqual(['17430 · département 17', '66510 · département 66']);
   });
 
   test("0.40.6 - Une tuile refusée par le WMTS est reprise au WMS, une tuile absente ne l'est pas", async () => {
@@ -229,13 +248,13 @@ test.describe('0.40 - Carte postale : calculs', () => {
 
   test("0.40.8 - Deux époques comparées se disent dans l'ordre du temps, sans se couper en fin de ligne", () => {
     const [cassini, photo, present] = ['cassini', 'photo-1950', 'aujourdhui'].map(epoque);
-    expect([etiquette(photo), etiquette(present)]).toEqual(['1950 - 1965', "Aujourd'hui"]);
+    expect([etiquette(photo), etiquette(present)]).toEqual(['1950 - 1965', 'Aujourd’hui']);
     // Dans l'inscription, la période garde ses espaces et son trait d'union insécables
     const periode = '1950\u00a0\u2011\u00a01965';
-    expect(inscription('Annecy', present, 'periode', 2026, photo)).toBe(`Annecy, ${periode} et aujourd'hui`);
-    expect(inscription('Annecy', photo, 'periode', 2026, present)).toBe(`Annecy, ${periode} et aujourd'hui`);
+    expect(inscription('Annecy', present, 'periode', 2026, photo)).toBe(`Annecy, ${periode} et aujourd’hui`);
+    expect(inscription('Annecy', photo, 'periode', 2026, present)).toBe(`Annecy, ${periode} et aujourd’hui`);
     expect(inscription('Annecy', photo, 'ecart', 2026, cassini)).toBe('Annecy, 197\u00a0ans plus tard');
-    expect(accroche(present, 2026, photo)).toBe("69\u00a0ans entre ces deux vues.\nÀ vous d'écrire la suite.");
+    expect(accroche(present, 2026, photo)).toBe('69\u00a0ans entre ces deux vues.\nÀ vous d’écrire la suite.');
     expect(suggestions('Annecy', photo, 2026, present).map((p) => p.id)).toEqual(['periode', 'ecart', 'nom']);
   });
 
@@ -374,7 +393,7 @@ test.describe('0.42 - Carte postale : atelier et sortie', () => {
     await page.getByRole('group', { name: 'Inscriptions proposées' }).getByRole('button').first().click();
     await expect(page.locator('[data-inscription]')).toHaveText(`${CITY.nom}, XVIIIe siècle`);
     await page.locator('[data-epoque="aujourdhui"]').click();
-    await expect(page.locator('[data-inscription]')).toHaveText(`${CITY.nom}, aujourd'hui`);
+    await expect(page.locator('[data-inscription]')).toHaveText(`${CITY.nom}, aujourd’hui`);
   });
 
   test("0.42.3 - L'image téléchargée fait 1181 x 1748 pixels (100 x 148 mm à 300 dpi), avec ou sans bandeau", async ({ page }) => {
@@ -426,6 +445,77 @@ test.describe('0.42 - Carte postale : atelier et sortie', () => {
     await choisir(page);
     await expect(page.getByText("L'IGN n'a pas d'image de cette époque à cet endroit.")).toBeVisible({ timeout: 20000 });
     await expect(page.locator('[data-epoque="photo-1950"]')).toHaveAttribute('aria-label', /sans image ici/);
+  });
+
+  test("0.42.9 - RÉGRESSION : l'IGN en panne se dit comme une panne, et la carte postale ne s'imprime pas sans sa photo", async ({ page }) => {
+    await page.addInitScript(() => { window.print = () => { window.__imprime = true; }; });
+    await ouvrir(page);
+    await page.route('**/data.geopf.fr/wmts?*', (route) => route.fulfill({ status: 503, body: '' }));
+    await page.route('**/data.geopf.fr/wms-r/**', (route) => route.fulfill({ status: 503, body: '' }));
+    await choisir(page);
+    await expect(page.getByRole('status').filter({ hasText: "Le service de l'IGN ne répond pas pour le moment" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText("L'IGN n'a pas d'image de cette époque")).toHaveCount(0);
+    await expect(page.locator('[data-epoque="photo-1950"]')).not.toHaveAttribute('aria-label', /sans image ici/);
+    await page.getByRole('button', { name: 'Imprimer la carte' }).click();
+    await expect(page.getByRole('alert')).toContainText("la carte postale n'aurait pas sa photo", { timeout: 20000 });
+    expect(await page.evaluate(() => window.__imprime)).toBeUndefined();
+
+    // Le service revenu, la même demande imprime : la capture redemande ses tuiles
+    for (const service of ['**/data.geopf.fr/wmts?*', '**/data.geopf.fr/wms-r/**']) {
+      await page.unroute(service);
+      await page.route(service, (route) => route.fulfill({ contentType: 'image/png', body: TUILE }));
+    }
+    await page.getByRole('button', { name: 'Imprimer la carte' }).click();
+    await expect.poll(() => page.evaluate(() => window.__imprime), { timeout: 20000 }).toBe(true);
+  });
+
+  test("0.42.10 - RÉGRESSION : quand l'IGN traîne, la carte postale ne s'imprime pas avant que sa photo soit là", async ({ page }) => {
+    await page.addInitScript(() => { window.print = () => { window.__imprime = true; }; });
+    await ouvrir(page);
+    // Les tuiles ne répondent pas : la photo n'arrive jamais pendant l'essai
+    await page.route('**/data.geopf.fr/wmts?*', () => {});
+    await choisir(page);
+    await page.getByRole('button', { name: 'Imprimer la carte' }).click();
+    await expect(page.getByRole('alert')).toContainText("La photo de l'IGN n'est pas encore arrivée", { timeout: 25000 });
+    expect(await page.evaluate(() => window.__imprime)).toBeUndefined();
+  });
+
+  test('0.42.11 - RÉGRESSION : imprimée par le navigateur sans le bouton, la page dit comment obtenir la carte postale', async ({ page }) => {
+    await page.addInitScript(() => { window.print = () => { window.__imprime = true; }; });
+    await ouvrir(page);
+    await choisir(page);
+    const consigne = page.getByText('Cette page ne s\'imprime pas telle quelle. Annulez cette impression, puis touchez « Imprimer la carte »');
+    await page.emulateMedia({ media: 'print' });
+    await expect(consigne).toBeVisible();
+    await page.emulateMedia({ media: 'screen' });
+    await expect(consigne).toBeHidden();
+    // La carte composée par le bouton s'imprime seule
+    await page.getByRole('button', { name: 'Imprimer la carte' }).click();
+    await expect.poll(() => page.evaluate(() => window.__imprime), { timeout: 20000 }).toBe(true);
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('img[alt="Carte postale prête à imprimer"]')).toBeVisible();
+    await expect(consigne).toBeHidden();
+  });
+
+  test("0.42.12 - RÉGRESSION : le nom long d'une commune se coupe sur le papier comme dans l'aperçu, sans sortir de la photo", async ({ page }) => {
+    await ouvrir(page);
+    await choisir(page);
+    await page.getByRole('textbox', { name: 'Inscription' }).fill('Saint-Remy-en-Bouzemont-Saint-Genest-et-Isson, 1950 - 1965 et aujourd’hui');
+    const { png, largeur } = await telecharger(page);
+    // Le blanc de l'inscription ne déborde pas dans la marge de droite de la photo
+    const marge = Math.round(largeur * FORMAT.marge);
+    const hauteurPhoto = Math.round(1748 * FORMAT.image);
+    const blancs = await page.evaluate(async ({ octets, x0, h }) => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(octets), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+      const toile = new OffscreenCanvas(image.width, image.height);
+      const ctx = /** @type {OffscreenCanvasRenderingContext2D} */ (toile.getContext('2d'));
+      ctx.drawImage(image, 0, 0);
+      const { data } = ctx.getImageData(x0, 0, image.width - x0, h);
+      let n = 0;
+      for (let i = 0; i < data.length; i += 4) if (Math.min(data[i], data[i + 1], data[i + 2]) > 235) n++;
+      return n;
+    }, { octets: png.toString('base64'), x0: largeur - marge + 4, h: hauteurPhoto });
+    expect(blancs).toBe(0);
   });
 
   test('0.42.7 - La carte part à plat, et deux points de vue sont proposés : à plat et rasant', async ({ page }) => {

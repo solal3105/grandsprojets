@@ -10,6 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import CarteVilles from '@/components/ville/CarteVilles.vue'
 import ChampRecherche from '@/components/ville/ChampRecherche.vue'
 import { useSansAnimation } from '@/composables/ecran.js'
+import { useEnTeteCollant } from '@/composables/en-tete-collant.js'
 import { useEntree } from '@/composables/entree.js'
 import { mesurer } from '@/lib/mesure.js'
 import { lienSur } from '@admin/securite.js'
@@ -57,6 +58,17 @@ const regionsMontrees = computed(() => regions
 const ailleurs = computed(() => (region.value && !regionsMontrees.value.length ? toutes.filter(correspond).length : 0))
 const filtre = computed(() => Boolean(recherche.value.trim() || region.value))
 const montrees = computed(() => (filtre.value ? regionsMontrees.value.flatMap((r) => r.villes.map((v) => v.slug)) : null))
+
+const enTeteListe = ref()
+const collant = useEnTeteCollant(enTeteListe)
+// Ce que montre la liste, dit au lecteur d'écran à chaque recherche ou région choisie (la page
+// n'affiche pas ce compte) ; l'encart qui suit, visible, dit quoi faire quand rien ne correspond
+const annonce = computed(() => {
+  if (!filtre.value) return ''
+  const n = montrees.value.length
+  if (n) return `${pluriel(n, 'ville', 'villes')} dans la liste.`
+  return ailleurs.value ? 'Aucune ville de la région choisie ne correspond. D\'autres régions en ont.' : 'Aucune ville ne correspond à votre recherche.'
+})
 
 const survolee = ref(null)
 const liste = ref()
@@ -107,7 +119,7 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
     </div>
 
     <main ref="liste" class="px-5 pb-16 sm:px-8 lg:px-10 [grid-area:liste]">
-      <div class="sticky top-0 z-10 -mx-5 space-y-3 bg-background/85 px-5 pt-4 pb-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10">
+      <div ref="enTeteListe" class="top-0 z-10 -mx-5 space-y-3 bg-background/85 px-5 pt-4 pb-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10" :class="collant && 'sticky'">
         <ChampRecherche v-model="recherche" libelle="Chercher une ville" exemple="Chercher une ville ou un département" @valider="allerALaPremiere" />
         <!-- Un seul arrêt de Tab, les flèches passent d'une région à l'autre ; avec
              une souris, la barre de défilement dit que la liste continue -->
@@ -124,18 +136,20 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
             v-for="r in [{ code: '', nom: 'Toutes les régions' }, ...regions]"
             :key="r.code"
             :value="r.code"
-            :class="[PUCE, region === r.code ? 'text-background hover:bg-transparent hover:text-background' : 'text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground']"
+            :class="[PUCE, region === r.code ? 'text-background hover:bg-transparent hover:text-background forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none forced-colors:focus-visible:outline-[CanvasText]' : 'text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground']"
           >
             <Motion
               v-if="region === r.code"
               layout-id="region-choisie"
-              class="absolute inset-0 rounded-full bg-foreground"
+              class="absolute inset-0 rounded-full bg-foreground forced-colors:bg-[Highlight]"
               :transition="sansAnimation ? { duration: 0 } : { type: 'spring', bounce: 0.2, duration: 0.5 }"
             />
             <span class="relative">{{ r.nom }}</span>
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
+
+      <p class="sr-only" role="status">{{ annonce }}</p>
 
       <p v-if="!toutes.length" class="mt-6 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
         La liste des villes ne se charge pas pour le moment. Rechargez la page dans un instant.
@@ -164,7 +178,7 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
           <Motion v-for="(v, i) in r.villes" :key="v.slug" as="li" v-bind="entreeLigne(i)">
             <a
               :href="`/ville/${encodeURIComponent(v.slug)}`"
-              class="group flex items-center gap-3.5 rounded-2xl p-2 outline-none transition-colors hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:ring-3 focus-visible:ring-ring/30"
+              class="group flex items-center gap-3.5 rounded-2xl p-2 transition-colors hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
               :class="survolee === v.slug && 'bg-foreground/[0.045]'"
               @mouseenter="survolee = v.slug"
               @mouseleave="survolee = null"

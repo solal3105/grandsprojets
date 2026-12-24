@@ -229,7 +229,7 @@ test.describe('0.2 - Carte : chargement', () => {
       await page.getByRole('button', { name: /^Fond/ }).tap();
       await page.getByRole('button', { name: 'Satellite', exact: true }).tap();
       await expect(page.getByRole('button', { name: 'Satellite', exact: true })).toBeHidden();
-      await page.getByRole('button', { name: 'Passer en sombre' }).tap({ timeout: 5000 });
+      await page.getByRole('button', { name: 'Passer en thème sombre' }).tap({ timeout: 5000 });
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.getByRole('tooltip')).toHaveCount(0);
     });
@@ -505,6 +505,22 @@ test.describe('0.5 - Carte : recherche', () => {
     expect(Number(params.get('lon'))).toBeGreaterThan(4);
     expect(Number(params.get('lat'))).toBeGreaterThan(45);
   });
+
+  test('0.5.7 - RÉGRESSION : la recherche dit au lecteur d\'écran combien elle trouve, et qu\'elle ne trouve rien', async ({ page }) => {
+    await ouvrirCarte(page);
+    await page.keyboard.press('Control+k');
+    const dialogue = page.getByRole('dialog');
+    const bilan = dialogue.getByRole('status').filter({ hasText: /résultat|Rien ne correspond/ });
+    await page.keyboard.type('place bellecour');
+    // La liste complète, adresses comprises : le nombre et la nature de ce qu'elle tient
+    await expect(bilan).toHaveText(/ : .*1 adresse\.$/, { timeout: 20000 });
+    const options = await dialogue.getByRole('option').count();
+    await expect(bilan).toHaveText(new RegExp(`^${options} résultats? : `));
+    await page.route('https://data.geopf.fr/**', (route) => route.fulfill({ json: { type: 'FeatureCollection', features: [] } }));
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('zzqxw');
+    await expect(bilan).toHaveText('Rien ne correspond à « zzqxw ». Essayez un autre mot, ou une adresse avec sa commune.', { timeout: 10000 });
+  });
 });
 
 // ─────────────────────────────────────────────────────────
@@ -515,12 +531,12 @@ test.describe('0.6 - Carte : réglages', () => {
   test('0.6.1 - Le thème bascule, se retient et suit au rechargement', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await ouvrirCarte(page);
-    await page.getByRole('button', { name: 'Passer en sombre' }).click();
+    await page.getByRole('button', { name: 'Passer en thème sombre' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.getByRole('button', { name: 'Passer en clair' })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole('button', { name: 'Passer en thème clair' })).toBeVisible({ timeout: 20000 });
   });
 
   test('0.6.2 - Les commandes de la carte sont là et nommées', async ({ page }) => {
@@ -564,7 +580,7 @@ test.describe('0.6 - Carte : réglages', () => {
     await ouvrirCarte(page);
     await expect.poll(() => fonds.filter((f) => f.startsWith('api.mapbox.com/styles/')).length, { timeout: 20000 }).toBe(1);
     await expect(page.locator('.mapboxgl-ctrl-logo')).toBeVisible();
-    await page.getByRole('button', { name: 'Passer en sombre' }).click();
+    await page.getByRole('button', { name: 'Passer en thème sombre' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.waitForTimeout(1000);
     // Clair et sombre sont deux réglages du même plan : le style n'est pas redemandé
@@ -668,7 +684,7 @@ test.describe('0.7 - Carte : Signalement', () => {
     const envois = await simulerSignalement(page);
     await ouvrirCarte(page, `${SIGNALEMENT}?signalement=sig-2`);
     await page.getByRole('button', { name: 'Demander le retrait de ce contenu' }).click({ timeout: 20000 });
-    await page.getByLabel('Motif du retrait').fill('Mon adresse personnelle apparaît.');
+    await page.getByLabel('Pourquoi ce contenu doit-il être retiré ?').fill('Mon adresse personnelle apparaît.');
     await page.getByRole('button', { name: 'Transmettre à la collectivité' }).click();
     await expect(page.getByText('Demande de retrait transmise')).toBeVisible();
     // Sans adresse e-mail, personne ne peut répondre : la page ne promet plus de réponse sous un mois
@@ -868,8 +884,8 @@ test.describe('0.7 - Carte : Signalement', () => {
     await ouvrirCarte(page, `${SIGNALEMENT}?participer_suivi=jeton-publie`);
     await expect(page.getByText('Cette page de suivi est personnelle')).toBeVisible({ timeout: 20000 });
     await page.getByRole('button', { name: 'Demander le retrait de ce contenu' }).click();
-    await page.getByLabel('Motif du retrait').fill('Je me suis trompé de rue.');
-    await page.getByLabel('Votre e-mail pour la réponse').fill('auteur@exemple.fr');
+    await page.getByLabel('Pourquoi ce contenu doit-il être retiré ?').fill('Je me suis trompé de rue.');
+    await page.getByLabel('Votre adresse e-mail pour la réponse').fill('auteur@exemple.fr');
     await page.getByRole('button', { name: 'Transmettre à la collectivité' }).click();
     await expect(page.getByText('La collectivité vous répond sous un mois, à l\'adresse que vous avez laissée.')).toBeVisible();
     expect(envois).toHaveLength(1);
@@ -944,12 +960,15 @@ test.describe('0.7 - Carte : Signalement', () => {
   test('0.7.24 - RÉGRESSION : sans réseau, l\'adresse du point d\'avant ne reste pas sous le repère déplacé', async ({ page }) => {
     await simulerSignalement(page);
     await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
-    await expect(page.getByText('1 Place Bellecour, 69002 Lyon')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText('1 Place Bellecour, 69002 Lyon', { exact: true })).toBeVisible({ timeout: 20000 });
     // Le réseau tombe, la carte bouge jusqu'au bon trottoir
     await page.route('https://data.geopf.fr/**', (route) => route.abort('internetdisconnected'));
     await lireCarte(page, (el) => el.__carte.jumpTo({ center: [4.84, 45.77] }));
-    await expect(page.getByText('L\'adresse de ce point n\'a pas pu être lue. Vous pourrez l\'écrire avec les précisions.')).toBeVisible();
-    await expect(page.getByText('1 Place Bellecour, 69002 Lyon')).toHaveCount(0);
+    // À l'écran, et dit par la région d'état
+    const illisible = 'L\'adresse de ce point n\'a pas pu être lue. Vous pourrez l\'écrire avec les précisions.';
+    await expect(page.locator('span', { hasText: illisible })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: illisible })).toHaveCount(1);
+    await expect(page.getByText('1 Place Bellecour, 69002 Lyon', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Poser le repère ici' }).click();
     await categorieDuFormulaire(page, 'Voirie abîmée').click();
     await expect(page.getByLabel('Adresse ou repère')).toHaveValue('');
@@ -1062,6 +1081,198 @@ test.describe('0.7 - Carte : Signalement', () => {
     await expect(message).not.toContainText('Autorisez');
   });
 
+  /** Ce que dit la région d'état du formulaire, qu'entend la personne qui ne voit pas la carte. */
+  const annonceDuFormulaire = (page) => page.getByLabel('Panneau de la carte').getByRole('status').filter({ hasText: /repère|adresse/i });
+
+  test('0.7.32 - RÉGRESSION : l\'étape « Où » se suit sans la vue : son rang et sa consigne avec le titre, l\'adresse sous le repère dite une fois la carte arrêtée', async ({ page, context }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 45.7578, longitude: 4.832 });
+    await simulerSignalement(page);
+    await ouvrirCarte(page, SIGNALEMENT);
+    await page.getByRole('button', { name: 'Signaler un problème' }).click({ timeout: 20000 });
+    const titre = page.getByRole('heading', { name: 'Étape 1 sur 4 : Où est-ce ?' });
+    await expect(titre).toBeFocused();
+    // La consigne, liée au titre, dit les voies qui ne demandent pas de voir la carte
+    await expect(titre).toHaveAccessibleDescription(/Cherchez l'adresse avec « Chercher » en haut de la page, utilisez « Ma position », ou déplacez la carte sous le repère/);
+    const annonce = annonceDuFormulaire(page);
+    await expect(annonce).toHaveText('Adresse sous le repère : 1 Place Bellecour, 69002 Lyon.', { timeout: 15000 });
+    // Pendant le déplacement, rien ; arrêtée, la carte dit de nouveau où est le repère
+    const vu = await lireCarte(page, (el) => new Promise((fait) => {
+      const m = el.__carte;
+      const textes = [];
+      const region = [...document.querySelectorAll('[role="status"]')].find((r) => /repère/.test(r.textContent));
+      m.once('movestart', () => queueMicrotask(() => textes.push(region.textContent)));
+      m.once('moveend', () => fait(textes));
+      m.easeTo({ center: [4.84, 45.76], duration: 300 });
+    }));
+    expect(vu).toEqual(['']);
+    await expect(annonce).toHaveText('Adresse sous le repère : 1 Place Bellecour, 69002 Lyon.');
+    // « Ma position » aussi : la carte y va, puis l'adresse sous le repère est dite
+    await lireCarte(page, (el) => el.__carte.once('movestart', () => { window.__parti = true; }));
+    await page.getByRole('button', { name: 'Ma position' }).click();
+    await expect.poll(() => page.evaluate(() => window.__parti)).toBe(true);
+    await expect(annonce).toHaveText('Adresse sous le repère : 1 Place Bellecour, 69002 Lyon.', { timeout: 15000 });
+  });
+
+  test('0.7.33 - RÉGRESSION : pendant un signalement, la recherche met les adresses d\'abord, et en choisir une y place le repère sans perdre la saisie', async ({ page }) => {
+    const envois = await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    // Une adresse cherchée ailleurs que le centre de la carte
+    await page.route('https://data.geopf.fr/geocodage/search**', (route) => route.fulfill({
+      json: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [4.85, 45.77] }, properties: { name: '12 Rue Porcherie', city: 'Lyon', postcode: '69003', type: 'street' } }] },
+    }));
+    await allerAuSuivi(page);
+    await page.getByRole('button', { name: 'Retour' }).click();
+    await expect(page.getByRole('heading', { name: /Quelques précisions/ })).toBeFocused();
+    const description = page.getByLabel('Ce que vous constatez');
+    await description.fill('Un trou profond devant le numéro 3.');
+    await expect(description).toHaveValue('Un trou profond devant le numéro 3.');
+
+    await page.keyboard.press('Control+k');
+    const dialogue = page.getByRole('dialog');
+    await expect(dialogue).toHaveAccessibleDescription(/Choisissez une adresse : le repère de votre signalement s'y place, et le formulaire reste ouvert/);
+    await expect(dialogue.getByText('ce que vous y avez écrit serait perdu')).toBeVisible();
+    // Le nom d'un projet, qui trouve aussi l'adresse : l'adresse vient d'abord, et c'est elle qu'Entrée choisit
+    const projet = dialogue.getByRole('option').first();
+    await expect(projet).toBeVisible({ timeout: 20000 });
+    const nom = (await projet.innerText()).split('\n')[0].trim();
+    await page.keyboard.type(nom.slice(0, 12), { delay: 30 });
+    const adresse = dialogue.getByRole('option', { name: /12 Rue Porcherie/ });
+    await expect(adresse).toHaveAttribute('data-highlighted', '', { timeout: 10000 });
+    await expect(dialogue.getByRole('option').first()).toHaveText(/12 Rue Porcherie/);
+    await page.keyboard.press('Enter');
+    await expect(dialogue).toBeHidden();
+
+    await expect(page).toHaveURL(/[?&]signaler=3/);
+    await expect(description).toHaveValue('Un trou profond devant le numéro 3.');
+    await expect(annonceDuFormulaire(page)).toHaveText('Le repère est maintenant sur : 12 Rue Porcherie, 69003 Lyon.');
+    await expect(page.getByLabel('Adresse ou repère')).toHaveValue('12 Rue Porcherie, 69003 Lyon');
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    await page.getByLabel('Votre adresse e-mail').fill('essai@exemple.fr');
+    await page.getByRole('button', { name: 'Envoyer mon signalement' }).click();
+    await expect(page.getByText('Presque terminé')).toBeVisible();
+    expect(envois[0].corps).toMatchObject({ description: 'Un trou profond devant le numéro 3.', adresse: '12 Rue Porcherie, 69003 Lyon' });
+    expect(envois[0].corps.lng).toBeCloseTo(4.85, 5);
+    expect(envois[0].corps.lat).toBeCloseTo(45.77, 5);
+  });
+
+  test('0.7.34 - RÉGRESSION : une adresse e-mail mal écrite est lue avec le champ, à chaque envoi refusé', async ({ page }) => {
+    await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    await allerAuSuivi(page);
+    await page.evaluate(() => {
+      window.__focus = [];
+      window.__alertes = 0;
+      document.addEventListener('focusin', (e) => window.__focus.push([e.target.id, e.target.getAttribute('aria-describedby'), e.target.getAttribute('aria-invalid')]));
+      new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.id === 'sig-email-erreur') window.__alertes += 1; })))
+        .observe(document.body, { childList: true, subtree: true });
+    });
+    const champ = page.getByLabel('Votre adresse e-mail');
+    await champ.fill('elise.martin@exemple');
+    await page.evaluate(() => { window.__focus = []; });
+    await page.getByRole('button', { name: 'Envoyer mon signalement' }).click();
+    const erreur = page.getByRole('alert').filter({ hasText: 'Cette adresse e-mail est incomplète ou mal écrite' });
+    await expect(erreur).toBeVisible();
+    await expect(champ).toBeFocused();
+    // Au moment où il prend le focus, le champ porte déjà son erreur
+    expect(await page.evaluate(() => window.__focus.filter(([id]) => id === 'sig-email'))).toEqual([['sig-email', 'sig-email-erreur', 'true']]);
+    // Entrée dans le champ, la même adresse : le focus ne bouge pas, l'erreur est posée de nouveau, donc relue
+    await champ.press('Enter');
+    await expect.poll(() => page.evaluate(() => window.__alertes)).toBe(2);
+  });
+
+  test('0.7.35 - RÉGRESSION : la photo jointe rend le focus à « Retirer la photo », et la retirer le rend au choix d\'une photo', async ({ page }) => {
+    await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    const poser = page.getByRole('button', { name: 'Poser le repère ici' });
+    await expect(poser).toBeEnabled({ timeout: 20000 });
+    await poser.click();
+    await categorieDuFormulaire(page, 'Voirie abîmée').click();
+    const champ = page.locator('input[type="file"]');
+    await champ.focus();
+    // Une image de 1 pixel, que le navigateur sait lire
+    await champ.setInputFiles({ name: 'trou.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64') });
+    const retirer = page.getByRole('button', { name: 'Retirer la photo' });
+    await expect(retirer).toBeFocused({ timeout: 10000 });
+    await expect(page.getByRole('img', { name: 'Photo jointe au signalement' })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(champ).toBeFocused();
+  });
+
+  test('0.7.36 - RÉGRESSION : la demande de retrait garde ses étiquettes, refuse une adresse mal écrite, et sa fin prend le focus', async ({ page }) => {
+    const envois = await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signalement=sig-2`);
+    await page.getByRole('button', { name: 'Demander le retrait de ce contenu' }).click({ timeout: 20000 });
+    // Les étiquettes se voient et restent à la frappe : ce ne sont plus des textes d'invite
+    const motif = page.getByLabel('Pourquoi ce contenu doit-il être retiré ?');
+    const email = page.getByLabel('Votre adresse e-mail pour la réponse (facultatif)');
+    await expect(page.locator('label[for="retrait-motif"]')).toBeVisible();
+    await expect(page.locator('label[for="retrait-email"]')).toBeVisible();
+    await expect(motif).not.toHaveAttribute('placeholder');
+    await motif.fill('Mon adresse personnelle apparaît.');
+    await email.fill('henri@exemple');
+    await email.press('Enter');
+    // La règle du dépôt, lue au lecteur d'écran avec le champ : rien ne part, aucune réponse n'est promise
+    await expect(page.getByRole('alert')).toHaveText('Vérifiez votre adresse e-mail : elle s’écrit sous la forme nom@exemple.fr.');
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
+    await expect(email).toHaveAccessibleDescription('Vérifiez votre adresse e-mail : elle s’écrit sous la forme nom@exemple.fr.');
+    await expect(email).toBeFocused();
+    expect(envois).toHaveLength(0);
+    await email.fill('henri@exemple.fr');
+    await page.getByRole('button', { name: 'Transmettre à la collectivité' }).click();
+    const fin = page.getByText('Demande de retrait transmise. La collectivité vous répond sous un mois');
+    await expect(fin).toBeFocused();
+    expect(envois[0].corps.email).toBe('henri@exemple.fr');
+  });
+
+  test('0.7.37 - RÉGRESSION : chaque étape dit son rang avec son titre, la catégorie choisie est « enfoncée », et rien ne glisse quand les animations sont réduites', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    const poser = page.getByRole('button', { name: 'Poser le repère ici' });
+    await expect(poser).toBeEnabled({ timeout: 20000 });
+    await poser.click();
+    const quoi = page.getByRole('heading', { name: 'Étape 2 sur 4 : Que se passe-t-il ?' });
+    await expect(quoi).toBeFocused();
+    // Monté sans animation : l'étape est d'emblée à sa place, entière
+    expect(await quoi.evaluate((h) => getComputedStyle(h.parentElement).opacity)).toBe('1');
+    const voirie = page.getByLabel('Catégorie du signalement').getByRole('button', { name: /Voirie abîmée/ });
+    await expect(voirie).toHaveAttribute('aria-pressed', 'false');
+    await voirie.click();
+    await expect(voirie).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Étape 3 sur 4 : Quelques précisions' })).toBeFocused();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    await expect(page.getByRole('heading', { name: 'Étape 4 sur 4 : Pour vous tenir informé' })).toBeFocused();
+  });
+
+  test.describe('à fort zoom', () => {
+    // Un portable 1280 × 1024 zoomé à 400 % : 320 × 256 pixels CSS (WCAG 1.4.10)
+    test.use({ viewport: { width: 320, height: 256 } });
+
+    /** Le focus se voit : le point au milieu de l'élément focalisé tombe sur lui, dans la fenêtre. */
+    const focusVu = (page) => page.evaluate(() => {
+      const el = document.activeElement;
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
+
+    test('0.7.38 - RÉGRESSION : le titre focalisé de chaque étape vient à l\'écran', async ({ page }) => {
+      await simulerSignalement(page);
+      await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+      const poser = page.getByRole('button', { name: 'Poser le repère ici' });
+      await expect(poser).toBeEnabled({ timeout: 20000 });
+      await expect(page.getByRole('heading', { name: /Où est-ce/ })).toBeFocused();
+      expect(await focusVu(page)).toBe(true);
+      await poser.click();
+      await categorieDuFormulaire(page, 'Voirie abîmée').click();
+      await expect(page.getByRole('heading', { name: /Quelques précisions/ })).toBeFocused();
+      expect(await focusVu(page)).toBe(true);
+      await page.getByRole('button', { name: 'Continuer' }).click();
+      await expect(page.getByRole('heading', { name: /Pour vous tenir informé/ })).toBeFocused();
+      expect(await focusVu(page)).toBe(true);
+    });
+  });
+
   test.describe('sur un téléphone', () => {
     test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -1092,7 +1303,7 @@ test.describe('0.7 - Carte : Signalement', () => {
         const poser = page.getByRole('button', { name: 'Poser le repère ici' });
         await expect(poser).toBeEnabled({ timeout: 20000 });
         await expect(poser).toBeInViewport({ ratio: 1 });
-        await expect(page.getByText('1 Place Bellecour, 69002 Lyon')).toBeInViewport({ ratio: 1 });
+        await expect(page.getByText('1 Place Bellecour, 69002 Lyon', { exact: true })).toBeInViewport({ ratio: 1 });
       });
     });
   });

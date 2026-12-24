@@ -31,7 +31,7 @@ const PUBLIC_MODULES = new Set(MODULES_CARTE);
 const SLUG = /^[a-z0-9-]{1,60}$/;
 const ORG_ID = `${BASE_ORIGIN}/#organization`;
 
-function injectMeta(html, { title, description, canonical, robots, jsonLd }) {
+function injectMeta(html, { title, name, description, canonical, robots, jsonLd }) {
   const rep = (re, value) => { html = html.replace(re, () => value); };
   rep(/<title>[^<]*<\/title>/, `<title>${escHtml(title)}</title>`);
   rep(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/, `<meta name="description" content="${escAttr(description)}">`);
@@ -44,8 +44,9 @@ function injectMeta(html, { title, description, canonical, robots, jsonLd }) {
   rep(/<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/, `<meta name="twitter:description" content="${escAttr(description)}">`);
   // Les hreflang pointent l'adresse canonique de la page, pas la racine
   html = html.replace(/(<link\s+rel="alternate"\s+hreflang="[^"]+"\s+href=")[^"]*"/g, (_, p1) => `${p1}${escAttr(canonical)}"`);
-  // Le h1 masqué et le bloc noscript nomment la ville
-  rep(/<h1 class="visually-hidden">[^<]*<\/h1>/, `<h1 class="visually-hidden">${escHtml(title)}</h1>`);
+  // Le h1 masqué et le bloc noscript nomment la ville : le h1 dit la page (« Carte des projets,
+  // Divonne-les-Bains »), sans la marque que porte le titre de l'onglet
+  rep(/<h1 class="visually-hidden">[^<]*<\/h1>/, `<h1 class="visually-hidden">${escHtml(name)}</h1>`);
   // Données structurées : celles de la page remplacent le bloc statique
   rep(/<script type="application\/ld\+json" id="site-jsonld">[\s\S]*?<\/script>/, `<script type="application/ld+json" id="site-jsonld">${JSON.stringify(jsonLd)}</script>`);
   return html;

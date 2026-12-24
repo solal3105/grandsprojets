@@ -16,6 +16,7 @@ import TracesProjets from '@/components/ville/TracesProjets.vue'
 import Puces from '@/components/vue/Puces.vue'
 import { fournirCarte } from '@/composables/carte.js'
 import { useTelephone } from '@/composables/ecran.js'
+import { useEnTeteCollant } from '@/composables/en-tete-collant.js'
 import { useEntree } from '@/composables/entree.js'
 import { useTheme } from '@admin/theme.js'
 import { GESTES_DANS_LA_PAGE } from '@admin/carte/nouvelle.js'
@@ -95,6 +96,9 @@ watch(actives, (cles) => {
   for (const cle of cles) mesurer('category_opened', { module: 'ville', category: cle })
 })
 
+const enTeteListe = ref()
+const collant = useEnTeteCollant(enTeteListe)
+
 const survole = ref(null)
 const ficheDe = (p) => adresseFiche(espace.value.ville, p)
 function ouvrirDepuisLaCarte(id) {
@@ -124,7 +128,7 @@ const entreeLigne = (i) => (i < 12 ? entree(i + 4) : {})
 
       <div v-if="espace" class="pt-10 pb-6 lg:pt-16">
         <Motion v-bind="entree(0)" as="nav" aria-label="Fil d'Ariane" class="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <a href="/ville/" class="rounded-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30">Villes</a>
+          <a href="/ville/" class="rounded-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">Villes</a>
           <Icone :icone="ArrowRight01Icon" class="size-3.5" />
           <span aria-current="page" class="truncate">{{ espace.nom }}</span>
         </Motion>
@@ -197,7 +201,7 @@ const entreeLigne = (i) => (i < 12 ? entree(i + 4) : {})
 
     <!-- La liste : recherche et catégories, puis les projets -->
     <main class="px-5 pb-16 sm:px-8 lg:px-10 [grid-area:liste]">
-      <div class="sticky top-0 z-10 -mx-5 space-y-3 bg-background/85 px-5 pt-4 pb-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10">
+      <div ref="enTeteListe" class="top-0 z-10 -mx-5 space-y-3 bg-background/85 px-5 pt-4 pb-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10" :class="collant && 'sticky'">
         <ChampRecherche v-model="recherche" libelle="Chercher un projet" exemple="Chercher un projet, un quartier" />
         <Puces v-if="options.length > 1" v-model="actives" :options="options" libelle="Catégories de projets" />
       </div>

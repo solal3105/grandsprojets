@@ -3,12 +3,12 @@ import { computed, inject, reactive, ref, watch } from 'vue'
 import { Delete02Icon, Location01Icon, Mail01Icon, ViewIcon, ViewOffSlashIcon, ZoomInAreaIcon } from '@hugeicons/core-free-icons'
 import { AspectRatio } from '@/components/ui/aspect-ratio'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import BoutonAttente from '@/components/BoutonAttente.vue'
 import Icone from '@/components/Icone.vue'
 import MiniCarte from '@/components/MiniCarte.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
@@ -28,7 +28,9 @@ import { formatDate, formatDateTime } from '@/lib/dates.js'
  * s'agrandit), où, la réponse qu'on lui fait, ce qui lui est arrivé depuis.
  * Toute l'équipe change son statut (le rejet est réservé aux
  * administrateurs) ; les administrateurs le publient sur la carte, l'en
- * retirent ou le suppriment. Le serveur revérifie chacun de ces droits. */
+ * retirent ou le suppriment. Le serveur revérifie chacun de ces droits. La
+ * fiche s'ouvre sur son titre ; pendant un envoi et après, ses boutons
+ * gardent le focus (Publier devient Retirer de la carte sur place). */
 const props = defineProps({ signalement: { type: Object, default: null } })
 const emit = defineEmits(['fermer', 'change', 'supprime'])
 const referentiel = inject('referentiel')
@@ -211,6 +213,7 @@ async function supprimer() {
     id="pt-detail"
     v-model="ouvert"
     large
+    lecture
     :titre="s ? libelleCategorie(referentiel, s.category_key) : ''"
     :sous-titre="s ? `Référence ${s.reference}` : ''"
   >
@@ -291,7 +294,7 @@ async function supprimer() {
             <FieldDescription v-else>{{ notifie ? 'L\'habitant le reçoit par courriel et le lit sur sa page de suivi.' : 'L\'habitant le lit sur sa page de suivi. Ce statut n\'envoie pas de courriel.' }}</FieldDescription>
           </Field>
         </FieldGroup>
-        <Button id="ptadm-apply" :disabled="occupe || rienAEnvoyer" @click="appliquer">{{ envoiStatut ? 'Envoi en cours…' : libelleEnvoi }}</Button>
+        <BoutonAttente id="ptadm-apply" :indisponible="occupe || rienAEnvoyer" @click="appliquer">{{ envoiStatut ? 'Envoi en cours…' : libelleEnvoi }}</BoutonAttente>
       </section>
 
       <!-- Historique -->
@@ -325,9 +328,11 @@ async function supprimer() {
         <h3 id="pt-detail-moderation" class="text-sm font-semibold">Publication</h3>
         <p class="text-sm text-muted-foreground">{{ s.published ? 'Le texte et la photo sont visibles de tous sur la carte publique.' : 'Le texte et la photo ne sont visibles que de votre équipe tant que vous ne les publiez pas.' }}</p>
         <div class="flex flex-wrap gap-2">
-          <Button v-if="s.published" id="ptadm-unpublish" variant="outline" :disabled="occupe" @click="retirer"><Icone :icone="ViewOffSlashIcon" /> Retirer de la carte</Button>
-          <Button v-else id="ptadm-publish" :disabled="occupe" @click="publier"><Icone :icone="ViewIcon" /> Publier sur la carte</Button>
-          <Button id="ptadm-delete" variant="ghost" class="text-destructive hover:bg-destructive/10 hover:text-destructive" :disabled="occupe" @click="supprimer"><Icone :icone="Delete02Icon" /> Supprimer</Button>
+          <!-- Un seul bouton qui change de geste : il garde le focus quand le signalement change d'état -->
+          <BoutonAttente :id="s.published ? 'ptadm-unpublish' : 'ptadm-publish'" :variant="s.published ? 'outline' : 'default'" :indisponible="occupe" @click="s.published ? retirer() : publier()">
+            <Icone :icone="s.published ? ViewOffSlashIcon : ViewIcon" /> {{ s.published ? 'Retirer de la carte' : 'Publier sur la carte' }}
+          </BoutonAttente>
+          <BoutonAttente id="ptadm-delete" variant="ghost" class="text-destructive hover:bg-destructive/10 hover:text-destructive" :indisponible="occupe" @click="supprimer"><Icone :icone="Delete02Icon" /> Supprimer</BoutonAttente>
         </div>
       </section>
     </div>

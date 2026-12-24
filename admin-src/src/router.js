@@ -1,5 +1,7 @@
 import { START_LOCATION, createRouter, createWebHistory } from 'vue-router'
 import * as api from './lib/api.js'
+import { nommerOnglet, pageNouvelle } from './cadre/page-ouverte.js'
+import { pageDe } from './cadre/sections.js'
 import { departPermis } from './lib/garde.js'
 import { toast } from './lib/messages.js'
 import { espaceOuvrable, store } from './lib/store.js'
@@ -107,15 +109,21 @@ export const router = createRouter({
   scrollBehavior: (to, from, position) => position || (to.meta.section === from.meta.section && to.name === from.name ? false : { top: 0 }),
 })
 
-// L'administration est une application d'une page : sans cet appel, PostHog
-// ne verrait que la page d'entrée. Un simple remplacement d'adresse (onglet,
-// adresse ramenée à sa page) n'est pas une page vue ; un retour arrière l'est,
-// même vers une adresse qui avait été remplacée.
+// L'administration est une application d'une page : sans ces appels, PostHog
+// ne verrait que la page d'entrée, et ni l'onglet ni le lecteur d'écran ne
+// sauraient que la page a changé (cadre/page-ouverte.js). L'onglet prend le
+// nom de la section ; l'en-tête de la page le précise en paraissant. Un simple
+// remplacement d'adresse (onglet de la section, adresse ramenée à sa page)
+// n'est pas une page vue ; un retour arrière l'est, même vers une adresse qui
+// avait été remplacée.
 router.afterEach((to, from, echec) => {
   const remplacement = !retour && from !== START_LOCATION && window.history.state?.replaced
   retour = false
-  if (echec || remplacement) return
+  if (echec) return
+  if (to.meta.section !== from.meta.section) nommerOnglet(pageDe(to.meta.section)?.libelle)
+  if (remplacement) return
   window.OPAnalytics?.pageview({ section: to.meta.section })
+  if (from !== START_LOCATION && to.path !== from.path) pageNouvelle()
 })
 
 // Après une mise en ligne, un onglet resté ouvert demande des morceaux de

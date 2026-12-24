@@ -18,7 +18,7 @@ const TEINTES = { carte: 'text-mod-carte', travaux: 'text-mod-travaux', particip
 </script>
 
 <template>
-  <nav aria-label="Modules de la carte" class="flex gap-1 rounded-full bg-foreground/[0.06] p-1">
+  <nav aria-label="Modules de la carte" class="flex gap-1 rounded-full bg-foreground/[0.06] p-1 print:hidden">
     <RouterLink
       v-for="m in modules"
       :key="m.cle"

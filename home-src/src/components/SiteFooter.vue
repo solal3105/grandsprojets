@@ -35,7 +35,7 @@
         </div>
 
         <div class="lg:col-span-3">
-          <h3 class="titre-colonne">Les modules</h3>
+          <h2 class="titre-colonne">Les modules</h2>
           <ul class="space-y-2.5">
             <li v-for="m in modules" :key="m.key">
               <router-link :to="`/${m.key}`" class="lien-pied inline-flex items-center gap-2">
@@ -47,7 +47,7 @@
         </div>
 
         <div class="lg:col-span-2">
-          <h3 class="titre-colonne">Open Projets</h3>
+          <h2 class="titre-colonne">Open Projets</h2>
           <ul class="space-y-2.5">
             <li v-for="link in flatLinks" :key="link.label">
               <router-link :to="link.to" class="lien-pied">{{ link.label }}</router-link>
@@ -59,7 +59,7 @@
         </div>
 
         <div class="col-span-2 lg:col-span-3">
-          <h3 class="titre-colonne">Voir le produit</h3>
+          <h2 class="titre-colonne">Voir le produit</h2>
           <ul class="space-y-2.5">
             <li v-for="v in vitrines" :key="v.url">
               <a :href="v.url" target="_blank" rel="noopener" class="lien-pied group">

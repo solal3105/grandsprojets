@@ -70,6 +70,10 @@
   .article-projet strong { @apply font-semibold text-foreground; }
   .article-projet table { @apply my-6 w-full border-collapse text-sm; }
   .article-projet :is(th, td) { @apply border px-3 py-2 text-left; }
+  /* Sur le papier, on ne clique pas : un lien vers un autre site imprime son adresse */
+  @media print {
+    .article-projet a[href^='http']::after { content: ' (' attr(href) ')'; overflow-wrap: anywhere; }
+  }
 }
 
 /* Mapbox : l'attribution discrète, en verre comme le reste, lisible
@@ -90,6 +94,8 @@
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
   &:hover { scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent; }
+  /* Sur le papier, la liste entière : elle ne défile plus dans la hauteur de l'écran */
+  @media print { overflow: visible !important; }
 }
 @utility defilement-x {
   scrollbar-width: none;
@@ -132,6 +138,18 @@
 @keyframes repere-chute { from { transform: translateY(-24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .repere-position::after, .repere-choisi::before, .repere-choisi::after, .repere-adresse { animation: none; }
+}
+
+/* L'impression (Ctrl P) : le papier dit tout ce que dit la page, sans les commandes
+ * qui ne servent qu'à l'écran (`print:hidden` là où elles sont posées). Le plan de
+ * Mapbox n'y va jamais : ses conditions interdisent de l'imprimer (Chromium laisse son
+ * canevas blanc, Safari peut l'imprimer). Toute carte de Mapbox sort donc du papier,
+ * avec ses commandes et ses sources, et le cadre qui la porte avec elle */
+@media print {
+  .mapboxgl-map { display: none !important; }
+  /* Ce qui paraît en arrivant à l'écran (data-apparition) est sur le papier, même
+   * quand on n'y est jamais arrivé : l'impression ne fait pas défiler la page */
+  [data-apparition] { opacity: 1 !important; transform: none !important; }
 }
 
 /* Le titre de la page, lu par les lecteurs d'écran : carte-seo y pose le nom

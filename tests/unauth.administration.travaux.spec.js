@@ -450,4 +450,59 @@ test.describe('20.4 - Travaux', () => {
     await expect(messages(page).filter({ hasText: 'introuvable' })).toHaveCount(0);
     await expect(page).toHaveURL(/\/admin\/travaux\/$/);
   });
+
+  test('20.4.23 - Le choix d\'une icône est un seul arrêt de Tab, sur l\'icône choisie, parcouru aux flèches', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/nouveau/');
+    const grille = page.getByRole('group', { name: 'Icônes' });
+    const choisie = grille.locator('[aria-pressed="true"]');
+    await page.getByRole('searchbox', { name: 'Chercher une icône' }).focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(choisie).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    const voisine = grille.getByRole('button').nth(1);
+    await expect(voisine).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(voisine).toHaveAttribute('aria-pressed', 'true');
+    // Un seul Tab quitte la grille, un seul Maj+Tab y revient
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#tw-publish')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(voisine).toBeFocused();
+  });
+
+  test('20.4.24 - Zoomé à 200 %, les tuiles passent à la ligne sans couper leurs phrases', async ({ page }) => {
+    // Un portable de 1280 × 720 zoomé à 200 % montre 640 × 360 px CSS
+    await page.setViewportSize({ width: 640, height: 360 });
+    await ouvrirAdministration(page, '/admin/travaux/');
+    const tuiles = page.locator('#travaux-tabs > button');
+    await expect(tuiles).toHaveCount(5);
+    const mesures = await tuiles.evaluateAll((liste) => liste.map((t) => ({
+      droite: t.getBoundingClientRect().right,
+      coupee: [...t.querySelectorAll('span')].some((s) => s.scrollWidth > s.clientWidth + 1),
+    })));
+    for (const m of mesures) {
+      expect(m.droite).toBeLessThanOrEqual(640);
+      expect(m.coupee).toBe(false);
+    }
+  });
+
+  test('20.4.25 - L\'erreur du nom d\'un chantier lui est rattachée, et le focus va au premier champ en erreur', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/nouveau/');
+    const nomChantier = page.getByLabel('Nom du chantier');
+    await page.locator('#tw-submit').click();
+    await expect(nomChantier).toBeFocused();
+    await expect(nomChantier).toHaveAccessibleDescription('Donnez un nom au chantier.');
+    // Le nom donné, le focus va à l'emplacement, l'autre champ obligatoire
+    await nomChantier.fill('Réfection de la chaussée');
+    await expect(nomChantier).toHaveAccessibleDescription('Affiché sur la carte et dans la chronologie des travaux.');
+    await page.locator('#tw-submit').click();
+    await expect(page.locator('#tw-sect-location :focus')).toHaveCount(1);
+  });
+
+  test('20.4.26 - Le calendrier de la période dit de choisir un jour, au clavier comme à la souris', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/nouveau/');
+    await page.locator('#tw-periode').click();
+    await expect(page.getByText('Choisissez le premier jour du chantier.')).toBeVisible();
+  });
 });

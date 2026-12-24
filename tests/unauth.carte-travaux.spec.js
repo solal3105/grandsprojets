@@ -174,4 +174,42 @@ test.describe('0.125 - Carte : les jours d\'un chantier', () => {
       await expect(lignes(page).first()).toBeVisible({ timeout: 20000 });
     });
   });
+
+  /** Les lignes de la liste qu'un cadre coupe sur le papier : la hauteur de l'écran, une liste qui défile, un cran du tiroir. */
+  const lignesCoupees = (page) => lignes(page).evaluateAll((els) => els.filter((el) => {
+    const bas = el.getBoundingClientRect().bottom;
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      if (getComputedStyle(p).overflowY !== 'visible' && p.getBoundingClientRect().bottom < bas - 1) return true;
+    }
+    return false;
+  }).length);
+
+  test.describe('sur le papier (Ctrl P), d\'un écran bas', () => {
+    test.use({ viewport: { width: 1280, height: 560 } });
+
+    test('0.125.6 - RÉGRESSION : imprimée, la page sort la liste entière, sans la carte ni ses commandes', async ({ page }) => {
+      await ouvrirTravaux(page, '2026-12-23T23:30:00+01:00');
+      await expect(lignes(page)).toHaveCount(4);
+      await page.emulateMedia({ media: 'print' });
+      expect(await lignesCoupees(page)).toBe(0);
+      // Le plan de Mapbox ne va pas sur le papier, avec ses sources ; les commandes de l'écran non plus
+      await expect(page.getByRole('region', { name: 'Carte', exact: true })).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Zoomer' })).toBeHidden();
+      await expect(page.getByRole('button', { name: /Chercher un projet/ })).toBeHidden();
+      await expect(page.getByRole('navigation', { name: 'Modules de la carte' })).toBeHidden();
+    });
+  });
+
+  test.describe('sur le papier d\'un téléphone', () => {
+    test.use({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
+
+    test('0.125.7 - RÉGRESSION : imprimé, le tiroir s\'ouvre en entier, sans sa poignée', async ({ page }) => {
+      await ouvrirTravaux(page, '2026-12-23T23:30:00+01:00');
+      await expect(lignes(page)).toHaveCount(4);
+      await page.emulateMedia({ media: 'print' });
+      expect(await lignesCoupees(page)).toBe(0);
+      await expect(page.getByRole('button', { name: 'Agrandir le panneau' })).toBeHidden();
+      await expect(page.getByRole('region', { name: 'Carte', exact: true })).toBeHidden();
+    });
+  });
 });

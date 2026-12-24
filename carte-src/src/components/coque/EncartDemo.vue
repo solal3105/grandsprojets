@@ -56,7 +56,8 @@ function replier(valeur) {
 </script>
 
 <template>
-  <aside v-if="variante && pret" aria-label="À propos de cette carte">
+  <!-- Sur le papier, il dit sous la liste ce qu'est cette carte, sans ses boutons -->
+  <aside v-if="variante && pret" aria-label="À propos de cette carte" class="print:static print:mt-4">
     <AnimatePresence mode="wait">
       <Motion
         v-if="!replie"
@@ -69,7 +70,7 @@ function replier(valeur) {
       >
         <button
           type="button"
-          class="absolute top-3 right-3 flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+          class="absolute top-3 right-3 flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground print:hidden"
           aria-label="Réduire l'encart"
           @click="replier(true)"
         >
@@ -78,7 +79,7 @@ function replier(valeur) {
         <span class="inline-flex h-6 items-center rounded-full bg-foreground/[0.06] px-2.5 text-xs font-medium">{{ variante.badge }}</span>
         <p class="mt-3 pr-4 font-heading text-[0.9375rem] leading-snug font-semibold tracking-tight">{{ variante.titre }}</p>
         <p class="mt-1.5 text-[0.8125rem] leading-relaxed text-muted-foreground">{{ variante.texte }}</p>
-        <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 print:hidden">
           <Button as="a" :href="variante.action.adresse" target="_blank" rel="noopener noreferrer" size="sm">
             {{ variante.action.libelle }}
             <Icone :icone="ArrowRight01Icon" data-icon="inline-end" />

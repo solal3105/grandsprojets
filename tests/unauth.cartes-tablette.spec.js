@@ -116,3 +116,100 @@ test('0.39.2 - Le bouton de plein écran reste disponible pour revenir à la fen
   await page.getByRole('button', { name: 'Quitter le plein écran', exact: true }).tap();
   await expect(page.getByRole('button', { name: 'Passer en plein écran', exact: true })).toBeVisible();
 });
+
+/** Ouvre en couche la première commune de la liste, sur la vraie application de la carte ; rend sa frame et le conteneur de la carte. */
+async function ouvrirUneCarte(page) {
+  await page.getByRole('button', { name: /^Les \d+ cartes$/ }).tap();
+  await page.getByRole('dialog', { name: 'Les communes qui ont déjà leur carte' }).locator('ul button').first().tap();
+  const cadre = page.frameLocator('iframe[title^="La carte "]');
+  const carte = cadre.locator('.mapboxgl-map');
+  await expect(carte.locator('.mapboxgl-canvas-container')).toBeAttached({ timeout: 30000 });
+  await expect.poll(() => carte.evaluate((el) => Boolean(el.__carte?.isStyleLoaded())), { timeout: 30000 }).toBe(true);
+  return { cadre, carte };
+}
+
+/** Un glissé d'un doigt, comme sur l'écran (Chromium) */
+async function glisser(page, x1, y1, x2, y2) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x1, y: y1 }] });
+  for (let i = 1; i <= 8; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1 + ((x2 - x1) * i) / 8, y: y1 + ((y2 - y1) * i) / 8 }] });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+test.describe('0.39.3 - Une carte ouverte sur le stand', () => {
+  test('0.39.3.1 - RÉGRESSION : la carte suit un doigt, comme la carte ouverte seule', async ({ page, baseURL }) => {
+    // Une origine que Phaos ne connaît pas, quel que soit le port des essais : le stand et sa carte la partagent
+    const { port } = new URL(baseURL);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.route('**/data.geopf.fr/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' }));
+    await page.goto(`http://127.0.0.1:${port}/cartes/?kiosk=1`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__cartes && window.__cartes.vitrine().length > 0);
+    await page.evaluate(() => window.__cartes.arreter());
+    const { cadre, carte } = await ouvrirUneCarte(page);
+    // La carte n'est pas un bloc de la page d'une commune : ni gestes à deux doigts, ni défilement passé à la page
+    await expect(cadre.locator('html')).not.toHaveAttribute('data-cadre', /.*/);
+    await expect(carte.locator('.mapboxgl-canvas-container')).toHaveCSS('touch-action', 'none');
+    const avant = await carte.evaluate((el) => el.__carte.getCenter().toArray());
+    const boite = await page.locator('iframe[title^="La carte "]').boundingBox();
+    const x = boite.x + boite.width * 0.7;
+    const y = boite.y + boite.height / 2;
+    await glisser(page, x, y, x - 220, y - 120);
+    await expect.poll(() => carte.evaluate((el) => el.__carte.getCenter().toArray()), { timeout: 5000 }).not.toEqual(avant);
+  });
+
+  test('0.39.3.2 - RÉGRESSION : Partager n\'ouvre pas la feuille de partage de la tablette et renvoie à « Emporter cette carte »', async ({ page }) => {
+    // La feuille du système, telle que le navigateur l'offre : notée au lieu de s'ouvrir
+    await page.addInitScript(() => {
+      Navigator.prototype.share = async function (donnees) { window.top.__partages = [...(window.top.__partages || []), donnees]; };
+    });
+    await ouvrirStand(page, { width: 1280, height: 800 });
+    const { cadre } = await ouvrirUneCarte(page);
+    expect(await cadre.locator('html').evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    await cadre.getByLabel('Panneau de la carte').locator('ul > li > button').first().tap({ timeout: 20000 });
+    await cadre.getByRole('button', { name: 'Partager' }).tap();
+    await expect(page.getByRole('status').filter({ hasText: 'Le partage ne s’ouvre pas sur cet écran. Touchez « Emporter cette carte »' })).toBeVisible();
+    expect(await page.evaluate(() => window.__partages)).toBeUndefined();
+    await expect(cadre.locator('[data-sonner-toast]')).toHaveCount(0);
+    expect(new URL(page.url()).pathname).toBe('/cartes/');
+  });
+});
+
+test.describe('0.39.4 - Les filets de la veille attendent que la page puisse revenir', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('0.39.4.1 - RÉGRESSION : un script en erreur pendant une coupure ne recharge la page qu\'au retour du réseau', async ({ page, context }) => {
+    await page.clock.install();
+    await ouvrirStand(page, { width: 1280, height: 800 });
+    await page.evaluate(() => { window.__avant = true; });
+    await context.setOffline(true);
+    await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'essai' })));
+    await page.clock.runFor(65000);
+    // Sans réseau, la page reste en place : le navigateur n'y met pas sa page d'erreur (le temps réel qu'une navigation partie aboutisse)
+    await page.waitForTimeout(1500);
+    expect(new URL(page.url()).pathname).toBe('/cartes/');
+    expect(await page.evaluate(() => window.__avant)).toBe(true);
+    await context.setOffline(false);
+    await page.clock.runFor(3000);
+    await page.waitForFunction(() => !window.__avant && window.__cartes, null, { timeout: 15000 });
+    expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe('/cartes/?kiosk=1');
+  });
+
+  test('0.39.4.2 - RÉGRESSION : après trois heures, la page ne se recharge que si le site répond', async ({ page }) => {
+    await page.clock.install();
+    await ouvrirStand(page, { width: 1280, height: 800 });
+    await page.evaluate(() => { window.__avant = true; });
+    // Le réseau est là, mais le site ne répond pas
+    const enPanne = (url) => url.pathname === '/cartes/' && url.searchParams.get('kiosk') === '1';
+    await page.route(enPanne, (route) => route.fulfill({ status: 503, body: '' }));
+    await page.clock.fastForward('03:00:01');
+    await page.clock.runFor(3000);
+    expect(await page.evaluate(() => window.__avant)).toBe(true);
+    await page.unroute(enPanne);
+    await page.clock.runFor(2000);
+    await page.waitForFunction(() => !window.__avant && window.__cartes, null, { timeout: 15000 });
+  });
+});

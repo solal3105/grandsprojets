@@ -12,37 +12,72 @@ const MAX = 6
 // Les lieux nommés rendent des tableaux là où les adresses rendent des chaînes
 const premier = (valeur) => (Array.isArray(valeur) ? valeur[0] : valeur)
 
-/** Les résultats lisibles d'une réponse du géocodage : sans doublon, sans coordonnées fausses. */
-export function lireResultats(features) {
-  const vus = new Set()
+/** Un résultat du géocodage, lisible ; `null` sans libellé ou avec des coordonnées fausses. */
+function lire(feature) {
+  const point = feature?.geometry
+  const p = feature?.properties || {}
+  const nom = p.toponym || premier(p.name) || p.label
+  const estCommune = p.type === 'municipality' || p.category?.includes?.('commune')
+  const nomCommune = premier(p.city) || (estCommune ? nom : '')
+  // Une commune se situe par son département : le contexte de la Base Adresse Nationale, ou à défaut son numéro
+  const departement = p.context || (premier(p.depcode) ? `département ${premier(p.depcode)}` : '')
+  const contexte = estCommune
+    ? [premier(p.postcode), departement].filter(Boolean).join(' · ')
+    : [premier(p.postcode), nomCommune].filter(Boolean).join(' ')
+  const libelle = p.label || [nom, contexte].filter(Boolean).join(' ')
+  if (point?.type !== 'Point' || !Array.isArray(point.coordinates) || typeof libelle !== 'string' || !libelle) return null
+  const [lng, lat] = point.coordinates
+  if (!Number.isFinite(lng) || !Number.isFinite(lat) || Math.abs(lng) > 180 || Math.abs(lat) > 90) return null
+  return {
+    lng, lat, libelle, nom: String(nom || libelle), contexte,
+    type: estCommune ? 'municipality' : p.type || p._type,
+    plusieursCommunes: Array.isArray(p.citycode) && p.citycode.length > 1,
+    commune: { nom: nomCommune, code: premier(p.citycode) || '', population: Number(p.population || p.extrafields?.population) || 0 },
+    // La Base Adresse Nationale situe une commune là où sont ses adresses, la BD TOPO à son centre géométrique
+    adresses: p._type === 'address' || !p._type,
+    situee: Boolean(p.context),
+  }
+}
+
+/* Une commune n'est proposée qu'une fois, qu'elle vienne des deux index ou que
+ * le lieu habité qui porte son nom (son bourg) soit proposé à côté d'elle :
+ * elle prend la place du premier, le point où vivent les gens (le bourg, à
+ * défaut celui de ses adresses, plutôt que son centre géométrique, souvent
+ * dans les champs) et le contexte qui la situe le mieux. */
+function uneFoisParCommune(lus) {
+  const estBourg = (l, c) => l.type !== 'municipality' && !l.plusieursCommunes && l.commune.code === c.commune.code && l.nom === c.commune.nom
+  const communes = new Map()
+  for (const l of lus) if (l.type === 'municipality' && l.commune.code) communes.set(l.commune.code, [...(communes.get(l.commune.code) || []), l])
   const sortie = []
-  for (const feature of Array.isArray(features) ? features : []) {
-    const point = feature?.geometry
-    const p = feature?.properties || {}
-    const nom = p.toponym || premier(p.name) || p.label
-    const estCommune = p.type === 'municipality' || p.category?.includes?.('commune')
-    const nomCommune = premier(p.city) || (estCommune ? nom : '')
-    const contexte = estCommune
-      ? [premier(p.postcode), p.context].filter(Boolean).join(' · ')
-      : [premier(p.postcode), nomCommune].filter(Boolean).join(' ')
-    const libelle = p.label || [nom, contexte].filter(Boolean).join(' ')
-    if (point?.type !== 'Point' || !Array.isArray(point.coordinates) || typeof libelle !== 'string' || !libelle) continue
-    const [lng, lat] = point.coordinates
-    if (!Number.isFinite(lng) || !Number.isFinite(lat) || Math.abs(lng) > 180 || Math.abs(lat) > 90) continue
-    const code = premier(p.citycode) || ''
-    const type = estCommune ? 'municipality' : p.type || p._type
-    // Une commune proposée par les deux index n'apparaît qu'une fois
-    const cle = estCommune && code ? `commune:${code}` : `${type}:${libelle}:${lng}:${lat}`
-    if (vus.has(cle)) continue
-    vus.add(cle)
+  for (const l of lus) {
+    const memes = l.type === 'municipality' ? communes.get(l.commune.code) : null
+    if (memes && memes[0] !== l) continue
+    if (!memes && [...communes.values()].some(([c]) => estBourg(l, c))) continue
+    if (!memes) {
+      sortie.push(l)
+      continue
+    }
+    const bourg = lus.find((b) => estBourg(b, l))
+    const point = bourg || memes.find((c) => c.adresses) || l
+    const situee = memes.find((c) => c.situee) || l
     sortie.push({
-      lng, lat, libelle, nom: String(nom || libelle), contexte, type,
-      plusieursCommunes: Array.isArray(p.citycode) && p.citycode.length > 1,
-      commune: { nom: nomCommune, code, population: Number(p.population || p.extrafields?.population) || 0 },
+      ...situee, lng: point.lng, lat: point.lat,
+      commune: { ...situee.commune, population: Math.max(...memes.map((c) => c.commune.population)) },
     })
-    if (sortie.length === MAX) break
   }
   return sortie
+}
+
+/** Les résultats lisibles d'une réponse du géocodage : un lieu par commune, sans doublon ni coordonnées fausses. */
+export function lireResultats(features) {
+  const lus = (Array.isArray(features) ? features : []).map(lire).filter(Boolean)
+  const vus = new Set()
+  return uneFoisParCommune(lus).filter((l) => {
+    const cle = `${l.type}:${l.libelle}:${l.lng}:${l.lat}`
+    if (vus.has(cle)) return false
+    vus.add(cle)
+    return true
+  }).slice(0, MAX).map(({ adresses: _a, situee: _s, ...l }) => l)
 }
 
 /** Les lieux qui répondent à la saisie (trois caractères au moins). */

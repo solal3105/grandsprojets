@@ -14,7 +14,10 @@ import { toast } from '@/lib/messages.js'
  * elle paraîtra (`fond` clair ou sombre), quel que soit le thème de
  * l'administration ; le slot `apercu` la montre autrement. `id` va au champ
  * de fichier, pour qu'une étiquette (FieldLabel for) le désigne. Une image
- * `petite` (icône d'onglet) se montre à gauche de ses boutons. */
+ * `petite` (icône d'onglet) se montre à gauche de ses boutons. Ses boutons
+ * disent pour quelle image ils agissent (`description`) : une page qui porte
+ * plusieurs images (logos, icône d'onglet) n'a pas trois « Remplacer »
+ * pareils. */
 const choix = defineModel({ type: Object, required: true }) // { fichier: File|null, retiree: bool }
 const props = defineProps({
   id: { type: String, required: true },
@@ -61,8 +64,8 @@ function garder() { choix.value = { fichier: null, retiree: false } }
           <template v-if="choix.fichier">{{ choix.fichier.name }}, {{ poidsFichier(choix.fichier.size) }}. Elle sera envoyée à l'enregistrement.</template>
           <template v-else>Image actuelle</template>
         </span>
-        <Button variant="outline" size="sm" @click="entree?.click()"><Icone :icone="ImageUpload01Icon" /> Remplacer</Button>
-        <Button variant="ghost" size="sm" class="text-destructive hover:bg-destructive/10 hover:text-destructive" @click="retirer"><Icone :icone="Delete02Icon" /> Retirer</Button>
+        <Button variant="outline" size="sm" @click="entree?.click()"><Icone :icone="ImageUpload01Icon" /> Remplacer<span class="sr-only"> : {{ description }}</span></Button>
+        <Button variant="ghost" size="sm" class="text-destructive hover:bg-destructive/10 hover:text-destructive" @click="retirer"><Icone :icone="Delete02Icon" /> Retirer<span class="sr-only"> : {{ description }}</span></Button>
       </figcaption>
     </figure>
 
@@ -76,7 +79,7 @@ function garder() { choix.value = { fichier: null, retiree: false } }
       />
       <p v-if="choix.retiree" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8rem] text-muted-foreground">
         L'image actuelle sera retirée à l'enregistrement.
-        <Button variant="link" size="sm" class="h-auto p-0" @click="garder"><Icone :icone="ArrowTurnBackwardIcon" /> La garder</Button>
+        <Button variant="link" size="sm" class="h-auto p-0" @click="garder"><Icone :icone="ArrowTurnBackwardIcon" /> La garder<span class="sr-only"> : {{ description }}</span></Button>
       </p>
     </template>
 

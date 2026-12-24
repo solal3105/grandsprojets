@@ -11,7 +11,7 @@ const { theme, basculer } = useTheme()
 <template>
   <button
     type="button"
-    class="flex items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+    class="flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
     :aria-label="theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'"
     @click="basculer"
   >

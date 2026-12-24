@@ -5,18 +5,21 @@ import { Alert02Icon, Calendar03Icon, Location01Icon, Note01Icon, PaintBoardIcon
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Progress } from '@/components/ui/progress'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import CarteTrace from '@/components/CarteTrace.vue'
+import BoutonCollant from '@/components/BoutonCollant.vue'
 import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
 import ChoixIcone from '@/components/ChoixIcone.vue'
 import EnTete from '@/components/EnTete.vue'
 import Icone from '@/components/Icone.vue'
 import LienRetour from '@/components/LienRetour.vue'
+import NoteChamp from '@/components/NoteChamp.vue'
 import SectionFormulaire from '@/components/SectionFormulaire.vue'
+import { montrerChampFautif } from '@/lib/champ-fautif.js'
 import { donneesEspace, vueEspace } from '@/lib/espace.js'
 import { collection, entitesDe } from '@/lib/geo.js'
 import { useGardeDepart } from '@/lib/garde.js'
@@ -166,9 +169,7 @@ function valider() {
   if (!premier) return true
   const manque = [['nom', 'le nom'], ['trace', 'l\'emplacement']].filter(([c]) => erreurs[c]).map(([, mot]) => mot)
   toast(manque.length > 1 ? `Il manque ${manque.join(' et ')} du chantier.` : erreurs[premier[0]], 'error')
-  const el = element(premier[1])
-  el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  if (el?.tagName === 'INPUT') el.focus({ preventScroll: true })
+  montrerChampFautif(element(premier[1]))
   return false
 }
 
@@ -237,9 +238,8 @@ async function enregistrer() {
             <FieldGroup>
               <Field :data-invalid="erreurs.nom ? true : undefined">
                 <FieldLabel for="tw-name">Nom du chantier</FieldLabel>
-                <Input id="tw-name" v-model="f.nom" maxlength="120" autocomplete="off" :aria-invalid="!!erreurs.nom" class="h-11 text-base font-medium md:text-base" placeholder="Ex. : Réfection de la chaussée, rue de la République" />
-                <FieldError v-if="erreurs.nom">{{ erreurs.nom }}</FieldError>
-                <FieldDescription v-else>Affiché sur la carte et dans la chronologie des travaux.</FieldDescription>
+                <Input id="tw-name" v-model="f.nom" maxlength="120" autocomplete="off" :aria-invalid="!!erreurs.nom" aria-describedby="tw-name-note" class="h-11 text-base font-medium md:text-base" placeholder="Ex. : Réfection de la chaussée, rue de la République" />
+                <NoteChamp id="tw-name-note" :erreur="erreurs.nom">Affiché sur la carte et dans la chronologie des travaux.</NoteChamp>
               </Field>
               <div class="grid gap-6 sm:grid-cols-2">
                 <Field>
@@ -280,7 +280,7 @@ async function enregistrer() {
               <AlertDescription><p>Le tracé actuel n'a pas pu être lu. Il reste en place tant que vous n'en dessinez ou n'en importez pas un autre.</p></AlertDescription>
             </Alert>
             <CarteTrace v-model="entites" :espace="espace" :couleur="couleur" :invalide="!!erreurs.trace" />
-            <FieldError v-if="erreurs.trace" class="mt-3">{{ erreurs.trace }}</FieldError>
+            <NoteChamp id="tw-trace-note" :erreur="erreurs.trace" class="mt-3" />
           </SectionFormulaire>
 
           <SectionFormulaire id="tw-sect-display" :icone="PaintBoardIcon" titre="Icône" description="L'icône du chantier sur la carte publique.">
@@ -341,9 +341,9 @@ async function enregistrer() {
       </div>
 
       <!-- Sur un téléphone ou une tablette, l'enregistrement reste au bas de l'écran (on quitte par le lien du haut) -->
-      <div v-if="!edition || modifie" class="sticky bottom-4 z-30 mt-8 lg:hidden">
+      <BoutonCollant v-if="!edition || modifie">
         <Button size="lg" class="w-full shadow-lg" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : libelleEnvoi }}</Button>
-      </div>
+      </BoutonCollant>
     </template>
   </div>
 </template>
