@@ -270,22 +270,27 @@ export async function transmettreDepots(row, ctx) {
   await mailAccuse({ to: row.email, items, replyTo: notify });
 
   if (notify) {
+    // L'avis nomme l'espace et l'ouvre : une adresse peut en recevoir pour plusieurs
+    const [marque] = await svcSelect('city_branding', { select: 'brand_name', ville: `eq.${row.ville}`, limit: '1' }).catch(() => []);
+    const carte = `la carte de ${String(marque?.brand_name || '').trim() || row.ville}`;
     const ligne = (it) => `Référence : ${it.reference} - Catégorie : ${it.categorie}${it.adresse ? ` - ${it.adresse}` : ''}`;
     await mailMairie(items.length === 1
       ? {
         to: notify,
+        ville: row.ville,
         subject: `Nouveau signalement ${items[0].reference}`,
         lignes: [
-          `Un nouveau signalement vient d'être confirmé sur votre carte participative.`,
+          `Un nouveau signalement vient d'être confirmé sur ${carte}.`,
           ligne(items[0]),
           `Il attend votre modération avant toute publication.`,
         ],
       }
       : {
         to: notify,
+        ville: row.ville,
         subject: `${items.length} nouveaux signalements`,
         lignes: [
-          `${items.length} nouveaux signalements viennent d'être confirmés sur votre carte participative. La même personne les a déposés à la suite.`,
+          `${items.length} nouveaux signalements viennent d'être confirmés sur ${carte}. La même personne les a déposés à la suite.`,
           ...items.map(ligne),
           `Ils attendent votre modération avant toute publication.`,
         ],
@@ -457,9 +462,13 @@ export function mailStatut({ to, reference, statutLabel, message, suiviUrl, repl
   });
 }
 
-/** Message interne à la mairie (nouveau signalement, alerte, demande de retrait). */
-export function mailMairie({ to, subject, lignes }) {
-  const adminUrl = `${SITE}/admin/participer/`;
+/**
+ * Message interne à la mairie (nouveau signalement, alerte, demande de
+ * retrait). `ville` fait ouvrir son espace à l'administration, quand le
+ * compte y a droit (un compte peut en avoir plusieurs).
+ */
+export function mailMairie({ to, subject, lignes, ville = null }) {
+  const adminUrl = `${SITE}/admin/participer/${ville && isValidCityCode(ville) ? `?espace=${encodeURIComponent(ville)}` : ''}`;
   return expedier({
     to,
     subject,

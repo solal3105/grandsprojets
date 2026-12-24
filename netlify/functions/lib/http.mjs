@@ -72,7 +72,7 @@ export function preflightResp(corsHeaders) {
 /**
  * Vérifie le JWT Supabase de la requête.
  * @param {Request} req
- * @returns {Promise<{id: string, token: string}|null>} l'utilisateur, ou null
+ * @returns {Promise<{id: string, email: string|null, token: string}|null>} l'utilisateur, ou null
  */
 export async function getAuthedUser(req) {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -83,7 +83,7 @@ export async function getAuthedUser(req) {
     });
     if (!res.ok) return null;
     const user = await res.json();
-    return user?.id ? { id: user.id, token } : null;
+    return user?.id ? { id: user.id, email: user.email || null, token } : null;
   } catch { return null; }
 }
 

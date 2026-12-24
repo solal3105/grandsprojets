@@ -38,6 +38,7 @@
    ============================================================================ */
 
 import { courriel, texte, bouton, lien as lienTexte, echapper } from '../../../supabase/functions/_shared/courriel.mjs';
+import { cheminInterne } from '../../../admin-src/src/lib/securite.js';
 
 export const ROLES = ['admin', 'invited'];
 const ROLE_LIBELLE = { admin: 'administrateur', invited: 'contributeur' };
@@ -90,42 +91,57 @@ export const TYPES_DE_LIEN = ['invite', 'magiclink'];
  * Le lien envoyé par e-mail : la page de connexion `retour`, avec le jeton
  * haché que Supabase fabrique (generateLink, `hashed_token`) et son type.
  * La page ne l'échange contre une session qu'au clic sur « Me connecter ».
+ * Le type passe avant le jeton : une messagerie qui coupe une adresse trop
+ * longue en emporte la fin, et la page dit alors que le lien est incomplet.
+ * `suite`, la page où mener la personne connectée, ne garde qu'un chemin de
+ * notre site (`cheminInterne`) ; il vient en dernier, une coupure le perd
+ * sans abîmer le jeton.
  */
-export function lienDeConnexion(retour, { jeton, type }) {
+export function lienDeConnexion(retour, { jeton, type }, suite = null) {
   if (!jeton || !TYPES_DE_LIEN.includes(type)) throw new Error('jeton ou type de lien absent');
   const url = new URL(retour);
   url.search = '';
   url.hash = '';
-  url.searchParams.set('token_hash', jeton);
   url.searchParams.set('type', type);
+  url.searchParams.set('token_hash', jeton);
+  const chemin = cheminInterne(suite, url.origin);
+  if (chemin) url.searchParams.set('redirect', chemin);
   return url.toString();
 }
 
 /**
  * Le message d'invitation ou de relance, en texte et en HTML.
- * `lien` mène à la page de connexion (`lienDeConnexion`).
+ * `lien` mène à la page de connexion (`lienDeConnexion`), `connexion` à
+ * celle où l'on demande un nouveau lien. `inviteur`, l'adresse de la
+ * personne qui invite, est nommée : le message vient d'un expéditeur que
+ * l'invitée ne connaît pas, et une réponse lui revient (Répondre à).
  */
-export function composerMessage({ type, espace, role, lien, connexion }) {
+export function composerMessage({ type, espace, role, lien, connexion, inviteur = null }) {
   const libelle = ROLE_LIBELLE[role] || 'contributeur';
   const objet = type === 'relance'
     ? `Votre accès à ${espace} sur Open Projets`
     : `Invitation à rejoindre ${espace} sur Open Projets`;
   const intro = type === 'relance'
-    ? `Voici un nouveau lien pour ouvrir votre accès ${libelle} à l'espace ${espace} sur Open Projets.`
-    : `Vous êtes invité à rejoindre l'espace ${espace} sur Open Projets, avec un accès ${libelle}.`;
+    ? `Voici un nouveau lien pour ouvrir votre accès ${libelle} à l’espace ${espace} sur Open Projets.`
+    : `${inviteur || 'Une personne de cet espace'} vous invite à rejoindre l’espace ${espace} sur Open Projets, avec un accès ${libelle}.`;
+  const expire = 'Ce lien est personnel et vaut pour une connexion. S’il a déjà servi ou a expiré, votre compte existe quand même : sur '
+    + `${connexion}, saisissez cette même adresse pour recevoir un nouveau lien.`;
+  const question = inviteur ? `Une question ? Répondez à ce message, votre réponse ira à ${inviteur}.` : '';
   const lignes = [
     'Bonjour,',
     '',
     intro,
     '',
-    `Ouvrez ce lien, puis cliquez sur « Me connecter » pour activer votre accès : ${lien}`,
+    `Ouvrez ce lien sur l’appareil où vous voulez vous connecter, puis cliquez sur « Me connecter » pour activer votre accès : ${lien}`,
     '',
-    "Ce lien est personnel et vaut pour une connexion. Par la suite, vous vous connecterez avec votre adresse e-mail sur "
-      + `${connexion}, sans mot de passe : un lien de connexion vous sera envoyé à chaque fois.`,
+    expire,
     '',
-    "Si vous ne vous attendiez pas à ce message, vous pouvez l'ignorer.",
+    'Par la suite, vous vous connecterez de la même façon, sans mot de passe : un lien de connexion vous sera envoyé à chaque fois.',
     '',
-    "L'équipe Open Projets",
+    ...(question ? [question, ''] : []),
+    'Si vous ne vous attendiez pas à ce message, vous pouvez l’ignorer.',
+    '',
+    'L’équipe Open Projets',
   ];
   const html = courriel({
     titre: type === 'relance' ? `Votre accès à ${espace}` : `Rejoignez ${espace} sur Open Projets`,
@@ -134,18 +150,21 @@ export function composerMessage({ type, espace, role, lien, connexion }) {
       texte('Bonjour,'),
       texte(echapper(intro)),
       bouton(lien, 'Activer mon accès'),
-      texte(echapper("Le bouton ouvre la page de connexion d'Open Projets : cliquez-y sur « Me connecter ». Ce lien est personnel et vaut pour une connexion.")),
-      texte(`${echapper('Ensuite, vous vous connecterez sans mot de passe sur ')}${lienTexte(connexion, connexion.replace(/^https?:\/\//, ''))}${echapper(' : vous y donnez votre adresse e-mail, un lien de connexion vous est envoyé.')}`),
-      texte(echapper("L'équipe Open Projets")),
+      texte(echapper('Utilisez ce bouton sur l’appareil où vous voulez vous connecter : il ouvre la page de connexion d’Open Projets, où vous cliquerez sur « Me connecter ».')),
+      texte(`${echapper('Ce lien est personnel et vaut pour une connexion. S’il a déjà servi ou a expiré, votre compte existe quand même : sur ')}${lienTexte(connexion, connexion.replace(/^https?:\/\//, ''))}${echapper(', saisissez cette même adresse pour recevoir un nouveau lien. Vous vous connecterez ensuite toujours ainsi, sans mot de passe.')}`),
+      ...(question ? [texte(echapper(question))] : []),
+      texte(echapper('L’équipe Open Projets')),
     ].join('\n'),
-    pied: "Vous recevez ce message parce qu'un administrateur de cet espace vous y a invité. Si vous ne vous y attendiez pas, ignorez-le.",
+    pied: inviteur
+      ? `Vous recevez ce message parce que ${inviteur} a demandé pour vous un accès à cet espace. Si vous ne vous y attendiez pas, ignorez-le.`
+      : 'Vous recevez ce message parce qu’un accès à cet espace a été demandé pour cette adresse. Si vous ne vous y attendiez pas, ignorez-le.',
   });
   return { objet, texte: lignes.join('\n'), html };
 }
 
 /**
  * Invite `email` dans l'espace `ville` avec le rôle `role`, à la demande de
- * `appelant` ({ id, role, villes }).
+ * `appelant` ({ id, role, villes, email }), que le message nomme.
  *
  * annuaire : {
  *   trouverCompte(email) -> { id, confirme, aDejaUtiliseSonCompte, profil: { role, ville } } | null
@@ -155,7 +174,8 @@ export function composerMessage({ type, espace, role, lien, connexion }) {
  *   supprimerCompte(id)
  *   nomEspace(ville) -> string | null
  * }
- * facteur : ({ a, objet, texte, html }) -> { id }   (lève une erreur si l'envoi échoue)
+ * facteur : ({ a, repondreA, objet, texte, html }) -> { id }   (lève une erreur si l'envoi échoue ;
+ *   repondreA : l'adresse de la personne qui invite, quand elle est connue)
  *
  * Rend { statut, ... } : 'invite' ou 'relance' (e-mail parti, avec envoi.id),
  * 'ajoute' (espace ajouté sans e-mail), 'deja-membre'. Lève RefusInvitation sinon.
@@ -190,8 +210,8 @@ export async function inviter({ appelant, email, ville, role, origine }, { annua
     try {
       await annuaire.enregistrerProfil(compte.id, { role, ville: [ville] });
       const lien = lienDeConnexion(retour, compte);
-      const message = composerMessage({ type: 'invitation', espace, role, lien, connexion });
-      const envoi = await facteur({ a: adresse, ...message });
+      const message = composerMessage({ type: 'invitation', espace, role, lien, connexion, inviteur: appelant.email || null });
+      const envoi = await facteur({ a: adresse, repondreA: appelant.email || null, ...message });
       return { statut: 'invite', email: adresse, role, envoi: { id: envoi?.id || null } };
     } catch (e) {
       // Pas de compte fantôme : sans e-mail, personne ne pourrait l'ouvrir, et
@@ -224,8 +244,8 @@ export async function inviter({ appelant, email, ville, role, origine }, { annua
     throw new RefusInvitation(502, "Le lien de connexion n'a pas pu être créé.", e.message);
   }
   try {
-    const message = composerMessage({ type: 'relance', espace, role: roleActuel, lien, connexion });
-    const envoi = await facteur({ a: adresse, ...message });
+    const message = composerMessage({ type: 'relance', espace, role: roleActuel, lien, connexion, inviteur: appelant.email || null });
+    const envoi = await facteur({ a: adresse, repondreA: appelant.email || null, ...message });
     return { statut: 'relance', email: adresse, role: roleActuel, roleDemande: role, envoi: { id: envoi?.id || null } };
   } catch (e) {
     throw new RefusInvitation(502, "L'e-mail n'a pas pu partir. Le compte existe toujours, vous pouvez renvoyer l'invitation.", e.message);

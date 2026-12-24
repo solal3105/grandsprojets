@@ -7,7 +7,8 @@
 
 /**
  * Le client du relais. `parametres()` : ce que chaque demande nomme ({ ville }
- * ou { territoire }) ; `entetes()` : comment elle se présente. Chaque
+ * ou { territoire }) ; `entetes()` : comment elle se présente (au besoin après
+ * une attente : le jeton de la session se renouvelle d'abord). Chaque
  * fonction rend le corps JSON, ou lève une erreur au message lisible ;
  * `statut` porte le code HTTP (402 : le crédit de l'essai est épuisé, 429 :
  * la journée est épuisée, 409 : territoire pas encore prêt).
@@ -15,7 +16,7 @@
 export function clientDuRelais({ parametres, entetes = () => ({}) }) {
   async function relais(route, { method = 'GET', params = {}, body, signal } = {}) {
     const nomme = parametres()
-    const init = { method, headers: entetes(), signal, cache: 'no-store' }
+    const init = { method, headers: await entetes(), signal, cache: 'no-store' }
     if (body) {
       init.headers['Content-Type'] = 'application/json'
       init.body = JSON.stringify({ ...nomme, ...body })

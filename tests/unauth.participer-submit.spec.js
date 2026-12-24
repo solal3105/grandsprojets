@@ -163,6 +163,15 @@ test.describe('0.91 - Dépôt d\'un signalement citoyen, de bout en bout', () =>
     expect(JSON.stringify(mails(appels))).not.toContain('participer/confirm');
   });
 
+  /** Vague 2 (compte, n° 7) : l'avis disait « votre carte participative » et ouvrait l'espace gardé par l'administration. */
+  test('0.91.19 - L\'avis à la mairie nomme la carte du signalement et ouvre son espace', async () => {
+    const appels = installerFausseBase({ compter: (f) => (f.email_confirmed === 'eq.true' ? 1 : 0) });
+    await depot({ ...BASE, appareil: APPAREIL });
+    const avis = mails(appels).find((m) => m.corps.to.includes('mairie@example.org'));
+    expect(avis.corps.text).toContain('Un nouveau signalement vient d\'être confirmé sur la carte de Ville de Test.');
+    expect(avis.corps.text).toContain(`${SITE}/admin/participer/?espace=test-e2e`);
+  });
+
   test('0.91.4 - Série en cours depuis ce navigateur : rejoint la série, aucun email', async () => {
     const appels = installerFausseBase({
       compter: (f) => (f.email_confirmed === 'eq.false' ? (f.created_at ? 1 : 3) : 0),
