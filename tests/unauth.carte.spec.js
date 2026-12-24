@@ -229,7 +229,7 @@ test.describe('0.2 - Carte : chargement', () => {
       await page.getByRole('button', { name: /^Fond/ }).tap();
       await page.getByRole('button', { name: 'Satellite', exact: true }).tap();
       await expect(page.getByRole('button', { name: 'Satellite', exact: true })).toBeHidden();
-      await page.getByRole('button', { name: 'Passer en sombre' }).tap({ timeout: 5000 });
+      await page.getByRole('button', { name: 'Passer en thème sombre' }).tap({ timeout: 5000 });
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.getByRole('tooltip')).toHaveCount(0);
     });
@@ -531,12 +531,12 @@ test.describe('0.6 - Carte : réglages', () => {
   test('0.6.1 - Le thème bascule, se retient et suit au rechargement', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await ouvrirCarte(page);
-    await page.getByRole('button', { name: 'Passer en sombre' }).click();
+    await page.getByRole('button', { name: 'Passer en thème sombre' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.getByRole('button', { name: 'Passer en clair' })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole('button', { name: 'Passer en thème clair' })).toBeVisible({ timeout: 20000 });
   });
 
   test('0.6.2 - Les commandes de la carte sont là et nommées', async ({ page }) => {
@@ -580,7 +580,7 @@ test.describe('0.6 - Carte : réglages', () => {
     await ouvrirCarte(page);
     await expect.poll(() => fonds.filter((f) => f.startsWith('api.mapbox.com/styles/')).length, { timeout: 20000 }).toBe(1);
     await expect(page.locator('.mapboxgl-ctrl-logo')).toBeVisible();
-    await page.getByRole('button', { name: 'Passer en sombre' }).click();
+    await page.getByRole('button', { name: 'Passer en thème sombre' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.waitForTimeout(1000);
     // Clair et sombre sont deux réglages du même plan : le style n'est pas redemandé

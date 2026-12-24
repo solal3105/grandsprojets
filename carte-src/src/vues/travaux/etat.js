@@ -2,6 +2,7 @@
  * du calendrier, comptés en jours depuis 1970 (`lib/donnees/travaux.js`) : il est en cours de son
  * premier jour au soir du dernier. L'orange et le vert ne disent ici qu'un état réel. */
 import { dateCourte, dateLongue, formatDate } from '@admin/dates.js'
+import { comparable } from '@admin/texte.js'
 import { avancement, jourDAujourdhui, jourEcrit } from '@/lib/donnees/travaux.js'
 
 const ecrit = (n) => (n == null ? '' : jourEcrit(n))
@@ -37,8 +38,12 @@ export function periodeCourte(c, jour = jourDAujourdhui()) {
   return `${date(debut)} → ${date(fin)}`
 }
 
-/** Où est le chantier, en une ligne : « 12 rue X · Lyon », sans répéter la commune. */
-export const lieuChantier = (c) => [c.adresse, c.commune].filter((v, j, t) => v && t.indexOf(v) === j).join(' · ')
+/** Où est le chantier, en une ligne : « 12 rue X · Lyon », sans répéter la commune ni ce que
+ * son nom dit déjà (« Réfection des trottoirs, rue de Provence » ne redit pas la rue). */
+export function lieuChantier(c) {
+  const nom = comparable(c.nom)
+  return [c.adresse, c.commune].filter((v, j, t) => v && t.indexOf(v) === j && !nom.includes(comparable(v))).join(' · ')
+}
 
 export const periodeLongue = (c) => {
   const [debut, fin] = [dateLongue(ecrit(c.debut)), dateLongue(ecrit(c.fin))]

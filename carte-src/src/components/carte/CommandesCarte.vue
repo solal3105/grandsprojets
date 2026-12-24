@@ -204,11 +204,11 @@ const cote = computed(() => (props.telephone ? 'bottom' : 'left'))
         <hr class="mx-2.5 h-px border-0 bg-foreground/8" aria-hidden="true" />
         <Tooltip>
           <TooltipTrigger as-child>
-            <button type="button" :class="BOUTON" :aria-label="theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'" @click="basculer">
+            <button type="button" :class="BOUTON" :aria-label="theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'" @click="basculer">
               <Icone :icone="theme === 'dark' ? Sun03Icon : Moon02Icon" />
             </button>
           </TooltipTrigger>
-          <TooltipContent :side="cote">{{ theme === 'dark' ? 'Passer en clair' : 'Passer en sombre' }}</TooltipContent>
+          <TooltipContent :side="cote">{{ theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre' }}</TooltipContent>
         </Tooltip>
       </template>
     </div>

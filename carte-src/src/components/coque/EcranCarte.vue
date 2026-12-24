@@ -49,11 +49,11 @@ watchEffect(() => {
   if (!module.value) router.replace({ name: 'carte', params: { ville: props.espace.ville, module: props.espace.modules[0].cle }, query: route.query })
 })
 
-// Le titre que carte-seo a posé pour les robots, et le même en changeant de module
+// Le titre et le h1 que carte-seo a posés pour les robots, et les mêmes en changeant de module
 watch(module, (m) => {
   if (!m) return
   const meta = metaCarte(m.cle, props.espace.nom)
-  poserTete({ titre: meta.title, description: meta.description, favicon: props.espace.favicon })
+  poserTete({ titre: meta.title, entete: meta.name, description: meta.description, favicon: props.espace.favicon })
   mesurer('module_opened', { module: m.cle })
 }, { immediate: true })
 

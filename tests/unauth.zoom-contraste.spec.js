@@ -202,4 +202,28 @@ test.describe('0.160 - Lire au zoom fort, au contraste élevé et au lecteur d\'
     await expect(statut).toHaveText('Aucune ville ne correspond à votre recherche.');
   });
 
+  test('0.160.10 - Carte : le titre de niveau 1 dit la page sans la marque, et suit le module ouvert', async ({ page, request }) => {
+    const html = await (await request.get(CARTE)).text();
+    expect(html).toContain('<h1 class="visually-hidden">Carte des projets, Métropole de Lyon</h1>');
+    await page.goto(CARTE, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('navigation', { name: 'Modules de la carte' }).getByRole('link', { name: 'Travaux' }).click({ timeout: 20000 });
+    await expect(page.locator('h1')).toHaveText('Travaux en cours, Métropole de Lyon');
+  });
+
+  test('0.160.11 - Carte : le menu de l\'espace se nomme par ce qu\'il montre', async ({ page }) => {
+    await page.goto(CARTE, { waitUntil: 'domcontentloaded' });
+    const menu = page.getByRole('button', { name: 'Métropole de Lyon Les projets de votre territoire', exact: true });
+    await expect(menu).toBeVisible({ timeout: 20000 });
+    await expect(menu).toHaveAttribute('aria-haspopup', 'menu');
+  });
+
+  test('0.160.12 - Travaux : une ligne ne redit pas la rue de son nom, et sa période se lit en mots', async ({ page }) => {
+    await ouvrirTravaux(page);
+    const ligne = panneau(page).locator('ul > li > button').filter({ hasText: 'rue de Provence' });
+    await expect(ligne).toBeVisible();
+    expect((await ligne.textContent()).match(/provence/gi)).toHaveLength(1);
+    await expect(ligne).toHaveAccessibleName(/Du 1 décembre 2026 au 24 janvier 2027/);
+    await expect(ligne).not.toHaveAccessibleName(/→/);
+  });
+
 });
