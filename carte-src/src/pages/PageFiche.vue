@@ -115,8 +115,10 @@ const lecture = computed(() => {
 
 const SORTIE = [0.16, 1, 0.3, 1]
 const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16, filter: 'blur(8px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { delay: 0.05 + i * 0.08, duration: 0.6, ease: SORTIE } })
-// Ce qui est plus bas paraît en arrivant à l'écran, une fois
+// Ce qui est plus bas paraît en arrivant à l'écran, une fois ; sur le papier, il
+// est là même si on n'y est jamais arrivé (data-apparition, style.css)
 const aVoir = (i = 0) => (sansAnimation.value ? {} : {
+  'data-apparition': '',
   initial: { opacity: 0, y: 28 },
   whileInView: { opacity: 1, y: 0 },
   inViewOptions: { once: true, margin: '0px 0px -60px 0px' },
@@ -128,20 +130,20 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
 
 <template>
   <div class="min-h-dvh bg-background">
-    <div class="fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-foreground" :style="{ transform: `scaleX(${lecture})` }" aria-hidden="true" />
+    <div class="fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-foreground print:hidden" :style="{ transform: `scaleX(${lecture})` }" aria-hidden="true" />
 
-    <header class="sticky top-0 z-30 border-b border-foreground/[0.06] bg-background/75 backdrop-blur-xl backdrop-saturate-150">
+    <header class="sticky top-0 z-30 border-b border-foreground/[0.06] bg-background/75 backdrop-blur-xl backdrop-saturate-150 print:static">
       <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <Button v-if="!route.params.ville" as="a" href="/ville/" variant="ghost" size="sm" class="-ml-2">
+        <Button v-if="!route.params.ville" as="a" href="/ville/" variant="ghost" size="sm" class="-ml-2 print:hidden">
           <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
           Les cartes
         </Button>
-        <Button v-else-if="depuisHub" as="a" :href="depuisHub" variant="ghost" size="sm" class="-ml-2" @click="revenirAuxProjets">
+        <Button v-else-if="depuisHub" as="a" :href="depuisHub" variant="ghost" size="sm" class="-ml-2 print:hidden" @click="revenirAuxProjets">
           <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
           <span class="hidden sm:inline">Retour aux projets</span>
           <span class="sm:hidden">Projets</span>
         </Button>
-        <Button v-else as-child variant="ghost" size="sm" class="-ml-2">
+        <Button v-else as-child variant="ghost" size="sm" class="-ml-2 print:hidden">
           <RouterLink :to="retourCarte">
             <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
             <span class="hidden sm:inline">Retour à la carte</span>
@@ -152,10 +154,10 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
           <img v-if="logo" :src="logo" :alt="espace?.nom" class="h-7 w-auto max-w-32 object-contain" />
           <span v-else-if="espace" class="text-sm font-semibold">{{ espace.nom }}</span>
         </div>
-        <Button variant="ghost" size="icon-sm" :aria-label="theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'" @click="basculer">
+        <Button variant="ghost" size="icon-sm" class="print:hidden" :aria-label="theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'" @click="basculer">
           <Icone :icone="theme === 'dark' ? Sun03Icon : Moon02Icon" />
         </Button>
-        <Button variant="ghost" size="icon-sm" aria-label="Partager la fiche" @click="partager({ copiee: COPIEE })">
+        <Button variant="ghost" size="icon-sm" class="print:hidden" aria-label="Partager la fiche" @click="partager({ copiee: COPIEE })">
           <Icone :icone="Link01Icon" />
         </Button>
       </div>
@@ -239,8 +241,9 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
           <p v-else class="text-muted-foreground">Ce projet n'a pas encore de présentation détaillée.</p>
         </Motion>
 
-        <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <Motion v-if="entites.length" v-bind="aVoir(1)" class="overflow-hidden rounded-3xl border">
+        <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start print:static">
+          <!-- Le plan de Mapbox ne va pas sur le papier (style.css) : son cadre et son lien non plus -->
+          <Motion v-if="entites.length" v-bind="aVoir(1)" class="overflow-hidden rounded-3xl border print:hidden">
             <div class="aspect-[4/3]"><MiniCarte :espace="espace" :entites="entites" :couleur="couleur" /></div>
             <RouterLink :to="retourCarte" class="flex items-center justify-between gap-2 border-t px-4 py-3 text-sm font-medium transition-colors hover:bg-foreground/[0.03]">
               Voir sur la carte des projets
@@ -263,10 +266,14 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
             </div>
           </Motion>
 
-          <Button v-if="projet.siteOfficiel" as="a" :href="projet.siteOfficiel" target="_blank" rel="noopener noreferrer" variant="outline" size="lg" class="w-full">
-            {{ projectLinkLabel(projet.siteOfficiel) }}
-            <Icone :icone="ArrowUpRight01Icon" data-icon="inline-end" />
-          </Button>
+          <div v-if="projet.siteOfficiel">
+            <Button as="a" :href="projet.siteOfficiel" target="_blank" rel="noopener noreferrer" variant="outline" size="lg" class="w-full">
+              {{ projectLinkLabel(projet.siteOfficiel) }}
+              <Icone :icone="ArrowUpRight01Icon" data-icon="inline-end" />
+            </Button>
+            <!-- Sur le papier, on ne clique pas : l'adresse du lien s'imprime -->
+            <p class="hidden pt-2 text-sm break-all print:block">{{ projet.siteOfficiel }}</p>
+          </div>
 
           <section v-if="dossiers.length" class="rounded-3xl border p-2" aria-labelledby="titre-dossiers">
             <h2 id="titre-dossiers" class="px-2 pt-2 pb-1 text-sm font-medium">Documents de concertation</h2>
@@ -279,8 +286,11 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
               class="flex items-center gap-3 rounded-2xl p-2 text-sm transition-colors hover:bg-foreground/[0.04]"
             >
               <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-foreground/[0.06]"><Icone :icone="File02Icon" class="size-4" /></span>
-              <span class="min-w-0 flex-1 truncate">{{ d.titre }}</span>
-              <Icone :icone="ArrowUpRight01Icon" class="size-4 shrink-0 text-muted-foreground" />
+              <span class="min-w-0 flex-1">
+                <span class="block truncate print:whitespace-normal">{{ d.titre }}</span>
+                <span class="hidden text-xs break-all text-muted-foreground print:block">{{ d.adresse }}</span>
+              </span>
+              <Icone :icone="ArrowUpRight01Icon" class="size-4 shrink-0 text-muted-foreground print:hidden" />
             </a>
           </section>
         </aside>

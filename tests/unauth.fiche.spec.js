@@ -65,6 +65,24 @@ test.beforeAll(async ({ browser }) => {
   await page.close();
 });
 
+const SITE_DU_PROJET = 'https://www.journal-exemple.fr/actualite/un-article';
+const DOCUMENT = 'https://exemple.invalid/deliberation.pdf';
+
+/** Le projet a un lien vers un autre site, et un document de concertation. */
+async function simulerLiensSortants(page) {
+  await page.route(/\/rest\/v1\/contribution_uploads/, async (route) => {
+    const reponse = await route.fetch();
+    const lu = await reponse.json();
+    const avecLien = (p) => ({ ...p, official_url: SITE_DU_PROJET });
+    await route.fulfill({ response: reponse, json: Array.isArray(lu) ? lu.map(avecLien) : avecLien(lu) });
+  });
+  await page.route(/\/rest\/v1\/consultation_dossiers\?/, (route) => route.fulfill({
+    contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' },
+    body: JSON.stringify(/contribution_id=eq\./.test(route.request().url()) ? [{ id: 1, title: 'Délibération du conseil', pdf_url: DOCUMENT }] : []),
+  }));
+}
+
 function ficheUrl(slug, catSlug, ville) {
   if (!slug || !catSlug || !ville) return '/fiche/';
   return `/fiche/${encodeURIComponent(ville)}/${encodeURIComponent(catSlug)}/${encodeURIComponent(slug)}`;
@@ -258,6 +276,40 @@ test.describe('0.6 - Fiche : l\'application', () => {
     await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
     const documents = page.getByRole('region', { name: 'Documents de concertation' }).getByRole('link');
     await expect(documents).toHaveText(['Délibération du conseil', 'Étude préalable'], { timeout: 15000 });
+  });
+
+  test('0.6.16 - RÉGRESSION : imprimée sans avoir défilé, la fiche sort entière, sans ses commandes ni sa carte', async ({ page }) => {
+    test.skip(!VALID_PROJECT, 'Aucun projet trouvé en base');
+    // Un écran bas : l'article et les repères sont sous le bord, jamais venus à l'écran
+    await page.setViewportSize({ width: 1280, height: 400 });
+    await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
+    await expect(page.locator('main article')).toBeAttached();
+    await page.emulateMedia({ media: 'print' });
+    // Ce qui paraît au défilement est sur le papier : l'impression ne fait pas défiler la page
+    const opacites = await page.locator('main article, main dl').evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
+    expect(opacites).toEqual(['1', '1']);
+    // L'en-tête reste en tête de la première page, sans ses commandes
+    expect(await page.locator('header').first().evaluate((el) => getComputedStyle(el).position)).toBe('static');
+    await expect(page.getByRole('button', { name: 'Partager la fiche' })).toBeHidden();
+    await expect(page.getByRole('button', { name: /^Passer en/ })).toBeHidden();
+    await expect(page.getByRole('link', { name: /^Retour/ })).toBeHidden();
+    // Le plan de Mapbox ne va pas sur le papier, ni le lien qui y mène
+    await expect(page.locator('.mapboxgl-map')).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Voir sur la carte des projets' })).toBeHidden();
+  });
+
+  test('0.6.17 - RÉGRESSION : sur le papier, un lien vers un autre site imprime son adresse', async ({ page }) => {
+    test.skip(!VALID_PROJECT, 'Aucun projet trouvé en base');
+    await simulerLiensSortants(page);
+    await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
+    await expect(page.getByRole('link', { name: /^Délibération du conseil/ })).toBeVisible({ timeout: 15000 });
+    // À l'écran, le lien suffit
+    await expect(page.getByText(SITE_DU_PROJET, { exact: true })).toBeHidden();
+    await expect(page.getByText(DOCUMENT, { exact: true })).toBeHidden();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.getByText(SITE_DU_PROJET, { exact: true })).toBeVisible();
+    await expect(page.getByText(DOCUMENT, { exact: true })).toBeVisible();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 });
 

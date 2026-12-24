@@ -54,7 +54,7 @@ const adresseVoisin = (ville) => ({ name: 'carte', params: { ville, module: rout
       <VignetteEspace :espace="espace" :compact="compact" />
       <Icone
         :icone="ArrowDown01Icon"
-        class="size-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-sortie group-data-[state=open]:rotate-180"
+        class="size-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-sortie group-data-[state=open]:rotate-180 print:hidden"
       />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" :side-offset="10" class="w-72">

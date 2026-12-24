@@ -82,7 +82,7 @@ function basculer() {
 
 <template>
   <section
-    class="verre fixed inset-x-0 bottom-0 z-20 flex flex-col rounded-t-[28px] pb-[env(safe-area-inset-bottom)]"
+    class="verre fixed inset-x-0 bottom-0 z-20 flex flex-col rounded-t-[28px] pb-[env(safe-area-inset-bottom)] print:static print:h-auto! print:transform-none!"
     :class="tire == null && 'transition-[transform] duration-500 ease-sortie'"
     :style="{ height: `${hauteurs.haut}px`, transform: `translateY(${hauteurs.haut - visible}px)` }"
     aria-label="Panneau de la carte"
@@ -97,7 +97,7 @@ function basculer() {
     >
       <button
         type="button"
-        class="mx-auto mb-2 block h-5 w-16 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+        class="mx-auto mb-2 block h-5 w-16 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30 print:hidden"
         :aria-label="niveau === 'haut' ? 'Réduire le panneau' : 'Agrandir le panneau'"
         @click="basculer"
       >
@@ -105,7 +105,8 @@ function basculer() {
       </button>
       <slot name="entete" />
     </div>
-    <div class="min-h-0 overflow-hidden" :style="{ height: `${hauteurListe}px` }">
+    <!-- Sur le papier, le tiroir s'ouvre en entier : sa liste ne s'arrête plus à la hauteur d'un cran -->
+    <div class="min-h-0 overflow-hidden print:h-auto! print:overflow-visible" :style="{ height: `${hauteurListe}px` }">
       <slot />
     </div>
   </section>

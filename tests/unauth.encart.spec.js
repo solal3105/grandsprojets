@@ -72,6 +72,18 @@ test.describe('0.35.2 - Encart : variante carte d\'essai', () => {
     expect(texte).toContain('sources publiques');
     expect(texte).toContain('sans la commune');
   });
+
+  test('0.35.2.3 - RÉGRESSION : sur le papier, il dit sous la liste ce qu\'est la carte, sans la couvrir ni ses boutons', async ({ page }) => {
+    await ouvrir(page, ESSAI);
+    await expect(encart(page)).toContainText('Carte d\'essai', { timeout: 10000 });
+    await page.emulateMedia({ media: 'print' });
+    await expect(encart(page)).toContainText('Cette carte a été générée automatiquement');
+    const bas = await page.getByLabel('Panneau de la carte').first().evaluate((el) => el.getBoundingClientRect().bottom);
+    const haut = await encart(page).evaluate((el) => el.getBoundingClientRect().top);
+    expect(haut).toBeGreaterThanOrEqual(bas);
+    await expect(reduire(page)).toBeHidden();
+    await expect(encart(page).getByRole('link', { name: /Découvrir Open Projets/ })).toBeHidden();
+  });
 });
 
 test.describe('0.35.3 - Encart : jamais ailleurs', () => {

@@ -120,13 +120,14 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
 </script>
 
 <template>
-  <div class="fixed inset-0 overflow-hidden" :style="{ '--tiroir': `${telephone ? hauteurTiroir : 0}px` }">
+  <!-- Sur le papier, la page s'écoule : le panneau et sa liste entière, sans la carte (style.css) ni ses commandes -->
+  <div class="fixed inset-0 overflow-hidden print:static print:overflow-visible" :style="{ '--tiroir': `${telephone ? hauteurTiroir : 0}px` }">
     <!-- Ordinateur : le panneau à gauche -->
     <Motion
       v-if="!telephone"
       as="aside"
       v-bind="arrivee(0.15, { x: -24 })"
-      class="verre absolute top-3 left-3 z-10 flex max-h-[calc(100%-1.5rem)] w-[408px] flex-col rounded-[28px]"
+      class="verre absolute top-3 left-3 z-10 flex max-h-[calc(100%-1.5rem)] w-[408px] flex-col rounded-[28px] print:static print:max-h-none print:w-auto"
       aria-label="Panneau de la carte"
     >
       <div class="shrink-0 space-y-4 px-5 pt-5 pb-3">
@@ -155,7 +156,7 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
     <template v-else>
       <Motion
         v-bind="arrivee(0.1, { y: -16 })"
-        class="verre absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 rounded-full py-1.5 pr-1.5 pl-4"
+        class="verre absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 rounded-full py-1.5 pr-1.5 pl-4 print:static"
       >
         <EnTeteEspace :espace="espace" compact @chercher="recherche = true" />
       </Motion>
@@ -169,7 +170,7 @@ const arrivee = (delai, depart) => (sansAnimation.value ? {} : { initial: { opac
 
     <Motion
       v-bind="arrivee(0.3, { x: 16 })"
-      class="absolute right-3 z-10"
+      class="absolute right-3 z-10 print:hidden"
       :class="telephone ? 'top-[76px]' : 'top-3'"
     >
       <CommandesCarte v-model:fond="fond" v-model:penchee="penchee" :espace="espace" :telephone="telephone" />
