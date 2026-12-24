@@ -226,4 +226,31 @@ test.describe('0.160 - Lire au zoom fort, au contraste élevé et au lecteur d\'
     await expect(ligne).not.toHaveAccessibleName(/→/);
   });
 
+  test.describe('le site vitrine', () => {
+    test('0.160.13 - Le premier Tab offre d\'aller au contenu, qui prend le focus', async ({ page }) => {
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await page.keyboard.press('Tab');
+      const evitement = page.getByRole('link', { name: 'Aller au contenu' });
+      await expect(evitement).toBeFocused();
+      expect(await focusEnVue(page)).toBe(true);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('main#contenu')).toBeFocused();
+    });
+
+    test('0.160.14 - Le pied de page range ses colonnes sous des titres de niveau 2', async ({ page }) => {
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('footer h2')).toHaveCount(3);
+      await expect(page.locator('footer h3')).toHaveCount(0);
+    });
+
+    test.describe('à 320 px de large', () => {
+      test.use({ viewport: { width: 320, height: 640 } });
+
+      test('0.160.15 - L\'accueil ne défile pas de côté', async ({ page }) => {
+        await page.goto('/', { waitUntil: 'load' });
+        await page.locator('#presse').scrollIntoViewIfNeeded();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      });
+    });
+  });
 });

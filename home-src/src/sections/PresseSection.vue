@@ -7,7 +7,8 @@
         </h2>
       </BlurReveal>
 
-      <div class="mt-14 grid gap-4 sm:mt-16 lg:grid-cols-3">
+      <!-- Une colonne qui se resserre sous son contenu (minmax(0, 1fr)) : à 320 px, les cartes tiennent dans la page -->
+      <div class="mt-14 grid grid-cols-1 gap-4 sm:mt-16 lg:grid-cols-3">
         <!-- Télévision : la citation en grand -->
         <CardSpotlight
           as="a" :href="bfm.url" target="_blank" rel="noopener"
