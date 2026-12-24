@@ -636,7 +636,30 @@ test.describe('20.2 - Carte', () => {
     await expect(messages(page).filter({ hasText: 'Ordre enregistré' })).toBeVisible();
   });
 
-  test('20.2.32 - Zoomé à 200 %, le bouton collant ne cache pas ce qui a le focus ; à 400 %, il ne colle plus', async ({ page }) => {
+  test('20.2.32 - L\'erreur d\'un champ lui est rattachée, et le focus va au premier champ en erreur', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    const nomProjet = page.getByLabel('Nom du projet');
+    const pastilles = page.getByRole('group', { name: 'Catégorie du projet' });
+    await page.locator('#cw-submit').click();
+    await expect(nomProjet).toBeFocused();
+    await expect(nomProjet).toHaveAttribute('aria-invalid', 'true');
+    await expect(nomProjet).toHaveAccessibleDescription('Donnez un nom au projet.');
+    await expect(pastilles).toHaveAttribute('aria-invalid', 'true');
+    await expect(pastilles).toHaveAccessibleDescription('Choisissez la catégorie du projet.');
+    // Un seul message dit ce qui manque : les erreurs des champs ne s'annoncent pas toutes à la fois
+    await expect(messages(page).filter({ hasText: 'Il manque le nom, la catégorie et l\'emplacement du projet.' })).toBeVisible();
+    await expect(page.locator('[data-slot="field-error"][role="alert"]')).toHaveCount(0);
+    // Le nom donné, le focus va aux pastilles de la catégorie
+    await nomProjet.fill('Belvédère du parc');
+    await expect(nomProjet).toHaveAccessibleDescription('Affiché sur la carte et en titre de la fiche publique.');
+    await page.locator('#cw-submit').click();
+    await expect(pastilles.getByRole('button').first()).toBeFocused();
+    await pastilles.getByRole('button').first().click();
+    await expect(pastilles).toHaveAccessibleDescription('Elle donne au projet son icône et sa couleur sur la carte.');
+    await expect(pastilles).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('20.2.33 - Zoomé à 200 %, le bouton collant ne cache pas ce qui a le focus ; à 400 %, il ne colle plus', async ({ page }) => {
     // Un portable de 1280 × 720 zoomé à 200 % montre 640 × 360 px CSS
     await page.setViewportSize({ width: 640, height: 360 });
     await ouvrirAdministration(page, '/admin/contributions/nouveau/');

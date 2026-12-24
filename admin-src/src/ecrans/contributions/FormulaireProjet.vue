@@ -7,7 +7,7 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
@@ -19,6 +19,8 @@ import EnTete from '@/components/EnTete.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
 import LienRetour from '@/components/LienRetour.vue'
+import NoteChamp from '@/components/NoteChamp.vue'
+import { montrerChampFautif } from '@/lib/champ-fautif.js'
 import { couleurCategorie, iconeCategorie, nomCategorie } from '@/lib/categories.js'
 import { useAdresseFichier } from '@/lib/fichiers.js'
 import { entitesDe } from '@/lib/geo.js'
@@ -216,10 +218,7 @@ function valider() {
   // Un seul message pour tout ce qui manque, le détail est sous chaque champ
   const manque = [['nom', 'le nom'], ['categorie', 'la catégorie'], ['trace', 'l\'emplacement']].filter(([c]) => erreurs[c]).map(([, mot]) => mot)
   toast(manque.length > 1 ? `Il manque ${manque.slice(0, -1).join(', ')} et ${manque.at(-1)} du projet.` : erreurs[premier[0]], 'error')
-  const el = element(premier[1])
-  el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  const champFautif = el?.tagName === 'INPUT' ? el : el?.querySelector('input:not([type="hidden"]):not([type="file"])')
-  champFautif?.focus({ preventScroll: true })
+  montrerChampFautif(element(premier[1]))
   return false
 }
 
@@ -307,14 +306,13 @@ async function enregistrer() {
             <FieldGroup>
               <Field :data-invalid="erreurs.nom ? true : undefined">
                 <FieldLabel for="cw-name">Nom du projet</FieldLabel>
-                <Input id="cw-name" v-model="nom" type="text" maxlength="120" autocomplete="off" :aria-invalid="!!erreurs.nom" aria-describedby="cw-name-aide" class="h-11 text-base font-medium md:text-base" placeholder="Ex. : Rénovation du parc central" />
-                <FieldError v-if="erreurs.nom">{{ erreurs.nom }}</FieldError>
-                <FieldDescription v-else id="cw-name-aide">Affiché sur la carte et en titre de la fiche publique.</FieldDescription>
+                <Input id="cw-name" v-model="nom" type="text" maxlength="120" autocomplete="off" :aria-invalid="!!erreurs.nom" aria-describedby="cw-name-note" class="h-11 text-base font-medium md:text-base" placeholder="Ex. : Rénovation du parc central" />
+                <NoteChamp id="cw-name-note" :erreur="erreurs.nom">Affiché sur la carte et en titre de la fiche publique.</NoteChamp>
               </Field>
 
               <FieldSet :data-invalid="erreurs.categorie ? true : undefined" class="gap-3">
                 <FieldLegend variant="label" class="mb-0">Catégorie</FieldLegend>
-                <ChoixPastilles v-if="choixCategories.length" id="cw-cat-pills" v-model="categorie" :options="choixCategories" etiquette="Catégorie du projet" />
+                <ChoixPastilles v-if="choixCategories.length" id="cw-cat-pills" v-model="categorie" :options="choixCategories" etiquette="Catégorie du projet" :aria-invalid="!!erreurs.categorie" aria-describedby="cw-cat-note" />
                 <Alert v-else variant="warning">
                   <Icone :icone="Alert02Icon" />
                   <AlertDescription>
@@ -328,8 +326,7 @@ async function enregistrer() {
                   </AlertDescription>
                 </Alert>
                 <input id="cw-category" type="hidden" :value="categorie">
-                <FieldError v-if="erreurs.categorie">{{ erreurs.categorie }}</FieldError>
-                <FieldDescription v-else-if="choixCategories.length">Elle donne au projet son icône et sa couleur sur la carte.</FieldDescription>
+                <NoteChamp v-if="erreurs.categorie || choixCategories.length" id="cw-cat-note" :erreur="erreurs.categorie">Elle donne au projet son icône et sa couleur sur la carte.</NoteChamp>
               </FieldSet>
 
               <Field>
@@ -348,9 +345,8 @@ async function enregistrer() {
 
               <Field :data-invalid="erreurs.lien ? true : undefined">
                 <FieldLabel for="cw-official-url">Lien officiel <span class="font-normal text-muted-foreground">(facultatif)</span></FieldLabel>
-                <Input id="cw-official-url" v-model="lien" type="url" inputmode="url" autocomplete="url" :aria-invalid="!!erreurs.lien" placeholder="https://www.ville.fr/projets/parc-central" />
-                <FieldError v-if="erreurs.lien">{{ erreurs.lien }}</FieldError>
-                <FieldDescription v-else>La page de référence du projet : site de la collectivité, délibération, concertation.</FieldDescription>
+                <Input id="cw-official-url" v-model="lien" type="url" inputmode="url" autocomplete="url" :aria-invalid="!!erreurs.lien" aria-describedby="cw-url-note" placeholder="https://www.ville.fr/projets/parc-central" />
+                <NoteChamp id="cw-url-note" :erreur="erreurs.lien">La page de référence du projet : site de la collectivité, délibération, concertation.</NoteChamp>
               </Field>
             </FieldGroup>
           </SectionFormulaire>
@@ -361,7 +357,7 @@ async function enregistrer() {
               <AlertDescription><p>Le tracé actuel n'a pas pu être lu. Il reste en place tant que vous n'en dessinez ou n'en importez pas un autre.</p></AlertDescription>
             </Alert>
             <CarteTrace v-model="entites" :espace="espace" :couleur="couleur" :invalide="!!erreurs.trace" />
-            <FieldError v-if="erreurs.trace" class="mt-3">{{ erreurs.trace }}</FieldError>
+            <NoteChamp id="cw-trace-note" :erreur="erreurs.trace" class="mt-3" />
           </SectionFormulaire>
 
           <SectionFormulaire id="cw-sect-visual" :icone="Image02Icon" titre="Image de couverture" description="Elle illustre le projet dans la liste, sur la carte et en tête de sa fiche." facultatif>

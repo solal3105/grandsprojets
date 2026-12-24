@@ -470,4 +470,17 @@ test.describe('20.4 - Travaux', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(voisine).toBeFocused();
   });
+
+  test('20.4.25 - L\'erreur du nom d\'un chantier lui est rattachée, et le focus va au premier champ en erreur', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/nouveau/');
+    const nomChantier = page.getByLabel('Nom du chantier');
+    await page.locator('#tw-submit').click();
+    await expect(nomChantier).toBeFocused();
+    await expect(nomChantier).toHaveAccessibleDescription('Donnez un nom au chantier.');
+    // Le nom donné, le focus va à l'emplacement, l'autre champ obligatoire
+    await nomChantier.fill('Réfection de la chaussée');
+    await expect(nomChantier).toHaveAccessibleDescription('Affiché sur la carte et dans la chronologie des travaux.');
+    await page.locator('#tw-submit').click();
+    await expect(page.locator('#tw-sect-location :focus')).toHaveCount(1);
+  });
 });
