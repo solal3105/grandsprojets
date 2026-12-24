@@ -471,6 +471,22 @@ test.describe('20.4 - Travaux', () => {
     await expect(voisine).toBeFocused();
   });
 
+  test('20.4.24 - Zoomé à 200 %, les tuiles passent à la ligne sans couper leurs phrases', async ({ page }) => {
+    // Un portable de 1280 × 720 zoomé à 200 % montre 640 × 360 px CSS
+    await page.setViewportSize({ width: 640, height: 360 });
+    await ouvrirAdministration(page, '/admin/travaux/');
+    const tuiles = page.locator('#travaux-tabs > button');
+    await expect(tuiles).toHaveCount(5);
+    const mesures = await tuiles.evaluateAll((liste) => liste.map((t) => ({
+      droite: t.getBoundingClientRect().right,
+      coupee: [...t.querySelectorAll('span')].some((s) => s.scrollWidth > s.clientWidth + 1),
+    })));
+    for (const m of mesures) {
+      expect(m.droite).toBeLessThanOrEqual(640);
+      expect(m.coupee).toBe(false);
+    }
+  });
+
   test('20.4.25 - L\'erreur du nom d\'un chantier lui est rattachée, et le focus va au premier champ en erreur', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/travaux/nouveau/');
     const nomChantier = page.getByLabel('Nom du chantier');
