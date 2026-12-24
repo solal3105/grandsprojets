@@ -1,7 +1,7 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, watch } from 'vue'
 import {
-  ArrowLeft01Icon, Cancel01Icon, CursorPointer01Icon, Delete02Icon, FileUploadIcon, Location01Icon, PencilEdit02Icon, Pentagon01Icon,
+  ArrowLeft01Icon, Cancel01Icon, CrosshairIcon, CursorPointer01Icon, Delete02Icon, FileUploadIcon, Location01Icon, PencilEdit02Icon, Pentagon01Icon,
   Route01Icon, Tick02Icon, Undo02Icon,
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
@@ -21,7 +21,9 @@ import { toast } from '@/lib/messages.js'
  * le tracé tel qu'il sera publié, sur le fond de la carte publique de
  * l'espace et à la couleur de la catégorie choisie ; en modification, le
  * tracé actuel y est déjà. Le modèle est la liste des entités GeoJSON du
- * tracé. */
+ * tracé. Au clavier, la carte se déplace aux flèches, Espace pose un point
+ * en son centre (un viseur le montre) et Entrée termine, comme le clic et le
+ * double-clic à la souris. */
 const entites = defineModel({ type: Array, required: true })
 const props = defineProps({
   espace: { type: Object, required: true }, // { centre, zoom, fonds, fondVille }
@@ -31,16 +33,22 @@ const props = defineProps({
 const { theme } = useTheme()
 
 const OUTILS = {
-  marker: { libelle: 'Point', icone: Location01Icon, consigne: 'Cliquez sur la carte pour poser le point.' },
+  marker: { libelle: 'Point', icone: Location01Icon },
   line: { libelle: 'Ligne', icone: Route01Icon, minimum: 2 },
   polygon: { libelle: 'Zone', icone: Pentagon01Icon, minimum: 3 },
 }
 const mode = ref('draw')
 const outil = ref(null)
+// Le dernier outil choisi : son bouton reprend le focus quand le dessin se termine
+const dernierOutil = ref(null)
 const points = ref([])
 const fichier = ref(null)
+// Ce dessin se fait au clavier (outil choisi par Entrée, touche sur la carte) : la consigne parle des touches
+const auClavier = ref(false)
 const conteneur = ref(null)
 const entreeFichier = ref(null)
+const barre = ref(null)
+const zoneFichier = ref(null)
 let carte = null
 
 const modes = [
@@ -51,11 +59,13 @@ const resume = computed(() => resumeTrace(entites.value))
 const peutTerminer = computed(() => outil.value && outil.value !== 'marker' && points.value.length >= OUTILS[outil.value].minimum)
 const consigne = computed(() => {
   if (!outil.value) return ''
-  if (outil.value === 'marker') return OUTILS.marker.consigne
+  const clavier = auClavier.value
+  if (outil.value === 'marker') return clavier ? 'Visez avec les flèches, puis Espace pose le point au centre de la carte.' : 'Cliquez sur la carte pour poser le point.'
   const min = OUTILS[outil.value].minimum
-  if (!points.value.length) return 'Cliquez sur la carte pour poser le premier point.'
-  if (points.value.length < min) return `${pluriel(points.value.length, 'point posé', 'points posés')}, il en faut au moins ${min}.`
-  return `${points.value.length} points posés. Double-cliquez sur le dernier, ou cliquez sur Terminer.`
+  const n = points.value.length
+  if (!n) return clavier ? 'Visez avec les flèches, puis Espace pose le premier point au centre de la carte.' : 'Cliquez sur la carte pour poser le premier point.'
+  if (n < min) return `${pluriel(n, 'point posé', 'points posés')}, il en faut au moins ${min}.${clavier ? ' Espace pose le suivant au centre de la carte.' : ''}`
+  return clavier ? `${n} points posés. Espace en pose un autre, Entrée termine.` : `${n} points posés. Double-cliquez sur le dernier, ou cliquez sur Terminer.`
 })
 
 /* ── Carte ── */
@@ -120,16 +130,7 @@ onMounted(() => {
     return
   }
   carte.on('style.load', poserCouches)
-  carte.on('click', (e) => {
-    if (!outil.value) return
-    const c = [e.lngLat.lng, e.lngLat.lat]
-    if (outil.value === 'marker') {
-      entites.value = [...entites.value, { type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: {} }]
-      outil.value = null
-      return
-    }
-    points.value = [...points.value, c]
-  })
+  carte.on('click', (e) => poser([e.lngLat.lng, e.lngLat.lat]))
   // Le double-clic ajoute deux fois le même point (un par clic) : on le retire avant de terminer
   carte.on('dblclick', () => {
     if (outil.value !== 'line' && outil.value !== 'polygon') return
@@ -150,9 +151,21 @@ watch(theme, (t) => {
 })
 
 /* ── Dessin ── */
-function choisir(cle) {
+// Un clic venu du clavier (Entrée, Espace) n'a pas de pointeur : son `detail` vaut 0
+function choisir(cle, e) {
   if (points.value.length) terminer()
   outil.value = cle
+  dernierOutil.value = cle
+  auClavier.value = e?.detail === 0
+}
+function poser(c) {
+  if (!outil.value) return
+  if (outil.value === 'marker') {
+    entites.value = [...entites.value, { type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: {} }]
+    outil.value = null
+    return
+  }
+  points.value = [...points.value, c]
 }
 function terminer() {
   const p = points.value
@@ -170,9 +183,34 @@ function retirerDernier() { entites.value = entites.value.slice(0, -1) }
 function toutEffacer() { entites.value = []; fichier.value = null; abandonner() }
 function touche(e) {
   if (!outil.value) return
-  if (e.key === 'Escape') { e.stopPropagation(); abandonner() }
-  if (e.key === 'Enter' && peutTerminer.value) { e.preventDefault(); terminer() }
+  if (e.key === 'Escape') { e.stopPropagation(); abandonner(); return }
+  if (e.key === 'Enter' && peutTerminer.value) { e.preventDefault(); terminer(); return }
+  if (!carte || e.target !== carte.getCanvas()) return
+  auClavier.value = true
+  // Sur la carte, Espace pose un point là où elle vise, en son centre
+  if (e.key === ' ') {
+    e.preventDefault()
+    const { lng, lat } = carte.getCenter()
+    poser([lng, lat])
+  }
 }
+watch(outil, (o) => { if (!o) auClavier.value = false })
+
+/* Un geste remplace la barre de dessin (un outil choisi, un dessin terminé) ou
+ * la zone du fichier (un fichier lu, retiré) : le bouton qui avait le focus
+ * disparaît. Le focus va à ce qui suit : la carte quand on dessine, le bouton
+ * de l'outil quand le dessin est fini, le fichier lu ou la zone de dépôt. */
+let focusDans = null
+onBeforeUpdate(() => { focusDans = [barre.value, zoneFichier.value].find((z) => z?.contains(document.activeElement)) || null })
+onUpdated(() => {
+  const zone = focusDans
+  focusDans = null
+  if (!zone || (document.activeElement && document.activeElement !== document.body)) return
+  if (zone === zoneFichier.value) return zone.querySelector(fichier.value ? '#cw-geojson-remove' : 'button')?.focus()
+  if (outil.value && carte) return carte.getCanvas().focus()
+  const bouton = zone.querySelector(`[data-tool="${dernierOutil.value}"]`) || zone.querySelector('button')
+  bouton?.focus()
+})
 
 /* ── Fichier ── */
 function lireFichier(f) {
@@ -202,14 +240,14 @@ function retirerFichier() { fichier.value = null; entites.value = [] }
   <div @keydown="touche">
     <Onglets v-model="mode" :options="modes" etiquette="Façon de donner l'emplacement" />
 
-    <div v-show="mode === 'file'" id="cw-loc-file" class="mt-4">
+    <div v-show="mode === 'file'" id="cw-loc-file" ref="zoneFichier" class="mt-4">
       <div v-if="fichier" id="cw-geojson-result" class="flex items-center gap-3 rounded-2xl bg-muted/50 py-2 pr-2 pl-2.5">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-muted-foreground ring-1 ring-foreground/5 [&_svg]:size-4"><Icone :icone="FileUploadIcon" /></span>
         <div class="min-w-0 flex-1">
           <p id="cw-geojson-name" class="truncate text-sm font-medium">{{ fichier.nom }}</p>
           <p id="cw-geojson-meta" class="text-[0.8rem] text-muted-foreground">{{ resume }}, visible sur la carte ci-dessous</p>
         </div>
-        <Button id="cw-geojson-remove" variant="ghost" size="icon-sm" aria-label="Retirer le fichier et son tracé" title="Retirer le fichier" @click="retirerFichier">
+        <Button id="cw-geojson-remove" variant="ghost" size="icon-sm" aria-label="Retirer le fichier et son tracé" aria-describedby="cw-geojson-name cw-geojson-meta" title="Retirer le fichier" @click="retirerFichier">
           <Icone :icone="Cancel01Icon" />
         </Button>
       </div>
@@ -228,16 +266,20 @@ function retirerFichier() { fichier.value = null; entites.value = [] }
     <div id="cw-loc-draw" class="mt-4">
       <div :class="['relative h-[360px] overflow-hidden rounded-3xl ring-1 sm:h-[420px]', invalide ? 'ring-2 ring-destructive' : 'ring-foreground/5 dark:ring-foreground/10']">
         <div id="cw-map" ref="conteneur" class="size-full bg-muted" />
+        <!-- Le viseur : là où Espace pose le point, quand on dessine au clavier -->
+        <span v-if="outil && auClavier" id="cw-draw-viseur" class="pointer-events-none absolute top-1/2 left-1/2 z-[1] flex -translate-1/2 rounded-full bg-background/80 p-1 text-foreground shadow-md ring-1 ring-foreground/10 [&_svg]:size-7" aria-hidden="true">
+          <Icone :icone="CrosshairIcon" />
+        </span>
         <p v-if="mode === 'draw' && !outil && !entites.length" class="pointer-events-none absolute top-4 left-1/2 z-[1] flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-background/95 px-3.5 py-1.5 text-sm font-medium shadow-md ring-1 ring-foreground/5 [&_svg]:size-4 [&_svg]:shrink-0">
           <Icone :icone="CursorPointer01Icon" /> Choisissez Point, Ligne ou Zone sous la carte
         </p>
       </div>
 
       <!-- Barre de dessin -->
-      <div v-if="mode === 'draw'" id="cw-draw-toolbar" class="mt-3 flex min-h-10 flex-wrap items-center gap-2">
+      <div v-if="mode === 'draw'" id="cw-draw-toolbar" ref="barre" class="mt-3 flex min-h-10 flex-wrap items-center gap-2">
         <template v-if="!outil">
           <div class="flex gap-1.5" role="group" aria-label="Outils de dessin">
-            <Button v-for="(o, cle) in OUTILS" :key="cle" variant="outline"  :data-tool="cle" @click="choisir(cle)">
+            <Button v-for="(o, cle) in OUTILS" :key="cle" variant="outline"  :data-tool="cle" @click="choisir(cle, $event)">
               <Icone :icone="o.icone" /> {{ o.libelle }}
             </Button>
           </div>

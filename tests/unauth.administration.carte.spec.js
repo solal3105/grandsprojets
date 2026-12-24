@@ -520,4 +520,68 @@ test.describe('20.2 - Carte', () => {
     await expect(page.locator('#cw-add-doc')).toBeFocused();
   });
 
+  test('20.2.27 - Le tracé se dessine au clavier, la carte visant le point : Espace pose, Entrée termine, et le focus ne tombe jamais sur la page', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    const carte = page.locator('#cw-map canvas');
+    const barre = page.locator('#cw-draw-toolbar');
+    const consigne = barre.locator('[aria-live]');
+    await expect(carte).toBeVisible();
+    // Point : le focus va à la carte, la consigne dit les touches, un viseur montre le centre
+    await barre.locator('[data-tool="marker"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(carte).toBeFocused();
+    await expect(consigne).toHaveText('Point. Visez avec les flèches, puis Espace pose le point au centre de la carte.');
+    await expect(page.locator('#cw-draw-viseur')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press(' ');
+    await expect(barre).toContainText('1 point');
+    await expect(carte).toBeFocused();
+    // Ligne : Espace pose chaque point, Entrée termine
+    await barre.locator('[data-tool="line"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(carte).toBeFocused();
+    await page.keyboard.press(' ');
+    await expect(consigne).toHaveText('Ligne. 1 point posé, il en faut au moins 2. Espace pose le suivant au centre de la carte.');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press(' ');
+    await expect(consigne).toHaveText('Ligne. 2 points posés. Espace en pose un autre, Entrée termine.');
+    await page.keyboard.press('Enter');
+    await expect(barre).toContainText('1 point et 1 ligne');
+    await expect(carte).toBeFocused();
+    // Terminer ou abandonner par un bouton de la barre : le focus revient à l'outil
+    await barre.locator('[data-tool="polygon"]').focus();
+    await page.keyboard.press('Enter');
+    for (const fleche of ['ArrowUp', 'ArrowLeft', 'ArrowDown']) { await page.keyboard.press(' '); await page.keyboard.press(fleche); }
+    await page.locator('#cw-draw-finish-btn').focus();
+    await page.keyboard.press('Enter');
+    await expect(barre).toContainText('1 point, 1 ligne et 1 zone');
+    await expect(barre.locator('[data-tool="polygon"]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.locator('#cw-draw-cancel-tool').focus();
+    await page.keyboard.press('Enter');
+    await expect(barre.locator('[data-tool="polygon"]')).toBeFocused();
+    // À la souris, la consigne et le geste ne changent pas
+    await barre.locator('[data-tool="marker"]').click();
+    await expect(consigne).toHaveText('Point. Cliquez sur la carte pour poser le point.');
+    await expect(page.locator('#cw-draw-viseur')).toHaveCount(0);
+    await carte.click({ position: { x: 80, y: 80 } });
+    await expect(barre).toContainText('2 points, 1 ligne et 1 zone');
+  });
+
+  test('20.2.28 - Importer un tracé au clavier laisse le focus sur le fichier lu, qui se dit, puis sur la zone de dépôt', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    await page.getByRole('tab', { name: 'Dessiner' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Tab');
+    const depot = page.locator('#cw-geojson-drop');
+    await expect(depot).toBeFocused();
+    // Le fichier choisi (le sélecteur du système ne se pilote pas ici) est lu pendant que la zone a le focus
+    await page.locator('#cw-geojson-file').setInputFiles(TRACE);
+    const retirer = page.getByRole('button', { name: 'Retirer le fichier et son tracé' });
+    await expect(retirer).toBeFocused();
+    await expect(retirer).toHaveAccessibleDescription('trace.geojson 1 point, visible sur la carte ci-dessous');
+    await page.keyboard.press('Enter');
+    await expect(depot).toBeFocused();
+  });
+
 });
