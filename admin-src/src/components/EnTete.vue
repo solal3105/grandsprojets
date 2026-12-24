@@ -1,18 +1,24 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, useTemplateRef, watchEffect } from 'vue'
 import Icone from '@/components/Icone.vue'
+import { nommerOnglet, titreParu } from '@/cadre/page-ouverte.js'
 import { TEINTES, pageDuModule } from '@/cadre/sections.js'
 
 /* L'en-tête d'une page : son titre et ses actions principales, rien de plus.
  * La page d'un module (`module`) porte son icône à la couleur du module, comme
  * dans le menu : c'est là que la couleur dit où l'on est, pas sur les boutons.
  * Le slot `avant` reçoit un lien de retour au-dessus du titre, le slot
- * `apres` ce qui suit le titre sur la même ligne (l'état d'un projet). */
+ * `apres` ce qui suit le titre sur la même ligne (l'état d'un projet). Le
+ * titre est aussi celui de l'onglet du navigateur, et il reçoit le focus
+ * quand on arrive sur la page (cadre/page-ouverte.js). */
 const props = defineProps({
   titre: { type: String, required: true },
   module: { type: String, default: '' },
 })
 const pageModule = computed(() => (props.module ? pageDuModule(props.module) : null))
+const h1 = useTemplateRef('h1')
+watchEffect(() => nommerOnglet(props.titre))
+onMounted(() => titreParu(h1.value))
 </script>
 
 <template>
@@ -26,7 +32,7 @@ const pageModule = computed(() => (props.module ? pageDuModule(props.module) : n
           :class="['flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5', TEINTES[module]]"
           aria-hidden="true"
         ><Icone :icone="pageModule.icone" /></span>
-        <h1 class="font-heading text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-[1.75rem]">{{ titre }}</h1>
+        <h1 ref="h1" tabindex="-1" class="font-heading outline-none text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-[1.75rem]">{{ titre }}</h1>
         <slot name="apres" />
       </div>
     </div>

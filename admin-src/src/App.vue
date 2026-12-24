@@ -11,13 +11,17 @@ import { store } from '@/lib/store.js'
 import { useTheme } from '@/lib/theme.js'
 import Confirmation from '@/cadre/Confirmation.vue'
 import MenuLateral from '@/cadre/MenuLateral.vue'
+import { PAGE, allerAuContenu } from '@/cadre/page-ouverte.js'
 import SessionPerdue from '@/cadre/SessionPerdue.vue'
 import { pageDe } from '@/cadre/sections.js'
 
 /* L'administration : le menu latéral, posé à gauche sur ordinateur et ouvert
  * depuis une barre sur téléphone, la page ouverte à côté, en panneau arrondi
  * sur le fond du menu, l'avis d'une session fermée pendant une saisie, et les
- * messages et la fenêtre de confirmation de toutes les pages. Changer d'espace remonte la page sur le nouvel espace. */
+ * messages et la fenêtre de confirmation de toutes les pages. Changer d'espace remonte la page sur le nouvel espace.
+ * Le premier arrêt du clavier mène au contenu, par-dessus le menu : le lien
+ * se cache au-dessus de l'écran tant qu'il n'a pas le focus (pas de sr-only,
+ * que la feuille de Font Awesome redéfinit hors des couches de Tailwind). */
 const route = useRoute()
 const { theme } = useTheme()
 
@@ -46,6 +50,7 @@ watch(() => store.city, (ville) => window.OPAnalytics?.setCity(ville), { immedia
 
 <template>
   <ConfigProvider locale="fr">
+    <a :href="`#${PAGE}`" class="fixed top-3 left-3 z-50 rounded-xl bg-background px-4 py-2.5 text-sm font-medium shadow-lg ring-3 ring-ring/50 outline-none not-focus:-translate-y-[200%]" @click.prevent="allerAuContenu">Aller au contenu</a>
     <SidebarProvider>
       <MenuLateral :section="section" :marque="marque" />
 
@@ -57,7 +62,7 @@ watch(() => store.city, (ville) => window.OPAnalytics?.setCity(ville), { immedia
           <span class="truncate text-sm font-medium">{{ page?.libelle || 'Administration' }}</span>
         </header>
 
-        <div :class="route.meta.plein ? 'flex flex-1 flex-col pt-14 md:pt-0' : 'mx-auto w-full max-w-[1320px] flex-1 px-4 pt-[72px] pb-5 md:px-10 md:py-9'">
+        <div :id="PAGE" tabindex="-1" :class="['outline-none', route.meta.plein ? 'flex flex-1 flex-col pt-14 md:pt-0' : 'mx-auto w-full max-w-[1320px] flex-1 px-4 pt-[72px] pb-5 md:px-10 md:py-9']">
           <SessionPerdue />
           <RouterView v-slot="{ Component }">
             <div :key="`${section}:${store.city}`" :class="['animate-in fade-in slide-in-from-bottom-4 duration-300', route.meta.plein && 'flex min-h-0 flex-1 flex-col']">
@@ -74,3 +79,4 @@ watch(() => store.city, (ville) => window.OPAnalytics?.setCity(ville), { immedia
     <Confirmation />
   </ConfigProvider>
 </template>
+

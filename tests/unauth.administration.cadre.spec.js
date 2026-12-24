@@ -294,4 +294,39 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await espaceOuvert(page, 'Ville exemple');
     await expect(nom).toHaveValue('Piste cyclable prolongée');
   });
+
+  test('20.1.21 - Changer de page se dit : le titre de l\'onglet, le focus sur le titre de la page, et un lien vers le contenu', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/');
+    await expect(page).toHaveTitle('Carte - Administration - Open Projets');
+    // Le premier arrêt du clavier mène au contenu, par-dessus le menu : le lien paraît quand il a le focus
+    const evitement = page.getByRole('link', { name: 'Aller au contenu' });
+    await expect(evitement).not.toBeInViewport();
+    await page.keyboard.press('Tab');
+    await expect(evitement).toBeFocused();
+    await expect(evitement).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Carte', level: 1 })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Nouveau projet' })).toBeFocused();
+    // Le lien suivi part avec la page : le focus va au titre de la nouvelle, que l'onglet porte aussi
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Nouveau projet', level: 1 })).toBeFocused();
+    await expect(page).toHaveTitle('Nouveau projet - Administration - Open Projets');
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Nom du projet')).toBeFocused();
+    // Par le menu de même, et le retour du navigateur aussi
+    await menu(page).getByRole('link', { name: 'Utilisateurs' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Utilisateurs', level: 1 })).toBeFocused();
+    await expect(page).toHaveTitle('Utilisateurs - Administration - Open Projets');
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Nouveau projet', level: 1 })).toBeFocused();
+    // Un onglet de la section garde le focus : la page reste la même
+    await menu(page).getByRole('link', { name: 'Carte' }).click();
+    await page.getByRole('tab', { name: 'Projets' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/admin\/contributions\/categories\/$/);
+    await expect(page.getByRole('tab', { name: 'Catégories' })).toBeFocused();
+    await expect(page).toHaveTitle('Carte - Administration - Open Projets');
+  });
 });
