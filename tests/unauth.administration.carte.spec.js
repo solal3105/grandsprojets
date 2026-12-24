@@ -680,7 +680,7 @@ test.describe('20.2 - Carte', () => {
     await expect.poll(async () => (await collant.boundingBox())?.y).toBeGreaterThan(180);
   });
 
-  test('20.2.28 - Les boutons de pagination portent leur nom en français', async ({ page }) => {
+  test('20.2.34 - Les boutons de pagination portent leur nom en français', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/contributions/');
     const suivante = page.getByRole('button', { name: 'Page suivante' });
     await expect(page.getByRole('button', { name: 'Page précédente' })).toBeDisabled();
@@ -689,7 +689,7 @@ test.describe('20.2 - Carte', () => {
     await expect(page.getByRole('button', { name: /Previous|Next/ })).toHaveCount(0);
   });
 
-  test('20.2.29 - Un contributeur lit avant de proposer qu\'aucun message ne prévient l\'administrateur', async ({ page }) => {
+  test('20.2.35 - Un contributeur lit avant de proposer qu\'aucun message ne prévient l\'administrateur', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/contributions/nouveau/', { role: 'invited' });
     // La consigne ne vit pas que dans le message qui s'efface après l'envoi
     await expect(page.locator('#cw-sect-publish')).toContainText('Aucun message ne le prévient : dites-lui que votre projet l\'attend.');
