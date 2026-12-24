@@ -6,6 +6,7 @@
  * réglage sous une autre clé, posée par theme-init.js (`data-cle-theme`), et
  * un thème par défaut au lieu de celui du système (`data-theme-defaut`). */
 import { ref, watch } from 'vue'
+import { garder, lire } from './stockage.js'
 
 const racine = document.documentElement
 const CLE = racine.dataset.cleTheme || 'theme'
@@ -13,9 +14,7 @@ const DEFAUT = racine.dataset.themeDefaut
 const systeme = window.matchMedia?.('(prefers-color-scheme: dark)')
 const theme = ref(racine.dataset.theme === 'dark' ? 'dark' : 'light')
 
-const choixEnregistre = () => {
-  try { return localStorage.getItem(CLE) } catch { return null }
-}
+const choixEnregistre = () => lire(CLE)
 
 // `data-theme` pour les pages servies telles quelles, la classe `dark` pour la
 // charte ; la barre du navigateur sur téléphone prend le fond de la page
@@ -40,7 +39,7 @@ window.addEventListener('storage', (e) => {
 export function useTheme() {
   const basculer = () => {
     theme.value = theme.value === 'dark' ? 'light' : 'dark'
-    try { localStorage.setItem(CLE, theme.value) } catch { /* le choix vaut pour la visite */ }
+    garder(CLE, theme.value)
   }
   return { theme, basculer }
 }

@@ -20,7 +20,7 @@ import { useInteraction } from '@/composables/interaction.js'
 import { useChoix, usePage } from '@/composables/page.js'
 import { useTheme } from '@admin/theme.js'
 import { attendrePoliceIcones } from '@admin/carte/pictos.js'
-import { lireReglage, lireSignalements, lireSuiviPersonnel } from '@/lib/donnees/participer.js'
+import { estUnePanne, lireReglage, lireSignalements, lireSuiviPersonnel } from '@/lib/donnees/participer.js'
 import { mesurer } from '@/lib/mesure.js'
 import { dateLongue, ilYA } from '@admin/dates.js'
 import { accord } from '@admin/nombres.js'
@@ -46,22 +46,35 @@ const flux = useChoix('signaler')
 const route = useRoute()
 const router = useRouter()
 
-/* Le jeton de suivi est lu puis retiré de l'adresse au plus tôt : ni
- * l'historique ni la mesure d'audience ne le gardent (analytics.js le masque
- * aussi). */
+/* Le jeton de suivi est retiré de l'adresse dès qu'on sait ce qu'il vaut :
+ * ni l'historique ni la mesure d'audience ne le gardent (analytics.js le
+ * masque aussi). Une coupure n'en dit rien : il reste alors dans l'adresse,
+ * et un nouvel essai ou un rechargement le relit. Seul un refus du serveur
+ * dit que le lien ne mène à aucun signalement. */
 const { participer_suivi: jeton } = route.query
-if (jeton) {
+const oublierJeton = () => {
   const requete = { ...route.query }
   delete requete.participer_suivi
   router.replace({ query: requete })
 }
 
 const perso = shallowRef(null)
-if (jeton) {
+function lirePerso() {
   lireSuiviPersonnel(String(jeton))
-    .then((suivi) => { perso.value = suivi })
-    .catch((e) => toast.error('Ce lien de suivi ne mène à aucun signalement', { description: e.message }))
+    .then((suivi) => {
+      perso.value = suivi
+      oublierJeton()
+    })
+    .catch((e) => {
+      if (estUnePanne(e)) {
+        toast.error('Votre suivi n\'a pas pu être lu', { description: e.message, duration: 30000, action: { label: 'Réessayer', onClick: lirePerso } })
+        return
+      }
+      oublierJeton()
+      toast.error('Ce lien de suivi ne mène à aucun signalement', { description: e.message })
+    })
 }
+if (jeton) lirePerso()
 
 const reglage = shallowRef(null)
 const donnees = shallowRef(null)

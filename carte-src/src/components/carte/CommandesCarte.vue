@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useCarte } from '@/composables/carte.js'
 import { useCouchesContexte } from '@/composables/couches-contexte.js'
+import { REFUS_DU_CADRE, refusDuCadre } from '@/lib/position.js'
 import { useTheme } from '@admin/theme.js'
 import { iconeDonnee } from '@admin/presentation.js'
 
@@ -57,9 +58,10 @@ function maPosition() {
       repere.setLngLat(point).addTo(m)
       m.flyTo({ center: point, zoom: Math.max(m.getZoom(), 15.5), duration: 1600, essential: true })
     },
-    () => {
+    (e) => {
       localiser.value = false
-      toast.warning('Votre position n\'est pas disponible', { description: 'Autorisez-la dans votre navigateur, ou cherchez une adresse.' })
+      if (refusDuCadre(e)) toast.warning(REFUS_DU_CADRE, { description: 'Cherchez une adresse, ou déplacez la carte jusqu\'à l\'endroit voulu.' })
+      else toast.warning('Votre position n\'est pas disponible', { description: 'Autorisez-la dans votre navigateur, ou cherchez une adresse.' })
     },
     { enableHighAccuracy: true, timeout: 9000 },
   )

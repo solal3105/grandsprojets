@@ -3,18 +3,29 @@
  * contrôles, mêmes plafonds, même confirmation par e-mail). */
 import { couleurDonnee, iconeDonnee } from '@admin/presentation.js'
 import { lienSur } from '@admin/securite.js'
+import { garder, lire } from '@admin/stockage.js'
 import { unefois } from './memoire.js'
 
 const API = '/api/participer'
+
+/* Une coupure (le navigateur lève, dans sa langue : « Load failed », « Failed
+ * to fetch ») et un service en panne (5xx) se disent par la même phrase, qui
+ * dit quoi faire ; un refus du serveur (4xx) garde le sien, déjà en français.
+ * L'erreur porte le statut de la réponse (`statut`, 0 sans réponse) : un
+ * écran distingue ainsi une panne, qui se réessaie, d'un refus. */
+const PANNE = 'Le service ne répond pas, ou la connexion est coupée. Vérifiez votre connexion, puis réessayez dans un instant.'
+const erreur = (texte, statut) => Object.assign(new Error(texte), { statut })
+export const estUnePanne = (e) => !(e?.statut >= 400 && e.statut < 500)
 
 async function appel(chemin, corps) {
   const r = await fetch(`${API}${chemin}`, corps === undefined ? undefined : {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(corps),
-  })
+  }).catch(() => { throw erreur(PANNE, 0) })
   const reponse = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(reponse.error || 'Le service ne répond pas, réessayez dans un instant.')
+  if (r.status >= 500) throw erreur(PANNE, r.status)
+  if (!r.ok) throw erreur(reponse.error || PANNE, r.status)
   return reponse
 }
 
@@ -122,23 +133,20 @@ export const demanderRetrait = (contenu) => appel('/retrait', contenu)
 /* Un identifiant tiré au hasard et gardé par ce navigateur, joint à chaque
  * dépôt : une série de points part avec une seule confirmation (même clé que
  * la carte actuelle). Sans stockage, chaque dépôt demande sa confirmation. */
+const CLE_APPAREIL = 'op.participer.appareil'
 export function identifiantAppareil() {
-  try {
-    let v = localStorage.getItem('op.participer.appareil')
-    if (!v && crypto?.randomUUID) {
-      v = crypto.randomUUID()
-      localStorage.setItem('op.participer.appareil', v)
-    }
-    return v || null
-  } catch {
-    return null
-  }
+  const v = lire(CLE_APPAREIL)
+  if (v || !crypto?.randomUUID) return v
+  const tire = crypto.randomUUID()
+  return garder(CLE_APPAREIL, tire) ? tire : null
 }
 
 /** La photo ré-encodée en WebP : plus de métadonnées (position du domicile…), poids borné. */
 export async function encoderPhoto(fichier) {
   if (!String(fichier?.type || '').startsWith('image/')) return null
-  const image = await createImageBitmap(fichier, { imageOrientation: 'from-image' })
+  // Une image que le navigateur ne sait pas lire (une photo HEIC hors de Safari) ne se joint pas non plus
+  const image = await createImageBitmap(fichier, { imageOrientation: 'from-image' }).catch(() => null)
+  if (!image) return null
   try {
     const echelle = Math.min(1, 1600 / image.width)
     const toile = document.createElement('canvas')

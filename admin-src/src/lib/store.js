@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { supabase } from './session.js'
+import { garder, lire } from './stockage.js'
 
 /* Le compte connecté et l'espace sur lequel il travaille. L'état est réactif :
  * un composant qui lit `store.city` ou `store.isAdmin` (gabarit, computed,
@@ -13,13 +14,9 @@ const CLE_ESPACE = 'adm-selected-city'
 
 const etat = reactive({ session: null, profil: null, ville: null, versionEspaces: 0, versionMarque: 0 })
 
-function garderPourLOnglet(code) {
-  try { sessionStorage.setItem(CLE_ESPACE, code) } catch { /* l'onglet garde son espace jusqu'à sa fermeture */ }
-}
-
-function espaceGarde() {
-  try { return sessionStorage.getItem(CLE_ESPACE) || localStorage.getItem(CLE_ESPACE) } catch { return null }
-}
+// Stockage refusé : l'onglet garde son espace jusqu'à sa fermeture
+const garderPourLOnglet = (code) => garder(CLE_ESPACE, code, 'session')
+const espaceGarde = () => lire(CLE_ESPACE, 'session') || lire(CLE_ESPACE)
 
 export const store = {
   get session() { return etat.session },
@@ -37,7 +34,7 @@ export const store = {
     if (!code || etat.ville === code) return
     etat.ville = code
     garderPourLOnglet(code)
-    try { localStorage.setItem(CLE_ESPACE, code) } catch { /* le choix vaut pour la visite */ }
+    garder(CLE_ESPACE, code)
   },
 
   /** Une ville a été créée ou supprimée : la liste des espaces se relit. */
