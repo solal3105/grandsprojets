@@ -668,7 +668,7 @@ test.describe('0.7 - Carte : Signalement', () => {
     const envois = await simulerSignalement(page);
     await ouvrirCarte(page, `${SIGNALEMENT}?signalement=sig-2`);
     await page.getByRole('button', { name: 'Demander le retrait de ce contenu' }).click({ timeout: 20000 });
-    await page.getByLabel('Motif du retrait').fill('Mon adresse personnelle apparaît.');
+    await page.getByLabel('Pourquoi ce contenu doit-il être retiré ?').fill('Mon adresse personnelle apparaît.');
     await page.getByRole('button', { name: 'Transmettre à la collectivité' }).click();
     await expect(page.getByText('Demande de retrait transmise')).toBeVisible();
     // Sans adresse e-mail, personne ne peut répondre : la page ne promet plus de réponse sous un mois
@@ -868,8 +868,8 @@ test.describe('0.7 - Carte : Signalement', () => {
     await ouvrirCarte(page, `${SIGNALEMENT}?participer_suivi=jeton-publie`);
     await expect(page.getByText('Cette page de suivi est personnelle')).toBeVisible({ timeout: 20000 });
     await page.getByRole('button', { name: 'Demander le retrait de ce contenu' }).click();
-    await page.getByLabel('Motif du retrait').fill('Je me suis trompé de rue.');
-    await page.getByLabel('Votre e-mail pour la réponse').fill('auteur@exemple.fr');
+    await page.getByLabel('Pourquoi ce contenu doit-il être retiré ?').fill('Je me suis trompé de rue.');
+    await page.getByLabel('Votre adresse e-mail pour la réponse').fill('auteur@exemple.fr');
     await page.getByRole('button', { name: 'Transmettre à la collectivité' }).click();
     await expect(page.getByText('La collectivité vous répond sous un mois, à l\'adresse que vous avez laissée.')).toBeVisible();
     expect(envois).toHaveLength(1);
@@ -1060,6 +1060,32 @@ test.describe('0.7 - Carte : Signalement', () => {
     await expect(message).toContainText('Le site qui affiche cette carte ne lui donne pas accès à votre position');
     await expect(message).toContainText('Déplacez la carte');
     await expect(message).not.toContainText('Autorisez');
+  });
+
+  test('0.7.36 - RÉGRESSION : la demande de retrait garde ses étiquettes, refuse une adresse mal écrite, et sa fin prend le focus', async ({ page }) => {
+    const envois = await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signalement=sig-2`);
+    await page.getByRole('button', { name: 'Demander le retrait de ce contenu' }).click({ timeout: 20000 });
+    // Les étiquettes se voient et restent à la frappe : ce ne sont plus des textes d'invite
+    const motif = page.getByLabel('Pourquoi ce contenu doit-il être retiré ?');
+    const email = page.getByLabel('Votre adresse e-mail pour la réponse (facultatif)');
+    await expect(page.locator('label[for="retrait-motif"]')).toBeVisible();
+    await expect(page.locator('label[for="retrait-email"]')).toBeVisible();
+    await expect(motif).not.toHaveAttribute('placeholder');
+    await motif.fill('Mon adresse personnelle apparaît.');
+    await email.fill('henri@exemple');
+    await email.press('Enter');
+    // La règle du dépôt, lue au lecteur d'écran avec le champ : rien ne part, aucune réponse n'est promise
+    await expect(page.getByRole('alert')).toHaveText('Vérifiez votre adresse e-mail : elle s’écrit sous la forme nom@exemple.fr.');
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
+    await expect(email).toHaveAccessibleDescription('Vérifiez votre adresse e-mail : elle s’écrit sous la forme nom@exemple.fr.');
+    await expect(email).toBeFocused();
+    expect(envois).toHaveLength(0);
+    await email.fill('henri@exemple.fr');
+    await page.getByRole('button', { name: 'Transmettre à la collectivité' }).click();
+    const fin = page.getByText('Demande de retrait transmise. La collectivité vous répond sous un mois');
+    await expect(fin).toBeFocused();
+    expect(envois[0].corps.email).toBe('henri@exemple.fr');
   });
 
   test.describe('sur un téléphone', () => {
