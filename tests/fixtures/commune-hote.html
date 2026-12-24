@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page d'une commune qui intègre la carte - fixture d'essai</title>
+  <style>
+    body { margin: 0; font-family: Georgia, serif; }
+    p { margin: 16px; line-height: 1.6; }
+    iframe { display: block; width: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <!--
+    Le site d'une commune qui intègre une page de la carte dans un cadre, entre deux longs textes.
+    Ouverte sur http://127.0.0.1:{port}, elle intègre http://localhost:{port}{src} : une autre
+    origine, et un autre site, que ni Phaos ni la carte ne reconnaissent.
+    Utilisée par tests/unauth.phaos-iframe.spec.js (0.4.3) et tests/unauth.carte-integree.telephone.spec.js.
+    ?src=/ville/metropole-lyon/carte&h=600
+  -->
+  <p id="avant"></p>
+  <iframe id="cadre" title="Carte des projets de la commune"></iframe>
+  <p id="apres"></p>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const texte = 'Les projets de la commune, les travaux en cours et à venir. '.repeat(60);
+    document.getElementById('avant').textContent = texte;
+    document.getElementById('apres').textContent = texte + texte;
+    const cadre = document.getElementById('cadre');
+    cadre.style.height = `${Number(q.get('h')) || 600}px`;
+    cadre.src = `http://localhost:${location.port}${q.get('src') || '/ville/metropole-lyon/carte'}`;
+  </script>
+</body>
+</html>

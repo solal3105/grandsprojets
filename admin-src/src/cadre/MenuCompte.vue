@@ -10,7 +10,7 @@ import Icone from '@/components/Icone.vue'
 import { initiales } from '@/lib/texte.js'
 import { useTheme } from '@/lib/theme.js'
 import { libelleRole } from './sections.js'
-import { fermerSession, store } from '@/lib/store.js'
+import { seDeconnecter, store } from '@/lib/store.js'
 
 /* Le compte connecté, en pied du menu : son adresse, son rôle, et ce qu'on fait
  * de sa session (thème de l'écran, aide de la page ouverte, déconnexion). */
@@ -61,7 +61,7 @@ const role = computed(() => libelleRole(store))
             Aide sur cette page
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem @select="fermerSession()">
+          <DropdownMenuItem @select="seDeconnecter()">
             <Icone :icone="Logout03Icon" />
             Se déconnecter
           </DropdownMenuItem>

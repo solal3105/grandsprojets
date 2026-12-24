@@ -9,6 +9,7 @@ import { test, expect } from './fixtures/mapbox-simule.js';
  * fuseau de qui regarde et l'heure qu'il est, à 23 h 30 comme à 0 h 30. Les
  * chantiers sont simulés (le flux de l'espace et la fonction travaux-geojson
  * répondent par la même collection), le jour est fixé par l'horloge de la page.
+ * Une source injoignable se relit sans recharger la page.
  */
 
 const TRAVAUX = '/ville/metropole-lyon/travaux';
@@ -139,6 +140,38 @@ test.describe('0.125 - Carte : les jours d\'un chantier', () => {
       await fiche(page).getByRole('button', { name: 'Tous les chantiers' }).click();
       await page.goto(`${TRAVAUX}?chantier=debut-le-28`, { waitUntil: 'domcontentloaded' });
       await expect(fiche(page)).toContainText('Commence dans 4 jours');
+    });
+  });
+
+  test.describe('la source des chantiers injoignable', () => {
+
+    test('0.125.5 - RÉGRESSION : « Réessayer » relit la source, et le retour du réseau aussi, sans recharger la page', async ({ page }) => {
+      const couper = (route) => route.abort('internetdisconnected');
+      const sources = ['https://data.grandlyon.com/**', '**/.netlify/functions/travaux-geojson**'];
+      const sansReseau = async () => { for (const s of sources) await page.route(s, couper); };
+      const reseauRevenu = async () => {
+        for (const s of sources) await page.unroute(s, couper);
+        await simulerChantiers(page);
+      };
+      const panne = panneau(page).getByText('La source des chantiers ne répond pas');
+
+      await page.clock.install({ time: new Date('2026-12-23T22:30:00Z') });
+      await sansReseau();
+      await page.goto(TRAVAUX, { waitUntil: 'domcontentloaded' });
+      await expect(panne).toBeVisible({ timeout: 20000 });
+      await reseauRevenu();
+      await panneau(page).getByRole('button', { name: 'Réessayer' }).click();
+      await expect(lignes(page).first()).toBeVisible({ timeout: 20000 });
+      await expect(panne).toHaveCount(0);
+
+      // Le réseau revient pendant que la panne est affichée : la liste se relit d'elle-même
+      await page.unrouteAll();
+      await sansReseau();
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(panne).toBeVisible({ timeout: 20000 });
+      await reseauRevenu();
+      await page.evaluate(() => window.dispatchEvent(new Event('online')));
+      await expect(lignes(page).first()).toBeVisible({ timeout: 20000 });
     });
   });
 });

@@ -1,4 +1,4 @@
-import { base, espace, jeton, lignes, reponse, supprimees } from './client.js'
+import { appeler, base, espace, lignes, reponse, supprimees } from './client.js'
 import { ilikeAny } from '../securite.js'
 
 /* Le module Signalement : les signalements de l'espace, leurs catégories,
@@ -105,13 +105,7 @@ export const seedParticiper = () => lignes(base().rpc('participer_seed_ville', {
 
 /** Change un signalement par la fonction serveur : { action, id, ...paramètres de l'action }. */
 export async function participerAction(action, id, extra = {}) {
-  const r = await fetch('/api/participer/update', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${jeton()}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, id, ville: espace(), ...extra }),
-  })
-  const corps = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(corps.error || `Le serveur a répondu ${r.status}.`)
+  const corps = await appeler('/api/participer/update', { action, id, ville: espace(), ...extra })
   if (action === 'publish') window.OPAnalytics?.capture('participer_published', {})
   if (action === 'set_statut') window.OPAnalytics?.capture('participer_status_changed', { statut: extra.statut_key || null })
   return corps

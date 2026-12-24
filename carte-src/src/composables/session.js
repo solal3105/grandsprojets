@@ -6,7 +6,7 @@ import { shallowRef } from 'vue'
 import { client } from '@/lib/donnees/client.js'
 import { openAccountPage } from '@admin/securite.js'
 import { estDansPhaos } from '@/lib/phaos.js'
-import { deconnecter as fermer } from '@/lib/compte.js'
+import { fermerSession } from '@admin/session.js'
 
 const session = shallowRef(null)
 let suivie = false
@@ -19,8 +19,9 @@ function suivre() {
 
 export function useSession() {
   suivre()
+  // La session quitte toujours l'appareil (même sans réponse du serveur) : le menu le suit
   async function deconnecter() {
-    await fermer()
+    await fermerSession()
     session.value = null
   }
   return { session, deconnecter }

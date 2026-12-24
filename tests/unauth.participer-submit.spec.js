@@ -22,9 +22,15 @@ process.env.PARTICIPER_IP_SALT = 'sel-de-test';
 const PHOTO = `data:image/png;base64,${Buffer.from('png').toString('base64')}`;
 const APPAREIL = '0b4a8f8e-1f2a-4c3b-9d5e-6f7a8b9c0d1e';
 
+/** Les lignes qui passent les filtres `eq.` d'une requête PostgREST (les autres filtres sont ignorés). */
+const filtrer = (lignes, params) => lignes.filter((l) => Object.entries(params)
+  .every(([k, v]) => !String(v).startsWith('eq.') || String(l[k]) === String(v).slice(3)));
+
 /**
  * Fausse base PostgREST + Storage + Resend. `etat` décrit la ville ; chaque
- * appel est consigné dans `appels` pour les vérifications.
+ * appel est consigné dans `appels` pour les vérifications. Les dépôts insérés
+ * et leurs photos sont gardés (`appels.base.lignes`, `photos`) : un nouvel
+ * essai les retrouve, une confirmation les marque, un dépôt annulé s'efface.
  */
 function installerFausseBase(etat = {}) {
   const e = {
@@ -37,9 +43,13 @@ function installerFausseBase(etat = {}) {
     compter: () => 0,
     insertionEchoue: false,
     mailEchoue: false,
+    mailsMuets: 0, // envois qui ne répondent jamais : la fonction est coupée pendant l'envoi
+    reservation: 'reserved', // ce que dit la réservation des envois publics
+    lignes: [],
+    photos: new Map(),
     ...etat,
   };
-  const appels = [];
+  const appels = Object.assign([], { base: e });
   const reponse = (corps, init = {}) => new Response(JSON.stringify(corps), { status: 200, headers: { 'content-type': 'application/json' }, ...init });
 
   globalThis.fetch = async (entree, init = {}) => {
@@ -50,6 +60,7 @@ function installerFausseBase(etat = {}) {
     appels.push(appel);
 
     if (url.hostname === 'api.resend.com') {
+      if (e.mailsMuets > 0) { e.mailsMuets -= 1; return new Promise(() => {}); }
       return e.mailEchoue ? new Response('refus', { status: 500 }) : reponse({ id: 'mail-1' });
     }
     const p = url.pathname;
@@ -60,21 +71,35 @@ function installerFausseBase(etat = {}) {
     if (p === '/rest/v1/participer_signalements' && methode === 'GET' && appel.params.confirm_token) {
       return e.panne ? new Response('panne', { status: 503 }) : reponse(e.ligne ? [e.ligne] : []);
     }
+    if (p === '/rest/v1/participer_signalements' && methode === 'GET' && appel.params.category_key) {
+      return reponse(filtrer(e.lignes, appel.params));
+    }
     if (p === '/rest/v1/participer_signalements' && methode === 'GET') {
-      const n = e.compter(appel.params);
+      const n = e.compter(appel.params, e);
       return new Response('[]', { status: 200, headers: { 'content-range': `0-0/${n}` } });
     }
     if (p === '/rest/v1/rpc/participer_next_reference') return reponse('SIG-0042');
+    if (p === '/rest/v1/rpc/reserve_public_mail') return reponse(e.reservation);
     if (p === '/rest/v1/participer_signalements' && methode === 'POST') {
       if (e.insertionEchoue) return new Response('violation', { status: 409 });
+      e.lignes.push({ ...corps[0], email_confirmed: false, confirm_token: 'jeton-confirmation' });
       return reponse([{ ...corps[0], confirm_token: 'jeton-confirmation', suivi_token: 'jeton-suivi', created_at: '2026-11-01T10:00:00Z' }]);
     }
     if (p === '/rest/v1/participer_signalements' && methode === 'PATCH') {
+      for (const l of filtrer(e.lignes, appel.params)) Object.assign(l, corps);
       return reponse([{ id: 'x', ville: 'test-e2e', reference: 'SIG-0042', category_key: 'voirie', adresse: null, suivi_token: 'jeton-suivi', created_at: '2026-11-01T10:00:00Z' }]);
     }
-    if (p === '/rest/v1/participer_signalements' && methode === 'DELETE') return new Response(null, { status: 204 });
+    if (p === '/rest/v1/participer_signalements' && methode === 'DELETE') {
+      e.lignes = e.lignes.filter((l) => !filtrer([l], appel.params).length);
+      return new Response(null, { status: 204 });
+    }
     if (p === '/rest/v1/participer_events') return reponse([{}]);
-    if (p.startsWith('/storage/v1/object/')) return reponse({});
+    if (p.startsWith('/storage/v1/object/')) {
+      const chemin = p.replace(/^\/storage\/v1\/object\/participer-photos\//, '');
+      if (methode === 'POST') e.photos.set(chemin, Buffer.from(init.body));
+      if (methode === 'GET') return e.photos.has(chemin) ? new Response(e.photos.get(chemin)) : new Response('absent', { status: 404 });
+      return reponse({});
+    }
     throw new Error(`appel inattendu ${methode} ${p}`);
   };
   return appels;
@@ -140,6 +165,15 @@ test.describe('0.91 - Dépôt d\'un signalement citoyen, de bout en bout', () =>
     // Accusé à l'habitant + alerte à la mairie, pas de lien de confirmation
     expect(mails(appels)).toHaveLength(2);
     expect(JSON.stringify(mails(appels))).not.toContain('participer/confirm');
+  });
+
+  /** Vague 2 (compte, n° 7) : l'avis disait « votre carte participative » et ouvrait l'espace gardé par l'administration. */
+  test('0.91.19 - L\'avis à la mairie nomme la carte du signalement et ouvre son espace', async () => {
+    const appels = installerFausseBase({ compter: (f) => (f.email_confirmed === 'eq.true' ? 1 : 0) });
+    await depot({ ...BASE, appareil: APPAREIL });
+    const avis = mails(appels).find((m) => m.corps.to.includes('mairie@example.org'));
+    expect(avis.corps.text).toContain('Un nouveau signalement vient d\'être confirmé sur la carte de Ville de Test.');
+    expect(avis.corps.text).toContain(`${SITE}/admin/participer/?espace=test-e2e`);
   });
 
   test('0.91.4 - Série en cours depuis ce navigateur : rejoint la série, aucun email', async () => {
@@ -253,5 +287,94 @@ test.describe('0.91 - Dépôt d\'un signalement citoyen, de bout en bout', () =>
     expect(await confirmer(`token=${JETON}`)).toBe(`${SITE}/ville/test-e2e/carte?participer=module-inactif`);
     installerFausseBase({ panne: true });
     expect(await confirmer(`ville=test-e2e&token=${JETON}`)).toBe(`${SITE}/ville/test-e2e/participer?participer=erreur`);
+  });
+
+  /* Deuxième vague, réseau faible : la réponse d'un dépôt reçu se perd
+     (ascenseur, tunnel, fonction coupée après l'insertion) et la personne
+     réappuie sur « Envoyer ». Les compteurs suivent les dépôts gardés. */
+  const compterGardes = (f, e) => filtrer(e.lignes, f).length;
+
+  /** Le lien de confirmation que porte un message envoyé. */
+  const lienDe = (mail) => /https:\/\/\S+\/api\/participer\/confirm\?\S+/.exec(mail.corps.text)?.[0];
+
+  test('0.91.15 - RÉGRESSION : un nouvel essai après une réponse perdue ne fait pas de second signalement, et renvoie le même lien', async () => {
+    // Il rejoignait la série en cours : « Point enregistré », et la collectivité recevait deux fois la même plaque d'égout
+    const appels = installerFausseBase({ reglages: { notify_email: 'mairie@example.org', quota_email_jour: 1 }, compter: compterGardes });
+    const corps = { ...BASE, appareil: APPAREIL, photo: PHOTO };
+    const premier = await (await depot(corps)).json();
+    expect(premier).toEqual({ ok: true, etat: 'a_confirmer' });
+    // Au plafond du jour, le nouvel essai n'est pas refusé : il n'ajoute rien, et le même lien repart
+    const r = await depot(corps);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual(premier);
+    expect(appelsVers(appels, '/rest/v1/participer_signalements', 'POST')).toHaveLength(1);
+    const [envoye, renvoye] = mails(appels);
+    expect(lienDe(renvoye)).toBe(lienDe(envoye));
+    expect(lienDe(envoye)).toContain('token=jeton-confirmation');
+  });
+
+  test('0.91.16 - RÉGRESSION : le nouvel essai d\'un point ajouté à une série, ou déjà transmis, reçoit la même réponse', async () => {
+    const appels = installerFausseBase({ compter: compterGardes });
+    await depot({ ...BASE, appareil: APPAREIL });
+    const second = { ...BASE, appareil: APPAREIL, lat: 45.76, description: 'Bordure cassée' };
+    expect(await (await depot(second)).json()).toEqual({ ok: true, etat: 'ajoute', en_attente: 2 });
+    expect(await (await depot(second)).json()).toEqual({ ok: true, etat: 'ajoute', en_attente: 2 });
+    expect(appelsVers(appels, '/rest/v1/participer_signalements', 'POST')).toHaveLength(2);
+
+    // L'adresse confirmée, un point part tout de suite ; son nouvel essai ne le transmet pas deux fois
+    for (const l of appels.base.lignes) l.email_confirmed = true;
+    const troisieme = { ...BASE, appareil: APPAREIL, lng: 4.86 };
+    expect(await (await depot(troisieme)).json()).toEqual({ ok: true, etat: 'transmis', reference: 'SIG-0042' });
+    const avant = mails(appels).length;
+    expect(await (await depot(troisieme)).json()).toEqual({ ok: true, etat: 'transmis', reference: 'SIG-0042' });
+    expect(appelsVers(appels, '/rest/v1/participer_signalements', 'POST')).toHaveLength(3);
+    expect(mails(appels)).toHaveLength(avant);
+  });
+
+  test('0.91.17 - Un autre contenu, une autre photo ou un autre navigateur font bien un nouveau dépôt', async () => {
+    const appels = installerFausseBase({ compter: compterGardes });
+    const corps = { ...BASE, appareil: APPAREIL, photo: PHOTO };
+    await depot(corps);
+    await depot({ ...corps, description: 'Nid de poule, plus profond' });
+    await depot({ ...corps, adresse: '3 rue A' });
+    await depot({ ...corps, photo: `data:image/png;base64,${Buffer.from('autre').toString('base64')}` });
+    await depot({ ...corps, lat: 45.7501 });
+    expect(appelsVers(appels, '/rest/v1/participer_signalements', 'POST')).toHaveLength(5);
+    // Sans identifiant de navigateur (stockage refusé), rien ne dit que c'est la même personne
+    const sansAppareil = installerFausseBase({ compter: compterGardes });
+    await depot(BASE);
+    await depot(BASE);
+    expect(appelsVers(sansAppareil, '/rest/v1/participer_signalements', 'POST')).toHaveLength(2);
+  });
+
+  test('0.91.20 - RÉGRESSION : un dépôt gardé dont l\'email n\'est jamais parti le reçoit au nouvel essai, sans devenir une cible', async () => {
+    // La fonction coupée pendant l'envoi (fournisseur muet jusqu'à la limite de temps) : la ligne reste, rien n'est parti.
+    // Le nouvel essai répondait « Le message de confirmation est parti », et le signalement restait un orphelin.
+    const appels = installerFausseBase({ mailsMuets: 1, compter: compterGardes });
+    const corps = { ...BASE, appareil: APPAREIL };
+    depot(corps);
+    await expect.poll(() => mails(appels).length).toBe(1);
+    expect(await (await depot(corps)).json()).toEqual({ ok: true, etat: 'a_confirmer' });
+    expect(appels.base.lignes).toHaveLength(1);
+    expect(mails(appels)).toHaveLength(2);
+    expect(lienDe(mails(appels)[1])).toContain('token=jeton-confirmation');
+    // Chaque renvoi passe par la réservation des envois publics : au plafond de l'adresse, plus rien ne part
+    const reservations = appelsVers(appels, '/rest/v1/rpc/reserve_public_mail');
+    expect(reservations).toHaveLength(1);
+    expect(reservations[0].corps).toMatchObject({ p_kind: 'participer-renvoi', p_recipient: 'habitant@example.org' });
+    appels.base.reservation = 'recipient';
+    expect(await (await depot(corps)).json()).toEqual({ ok: true, etat: 'a_confirmer' });
+    expect(mails(appels)).toHaveLength(2);
+  });
+
+  test('0.91.18 - Un dépôt annulé faute d\'email se refait au nouvel essai, avec son email', async () => {
+    const appels = installerFausseBase({ mailEchoue: true, compter: compterGardes });
+    const corps = { ...BASE, appareil: APPAREIL };
+    expect((await depot(corps)).status).toBe(502);
+    expect(appels.base.lignes).toHaveLength(0);
+    appels.base.mailEchoue = false;
+    expect(await (await depot(corps)).json()).toEqual({ ok: true, etat: 'a_confirmer' });
+    expect(appels.base.lignes).toHaveLength(1);
+    expect(mails(appels)).toHaveLength(2);
   });
 });

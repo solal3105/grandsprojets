@@ -125,3 +125,88 @@ test.describe('0.4.2 - SSO Phaos : iframe + token invalide → résilience', () 
   });
 
 });
+
+// ─────────────────────────────────────────────────────────
+// 0.4.3 - Intégrée au site d'une commune : un bloc de sa page
+// ─────────────────────────────────────────────────────────
+
+/** La page d'une commune qui intègre `chemin` dans un cadre de 600 pixels (fixture commune-hote.html, sur une autre origine que la carte), la carte chargée et le cadre au milieu de l'écran. */
+async function ouvrirHote(page, baseURL, chemin, hote = '/tests/fixtures/commune-hote.html') {
+  const { port } = new URL(baseURL);
+  await page.goto(`http://127.0.0.1:${port}${hote}?src=${encodeURIComponent(chemin)}`, { waitUntil: 'domcontentloaded' });
+  const cadre = page.frameLocator('#cadre, #map-frame');
+  await expect(cadre.getByRole('navigation', { name: 'Modules de la carte' })).toBeVisible({ timeout: 30000 });
+  const carte = cadre.getByRole('region', { name: 'Carte', exact: true });
+  // Chargée, et arrivée sur la ville : son premier vol fini, elle ne bouge plus
+  await expect.poll(() => carte.evaluate((el) => new Promise((fait) => {
+    const m = el.__carte;
+    if (!m?.loaded() || m.isMoving()) return fait(false);
+    const zoom = m.getZoom();
+    setTimeout(() => fait(!m.isMoving() && m.getZoom() === zoom), 400);
+  })), { timeout: 20000 }).toBe(true);
+  const element = page.locator('#cadre, #map-frame');
+  await element.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  return { cadre, carte, boite: await element.boundingBox() };
+}
+
+/** Quelques crans de molette au point donné, puis le temps que la page et la carte s'arrêtent. */
+async function molette(page, x, y, crans = 5) {
+  await page.mouse.move(x, y);
+  for (let i = 0; i < crans; i++) await page.mouse.wheel(0, 240);
+  await page.waitForTimeout(800);
+}
+
+test.describe('0.4.5 - Intégrée au site d\'une commune, la carte défile avec la page', () => {
+
+  test('0.4.5.1 - RÉGRESSION : la molette sur la carte fait défiler la page de la commune, sans zoomer', async ({ page, baseURL }) => {
+    const { carte, boite } = await ouvrirHote(page, baseURL, '/ville/metropole-lyon/carte');
+    const avant = { page: await page.evaluate(() => scrollY), zoom: await carte.evaluate((el) => el.__carte.getZoom()) };
+    await molette(page, boite.x + boite.width - 160, boite.y + boite.height / 2);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(avant.page + 200);
+    expect(await carte.evaluate((el) => el.__carte.getZoom())).toBeCloseTo(avant.zoom, 2);
+  });
+
+  test('0.4.5.2 - RÉGRESSION : une liste arrivée au bout laisse la molette à la page de la commune', async ({ page, baseURL }) => {
+    const { cadre, boite } = await ouvrirHote(page, baseURL, '/ville/metropole-lyon/carte');
+    const liste = cadre.getByLabel('Panneau de la carte').locator('.defilement').first();
+    await expect(liste.locator('ul > li > button').first()).toBeVisible({ timeout: 20000 });
+    await liste.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    const avant = await page.evaluate(() => scrollY);
+    const panneau = await cadre.getByLabel('Panneau de la carte').boundingBox();
+    await molette(page, panneau.x + panneau.width / 2, Math.min(panneau.y + panneau.height, boite.y + boite.height) - 80);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(avant + 200);
+  });
+
+  test('0.4.5.4 - RÉGRESSION : Partager copie l\'adresse même quand le cadre refuse le presse-papiers, et la montre quand rien ne copie', async ({ page, baseURL, context }) => {
+    // Le cadre n'a pas allow="clipboard-write" : le navigateur refuse son presse-papiers
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const { cadre } = await ouvrirHote(page, baseURL, '/ville/metropole-lyon/carte');
+    await cadre.getByLabel('Panneau de la carte').locator('ul > li > button').first().click();
+    await cadre.getByRole('button', { name: 'Partager' }).click();
+    await expect(cadre.locator('[data-sonner-toast]')).toContainText('Adresse copiée');
+    const adresse = await page.frames().find((f) => f.url().includes('projet='))?.evaluate(() => location.href);
+    expect(adresse).toMatch(/\/ville\/metropole-lyon\/carte\?projet=\d+/);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(adresse);
+
+    // Aucune copie possible : l'écran le dit et montre l'adresse, jusqu'à ce qu'on le ferme
+    await page.addInitScript(() => { document.execCommand = () => false; });
+    await page.reload();
+    await cadre.getByLabel('Panneau de la carte').locator('ul > li > button').first().click();
+    await cadre.getByRole('button', { name: 'Partager' }).click();
+    const avis = cadre.locator('[data-sonner-toast]').filter({ hasText: 'L\'adresse n\'a pas pu être copiée' });
+    await expect(avis).toContainText(/\/ville\/metropole-lyon\/carte\?projet=\d+/);
+    await avis.getByRole('button', { name: 'Fermer' }).click();
+    await expect(avis).toHaveCount(0);
+  });
+
+  test('0.4.5.3 - Dans le cadre de Phaos, la carte reste une application : la molette la zoome, la page ne bouge pas', async ({ page, baseURL }) => {
+    // Phaos masque son adresse (referrer vide) : la carte s'y reconnaît dans son cadre (0.4.2.4)
+    const { cadre, carte, boite } = await ouvrirHote(page, baseURL, '/ville/metropole-lyon/carte', '/tests/fixtures/phaos-host-noreferrer.html');
+    const avant = { page: await page.evaluate(() => scrollY), zoom: await carte.evaluate((el) => el.__carte.getZoom()) };
+    await molette(page, boite.x + boite.width - 160, boite.y + boite.height / 2);
+    expect(await page.evaluate(() => scrollY)).toBe(avant.page);
+    expect(await carte.evaluate((el) => el.__carte.getZoom())).toBeLessThan(avant.zoom - 0.2);
+    expect(await cadre.locator('html').evaluate((el) => getComputedStyle(el).overscrollBehaviorY)).toBe('none');
+  });
+
+});

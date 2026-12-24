@@ -1,7 +1,7 @@
 <script setup>
 import { AnimatePresence, Motion } from 'motion-v'
 import { useElementSize, useWindowSize } from '@vueuse/core'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import {
   AlertCircleIcon, ArrowLeft01Icon, GithubIcon, Loading03Icon,
 } from '@hugeicons/core-free-icons'
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import {
-  adresseValide, confirmerLien, connecterAvecGithub, demanderLien, destinationApresConnexion, erreurDuRetour, lienRecu, suivreSession,
+  adresseValide, confirmerLien, connecterAvecGithub, demanderLien, destinationApresConnexion, erreurDuRetour, lienRecu, retourDemande, suivreSession,
 } from '@/lib/compte.js'
 import { lireEspace } from '@/lib/donnees/espace.js'
 import { mesurer } from '@/lib/mesure.js'
@@ -21,19 +21,32 @@ import { mesurer } from '@/lib/mesure.js'
 /* La connexion : un lien reçu par e-mail, ou GitHub. Le panneau de verre se
  * tient à la place de celui de la carte ; une fois la session ouverte, la
  * carte de fond vole jusqu'à la ville de la personne, et sa carte prend la
- * suite. Quatre moments : le formulaire, le lien parti, le lien reçu (la
- * session ne s'ouvre qu'au clic), l'arrivée. */
+ * suite, ou la page qui avait demandé la connexion (`?redirect=`). Quatre
+ * moments : le formulaire, le lien parti, le lien reçu (la session ne s'ouvre
+ * qu'au clic, même si une autre est déjà ouverte dans ce navigateur),
+ * l'arrivée. */
 const telephone = useTelephone()
 const sansAnimation = useSansAnimation()
 
 const lien = lienRecu()
-const etat = ref(lien ? 'lien' : 'formulaire')
+const retour = retourDemande()
+const etat = ref(lien?.jeton ? 'lien' : 'formulaire')
 const adresse = ref('')
-const erreur = ref({ perime: 'Ce lien a expiré. Saisissez votre adresse pour en recevoir un nouveau.', refus: 'La connexion a été refusée. Saisissez votre adresse pour recevoir un lien.' }[erreurDuRetour()] || '')
+const AVIS = {
+  perime: 'Ce lien a expiré. Saisissez votre adresse pour en recevoir un nouveau.',
+  refus: 'La connexion a été refusée. Saisissez votre adresse pour recevoir un lien.',
+  abime: "Ce lien est incomplet : votre messagerie l'a sans doute coupé. Ouvrez-le avec le bouton du courriel, ou saisissez votre adresse pour en recevoir un nouveau.",
+  session: "Votre session s'est fermée. Reconnectez-vous : vous reviendrez à la page que vous aviez ouverte.",
+  appareil: "Votre session est fermée sur cet appareil. Le serveur n'a pas répondu : elle reste peut-être ouverte sur vos autres appareils.",
+}
+const raison = new URLSearchParams(window.location.search).get('raison')
+const erreur = ref(AVIS[erreurDuRetour()] || (lien?.abime && AVIS.abime) || AVIS[raison] || '')
 const nouvelEnvoi = ref('')
 const occupe = ref('')
 const attente = ref(0)
 const arriveeTexte = ref('Un instant, nous ouvrons votre session.')
+// La session déjà ouverte dans ce navigateur, quand la page ne la suit pas d'elle-même
+const ouverte = shallowRef(null)
 
 const PHRASES = {
   inconnu: "Aucun compte ne porte cette adresse. Vérifiez-la, ou demandez une invitation à l'administrateur de votre structure.",
@@ -105,7 +118,7 @@ async function envoyer() {
     return
   }
   occupe.value = 'lien'
-  const issue = await demanderLien(adresse.value)
+  const issue = await demanderLien(adresse.value, retour)
   occupe.value = ''
   if (issue === 'envoye') {
     mesurer('login_link_sent')
@@ -129,40 +142,77 @@ async function github() {
   erreur.value = ''
   occupe.value = 'github'
   mesurer('login_github_started')
-  if (await connecterAvecGithub()) return
+  if (await connecterAvecGithub(retour)) return
   occupe.value = ''
   erreur.value = "La connexion par GitHub n'a pas pu démarrer. Réessayez, ou recevez un lien par e-mail."
 }
 
+let confirmation = false
 async function confirmer() {
   occupe.value = 'session'
-  const ouverte = await confirmerLien(lien)
-  // Le jeton a servi ou ne servira plus : il quitte l'adresse
-  history.replaceState(null, '', window.location.pathname)
-  if (ouverte) {
+  erreur.value = ''
+  // Poste partagé : la session qui part ne doit pas recevoir les gestes de la suivante
+  if (ouverte.value) window.OPAnalytics?.reset?.()
+  confirmation = true
+  const { issue, session } = await confirmerLien(lien)
+  if (issue === 'ouverte') {
     mesurer('login_link_confirmed')
-    return // la session suivie mène la personne à sa carte
+    arriver(session)
+    return
   }
+  confirmation = false
   occupe.value = ''
+  if (issue === 'coupure') {
+    // Le jeton n'a peut-être pas été lu : il reste dans l'adresse, le même clic pourra le resservir
+    mesurer('login_link_failed', { reason: 'erreur_technique' })
+    erreur.value = "La connexion n'a pas pu se faire : le serveur ne répond pas. Vérifiez votre connexion à internet, puis cliquez de nouveau sur « Me connecter »."
+    return
+  }
+  // Le jeton a servi ou ne servira plus : il quitte l'adresse
+  const sans = new URL(window.location.href)
+  sans.searchParams.delete('token_hash')
+  sans.searchParams.delete('type')
+  history.replaceState(null, '', sans)
   mesurer('login_link_failed', { reason: 'lien_perime' })
-  erreur.value = 'Ce lien a déjà servi ou a expiré. Saisissez votre adresse pour en recevoir un nouveau.'
+  erreur.value = lien.type === 'invite'
+    ? "Ce lien d'invitation a déjà servi ou a expiré. Votre compte existe bien : saisissez l'adresse à laquelle l'invitation vous est parvenue, un nouveau lien vous y sera envoyé."
+    : 'Ce lien a déjà servi ou a expiré. Saisissez votre adresse pour en recevoir un nouveau.'
   etat.value = 'formulaire'
 }
 
 /* La session ouverte (par le lien, par GitHub, ou déjà ouverte en arrivant) :
- * la carte de fond vole jusqu'à la ville de la personne, puis sa carte s'ouvre. */
+ * la carte de fond vole jusqu'à la ville de la personne, puis sa carte
+ * s'ouvre ; ou la page qui avait demandé la connexion. Un profil illisible
+ * laisse la personne ici, avec de quoi réessayer ou se déconnecter :
+ * l'administration le dirait aussi, et y mener ferait une boucle. */
 let partie = false
 async function arriver(session) {
   if (!session || partie) return
   partie = true
   etat.value = 'arrivee'
-  const { adresse: destination, ville } = await destinationApresConnexion(session.user)
+  const { adresse: destination, ville } = await destinationApresConnexion(session.user, retour)
+  if (!destination) {
+    partie = false
+    ouverte.value = session
+    erreur.value = "Votre session est ouverte, mais votre compte n'a pas pu être lu. Réessayez dans un instant, ou déconnectez-vous pour repartir de zéro."
+    etat.value = 'formulaire'
+    return
+  }
   const espace = ville ? await lireEspace(ville).catch(() => null) : null
-  arriveeTexte.value = espace ? `${espace.nom} : ouverture de la carte.` : "Ouverture de l'administration."
+  arriveeTexte.value = espace ? `${espace.nom} : ouverture de la carte.` : retour ? 'Ouverture de la page demandée.' : "Ouverture de l'administration."
   if (espace) await carte.value?.voler(espace)
   window.location.replace(destination)
 }
-suivreSession(arriver)
+
+// Un lien reçu (ou abîmé) attend le geste de la personne : la session déjà
+// ouverte dans ce navigateur, celle d'un collègue peut-être, ne l'avale pas.
+// Seule celle que l'échange du lien rend mène plus loin (confirmer) :
+// Supabase redit la session gardée à chaque retour sur l'onglet, même
+// pendant l'échange, et ce qu'il annonce alors n'est pas la session du lien.
+suivreSession((session) => {
+  if (!lien) arriver(session)
+  else if (!confirmation) ouverte.value = session
+})
 </script>
 
 <template>
@@ -251,7 +301,7 @@ suivreSession(arriver)
                 <p class="mt-2.5 text-[0.9375rem] leading-relaxed text-muted-foreground">
                   Un lien de connexion vient de partir vers
                   <strong class="block font-medium text-foreground [overflow-wrap:anywhere]">{{ adresse.trim() }}</strong>
-                  Ouvrez-le, puis cliquez sur « Me connecter ».
+                  Ouvrez-le sur l'appareil où vous voulez vous connecter, puis cliquez sur « Me connecter ».
                 </p>
                 <p class="mt-3 text-[0.8125rem] leading-relaxed text-muted-foreground">
                   Rien après quelques minutes ? Regardez dans les courriers indésirables.
@@ -280,7 +330,7 @@ suivreSession(arriver)
                   Votre lien est prêt
                 </h1>
                 <p class="mt-2.5 text-[0.9375rem] leading-relaxed text-muted-foreground">
-                  Cliquez sur le bouton pour ouvrir votre session.
+                  {{ ouverte ? 'Cliquez sur le bouton pour ouvrir votre session : elle remplacera celle qui est ouverte dans ce navigateur.' : 'Cliquez sur le bouton pour ouvrir votre session.' }}
                 </p>
               </Motion>
               <Motion v-bind="suite(2)" class="mt-8">
@@ -289,6 +339,10 @@ suivreSession(arriver)
                   Me connecter
                 </Button>
               </Motion>
+              <p v-if="erreur" role="alert" class="mt-4 flex gap-2 text-[0.8125rem] leading-snug text-destructive">
+                <Icone :icone="AlertCircleIcon" class="mt-px size-4 shrink-0" />
+                {{ erreur }}
+              </p>
             </template>
 
             <!-- L'arrivée -->
@@ -303,6 +357,18 @@ suivreSession(arriver)
             </template>
           </Motion>
         </AnimatePresence>
+
+        <!-- La session déjà ouverte dans ce navigateur, quand la page ne la suit pas d'elle-même -->
+        <div v-if="ouverte && etat !== 'arrivee'" class="mt-6 border-t pt-5 text-[0.8125rem] leading-relaxed text-muted-foreground">
+          <p>
+            Une session est ouverte dans ce navigateur pour
+            <strong class="font-medium text-foreground [overflow-wrap:anywhere]" data-op-mask>{{ ouverte.user.email || 'un compte sans adresse' }}</strong>.
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" :disabled="!!occupe" @click="arriver(ouverte)">Continuer avec ce compte</Button>
+            <Button as="a" href="/logout/" variant="ghost" size="sm">Se déconnecter</Button>
+          </div>
+        </div>
       </div>
 
       <footer class="space-y-3" :class="telephone ? 'px-6 pb-6' : 'px-7 pb-7'">

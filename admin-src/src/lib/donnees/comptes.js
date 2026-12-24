@@ -1,5 +1,5 @@
 import { store } from '../store.js'
-import { base, espace, jeton, lignes } from './client.js'
+import { appeler, base, espace, lignes } from './client.js'
 
 /* Les comptes de l'espace. La base ne rend à chacun que les comptes qu'il a
  * le droit de lire (can_read_profile) et garde seule la règle de qui change
@@ -48,15 +48,14 @@ export async function updateUserRole(id, role) {
  * @returns {Promise<{statut: 'invite'|'relance'|'ajoute'|'deja-membre', email: string, role: string, roleDemande?: string}>}
  */
 export async function inviteUser(email, role) {
-  const r = await fetch('/api/invite-user', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${jeton()}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, ville: espace(), role }),
-  })
-  const corps = await r.json().catch(() => null)
-  if (!r.ok || !corps?.statut) {
-    if (corps?.detail) console.error('[administration] invitation', corps.detail)
-    throw new Error(corps?.error || `L'invitation a échoué (erreur ${r.status}). Rien n'a été envoyé.`)
+  let resultat
+  try {
+    resultat = await appeler('/api/invite-user', { email, ville: espace(), role })
+  } catch (e) {
+    if (e.detail) console.error('[administration] invitation', e.detail)
+    // La fonction écrit ses refus en phrases entières ; une coupure ou un délai se dit après ce qu'on en sait
+    throw e.serveur ? e : new Error(`L'invitation n'a pas été confirmée : ${e.message}.`, { cause: e })
   }
-  return corps
+  if (!resultat?.statut) throw new Error('L\'invitation n\'a pas été confirmée : le serveur a répondu sans dire si l\'e-mail est parti. Regardez la liste des utilisateurs avant de réessayer.')
+  return resultat
 }

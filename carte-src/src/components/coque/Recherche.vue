@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import { Location01Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
+import { Button } from '@/components/ui/button'
 import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Spinner } from '@/components/ui/spinner'
@@ -32,6 +33,8 @@ const filtre = ref(null)
 const donnees = ref(null)
 const adresses = ref([])
 const enCours = ref(false)
+// La recherche d'adresses n'a pas répondu (coupure, panne) : ce n'est pas « rien ne correspond »
+const sansAdresses = ref(false)
 
 const module = (cle) => props.espace.modules.find((m) => m.cle === cle)
 
@@ -80,17 +83,30 @@ const chantiers = computed(() => (donnees.value ? trouve(donnees.value.chantiers
 const signalements = computed(() => (donnees.value ? trouve(donnees.value.signalements, 4) : []))
 
 let controleur = null
-watch(cherche, async (q) => {
+async function chercher(q) {
   controleur?.abort()
-  if (q.trim().length < 3) { adresses.value = []; return }
-  controleur = new AbortController()
+  sansAdresses.value = false
+  // Trop court pour chercher une adresse : la recherche partie, abandonnée, ne fait plus attendre
+  if (q.trim().length < 3) {
+    adresses.value = []
+    enCours.value = false
+    return
+  }
+  const frappe = new AbortController()
+  controleur = frappe
   enCours.value = true
   try {
-    adresses.value = await chercherAdresses(q, props.espace, controleur.signal)
+    adresses.value = await chercherAdresses(q, props.espace, frappe.signal)
     premierEnAvant()
-  } catch { /* une frappe plus récente a pris la main */ }
+  } catch {
+    // Une frappe plus récente a pris la main : c'est sa réponse qui compte
+    if (frappe.signal.aborted) return
+    adresses.value = []
+    sansAdresses.value = true
+  }
   enCours.value = false
-})
+}
+watch(cherche, chercher)
 
 const categorieProjet = (p) => props.espace.categories.find((c) => c.cle === p.categorie)
 
@@ -104,7 +120,7 @@ function choisirAdresse(a) {
 }
 
 // « Rien » attend la réponse des adresses pour ce qui est tapé
-const rien = computed(() => texte.value.trim().length >= 3 && cherche.value === texte.value && !enCours.value
+const rien = computed(() => texte.value.trim().length >= 3 && cherche.value === texte.value && !enCours.value && !sansAdresses.value
   && !projets.value.length && !chantiers.value.length && !signalements.value.length && !adresses.value.length)
 </script>
 
@@ -158,6 +174,10 @@ const rien = computed(() => texte.value.trim().length >= 3 && cherche.value === 
               </span>
             </CommandItem>
           </CommandGroup>
+          <div v-if="sansAdresses" class="flex flex-col items-center gap-3 px-4 py-6 text-center text-sm text-muted-foreground">
+            <p>La recherche d'adresses ne répond pas, ou la connexion est coupée. Vérifiez votre connexion, puis réessayez.</p>
+            <Button variant="outline" size="sm" @click="chercher(cherche)">Réessayer</Button>
+          </div>
           <CommandGroup v-if="adresses.length" heading="Adresses">
             <CommandItem v-for="a in adresses" :key="`a${a.id}`" :value="`a${a.id}`" class="gap-3 py-2" @select="choisirAdresse(a)">
               <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted"><Icone :icone="Location01Icon" class="size-4" /></span>

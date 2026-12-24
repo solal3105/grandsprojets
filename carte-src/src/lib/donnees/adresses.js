@@ -5,14 +5,15 @@ const API = 'https://data.geopf.fr/geocodage'
 /** Les adresses qui répondent à ce qu'on tape, les plus proches du centre de
  * l'espace d'abord. La proximité ne fait que les ranger : quand l'espace a un
  * département, la recherche s'y tient, sans proposer une rue du même nom à
- * l'autre bout du pays. */
+ * l'autre bout du pays. Lève quand le service ne répond pas (coupure, panne) :
+ * une liste vide dirait qu'aucune adresse ne correspond. */
 export async function chercherAdresses(texte, { centre: [lng, lat], departement }, signal) {
   const q = String(texte || '').trim()
   if (q.length < 3) return []
   const params = new URLSearchParams({ q, limit: '5', lon: String(lng), lat: String(lat) })
   if (departement) params.set('depcode', departement)
   const r = await fetch(`${API}/search?${params}`, { signal })
-  if (!r.ok) return []
+  if (!r.ok) throw new Error(`Géoplateforme : ${r.status}`)
   const { features = [] } = await r.json()
   return features.map((f) => ({
     id: f.properties.id,

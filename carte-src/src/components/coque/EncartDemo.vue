@@ -5,6 +5,7 @@ import { ArrowRight01Icon, ArrowUpRight01Icon, Cancel01Icon, InformationCircleIc
 import Icone from '@/components/Icone.vue'
 import { Button } from '@/components/ui/button'
 import { DEMO_SPACE, isDemoSpace, isGeneratedSpace } from '@projet-seo'
+import { garder, lire } from '@admin/stockage.js'
 
 /* L'encart des espaces de démonstration et des cartes d'essai : jamais dans
  * un cadre, jamais sur l'espace d'une collectivité. Fermé, il se replie en pastille, jamais ne
@@ -43,15 +44,14 @@ const CLE = 'gp-invite-collapsed'
 const pret = ref(false)
 const replie = ref(false)
 onMounted(() => {
-  let choix = null
-  try { choix = localStorage.getItem(CLE) } catch { /* pas de choix gardé */ }
+  const choix = lire(CLE)
   replie.value = choix == null ? props.replieParDefaut : choix === '1'
   // La carte se dessine d'abord
   setTimeout(() => { pret.value = true }, 1500)
 })
 function replier(valeur) {
   replie.value = valeur
-  try { localStorage.setItem(CLE, valeur ? '1' : '0') } catch { /* le choix vaut pour la visite */ }
+  garder(CLE, valeur ? '1' : '0')
 }
 </script>
 

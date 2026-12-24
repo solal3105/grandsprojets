@@ -76,6 +76,23 @@ export function sanitizeUrl(url) {
   return ''
 }
 
+/**
+ * Un chemin de notre site (`/admin/participer/?espace=lyon`), tel qu'une
+ * adresse de retour peut le demander, ou null. Jamais une autre origine, même
+ * déguisée (`//site.fr`, `/\site.fr`, une tabulation glissée dedans) : le
+ * navigateur lit l'adresse, et seul ce qu'il place sur `origine` est rendu.
+ */
+export function cheminInterne(adresse, origine = window.location.origin) {
+  const texte = String(adresse ?? '')
+  if (!texte.startsWith('/')) return null
+  try {
+    const url = new URL(texte, origine)
+    return url.origin === new URL(origine).origin ? `${url.pathname}${url.search}${url.hash}` : null
+  } catch {
+    return null
+  }
+}
+
 /* Une adresse saisie par quelqu'un (lien officiel, document) ne part dans un
  * href qu'après sanitizeUrl : Vue n'écarte pas « javascript: ». */
 export const lienSur = (adresse) => sanitizeUrl(adresse)

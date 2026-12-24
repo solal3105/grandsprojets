@@ -1,11 +1,14 @@
 <script setup>
 import { mapboxgl } from '@admin/carte/nouvelle.js'
-import { useIntersectionObserver } from '@vueuse/core'
+import { useEventListener, useIntersectionObserver } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { RefreshIcon } from '@hugeicons/core-free-icons'
+import Icone from '@/components/Icone.vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
 import EnTeteVue from '@/components/vue/EnTeteVue.vue'
 import Puces from '@/components/vue/Puces.vue'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCarte, useCouches } from '@/composables/carte.js'
 import { useSansAnimation } from '@/composables/ecran.js'
@@ -35,9 +38,15 @@ const choix = useChoix('chantier')
 
 const donnees = shallowRef(null)
 const erreur = ref(false)
-Promise.all([lireChantiers(espace.value.ville, props.module.config), attendrePoliceIcones()])
-  .then(([d]) => { donnees.value = d })
-  .catch(() => { erreur.value = true })
+// Une lecture en échec est oubliée (memoire.js) : « Réessayer », ou le réseau revenu, relit la source
+function lireDonnees() {
+  erreur.value = false
+  Promise.all([lireChantiers(espace.value.ville, props.module.config), attendrePoliceIcones()])
+    .then(([d]) => { donnees.value = d })
+    .catch(() => { erreur.value = true })
+}
+lireDonnees()
+useEventListener(window, 'online', () => { if (erreur.value) lireDonnees() })
 
 const couleur = props.module.couleur || couleurDuTheme('--mod-travaux')
 const jour = ref(jourDAujourdhui()) // en jours depuis 1970
@@ -173,9 +182,10 @@ const toutVoir = () => { if (map.value && ouverts.value.length) cadrer(map.value
         <Puces v-if="options.length > 1" v-model="familles" :options="options" libelle="Familles de travaux" />
       </div>
 
-      <p v-if="erreur" class="mt-8 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
-        La source des chantiers ne répond pas pour le moment. Rechargez la page dans un instant.
-      </p>
+      <div v-if="erreur" class="mt-8 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
+        <p>La source des chantiers ne répond pas pour le moment, ou la connexion est coupée. Réessayez dans un instant.</p>
+        <Button variant="outline" size="sm" class="mt-3" @click="lireDonnees"><Icone :icone="RefreshIcon" data-icon="inline-start" />Réessayer</Button>
+      </div>
       <template v-else-if="donnees">
         <div class="mt-5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span v-if="suivreCarte">{{ visibles.length }} dans la zone affichée</span>

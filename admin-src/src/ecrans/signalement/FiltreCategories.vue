@@ -6,9 +6,10 @@ import { couleurCategorieSignalement } from './referentiel.js'
 /* Les catégories en pastilles, chacune avec sa couleur (celle de ses points
  * sur la carte) et son nombre de signalements : on en allume une ou
  * plusieurs pour ne voir qu'elles, dans la liste comme sur la carte. Aucune
- * allumée : toutes sont montrées. */
+ * allumée : toutes sont montrées. Sans `nombres` (pas encore lus, ou
+ * illisibles), un tiret attend à la place du nombre, comme sur les files. */
 const choisies = defineModel({ type: Array, default: () => [] })
-defineProps({ nombres: { type: Object, default: () => ({}) } })
+defineProps({ nombres: { type: Object, default: null } })
 const referentiel = inject('referentiel')
 </script>
 
@@ -24,7 +25,8 @@ const referentiel = inject('referentiel')
       >
         <span class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: couleurCategorieSignalement(referentiel, c.category_key) }" aria-hidden="true" />
         {{ c.label }}
-        <span class="text-xs text-muted-foreground tabular-nums">{{ nombres[c.category_key] || 0 }}</span>
+        <span v-if="nombres" class="text-xs text-muted-foreground tabular-nums">{{ nombres[c.category_key] || 0 }}</span>
+        <span v-else class="text-xs text-muted-foreground/40" aria-hidden="true">-</span>
       </ToggleGroupItem>
     </ToggleGroup>
   </div>

@@ -1,5 +1,5 @@
 <script setup>
-import { refDebounced, useStorage } from '@vueuse/core'
+import { refDebounced } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -18,6 +18,8 @@ import { useChoix, useEchap, usePage } from '@/composables/page.js'
 import { adresseDuPoint } from '@/lib/donnees/adresses.js'
 import { encoderPhoto, envoyerSignalement, identifiantAppareil } from '@/lib/donnees/participer.js'
 import { mesurer } from '@/lib/mesure.js'
+import { REFUS_DU_CADRE, refusDuCadre } from '@/lib/position.js'
+import { garder, lire } from '@admin/stockage.js'
 import Viseur from './Viseur.vue'
 
 /* Signaler, en quatre temps : où (la carte bouge sous un repère fixe, et
@@ -34,7 +36,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['fermer'])
 
-const { map } = useCarte()
+const { map, panne } = useCarte()
 const { deplier } = usePage()
 const router = useRouter()
 const flux = useChoix('signaler')
@@ -63,22 +65,33 @@ watch([etape, possible], ([e, p]) => { if (e > p && !reponse.value) flux.revenir
 /* Où : le centre de la carte, et l'adresse la plus proche. Le repère ne suit
  * la carte qu'à cette étape : ensuite, regarder la carte ou agrandir le
  * panneau ne déplace plus le point posé. Le champ « Adresse ou repère » suit
- * l'adresse lue tant qu'on n'y a pas écrit autre chose. */
+ * l'adresse lue tant qu'on n'y a pas écrit autre chose. L'adresse du point
+ * d'avant ne reste jamais sous le nouveau : effacée dès qu'il est posé, elle
+ * reste vide si la sienne ne se lit pas (réseau coupé, aucune adresse près
+ * de là), et l'étape le dit. */
 const adresse = ref('')
 const adresseSaisie = ref('')
+const lecture = ref(false)
 const leve = ref(false)
 let controleur = null
+function poserAdresse(lue) {
+  if (adresseSaisie.value === adresse.value) adresseSaisie.value = lue
+  adresse.value = lue
+}
 async function relirePoint() {
   leve.value = false
   const c = map.value.getCenter()
   point.value = [c.lng, c.lat]
   controleur?.abort()
-  controleur = new AbortController()
+  const geste = new AbortController()
+  controleur = geste
+  poserAdresse('')
+  lecture.value = true
   try {
-    const lue = await adresseDuPoint(point.value, controleur.signal)
-    if (adresseSaisie.value === adresse.value) adresseSaisie.value = lue
-    adresse.value = lue
-  } catch { /* le geste suivant a pris la main */ }
+    poserAdresse(await adresseDuPoint(point.value, geste.signal))
+  } catch { /* coupure : l'adresse reste vide, à écrire */ }
+  // Un geste plus récent a pris la main : c'est sa lecture qui compte
+  if (controleur === geste) lecture.value = false
 }
 const lever = () => { leve.value = true }
 const ici = computed(() => etape.value === 0 && !reponse.value)
@@ -112,9 +125,11 @@ function maPosition() {
   navigator.geolocation.getCurrentPosition(({ coords }) => {
     localiser.value = false
     map.value?.flyTo({ center: [coords.longitude, coords.latitude], zoom: 17.5, duration: 1400, essential: true })
-  }, () => {
+  }, (e) => {
     localiser.value = false
-    toast.warning('Votre position n\'est pas disponible', { description: 'Déplacez la carte jusqu\'à l\'endroit à signaler.' })
+    toast.warning(refusDuCadre(e) ? REFUS_DU_CADRE : 'Votre position n\'est pas disponible', {
+      description: 'Déplacez la carte jusqu\'à l\'endroit à signaler.',
+    })
   }, { enableHighAccuracy: true, timeout: 9000 })
 }
 const assezPres = ref(true)
@@ -149,7 +164,9 @@ async function prendrePhoto(e) {
 }
 
 // Suivi : une adresse mal formée le dit à l'envoi, et le champ la garde pour qu'on la corrige
-const email = useStorage('op.participer.email', '', sessionStorage)
+const CLE_EMAIL = 'op.participer.email'
+const email = ref(lire(CLE_EMAIL, 'session') || '')
+watch(email, (v) => garder(CLE_EMAIL, v, 'session'))
 const piege = ref('')
 const emailValide = computed(() => /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i.test(email.value.trim()))
 const emailFaux = ref(false)
@@ -160,6 +177,17 @@ const envoi = ref(false)
 const echec = ref('')
 const serie = ref(false)
 
+/* Un envoi sans photo prend une seconde, avec une photo deux à quatre sur un
+ * réseau mobile correct : passé six secondes, le réseau est lent, et la
+ * personne se demande si quelque chose se passe bien avant les dix secondes
+ * où l'on décroche. L'envoi, lui, n'a pas de délai : une photo met près d'une
+ * minute à partir en 3G, et le couper la perdrait. */
+const ENVOI_LENT = 6000
+const lent = ref(false)
+// Quitté pendant l'envoi (un autre module de la carte, le retour jusqu'à la liste), le formulaire n'est plus là pour dire la fin
+let present = true
+onBeforeUnmount(() => { present = false })
+
 async function envoyer() {
   if (envoi.value) return
   if (!emailValide.value) {
@@ -169,6 +197,7 @@ async function envoyer() {
   }
   envoi.value = true
   echec.value = ''
+  const minuteur = setTimeout(() => { lent.value = true }, ENVOI_LENT)
   try {
     const appareil = identifiantAppareil()
     serie.value = Boolean(appareil)
@@ -187,6 +216,11 @@ async function envoyer() {
     mesurer('participer_submitted', {
       ville: props.ville, category: categorie.value, photo: Boolean(photo.value), etat: r?.etat || null,
     })
+    if (!present) {
+      const f = fin(r, email.value.trim())
+      toast.success(f.titre, { description: [f.texte, f.adresse].filter(Boolean).join(' '), duration: 20000 })
+      return
+    }
     /* Parti : la saisie se vide (revenir en arrière ne le renverrait pas une
      * deuxième fois), la fin s'affiche, et l'historique revient à la première
      * étape : le retour de l'appareil mène ensuite à la liste. */
@@ -198,15 +232,17 @@ async function envoyer() {
     adresseSaisie.value = adresse.value
     router.go(-etape.value)
   } catch (err) {
-    echec.value = err.message || 'L\'envoi n\'a pas abouti. Réessayez dans un instant.'
+    if (!present) toast.error('Votre signalement n\'est pas parti. Déposez-le de nouveau.', { description: err.message, duration: 20000 })
+    else echec.value = err.message || 'L\'envoi n\'a pas abouti. Réessayez dans un instant.'
   } finally {
+    clearTimeout(minuteur)
     envoi.value = false
+    lent.value = false
   }
 }
 
-const merci = computed(() => {
-  const r = reponse.value
-  const a = email.value.trim()
+// La fin selon la réponse du serveur : à l'écran, ou en message si le formulaire a été quitté pendant l'envoi
+function fin(r, a) {
   if (r?.etat === 'transmis') {
     return { titre: 'Signalement transmis', texte: `Votre signalement ${r.reference || ''} est transmis à votre collectivité. Vous recevez par e-mail le lien pour suivre son traitement.` }
   }
@@ -226,15 +262,21 @@ const merci = computed(() => {
     adresse: `Le message de confirmation est parti à ${a}. Si cette adresse est fausse, déposez de nouveau votre signalement avec la bonne.`,
     suite: serie.value ? `D'autres points à signaler ? Déposez-les depuis ce navigateur : le même lien les transmettra tous d'un coup.` : '',
   }
-})
+}
+const merci = computed(() => fin(reponse.value, email.value.trim()))
 
 const recommencer = () => { reponse.value = null }
 const adresseVue = refDebounced(adresse, 120)
+const ligneAdresse = computed(() => {
+  if (leve.value) return 'Le repère se déplace…'
+  if (adresseVue.value) return adresseVue.value
+  return lecture.value || !point.value ? 'Adresse en cours de lecture' : 'L\'adresse de ce point n\'a pas pu être lue. Vous pourrez l\'écrire avec les précisions.'
+})
 </script>
 
 <template>
   <div class="pt-1">
-    <Viseur v-if="ici" :leve="leve" />
+    <Viseur v-if="ici && !panne" :leve="leve" />
 
     <template v-if="!reponse">
       <div class="flex items-center justify-between gap-2">
@@ -278,9 +320,13 @@ const adresseVue = refDebounced(adresse, 120)
         <p class="mt-1 text-[0.9375rem] text-muted-foreground">Déplacez la carte pour viser l'endroit exact.</p>
         <p v-if="!assezPres" class="mt-2 text-[0.8125rem] text-muted-foreground">Zoomez davantage pour viser l'endroit exact.</p>
         <div class="-mx-5 mt-3 px-5 pt-2 pb-3 max-md:sticky max-md:-bottom-6 max-md:bg-card max-md:before:pointer-events-none max-md:before:absolute max-md:before:inset-x-0 max-md:before:bottom-full max-md:before:h-4 max-md:before:bg-linear-to-t max-md:before:from-card">
-          <p class="flex items-center gap-2 text-sm font-medium">
+          <p v-if="panne" role="alert" class="flex items-start gap-2 text-sm">
+            <Icone :icone="Alert02Icon" class="mt-0.5 size-4 shrink-0 text-warning" />
+            Le plan de la carte ne se charge pas : le repère ne peut pas être posé. Vérifiez votre connexion, puis rechargez la page.
+          </p>
+          <p v-else class="flex items-center gap-2 text-sm font-medium">
             <Icone :icone="Location01Icon" class="size-4 shrink-0 text-muted-foreground" />
-            <span class="truncate" :class="leve && 'text-muted-foreground'">{{ leve ? 'Le repère se déplace…' : adresseVue || 'Adresse en cours de lecture' }}</span>
+            <span :class="leve || !adresseVue ? 'text-muted-foreground' : 'truncate'">{{ ligneAdresse }}</span>
           </p>
           <div class="mt-2.5 flex gap-2">
             <Button size="lg" class="flex-1" :disabled="!point || leve" @click="aller(1)">
@@ -399,6 +445,9 @@ const adresseVue = refDebounced(adresse, 120)
             <Icone v-else :icone="SentIcon" data-icon="inline-start" />
             {{ envoi ? 'Envoi en cours' : 'Envoyer mon signalement' }}
           </Button>
+          <p v-if="lent" role="status" class="mt-2 text-center text-[0.8125rem] leading-snug text-muted-foreground">
+            L'envoi prend plus de temps que d'habitude, sans doute à cause du réseau. Il continue : gardez cette page ouverte jusqu'à la fin.
+          </p>
         </form>
       </Motion>
     </AnimatePresence>

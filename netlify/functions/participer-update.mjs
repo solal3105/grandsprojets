@@ -45,6 +45,18 @@ const ACTIONS_ADMIN = new Set(['publish', 'unpublish', 'delete']);
 // Chemin de la copie publique d'une photo dans le bucket `uploads`
 const publicPhotoPath = (photoPath) => `participer/${photoPath}`;
 
+const relireSignalement = async (id) => (await svcSelect('participer_signalements', { select: TEAM_COLUMNS, id: `eq.${id}`, limit: '1' }))[0];
+
+/* Le dernier événement du signalement porte-t-il déjà ce statut et
+   exactement ce message ? La demande est alors le nouvel essai d'un envoi qui
+   a abouti mais dont la réponse s'est perdue en chemin (réseau coupé). */
+async function dejaEcrit(id, statutKey, message) {
+  const [dernier] = await svcSelect('participer_events', {
+    select: 'type,new_statut,message_public', signalement_id: `eq.${id}`, order: 'created_at.desc', limit: '1',
+  });
+  return dernier?.type === 'statut' && dernier.new_statut === statutKey && (dernier.message_public || null) === message;
+}
+
 /** @returns {Promise<boolean>} l'habitant a-t-il réellement été prévenu ? */
 async function notifyStatusChange(row, statutKey, message, settings) {
   if (!row.email || !row.email_confirmed) return false;
@@ -119,6 +131,11 @@ export default async (req) => {
            l'habitant ne reçoit pas une seconde fois le même avis ; avec un
            message, seul le message part, et la date de clôture reste la sienne. */
         const memeStatut = statutKey === row.statut_key && (!body?.doublon_de || body.doublon_de === row.doublon_de);
+        /* Le nouvel essai d'un envoi déjà fait reçoit la même réussite, sans
+           second événement ni second courriel ; `deja` le dit à l'écran. */
+        if (memeStatut && await dejaEcrit(id, statutKey, message)) {
+          return jsonResp(200, { ok: true, signalement: await relireSignalement(id), deja: true }, cors);
+        }
         if (memeStatut && !message) return jsonResp(409, { error: 'Ce signalement a déjà ce statut, rien n\'a été envoyé à l\'habitant' }, cors);
         const patch = {
           statut_key: statutKey,
@@ -138,9 +155,9 @@ export default async (req) => {
             patch.doublon_de = duplicateOf;
           }
         }
-        const [updated] = memeStatut
-          ? await svcSelect('participer_signalements', { select: TEAM_COLUMNS, id: `eq.${id}`, limit: '1' })
-          : await svcUpdate('participer_signalements', { id: `eq.${id}`, select: TEAM_COLUMNS }, patch);
+        const updated = memeStatut
+          ? await relireSignalement(id)
+          : (await svcUpdate('participer_signalements', { id: `eq.${id}`, select: TEAM_COLUMNS }, patch))[0];
         await insertEvent({
           signalementId: id, ville, type: 'statut',
           oldStatut: row.statut_key, newStatut: statutKey,

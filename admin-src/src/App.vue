@@ -11,12 +11,13 @@ import { store } from '@/lib/store.js'
 import { useTheme } from '@/lib/theme.js'
 import Confirmation from '@/cadre/Confirmation.vue'
 import MenuLateral from '@/cadre/MenuLateral.vue'
+import SessionPerdue from '@/cadre/SessionPerdue.vue'
 import { pageDe } from '@/cadre/sections.js'
 
 /* L'administration : le menu latéral, posé à gauche sur ordinateur et ouvert
  * depuis une barre sur téléphone, la page ouverte à côté, en panneau arrondi
- * sur le fond du menu, et les messages et la fenêtre de confirmation de
- * toutes les pages. Changer d'espace remonte la page sur le nouvel espace. */
+ * sur le fond du menu, l'avis d'une session fermée pendant une saisie, et les
+ * messages et la fenêtre de confirmation de toutes les pages. Changer d'espace remonte la page sur le nouvel espace. */
 const route = useRoute()
 const { theme } = useTheme()
 
@@ -57,6 +58,7 @@ watch(() => store.city, (ville) => window.OPAnalytics?.setCity(ville), { immedia
         </header>
 
         <div :class="route.meta.plein ? 'flex flex-1 flex-col pt-14 md:pt-0' : 'mx-auto w-full max-w-[1320px] flex-1 px-4 pt-[72px] pb-5 md:px-10 md:py-9'">
+          <SessionPerdue />
           <RouterView v-slot="{ Component }">
             <div :key="`${section}:${store.city}`" :class="['animate-in fade-in slide-in-from-bottom-4 duration-300', route.meta.plein && 'flex min-h-0 flex-1 flex-col']">
               <component :is="Component" />
