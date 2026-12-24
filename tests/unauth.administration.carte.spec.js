@@ -679,4 +679,13 @@ test.describe('20.2 - Carte', () => {
     await page.getByLabel('Nom du projet').focus();
     await expect.poll(async () => (await collant.boundingBox())?.y).toBeGreaterThan(180);
   });
+
+  test('20.2.28 - Les boutons de pagination portent leur nom en français', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/');
+    const suivante = page.getByRole('button', { name: 'Page suivante' });
+    await expect(page.getByRole('button', { name: 'Page précédente' })).toBeDisabled();
+    await suivante.click();
+    await expect(page.getByRole('button', { name: 'Page précédente' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: /Previous|Next/ })).toHaveCount(0);
+  });
 });
