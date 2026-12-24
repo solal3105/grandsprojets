@@ -46,13 +46,13 @@ const flux = useChoix('signaler')
 const route = useRoute()
 const router = useRouter()
 
-/* Le jeton de suivi est retiré de l'adresse dès qu'on sait ce qu'il vaut :
- * ni l'historique ni la mesure d'audience ne le gardent (analytics.js le
- * masque aussi). Une coupure n'en dit rien : il reste alors dans l'adresse,
- * et un nouvel essai ou un rechargement le relit. Seul un refus du serveur
- * dit que le lien ne mène à aucun signalement. */
+/* Le jeton de suivi est lu puis retiré de l'adresse au plus tôt : ni
+ * l'historique, ni la mesure d'audience (analytics.js le masque aussi), ni
+ * l'adresse que copie « Partager » ne le gardent. Une coupure n'en dit rien :
+ * la page le garde en mémoire, et « Réessayer » le relit. Seul un refus du
+ * serveur dit que le lien ne mène à aucun signalement. */
 const { participer_suivi: jeton } = route.query
-const oublierJeton = () => {
+if (jeton) {
   const requete = { ...route.query }
   delete requete.participer_suivi
   router.replace({ query: requete })
@@ -61,16 +61,12 @@ const oublierJeton = () => {
 const perso = shallowRef(null)
 function lirePerso() {
   lireSuiviPersonnel(String(jeton))
-    .then((suivi) => {
-      perso.value = suivi
-      oublierJeton()
-    })
+    .then((suivi) => { perso.value = suivi })
     .catch((e) => {
       if (estUnePanne(e)) {
         toast.error('Votre suivi n\'a pas pu être lu', { description: e.message, duration: 30000, action: { label: 'Réessayer', onClick: lirePerso } })
         return
       }
-      oublierJeton()
       toast.error('Ce lien de suivi ne mène à aucun signalement', { description: e.message })
     })
 }

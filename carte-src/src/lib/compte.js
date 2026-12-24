@@ -3,17 +3,26 @@
  * est celle de @admin/session.js, commune à la carte et à l'administration. */
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { cheminInterne } from '@admin/securite.js'
+import { garder, lire, oublier } from '@admin/stockage.js'
 import { client } from '@/lib/donnees/client.js'
 
 /** Une adresse qui a la forme d'une adresse e-mail. */
 export const adresseValide = (v) => typeof v === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
 
+// La page demandée attend dans l'onglet le retour de GitHub (connecterAvecGithub)
+const RETOUR_GITHUB = 'op-connexion-retour'
+
 /**
  * La page où mener la personne une fois connectée, quand elle venait d'une
- * page qui demande la session (`?redirect=`, posé par l'administration) : un
- * chemin de notre site, sinon rien.
+ * page qui demande la session (`?redirect=`, posé par l'administration), ou
+ * celle qu'elle avait demandée avant de passer par GitHub : un chemin de
+ * notre site, sinon rien.
  */
-export const retourDemande = (recherche = window.location.search) => cheminInterne(new URLSearchParams(recherche).get('redirect'))
+export function retourDemande(recherche = window.location.search) {
+  const avantGithub = lire(RETOUR_GITHUB, 'session')
+  oublier(RETOUR_GITHUB, 'session')
+  return cheminInterne(new URLSearchParams(recherche).get('redirect')) || cheminInterne(avantGithub)
+}
 
 /**
  * Demande un lien de connexion. Le lien part de notre fonction, pas de
@@ -51,17 +60,18 @@ export function lienRecu(recherche = window.location.search) {
 /**
  * Échange le jeton du lien contre une session. Seul le clic l'appelle :
  * l'antivirus d'une messagerie visite le lien sans cliquer, il ne le consomme
- * pas. Rend 'ouverte', 'refuse' (le jeton a servi ou a expiré) ou 'coupure'
- * (le serveur n'a pas répondu : le jeton n'a peut-être pas été lu, il peut
- * resservir).
+ * pas. Rend { issue: 'ouverte', session } avec la session que ce lien a
+ * ouverte, { issue: 'refuse' } (le jeton a servi ou a expiré) ou
+ * { issue: 'coupure' } (le serveur n'a pas répondu : le jeton n'a peut-être
+ * pas été lu, il peut resservir).
  */
 export async function confirmerLien({ jeton, type }) {
   try {
-    const { error } = await client().auth.verifyOtp({ token_hash: jeton, type })
-    if (!error) return 'ouverte'
-    return isAuthRetryableFetchError(error) ? 'coupure' : 'refuse'
+    const { data, error } = await client().auth.verifyOtp({ token_hash: jeton, type })
+    if (!error && data?.session) return { issue: 'ouverte', session: data.session }
+    return { issue: error && isAuthRetryableFetchError(error) ? 'coupure' : 'refuse' }
   } catch {
-    return 'coupure'
+    return { issue: 'coupure' }
   }
 }
 
@@ -73,10 +83,15 @@ export function erreurDuRetour(fragment = window.location.hash) {
   return p.get('error_code') === 'otp_expired' ? 'perime' : 'refus'
 }
 
-export const suivreSession = (rappel) => client().auth.onAuthStateChange((evenement, session) => rappel(session?.user ? session : null, evenement))
+export const suivreSession = (rappel) => client().auth.onAuthStateChange((_, session) => rappel(session?.user ? session : null))
 
-export async function connecterAvecGithub() {
-  // Retour sur la page de connexion : c'est elle qui sait où mener la personne
+/**
+ * Part se connecter chez GitHub, qui ramène à /login/ : c'est elle qui sait
+ * où mener la personne. L'adresse de retour donnée à Supabase reste celle que
+ * ses réglages acceptent ; la page demandée (`retour`) attend dans l'onglet.
+ */
+export async function connecterAvecGithub(retour = null) {
+  if (retour) garder(RETOUR_GITHUB, retour, 'session')
   try {
     const { error } = await client().auth.signInWithOAuth({
       provider: 'github',

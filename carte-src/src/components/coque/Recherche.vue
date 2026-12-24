@@ -86,7 +86,12 @@ let controleur = null
 async function chercher(q) {
   controleur?.abort()
   sansAdresses.value = false
-  if (q.trim().length < 3) { adresses.value = []; return }
+  // Trop court pour chercher une adresse : la recherche partie, abandonnée, ne fait plus attendre
+  if (q.trim().length < 3) {
+    adresses.value = []
+    enCours.value = false
+    return
+  }
   const frappe = new AbortController()
   controleur = frappe
   enCours.value = true

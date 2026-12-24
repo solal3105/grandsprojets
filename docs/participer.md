@@ -84,9 +84,14 @@ personne réappuie sur « Envoyer » et renvoie le même contenu. Avant les quot
 `participer-submit` cherche un dépôt de la dernière heure du même navigateur
 avec la même adresse, la même catégorie, le même point, les mêmes mots, la même
 adresse écrite et la même photo (`depotDejaRecu`), et répond comme la première
-fois (`transmis`, `ajoute` ou `a_confirmer`), sans nouvelle ligne ni email.
-Sans identifiant de navigateur (stockage refusé), rien ne dit que c'est la même
-personne : le nouvel essai fait un second dépôt.
+fois (`transmis`, `ajoute` ou `a_confirmer`), sans nouvelle ligne. Un dépôt
+qui attend seul sa confirmation reçoit de nouveau son lien, le même : la
+fonction a pu être coupée entre l'enregistrement et l'envoi, et sans ce message
+le dépôt resterait un orphelin. Ce renvoi passe par la réservation des envois
+publics (`reserve_public_mail`, type `participer-renvoi`, plafonds `RENVOIS`) :
+réessayer en boucle ne fait pas de l'adresse saisie une cible. Sans identifiant
+de navigateur (stockage refusé), rien ne dit que c'est la même personne : le
+nouvel essai fait un second dépôt.
 
 La reconnaissance s'éteint d'elle-même : un signalement anonymisé n'a plus ni
 adresse ni empreinte, un navigateur dont on efface les données tire un nouvel
@@ -196,7 +201,7 @@ Pour un hébergement européen des emails citoyens, configurer `BREVO_API_KEY`
   fuite** (GeoJSON sans e-mail ni jeton), sur la ville `test-e2e`.
 - `tests/unauth.participer-submit.spec.js` : le dépôt et la confirmation par
   navigateur, sur une fausse base (nouvel essai après une réponse perdue :
-  0.91.15 à 0.91.18).
+  0.91.15 à 0.91.18 et 0.91.20).
 - `tests/unauth.carte.spec.js` (0.7) : le module sur la carte et le formulaire de
   bout en bout, avec un serveur simulé (série de points : 0.7.8).
 - `tests/unauth.administration.signalement.spec.js` (20.3) : la file, la fiche, les

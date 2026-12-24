@@ -142,7 +142,7 @@ async function github() {
   erreur.value = ''
   occupe.value = 'github'
   mesurer('login_github_started')
-  if (await connecterAvecGithub()) return
+  if (await connecterAvecGithub(retour)) return
   occupe.value = ''
   erreur.value = "La connexion par GitHub n'a pas pu démarrer. Réessayez, ou recevez un lien par e-mail."
 }
@@ -154,10 +154,11 @@ async function confirmer() {
   // Poste partagé : la session qui part ne doit pas recevoir les gestes de la suivante
   if (ouverte.value) window.OPAnalytics?.reset?.()
   confirmation = true
-  const issue = await confirmerLien(lien)
+  const { issue, session } = await confirmerLien(lien)
   if (issue === 'ouverte') {
     mesurer('login_link_confirmed')
-    return // la session suivie mène la personne à sa carte
+    arriver(session)
+    return
   }
   confirmation = false
   occupe.value = ''
@@ -205,13 +206,12 @@ async function arriver(session) {
 
 // Un lien reçu (ou abîmé) attend le geste de la personne : la session déjà
 // ouverte dans ce navigateur, celle d'un collègue peut-être, ne l'avale pas.
-// Seule celle que ce lien ouvre mène plus loin.
-suivreSession((session, evenement) => {
-  if (lien && !(confirmation && evenement === 'SIGNED_IN')) {
-    if (!confirmation) ouverte.value = session
-    return
-  }
-  arriver(session)
+// Seule celle que l'échange du lien rend mène plus loin (confirmer) :
+// Supabase redit la session gardée à chaque retour sur l'onglet, même
+// pendant l'échange, et ce qu'il annonce alors n'est pas la session du lien.
+suivreSession((session) => {
+  if (!lien) arriver(session)
+  else if (!confirmation) ouverte.value = session
 })
 </script>
 

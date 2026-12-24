@@ -43,6 +43,8 @@ function installerFausseBase(etat = {}) {
     compter: () => 0,
     insertionEchoue: false,
     mailEchoue: false,
+    mailsMuets: 0, // envois qui ne répondent jamais : la fonction est coupée pendant l'envoi
+    reservation: 'reserved', // ce que dit la réservation des envois publics
     lignes: [],
     photos: new Map(),
     ...etat,
@@ -58,6 +60,7 @@ function installerFausseBase(etat = {}) {
     appels.push(appel);
 
     if (url.hostname === 'api.resend.com') {
+      if (e.mailsMuets > 0) { e.mailsMuets -= 1; return new Promise(() => {}); }
       return e.mailEchoue ? new Response('refus', { status: 500 }) : reponse({ id: 'mail-1' });
     }
     const p = url.pathname;
@@ -76,9 +79,10 @@ function installerFausseBase(etat = {}) {
       return new Response('[]', { status: 200, headers: { 'content-range': `0-0/${n}` } });
     }
     if (p === '/rest/v1/rpc/participer_next_reference') return reponse('SIG-0042');
+    if (p === '/rest/v1/rpc/reserve_public_mail') return reponse(e.reservation);
     if (p === '/rest/v1/participer_signalements' && methode === 'POST') {
       if (e.insertionEchoue) return new Response('violation', { status: 409 });
-      e.lignes.push({ ...corps[0], email_confirmed: false });
+      e.lignes.push({ ...corps[0], email_confirmed: false, confirm_token: 'jeton-confirmation' });
       return reponse([{ ...corps[0], confirm_token: 'jeton-confirmation', suivi_token: 'jeton-suivi', created_at: '2026-11-01T10:00:00Z' }]);
     }
     if (p === '/rest/v1/participer_signalements' && methode === 'PATCH') {
@@ -290,18 +294,23 @@ test.describe('0.91 - Dépôt d\'un signalement citoyen, de bout en bout', () =>
      réappuie sur « Envoyer ». Les compteurs suivent les dépôts gardés. */
   const compterGardes = (f, e) => filtrer(e.lignes, f).length;
 
-  test('0.91.15 - RÉGRESSION : un nouvel essai après une réponse perdue ne fait ni second signalement ni second email', async () => {
+  /** Le lien de confirmation que porte un message envoyé. */
+  const lienDe = (mail) => /https:\/\/\S+\/api\/participer\/confirm\?\S+/.exec(mail.corps.text)?.[0];
+
+  test('0.91.15 - RÉGRESSION : un nouvel essai après une réponse perdue ne fait pas de second signalement, et renvoie le même lien', async () => {
     // Il rejoignait la série en cours : « Point enregistré », et la collectivité recevait deux fois la même plaque d'égout
     const appels = installerFausseBase({ reglages: { notify_email: 'mairie@example.org', quota_email_jour: 1 }, compter: compterGardes });
     const corps = { ...BASE, appareil: APPAREIL, photo: PHOTO };
     const premier = await (await depot(corps)).json();
     expect(premier).toEqual({ ok: true, etat: 'a_confirmer' });
-    // Au plafond du jour, le nouvel essai n'est pas refusé : il n'ajoute rien
+    // Au plafond du jour, le nouvel essai n'est pas refusé : il n'ajoute rien, et le même lien repart
     const r = await depot(corps);
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual(premier);
     expect(appelsVers(appels, '/rest/v1/participer_signalements', 'POST')).toHaveLength(1);
-    expect(mails(appels)).toHaveLength(1);
+    const [envoye, renvoye] = mails(appels);
+    expect(lienDe(renvoye)).toBe(lienDe(envoye));
+    expect(lienDe(envoye)).toContain('token=jeton-confirmation');
   });
 
   test('0.91.16 - RÉGRESSION : le nouvel essai d\'un point ajouté à une série, ou déjà transmis, reçoit la même réponse', async () => {
@@ -336,6 +345,26 @@ test.describe('0.91 - Dépôt d\'un signalement citoyen, de bout en bout', () =>
     await depot(BASE);
     await depot(BASE);
     expect(appelsVers(sansAppareil, '/rest/v1/participer_signalements', 'POST')).toHaveLength(2);
+  });
+
+  test('0.91.20 - RÉGRESSION : un dépôt gardé dont l\'email n\'est jamais parti le reçoit au nouvel essai, sans devenir une cible', async () => {
+    // La fonction coupée pendant l'envoi (fournisseur muet jusqu'à la limite de temps) : la ligne reste, rien n'est parti.
+    // Le nouvel essai répondait « Le message de confirmation est parti », et le signalement restait un orphelin.
+    const appels = installerFausseBase({ mailsMuets: 1, compter: compterGardes });
+    const corps = { ...BASE, appareil: APPAREIL };
+    depot(corps);
+    await expect.poll(() => mails(appels).length).toBe(1);
+    expect(await (await depot(corps)).json()).toEqual({ ok: true, etat: 'a_confirmer' });
+    expect(appels.base.lignes).toHaveLength(1);
+    expect(mails(appels)).toHaveLength(2);
+    expect(lienDe(mails(appels)[1])).toContain('token=jeton-confirmation');
+    // Chaque renvoi passe par la réservation des envois publics : au plafond de l'adresse, plus rien ne part
+    const reservations = appelsVers(appels, '/rest/v1/rpc/reserve_public_mail');
+    expect(reservations).toHaveLength(1);
+    expect(reservations[0].corps).toMatchObject({ p_kind: 'participer-renvoi', p_recipient: 'habitant@example.org' });
+    appels.base.reservation = 'recipient';
+    expect(await (await depot(corps)).json()).toEqual({ ok: true, etat: 'a_confirmer' });
+    expect(mails(appels)).toHaveLength(2);
   });
 
   test('0.91.18 - Un dépôt annulé faute d\'email se refait au nouvel essai, avec son email', async () => {

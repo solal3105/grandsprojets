@@ -506,6 +506,28 @@ test.describe('20.3 - Signalement', () => {
     await expect(statut('Reçu')).toBeChecked();
   });
 
+  /** Relecture de la vague 2 : sur le poste partagé d'une mairie, la réponse commencée restait dans l'onglet pour le collègue suivant. */
+  test('20.3.24 - RÉGRESSION : la réponse commencée par un agent ne revient pas sous le nom du collègue qui se connecte ensuite', async ({ page }) => {
+    await simulerAdministration(page);
+    // Un autre compte de l'espace ouvre sa session dans le même onglet
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('collegue') !== 'oui') return;
+      const s = JSON.parse(localStorage.getItem('grandsprojets-auth'));
+      localStorage.setItem('grandsprojets-auth', JSON.stringify({ ...s, user: { ...s.user, id: 'u2', email: 'julien.martin@ville-exemple.fr' } }));
+    });
+    await page.goto('/admin/participer/');
+    await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
+    const fiche = page.locator('#pt-detail');
+    await ouvrir(page, 'SIG-2611');
+    await fiche.locator('#ptadm-message').fill('Réponse personnelle de l\'agent qui part.');
+
+    await page.evaluate(() => sessionStorage.setItem('collegue', 'oui'));
+    await page.reload();
+    await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
+    await ouvrir(page, 'SIG-2611');
+    await expect(fiche.locator('#ptadm-message')).toHaveValue('');
+  });
+
   test('20.3.17 - Au-delà de 5 000 signalements, les chiffres de la file les comptent tous', async ({ page }) => {
     // Un espace qui a résolu 5 200 signalements, posé avant le chargement de la base simulée
     await page.addInitScript(() => {

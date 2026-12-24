@@ -322,9 +322,13 @@ test.describe('20.2 - Carte', () => {
   });
 
   test('20.2.15 - Sans espace ouvert, la carte ne s\'ouvre pas et n\'accuse pas le navigateur', async ({ page }) => {
-    await simulerAdministration(page, { role: 'invited' });
-    // Un compte rattaché à aucun espace
-    await page.addInitScript(() => { window.__base.tables.profiles[0].ville = []; });
+    // Un super administrateur sur une plateforme qui n'a encore aucun espace
+    // (un compte rattaché à aucun espace a son propre écran : 20.14.7)
+    await simulerAdministration(page, { role: 'global' });
+    await page.addInitScript(() => {
+      window.__base.tables.profiles[0].ville = ['global'];
+      window.__base.tables.city_branding = [];
+    });
     await page.goto('/admin/contributions/');
     await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });
     await expect(page.getByRole('button', { name: /^Espace / })).toHaveAttribute('aria-label', 'Espace Aucun espace');

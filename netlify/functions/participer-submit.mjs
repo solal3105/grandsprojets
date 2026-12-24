@@ -19,8 +19,12 @@
    Un nouvel essai après une réponse perdue (ascenseur, tunnel, fonction
    coupée après l'insertion) renvoie le même dépôt : même navigateur, même
    adresse, même contenu. Il n'en fait pas un second : le serveur reconnaît
-   celui de la dernière heure et répond comme la première fois, sans nouvel
-   email (`depotDejaRecu`).
+   celui de la dernière heure et répond comme la première fois
+   (`depotDejaRecu`). Un dépôt qui attend seul sa confirmation reçoit de
+   nouveau son lien : la fonction a pu être coupée avant l'envoi, et sans ce
+   message il resterait un orphelin. Ce renvoi passe par la réservation des
+   envois publics (`RENVOIS`) : réessayer en boucle ne fait pas de l'adresse
+   saisie une cible.
 
    Garde-fous : honeypot invisible (`website`), quotas journaliers par IP salée
    et par email (administrables dans participer_settings), photo bornée à 4 Mo
@@ -28,6 +32,7 @@
    ============================================================================ */
 
 import { isValidCityCode } from './lib/http.mjs';
+import { ipHashOf, maySend, reservePublicMail } from './lib/public-mail.mjs';
 import {
   EMAIL_RE,
   PHOTO_MIMES,
@@ -60,6 +65,9 @@ import {
 const DATA_URL_RE = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/;
 const PHOTO_EXT = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' };
 const TABLE = 'participer_signalements';
+
+// Renvois d'un lien de confirmation sur vingt-quatre heures, comme les autres formulaires publics
+export const RENVOIS = { ip: 10, recipient: 3, total: 100 };
 
 /**
  * Valide et normalise le corps d'un dépôt, sans accès à la base : une requête
@@ -142,13 +150,15 @@ const enAttente = (d, appareilHash) => svcCount(TABLE, { ...duNavigateur(d, appa
  * Le même dépôt, déjà reçu dans la dernière heure depuis ce navigateur avec
  * cette adresse : même catégorie, même point, mêmes mots, même adresse écrite
  * et même photo (comparée octet par octet, seulement quand tout le reste est
- * identique). Rend la réponse qu'il a reçue, ou null. Sans identifiant de
- * navigateur, rien ne permet de dire que c'est la même personne qui réessaie.
+ * identique). Rend { reponse } avec la réponse qu'il a reçue, plus `jeton`,
+ * son jeton de confirmation, quand il attend seul la confirmation ; ou null.
+ * Sans identifiant de navigateur, rien ne permet de dire que c'est la même
+ * personne qui réessaie.
  */
 async function depotDejaRecu(d, appareilHash) {
   if (!appareilHash) return null;
   const recus = await svcSelect(TABLE, {
-    select: 'reference,email_confirmed,description,adresse,photo_path',
+    select: 'reference,email_confirmed,description,adresse,photo_path,confirm_token',
     ...duNavigateur(d, appareilHash),
     category_key: `eq.${d.categoryKey}`, lat: `eq.${d.lat}`, lng: `eq.${d.lng}`, created_at: `gte.${debutDeSerie()}`,
     order: 'created_at.desc',
@@ -158,12 +168,30 @@ async function depotDejaRecu(d, appareilHash) {
     // Une photo gardée qui ne se relit pas : dans le doute, c'est un autre dépôt, rien ne se perd
     const gardee = d.photo ? await storageDownload(BUCKET_PHOTOS, r.photo_path).catch(() => null) : null;
     if (d.photo && !gardee?.bytes.equals(d.photo.bytes)) continue;
-    if (r.email_confirmed) return { ok: true, etat: 'transmis', reference: r.reference };
-    // Seul en attente, il a reçu l'email de confirmation ; sinon il a rejoint la série des autres
+    if (r.email_confirmed) return { reponse: { ok: true, etat: 'transmis', reference: r.reference } };
+    // Seul en attente, il est celui qu'a confirmé l'email ; sinon il a rejoint la série des autres
     const n = await enAttente(d, appareilHash);
-    return n > 1 ? { ok: true, etat: 'ajoute', en_attente: n } : { ok: true, etat: 'a_confirmer' };
+    return n > 1 ? { reponse: { ok: true, etat: 'ajoute', en_attente: n } } : { reponse: { ok: true, etat: 'a_confirmer' }, jeton: r.confirm_token };
   }
   return null;
+}
+
+/**
+ * L'email qui confirme l'adresse, et avec elle le dépôt. La ville passe avant
+ * le jeton dans le lien : coupé par une messagerie, il mène encore à la carte
+ * de la commune (participer-confirm). Le nom de la carte n'y est qu'un
+ * repère : s'il ne se lit pas, le message part sans lui.
+ */
+async function envoyerConfirmation(d, jeton, { ctx, categorie, groupe }) {
+  const [marque] = await svcSelect('city_branding', { select: 'brand_name', ville: `eq.${d.ville}`, limit: '1' }).catch(() => []);
+  return mailConfirmation({
+    to: d.email,
+    confirmUrl: `${SITE}/api/participer/confirm?ville=${d.ville}&token=${jeton}`,
+    replyTo: ctx.settings?.notify_email || null,
+    groupe,
+    espace: String(marque?.brand_name || '').trim() || null,
+    categorie: categorie.label || null,
+  });
 }
 
 /**
@@ -229,8 +257,11 @@ export default async (req, context) => {
     const appareilHash = d.appareil ? await hashAppareil(d.appareil) : null;
     const dejaRecu = await depotDejaRecu(d, appareilHash);
     if (dejaRecu) {
-      console.log(`[participer-submit] nouvel essai d'un dépôt déjà reçu pour ${d.ville} (${dejaRecu.etat}) : rien de plus`);
-      return jsonResp(200, dejaRecu, cors);
+      const { reponse, jeton } = dejaRecu;
+      const renvoi = jeton ? await reservePublicMail({ kind: 'participer-renvoi', ipHash: await ipHashOf(context?.ip), email: d.emailNorm, limits: RENVOIS }) : null;
+      const mail = renvoi && maySend(renvoi) ? await envoyerConfirmation(d, jeton, { ctx, categorie, groupe: true }) : null;
+      console.log(`[participer-submit] nouvel essai d'un dépôt déjà reçu pour ${d.ville} (${reponse.etat}) : ${mail ? `lien renvoyé (${mail.status})` : 'rien de plus'}`);
+      return jsonResp(200, reponse, cors);
     }
 
     const ipHash = await hashIp(context?.ip);
@@ -261,19 +292,8 @@ export default async (req, context) => {
 
     /* Sans le message de confirmation, le dépôt est un orphelin invisible de
        tous : mieux vaut le refuser franchement que laisser l'habitant croire
-       qu'il a signalé quelque chose. La ville passe avant le jeton dans le
-       lien : coupé par une messagerie, il mène encore à la carte de la
-       commune (participer-confirm). Le nom de la carte n'y est qu'un repère :
-       s'il ne se lit pas, le message part sans lui. */
-    const [marque] = await svcSelect('city_branding', { select: 'brand_name', ville: `eq.${d.ville}`, limit: '1' }).catch(() => []);
-    const mail = await mailConfirmation({
-      to: d.email,
-      confirmUrl: `${SITE}/api/participer/confirm?ville=${d.ville}&token=${row.confirm_token}`,
-      replyTo: ctx.settings?.notify_email || null,
-      groupe: Boolean(appareilHash),
-      espace: String(marque?.brand_name || '').trim() || null,
-      categorie: categorie.label || null,
-    });
+       qu'il a signalé quelque chose. */
+    const mail = await envoyerConfirmation(d, row.confirm_token, { ctx, categorie, groupe: Boolean(appareilHash) });
     if (mail.status !== 'envoye') {
       await svcDelete(TABLE, { id: `eq.${id}` });
       if (photoPath) await storageDelete(BUCKET_PHOTOS, [photoPath]);

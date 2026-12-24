@@ -473,6 +473,25 @@ test.describe('0.5 - Carte : recherche', () => {
     await expect(dialogue.getByRole('option', { name: /1 Place Bellecour/ })).toBeVisible();
   });
 
+  test('0.5.6 - RÉGRESSION : effacer une lettre pendant la recherche d\'une adresse n\'y laisse pas l\'attente tourner', async ({ page }) => {
+    await ouvrirCarte(page);
+    // La Géoplateforme tarde à répondre à « rue »
+    let repondre;
+    const lente = new Promise((r) => { repondre = r; });
+    await page.route('https://data.geopf.fr/**', async (route) => { await lente; await route.fulfill({ json: { type: 'FeatureCollection', features: [] } }).catch(() => {}); });
+    await page.getByRole('button', { name: /Chercher un projet/ }).click();
+    const dialogue = page.getByRole('dialog');
+    await expect(dialogue.getByRole('option').first()).toBeVisible({ timeout: 10000 });
+    const attente = dialogue.getByRole('status', { name: 'Chargement' });
+    const demande = page.waitForRequest((r) => r.url().startsWith('https://data.geopf.fr/geocodage/search'));
+    await page.keyboard.type('rue');
+    await demande;
+    await expect(attente).toBeVisible();
+    await page.keyboard.press('Backspace');
+    await expect(attente).toHaveCount(0);
+    repondre();
+  });
+
   test('0.5.4 - RÉGRESSION : les adresses se cherchent dans le département de l\'espace, plus dans toute la France', async ({ page }) => {
     await ouvrirCarte(page);
     const tape = 'combe aux loups';
@@ -1002,7 +1021,7 @@ test.describe('0.7 - Carte : Signalement', () => {
     await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Cette photo ne peut pas être jointe' })).toBeVisible();
   });
 
-  test('0.7.29 - RÉGRESSION : un lien de suivi lu pendant une coupure garde son jeton, et se réessaie', async ({ page }) => {
+  test('0.7.29 - RÉGRESSION : un lien de suivi lu pendant une coupure se réessaie, sans laisser son jeton dans l\'adresse', async ({ page }) => {
     await simulerSignalement(page);
     let coupe = true;
     await page.route('**/api/participer/detail?token=*', (route) => (coupe ? route.abort('internetdisconnected') : route.fallback()));
@@ -1011,7 +1030,8 @@ test.describe('0.7 - Carte : Signalement', () => {
     await expect(message).toBeVisible({ timeout: 20000 });
     await expect(message).toContainText('Vérifiez votre connexion');
     await expect(page.getByText('ne mène à aucun signalement')).toHaveCount(0);
-    expect(page.url()).toContain('participer_suivi=jeton-essai');
+    // Le jeton ouvre un signalement privé : « Partager » copie l'adresse, il ne doit pas y être resté
+    await expect(page).not.toHaveURL(/jeton-essai/);
     coupe = false;
     await message.getByRole('button', { name: 'Réessayer' }).click();
     await expect(page.getByText('Cette page de suivi est personnelle')).toBeVisible();

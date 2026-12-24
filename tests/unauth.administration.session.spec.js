@@ -148,7 +148,7 @@ test.describe('20.14 - Session de l\'administration', () => {
       localStorage.setItem('grandsprojets-auth', JSON.stringify({ ...s, expires_at: Math.floor(Date.now() / 1000) - 60 }));
     });
     await publierLeSignalement(page);
-    await expect(messages(page).filter({ hasText: 'Signalement publié sur la carte.' })).toBeVisible();
+    await expect(messages(page).filter({ hasText: 'Signalement SIG-2597 publié sur la carte.' })).toBeVisible();
     expect(jetons).toEqual(['Bearer jeton-neuf']);
   });
 
@@ -156,10 +156,10 @@ test.describe('20.14 - Session de l\'administration', () => {
   test('20.14.5 - Une fonction serveur coupée, en panne ou qui refuse : chaque cas a sa phrase', async ({ page }) => {
     await ouvrirSignalementEnCours(page);
     const issues = [
-      [(route) => route.abort('internetdisconnected'), 'Le signalement n\'a pas changé : le serveur ne répond pas. Vérifiez votre connexion, puis réessayez'],
-      [(route) => route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' }), 'Le signalement n\'a pas changé : le serveur n\'a pas pu traiter la demande. Réessayez dans quelques instants'],
-      [(route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"Non authentifié"}' }), 'Le signalement n\'a pas changé : votre session a expiré. Reconnectez-vous, puis réessayez'],
-      [(route) => route.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"Ce signalement n\'appartient pas à cet espace."}' }), 'Le signalement n\'a pas changé : Ce signalement n\'appartient pas à cet espace.'],
+      [(route) => route.abort('internetdisconnected'), 'Le signalement SIG-2597 n\'a pas changé : le serveur ne répond pas. Vérifiez votre connexion, puis réessayez'],
+      [(route) => route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' }), 'Le signalement SIG-2597 n\'a pas changé : le serveur n\'a pas pu traiter la demande. Réessayez dans quelques instants'],
+      [(route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"Non authentifié"}' }), 'Le signalement SIG-2597 n\'a pas changé : votre session a expiré. Reconnectez-vous, puis réessayez'],
+      [(route) => route.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"Ce signalement n\'appartient pas à cet espace."}' }), 'Le signalement SIG-2597 n\'a pas changé : Ce signalement n\'appartient pas à cet espace.'],
     ];
     for (const [reponse, phrase] of issues) {
       await page.unroute('**/api/participer/update');

@@ -378,6 +378,56 @@ test.describe('0.98 - Lien de connexion', () => {
     expect(m.texte).toContain('Ouvrez ce lien sur l’appareil où vous voulez vous connecter');
     expect(m.texte.replace(/https?:\/\/\S+/g, '')).not.toContain("'");
   });
+
+  /**
+   * Relecture de la vague 2 : Supabase redit la session gardée (celle du
+   * collègue) chaque fois que l'onglet redevient visible, même pendant
+   * l'échange du lien. Sur un réseau lent, Sophie qui changeait d'onglet le
+   * temps de l'échange arrivait dans l'administration au nom de Julien.
+   */
+  test('0.98.23 - RÉGRESSION : revenir sur l\'onglet pendant l\'échange du lien n\'ouvre pas la session du collègue', async ({ page }) => {
+    await page.addInitScript((s) => { if (!sessionStorage.getItem('pose')) { sessionStorage.setItem('pose', '1'); localStorage.setItem('grandsprojets-auth', JSON.stringify(s)); } }, sessionDe('julien.agent@ville-exemple.fr'));
+    let repondre;
+    const reponse = new Promise((r) => { repondre = r; });
+    const appels = [];
+    await page.route(/\/auth\/v1\/verify/, async (route) => {
+      appels.push(route.request().postDataJSON());
+      await reponse;
+      await route.fulfill({ contentType: 'application/json', body: JSON.stringify(sessionDe('sophie.agent@ville-exemple.fr')) });
+    });
+    await page.route('**/admin/**', (route) => route.fulfill({ contentType: 'text/html', body: '<p>administration</p>' }));
+    await page.goto('/login/?type=magiclink&token_hash=h-sophie&redirect=%2Fadmin%2F', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', ME_CONNECTER).click();
+    await expect.poll(() => appels.length).toBe(1);
+    // L'échange traîne ; Sophie va voir sa messagerie, puis revient sur l'onglet
+    await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(1500);
+    expect(new URL(page.url()).pathname).toBe('/login/');
+    repondre();
+    await page.waitForURL((u) => u.pathname === '/admin/', { timeout: 15000 });
+    expect((await sessionGardee(page)).user.email).toBe('sophie.agent@ville-exemple.fr');
+  });
+
+  /** Relecture de la vague 2 : le retour de GitHub perdait la page demandée, que le lien du courriel garde. */
+  test('0.98.24 - Par GitHub aussi, la connexion ramène à la page demandée', async ({ page, baseURL }) => {
+    const sophie = sessionDe('sophie.agent@ville-exemple.fr');
+    const retours = [];
+    // GitHub accepte et Supabase revient sur l'adresse qu'on lui a donnée, la session dans le fragment
+    await page.route(`${SUPABASE_URL}/auth/v1/authorize**`, (route) => {
+      const vers = new URL(route.request().url()).searchParams.get('redirect_to');
+      retours.push(vers);
+      const fragment = new URLSearchParams({ access_token: sophie.access_token, refresh_token: sophie.refresh_token, expires_in: '3600', expires_at: String(sophie.expires_at), token_type: 'bearer' });
+      return route.fulfill({ status: 302, headers: { location: `${vers}#${fragment}` } });
+    });
+    await page.route(`${SUPABASE_URL}/auth/v1/user`, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(sophie.user) }));
+    await page.route('**/admin/**', (route) => route.fulfill({ contentType: 'text/html', body: '<p>administration</p>' }));
+    await page.goto('/login/?redirect=%2Fadmin%2Fparticiper%2F%3Fespace%3Dville-exemple&raison=session', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Continuer avec GitHub' }).click();
+    await page.waitForURL((u) => u.pathname === '/admin/participer/', { timeout: 15000 });
+    expect(new URL(page.url()).search).toBe('?espace=ville-exemple');
+    // L'adresse de retour donnée à Supabase reste celle que ses réglages acceptent
+    expect(retours).toEqual([`${baseURL}/login/`]);
+  });
 });
 
 /**

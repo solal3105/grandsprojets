@@ -27,3 +27,12 @@ export function garder(cle, valeur, duree = 'local') {
     return false
   }
 }
+
+/** Retire la valeur gardée sous cette clé, quand le navigateur l'accorde. */
+export function oublier(cle, duree = 'local') {
+  try {
+    ouvrir(duree).removeItem(cle)
+  } catch {
+    // Stockage refusé : rien n'y était gardé
+  }
+}
