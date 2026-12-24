@@ -89,9 +89,20 @@ const suite = (rang) => (sansAnimation.value ? {} : {
   transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.08 + rang * 0.06 },
 })
 
-// Un moment qui en remplace un autre est annoncé : son titre prend le focus
+/* Un moment qui en remplace un autre est annoncé : son titre prend le focus
+ * dès qu'il existe. L'ancien moment sort d'abord (AnimatePresence attend sa
+ * sortie), si bien que le nouveau titre n'est là qu'après elle : le focus
+ * suit la référence, pas une durée. « Changer d'adresse » rend le champ, sa
+ * saisie choisie, plutôt que le titre. */
 const titre = ref()
-watch(etat, () => setTimeout(() => titre.value?.focus({ preventScroll: true }), sansAnimation.value ? 0 : 360))
+let viser = null
+watch(etat, () => { viser ??= 'titre' })
+watch(titre, (el) => {
+  if (!el || !viser) return
+  if (viser === 'champ') champ.value?.$el?.select?.()
+  else el.focus({ preventScroll: true })
+  viser = null
+}, { flush: 'post' })
 
 const champ = ref()
 onMounted(() => {
@@ -134,8 +145,8 @@ async function envoyer() {
 function changerAdresse() {
   erreur.value = ''
   nouvelEnvoi.value = ''
+  viser = 'champ'
   etat.value = 'formulaire'
-  setTimeout(() => champ.value?.$el?.select?.(), sansAnimation.value ? 0 : 400)
 }
 
 async function github() {
