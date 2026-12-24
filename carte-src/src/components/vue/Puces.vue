@@ -7,8 +7,10 @@ import Icone from '@/components/Icone.vue'
 /* Les filtres d'une liste en pastilles qui passent à la ligne : « Tout », puis
  * chaque catégorie avec son icône et sa couleur. Plusieurs se combinent ; la
  * pastille choisie passe à l'encre, comme tout ce qui agit, et au contraste
- * élevé, qui efface les fonds, à la couleur de sélection du système. Au-delà de deux
- * lignes, les suivantes se déplient à la demande, pour que la liste reste en vue. */
+ * élevé, qui efface les fonds, à la couleur de sélection du système, posée telle
+ * quelle (sans quoi le navigateur peint sous le texte un fond de page qui l'efface).
+ * Au-delà de deux lignes, les suivantes se déplient à la demande, pour que la liste
+ * reste en vue. */
 defineProps({
   options: { type: Array, required: true }, // [{ cle, nom, icone?, couleur? , nombre? }]
   libelle: { type: String, required: true },
@@ -28,7 +30,7 @@ useResizeObserver(groupe, () => {
 })
 
 const PUCE = 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:scale-[0.97]'
-const ACTIVE = 'border-foreground bg-foreground text-background forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]'
+const ACTIVE = 'border-foreground bg-foreground text-background forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none forced-colors:focus-visible:outline-[CanvasText]'
 const INACTIVE = 'border-foreground/10 bg-background/50 text-foreground/80 hover:border-foreground/20 hover:text-foreground dark:bg-white/5'
 </script>
 

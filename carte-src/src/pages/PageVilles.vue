@@ -136,7 +136,7 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
             v-for="r in [{ code: '', nom: 'Toutes les régions' }, ...regions]"
             :key="r.code"
             :value="r.code"
-            :class="[PUCE, region === r.code ? 'text-background hover:bg-transparent hover:text-background forced-colors:text-[HighlightText]' : 'text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground']"
+            :class="[PUCE, region === r.code ? 'text-background hover:bg-transparent hover:text-background forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none forced-colors:focus-visible:outline-[CanvasText]' : 'text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground']"
           >
             <Motion
               v-if="region === r.code"

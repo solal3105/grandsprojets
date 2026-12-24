@@ -67,6 +67,26 @@ const contraste = (page, couleur, fond, opacite = 1) => page.evaluate(([couleur,
   return (a + 0.05) / (b + 0.05);
 }, [couleur, fond, opacite]);
 
+/** Contraste entre le pixel le plus clair et le plus sombre d'une zone de l'écran, telle que le navigateur l'a peinte. */
+async function ecartPeint(page, zone) {
+  const png = (await page.screenshot({ clip: zone })).toString('base64');
+  return page.evaluate(async (png) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${png}`;
+    await img.decode();
+    const ctx = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, img.width, img.height).data;
+    const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    let [min, max] = [1, 0];
+    for (let i = 0; i < d.length; i += 4) {
+      const l = 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]);
+      [min, max] = [Math.min(min, l), Math.max(max, l)];
+    }
+    return (max + 0.05) / (min + 0.05);
+  }, png);
+}
+
 const chantier = (gid, name, adresse, date_debut, date_fin, decalage) => ({
   type: 'Feature',
   geometry: { type: 'Point', coordinates: [4.835 + decalage, 45.764 + decalage / 2] },
@@ -94,14 +114,25 @@ async function ouvrirTravaux(page) {
 test.describe('0.160 - Lire au zoom fort, au contraste élevé et au lecteur d\'écran', () => {
 
   test.describe('contraste élevé de Windows', () => {
-    test.use({ forcedColors: 'active' });
+    // forcedColors n'est pas une option des essais : elle passe par celles du contexte
+    test.use({ contextOptions: { forcedColors: 'active' } });
 
     test('0.160.1 - Puces d\'une ville : le focus a un contour et la puce choisie se distingue des autres', async ({ page }) => {
       await page.goto(VILLE, { waitUntil: 'domcontentloaded' });
+      expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
       const puces = page.getByRole('group', { name: 'Catégories de projets' });
       await expect(puces.getByRole('button').nth(1)).toBeVisible({ timeout: 20000 });
       const fond = (bouton) => bouton.evaluate((el) => getComputedStyle(el).backgroundColor);
-      expect(await fond(puces.getByRole('button', { name: 'Tout' }))).not.toBe(await fond(puces.getByRole('button').nth(1)));
+      const tout = puces.getByRole('button', { name: 'Tout' });
+      expect(await fond(tout)).not.toBe(await fond(puces.getByRole('button').nth(1)));
+      // Et son nom se lit sur la couleur de sélection (le navigateur ne peint pas de fond de page sous lui)
+      const texte = await tout.evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const b = r.getBoundingClientRect();
+        return { x: b.x + 1, y: b.y + 1, width: b.width - 2, height: b.height - 2 };
+      });
+      expect(await ecartPeint(page, texte)).toBeGreaterThanOrEqual(4.5);
 
       await tabJusqua(page, () => Boolean(document.activeElement?.closest('[role="group"][aria-label="Catégories de projets"]')));
       const c = await contour(page);
@@ -154,6 +185,8 @@ test.describe('0.160 - Lire au zoom fort, au contraste élevé et au lecteur d\'
       // Le parcours a traversé la liste des chantiers et atteint les commandes de la carte
       expect(vus.some((v) => v.nom.startsWith('Réfection des trottoirs'))).toBe(true);
       await tabJusqua(page, () => document.activeElement?.getAttribute('aria-label') === 'Fond et couches' || document.activeElement?.getAttribute('aria-label') === 'Fond de carte');
+      // L'infobulle de la commande quittée s'efface d'abord
+      await expect(page.locator('[data-slot="tooltip-content"][data-state="closed"]')).toHaveCount(0);
       expect(await focusEnVue(page)).toBe(true);
     });
 
