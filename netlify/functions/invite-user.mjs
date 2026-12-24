@@ -20,8 +20,9 @@ import { envoyerEmail, EQUIPE } from './lib/mail.mjs';
 import { getAuthedUser, getCorsHeaders, jsonResp, preflightResp } from './lib/http.mjs';
 import { authLien, authSupprimer, hasServiceKey, svcInsert, svcRpc, svcSelect } from './lib/supabase-service.mjs';
 
-// bonjour@openprojets.com n'a pas de boîte : une réponse arrive à l'équipe,
-// ou aux adresses de INVITATION_REPLY_TO quand la variable est posée.
+// bonjour@openprojets.com n'a pas de boîte : une réponse va à la personne qui
+// invite ; à défaut, à l'équipe, ou aux adresses de INVITATION_REPLY_TO quand
+// la variable est posée.
 const REPONDRE_A = process.env.INVITATION_REPLY_TO
   ? process.env.INVITATION_REPLY_TO.split(',').map((a) => a.trim()).filter(Boolean)
   : EQUIPE;
@@ -60,8 +61,8 @@ const annuaire = {
 };
 
 // Le facteur lève une erreur si le message n'est pas parti : l'invitation échoue avec lui.
-async function facteur({ a, objet, texte, html }) {
-  const envoi = await envoyerEmail({ to: a, subject: objet, text: texte, html, replyTo: REPONDRE_A });
+async function facteur({ a, repondreA, objet, texte, html }) {
+  const envoi = await envoyerEmail({ to: a, subject: objet, text: texte, html, replyTo: repondreA ? [repondreA] : REPONDRE_A });
   if (envoi.status !== 'envoye') throw new Error(`envoi ${envoi.status}${envoi.error ? ` : ${envoi.error}` : ''}`);
   return envoi;
 }
@@ -84,7 +85,7 @@ export default async (req) => {
     const [profil] = await svcSelect('profiles', { select: 'role,ville', id: `eq.${session.id}` });
     const resultat = await inviter(
       {
-        appelant: profil ? { id: session.id, role: profil.role, villes: profil.ville } : null,
+        appelant: profil ? { id: session.id, role: profil.role, villes: profil.ville, email: session.email } : null,
         email: corps?.email,
         ville: corps?.ville,
         role: corps?.role || 'invited',

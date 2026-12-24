@@ -10,7 +10,7 @@
 
 import { demanderLienConnexion, LIMITS } from './lib/lien-connexion.mjs';
 import { ipHashOf, reservePublicMail } from './lib/public-mail.mjs';
-import { envoyerEmail } from './lib/mail.mjs';
+import { envoyerEmail, EQUIPE } from './lib/mail.mjs';
 import { getCorsHeaders, preflightResp } from './lib/http.mjs';
 import { authLien, hasServiceKey, svcRpc } from './lib/supabase-service.mjs';
 
@@ -36,12 +36,13 @@ export default async (req, context) => {
   try {
     const ipHash = await ipHashOf(context?.ip);
     const r = await demanderLienConnexion(
-      { email: body?.email, origine: req.headers.get('origin') || '', site: req.url },
+      { email: body?.email, origine: req.headers.get('origin') || '', site: req.url, suite: body?.redirect },
       {
         reserver: (email) => reservePublicMail({ kind: 'connexion', ipHash, email, limits: LIMITS }),
         trouverCompte,
         fabriquerJeton: (email, type) => authLien(type, email),
-        envoyer: ({ a, objet, texte, html }) => envoyerEmail({ to: a, subject: objet, text: texte, html }),
+        // bonjour@openprojets.com n'a pas de boîte : « je n'arrive pas à me connecter » arrive à l'équipe
+        envoyer: ({ a, objet, texte, html }) => envoyerEmail({ to: a, subject: objet, text: texte, html, replyTo: EQUIPE }),
       },
     );
     if (r.issue === 'echec') console.error(`[lien-connexion] échec :: ${r.detail}`);

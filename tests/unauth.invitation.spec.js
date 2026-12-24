@@ -75,8 +75,8 @@ test.describe('0.92 - Invitation des utilisateurs', () => {
     expect(envois).toHaveLength(1);
     expect(envois[0].a).toBe('agent@metropole.fr');
     expect(envois[0].objet).toBe('Invitation à rejoindre Grenoble Alpes Métropole sur Open Projets');
-    expect(envois[0].texte).toContain('https://openprojets.com/login/?token_hash=h1&type=invite');
-    expect(envois[0].html).toContain('href="https://openprojets.com/login/?token_hash=h1&amp;type=invite"');
+    expect(envois[0].texte).toContain('https://openprojets.com/login/?type=invite&token_hash=h1');
+    expect(envois[0].html).toContain('href="https://openprojets.com/login/?type=invite&amp;token_hash=h1"');
     expect(envois[0].texte).toContain('accès administrateur');
   });
 
@@ -193,10 +193,38 @@ test.describe('0.92 - Invitation des utilisateurs', () => {
     expect(m.html).toContain('A &amp; B');
     expect(m.html).toContain('href="https://x/?a=1&amp;b=&quot;2&quot;"');
     // Le lien d'un message ne va jamais chez Supabase : il mène à notre page de connexion
-    expect(lienDeConnexion('https://openprojets.com/login/', { jeton: 'h', type: 'invite' })).toBe('https://openprojets.com/login/?token_hash=h&type=invite');
+    expect(lienDeConnexion('https://openprojets.com/login/', { jeton: 'h', type: 'invite' })).toBe('https://openprojets.com/login/?type=invite&token_hash=h');
     expect(villesDuProfil('{grenoble,lyon}')).toEqual(['grenoble', 'lyon']);
     expect(villesDuProfil(['lyon'])).toEqual(['lyon']);
     expect(villesDuProfil(null)).toEqual([]);
+  });
+
+  /**
+   * Vague 2 (compte, n° 8, 9, 12, 15) : l'invitation venait d'un expéditeur
+   * inconnu, sans dire qui invite, au masculin, sans dire quoi faire d'un lien
+   * expiré ni sur quel appareil l'ouvrir ; une réponse partait à l'équipe
+   * d'Open Projets, pas à la personne qui invite.
+   */
+  test('0.92.13 - L\'invitation nomme qui invite, lui renvoie les réponses, et dit quoi faire d\'un lien expiré', async () => {
+    const { annuaire } = annuaireFactice();
+    const { facteur, envois } = facteurFactice();
+    await inviter({ ...BASE, appelant: { ...ADMIN_GRENOBLE, email: 'julien.martin@grenoble.fr' } }, { annuaire, facteur, domaines: DOMAINES });
+    const [m] = envois;
+    expect(m.repondreA).toBe('julien.martin@grenoble.fr');
+    expect(m.texte).toContain('julien.martin@grenoble.fr vous invite à rejoindre l’espace Grenoble Alpes Métropole');
+    expect(m.texte).toContain('sur l’appareil où vous voulez vous connecter');
+    expect(m.texte).toContain('S’il a déjà servi ou a expiré, votre compte existe quand même');
+    expect(m.texte).toContain('saisissez cette même adresse pour recevoir un nouveau lien');
+    // Sans genre, et l'apostrophe typographique partout où une personne lit
+    expect(m.texte + m.html).not.toMatch(/invité\b|Vous êtes invit/);
+    expect(m.texte.replace(/https?:\/\/\S+/g, '')).not.toContain("'");
+    expect(m.html).toContain('julien.martin@grenoble.fr a demandé pour vous un accès à cet espace');
+
+    // Sans adresse connue pour l'appelant, rien n'est nommé et la réponse suit la règle de la fonction
+    const sans = facteurFactice();
+    await inviter(BASE, { annuaire: annuaireFactice().annuaire, facteur: sans.facteur, domaines: DOMAINES });
+    expect(sans.envois[0].repondreA).toBeNull();
+    expect(sans.envois[0].texte).not.toContain('null');
   });
 });
 
@@ -228,7 +256,8 @@ test.describe('0.92 - Invitation : la fonction branchée', () => {
       gestes.push([cle, corps]);
       if (cle === 'GET /auth/v1/user') {
         const jeton = new Headers(init.headers).get('authorization');
-        return jeton === 'Bearer jeton-admin' ? new Response('{"id":"a1"}', { status: 200 }) : new Response('{}', { status: 401 });
+        if (jeton === 'Bearer jeton-admin') return new Response('{"id":"a1","email":"julien.martin@grenoble.fr"}', { status: 200 });
+        return jeton === 'Bearer jeton-sans-adresse' ? new Response('{"id":"a1"}', { status: 200 }) : new Response('{}', { status: 401 });
       }
       if (cle === 'GET /rest/v1/profiles') return new Response('[{"role":"admin","ville":["grenoble"]}]', { status: 200 });
       if (cle === 'POST /rest/v1/rpc/compte_par_email') return new Response('[]', { status: 200 });
@@ -250,15 +279,20 @@ test.describe('0.92 - Invitation : la fonction branchée', () => {
     body: JSON.stringify(corps),
   }));
 
-  test('0.92.11 - Un administrateur invite : jeton d\'invitation, profil dans son espace, message avec réponse à l\'équipe', async () => {
+  test('0.92.11 - Un administrateur invite : jeton d\'invitation, profil dans son espace, message avec réponse à qui invite', async () => {
     const r = await inviterPar('jeton-admin', { email: 'Agent@Metropole.fr ', ville: 'grenoble', role: 'invited' });
     expect(r.status).toBe(200);
     expect(gestes.find(([c]) => c === 'POST /auth/v1/admin/generate_link')[1]).toEqual({ type: 'invite', email: 'agent@metropole.fr' });
     expect(gestes.find(([c]) => c === 'POST /rest/v1/profiles')[1]).toEqual([{ id: 'u2', role: 'invited', ville: ['grenoble'] }]);
     expect(mails).toHaveLength(1);
     expect(mails[0].to).toEqual(['agent@metropole.fr']);
-    expect(mails[0].reply_to).toEqual(EQUIPE);
-    expect(mails[0].text).toContain('https://openprojets.com/login/?token_hash=h7&type=invite');
+    // bonjour@openprojets.com n'a pas de boîte : la réponse va à la personne qui invite
+    expect(mails[0].reply_to).toEqual(['julien.martin@grenoble.fr']);
+    expect(mails[0].text).toContain('julien.martin@grenoble.fr vous invite');
+    // Sans adresse lisible pour l'appelant, la réponse va à l'équipe
+    await inviterPar('jeton-sans-adresse', { email: 'autre@metropole.fr', ville: 'grenoble', role: 'invited' });
+    expect(mails[1].reply_to).toEqual(EQUIPE);
+    expect(mails[0].text).toContain('https://openprojets.com/login/?type=invite&token_hash=h7');
   });
 
   test('0.92.12 - Sans session valide : 401, rien n\'est demandé à la base ni envoyé', async () => {

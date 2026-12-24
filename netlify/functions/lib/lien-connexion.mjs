@@ -34,32 +34,32 @@ export const LIMITS = { ip: 40, recipient: 8, total: 400 };
 /** Une adresse e-mail lisible : la règle des formulaires du site. */
 export const EMAIL_RE = /^[^\s@]+@[^\s@,;]+\.[a-z]{2,}$/i;
 
-/** Le message : un bouton vers la page de connexion, et ce qu'il faut y faire. */
+/** Le message : un bouton vers la page de connexion, et ce qu’il faut y faire, sur l’appareil où l’on veut se connecter. */
 export function composerMessageConnexion({ lien, connexion }) {
   const objet = 'Votre lien de connexion à Open Projets';
   const corpsTexte = [
     'Bonjour,',
     '',
-    `Ouvrez ce lien, puis cliquez sur « Me connecter » : ${lien}`,
+    `Ouvrez ce lien sur l’appareil où vous voulez vous connecter, puis cliquez sur « Me connecter » : ${lien}`,
     '',
-    "Ce lien est personnel et vaut pour une connexion. S'il a déjà servi ou a expiré, demandez-en un autre sur "
+    'Ce lien est personnel et vaut pour une connexion. S’il a déjà servi ou a expiré, demandez-en un autre sur '
       + `${connexion}.`,
     '',
-    "Si vous n'avez pas demandé à vous connecter, vous pouvez ignorer ce message.",
+    'Si vous n’avez pas demandé à vous connecter, vous pouvez ignorer ce message.',
     '',
-    "L'équipe Open Projets",
+    'L’équipe Open Projets',
   ].join('\n');
   const html = courriel({
     titre: 'Votre lien de connexion',
-    apercu: 'Ouvrez la page de connexion, puis cliquez sur « Me connecter ».',
+    apercu: 'Ouvrez-le sur l’appareil où vous voulez vous connecter, puis cliquez sur « Me connecter ».',
     corps: [
       texte('Bonjour,'),
-      texte('Voici votre lien pour vous connecter à Open Projets. Sur la page qui s\'ouvre, cliquez sur « Me connecter ».'),
+      texte('Voici votre lien pour vous connecter à Open Projets. Ouvrez-le sur l’appareil où vous voulez vous connecter : sur la page qui s’ouvre, cliquez sur « Me connecter ».'),
       bouton(lien, 'Ouvrir la page de connexion'),
-      texte(`Ce lien est personnel et vaut pour une connexion. S'il a déjà servi ou a expiré, demandez-en un autre sur ${lienTexte(connexion, connexion.replace(/^https?:\/\//, ''))}.`),
-      texte('L\'équipe Open Projets'),
+      texte(`Ce lien est personnel et vaut pour une connexion. S’il a déjà servi ou a expiré, demandez-en un autre sur ${lienTexte(connexion, connexion.replace(/^https?:\/\//, ''))}.`),
+      texte('L’équipe Open Projets'),
     ].join('\n'),
-    pied: "Vous recevez ce message parce qu'une connexion à Open Projets a été demandée avec cette adresse. Si ce n'est pas vous, ignorez-le : personne ne peut se connecter sans ce lien.",
+    pied: 'Vous recevez ce message parce qu’une connexion à Open Projets a été demandée avec cette adresse. Si ce n’est pas vous, ignorez-le : personne ne peut se connecter sans ce lien.',
   });
   return { objet, texte: corpsTexte, html };
 }
@@ -80,7 +80,9 @@ export function domainesDeRetour(site) {
 }
 
 /**
- * Traite une demande de lien. Rend l'issue que la page affiche :
+ * Traite une demande de lien. `suite` est la page d'où la personne venait
+ * (`redirect` de /login/) : le lien l'y ramène, s'il s'agit d'un chemin de
+ * notre site. Rend l'issue que la page affiche :
  *   - 'envoye'   : le message est parti ;
  *   - 'inconnu'  : aucun compte ne porte cette adresse (rien n'est envoyé) ;
  *   - 'plafond'  : trop de demandes pour cette adresse ou cette origine ;
@@ -94,7 +96,7 @@ export function domainesDeRetour(site) {
  *   envoyer({ a, objet, texte, html }) -> { status: 'envoye'|'echec'|'non_configure', error? }
  * }
  */
-export async function demanderLienConnexion({ email, origine, site }, services) {
+export async function demanderLienConnexion({ email, origine, site, suite }, services) {
   const adresse = String(email || '').trim().toLowerCase().slice(0, 180);
   if (!EMAIL_RE.test(adresse)) return { issue: 'invalide' };
 
@@ -108,7 +110,7 @@ export async function demanderLienConnexion({ email, origine, site }, services) 
   let lien;
   try {
     // Adresse jamais confirmée : son invitation n'a pas servi, on en refait une.
-    lien = lienDeConnexion(retour, await services.fabriquerJeton(adresse, compte.confirme ? 'magiclink' : 'invite'));
+    lien = lienDeConnexion(retour, await services.fabriquerJeton(adresse, compte.confirme ? 'magiclink' : 'invite'), suite);
   } catch (e) {
     return { issue: 'echec', detail: `jeton : ${e?.message || e}` };
   }
