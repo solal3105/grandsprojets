@@ -156,7 +156,7 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
           <img v-if="logo" :src="logo" :alt="espace?.nom" class="h-7 w-auto max-w-32 object-contain" />
           <span v-else-if="espace" class="text-sm font-semibold">{{ espace.nom }}</span>
         </div>
-        <Button variant="ghost" size="icon-sm" class="print:hidden" :aria-label="theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'" @click="basculer">
+        <Button variant="ghost" size="icon-sm" class="print:hidden" :aria-label="theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'" @click="basculer">
           <Icone :icone="theme === 'dark' ? Sun03Icon : Moon02Icon" />
         </Button>
         <Button variant="ghost" size="icon-sm" class="print:hidden" aria-label="Partager la fiche" @click="partager({ copiee: COPIEE })">

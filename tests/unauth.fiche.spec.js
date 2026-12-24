@@ -131,10 +131,11 @@ test.describe('0.6 - Fiche : l\'application', () => {
     test.skip(!VALID_PROJECT, 'Aucun projet trouvé en base');
     await page.emulateMedia({ colorScheme: 'light' });
     await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
-    await page.getByRole('button', { name: 'Passer en sombre' }).click();
+    // Le même nom que sur la page d'une ville : c'est la même commande
+    await page.getByRole('button', { name: 'Passer en thème sombre', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark');
-    await page.getByRole('button', { name: 'Passer en clair' }).click();
+    await page.getByRole('button', { name: 'Passer en thème clair', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
 
@@ -293,7 +294,7 @@ test.describe('0.6 - Fiche : l\'application', () => {
     // L'en-tête reste en tête de la première page, sans ses commandes
     expect(await page.locator('header').first().evaluate((el) => getComputedStyle(el).position)).toBe('static');
     await expect(page.getByRole('button', { name: 'Partager la fiche' })).toBeHidden();
-    await expect(page.getByRole('button', { name: /^Passer en/ })).toBeHidden();
+    await expect(page.getByRole('button', { name: /^Passer en thème/ })).toBeHidden();
     await expect(page.getByRole('link', { name: /^Retour/ })).toBeHidden();
     // Le plan de Mapbox ne va pas sur le papier, ni le lien qui y mène
     await expect(page.locator('.mapboxgl-map')).toBeHidden();
