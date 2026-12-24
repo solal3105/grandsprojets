@@ -450,4 +450,24 @@ test.describe('20.4 - Travaux', () => {
     await expect(messages(page).filter({ hasText: 'introuvable' })).toHaveCount(0);
     await expect(page).toHaveURL(/\/admin\/travaux\/$/);
   });
+
+  test('20.4.23 - Le choix d\'une icône est un seul arrêt de Tab, sur l\'icône choisie, parcouru aux flèches', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/travaux/nouveau/');
+    const grille = page.getByRole('group', { name: 'Icônes' });
+    const choisie = grille.locator('[aria-pressed="true"]');
+    await page.getByRole('searchbox', { name: 'Chercher une icône' }).focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(choisie).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    const voisine = grille.getByRole('button').nth(1);
+    await expect(voisine).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(voisine).toHaveAttribute('aria-pressed', 'true');
+    // Un seul Tab quitte la grille, un seul Maj+Tab y revient
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#tw-publish')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(voisine).toBeFocused();
+  });
 });
