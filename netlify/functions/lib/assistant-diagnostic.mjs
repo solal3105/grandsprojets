@@ -157,7 +157,9 @@ export function couchesDesModules(origine, ville, modules) {
     actifs.has('carte') && { module: 'carte', cle: 'projets', nom: 'Projets publiés sur la carte de l\'espace', groupe: 'Open Projets', nature: 'reference', titre: 'project_name', champs: ['category', 'name', 'description'], contexte: 'Projets d\'aménagement publiés par la collectivité sur sa carte Open Projets', source: 'Open Projets', url: `${origine}/.netlify/functions/contributions-geojson?ville=${v}` },
     actifs.has('travaux') && { module: 'travaux', cle: 'travaux', nom: 'Travaux publiés par l\'espace', groupe: 'Open Projets', nature: 'reference', titre: 'project_name', champs: ['nature_travaux', 'etat', 'date_debut', 'date_fin', 'description'], contexte: 'Chantiers publiés par la collectivité sur Open Projets', source: 'Open Projets', url: `${origine}/.netlify/functions/travaux-geojson?ville=${v}` },
     actifs.has('participer') && { module: 'participer', cle: 'signalements', nom: 'Signalements des habitants', groupe: 'Open Projets', nature: 'temoignages', titre: 'category_label', champs: ['description', 'statut_label', 'adresse'], contexte: 'Signalements déposés par les habitants sur la carte Participer de l\'espace et publiés par la collectivité', source: 'Open Projets', url: `${origine}/api/participer/geojson?ville=${v}` },
-  ].filter(Boolean).map((c) => ({ ...c, version: new Date().toISOString().slice(0, 13) }));
+    // Le moteur garde une couche par clé et version, tous espaces confondus : la clé d'un module étant la même partout,
+    // sa version nomme l'espace, sinon deux espaces recevaient dans la même heure les projets du premier.
+  ].filter(Boolean).map((c) => ({ ...c, version: `${ville}@${new Date().toISOString().slice(0, 13)}` }));
 }
 
 /**

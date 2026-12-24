@@ -135,6 +135,11 @@ test.describe('0.101 - Diagnostic terrain : décisions du relais', () => {
     expect(legende.travaux).toMatchObject({ origine: 'espace', module: 'travaux' });
   });
 
+  test('0.101.23 - Deux espaces ne donnent jamais au moteur la même clé et la même version pour leurs modules', () => {
+    const gardees = (ville) => couchesDesModules('https://openprojets.com', ville, ['carte', 'travaux', 'participer']).map((c) => `${c.cle}@${c.version}`);
+    expect(new Set([...gardees('ville-a'), ...gardees('ville-b')]).size).toBe(6);
+  });
+
   test('0.101.10 - La mémoire d\'une conversation : les quatre derniers tours, sans renvois ; un tour échoué garde sa question', () => {
     const lignes = [1, 2, 3, 4, 5, 6].map((tour) => ({ tour, status: tour === 5 ? 'failed' : 'complete', question: `Q${tour}`, zone: tour === 6 ? 'Gare' : null, answer: tour === 5 ? null : `Réponse ${tour} [[accidents#${tour}]] suite.` }));
     const m = memoireDe(lignes, 7);
