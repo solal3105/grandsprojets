@@ -61,11 +61,14 @@ onMounted(async () => {
     language: 'fr-FR',
     usageStatistics: false,
     placeholder: 'Contexte, calendrier, chiffres clés, images : ce que la fiche publique raconte du projet.',
+    autofocus: false,
     toolbarItems: OUTILS,
     hooks: { addImageBlobHook: envoyerImage },
     plugins: [[sortieAuClavier, { nom: 'Article du projet', aide: 'cw-md-aide' }]],
     events: { change: () => { dernier = editeur.getMarkdown(); texte.value = dernier } },
   })
+  // Il prend le focus s'il est perdu (le bouton qui l'a ouvert a disparu), jamais à qui l'a ailleurs
+  if (!document.activeElement || document.activeElement === document.body) editeur.focus()
 })
 // Un texte posé de l'extérieur (l'assistant) remplace celui de l'éditeur
 watch(texte, (v) => { if (editeur && v !== dernier) { dernier = v; editeur.setMarkdown(v) } })

@@ -521,6 +521,25 @@ test.describe('20.2 - Carte', () => {
     await expect(page.locator('#cw-add-doc')).toBeFocused();
   });
 
+  test('20.2.31 - L\'article qui s\'ouvre avec la page ne prend pas le focus au champ où l\'on écrit déjà', async ({ page }) => {
+    // L'éditeur arrive après le formulaire : on le retient le temps que Thomas commence à écrire
+    let lacher;
+    const retenu = new Promise((r) => { lacher = r; });
+    await page.route('**/admin/assets/*.js', async (route) => {
+      const reponse = await route.fetch();
+      const corps = await reponse.text();
+      if (corps.includes('moveCursorToStart')) await retenu;
+      await route.fulfill({ response: reponse, body: corps });
+    });
+    await ouvrirAdministration(page, '/admin/contributions/modifier/101/');
+    const nom = page.locator('#cw-name');
+    await nom.focus();
+    lacher();
+    await expect(page.locator('#cw-editor .toastui-editor-ww-container .ProseMirror')).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(nom).toBeFocused();
+  });
+
   test('20.2.27 - Le tracé se dessine au clavier, la carte visant le point : Espace pose, Entrée termine, et le focus ne tombe jamais sur la page', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/contributions/nouveau/');
     const carte = page.locator('#cw-map canvas');
