@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Add01Icon, Delete02Icon, DragDropVerticalIcon, MoreHorizontalIcon, PencilEdit02Icon, Tag01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import {
@@ -129,13 +129,17 @@ function saisir(e, c) {
 }
 onBeforeUnmount(arreter)
 
-// Au clavier : les flèches déplacent, l'ordre part après une courte pause
+// Au clavier : les flèches déplacent, l'ordre part après une courte pause.
+// La ligne qui monte est retirée puis reposée dans la page, et perd le focus :
+// sa poignée le reprend.
 let minuterie
 function clavier(e, i) {
   const vers = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : null
   if (vers == null) return
   e.preventDefault()
+  const poignee = e.currentTarget
   if (!deplacer(i, vers)) return
+  nextTick(() => poignee.focus())
   clearTimeout(minuterie)
   minuterie = setTimeout(enregistrerOrdre, 700)
 }

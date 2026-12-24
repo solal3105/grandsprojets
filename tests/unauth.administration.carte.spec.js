@@ -489,6 +489,7 @@ test.describe('20.2 - Carte', () => {
     await page.getByRole('button', { name: 'Réessayer' }).click();
     await expect(page.getByRole('heading', { name: 'Réaménagement de la place de la Mairie' })).toBeVisible();
   });
+
   test('20.2.26 - L\'article se quitte au clavier : Tab sort d\'un paragraphe, décale dans une liste, et Échap puis Tab sort de partout', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/contributions/nouveau/');
     await page.locator('#cw-md-toggle').focus();
@@ -604,4 +605,15 @@ test.describe('20.2 - Carte', () => {
     await expect(ligne(page, voisin).getByRole('link')).toBeFocused();
   });
 
+  test('20.2.30 - Remonter une catégorie aux flèches garde le focus sur sa poignée, cran après cran', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/categories/');
+    const poignees = page.locator('#cat-list').getByRole('button', { name: /^Déplacer / });
+    await expect(poignees).toHaveCount(4);
+    const derniere = await poignees.nth(3).getAttribute('aria-label');
+    const nom = derniere.match(/^Déplacer (.+), 4e sur 4/)[1];
+    await poignees.nth(3).focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+    await expect(page.locator('#cat-list').getByRole('button', { name: `Déplacer ${nom}, 1e sur 4. Flèches haut et bas pour changer sa place.` })).toBeFocused();
+    await expect(messages(page).filter({ hasText: 'Ordre enregistré' })).toBeVisible();
+  });
 });
