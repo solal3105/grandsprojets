@@ -16,6 +16,7 @@ import TracesProjets from '@/components/ville/TracesProjets.vue'
 import Puces from '@/components/vue/Puces.vue'
 import { fournirCarte } from '@/composables/carte.js'
 import { useTelephone } from '@/composables/ecran.js'
+import { useEnTeteCollant } from '@/composables/en-tete-collant.js'
 import { useEntree } from '@/composables/entree.js'
 import { useTheme } from '@admin/theme.js'
 import { GESTES_DANS_LA_PAGE } from '@admin/carte/nouvelle.js'
@@ -94,6 +95,9 @@ watch(actives, (cles) => {
   history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}${slug ? `#c=${encodeURIComponent(slug)}` : ''}`)
   for (const cle of cles) mesurer('category_opened', { module: 'ville', category: cle })
 })
+
+const enTeteListe = ref()
+const collant = useEnTeteCollant(enTeteListe)
 
 const survole = ref(null)
 const ficheDe = (p) => adresseFiche(espace.value.ville, p)
@@ -197,7 +201,7 @@ const entreeLigne = (i) => (i < 12 ? entree(i + 4) : {})
 
     <!-- La liste : recherche et catégories, puis les projets -->
     <main class="px-5 pb-16 sm:px-8 lg:px-10 [grid-area:liste]">
-      <div class="sticky top-0 z-10 -mx-5 space-y-3 bg-background/85 px-5 pt-4 pb-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10">
+      <div ref="enTeteListe" class="top-0 z-10 -mx-5 space-y-3 bg-background/85 px-5 pt-4 pb-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10" :class="collant && 'sticky'">
         <ChampRecherche v-model="recherche" libelle="Chercher un projet" exemple="Chercher un projet, un quartier" />
         <Puces v-if="options.length > 1" v-model="actives" :options="options" libelle="Catégories de projets" />
       </div>

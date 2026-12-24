@@ -157,6 +157,49 @@ test.describe('0.160 - Lire au zoom fort, au contraste élevé et au lecteur d\'
       expect(await focusEnVue(page)).toBe(true);
     });
 
+    test('0.160.6 - Page d\'une ville : l\'en-tête de la liste défile avec elle et ne couvre pas le projet atteint', async ({ page }) => {
+      await page.goto(VILLE, { waitUntil: 'domcontentloaded' });
+      await expect(liensProjets(page).first()).toBeAttached({ timeout: 20000 });
+      await tabJusqua(page, () => Boolean(document.activeElement?.closest('main ul a[href^="/fiche/"]')), 80);
+      expect(await focusEnVue(page)).toBe(true);
+      await page.keyboard.press('Tab');
+      expect(await focusEnVue(page)).toBe(true);
+    });
+  });
+
+  test.describe('un téléphone ordinaire', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    test('0.160.7 - Le tiroir de la carte et l\'en-tête collant d\'une ville restent ce qu\'ils étaient', async ({ page }) => {
+      await page.goto(CARTE, { waitUntil: 'domcontentloaded' });
+      await expect(panneau(page)).toHaveCSS('position', 'fixed', { timeout: 20000 });
+      await expect(page.getByRole('button', { name: 'Agrandir le panneau' })).toBeVisible();
+
+      await page.goto(VILLE, { waitUntil: 'domcontentloaded' });
+      const enTete = page.locator('main > div').filter({ has: page.getByRole('searchbox', { name: 'Chercher un projet' }) });
+      await expect(enTete).toHaveCSS('position', 'sticky', { timeout: 20000 });
+    });
+  });
+
+  test('0.160.8 - Liste d\'une ville : un projet se nomme par son nom, sa catégorie et son résumé le décrivent', async ({ page }) => {
+    await page.goto(VILLE, { waitUntil: 'domcontentloaded' });
+    const lien = liensProjets(page).first();
+    await expect(lien).toBeVisible({ timeout: 20000 });
+    const nom = (await lien.locator('[id$="-nom"]').textContent()).trim();
+    await expect(lien).toHaveAccessibleName(nom);
+    const categorie = (await lien.locator('.truncate').first().textContent()).trim();
+    await expect(lien).toHaveAccessibleDescription(new RegExp(`^${categorie.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  });
+
+  test('0.160.9 - Toutes les villes : la recherche dit au lecteur d\'écran ce qu\'elle trouve, ou qu\'elle ne trouve rien', async ({ page }) => {
+    await page.goto('/ville/', { waitUntil: 'domcontentloaded' });
+    const champ = page.getByRole('searchbox', { name: 'Chercher une ville' });
+    await expect(page.locator('main section a[href^="/ville/"]').first()).toBeVisible({ timeout: 20000 });
+    const statut = page.getByRole('status');
+    await champ.fill('Lyon');
+    await expect(statut).toHaveText(/^\d+ villes? dans la liste\.$/);
+    await champ.fill('Zzzzville');
+    await expect(statut).toHaveText('Aucune ville ne correspond à votre recherche.');
   });
 
 });

@@ -10,6 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import CarteVilles from '@/components/ville/CarteVilles.vue'
 import ChampRecherche from '@/components/ville/ChampRecherche.vue'
 import { useSansAnimation } from '@/composables/ecran.js'
+import { useEnTeteCollant } from '@/composables/en-tete-collant.js'
 import { useEntree } from '@/composables/entree.js'
 import { mesurer } from '@/lib/mesure.js'
 import { lienSur } from '@admin/securite.js'
@@ -57,6 +58,17 @@ const regionsMontrees = computed(() => regions
 const ailleurs = computed(() => (region.value && !regionsMontrees.value.length ? toutes.filter(correspond).length : 0))
 const filtre = computed(() => Boolean(recherche.value.trim() || region.value))
 const montrees = computed(() => (filtre.value ? regionsMontrees.value.flatMap((r) => r.villes.map((v) => v.slug)) : null))
+
+const enTeteListe = ref()
+const collant = useEnTeteCollant(enTeteListe)
+// Ce que montre la liste, dit au lecteur d'écran à chaque recherche ou région choisie (la page
+// n'affiche pas ce compte) ; l'encart qui suit, visible, dit quoi faire quand rien ne correspond
+const annonce = computed(() => {
+  if (!filtre.value) return ''
+  const n = montrees.value.length
+  if (n) return `${pluriel(n, 'ville', 'villes')} dans la liste.`
+  return ailleurs.value ? 'Aucune ville de la région choisie ne correspond. D\'autres régions en ont.' : 'Aucune ville ne correspond à votre recherche.'
+})
 
 const survolee = ref(null)
 const liste = ref()
@@ -107,7 +119,7 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
     </div>
 
     <main ref="liste" class="px-5 pb-16 sm:px-8 lg:px-10 [grid-area:liste]">
-      <div class="sticky top-0 z-10 -mx-5 space-y-3 bg-background/85 px-5 pt-4 pb-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10">
+      <div ref="enTeteListe" class="top-0 z-10 -mx-5 space-y-3 bg-background/85 px-5 pt-4 pb-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10" :class="collant && 'sticky'">
         <ChampRecherche v-model="recherche" libelle="Chercher une ville" exemple="Chercher une ville ou un département" @valider="allerALaPremiere" />
         <!-- Un seul arrêt de Tab, les flèches passent d'une région à l'autre ; avec
              une souris, la barre de défilement dit que la liste continue -->
@@ -136,6 +148,8 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
+
+      <p class="sr-only" role="status">{{ annonce }}</p>
 
       <p v-if="!toutes.length" class="mt-6 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
         La liste des villes ne se charge pas pour le moment. Rechargez la page dans un instant.
