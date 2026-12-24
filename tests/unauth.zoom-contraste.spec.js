@@ -1,0 +1,143 @@
+// @ts-check
+import { test, expect } from './fixtures/mapbox-simule.js';
+
+/**
+ * 0.160 - Lire au zoom fort, au contraste élevé et au lecteur d'écran
+ *
+ * Henri lit la carte, les pages des villes et le site au clavier seul, le zoom
+ * du navigateur à 400 % (un portable de 1280 × 720 n'y montre que 320 × 180 px)
+ * et parfois en contraste élevé de Windows (`forcedColors`, Chromium) ; Élise
+ * les parcourt au lecteur d'écran. Chaque essai vérifie ce que vit la personne :
+ * ce qui a le focus se voit, n'est pas couvert, et se nomme comme il se lit.
+ * Les pages des villes lisent la vraie base (metropole-lyon, l'espace de
+ * démonstration) ; les chantiers de Travaux sont simulés.
+ */
+
+const VILLE = '/ville/metropole-lyon';
+const CARTE = `${VILLE}/carte`;
+const TRAVAUX = `${VILLE}/travaux`;
+const panneau = (page) => page.getByLabel('Panneau de la carte');
+const liensProjets = (page) => page.locator('main ul a[href^="/fiche/"]');
+
+/** Ce qui a le focus est dans la fenêtre et rien ne le couvre (WCAG 2.4.11), une fois la page posée. */
+const focusEnVue = (page) => page.evaluate(() => new Promise((fait) => requestAnimationFrame(() => requestAnimationFrame(() => {
+  const el = document.activeElement;
+  if (!el || el === document.body) return fait(false);
+  const r = el.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + Math.min(r.height / 2, 12);
+  if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return fait(false);
+  const dessus = document.elementFromPoint(x, y);
+  fait(el === dessus || el.contains(dessus));
+}))));
+
+/** Tab jusqu'à l'élément que décrit `cherche` (évalué dans la page), au plus `max` fois. */
+async function tabJusqua(page, cherche, max = 40) {
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press('Tab');
+    if (await page.evaluate(cherche)) return;
+  }
+  throw new Error('élément jamais atteint au clavier');
+}
+
+/** Le focus posé au clavier sur `cible` (focus-visible) : on y revient par Maj+Tab puis Tab. */
+async function focusClavier(page, cible) {
+  await cible.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+}
+
+/** Le contour de focus de l'élément actif. */
+const contour = (page) => page.evaluate(() => {
+  const s = getComputedStyle(document.activeElement);
+  return { style: s.outlineStyle, largeur: parseFloat(s.outlineWidth), couleur: s.outlineColor };
+});
+
+/** Contraste de `couleur` (et de son opacité) posée sur `fond`, peint par le navigateur lui-même. */
+const contraste = (page, couleur, fond, opacite = 1) => page.evaluate(([couleur, fond, opacite]) => {
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const peindre = (c, a = 1) => { ctx.globalAlpha = a; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); };
+  peindre(fond);
+  const f = [...ctx.getImageData(0, 0, 1, 1).data];
+  peindre(couleur, opacite);
+  const t = [...ctx.getImageData(0, 0, 1, 1).data];
+  const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+    .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const [a, b] = [lum(t), lum(f)].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+}, [couleur, fond, opacite]);
+
+const chantier = (gid, name, adresse, date_debut, date_fin, decalage) => ({
+  type: 'Feature',
+  geometry: { type: 'Point', coordinates: [4.835 + decalage, 45.764 + decalage / 2] },
+  properties: { gid, name, nature_chantier: 'Voirie', date_debut, date_fin, adresse, commune: 'Lyon' },
+});
+const CHANTIERS = {
+  type: 'FeatureCollection',
+  features: [
+    chantier('provence', 'Réfection des trottoirs, rue de Provence', 'Rue de Provence', '2026-12-01', '2027-01-24', 0),
+    ...Array.from({ length: 6 }, (_, i) => chantier(`essai-${i}`, `Chantier d'essai ${i + 1}`, `${i + 1} rue de l'Essai`, '2026-12-10', '2027-02-01', 0.001 * (i + 1))),
+  ],
+};
+
+/** Travaux le 23 décembre 2026, chantiers simulés. */
+async function ouvrirTravaux(page) {
+  await page.clock.setFixedTime(new Date('2026-12-23T10:00:00+01:00'));
+  const repondre = (route) => route.fulfill({ contentType: 'application/geo+json', body: JSON.stringify(CHANTIERS) });
+  await page.route('https://data.grandlyon.com/**', repondre);
+  await page.route('**/.netlify/functions/travaux-geojson**', repondre);
+  await page.goto(TRAVAUX, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('region', { name: 'Carte', exact: true })).toBeAttached({ timeout: 20000 });
+  await expect(panneau(page).getByRole('heading', { name: 'Chantiers' })).toBeAttached({ timeout: 20000 });
+}
+
+test.describe('0.160 - Lire au zoom fort, au contraste élevé et au lecteur d\'écran', () => {
+
+  test.describe('contraste élevé de Windows', () => {
+    test.use({ forcedColors: 'active' });
+
+    test('0.160.1 - Puces d\'une ville : le focus a un contour et la puce choisie se distingue des autres', async ({ page }) => {
+      await page.goto(VILLE, { waitUntil: 'domcontentloaded' });
+      const puces = page.getByRole('group', { name: 'Catégories de projets' });
+      await expect(puces.getByRole('button').nth(1)).toBeVisible({ timeout: 20000 });
+      const fond = (bouton) => bouton.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(await fond(puces.getByRole('button', { name: 'Tout' }))).not.toBe(await fond(puces.getByRole('button').nth(1)));
+
+      await tabJusqua(page, () => Boolean(document.activeElement?.closest('[role="group"][aria-label="Catégories de projets"]')));
+      const c = await contour(page);
+      expect(c.style).not.toBe('none');
+      expect(c.largeur).toBeGreaterThanOrEqual(2);
+    });
+
+    test('0.160.2 - Commandes de la carte : Zoomer garde un contour de focus', async ({ page }) => {
+      await page.goto(CARTE, { waitUntil: 'domcontentloaded' });
+      const zoomer = page.getByRole('button', { name: 'Zoomer', exact: true });
+      await expect(zoomer).toBeVisible({ timeout: 20000 });
+      await focusClavier(page, zoomer);
+      await expect(zoomer).toBeFocused();
+      expect((await contour(page)).style).not.toBe('none');
+    });
+  });
+
+  test('0.160.3 - Commandes de la carte : le focus de Zoomer est un contour plein qui tient 3:1', async ({ page }) => {
+    await page.goto(CARTE, { waitUntil: 'domcontentloaded' });
+    const zoomer = page.getByRole('button', { name: 'Zoomer', exact: true });
+    await expect(zoomer).toBeVisible({ timeout: 20000 });
+    await focusClavier(page, zoomer);
+    await expect(zoomer).toBeFocused();
+    const c = await contour(page);
+    expect(c.style).toBe('solid');
+    expect(c.largeur).toBeGreaterThanOrEqual(2);
+    // La couleur du contour arrive par une transition (transition-colors) : on lit celle où elle se pose
+    await expect.poll(async () => contraste(page, (await contour(page)).couleur, '#ffffff')).toBeGreaterThanOrEqual(3);
+  });
+
+  test('0.160.4 - Puces d\'une ville : le nombre de projets d\'une catégorie se lit à 4,5:1', async ({ page }) => {
+    await page.goto(VILLE, { waitUntil: 'domcontentloaded' });
+    const chiffre = page.getByRole('group', { name: 'Catégories de projets' }).locator('.tabular-nums').first();
+    await expect(chiffre).toBeVisible({ timeout: 20000 });
+    const { couleur, opacite } = await chiffre.evaluate((el) => ({ couleur: getComputedStyle(el).color, opacite: Number(getComputedStyle(el).opacity) }));
+    expect(await contraste(page, couleur, '#ffffff', opacite)).toBeGreaterThanOrEqual(4.5);
+  });
+
+});

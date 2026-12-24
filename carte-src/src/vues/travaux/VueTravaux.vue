@@ -213,7 +213,7 @@ const toutVoir = () => { if (map.value && ouverts.value.length) cadrer(map.value
           >
             <button
               type="button"
-              class="group flex w-full items-start gap-3 rounded-2xl p-2.5 text-left transition-colors outline-none hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:ring-3 focus-visible:ring-ring/30"
+              class="group flex w-full items-start gap-3 rounded-2xl p-2.5 text-left transition-colors hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
               @click="choix.ouvrir(c.cle)"
               @mouseenter="montrer(c.id)"
               @mouseleave="montrer(null)"

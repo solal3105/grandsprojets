@@ -23,7 +23,7 @@ const recherche = props.espace.reglages.has('search')
     <button
       v-if="recherche"
       type="button"
-      class="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/80 transition-colors outline-none hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/30 print:hidden"
+      class="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/80 transition-colors hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground print:hidden"
       aria-label="Chercher un projet ou une adresse"
       @click="$emit('chercher')"
     >
@@ -36,7 +36,7 @@ const recherche = props.espace.reglages.has('search')
     <button
       v-if="recherche"
       type="button"
-      class="flex h-11 w-full items-center gap-2.5 rounded-2xl bg-foreground/[0.055] pr-2 pl-3.5 text-left text-sm text-muted-foreground transition-colors outline-none hover:bg-foreground/[0.085] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 print:hidden"
+      class="flex h-11 w-full items-center gap-2.5 rounded-2xl bg-foreground/[0.055] pr-2 pl-3.5 text-left text-sm text-muted-foreground transition-colors hover:bg-foreground/[0.085] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground print:hidden"
       @click="$emit('chercher')"
     >
       <Icone :icone="Search01Icon" class="size-4 shrink-0" />

@@ -19,7 +19,7 @@ defineProps({
     :is="href ? 'a' : 'button'"
     :href="href || undefined"
     :type="href ? undefined : 'button'"
-    class="group flex w-full gap-3.5 rounded-2xl p-2 text-left transition-colors outline-none hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:ring-3 focus-visible:ring-ring/30"
+    class="group flex w-full gap-3.5 rounded-2xl p-2 text-left transition-colors hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
     :class="detaille ? 'items-start sm:gap-4 sm:p-2.5' : 'items-center'"
   >
     <span class="relative shrink-0 overflow-hidden bg-muted" :class="detaille ? 'h-[4.5rem] w-24 rounded-2xl' : 'size-16 rounded-[14px]'">

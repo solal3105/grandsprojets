@@ -6,7 +6,8 @@ import Icone from '@/components/Icone.vue'
 
 /* Les filtres d'une liste en pastilles qui passent à la ligne : « Tout », puis
  * chaque catégorie avec son icône et sa couleur. Plusieurs se combinent ; la
- * pastille choisie passe à l'encre, comme tout ce qui agit. Au-delà de deux
+ * pastille choisie passe à l'encre, comme tout ce qui agit, et au contraste
+ * élevé, qui efface les fonds, à la couleur de sélection du système. Au-delà de deux
  * lignes, les suivantes se déplient à la demande, pour que la liste reste en vue. */
 defineProps({
   options: { type: Array, required: true }, // [{ cle, nom, icone?, couleur? , nombre? }]
@@ -26,8 +27,8 @@ useResizeObserver(groupe, () => {
   if (el && !deplie.value) deborde.value = el.scrollHeight > el.clientHeight + 1
 })
 
-const PUCE = 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-medium transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/30 active:scale-[0.97]'
-const ACTIVE = 'border-foreground bg-foreground text-background'
+const PUCE = 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:scale-[0.97]'
+const ACTIVE = 'border-foreground bg-foreground text-background forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]'
 const INACTIVE = 'border-foreground/10 bg-background/50 text-foreground/80 hover:border-foreground/20 hover:text-foreground dark:bg-white/5'
 </script>
 
@@ -55,13 +56,13 @@ const INACTIVE = 'border-foreground/10 bg-background/50 text-foreground/80 hover
         <i v-if="o.icone" :class="[o.icone, 'text-[0.75rem]']" :style="{ color: actives.includes(o.cle) ? undefined : o.couleur }" aria-hidden="true" />
         <span v-else-if="o.couleur" class="size-2 rounded-full" :style="{ backgroundColor: o.couleur }" aria-hidden="true" />
         {{ o.nom }}
-        <span v-if="o.nombre != null" class="tabular-nums opacity-55">{{ o.nombre }}</span>
+        <span v-if="o.nombre != null" class="tabular-nums opacity-75">{{ o.nombre }}</span>
       </button>
     </div>
     <button
       v-if="deborde"
       type="button"
-      class="mt-2 inline-flex items-center gap-1 rounded-full text-[0.8125rem] font-medium text-foreground/70 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
+      class="mt-2 inline-flex items-center gap-1 rounded-full text-[0.8125rem] font-medium text-foreground/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       :aria-expanded="deplie"
       @click="deplie = !deplie"
     >

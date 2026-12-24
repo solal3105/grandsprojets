@@ -97,7 +97,7 @@ function basculer() {
     >
       <button
         type="button"
-        class="mx-auto mb-2 block h-5 w-16 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30 print:hidden"
+        class="mx-auto mb-2 block h-5 w-16 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground print:hidden"
         :aria-label="niveau === 'haut' ? 'Réduire le panneau' : 'Agrandir le panneau'"
         @click="basculer"
       >

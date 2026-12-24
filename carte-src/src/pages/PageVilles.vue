@@ -124,12 +124,12 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
             v-for="r in [{ code: '', nom: 'Toutes les régions' }, ...regions]"
             :key="r.code"
             :value="r.code"
-            :class="[PUCE, region === r.code ? 'text-background hover:bg-transparent hover:text-background' : 'text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground']"
+            :class="[PUCE, region === r.code ? 'text-background hover:bg-transparent hover:text-background forced-colors:text-[HighlightText]' : 'text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground']"
           >
             <Motion
               v-if="region === r.code"
               layout-id="region-choisie"
-              class="absolute inset-0 rounded-full bg-foreground"
+              class="absolute inset-0 rounded-full bg-foreground forced-colors:bg-[Highlight]"
               :transition="sansAnimation ? { duration: 0 } : { type: 'spring', bounce: 0.2, duration: 0.5 }"
             />
             <span class="relative">{{ r.nom }}</span>
@@ -164,7 +164,7 @@ const entreeLigne = (i) => (i < 16 ? entree(i * 0.5 + 4) : {})
           <Motion v-for="(v, i) in r.villes" :key="v.slug" as="li" v-bind="entreeLigne(i)">
             <a
               :href="`/ville/${encodeURIComponent(v.slug)}`"
-              class="group flex items-center gap-3.5 rounded-2xl p-2 outline-none transition-colors hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:ring-3 focus-visible:ring-ring/30"
+              class="group flex items-center gap-3.5 rounded-2xl p-2 transition-colors hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
               :class="survolee === v.slug && 'bg-foreground/[0.045]'"
               @mouseenter="survolee = v.slug"
               @mouseleave="survolee = null"

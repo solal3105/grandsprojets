@@ -48,7 +48,7 @@ const adresseVoisin = (ville) => ({ name: 'carte', params: { ville, module: rout
 
   <DropdownMenu v-else v-model:open="ouvert">
     <DropdownMenuTrigger
-      class="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-1 pr-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+      class="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-1 pr-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       :aria-label="`Menu de l'espace ${espace.nom}`"
     >
       <VignetteEspace :espace="espace" :compact="compact" />

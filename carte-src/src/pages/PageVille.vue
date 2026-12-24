@@ -124,7 +124,7 @@ const entreeLigne = (i) => (i < 12 ? entree(i + 4) : {})
 
       <div v-if="espace" class="pt-10 pb-6 lg:pt-16">
         <Motion v-bind="entree(0)" as="nav" aria-label="Fil d'Ariane" class="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <a href="/ville/" class="rounded-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30">Villes</a>
+          <a href="/ville/" class="rounded-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">Villes</a>
           <Icone :icone="ArrowRight01Icon" class="size-3.5" />
           <span aria-current="page" class="truncate">{{ espace.nom }}</span>
         </Motion>
