@@ -17,13 +17,15 @@ import { useSansAnimation } from '@/composables/ecran.js'
 import { demanderRetrait, lireSuivi } from '@/lib/donnees/participer.js'
 import { erreurAdresse } from '@admin/coordonnees.js'
 import { dateLongue, ilYA } from '@admin/dates.js'
+import { isGeneratedSpace } from '@projet-seo'
 
 /* Un signalement ouvert : sa photo (qu'on agrandit), sa catégorie, son
  * statut, son adresse, ce qu'en dit son auteur, puis son suivi, chaque étape
  * à la couleur du statut qu'elle instaure. Tout visiteur peut demander le
  * retrait d'un contenu publié, son auteur aussi depuis sa page de suivi.
  * Ouvert par le lien de suivi reçu par e-mail (`perso`), il dit à son auteur
- * où en est son dépôt. */
+ * où en est son dépôt. Sur une carte d'essai, faite sans la commune, rien
+ * n'annonce un envoi à la collectivité. */
 const props = defineProps({
   signalement: { type: Object, required: true },
   reglage: { type: Object, required: true },
@@ -34,6 +36,7 @@ const props = defineProps({
 defineEmits(['fermer'])
 const sansAnimation = useSansAnimation()
 
+const essai = isGeneratedSpace(props.ville)
 const categorie = computed(() => props.reglage.categories.find((c) => c.cle === props.signalement.categorie))
 const statut = computed(() => props.reglage.statuts.find((s) => s.cle === props.signalement.statut))
 
@@ -79,6 +82,7 @@ watch(fin, (el) => el?.focus(), { flush: 'post' })
 const retraitEnvoye = ref(null)
 const retraitEnCours = ref(false)
 const apresRetrait = computed(() => {
+  if (essai) return 'Demande de retrait enregistrée. Cette carte d\'essai a été faite sans la commune : la demande ne lui est pas transmise.'
   return retraitEnvoye.value?.email
     ? 'Demande de retrait transmise. La collectivité vous répond sous un mois, à l\'adresse que vous avez laissée.'
     : 'Demande de retrait transmise. Vous n\'avez pas laissé d\'adresse e-mail : la collectivité ne pourra pas vous répondre.'
@@ -98,7 +102,7 @@ async function retrait() {
   try {
     await demanderRetrait({ ville: props.ville, id: props.signalement.id, motif: motif.value.trim(), email, website: piege.value })
     retraitEnvoye.value = { email }
-    toast.success('Demande transmise à la collectivité')
+    toast.success(essai ? 'Demande de retrait enregistrée' : 'Demande transmise à la collectivité')
   } catch (err) {
     toast.error(err.message || 'La demande n\'est pas partie, réessayez.')
   } finally {
@@ -120,7 +124,9 @@ const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 10
       role="status"
     >
       <Icone :icone="perso.emailConfirme ? Clock01Icon : Mail01Icon" class="mt-0.5 size-4 shrink-0" />
-      <p v-if="!perso.emailConfirme">Confirmez votre adresse e-mail avec le lien reçu : votre signalement partira alors à la collectivité.</p>
+      <p v-if="!perso.emailConfirme && essai">Confirmez votre adresse e-mail avec le lien reçu pour enregistrer votre signalement. Cette carte d'essai a été faite sans la commune : il ne lui sera pas transmis.</p>
+      <p v-else-if="!perso.emailConfirme">Confirmez votre adresse e-mail avec le lien reçu : votre signalement partira alors à la collectivité.</p>
+      <p v-else-if="essai">Enregistré sur cette carte d'essai, sans être transmis à la commune.</p>
       <p v-else>Transmis à votre collectivité. Il paraîtra sur la carte une fois relu par ses équipes.</p>
     </Motion>
 
@@ -205,7 +211,7 @@ const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 10
             />
             <p v-if="erreurEmail" id="retrait-email-erreur" role="alert" class="mt-1.5 text-[0.8125rem] text-destructive">{{ erreurEmail }}</p>
             <input v-model="piege" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="sr-only" />
-            <Button type="submit" variant="outline" class="mt-3" :disabled="!motif.trim() || retraitEnCours">Transmettre à la collectivité</Button>
+            <Button type="submit" variant="outline" class="mt-3" :disabled="!motif.trim() || retraitEnCours">{{ essai ? 'Envoyer la demande' : 'Transmettre à la collectivité' }}</Button>
           </form>
         </CollapsibleContent>
       </Collapsible>

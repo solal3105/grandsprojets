@@ -189,6 +189,7 @@ async function envoyerConfirmation(d, jeton, { ctx, categorie, groupe }) {
     confirmUrl: `${SITE}/api/participer/confirm?ville=${d.ville}&token=${jeton}`,
     replyTo: ctx.settings?.notify_email || null,
     groupe,
+    ville: d.ville,
     espace: String(marque?.brand_name || '').trim() || null,
     categorie: categorie.label || null,
   });
