@@ -134,6 +134,16 @@ router.onError((erreur, vers) => {
   if (MORCEAU_PERDU.test(erreur?.message || '')) recharger(router.resolve(vers).href)
 })
 
+// L'espace qu'un lien demande (`?espace=`) a été lu à l'ouverture de la
+// session (lib/store.js) : l'adresse le quitte, pour qu'un rechargement ou un
+// lien copié ne le choisisse pas de nouveau
+router.beforeEach((to) => {
+  if (!('espace' in to.query)) return
+  const query = { ...to.query }
+  delete query.espace
+  return { path: to.path, query, hash: to.hash, replace: true }
+})
+
 /* L'espace d'une page. Un projet ou un chantier appartient à son espace : son
  * adresse ouvre sa page dans cet espace, quel que soit celui de l'onglet (lien
  * ouvert dans un autre onglet, page rechargée, retour arrière), si le compte

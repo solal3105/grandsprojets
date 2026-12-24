@@ -2,8 +2,9 @@ import { onBeforeUnmount } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { confirm } from './messages.js'
 
-// Les gardes des formulaires montés, que consulte un départ sans changement d'adresse
-const gardes = new Set()
+// Les gardes des formulaires montés, que consulte un départ sans changement
+// d'adresse, et ce que chacun a à garder
+const gardes = new Map()
 
 /**
  * Garde un formulaire tant qu'il a des changements à enregistrer
@@ -15,7 +16,7 @@ export function useGardeDepart(aGarder, question) {
   const garde = async () => !aGarder() || confirm({ confirmLabel: 'Quitter', danger: true, ...question })
   onBeforeRouteLeave(garde)
   onBeforeRouteUpdate(garde)
-  gardes.add(garde)
+  gardes.set(garde, aGarder)
 
   const avantDeFermer = (e) => {
     if (!aGarder()) return
@@ -35,6 +36,9 @@ export function useGardeDepart(aGarder, question) {
  * l'on peut partir.
  */
 export async function departPermis() {
-  for (const garde of gardes) if (!await garde()) return false
+  for (const garde of gardes.keys()) if (!await garde()) return false
   return true
 }
+
+/** Un formulaire monté a des changements à enregistrer (la session perdue ne les jette pas). */
+export const saisieEnCours = () => [...gardes.values()].some((aGarder) => aGarder())

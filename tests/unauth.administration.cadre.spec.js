@@ -192,8 +192,10 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await page.goto('/admin/contributions/');
     const accueil = page.locator('#adm-splash');
     await expect(accueil).toContainText('L\'administration ne s\'est pas ouverte.');
-    await expect(accueil).toContainText('Votre compte n\'a pas pu être lu. Réessayez dans un instant.');
-    await expect(accueil.getByRole('link', { name: 'Réessayer' })).toHaveAttribute('href', '/admin/');
+    await expect(accueil).toContainText('Votre compte n\'a pas pu être lu. Réessayez dans un instant ; si cela continue, déconnectez-vous puis reconnectez-vous.');
+    // Réessayer rouvre la page demandée ; se déconnecter est l'issue quand cela continue (vague 2, compte, n° 11)
+    await expect(accueil.getByRole('link', { name: 'Réessayer' })).toHaveAttribute('href', /\/admin\/contributions\/$/);
+    await expect(accueil.getByRole('link', { name: 'Se déconnecter' })).toHaveAttribute('href', '/logout/');
     await expect(menu(page)).toHaveCount(0);
   });
 
