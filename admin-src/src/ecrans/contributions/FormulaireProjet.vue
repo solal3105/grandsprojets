@@ -403,7 +403,7 @@ async function enregistrer() {
             <CardContent>
               <ChampInterrupteur v-if="store.isAdmin" id="cw-publish" v-model="publier" libelle="Publier sur la carte" :aide="aidePublication" />
               <p v-else class="text-sm leading-snug text-pretty text-muted-foreground">
-                {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Le projet attendra dans « À valider » qu\'un administrateur de l\'espace le publie sur la carte.' }}
+                {{ edition && base.approuve ? 'Ce projet est sur la carte publique : vos modifications y paraissent dès l\'enregistrement.' : 'Le projet attendra dans « À valider » qu\'un administrateur de l\'espace le publie sur la carte. Aucun message ne le prévient : dites-lui que votre projet l\'attend.' }}
               </p>
 
               <ContenuFiche :reperes="reperes" class="mt-6 border-t pt-5" @aller="aller($event.section)" />
