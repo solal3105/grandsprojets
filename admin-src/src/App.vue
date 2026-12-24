@@ -21,7 +21,11 @@ import { pageDe } from '@/cadre/sections.js'
  * messages et la fenêtre de confirmation de toutes les pages. Changer d'espace remonte la page sur le nouvel espace.
  * Le premier arrêt du clavier mène au contenu, par-dessus le menu : le lien
  * se cache au-dessus de l'écran tant qu'il n'a pas le focus (pas de sr-only,
- * que la feuille de Font Awesome redéfinit hors des couches de Tailwind). */
+ * que la feuille de Font Awesome redéfinit hors des couches de Tailwind). Sur un
+ * écran étroit, la barre du haut reste à l'écran ; quand l'écran est aussi
+ * bas que la hauteur où le contenu doit encore se lire (256 px CSS, WCAG
+ * 1.4.10 : un portable zoomé à 400 %), elle défile avec la page, pour ne pas
+ * en prendre le tiers. */
 const route = useRoute()
 const { theme } = useTheme()
 
@@ -56,7 +60,7 @@ watch(() => store.city, (ville) => window.OPAnalytics?.setCity(ville), { immedia
 
       <SidebarInset id="adm-content" class="min-w-0 overflow-x-clip">
         <!-- Sur téléphone : une barre en haut ouvre le menu -->
-        <header class="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-xl backdrop-saturate-150 md:hidden">
+        <header class="fixed inset-x-0 top-0 z-40 flex [@media(max-height:256px)]:absolute h-14 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-xl backdrop-saturate-150 md:hidden">
           <SidebarTrigger class="size-9" />
           <Separator orientation="vertical" class="mx-1 h-4! data-[orientation=vertical]:self-center" />
           <span class="truncate text-sm font-medium">{{ page?.libelle || 'Administration' }}</span>
@@ -80,3 +84,10 @@ watch(() => store.city, (ville) => window.OPAnalytics?.setCity(ville), { immedia
   </ConfigProvider>
 </template>
 
+<style>
+/* Tant que la barre du haut reste à l'écran, ce qui prend le focus ou vers
+   quoi la page défile s'arrête sous elle (h-14), au lieu de passer dessous */
+@media (width < 48rem) and (height > 256px) {
+  html { scroll-padding-top: 3.5rem; }
+}
+</style>

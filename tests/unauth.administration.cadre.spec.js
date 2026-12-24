@@ -329,4 +329,16 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     await expect(page.getByRole('tab', { name: 'Catégories' })).toBeFocused();
     await expect(page).toHaveTitle('Carte - Administration - Open Projets');
   });
+
+  test('20.1.23 - Zoomé à 400 %, la barre du haut défile avec la page au lieu d\'en garder le tiers', async ({ page }) => {
+    const barre = page.locator('header').filter({ has: page.getByRole('button', { name: 'Ouvrir ou fermer le menu' }) });
+    // Un portable de 1280 × 720 zoomé à 400 % montre 320 × 180 px CSS
+    await page.setViewportSize({ width: 320, height: 180 });
+    await ouvrirAdministration(page, '/admin/contributions/');
+    await page.mouse.wheel(0, 300);
+    await expect.poll(async () => (await barre.boundingBox())?.y ?? 0).toBeLessThan(0);
+    // Sur un téléphone, elle reste en haut de l'écran
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(async () => (await barre.boundingBox())?.y).toBe(0);
+  });
 });

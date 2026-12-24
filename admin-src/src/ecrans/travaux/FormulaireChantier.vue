@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import CarteTrace from '@/components/CarteTrace.vue'
+import BoutonCollant from '@/components/BoutonCollant.vue'
 import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
 import ChoixIcone from '@/components/ChoixIcone.vue'
 import EnTete from '@/components/EnTete.vue'
@@ -341,9 +342,9 @@ async function enregistrer() {
       </div>
 
       <!-- Sur un téléphone ou une tablette, l'enregistrement reste au bas de l'écran (on quitte par le lien du haut) -->
-      <div v-if="!edition || modifie" class="sticky bottom-4 z-30 mt-8 lg:hidden">
+      <BoutonCollant v-if="!edition || modifie">
         <Button size="lg" class="w-full shadow-lg" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : libelleEnvoi }}</Button>
-      </div>
+      </BoutonCollant>
     </template>
   </div>
 </template>

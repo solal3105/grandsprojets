@@ -11,6 +11,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegen
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import BoutonCollant from '@/components/BoutonCollant.vue'
 import ChampInterrupteur from '@/components/ChampInterrupteur.vue'
 import ChoixImage from '@/components/ChoixImage.vue'
 import ChoixPastilles from '@/components/ChoixPastilles.vue'
@@ -431,9 +432,9 @@ async function enregistrer() {
       </div>
 
       <!-- Sur un téléphone ou une tablette, l'enregistrement reste au bas de l'écran (on annule par le lien du haut) -->
-      <div class="sticky bottom-4 z-30 mt-8 lg:hidden">
+      <BoutonCollant>
         <Button size="lg" class="w-full shadow-lg" :disabled="envoi" @click="enregistrer">{{ envoi ? 'Enregistrement…' : libelleEnvoi }}</Button>
-      </div>
+      </BoutonCollant>
     </template>
 
     <AssistantRedaction

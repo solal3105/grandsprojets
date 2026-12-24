@@ -635,4 +635,25 @@ test.describe('20.2 - Carte', () => {
     await expect(page.locator('#cat-list').getByRole('button', { name: `Déplacer ${nom}, 1e sur 4. Flèches haut et bas pour changer sa place.` })).toBeFocused();
     await expect(messages(page).filter({ hasText: 'Ordre enregistré' })).toBeVisible();
   });
+
+  test('20.2.32 - Zoomé à 200 %, le bouton collant ne cache pas ce qui a le focus ; à 400 %, il ne colle plus', async ({ page }) => {
+    // Un portable de 1280 × 720 zoomé à 200 % montre 640 × 360 px CSS
+    await page.setViewportSize({ width: 640, height: 360 });
+    await ouvrirAdministration(page, '/admin/contributions/nouveau/');
+    const interrupteur = page.getByRole('switch', { name: 'Publier sur la carte' });
+    // Sous la largeur d'un ordinateur, le seul bouton d'enregistrement visible est celui qui colle au bas de l'écran
+    const collant = page.locator('button:visible', { hasText: 'Publier le projet' });
+    // L'interrupteur posé juste sous le bouton collant, Thomas y arrive au clavier
+    await interrupteur.focus();
+    await page.keyboard.press('Shift+Tab');
+    await interrupteur.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+    await page.keyboard.press('Tab');
+    await expect(interrupteur).toBeFocused();
+    const [champ, bouton] = await Promise.all([interrupteur.boundingBox(), collant.boundingBox()]);
+    expect(champ.y + champ.height).toBeLessThanOrEqual(bouton.y);
+    // À 400 % (320 × 180), le bouton reste en fin de page
+    await page.setViewportSize({ width: 320, height: 180 });
+    await page.getByLabel('Nom du projet').focus();
+    await expect.poll(async () => (await collant.boundingBox())?.y).toBeGreaterThan(180);
+  });
 });
