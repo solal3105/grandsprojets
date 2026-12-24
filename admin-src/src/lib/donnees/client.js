@@ -1,3 +1,4 @@
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { store } from '../store.js'
 import { supabase } from '../session.js'
 import { isValidCityCode, slugify } from '../securite.js'
@@ -31,6 +32,7 @@ export function espace() {
  * (`gardes`) quand elles lèvent un code que Postgres emploie aussi. */
 function phrase(code, statut) {
   if (!statut) return 'le serveur ne répond pas. Vérifiez votre connexion, puis réessayez'
+  if (statut === 408) return 'le serveur n\'a pas répondu à temps, et la demande a peut-être abouti. Vérifiez-le avant de réessayer'
   if (statut === 401) return 'votre session a expiré. Reconnectez-vous, puis réessayez'
   if (code === '42501' || statut === 403) return 'votre compte n\'en a pas le droit. Rechargez la page pour voir vos droits à jour'
   if (code === 'PGRST116') return 'ce que vous modifiez a disparu, ou votre compte n\'a plus le droit d\'y toucher. Rechargez la page, puis réessayez'
@@ -41,11 +43,25 @@ function phrase(code, statut) {
   return `le serveur a refusé la demande (code ${code || statut}). Rechargez la page, puis réessayez`
 }
 
-/** L'erreur d'une réponse, dite en français ; son code reste lisible par l'écran (23505 : déjà pris). */
+/* Le jeton périmé n'a pas pu être renouvelé, faute de réseau (un téléphone
+ * qui sort de veille) : supabase-js garde la session et ne retente qu'une
+ * minute plus tard (REFRESH_FAILURE_COOLDOWN_MS d'auth-js). */
+const SANS_RENOUVELLEMENT = 'votre session n\'a pas pu être renouvelée, faute de réseau. Vérifiez votre connexion, puis réessayez dans une minute'
+
+/**
+ * L'erreur d'une réponse, dite en français ; son code reste lisible par
+ * l'écran (23505 : déjà pris). Une requête partie sans session valable
+ * (supabase-js prend la clé publique quand il ne peut pas renouveler le
+ * jeton) est écartée par les règles de la base : quand le serveur a répondu,
+ * son refus est celui de la session (fermée, ou pas renouvelée), pas des
+ * droits du compte.
+ */
 function refus(erreur, statut, gardes = []) {
   const code = String(erreur?.code || '')
   const francais = code.startsWith('P0') || gardes.includes(code)
-  return Object.assign(new Error(francais ? erreur.message : phrase(code, statut), { cause: erreur }), { code })
+  const sansSession = Boolean(statut) && !store.sessionValable
+  const texte = francais ? erreur.message : sansSession ? (store.session ? SANS_RENOUVELLEMENT : phrase(code, 401)) : phrase(code, statut)
+  return Object.assign(new Error(texte, { cause: erreur }), { code })
 }
 
 /** Rend la réponse entière (ses lignes et leur décompte), ou lève son erreur dite en français. */
@@ -69,11 +85,48 @@ export async function supprimees(requete) {
   return retirees
 }
 
-/** Le jeton de la session, pour les fonctions serveur qui revérifient le compte. */
-export function jeton() {
-  const t = store.session?.access_token
-  if (!t) throw new Error('Session expirée : reconnectez-vous.')
+/**
+ * Le jeton de la session, pour les fonctions serveur qui revérifient le
+ * compte. Demandé à supabase-js, qui renouvelle d'abord un jeton périmé (un
+ * téléphone sorti de veille) : celui gardé en mémoire peut l'être.
+ */
+export async function jeton() {
+  const { data, error } = await base().auth.getSession()
+  const t = data?.session?.access_token
+  if (!t) throw new Error(isAuthRetryableFetchError(error) ? SANS_RENOUVELLEMENT : phrase('', 401))
   return t
+}
+
+/* Netlify arrête une fonction synchrone au bout de 60 secondes (« Synchronous
+ * execution limit », docs.netlify.com/build/functions/configuration, relevé
+ * le 24/12/2026, non réglable) : passé ce délai et le temps du trajet, aucune
+ * réponse ne peut plus venir. */
+const DELAI_FONCTION = 65_000
+
+/**
+ * Appelle une fonction serveur de l'administration (/api/…) avec la session
+ * du compte, et rend son corps JSON. Une coupure, un délai dépassé, une
+ * session expirée ou une réponse sans message se disent par `phrase` ; un
+ * refus de nos fonctions garde le sien, déjà écrit en français (`serveur`
+ * le dit à l'écran). Le code HTTP reste lisible (`statut`).
+ */
+export async function appeler(chemin, corps) {
+  const t = await jeton()
+  let r
+  try {
+    r = await fetch(chemin, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps),
+      signal: AbortSignal.timeout(DELAI_FONCTION),
+    })
+  } catch (e) {
+    throw Object.assign(new Error(phrase('', e?.name === 'TimeoutError' ? 408 : 0), { cause: e }), { statut: 0 })
+  }
+  const donnees = await r.json().catch(() => null)
+  if (r.ok) return donnees
+  const serveur = r.status !== 401 && typeof donnees?.error === 'string'
+  throw Object.assign(new Error(serveur ? donnees.error : phrase('', r.status)), { statut: r.status, serveur, detail: donnees?.detail })
 }
 
 /** Un nom de fichier lisible tiré d'un nom saisi : la même règle que la colonne `slug` de la base. */

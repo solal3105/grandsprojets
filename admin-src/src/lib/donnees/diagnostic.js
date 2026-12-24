@@ -107,7 +107,7 @@ export function getDiagnosticQuestions({ conversation = null, limit = 60 } = {})
 
 /* ── Le relais de l'assistant, avec la session du compte et l'espace choisi ── */
 
-const relaisDeLespace = clientDuRelais({ parametres: () => ({ ville: espace() }), entetes: () => ({ Authorization: `Bearer ${jeton()}` }) })
+const relaisDeLespace = clientDuRelais({ parametres: () => ({ ville: espace() }), entetes: async () => ({ Authorization: `Bearer ${await jeton()}` }) })
 export const {
   getDiagnosticTerritory, getDiagnosticOverview, getDiagnosticOutline, askDiagnostic, getDiagnosticEvents, stopDiagnostic,
   measureDiagnosticZone, preheatDiagnostic, getDiagnosticJob,
