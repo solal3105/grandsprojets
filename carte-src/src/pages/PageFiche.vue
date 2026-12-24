@@ -78,6 +78,8 @@ const logo = computed(() => (theme.value === 'dark' ? espace.value?.logoSombre :
 const origine = computed(() => provenance(route.params.ville)?.fiche)
 const misEnLigne = computed(() => dateLongue(projet.value?.creeLe))
 const COPIEE = { titre: 'Adresse de la fiche copiée' }
+// Un lien qui ouvre un autre onglet le dit aussi au lecteur d'écran
+const NOUVEL_ONGLET = 's\'ouvre dans un nouvel onglet'
 const retourCarte = computed(() => ({ name: 'carte', params: { ville: route.params.ville, module: 'carte' }, query: projet.value ? { projet: projet.value.id } : {} }))
 // Sans espace, la carte des collectivités (une page du site, hors de l'application)
 const retourSansEspace = computed(() => (espace.value ? `/ville/${espace.value.ville}/carte` : '/ville/'))
@@ -268,7 +270,7 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
 
           <div v-if="projet.siteOfficiel">
             <Button as="a" :href="projet.siteOfficiel" target="_blank" rel="noopener noreferrer" variant="outline" size="lg" class="w-full">
-              {{ projectLinkLabel(projet.siteOfficiel) }}
+              {{ projectLinkLabel(projet.siteOfficiel) }}<span class="sr-only"> ({{ NOUVEL_ONGLET }})</span>
               <Icone :icone="ArrowUpRight01Icon" data-icon="inline-end" />
             </Button>
             <!-- Sur le papier, on ne clique pas : l'adresse du lien s'imprime -->
@@ -276,7 +278,8 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
           </div>
 
           <section v-if="dossiers.length" class="rounded-3xl border p-2" aria-labelledby="titre-dossiers">
-            <h2 id="titre-dossiers" class="px-2 pt-2 pb-1 text-sm font-medium">Documents de concertation</h2>
+            <h2 id="titre-dossiers" class="px-2 pt-2 text-sm font-medium">Documents de concertation</h2>
+            <p class="px-2 pb-1 text-xs text-muted-foreground print:hidden">Chaque document est un fichier PDF et s'ouvre dans un nouvel onglet.</p>
             <a
               v-for="d in dossiers"
               :key="d.id"
@@ -287,7 +290,7 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
             >
               <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-foreground/[0.06]"><Icone :icone="File02Icon" class="size-4" /></span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate print:whitespace-normal">{{ d.titre }}</span>
+                <span class="block truncate print:whitespace-normal">{{ d.titre }}<span class="sr-only"> (PDF, {{ NOUVEL_ONGLET }})</span></span>
                 <span class="hidden text-xs break-all text-muted-foreground print:block">{{ d.adresse }}</span>
               </span>
               <Icone :icone="ArrowUpRight01Icon" class="size-4 shrink-0 text-muted-foreground print:hidden" />
@@ -319,7 +322,7 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
             <RouterLink :to="retourCarte" class="font-medium text-foreground hover:underline hover:underline-offset-4">{{ espace.nom }} : la carte des projets</RouterLink>
             <a :href="`/ville/${espace.ville}`" class="hover:text-foreground hover:underline hover:underline-offset-4">Tous les projets en liste</a>
           </div>
-          <a href="https://openprojets.com/?ref=fiche" target="_blank" rel="noopener" class="hover:text-foreground">Propulsé par Open Projets</a>
+          <a href="https://openprojets.com/?ref=fiche" target="_blank" rel="noopener" class="hover:text-foreground">Propulsé par Open Projets<span class="sr-only"> ({{ NOUVEL_ONGLET }})</span></a>
         </div>
       </footer>
     </main>

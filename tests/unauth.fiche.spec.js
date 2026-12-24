@@ -275,7 +275,9 @@ test.describe('0.6 - Fiche : l\'application', () => {
     await page.route(/\/rest\/v1\/contribution_uploads\?.*project_name=ilike\./, (route) => repondre(route, [{ id: Number(VALID_ID), project_name: VALID_PROJECT_NAME, category: VALID_CATEGORY }]));
     await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
     const documents = page.getByRole('region', { name: 'Documents de concertation' }).getByRole('link');
-    await expect(documents).toHaveText(['Délibération du conseil', 'Étude préalable'], { timeout: 15000 });
+    await expect(documents).toHaveCount(2, { timeout: 15000 });
+    await expect(documents.nth(0)).toHaveAccessibleName(/^Délibération du conseil \(PDF/);
+    await expect(documents.nth(1)).toHaveAccessibleName(/^Étude préalable \(PDF/);
   });
 
   test('0.6.16 - RÉGRESSION : imprimée sans avoir défilé, la fiche sort entière, sans ses commandes ni sa carte', async ({ page }) => {
@@ -309,6 +311,21 @@ test.describe('0.6 - Fiche : l\'application', () => {
     await page.emulateMedia({ media: 'print' });
     await expect(page.getByText(SITE_DU_PROJET, { exact: true })).toBeVisible();
     await expect(page.getByText(DOCUMENT, { exact: true })).toBeVisible();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('0.6.18 - RÉGRESSION : un lien qui ouvre un autre onglet le dit, et un document son format', async ({ page }) => {
+    test.skip(!VALID_PROJECT, 'Aucun projet trouvé en base');
+    await simulerLiensSortants(page);
+    await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
+    const lienDocument = page.getByRole('link', { name: /^Délibération du conseil/ });
+    await expect(lienDocument).toHaveAccessibleName('Délibération du conseil (PDF, s\'ouvre dans un nouvel onglet)', { timeout: 15000 });
+    await expect(page.getByRole('region', { name: 'Documents de concertation' })).toContainText('Chaque document est un fichier PDF et s\'ouvre dans un nouvel onglet.');
+    await expect(page.getByRole('link', { name: 'En savoir plus sur journal-exemple.fr (s\'ouvre dans un nouvel onglet)', exact: true })).toBeVisible();
+    // Aucun lien de la fiche ne change d'onglet sans le dire (ceux de la carte sont ceux de Mapbox)
+    for (const lien of await page.locator('main a[target="_blank"]:not(.mapboxgl-map *)').all()) {
+      await expect(lien).toHaveAccessibleName(/s'ouvre dans un nouvel onglet\)$/);
+    }
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 });
