@@ -49,7 +49,9 @@ const RESSORT_PUPITRE = { type: 'spring', bounce: 0, duration: 0.9 }
 
 const lieu = ref(null)
 const epoqueId = ref('cassini')
+// Les époques montrées sans photo ici : celles que l'IGN ne couvre pas, et celles dont son service a refusé les tuiles
 const vides = ref([])
+const pannes = ref([])
 const modele = ref('periode')
 const texteLibre = ref('')
 const vue = ref('plat')
@@ -91,9 +93,12 @@ const epoqueDuCote = computed(() => (comparaison.value && cote.value === 'second
 const epoqueDeLAutre = computed(() => comparaison.value && (cote.value === 'seconde' ? epoqueId.value : epoqueCompareeId.value))
 
 /* Une époque montrée que l'IGN ne couvre pas ici : la page le dit sous la
- * frise ; en comparaison, elle nomme la partie touchée. */
+ * frise ; en comparaison, elle nomme la partie touchée. Une panne de son
+ * service n'est pas une époque absente : elle se dit autrement, une fois. */
 const messageVide = computed(() => {
   if (enAttente.value) return ''
+  const montrees = comparaison.value ? [epoqueId.value, epoqueCompareeId.value] : [epoqueId.value]
+  if (montrees.some((id) => pannes.value.includes(id))) return PANNE_IGN
   if (!comparaison.value) {
     return vides.value.includes(epoqueId.value) ? "L'IGN n'a pas d'image de cette époque à cet endroit. Choisissez une autre époque sur la frise." : ''
   }
@@ -101,6 +106,8 @@ const messageVide = computed(() => {
   if (touchees.length === 2) return "L'IGN n'a d'image ici pour aucune des deux époques. Choisissez-en d'autres sur la frise."
   return touchees.length ? `${touchees[0]}, l'IGN n'a pas d'image de cette époque à cet endroit. Choisissez une autre époque sur la frise.` : ''
 })
+
+const PANNE_IGN = "Le service de l'IGN ne répond pas pour le moment : la photo de cette époque n'a pas pu se charger. Choisissez une autre époque sur la frise, puis revenez à celle-ci dans un instant."
 
 // La scène et sa place
 
@@ -142,7 +149,9 @@ async function verifierCouverture(seconde = false) {
   const id = seconde ? epoqueCompareeId.value : epoqueId.value
   const visible = await scene.montreQuelqueChose(seconde)
   if (moi !== verifications[cle]) return
-  vides.value = visible ? vides.value.filter((v) => v !== id) : [...new Set([...vides.value, id])]
+  const panne = !visible && scene.refusee(seconde)
+  vides.value = visible || panne ? vides.value.filter((v) => v !== id) : [...new Set([...vides.value, id])]
+  pannes.value = panne ? [...new Set([...pannes.value, id])] : pannes.value.filter((v) => v !== id)
 }
 
 /* Sur un écran étroit, le pupitre est sous la carte : un réglage qui se voit
@@ -162,6 +171,7 @@ function choisirLieu(l) {
   const premiere = !lieu.value
   lieu.value = l
   vides.value = []
+  pannes.value = []
   erreur.value = ''
   mesurer('postcard_place_chosen', { commune: l.commune.nom, insee: l.commune.code, type: l.type })
   if (!scene) return
@@ -275,10 +285,10 @@ async function fabriquer(geste) {
   carte.value.declencher()
   try {
     const forme = comparaison.value
-    const [image, seconde] = await scene.capturer(tailleImage(bandeau.value))
+    const { images: [image, seconde], manque } = await scene.capturer(tailleImage(bandeau.value))
     // Une carte postale sans sa photo n'en est pas une, ni une comparaison sans sa seconde époque : mieux vaut le dire
-    if (!image || (forme && !seconde)) {
-      erreur.value = "L'image de la carte n'a pas pu être lue. Attendez que la carte soit chargée, puis réessayez."
+    if (manque || !image || (forme && !seconde)) {
+      erreur.value = SANS_PHOTO[manque] || SANS_PHOTO.lecture
       return null
     }
     return await composer({
@@ -295,6 +305,12 @@ async function fabriquer(geste) {
   } finally {
     occupe.value = ''
   }
+}
+
+const SANS_PHOTO = {
+  attente: "La photo de l'IGN n'est pas encore arrivée : son service répond lentement. Attendez qu'elle s'affiche sur la carte, puis réessayez.",
+  panne: "Le service de l'IGN ne répond pas pour le moment : la carte postale n'aurait pas sa photo. Réessayez dans un instant.",
+  lecture: "L'image de la carte n'a pas pu être lue. Attendez que la carte soit chargée, puis réessayez.",
 }
 
 const mesureSortie = () => ({
@@ -606,8 +622,14 @@ const AIDE = 'text-xs leading-relaxed text-pretty text-muted-foreground'
     </div>
   </div>
 
-  <!-- Ce qui s'imprime : la seule image composée, au format du papier -->
+  <!-- Ce qui s'imprime : la seule image composée, au format du papier. Imprimée
+       sans elle (Ctrl P, le menu du navigateur), la page dit comment l'obtenir -->
   <Teleport to="body">
-    <div ref="sortie" class="hidden print:block print:h-[148mm] print:w-[100mm] print:overflow-hidden [&_img]:block [&_img]:size-full" />
+    <div class="group hidden print:block">
+      <div ref="sortie" class="h-[148mm] w-[100mm] overflow-hidden empty:hidden [&_img]:block [&_img]:size-full" />
+      <p class="p-[12mm] font-sans text-[13pt] leading-snug text-black group-has-[img]:hidden">
+        Cette page ne s'imprime pas telle quelle. Annulez cette impression, puis touchez « Imprimer la carte » sur la page : la carte postale s'y compose au format du papier, 100 x 148 mm.
+      </p>
+    </div>
   </Teleport>
 </template>

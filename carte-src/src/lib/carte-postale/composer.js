@@ -52,18 +52,33 @@ function charger(src) {
   })
 }
 
+/* Les morceaux d'un paragraphe entre lesquels une ligne peut se couper, comme
+ * dans l'aperçu (`overflow-wrap: anywhere`) : à une espace, qui ouvre le
+ * morceau suivant, et après un trait d'union, qui reste en fin de ligne
+ * (« Saint-Remy-en- » puis « Bouzemont »). Les traits et espaces insécables
+ * (une période, epoques.js) ne coupent pas. */
+const morceaux = (paragraphe) => paragraphe.split(' ').flatMap((mot, i) => mot.split(/(?<=-)/).map((m, j) => (i && !j ? ` ${m}` : m)))
+
 /** Les lignes d'un texte dans une largeur, retours forcés compris. */
 function lignes(ctx, texte, largeurMax) {
+  const tient = (t) => ctx.measureText(t).width <= largeurMax
   const sortie = []
   for (const paragraphe of String(texte || '').split('\n')) {
     let courante = ''
-    for (const mot of paragraphe.split(' ')) {
-      const essai = courante ? `${courante} ${mot}` : mot
-      if (ctx.measureText(essai).width > largeurMax && courante) {
-        sortie.push(courante)
-        courante = mot
-      } else {
-        courante = essai
+    for (const morceau of morceaux(paragraphe)) {
+      if (courante && tient(courante + morceau)) {
+        courante += morceau
+        continue
+      }
+      if (courante) sortie.push(courante)
+      courante = morceau.trimStart()
+      // En dernier recours, un mot plus large que la colonne se coupe là où elle s'arrête, comme à l'écran
+      while (courante.length > 1 && !tient(courante)) {
+        const lettres = Array.from(courante)
+        let n = lettres.length - 1
+        while (n > 1 && !tient(lettres.slice(0, n).join(''))) n--
+        sortie.push(lettres.slice(0, n).join(''))
+        courante = lettres.slice(n).join('')
       }
     }
     sortie.push(courante)
