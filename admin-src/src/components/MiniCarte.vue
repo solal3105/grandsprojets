@@ -15,7 +15,8 @@ import { emprise } from '@/lib/geo.js'
  * l'icône de sa catégorie (`icone`), sinon en pastille. Vue de biais sur les
  * bâtiments en relief, ou de dessus (`aplat`). Elle se pose dès que `geojson`
  * est connu, cadrée sur lui ou sur `centre` et `zoom`. Sans WebGL, elle
- * s'efface et la page reste utilisable. */
+ * s'efface et la page reste utilisable. Elle se déplace et se zoome : c'est
+ * un groupe nommé par `etiquette`, pas une image, dont les commandes se lisent. */
 const props = defineProps({
   geojson: { type: Object, default: null },
   styles: { type: Object, default: null },
@@ -108,5 +109,5 @@ watch(carte, (m, _, nettoyer) => {
 </script>
 
 <template>
-  <div v-if="!indisponible" ref="conteneur" role="img" :aria-label="etiquette" :class="cn('bg-muted', props.class)" />
+  <div v-if="!indisponible" ref="conteneur" role="group" :aria-label="etiquette" :class="cn('bg-muted', props.class)" />
 </template>

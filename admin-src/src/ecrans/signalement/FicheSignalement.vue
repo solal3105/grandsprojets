@@ -28,9 +28,9 @@ import { formatDate, formatDateTime } from '@/lib/dates.js'
  * s'agrandit), où, la réponse qu'on lui fait, ce qui lui est arrivé depuis.
  * Toute l'équipe change son statut (le rejet est réservé aux
  * administrateurs) ; les administrateurs le publient sur la carte, l'en
- * retirent ou le suppriment. Le serveur revérifie chacun de ces droits.
- * Pendant un envoi et après, ses boutons gardent le focus (Publier devient
- * Retirer de la carte sur place). */
+ * retirent ou le suppriment. Le serveur revérifie chacun de ces droits. La
+ * fiche s'ouvre sur son titre ; pendant un envoi et après, ses boutons
+ * gardent le focus (Publier devient Retirer de la carte sur place). */
 const props = defineProps({ signalement: { type: Object, default: null } })
 const emit = defineEmits(['fermer', 'change', 'supprime'])
 const referentiel = inject('referentiel')
@@ -213,6 +213,7 @@ async function supprimer() {
     id="pt-detail"
     v-model="ouvert"
     large
+    lecture
     :titre="s ? libelleCategorie(referentiel, s.category_key) : ''"
     :sous-titre="s ? `Référence ${s.reference}` : ''"
   >

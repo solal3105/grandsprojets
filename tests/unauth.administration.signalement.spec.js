@@ -543,4 +543,36 @@ test.describe('20.3 - Signalement', () => {
     await ouvrirAdministration(page, '/admin/participer/');
     await expect(onglet(page, 'clos')).toContainText(/5\s200 résolus/, { timeout: 20000 });
   });
+
+  test('20.3.25 - Au clavier, la fiche s\'ouvre sur son titre, ses boutons gardent le focus, et la suppression le rend à la file', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/participer/');
+    await ligne(page, 'SIG-2611').getByRole('button').first().focus();
+    await page.keyboard.press('Enter');
+    const fiche = page.getByRole('dialog');
+    await expect(fiche.getByRole('heading', { level: 2 })).toBeFocused();
+    // La petite carte se lit pour ce qu'elle est : un groupe nommé, dont les commandes restent lisibles
+    await expect(fiche.getByRole('group', { name: 'Emplacement du signalement' })).toBeVisible();
+    await expect(fiche.getByRole('img', { name: 'Emplacement du signalement' })).toHaveCount(0);
+    // Appliquer un statut : le bouton reste là, indisponible tant qu'il n'y a rien d'autre à envoyer
+    await fiche.getByRole('radio', { name: 'Pris en compte' }).focus();
+    await page.keyboard.press('Space');
+    await fiche.locator('#ptadm-apply').focus();
+    await page.keyboard.press('Enter');
+    await expect(messages(page).filter({ hasText: 'Statut appliqué au signalement SIG-2611' })).toBeVisible();
+    await expect(fiche.locator('#ptadm-apply')).toBeFocused();
+    await expect(fiche.locator('#ptadm-apply')).toHaveAttribute('aria-disabled', 'true');
+    // Publier : le même bouton devient Retirer de la carte, et garde le focus
+    await fiche.locator('#ptadm-publish').focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Publier' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(fiche.getByRole('button', { name: 'Retirer de la carte' })).toBeFocused();
+    // Supprimer : la fiche se ferme, le focus va au signalement qui reste dans la file
+    await fiche.locator('#ptadm-delete').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(fiche).toHaveCount(0);
+    await expect(lignes(page).first().getByRole('button').first()).toBeFocused();
+  });
 });
