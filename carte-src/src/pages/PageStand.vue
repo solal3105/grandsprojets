@@ -178,7 +178,7 @@ const veille = useVeille({
   ouvert: () => ouvert.value,
   refermer: (quoi) => FERMER[quoi]?.('veille'),
   rotation,
-  recharger: () => window.location.replace(urlAccueil()),
+  accueil: urlAccueil,
   geste: salon.geste,
   // Dans le salon, c'est lui qui revient à la vidéo, rappel compris
   active: !SALON,

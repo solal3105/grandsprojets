@@ -15,8 +15,10 @@ import PanneauEmporter from './PanneauEmporter.vue'
  *
  * La carte tourne dans un cadre de même origine : rien ne doit en sortir. Les
  * liens vers d'autres sites y sont neutralisés, et une bulle explique près du
- * doigt pourquoi ; les nouveaux onglets sont ramenés dans le cadre. Fermée,
- * la couche disparaît avec son cadre : la carte rend sa mémoire (WebGL compris). */
+ * doigt pourquoi ; les nouveaux onglets sont ramenés dans le cadre. Partager
+ * n'ouvre pas la feuille de partage de la tablette, qui mène à ses
+ * applications : la bulle renvoie à « Emporter cette carte ». Fermée, la
+ * couche disparaît avec son cadre : la carte rend sa mémoire (WebGL compris). */
 const props = defineProps({
   ville: { type: Object, required: true },
   emporter: { type: Boolean, default: false },
@@ -30,16 +32,19 @@ const cadre = ref()
 const bulle = ref(null)
 let minuteurBulle = 0
 
+const AILLEURS = 'Les autres sites ne s’ouvrent pas sur cet écran. Emportez la carte sur votre téléphone pour suivre ce lien.'
+const PARTAGE = 'Le partage ne s’ouvre pas sur cet écran. Touchez « Emporter cette carte » pour retrouver la carte sur votre téléphone.'
+
 /* La bulle se pose près du doigt (en dessous, ou au-dessus quand la place
  * manque) et s'efface d'elle-même après six secondes */
-function expliquer(x, y) {
+function expliquer(texte, x, y) {
   clearTimeout(minuteurBulle)
   const L = window.innerWidth
   const H = window.innerHeight
   const px = Number.isFinite(x) ? Math.min(Math.max(x, 0.22 * L), 0.78 * L) : L / 2
   let py = Number.isFinite(y) ? y + 18 : H * 0.72
   if (py > H * 0.78) py = Math.max(24, (Number.isFinite(y) ? y : H * 0.72) - 120)
-  bulle.value = { left: `${Math.round(px)}px`, top: `${Math.round(py)}px` }
+  bulle.value = { texte, position: { left: `${Math.round(px)}px`, top: `${Math.round(py)}px` } }
   minuteurBulle = setTimeout(() => { bulle.value = null }, 6000)
 }
 onBeforeUnmount(() => clearTimeout(minuteurBulle))
@@ -68,7 +73,7 @@ function surChargement() {
       e.stopPropagation()
       // Le doigt est dans le cadre : ses coordonnées se lisent dans la page
       const r = cadre.value.getBoundingClientRect()
-      expliquer(r.left + e.clientX, r.top + e.clientY)
+      expliquer(AILLEURS, r.left + e.clientX, r.top + e.clientY)
       return
     }
     if (a.target === '_blank') a.target = '_self'
@@ -78,10 +83,18 @@ function surChargement() {
       try {
         const u = new URL(String(url || ''), doc.baseURI)
         if (u.origin === window.location.origin) cadre.value.contentWindow.location.href = u.href
-        else expliquer()
+        else expliquer(AILLEURS)
       } catch { /* adresse illisible : ignorée */ }
       return null
     }
+    // Rien n'est parti : la carte ne dit pas « Adresse copiée »
+    Object.defineProperty(cadre.value.contentWindow.navigator, 'share', {
+      configurable: true,
+      value: () => {
+        expliquer(PARTAGE)
+        return Promise.reject(new DOMException('Partage neutralisé sur le stand', 'AbortError'))
+      },
+    })
   } catch { /* fenêtre inaccessible */ }
 }
 </script>
@@ -122,12 +135,12 @@ function surChargement() {
         as="p"
         role="status"
         class="verre pointer-events-none fixed z-50 w-max max-w-[min(26rem,86vw)] -translate-x-1/2 rounded-2xl px-4 py-3 text-base leading-snug"
-        :style="bulle"
+        :style="bulle.position"
         :initial="sansAnimation ? false : { opacity: 0, y: 8, scale: 0.96 }"
         :animate="{ opacity: 1, y: 0, scale: 1 }"
         :exit="sansAnimation ? undefined : { opacity: 0, scale: 0.96 }"
       >
-        Les autres sites ne s’ouvrent pas sur cet écran. Emportez la carte sur votre téléphone pour suivre ce lien.
+        {{ bulle.texte }}
       </Motion>
     </AnimatePresence>
   </div>

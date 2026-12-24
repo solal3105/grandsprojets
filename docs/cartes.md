@@ -64,9 +64,13 @@ filtrable par nom, département et région (`components/cartes/IndexCommunes.vue
 
 Une commune qui a sa carte l'ouvre **en couche** (`CoucheCarte.vue`) : une
 barre (revenir à l'accueil, l'identité de la commune, « Emporter cette
-carte ») au-dessus de la carte dans une iframe de même origine. Les liens vers
-d'autres sites y sont neutralisés et les nouveaux onglets ramenés dans le
-cadre ; une bulle explique pourquoi, près du doigt, six secondes.
+carte ») au-dessus de la carte dans une iframe de même origine. La carte y
+reste l'application, pas un bloc de la page d'une commune : un doigt la
+déplace (`integreeAUnSite()` de `lib/phaos.js` ne compte pas le cadre d'une
+page de notre site). Les liens vers d'autres sites y sont neutralisés et les
+nouveaux onglets ramenés dans le cadre ; « Partager » n'ouvre pas la feuille
+de partage de la tablette, qui mène à ses applications. Une bulle explique
+pourquoi, près du doigt, six secondes, et renvoie à « Emporter cette carte ».
 « Emporter cette carte » (`PanneauEmporter.vue`) donne un code à scanner, et
 pour une carte d'essai le lien par e-mail (`/api/demo-lead`, qui n'accepte
 qu'elles).
@@ -93,7 +97,10 @@ clé `demo-theme`, lue par `modules/theme-init.js` grâce à `data-cle`).
 
 Deux garde-fous de plus : un script en erreur recharge l'accueil après une
 minute de calme, et après trois heures la page se recharge au premier moment
-calme de dix minutes. Un changement d'orientation recadre le ciel seul : la
+calme de dix minutes. Un rechargement n'a lieu que si la page peut revenir :
+sans réseau, ou quand le site ne répond pas, le navigateur mettrait sa page
+d'erreur à la place du stand. La page demande donc d'abord l'accueil au site,
+et reste en place tant qu'il ne répond pas. Un changement d'orientation recadre le ciel seul : la
 saisie, la carte ouverte et une génération en cours restent en place.
 
 ## La tablette
@@ -165,7 +172,10 @@ couche et son retour. Les cartes ouvertes en couche sont remplacées par des
 coquilles, sauf dans le test qui vérifie que la destination sert la vraie
 application. `tests/unauth.cartes-tablette.spec.js` (section 0.39) vérifie, sur
 six formats de 800 × 480 à 1920 × 1080, que le contenu reste entre l'en-tête et
-la barre du bas, que les boutons se touchent, le thème et le plein écran.
+la barre du bas, que les boutons se touchent, le thème et le plein écran ;
+puis, sur la vraie application, qu'une carte ouverte suit un doigt et que
+« Partager » ne sort pas de la page, et que les filets de la veille attendent
+le réseau et le site.
 
 Non testable en E2E : le rendu réel de la carte dans la couche (WebGL), le
 plein écran et le Wake Lock, la fluidité du ciel sur la tablette.
