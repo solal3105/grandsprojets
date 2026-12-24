@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, reactive, ref, watch } from 'vue'
 import { Delete02Icon, Location01Icon, Mail01Icon, ViewIcon, ViewOffSlashIcon, ZoomInAreaIcon } from '@hugeicons/core-free-icons'
 import { AspectRatio } from '@/components/ui/aspect-ratio'
 import { Badge } from '@/components/ui/badge'
@@ -13,6 +13,7 @@ import Icone from '@/components/Icone.vue'
 import MiniCarte from '@/components/MiniCarte.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
 import { duree, joursDepuis } from './apercu.js'
+import { brouillonDe, garderBrouillon, oublierBrouillon } from './brouillons.js'
 import ParcoursSignalement from './ParcoursSignalement.vue'
 import {
   AVANT_PUBLICATION, EVENEMENTS, couleurCategorieSignalement, couleurStatut, libelleCategorie, libelleStatut, statutDe,
@@ -43,9 +44,11 @@ const historique = ref({ etat: 'lecture', evenements: [] })
 const statut = ref('')
 const message = ref('')
 const erreurMessage = ref('')
-const occupe = ref(false)
-// La réponse commencée, par signalement : fermer la fiche, ou en ouvrir une autre, ne la perd pas
-const brouillons = new Map()
+/* Les envois en cours, par signalement (son identifiant et l'action) : l'attente
+ * n'appartient qu'au signalement envoyé, les autres fiches restent utilisables. */
+const envois = reactive(new Map())
+const occupe = computed(() => envois.has(s.value?.id))
+const envoiStatut = computed(() => envois.get(s.value?.id) === 'set_statut')
 const agrandie = ref(false)
 
 const statuts = computed(() => referentiel.statuts.filter((x) => store.isAdmin || x.statut_key !== 'rejete' || x.statut_key === s.value?.statut_key))
@@ -68,13 +71,9 @@ watch(() => props.signalement, (nouveau) => {
   if (!nouveau) return
   // La fiche fermée garde le dernier signalement montré : le rouvrir n'est pas en ouvrir un autre
   const autre = nouveau.id !== s.value?.id
-  if (autre && s.value) {
-    if (rienAEnvoyer.value) brouillons.delete(s.value.id)
-    else brouillons.set(s.value.id, { statut: statut.value, message: message.value })
-  }
   s.value = nouveau
   if (autre) {
-    const brouillon = brouillons.get(nouveau.id)
+    const brouillon = brouillonDe(nouveau.id)
     statut.value = brouillon?.statut ?? nouveau.statut_key
     message.value = brouillon?.message ?? ''
     erreurMessage.value = ''
@@ -83,6 +82,12 @@ watch(() => props.signalement, (nouveau) => {
   lireHistorique(nouveau)
 }, { immediate: true })
 watch([statut, message], () => { erreurMessage.value = '' })
+// La réponse commencée est gardée à chaque frappe, pour son seul signalement ; sans rien à envoyer, il n'y a pas de brouillon
+watch([statut, message, () => s.value?.statut_key], () => {
+  if (!s.value) return
+  if (rienAEnvoyer.value) oublierBrouillon(s.value.id)
+  else garderBrouillon(s.value.id, { statut: statut.value, message: message.value })
+})
 
 // Tant qu'il n'est pas publié, la photo n'a qu'une adresse signée de courte durée
 async function lirePhoto(ligne) {
@@ -109,61 +114,94 @@ async function lireHistorique(ligne) {
 }
 const libelleEvenement = (ev) => (ev.type === 'statut' ? libelleStatut(referentiel, ev.new_statut) : EVENEMENTS[ev.type] || ev.type)
 
+/** Une action sur un signalement par la fonction serveur, qui attend pour lui seul. */
+async function agir(ligne, action, extra) {
+  envois.set(ligne.id, action)
+  try {
+    return await api.participerAction(action, ligne.id, extra)
+  } finally {
+    envois.delete(ligne.id)
+  }
+}
+
+/* La réponse du serveur peut arriver quand la fiche montre un autre signalement :
+ * elle ne touche qu'au sien, et son message dit duquel il s'agit. */
+function aChange(ligne) {
+  if (ligne && s.value?.id === ligne.id) s.value = ligne
+  emit('change', ligne)
+}
+
+// Seul le serveur sait si le courriel est parti (adresse confirmée, statut qui prévient, données déjà effacées)
+function reussite(reference, envoi, r) {
+  if (r.deja) return `Le signalement ${reference} avait déjà ce statut${envoi.texte ? ' et ce message' : ''} : rien n'a été envoyé une seconde fois à l'habitant.`
+  if (envoi.memeStatut) {
+    return r.notifie
+      ? `Message envoyé pour le signalement ${reference} : l'habitant le reçoit par courriel.`
+      : `Message ajouté au signalement ${reference} : l'habitant le lit sur sa page de suivi.`
+  }
+  return r.notifie ? `Statut appliqué au signalement ${reference} : l'habitant est prévenu par courriel.` : `Statut appliqué au signalement ${reference}.`
+}
+
+/** L'envoi a abouti : la réponse envoyée quitte le brouillon de son signalement, et de lui seul ; ce qui a changé depuis reste. */
+function oublierEnvoye(id, envoi) {
+  if (s.value?.id === id) {
+    if (message.value.trim() === envoi.texte) message.value = ''
+    return
+  }
+  const brouillon = brouillonDe(id)
+  if (brouillon?.statut === envoi.statut && brouillon.message.trim() === envoi.texte) oublierBrouillon(id)
+}
+
 async function appliquer() {
   const texte = message.value.trim()
   if (statut.value === 'rejete' && !texte) { erreurMessage.value = 'Dites à l\'habitant pourquoi son signalement n\'est pas retenu.'; return }
-  occupe.value = true
+  // Ce qui part, figé au moment de l'envoi
+  const ligne = s.value
+  const envoi = { statut: statut.value, texte, memeStatut: memeStatut.value }
   try {
-    const r = await api.participerAction('set_statut', s.value.id, { statut_key: statut.value, message_public: texte || null })
-    // Seul le serveur sait si le courriel est parti (adresse confirmée, statut qui prévient, données déjà effacées)
-    toast(memeStatut.value
-      ? (r.notifie ? 'Message envoyé : l\'habitant le reçoit par courriel.' : 'Message ajouté : l\'habitant le lit sur sa page de suivi.')
-      : (r.notifie ? 'Statut appliqué : l\'habitant est prévenu par courriel.' : 'Statut appliqué.'), 'success')
-    message.value = ''
-    emit('change', r.signalement)
+    const r = await agir(ligne, 'set_statut', { statut_key: envoi.statut, message_public: texte || null })
+    toast(reussite(ligne.reference, envoi, r), 'success')
+    oublierEnvoye(ligne.id, envoi)
+    aChange(r.signalement)
   } catch (e) {
-    toast(`Le statut n'a pas été appliqué : ${e.message}`, 'error')
-  } finally {
-    occupe.value = false
+    const echec = envoi.memeStatut ? `Le message pour le signalement ${ligne.reference} n'est pas parti` : `Le statut du signalement ${ligne.reference} n'a pas été appliqué`
+    toast(`${echec} : ${e.message}`, 'error')
   }
 }
 
 async function publier() {
+  const ligne = s.value
   const oui = await confirm({ title: 'Publier ce signalement sur la carte ?', message: AVANT_PUBLICATION, confirmLabel: 'Publier' })
   if (!oui) return
-  await moderer('publish', 'Signalement publié sur la carte.')
+  await moderer(ligne, 'publish', 'publié sur la carte.')
 }
-const retirer = () => moderer('unpublish', 'Signalement retiré de la carte.')
-async function moderer(action, reussite) {
-  occupe.value = true
+const retirer = () => moderer(s.value, 'unpublish', 'retiré de la carte.')
+async function moderer(ligne, action, fait) {
   try {
-    const r = await api.participerAction(action, s.value.id)
-    toast(reussite, 'success')
-    emit('change', r.signalement)
+    const r = await agir(ligne, action)
+    toast(`Signalement ${ligne.reference} ${fait}`, 'success')
+    aChange(r.signalement)
   } catch (e) {
-    toast(`Le signalement n'a pas changé : ${e.message}`, 'error')
-  } finally {
-    occupe.value = false
+    toast(`Le signalement ${ligne.reference} n'a pas changé : ${e.message}`, 'error')
   }
 }
 
 async function supprimer() {
+  const ligne = s.value
   const oui = await confirm({
     title: 'Supprimer ce signalement ?',
-    message: `Le signalement ${s.value.reference}, sa photo et son historique seront effacés. L'habitant n'en sera pas informé.`,
+    message: `Le signalement ${ligne.reference}, sa photo et son historique seront effacés. L'habitant n'en sera pas informé.`,
     confirmLabel: 'Supprimer',
     danger: true,
   })
   if (!oui) return
-  occupe.value = true
   try {
-    await api.participerAction('delete', s.value.id)
-    toast('Signalement supprimé.', 'success')
-    emit('supprime')
+    await agir(ligne, 'delete')
+    toast(`Signalement ${ligne.reference} supprimé.`, 'success')
+    oublierBrouillon(ligne.id)
+    emit('supprime', ligne.id)
   } catch (e) {
-    toast(`Le signalement n'a pas été supprimé : ${e.message}`, 'error')
-  } finally {
-    occupe.value = false
+    toast(`Le signalement ${ligne.reference} n'a pas été supprimé : ${e.message}`, 'error')
   }
 }
 </script>
@@ -253,7 +291,7 @@ async function supprimer() {
             <FieldDescription v-else>{{ notifie ? 'L\'habitant le reçoit par courriel et le lit sur sa page de suivi.' : 'L\'habitant le lit sur sa page de suivi. Ce statut n\'envoie pas de courriel.' }}</FieldDescription>
           </Field>
         </FieldGroup>
-        <Button id="ptadm-apply" :disabled="occupe || rienAEnvoyer" @click="appliquer">{{ libelleEnvoi }}</Button>
+        <Button id="ptadm-apply" :disabled="occupe || rienAEnvoyer" @click="appliquer">{{ envoiStatut ? 'Envoi en cours…' : libelleEnvoi }}</Button>
       </section>
 
       <!-- Historique -->
