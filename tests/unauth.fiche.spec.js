@@ -641,6 +641,20 @@ test.describe('0.9 - Fiche : états d\'erreur', () => {
     expect(erreurs).toEqual([]);
   });
 
+  test('0.9.11 - RÉGRESSION : une base qui ne répond pas ne se dit pas « projet retiré », et la fiche se relit sans recharger', async ({ page }) => {
+    test.skip(!VALID_PROJECT, 'Aucun projet publié trouvé');
+    // La connexion coupée pour les lectures de la base, le temps de leurs relances
+    const couper = (route) => route.abort('internetdisconnected');
+    await page.route('**/rest/v1/**', couper);
+    await page.goto(ficheUrl(VALID_PROJECT, VALID_CAT_SLUG, VALID_CITY), { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('La fiche ne se charge pas')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText('Ce projet n\'est pas en ligne')).toHaveCount(0);
+    // Le réseau revient : « Réessayer » relit la fiche sur place
+    await page.unroute('**/rest/v1/**', couper);
+    await page.getByRole('button', { name: 'Réessayer' }).click();
+    await expect(page.locator('main h1')).toHaveText(VALID_PROJECT_NAME, { timeout: 20000 });
+  });
+
   test('0.9.6 - /fiche/ sans projet est servie en noindex (jamais canonical des anciennes adresses)', async ({ page }) => {
     const response = await page.request.get('/fiche/');
     expect(response.status()).toBe(200);

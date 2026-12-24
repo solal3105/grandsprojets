@@ -13,14 +13,21 @@ const emit = defineEmits(['hauteur'])
 
 const { height } = useWindowSize()
 const HAUT_LIBRE = 72 // la barre de l'espace reste visible au-dessus
-const hauteurs = computed(() => ({
-  bas: 158,
-  milieu: Math.round(height.value * 0.46),
-  haut: height.value - HAUT_LIBRE,
-}))
+/* À mi-hauteur, le tiroir prend près de la moitié de l'écran, et sous son
+ * en-tête, au moins la place du haut d'une étape et de son bouton : dans un
+ * écran court (le cadre d'un site, un téléphone couché), il monte d'autant. */
+const CONTENU_MIN = 160
 
 const entete = ref()
 const { height: hauteurEntete } = useElementSize(entete, undefined, { box: 'border-box' })
+const hauteurs = computed(() => {
+  const haut = height.value - HAUT_LIBRE
+  return {
+    bas: 158,
+    milieu: Math.min(haut, Math.max(Math.round(height.value * 0.46), hauteurEntete.value + CONTENU_MIN)),
+    haut,
+  }
+})
 // La liste prend la hauteur du cran atteint : elle ne se recalcule pas à chaque pixel du geste
 const hauteurListe = computed(() => Math.max(0, hauteurs.value[niveau.value] - hauteurEntete.value))
 

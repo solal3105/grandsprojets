@@ -198,6 +198,15 @@ test.describe('0.2 - Carte : chargement', () => {
       }, { timeout: 5000 }).toBe(true);
     });
 
+    test('0.2.11 - RÉGRESSION : pendant que la carte se lit, l\'écran montre sa barre et son tiroir, pas un gris vide', async ({ page }) => {
+      // La lecture de l'espace ne répond pas : la carte reste en lecture
+      await page.route('**/rest/v1/city_branding**', () => {});
+      await page.goto(CARTE, { waitUntil: 'domcontentloaded' });
+      const attente = page.locator('[aria-busy="true"]');
+      await expect(attente.getByRole('region', { name: 'Panneau de la carte' })).toBeVisible({ timeout: 20000 });
+      await expect.poll(() => attente.locator('[data-slot="skeleton"]').evaluateAll((os) => os.filter((o) => o.getBoundingClientRect().height > 0).length)).toBeGreaterThan(3);
+    });
+
     test.describe('petit', () => {
       test.use({ viewport: { width: 320, height: 568 } });
 
@@ -343,6 +352,28 @@ test.describe('0.4 - Carte : projets', () => {
     await expect(page).toHaveURL(new RegExp(`[?&]projet=${new URL(adresse).searchParams.get('projet')}`), { timeout: 20000 });
     await expect(page).not.toHaveURL(/project=/);
     await expect(page.getByRole('link', { name: /Lire la fiche du projet/ })).toHaveAttribute('href', fiche);
+  });
+
+  test.describe('sur un écran tactile', () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    test('0.4.4 - RÉGRESSION : fermer la feuille de partage ne dit rien, et un partage refusé par le navigateur copie l\'adresse', async ({ page, context }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      // La feuille de partage du système : la personne la ferme (AbortError), ou le navigateur la refuse (NotAllowedError)
+      await page.addInitScript(() => {
+        navigator.share = () => Promise.reject(new DOMException('', window.__refus || 'AbortError'));
+      });
+      await ouvrirCarte(page);
+      await lignesProjets(page).first().click();
+      const toasts = page.locator('[data-sonner-toast]');
+      await page.getByRole('button', { name: 'Partager' }).click();
+      await page.waitForTimeout(600);
+      await expect(toasts).toHaveCount(0);
+      await page.evaluate(() => { window.__refus = 'NotAllowedError'; });
+      await page.getByRole('button', { name: 'Partager' }).click();
+      await expect(toasts).toContainText('Adresse copiée');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+    });
   });
 
   test('0.4.3 - Une catégorie filtre la liste et se combine, « Tout » la rend entière', async ({ page }) => {

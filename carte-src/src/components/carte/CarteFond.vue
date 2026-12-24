@@ -7,7 +7,8 @@ import { useTheme } from '@admin/theme.js'
 import { cameraDArrivee } from '@admin/carte/animer.js'
 import { choisirFond } from '@admin/carte/fonds.js'
 import { relief, replierAttribution } from '@admin/carte/outils.js'
-import { changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
+import { GESTES_DANS_LA_PAGE, changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
+import { integreeAUnSite } from '@/lib/phaos.js'
 
 /* La carte, en plein écran sous le panneau. Elle arrive sur la ville d'un
  * léger survol, suit le thème (le fond change, nos couches restent), garde
@@ -57,6 +58,8 @@ onMounted(() => {
     navigation: false,
     ...(sansAnimation.value ? { center: props.espace.centre, zoom: props.espace.zoom } : cameraDArrivee(props.espace)),
     maxPitch: 70,
+    // Intégrée au site d'une commune, la carte est un bloc de sa page : un doigt et la molette font défiler la page
+    ...(integreeAUnSite() ? GESTES_DANS_LA_PAGE : {}),
     ...props.options,
   })
   // Un zoom changé avant la fin du chargement : une vue, ou la personne, a mené la carte ailleurs

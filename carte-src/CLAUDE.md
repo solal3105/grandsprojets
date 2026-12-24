@@ -34,6 +34,8 @@ Construites dans `/carte-publique/`, jamais édité à la main. Les règles de d
 
 Quand la carte tourne dans une iframe Phaos (`window.self !== window.top`), `carte-src/src/lib/phaos.js` attend le token Azure B2C envoyé par `postMessage` (origines strictement allowlistées dans `PHAOS_ORIGINS` - c'est le garde-fou de sécurité) et l'échange contre une session Supabase via `/api/auth/token`. La carte ne l'attend pas : elle s'affiche tout de suite et suit la session quand elle arrive. Hors iframe : aucun effet. Doc complète : `phaos-integration.md` à la racine.
 
+Dans le cadre d'un autre site (la page d'une commune, `integreeAUnSite()` de `phaos.js`), la carte et la fiche sont un bloc de sa page, pas une application : la carte prend `GESTES_DANS_LA_PAGE` (`CarteFond.vue`), et l'entrée pose `data-cadre="site"` sur la page, qui laisse alors passer à la page de la commune le défilement arrivé au bout (`style.css`). Dans Phaos et hors cadre, rien de cela (essais 0.4.3 et 0.140).
+
 ## Style (`src/style.css`)
 
 - Tailwind 4 et la charte de la gamme importée telle quelle (`charte/polices.css` puis `charte/charte.css` : Geist, encre et gris, couleurs des modules `mod-*`, thème Luma, variante sombre). La page porte `.op-racine`, son thème dans `data-theme` (`light` ou `dark`, que lit aussi la page de l'administration) et la classe `dark` pour la charte (`theme-init.js` pose les deux avant le premier rendu, `composables/theme.js` les suit)
