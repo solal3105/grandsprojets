@@ -584,4 +584,24 @@ test.describe('20.2 - Carte', () => {
     await expect(depot).toBeFocused();
   });
 
+  test('20.2.29 - Publier ou supprimer un projet depuis sa ligne laisse le focus dans la liste, et Publier dit quel projet', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/contributions/');
+    await ligne(page, 101).getByRole('button', { name: 'Publier Réaménagement de la place de la Mairie sur la carte' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(messages(page).filter({ hasText: 'Projet publié sur la carte' })).toBeVisible();
+    await expect(ligne(page, 101).getByRole('link', { name: 'Réaménagement de la place de la Mairie' })).toBeFocused();
+    // Supprimer par le menu de la ligne : la confirmation, puis le projet qui prend sa place (ou le précédent, en bas de page)
+    const ids = await lignes(page).evaluateAll((l) => l.map((x) => x.dataset.id));
+    const voisin = ids[ids.indexOf('101') + 1] || ids[ids.indexOf('101') - 1];
+    await ligne(page, 101).getByRole('button', { name: 'Actions du projet Réaménagement de la place de la Mairie' }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(ligne(page, 101)).toHaveCount(0);
+    await expect(ligne(page, voisin).getByRole('link')).toBeFocused();
+  });
+
 });

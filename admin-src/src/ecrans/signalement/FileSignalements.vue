@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, reactive, ref, watch } from 'vue'
+import { computed, inject, nextTick, reactive, ref, watch } from 'vue'
 import { Alert02Icon, InboxIcon, LeftToRightListBulletIcon, MapsIcon, RefreshIcon, Search01Icon, TaskDone01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -16,6 +16,7 @@ import FicheSignalement from './FicheSignalement.vue'
 import FiltreCategories from './FiltreCategories.vue'
 import LigneSignalement from './LigneSignalement.vue'
 import SyntheseFiles from './SyntheseFiles.vue'
+import { premierAtteignable, rendreFocus } from '@/lib/focus.js'
 import { store } from '@/lib/store.js'
 import * as api from '@/lib/api.js'
 import { toast } from '@/lib/messages.js'
@@ -40,6 +41,7 @@ const comptes = ref({})
 const chargement = ref(true)
 const erreur = ref('')
 const ouvert = ref(null)
+const liste = ref(null)
 const survol = ref(null)
 const exportEnCours = ref(false)
 
@@ -106,10 +108,24 @@ function misAJour(ligne) {
   charger()
   relireApercu()
 }
-function supprime(id) {
+/* La fiche se referme sur la ligne qui l'a ouverte. Si celle-ci a quitté la
+ * file (supprimée, ou passée dans une autre file avec son nouveau statut), le
+ * focus va à la ligne qui a pris sa place, sinon à la première. */
+function rendreALaFile(rang) {
+  const restantes = liste.value?.$el.querySelectorAll('[data-id]') || []
+  rendreFocus(premierAtteignable(restantes[Math.max(0, Math.min(rang, restantes.length - 1))]))
+}
+function fermer() {
+  if (!lignes.value.some((s) => s.id === ouvert.value?.id)) rendreALaFile(0)
+  ouvert.value = null
+}
+async function supprime(id) {
+  const rang = lignes.value.findIndex((s) => s.id === id)
   if (ouvert.value?.id === id) ouvert.value = null
-  charger()
   relireApercu()
+  await charger()
+  await nextTick()
+  rendreALaFile(rang)
 }
 function effacerFiltres() { etat.recherche = ''; etat.categories = [] }
 
@@ -149,7 +165,7 @@ defineExpose({ exporter, exportEnCours })
 
     <div class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)]">
       <div :class="vue === 'carte' && 'max-lg:hidden'">
-        <CarteListe id="pt-list-body" :chargement="chargement && !lignes.length" etiquette="Signalements">
+        <CarteListe id="pt-list-body" ref="liste" :chargement="chargement && !lignes.length" etiquette="Signalements">
           <template v-if="erreur || !lignes.length" #etat>
             <EtatVide v-if="erreur" :icone="Alert02Icon" titre="La file ne s'est pas chargée" :texte="`${erreur}.`">
               <Button variant="outline" @click="charger"><Icone :icone="RefreshIcon" /> Réessayer</Button>
@@ -186,6 +202,6 @@ defineExpose({ exporter, exportEnCours })
       </div>
     </div>
 
-    <FicheSignalement :signalement="ouvert" @fermer="ouvert = null" @change="misAJour" @supprime="supprime" />
+    <FicheSignalement :signalement="ouvert" @fermer="fermer" @change="misAJour" @supprime="supprime" />
   </div>
 </template>

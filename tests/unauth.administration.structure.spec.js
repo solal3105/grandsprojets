@@ -256,4 +256,20 @@ test.describe('20.6 - Structure', () => {
     await expect(page.getByRole('button', { name: 'Vannes Morbihan, Bretagne' })).toHaveCount(1);
     await expect(panne).toHaveCount(0);
   });
+
+  test('20.6.14 - Enregistrer au clavier depuis la barre laisse le focus dans la page, sur le dernier champ avant elle', async ({ page }) => {
+    await ouvrirAdministration(page, '/admin/structure/');
+    const nom = page.locator('#st-brand-name');
+    await nom.focus();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' (essai)');
+    const enregistrer = page.getByRole('button', { name: 'Enregistrer les modifications' });
+    await enregistrer.focus();
+    await page.keyboard.press('Enter');
+    await expect(messages(page).filter({ hasText: 'Structure enregistrée.' })).toBeVisible();
+    await expect(enregistrer).toHaveCount(0);
+    // Le focus est resté dans le formulaire, juste avant la place de la barre : le Tab suivant n'y repart pas du menu
+    const ou = await page.evaluate(() => ({ corps: document.activeElement === document.body, dansLaPage: !!document.activeElement?.closest('main') }));
+    expect(ou).toEqual({ corps: false, dansLaPage: true });
+  });
 });
