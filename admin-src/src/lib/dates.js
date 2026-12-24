@@ -10,7 +10,8 @@ const MOYENNE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short
 const HEURE = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
 /* Un jour seul (« 2026-12-06 ») se lit à midi : aucun fuseau ne le fait glisser à la veille. */
-const lire = (date) => new Date(typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T12:00:00` : date || NaN)
+const JOUR_SEUL = /^\d{4}-\d{2}-\d{2}$/
+const lire = (date) => new Date(typeof date === 'string' && JOUR_SEUL.test(date) ? `${date}T12:00:00` : date || NaN)
 const valide = (d) => !Number.isNaN(d.getTime())
 
 /* Une date dite comme on la dit : « il y a 2 heures », « hier », « il y a 3 jours »,
@@ -34,6 +35,9 @@ export function formatDate(date) {
   const d = lire(date)
   return valide(d) ? MOYENNE.format(d) : '-'
 }
+
+/** Une valeur lue dans une donnée, sans savoir ce qu'elle est : un jour s'y lit « 14 sept. 2026 », tout autre texte reste tel quel. */
+export const jourEnClair = (texte) => (JOUR_SEUL.test(texte) && valide(lire(texte)) ? formatDate(texte) : texte)
 
 /** « 14 sept. 2026 à 11:50 » : pour un journal, le jour seul ne suffit pas. */
 export function formatDateTime(date) {
