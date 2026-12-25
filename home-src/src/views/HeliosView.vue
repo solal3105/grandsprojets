@@ -174,7 +174,7 @@ const usages = [
     icon: TrafficConeIcon,
     tone: { text: 'text-mod-travaux', bg: 'bg-mod-travaux-soft' },
     image: 'suivi.webp',
-    alt: "Un chantier ouvert sur la carte publique de l'espace de démonstration de la Métropole de Lyon : la création d'un trottoir avenue Lacassagne, en cours du 28 septembre au 7 décembre 2026, et sa zone dessinée en orange.",
+    alt: "Un chantier ouvert sur la carte publique de l'espace de démonstration de la Métropole de Lyon : la réfection d'un trottoir rue Simone de Beauvoir, en cours du 12 octobre au 31 décembre 2026, et sa zone dessinée en orange.",
     titre: 'Le suivi de chantier',
     texte: 'Chaque intervention est localisée sur la carte, avec ses dates, sa zone et sa progression. Les riverains sont informés et vos services suivent l’avancement.',
     points: [

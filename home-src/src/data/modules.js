@@ -56,7 +56,7 @@ export const modules = [
       src: 'img/modules/carte.webp',
       largeur: 1800,
       hauteur: 1125,
-      alt: "L'espace de démonstration de la Métropole de Lyon, ouvert sur la catégorie urbanisme : les projets en cartes illustrées à gauche, et leurs vingt-six périmètres tracés sur toute la Métropole.",
+      alt: "L'espace de démonstration de la Métropole de Lyon, ouvert sur la catégorie urbanisme : les projets en cartes illustrées à gauche, et leurs périmètres tracés sur toute la Métropole, chacun avec son repère.",
     },
     live: { url: spaceUrl('metropole-lyon', 'carte'), label: "Ouvrir l'espace de démonstration" },
     demo: {
@@ -94,12 +94,12 @@ export const modules = [
         titre: "Le visiteur compare son quartier en 1960, en 1980 et aujourd'hui",
         texte: "Il passe du plan au satellite, ou aux photographies aériennes de 1960 et de 1980, pour voir ce qu'il y avait avant le projet.",
         points: [
-          "Le plan suit le thème clair ou sombre du visiteur, qui peut aussi le choisir clair, couleur, crépuscule ou bleu nuit. S'y ajoutent la vue du ciel de 2025, les photographies de 1960 et de 1980, et le plan des transports.",
-          "Faites glisser le curseur de la capture pour comparer 1960 et 2025 sur le projet Lyon Confluence phase 2.",
+          "Le plan suit le thème clair ou sombre du visiteur, qui peut aussi le choisir clair, couleur, crépuscule ou bleu nuit. S'y ajoutent la vue satellite, les photographies de 1960 et de 1980, et le plan des transports.",
+          "Faites glisser le curseur de la capture pour comparer la photographie de 1960 et la vue satellite sur le projet Lyon Confluence phase 2.",
         ],
         capture: {
           src: 'img/modules/carte/fonds.webp', largeur: 1800, hauteur: 1125,
-          alt: "Le choix du fond ouvert sur le projet Lyon Confluence phase 2 : les plans (selon le thème, couleur, crépuscule, claire, bleu nuit), la vue du ciel de 2025, les photographies de 1960 et de 1980, le plan des transports, et la couche des transports à afficher.",
+          alt: "Le choix du fond ouvert sur le projet Lyon Confluence phase 2 : les plans (selon le thème, couleur, crépuscule, claire, bleu nuit), la vue satellite, les photographies de 1960 et de 1980, le plan des transports, et la couche des transports à afficher.",
         },
         // Le même cadrage pris avec les deux fonds, sur l'espace de démonstration
         comparaison: {
@@ -108,8 +108,8 @@ export const modules = [
             alt: "La carte de démonstration de la Métropole de Lyon sur la photographie aérienne de 1960 : le périmètre du projet Lyon Confluence phase 2 couvre des voies ferrées et des bâtiments industriels au bord du Rhône. Le projet est ouvert dans le panneau de gauche.",
           },
           apres: {
-            libelle: '2025', src: 'img/modules/carte/comparaison-2025.webp', largeur: 1800, hauteur: 1125,
-            alt: 'Le même cadrage sur la vue du ciel de 2025, avec le périmètre du projet Lyon Confluence phase 2, ouvert dans le panneau de gauche.',
+            libelle: 'Satellite', src: 'img/modules/carte/comparaison-satellite.webp', largeur: 1800, hauteur: 1125,
+            alt: 'Le même cadrage sur la vue satellite, avec le périmètre du projet Lyon Confluence phase 2, ouvert dans le panneau de gauche.',
           },
         },
       },
@@ -215,7 +215,7 @@ export const modules = [
       src: 'img/modules/travaux.webp',
       largeur: 1800,
       hauteur: 1125,
-      alt: "Le module Travaux sur l'espace de démonstration de la Métropole de Lyon : les 737 chantiers ouverts ce jour-là, dessinés en orange sur toute la Métropole, avec à gauche la frise du calendrier et la liste.",
+      alt: "Le module Travaux sur l'espace de démonstration de la Métropole de Lyon : les 528 chantiers ouverts ce jour-là, dessinés en orange sur toute la Métropole, avec à gauche la frise du calendrier et la liste.",
     },
     live: { url: spaceUrl('metropole-lyon', 'travaux'), label: "Ouvrir l'espace de démonstration" },
     demo: {
@@ -241,7 +241,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/travaux/ensemble.webp', largeur: 1800, hauteur: 1125,
-          alt: "Le centre de Lyon sur le module Travaux : 150 chantiers dans la zone affichée, dessinés en orange de la Croix-Rousse à la Guillotière, et la liste qui les suit.",
+          alt: "Le centre de Lyon sur le module Travaux : 123 chantiers dans la zone affichée, dessinés en orange de la Croix-Rousse à la Guillotière, et la liste qui les suit.",
         },
       },
       {
@@ -253,7 +253,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/travaux/chronologie.webp', largeur: 1800, hauteur: 1125,
-          alt: "La frise réglée sur le samedi 16 janvier : 262 chantiers ouverts ce jour-là, le nombre de chantiers mois par mois d'octobre à août, et le curseur.",
+          alt: "La frise réglée sur le samedi 16 janvier : 473 chantiers ouverts ce jour-là, le nombre de chantiers mois par mois d'octobre à août, et le curseur.",
         },
       },
       {
@@ -262,7 +262,7 @@ export const modules = [
         points: [],
         capture: {
           src: 'img/modules/travaux/filtres.webp', largeur: 1800, hauteur: 1125,
-          alt: "Les types de travaux dépliés, chacun avec son nombre de chantiers : les aménagements pour les transports en commun sont choisis, et il en reste six dans la zone affichée.",
+          alt: "Les types de travaux dépliés, chacun avec son nombre de chantiers : les aménagements pour les transports en commun sont choisis, et il en reste treize dans la zone affichée.",
         },
       },
       {
@@ -273,7 +273,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/travaux/fiche.webp', largeur: 1800, hauteur: 1125,
-          alt: "La fiche d'un chantier ouverte sur la carte : la création d'un trottoir avenue Lacassagne, en cours du 28 septembre au 7 décembre 2026, qui le mène, et son emprise en orange.",
+          alt: "La fiche d'un chantier ouverte sur la carte : la réfection d'un trottoir rue Simone de Beauvoir, en cours du 12 octobre au 31 décembre 2026, qui la mène, et son emprise en orange.",
         },
       },
       {
@@ -286,7 +286,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/travaux/configuration.webp', largeur: 1800, hauteur: 1125,
-          alt: "Les réglages de Travaux : la source des chantiers, saisis dans l'administration ou lus dans un flux open data, et l'adresse du flux de la Métropole de Lyon, qui répond avec 1 027 chantiers.",
+          alt: "Les réglages de Travaux : la source des chantiers, saisis dans l'administration ou lus dans un flux open data, et l'adresse du flux de la Métropole de Lyon, qui répond avec 950 chantiers.",
         },
       },
       {
@@ -297,7 +297,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/travaux/suivi.webp', largeur: 1800, hauteur: 1125,
-          alt: "Les chantiers de Travaux dans l'administration : le flux open data de la Métropole de Lyon, lu à 0 h 45, compte 1 027 chantiers, dont 737 en cours, 247 à venir et 43 terminés, puis leur liste et leur carte.",
+          alt: "Les chantiers de Travaux dans l'administration : le flux open data de la Métropole de Lyon, lu à 16 h 28, compte 950 chantiers, dont 528 en cours, 383 à venir et 39 terminés, puis leur liste et leur carte.",
         },
       },
     ],
@@ -451,7 +451,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/participer/explorer.webp', largeur: 1800, hauteur: 1125,
-          alt: "Les signalements publiés du centre de Lyon : la liste suit la carte, onze dans la zone affichée, chacun avec sa photo, son adresse, sa date et son statut.",
+          alt: "Les signalements publiés du centre de Lyon : la liste suit la carte, douze dans la zone affichée, chacun avec sa photo, son adresse, sa date et son statut.",
         },
       },
       {
@@ -463,7 +463,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/participer/detail.webp', largeur: 1800, hauteur: 1125,
-          alt: "Le détail d'un signalement d'accès difficile à Villeurbanne : sa référence, sa date, son adresse, sa description, puis son suivi daté jusqu'à la réponse de la collectivité.",
+          alt: "Le détail d'un signalement d'accès difficile à Villeurbanne : sa référence, sa date, son adresse, sa description, puis son suivi daté, de sa réception à son classement hors compétence.",
         },
       },
       {
@@ -475,7 +475,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/modules/participer/file.webp', largeur: 1800, hauteur: 1125,
-          alt: "Les signalements dans l'administration de la Métropole de Lyon : 87 à traiter, dont le plus ancien attend depuis cinq mois, 302 en cours, 9 clos, puis les catégories, la liste et sa carte.",
+          alt: "Les signalements dans l'administration de la Métropole de Lyon : 87 à traiter, dont le plus ancien attend depuis six mois, 302 en cours, 9 clos, puis les catégories, la liste et sa carte.",
         },
       },
       {
@@ -504,8 +504,9 @@ export const modules = [
     tone: { text: 'text-mod-diagnostic', bg: 'bg-mod-diagnostic-soft', socle: 'bg-mod-diagnostic' },
     /* L'assistant de diagnostic terrain, qui remplace l'ancien module de
      * dossiers de zone : la vitrine ne parle plus que de lui. Les captures ont
-     * ete prises dans la nuit du 5 au 6/12/2026 sur l'espace de demonstration
-     * de la Metropole de Lyon, compte de demonstration, dans la conversation
+     * ete prises sur l'espace de demonstration de la Metropole de Lyon : l'accueil
+     * le 25/12/2026, les trois reponses dans la nuit du 5 au 6/12/2026 (leur
+     * menu et l'icone du titre sont ceux du 25/12), dans la conversation
      * « Quels quartiers de Lyon ont la plus forte part de menages sans
      * voiture ? » et ses questions de suite ; chaque phrase ci-dessous se lit
      * sur elles. Il n'a pas d'espace public a ouvrir : pas de `live`, mais son
@@ -535,7 +536,7 @@ export const modules = [
         ],
         capture: {
           src: 'img/assistant/accueil.webp', largeur: 1800, hauteur: 1125,
-          alt: "L'accueil de l'assistant sur l'espace de démonstration de la Métropole de Lyon : les 14 jeux de données qu'il lit sur les 58 communes, le champ où l'on écrit sa question, les dernières questions de l'espace, et sur la carte, les données affichées avec leur nombre d'objets.",
+          alt: "L'accueil de l'assistant sur l'espace de démonstration de la Métropole de Lyon : les 47 jeux de données qu'il lit sur les 58 communes, le champ où l'on écrit sa question, les dernières questions de l'espace, et sur la carte, les données affichées avec leur nombre d'objets.",
         },
       },
       {
