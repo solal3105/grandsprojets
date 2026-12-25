@@ -5,8 +5,8 @@ import { bfm, lyonDemain, gazette } from './press.js'
  * textes) : les captures prises sur téléphone, les fonctions en quelques mots,
  * et les preuves qui font qu'une collectivité nous fait confiance.
  *
- * Les captures mobiles ont été prises dans la nuit du 5 au 6 décembre 2026 sur
- * l'espace de démonstration de la Métropole de Lyon, cartes sur Mapbox, en
+ * Les captures mobiles ont été prises en décembre 2026 (le 25, sauf la fiche
+ * d'un projet) sur l'espace de démonstration de la Métropole de Lyon, cartes sur Mapbox, en
  * iPhone 15 Pro émulé : 393 x 804 points, l'écran que dessine IphoneMockup
  * sous sa barre d'état.
  * Chaque fonction citée ici est décrite dans data/modules.js. */
@@ -14,7 +14,7 @@ import { bfm, lyonDemain, gazette } from './press.js'
 export const mobiles = {
   carte: {
     src: 'img/mobile/carte-categorie.webp',
-    alt: "L'espace de démonstration de la Métropole de Lyon sur téléphone, catégorie Urbanisme choisie : ses 26 projets dessinés sur la carte de Lyon et Villeurbanne, puis en vignettes sous la carte.",
+    alt: "L'espace de démonstration de la Métropole de Lyon sur téléphone, catégorie Urbanisme choisie : ses 26 projets dessinés sur la carte, ici autour du centre de Lyon, puis en vignettes sous la carte.",
   },
   fiche: {
     src: 'img/mobile/fiche.webp',
@@ -22,7 +22,7 @@ export const mobiles = {
   },
   travaux: {
     src: 'img/mobile/travaux-carte.webp',
-    alt: "Les chantiers de l'espace de démonstration de la Métropole de Lyon sur téléphone : 737 ouverts ce jour-là, dessinés en orange sur le centre de Lyon, et la frise qui fait défiler les mois.",
+    alt: "Les chantiers de l'espace de démonstration de la Métropole de Lyon sur téléphone : 528 ouverts ce jour-là, dessinés en orange sur le centre de Lyon, et la frise qui fait défiler les mois.",
   },
   participer: {
     src: 'img/mobile/participer-explorer.webp',
