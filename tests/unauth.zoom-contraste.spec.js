@@ -1,5 +1,7 @@
 // @ts-check
 import { test, expect } from './fixtures/mapbox-simule.js';
+import { simulerAdministration } from './fixtures/administration-simulee.js';
+import { simulerEssai } from './fixtures/essai-simule.js';
 
 /**
  * 0.160 - Lire au zoom fort, au contraste élevé et au lecteur d'écran
@@ -51,6 +53,24 @@ async function focusClavier(page, cible) {
 const contour = (page) => page.evaluate(() => {
   const s = getComputedStyle(document.activeElement);
   return { style: s.outlineStyle, largeur: parseFloat(s.outlineWidth), couleur: s.outlineColor };
+});
+
+/** Où se dessine le contour du champ actif : sur lui, sur le cadre qui le porte, et si un bloc qui rogne en cache un bord. */
+const contourDuChamp = (page) => page.evaluate(() => {
+  const champ = document.activeElement;
+  const trait = (el) => { const s = getComputedStyle(el); return s.outlineStyle === 'solid' ? parseFloat(s.outlineWidth) : 0; };
+  let cadre = champ.parentElement;
+  while (cadre && !trait(cadre)) cadre = cadre.parentElement;
+  if (!cadre) return { surLeChamp: trait(champ), surLeCadre: 0, coupe: false };
+  const depasse = trait(cadre) + parseFloat(getComputedStyle(cadre).outlineOffset);
+  const c = cadre.getBoundingClientRect();
+  let coupe = c.left - depasse < 0 || c.right + depasse > innerWidth;
+  for (let bloc = cadre.parentElement; bloc && bloc !== document.body; bloc = bloc.parentElement) {
+    if (getComputedStyle(bloc).overflowX === 'visible') continue;
+    const b = bloc.getBoundingClientRect();
+    coupe ||= c.left - depasse < b.left || c.right + depasse > b.right || c.top - depasse < b.top || c.bottom + depasse > b.bottom;
+  }
+  return { surLeChamp: trait(champ), surLeCadre: trait(cadre), coupe };
 });
 
 /** Contraste de `couleur` (et de son opacité) posée sur `fond`, peint par le navigateur lui-même. */
@@ -307,6 +327,59 @@ test.describe('0.160 - Lire au zoom fort, au contraste élevé et au lecteur d\'
       expect(c.largeur).toBeGreaterThanOrEqual(2);
       await expect.poll(async () => contraste(page, (await contour(page)).couleur, '#ffffff')).toBeGreaterThanOrEqual(3);
     });
+
+    // Non-régression : posé sur le champ, le contour traçait un rectangle dans le cadre arrondi, coupé là où le cadre rogne
+    const CHAMPS = [
+      {
+        nom: 'la recherche de la carte',
+        ouvrir: async (page) => {
+          await page.goto(CARTE, { waitUntil: 'domcontentloaded' });
+          await page.getByRole('button', { name: /^Chercher un projet/ }).click({ timeout: 20000 });
+          return page.getByRole('dialog').getByLabel('Chercher', { exact: true });
+        },
+      },
+      {
+        nom: 'la commune à essayer du Diagnostic',
+        ouvrir: async (page) => {
+          await simulerEssai(page);
+          await page.goto('/diagnostic/essai/', { waitUntil: 'domcontentloaded' });
+          return page.getByLabel('Votre commune', { exact: true });
+        },
+      },
+      {
+        nom: 'la commune de la démonstration',
+        ouvrir: async (page) => {
+          await page.goto('/demo/', { waitUntil: 'domcontentloaded' });
+          return page.getByLabel('Nom de votre commune');
+        },
+      },
+      {
+        nom: 'la commune à construire, sur l\'accueil du site',
+        ouvrir: async (page) => {
+          await page.goto('/', { waitUntil: 'domcontentloaded' });
+          return page.getByLabel('Nom de votre commune');
+        },
+      },
+      {
+        nom: 'le choix de l\'espace de l\'administration',
+        ouvrir: async (page) => {
+          await simulerAdministration(page, { role: 'global' });
+          await page.goto('/admin/travaux/', { waitUntil: 'domcontentloaded' });
+          await page.getByRole('button', { name: /Changer d'espace/ }).click({ timeout: 20000 });
+          return page.getByLabel('Chercher un espace');
+        },
+      },
+    ];
+    for (const { nom, ouvrir } of CHAMPS) {
+      test(`0.160.18 - Un champ composé montre le focus sur son cadre, sans que rien le coupe : ${nom}`, async ({ page }) => {
+        const champ = await ouvrir(page);
+        await expect(champ).toBeVisible({ timeout: 20000 });
+        await champ.click();
+        await page.keyboard.type('an');
+        await expect(champ).toBeFocused();
+        await expect.poll(() => contourDuChamp(page)).toEqual({ surLeChamp: 0, surLeCadre: 2, coupe: false });
+      });
+    }
 
     test.describe('au contraste élevé', () => {
       test.use({ contextOptions: { forcedColors: 'active' } });

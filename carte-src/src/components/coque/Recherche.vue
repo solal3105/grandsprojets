@@ -9,6 +9,7 @@ import IconeDonnee from '@/components/IconeDonnee.vue'
 import { Button } from '@/components/ui/button'
 import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { InputGroup, InputGroupAddon } from '@/components/ui/input-group'
 import { Spinner } from '@/components/ui/spinner'
 import { chercherAdresses } from '@/lib/donnees/adresses.js'
 import { lireReglage, lireSignalements } from '@/lib/donnees/participer.js'
@@ -178,18 +179,19 @@ const bilan = computed(() => {
     <DialogContent :show-close-button="false" class="top-[12vh] translate-y-0 gap-0 overflow-hidden rounded-[28px]! p-0 sm:max-w-xl">
       <DialogTitle class="sr-only">Chercher sur la carte</DialogTitle>
       <Command class="rounded-none bg-transparent p-0">
-        <div class="flex items-center gap-3 border-b px-5">
-          <Icone :icone="Search01Icon" class="size-5 shrink-0 text-muted-foreground" />
+        <InputGroup class="m-2.5 mb-0 h-12 w-auto rounded-[18px]">
+          <InputGroupAddon><Icone :icone="Search01Icon" class="size-5" /></InputGroupAddon>
           <ListboxFilter
             ref="filtre"
             v-model="texte"
             auto-focus
-            class="h-14 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
+            data-slot="input-group-control"
+            class="h-full min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-muted-foreground"
             placeholder="Un projet, un chantier, une adresse…"
             aria-label="Chercher"
           />
-          <Spinner v-if="enCours || !donnees" class="size-4 shrink-0 text-muted-foreground" />
-        </div>
+          <InputGroupAddon v-if="enCours || !donnees" align="inline-end"><Spinner class="size-4" /></InputGroupAddon>
+        </InputGroup>
         <!-- Lue à l'ouverture avec le champ ; visible pendant un signalement, qu'elle protège -->
         <DialogDescription v-if="enSignalement" class="border-b px-5 py-3 text-[0.8125rem] leading-relaxed text-muted-foreground">
           Choisissez une adresse : le repère de votre signalement s'y place, et le formulaire reste ouvert.

@@ -113,6 +113,7 @@ defineExpose({ focus: () => champ.value?.focus() })
 <template>
   <div class="relative w-full">
     <form
+      data-slot="input-group"
       class="verre relative flex h-16 items-center gap-2 rounded-full pr-2 pl-6 transition-shadow duration-300 focus-within:shadow-[0_0_0_4px_color-mix(in_oklab,var(--foreground)_10%,transparent),var(--shadow-flottant)] sm:h-[4.5rem] sm:pl-8"
       role="search"
       @submit.prevent="valider"
