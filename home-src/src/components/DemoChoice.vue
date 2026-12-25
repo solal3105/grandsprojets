@@ -17,7 +17,7 @@
 
       <form class="mx-auto mt-12 max-w-[600px]" @submit.prevent="lancer()">
         <div class="relative">
-          <div class="flex flex-col gap-2 rounded-[26px] bg-white p-2 shadow-sombre sm:flex-row sm:items-center sm:rounded-full">
+          <div data-slot="input-group" class="flex flex-col gap-2 rounded-[26px] bg-white p-2 shadow-sombre sm:flex-row sm:items-center sm:rounded-full">
             <label for="commune-demo" class="sr-only">Nom de votre commune</label>
             <span class="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5">
               <Icone :icone="Search01Icon" class="h-4 w-4 shrink-0 text-ink-muted" />

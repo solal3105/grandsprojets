@@ -66,7 +66,7 @@ function ouvrir(t, depuis) {
 
 <template>
   <div class="flex flex-col gap-4">
-    <div class="relative rounded-[28px]">
+    <div data-slot="input-group" class="relative rounded-[28px]">
       <Command class="rounded-[28px] border bg-card p-0 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-12px_rgb(0_0_0/0.12)] dark:shadow-none">
         <div class="flex items-center gap-3 px-5 sm:px-6">
           <Icone :icone="Search01Icon" class="size-5 shrink-0 text-muted-foreground" />

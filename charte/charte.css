@@ -159,7 +159,7 @@
   }
   /* La teinte du focus (voir plus bas) : un écran garde la sienne (`outline-foreground`) */
   :focus-visible,
-  [data-slot='input-group']:has([data-slot='input-group-control']:focus-visible) {
+  [data-slot='input-group']:has(:is(input, textarea):focus-visible) {
     outline-color: var(--ring);
   }
 }
@@ -176,11 +176,13 @@
   outline-style: solid;
   outline-width: 2px;
 }
-/* Un champ composé (une icône, un bouton dans le cadre) le montre sur son cadre */
-[data-slot='input-group']:has([data-slot='input-group-control']:focus-visible) {
+/* Un champ composé (une icône, un bouton dans le cadre) le montre sur son cadre, quel
+ * que soit le composant du champ : posé sur le champ, le contour couperait le cadre.
+ * Un cadre qui n'est pas l'InputGroup de shadcn porte lui-même data-slot="input-group". */
+[data-slot='input-group']:has(:is(input, textarea):focus-visible) {
   outline-style: solid;
   outline-width: 2px;
 }
-[data-slot='input-group-control']:focus-visible {
+[data-slot='input-group'] :is(input, textarea):focus-visible {
   outline-style: none;
 }
