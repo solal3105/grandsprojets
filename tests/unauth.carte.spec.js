@@ -316,6 +316,18 @@ test.describe('0.3 - Carte : modules', () => {
     await expect(page).toHaveURL(new RegExp(`${CARTE}$`));
     expect(erreurs).toEqual([]);
   });
+
+  test('0.3.4 - Un onglet porte l\'icône de la gamme, ou celle que l\'espace a choisie', async ({ page }) => {
+    await page.route('**/rest/v1/city_modules?**', (route) => route.fulfill({ json: [
+      { module_key: 'carte', label: 'Carte', icon_class: 'fas fa-map', sort_order: 0, enabled: true, config: {} },
+      { module_key: 'travaux', label: 'Travaux', icon_class: 'fa-solid fa-road-barrier', sort_order: 1, enabled: true, config: {} },
+    ] }));
+    await ouvrirCarte(page);
+    const onglet = (cle) => page.getByRole('navigation', { name: 'Modules de la carte' }).locator(`a[href="/ville/${VILLE}/${cle}"]`);
+    await expect.poll(() => onglet('carte').locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+    await expect(onglet('travaux').locator('i.fa-road-barrier')).toBeVisible();
+    await expect(onglet('travaux').locator('img')).toHaveCount(0);
+  });
 });
 
 // ─────────────────────────────────────────────────────────

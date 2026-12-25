@@ -18,7 +18,7 @@ export const etatDe = (valeur) => ETATS.find((e) => e.valeur === valeur) || ETAT
 /** L'avancement d'un chantier (son entrée de ETATS), lu dans ses dates. */
 export const etatDuChantier = (c, maintenant) => etatDe(etatParDates(c.date_debut, c.date_fin, maintenant))
 
-export const ICONE_CHANTIER = 'fa-solid fa-helmet-safety'
+export const ICONE_CHANTIER = 'fa-solid fa-person-digging'
 // La couleur des chantiers sur la carte publique, tant que l'espace n'en a pas choisi
 export const COULEUR_CHANTIER = '#FF6B35'
 

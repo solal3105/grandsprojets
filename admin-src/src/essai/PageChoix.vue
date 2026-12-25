@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
 import ChoixCommune from './ChoixCommune.vue'
 import FilmEssai from './FilmEssai.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import MarqueEssai from './MarqueEssai.vue'
 import TerritoiresCouverts from './TerritoiresCouverts.vue'
 import { DEMANDE_DEMO, PRESENTATION } from './liens.js'
@@ -36,7 +37,7 @@ const POINTS = visiteur.stand
     <main class="mx-auto flex w-full max-w-6xl flex-col gap-20 px-5 pt-10 pb-24 sm:px-8 sm:pt-16 lg:gap-28 lg:pt-24">
       <section class="flex flex-col items-center text-center">
         <p class="entree flex items-center gap-2 text-sm font-medium text-mod-diagnostic">
-          <span class="size-1.5 rounded-full bg-mod-diagnostic" aria-hidden="true" />Essai gratuit de Diagnostic terrain
+          <IconeModule module="diagnostic" class="size-8" />Essai gratuit de Diagnostic terrain
         </p>
         <h1 class="entree mt-5 max-w-3xl font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl lg:leading-[1.04]">Posez vos questions sur votre commune</h1>
         <p class="entree mt-5 max-w-2xl text-lg leading-8 text-pretty text-muted-foreground">

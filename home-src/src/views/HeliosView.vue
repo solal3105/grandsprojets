@@ -133,7 +133,7 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
-import { ArrowRight02Icon, Building03Icon, HardHatIcon, Tick02Icon, UserGroupIcon } from '@hugeicons/core-free-icons'
+import { ArrowRight02Icon, Building03Icon, Tick02Icon, TrafficConeIcon, UserGroupIcon } from '@hugeicons/core-free-icons'
 import FondTrame from '@/components/FondTrame.vue'
 import Bouton from '@/components/Bouton.vue'
 import ContactBlock from '../components/ContactBlock.vue'
@@ -171,7 +171,7 @@ const pairs = [
 
 const usages = [
   {
-    icon: HardHatIcon,
+    icon: TrafficConeIcon,
     tone: { text: 'text-mod-travaux', bg: 'bg-mod-travaux-soft' },
     image: 'suivi.webp',
     alt: "Un chantier ouvert sur la carte publique de l'espace de démonstration de la Métropole de Lyon : la création d'un trottoir avenue Lacassagne, en cours du 28 septembre au 7 décembre 2026, et sa zone dessinée en orange.",

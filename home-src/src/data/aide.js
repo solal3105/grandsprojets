@@ -1,4 +1,4 @@
-import { CompassIcon, GlobeIcon, HardHatIcon, MapsLocation01Icon, Megaphone02Icon, ScanIcon, UserGroupIcon } from '@hugeicons/core-free-icons'
+import { CompassIcon, GlobeIcon, UserGroupIcon } from '@hugeicons/core-free-icons'
 
 /* Le contenu du centre d'aide (/aide) et des deux guides imprimables
  * (/aide/guide-admin, /aide/guide-contributeur). Les rubriques suivent le menu
@@ -28,7 +28,6 @@ export const RUBRIQUES = [
     resume: 'Se connecter, trouver son chemin dans le menu, comprendre les rôles.',
     qui: 'Pour tout le monde.',
     icone: CompassIcon,
-    teinte: 'encre',
     pour: TOUS,
     sujets: [
       {
@@ -70,8 +69,7 @@ export const RUBRIQUES = [
     titre: 'Carte',
     resume: 'Publier les projets de la collectivité sur la carte, avec leur fiche.',
     qui: 'Les contributeurs proposent et modifient leurs projets. Les administrateurs publient et gèrent les catégories.',
-    icone: MapsLocation01Icon,
-    teinte: 'carte',
+    module: 'carte',
     pour: TOUS,
     sujets: [
       {
@@ -125,8 +123,7 @@ export const RUBRIQUES = [
     titre: 'Signalement',
     resume: 'Recevoir les signalements des habitants et leur répondre.',
     qui: 'Toute l\'équipe suit les signalements et y répond. Les administrateurs publient, suppriment et règlent le module.',
-    icone: Megaphone02Icon,
-    teinte: 'participer',
+    module: 'participer',
     pour: TOUS,
     sujets: [
       {
@@ -175,8 +172,7 @@ export const RUBRIQUES = [
     titre: 'Travaux',
     resume: 'Annoncer les chantiers aux habitants, saisis ici ou lus dans un flux open data.',
     qui: 'Pour les administrateurs.',
-    icone: HardHatIcon,
-    teinte: 'travaux',
+    module: 'travaux',
     pour: ADMIN,
     sujets: [
       {
@@ -207,8 +203,7 @@ export const RUBRIQUES = [
     titre: 'Diagnostic terrain',
     resume: 'Poser ses questions sur le territoire à un assistant qui répond chiffres et sources à l\'appui.',
     qui: 'Pour les administrateurs, une fois le module allumé pour l\'espace.',
-    icone: ScanIcon,
-    teinte: 'diagnostic',
+    module: 'diagnostic',
     pour: ADMIN,
     sujets: [
       {
@@ -251,7 +246,6 @@ export const RUBRIQUES = [
     resume: 'Inviter l\'équipe, régler le nom, les logos, la couleur et la carte de l\'espace.',
     qui: 'Pour les administrateurs.',
     icone: UserGroupIcon,
-    teinte: 'encre',
     pour: ADMIN,
     sujets: [
       {
@@ -281,7 +275,6 @@ export const RUBRIQUES = [
     resume: 'Allumer les modules d\'un espace, créer les villes, choisir ce que voient les moteurs.',
     qui: 'Pour les super administrateurs d\'Open Projets. Les administrateurs d\'un espace leur en font la demande.',
     icone: GlobeIcon,
-    teinte: 'encre',
     pour: ['super'],
     sujets: [
       {

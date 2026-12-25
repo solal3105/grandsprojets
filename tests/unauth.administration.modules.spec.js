@@ -1,5 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
+import { ICONES_DE_DEPART, iconeDeLaGamme } from '../admin-src/src/lib/icone-choisie.js';
 import { ouvrirAdministration, journal, messages, table } from './fixtures/administration-simulee.js';
 
 /**
@@ -206,5 +207,39 @@ test.describe('20.8 - Modules', () => {
     await expect(messages(page).filter({ hasText: 'Le module Signaler n\'a pas été supprimé : votre compte n\'en a pas le droit, ou la suppression était déjà faite.' })).toBeVisible();
     await expect(ligne(page, 'participer')).toHaveCount(1);
     await expect(messages(page).filter({ hasText: 'Module Signaler supprimé.' })).toHaveCount(0);
+  });
+
+  test('20.8.13 - Un module porte l\'icône de la gamme tant que l\'espace n\'en a pas choisi une autre', async ({ page }) => {
+    await ouvrirAdministration(page, PAGE, SUPER);
+    await expect(ligne(page, 'travaux').locator('img')).toBeVisible();
+    await actions(page, 'Chantiers');
+    await page.getByRole('menuitem', { name: 'Modifier le nom et l\'icône' }).click();
+    const reprendre = page.getByRole('button', { name: 'Reprendre l\'icône d\'origine du module' });
+    await expect(reprendre).toBeHidden();
+    await page.getByRole('group', { name: 'Icônes' }).getByRole('button', { name: 'Marteau' }).click();
+    await expect(reprendre).toBeVisible();
+    await page.locator('#mod-submit').click();
+    expect(await ecrit(page, 'travaux')).toMatchObject({ icon_class: 'fa-solid fa-hammer' });
+    await expect(ligne(page, 'travaux').locator('i.fa-hammer')).toBeVisible();
+    await expect(ligne(page, 'travaux').locator('img')).toHaveCount(0);
+
+    // Le choix se rend d'un bouton
+    await actions(page, 'Chantiers');
+    await page.getByRole('menuitem', { name: 'Modifier le nom et l\'icône' }).click();
+    await reprendre.click();
+    await page.locator('#mod-submit').click();
+    expect(await ecrit(page, 'travaux', 2)).toMatchObject({ icon_class: 'fa-solid fa-helmet-safety' });
+    await expect(ligne(page, 'travaux').locator('img')).toBeVisible();
+  });
+
+  test('20.8.14 - L\'icône de départ se reconnaît sous ses deux écritures', () => {
+    for (const [cle, depart] of Object.entries(ICONES_DE_DEPART)) {
+      expect(iconeDeLaGamme(cle, depart)).toBe(true);
+      expect(iconeDeLaGamme(cle, depart.replace('fa-solid', 'fas'))).toBe(true);
+      expect(iconeDeLaGamme(cle, '')).toBe(true);
+      expect(iconeDeLaGamme(cle, 'fa-solid fa-music')).toBe(false);
+    }
+    // Un module que la gamme ne connaît pas garde l'icône de sa ligne
+    expect(iconeDeLaGamme('inconnu', 'fa-solid fa-map')).toBe(false);
   });
 });

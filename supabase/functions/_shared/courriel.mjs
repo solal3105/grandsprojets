@@ -22,7 +22,7 @@
    la charte et échoue si une valeur s'en écarte : une charte se change dans
    charte/, puis ici. Même règle que partout : l'encre pour agir, la couleur
    d'un module pour dire d'où vient le message (une étiquette au-dessus du
-   titre), jamais sur un bouton.
+   titre, avec l'icône du module), jamais sur un bouton.
 
    LA POLICE. Geist, servie par le site sous /charte/ : Apple Mail, Outlook
    pour Mac et iOS la chargent. Gmail et Outlook pour Windows ignorent les
@@ -230,7 +230,10 @@ export function courriel({ titre, corps, apercu = '', module = null, etiquette =
   const mod = MODULES[module];
   const { site, accroche } = PRODUITS[produit];
   const marque = mod
-    ? `<p class="op-mod-${module}" style="margin:0 0 10px;font-family:${POLICE};font-size:13px;line-height:1.4;font-weight:600;color:${mod.clair};">${echapper(etiquette || mod.nom)}</p>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px;"><tr>
+<td style="padding-right:8px;vertical-align:middle;"><img src="${SITE}/charte/modules/png/${module}.png" width="24" height="24" alt="" style="display:block;width:24px;height:24px;border:0;"></td>
+<td class="op-mod-${module}" style="vertical-align:middle;font-family:${POLICE};font-size:13px;line-height:1.4;font-weight:600;color:${mod.clair};">${echapper(etiquette || mod.nom)}</td>
+</tr></table>`
     : '';
   // L'aperçu, suivi d'espaces insécables : la boîte de réception n'y ajoute pas le début du corps
   const resume = apercu

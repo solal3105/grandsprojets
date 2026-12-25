@@ -3,6 +3,7 @@
  * n'est propre à une ville dans le code. */
 import { client } from './client.js'
 import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '@admin/categories.js'
+import { iconeDeLaGamme } from '@admin/icone-choisie.js'
 import { couleurDonnee, iconeDonnee } from '@admin/presentation.js'
 import { isValidCityCode, lienSur } from '@admin/securite.js'
 import { departementCode } from '@catalogue'
@@ -56,6 +57,8 @@ function module(ligne) {
     cle: ligne.module_key,
     nom: ligne.label || ligne.module_key,
     icone: iconeDonnee(ligne.icon_class, 'fa-solid fa-map'),
+    // L'espace n'a pas choisi d'autre icône : le module porte celle de la gamme
+    gamme: iconeDeLaGamme(ligne.module_key, ligne.icon_class),
     // La couleur des tracés du module, quand la collectivité en a réglé une (Travaux)
     couleur: couleurDonnee(ligne.config?.color, ''),
     config: ligne.config || {},

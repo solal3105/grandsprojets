@@ -1,4 +1,3 @@
-import { CraneIcon, HardHatIcon, MapsLocation01Icon, Megaphone02Icon, ScanIcon } from '@hugeicons/core-free-icons'
 import { spaceUrl } from '@/data/siteUrls.js'
 
 /* Les cinq modules de la plateforme.
@@ -7,6 +6,8 @@ import { spaceUrl } from '@/data/siteUrls.js'
  * toutes ce fichier. Chaque affirmation ici doit etre verifiable dans le code
  * du produit : une vitrine qui promet ce que le produit ne fait pas se retourne
  * contre nous au premier rendez-vous.
+ *
+ * L'icone d'un module est celle de sa cle (components/IconeModule.vue).
  *
  * Les classes Tailwind sont ecrites en toutes lettres : le scanner ne sait pas
  * reconstruire `text-${accent}`. */
@@ -49,7 +50,6 @@ export const modules = [
     key: 'carte',
     name: 'Carte des projets urbains',
     short: 'Carte',
-    icon: MapsLocation01Icon,
     teinte: '#C4002A',
     tone: { text: 'text-mod-carte', bg: 'bg-mod-carte-soft', socle: 'bg-mod-carte' },
     capture: {
@@ -209,7 +209,6 @@ export const modules = [
     key: 'travaux',
     name: 'Travaux du quotidien',
     short: 'Travaux',
-    icon: HardHatIcon,
     teinte: '#B45309',
     tone: { text: 'text-mod-travaux', bg: 'bg-mod-travaux-soft', socle: 'bg-mod-travaux' },
     capture: {
@@ -321,7 +320,6 @@ export const modules = [
     key: 'chantiers',
     name: 'Chantiers et arrêtés',
     short: 'Chantiers',
-    icon: CraneIcon,
     teinte: '#0B7A4A',
     tone: { text: 'text-mod-chantiers', bg: 'bg-mod-chantiers-soft', socle: 'bg-mod-chantiers' },
     capture: {
@@ -411,7 +409,6 @@ export const modules = [
     key: 'participer',
     name: 'Signalement',
     short: 'Signalement',
-    icon: Megaphone02Icon,
     teinte: '#1B5FA8',
     tone: { text: 'text-mod-participer', bg: 'bg-mod-participer-soft', socle: 'bg-mod-participer' },
     capture: {
@@ -503,7 +500,6 @@ export const modules = [
     key: 'diagnostic',
     name: 'Diagnostic terrain',
     short: 'Diagnostic',
-    icon: ScanIcon,
     teinte: '#7546CC',
     tone: { text: 'text-mod-diagnostic', bg: 'bg-mod-diagnostic-soft', socle: 'bg-mod-diagnostic' },
     /* L'assistant de diagnostic terrain, qui remplace l'ancien module de

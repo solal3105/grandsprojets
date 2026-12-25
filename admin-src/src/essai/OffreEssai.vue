@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ArrowRight01Icon, Mail01Icon, MailValidation01Icon, ScanIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { ArrowRight01Icon, Mail01Icon, MailValidation01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Spinner } from '@/components/ui/spinner'
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { DEMANDE_DEMO } from './liens.js'
 import * as mesure from './mesure.js'
 import { demanderAdresse, visiteur } from './visiteur.js'
@@ -62,6 +63,9 @@ const aEcrire = computed(() => etape.value === 'ouvert' || etape.value === 'epui
 
 watch(() => visiteur.offre, (o) => { if (o) erreur.value = '' })
 
+// Ce qui vient de se passer ; avant cela, l'offre porte l'icône du module
+const ICONES = { envoye: Mail01Icon, confirme: MailValidation01Icon, termine: Tick02Icon }
+
 async function envoyer() {
   const adresse = email.value.trim()
   if (!adresse) { erreur.value = 'Écrivez votre adresse e-mail.'; return }
@@ -82,8 +86,9 @@ async function envoyer() {
   <Dialog v-model:open="visiteur.offre">
     <DialogContent class="gap-6 rounded-[28px] p-7 sm:max-w-md" data-offre :data-etape="etape">
       <DialogHeader class="gap-3">
-        <span class="flex size-11 items-center justify-center rounded-2xl bg-mod-diagnostic/10 text-mod-diagnostic [&_svg]:size-5" aria-hidden="true">
-          <Icone :icone="etape === 'envoye' ? Mail01Icon : etape === 'confirme' ? MailValidation01Icon : etape === 'termine' ? Tick02Icon : ScanIcon" />
+        <IconeModule v-if="!ICONES[etape]" module="diagnostic" class="size-12" />
+        <span v-else class="flex size-11 items-center justify-center rounded-2xl bg-mod-diagnostic/10 text-mod-diagnostic [&_svg]:size-5" aria-hidden="true">
+          <Icone :icone="ICONES[etape]" />
         </span>
         <DialogTitle class="font-heading text-xl">{{ texte.titre }}</DialogTitle>
         <DialogDescription v-if="etape === 'envoye'" class="text-[15px] leading-6 text-pretty">

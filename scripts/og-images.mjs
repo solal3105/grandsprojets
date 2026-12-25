@@ -58,6 +58,9 @@ const MODULES = [
   },
 ]
 
+// L'icône en couleur d'un module (charte/modules/)
+const icone = (key) => `data:image/svg+xml;base64,${readFileSync(resolve(ROOT, `charte/modules/${key}.svg`)).toString('base64')}`
+
 const LOGO = dataUrl('img/logos/classic_color.png')
 
 // La charte telle quelle : ses variables (encre, papier, modules) et Geist, dont
@@ -86,7 +89,8 @@ function moduleHtml(m) {
 <style>${BASE_CSS}
 body{--t:var(--mod-${m.key})}
 .gauche{position:absolute;left:64px;top:60px;bottom:56px;width:492px;display:flex;flex-direction:column}
-.module{margin-top:60px;font-size:24px;font-weight:500;letter-spacing:-0.01em;color:var(--t)}
+.module img{width:56px;height:56px}
+.module{display:flex;align-items:center;gap:14px;margin-top:40px;font-size:24px;font-weight:500;letter-spacing:-0.01em;color:var(--t)}
 h1{margin-top:14px;font-size:50px}
 p{margin-top:20px;font-size:22px;line-height:1.4;color:var(--ink-soft);text-wrap:pretty}
 .url{margin-top:auto}
@@ -96,7 +100,7 @@ p{margin-top:20px;font-size:22px;line-height:1.4;color:var(--ink-soft);text-wrap
 </style></head><body>
 <div class="gauche">
   <img class="logo" src="${LOGO}" alt="">
-  <div class="module">${m.name}</div>
+  <div class="module"><img src="${icone(m.key)}" alt="">${m.name}</div>
   <h1>${m.titre}</h1>
   <p>${m.texte}</p>
   <div class="url">openprojets.com<span>/${m.key}</span></div>
@@ -110,7 +114,7 @@ function generalHtml() {
   const tuiles = MODULES.map((m) => `
   <div class="tuile" style="--t:var(--mod-${m.key})">
     <div class="vignette doux"><img class="cadre" src="${dataUrl(m.capture)}" alt=""></div>
-    <div class="nom">${m.name}</div>
+    <div class="nom"><img src="${icone(m.key)}" alt="">${m.name}</div>
   </div>`).join('')
   // Le titre de l'accueil du site, mot pour mot
   return `<!doctype html><html><head><meta charset="utf-8">
@@ -118,11 +122,12 @@ function generalHtml() {
 h1{position:absolute;left:64px;top:54px;font-size:52px}
 h1 span{display:block;color:var(--ink-muted)}
 .sous{position:absolute;left:64px;top:196px;font-size:22px;color:var(--ink-soft)}
-.tuiles{position:absolute;left:64px;right:64px;top:256px;display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
-.vignette{position:relative;height:216px;border-radius:20px;overflow:hidden}
+.tuiles{position:absolute;left:64px;right:64px;top:244px;display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.vignette{position:relative;height:208px;border-radius:20px;overflow:hidden}
 .vignette img{position:absolute;left:16px;top:20px;height:230px;width:auto;border-radius:10px}
-.nom{margin-top:14px;font-size:19px;font-weight:600;line-height:1.15;letter-spacing:-0.01em}
-.pied{position:absolute;left:64px;right:64px;bottom:44px;display:flex;align-items:flex-end;justify-content:space-between}
+.nom img{width:36px;height:36px;flex-shrink:0}
+.nom{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:19px;font-weight:600;line-height:1.15;letter-spacing:-0.01em}
+.pied{position:absolute;left:64px;right:64px;bottom:34px;display:flex;align-items:flex-end;justify-content:space-between}
 .pied .logo{height:44px}
 </style></head><body>
 <h1>Projets, chantiers, signalements.<span>Une seule carte pour votre territoire.</span></h1>

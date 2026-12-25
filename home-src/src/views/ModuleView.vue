@@ -11,9 +11,7 @@
 
         <BlurReveal ouverture class="mt-10 max-w-[900px]" :delay="0.08">
           <p class="flex items-center gap-2.5">
-            <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="mod.tone.bg">
-              <Icone :icone="mod.icon" class="h-4 w-4" :class="mod.tone.text" />
-            </span>
+            <IconeModule :module="mod.key" class="size-10" />
             <span class="font-heading text-lecture font-medium leading-snug" :class="mod.tone.text">{{ mod.name }}</span>
           </p>
           <h1 class="titre-page mt-7">{{ mod.h1 }}</h1>
@@ -162,9 +160,7 @@
             slot-class="flex flex-col gap-5 p-7"
           >
             <span class="flex items-center gap-2.5">
-              <span class="flex h-8 w-8 items-center justify-center rounded-lg" :class="autre.tone.bg">
-                <Icone :icone="autre.icon" class="h-4 w-4" :class="autre.tone.text" />
-              </span>
+              <IconeModule :module="autre.key" class="size-9" />
               <span class="font-heading text-lecture font-medium" :class="autre.tone.text">{{ autre.name }}</span>
               <Icone :icone="ArrowRight02Icon" class="ml-auto h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" />
             </span>
@@ -181,6 +177,7 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft02Icon, ArrowRight02Icon } from '@hugeicons/core-free-icons'

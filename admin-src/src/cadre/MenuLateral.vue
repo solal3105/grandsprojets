@@ -7,11 +7,12 @@ import {
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, SidebarTrigger, useSidebar,
 } from '@/components/ui/sidebar'
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { store } from '@/lib/store.js'
 import { changerEspace } from '@/router.js'
 import ChoixEspace from './ChoixEspace.vue'
 import MenuCompte from './MenuCompte.vue'
-import { TEINTES, adresseAide, groupesVisibles, pageDe } from './sections.js'
+import { adresseAide, groupesVisibles, pageDe } from './sections.js'
 
 /* Le menu latéral : la marque, l'espace, les pages, le lien vers Chantiers,
  * la carte publique et le compte. Sur ordinateur, il se replie en une
@@ -21,10 +22,6 @@ const props = defineProps({
   section: { type: String, default: '' },
   marque: { type: Object, default: () => ({}) },
 })
-// Servis par le site, hors du paquet de l'administration : le logo en couleur
-// sur fond clair, le logo blanc sur fond sombre
-const LOGO = '/img/logos/square_color.png'
-const LOGO_SOMBRE = '/img/logos/square_white-4.png'
 const { setOpenMobile } = useSidebar()
 
 const groupes = computed(() => groupesVisibles(store))
@@ -43,8 +40,7 @@ function choisirEspace(code) {
     <SidebarHeader class="gap-3 p-2">
       <div class="flex items-center gap-1">
         <a href="/" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1 outline-none ring-sidebar-ring focus-visible:ring-2 group-data-[collapsible=icon]:hidden">
-          <img :src="LOGO" alt="" class="size-8 shrink-0 object-contain dark:hidden">
-          <img :src="LOGO_SOMBRE" alt="" class="hidden size-8 shrink-0 object-contain dark:block">
+          <IconeModule module="open-projets" class="size-8" />
           <span class="grid leading-tight">
             <span class="font-heading text-[0.95rem] font-semibold tracking-tight">Open Projets</span>
             <span class="text-xs text-sidebar-foreground/60">Administration</span>
@@ -74,9 +70,7 @@ function choisirEspace(code) {
                   class="h-10 gap-3 pl-1.5 group-data-[collapsible=icon]:p-0.5!"
                   @click="setOpenMobile(false)"
                 >
-                  <span :class="['flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4', TEINTES[p.module]]">
-                    <Icone :icone="p.icone" />
-                  </span>
+                  <IconeModule :module="p.module" class="size-7" />
                   <span class="flex-1">{{ p.libelle }}</span>
                   <Icone :icone="ArrowUpRight01Icon" class="text-sidebar-foreground/50" />
                 </SidebarMenuButton>
@@ -91,7 +85,8 @@ function choisirEspace(code) {
                   class="h-10 gap-3 pl-1.5 group-data-[collapsible=icon]:p-0.5!"
                   @click="setOpenMobile(false)"
                 >
-                  <span :class="['flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4', p.module ? TEINTES[p.module] : 'bg-sidebar-accent text-sidebar-foreground/80']">
+                  <IconeModule v-if="p.module" :module="p.module" class="size-7" />
+                  <span v-else class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-sidebar-accent text-sidebar-foreground/80 [&_svg]:size-4">
                     <Icone :icone="p.icone" />
                   </span>
                   <span>{{ p.libelle }}</span>

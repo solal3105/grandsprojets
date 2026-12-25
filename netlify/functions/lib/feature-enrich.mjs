@@ -77,7 +77,7 @@ function enrichTravaux(feature, chantier) {
   p.date_fin = chantier.date_fin || '';
   p.last_update = chantier.last_update || '';
   p.description = chantier.description || '';
-  p.icon = chantier.icon || 'fa-solid fa-helmet-safety';
+  p.icon = chantier.icon || 'fa-solid fa-person-digging';
   p.approved = chantier.approved;
   p.commune = loc;
   p.adresse = loc;

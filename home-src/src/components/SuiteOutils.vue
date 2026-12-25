@@ -40,9 +40,7 @@
             :to="`/${m.key}`"
             class="group flex flex-col rounded-[20px] border border-line bg-white p-6 transition-colors hover:border-black/15"
           >
-            <span class="w-10 h-10 rounded-xl flex items-center justify-center mb-5" :class="m.tone.bg">
-              <Icone :icone="m.icon" class="w-4 h-4" :class="m.tone.text" />
-            </span>
+            <IconeModule :module="m.key" class="mb-5 size-12" />
             <span class="font-heading font-semibold text-accroche tracking-tight text-ink">
               {{ m.name }}
             </span>
@@ -78,6 +76,7 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { ArrowRight02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { modules, compteEnLettres } from '../data/modules.js'
 

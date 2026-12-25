@@ -1,6 +1,7 @@
 <script setup>
 import { Tick02Icon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { euros, pourcent } from '@/data/tarification.mjs'
 
 /* Un module à cocher dans un chiffrage : son icône, son nom, sa phrase et son
@@ -27,9 +28,7 @@ defineEmits(['basculer'])
     @click="$emit('basculer', module.key)"
   >
     <span class="flex items-start justify-between gap-3">
-      <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" :class="module.tone.bg">
-        <Icone :icone="module.icon" class="w-[18px] h-[18px]" :class="module.tone.text" />
-      </span>
+      <IconeModule :module="module.key" class="size-11" />
       <span
         class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors"
         :class="retenu ? 'border-ink bg-ink' : 'border-gray-300 bg-white'"

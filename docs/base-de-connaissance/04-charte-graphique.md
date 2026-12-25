@@ -10,7 +10,7 @@ Les fichiers du logo horizontal (symbole en couleur et « open projets » en noi
 - [`open-projets-logo-transparent.png`](fichiers/open-projets-logo-transparent.png) : le même en image de 4 000 pixels de large, fond transparent ;
 - [`open-projets-logo-fond-blanc.png`](fichiers/open-projets-logo-fond-blanc.png) : le même sur fond blanc.
 
-Le site utilise aussi des versions plus petites, dans `home-src/public/img/logos/` : `classic_color.png` (le logo horizontal), `square_color.png` et `square_white.png` (le symbole seul, en couleur ou en blanc pour un fond sombre). Le fichier `img/logo-min-new.svg` est un autre dessin du symbole : ne pas le prendre pour le logo officiel.
+Le site utilise aussi des versions plus petites, dans `home-src/public/img/logos/` : `classic_color.png` (le logo horizontal), `square_color.png` et `square_white.png` (le symbole seul, en couleur ou en blanc pour un fond sombre). Le fichier `img/logo-min-new.svg` est le symbole officiel en vectoriel.
 
 Les logos de nos partenaires et de la presse sont dans `home-src/public/img/partners/` (Hélios, UGAP) et `home-src/public/img/press/`.
 
@@ -51,7 +51,7 @@ En mode sombre, chaque couleur a une version plus claire, calculée dans la char
 
 ## Les composants et les icônes
 
-Les écrans sont construits avec la bibliothèque shadcn (shadcn-vue pour Open Projets, shadcn/ui pour Chantiers), réglée sur le style « Luma » : gris neutres, coins arrondis, police Geist. Les icônes sont celles de la famille Hugeicons. Les animations du site viennent d'Inspira UI (pour Chantiers, de Motion et Magic UI). Cela compte pour les maquettes : une maquette d'écran se fait dans l'écran réel, pas dans un outil de dessin.
+Les écrans sont construits avec la bibliothèque shadcn (shadcn-vue pour Open Projets, shadcn/ui pour Chantiers), réglée sur le style « Luma » : gris neutres, coins arrondis, police Geist. Chaque module a son icône en couleur, dans `charte/modules/` (SVG, et PNG dans `png/`) : une épingle pour Carte, un cône pour Travaux, un casque pour Chantiers, un porte-voix pour Signalement, un relief pour Diagnostic. Elle se pose telle quelle, sans tuile teintée derrière, sauf sur un aplat de couleur où elle prend un carré blanc. Le symbole éclairé (`open-projets.svg`) se place seulement à côté d'elles : il ne remplace jamais le logo. Les autres icônes, au trait, sont celles de la famille Hugeicons. Les animations du site viennent d'Inspira UI (pour Chantiers, de Motion et Magic UI). Cela compte pour les maquettes : une maquette d'écran se fait dans l'écran réel, pas dans un outil de dessin.
 
 ## Présentations, plaquettes et affiches
 

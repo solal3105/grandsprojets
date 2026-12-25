@@ -6,7 +6,8 @@ import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/comp
 import CarteListe from '@/components/CarteListe.vue'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
-import { TEINTES, pageDuModule } from '@/cadre/sections.js'
+import IconeModule from '@/components/IconeModule.vue'
+import { pageDuModule } from '@/cadre/sections.js'
 import * as mesure from '../lib/mesure.js'
 import { nombre } from '@/lib/nombres.js'
 import { couchesDeDonnees, jeuxParTheme, totalDesJeux } from '../lib/territoire.js'
@@ -136,7 +137,7 @@ async function retirer(c) {
           <CarteListe etiquette="Données publiées par l'espace">
             <Item v-for="m in modules" :key="m.cle" role="listitem" :data-module-lu="m.module">
               <ItemMedia>
-                <span :class="['flex size-10 items-center justify-center rounded-2xl [&_svg]:size-5', TEINTES[m.module]]" aria-hidden="true"><Icone :icone="m.page.icone" /></span>
+                <IconeModule :module="m.module" class="size-9" />
               </ItemMedia>
               <ItemContent class="min-w-0">
                 <ItemTitle class="font-sans">{{ m.label }}</ItemTitle>

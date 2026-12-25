@@ -22,7 +22,7 @@
     <div class="scene" :inert="ouverte ? '' : null">
       <header class="entete">
         <span class="inline-flex items-center gap-2.5">
-          <LogoSvg variant="symbole" alt="" :width="34" :height="32" class="h-8 w-auto" />
+          <IconeModule module="open-projets" class="size-9" />
           <span class="text-accroche font-semibold tracking-tight">Open Projets</span>
         </span>
         <!-- Le seul plein écran du salon : il vise la page entière, et tient
@@ -167,7 +167,7 @@
 import Icone from '@/components/Icone.vue'
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import Bouton from '@/components/Bouton.vue'
-import LogoSvg from '@/components/LogoSvg.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { pluriel } from '@admin/nombres.js'
 import { useCalme, useEcranAllume, usePleinEcran } from '@admin/tablette.js'
 import { useRoute, useRouter } from 'vue-router'
@@ -230,7 +230,6 @@ const vuesModules = modules.map((m) => ({ ...m, demo: demosSalon[m.key] || m.dem
   court: m.short,
   titre: m.name,
   socle: m.tone.socle,
-  icone: m.icon,
   capture: m.capture.src,
   distinction: !!m.distinction,
   url: m.demo?.url || null,

@@ -20,7 +20,8 @@
             :to="{ hash: '#' + r.id }"
             class="group flex items-center gap-4 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-ink/15 hover:bg-paper sm:p-5"
           >
-            <span :class="['flex size-11 shrink-0 items-center justify-center rounded-xl', TEINTES[r.teinte]]">
+            <IconeModule v-if="r.module" :module="r.module" class="size-11" />
+            <span v-else class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink/5 text-ink">
               <Icone :icone="r.icone" class="size-5" />
             </span>
             <span class="min-w-0 flex-1">
@@ -51,7 +52,8 @@
         </nav>
 
         <header class="flex items-start gap-4">
-          <span :class="['flex size-12 shrink-0 items-center justify-center rounded-xl', TEINTES[ouverte.teinte]]">
+          <IconeModule v-if="ouverte.module" :module="ouverte.module" class="size-12" />
+          <span v-else class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-ink/5 text-ink">
             <Icone :icone="ouverte.icone" class="size-6" />
           </span>
           <div>
@@ -83,6 +85,7 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowRight01Icon, ArrowRight02Icon, PrinterIcon } from '@hugeicons/core-free-icons'
@@ -94,15 +97,6 @@ import { ROLES, RUBRIQUES, rubrique } from '@/data/aide.js'
 /* Le centre d'aide : la liste des rubriques, ou la rubrique que nomme
  * l'adresse (/aide#signalement). L'administration ouvre l'aide sur la
  * rubrique de la page où l'on se trouve. */
-
-// La teinte d'une rubrique : celle de son module, l'encre pour le reste
-const TEINTES = {
-  encre: 'bg-ink/5 text-ink',
-  carte: 'bg-mod-carte-soft text-mod-carte',
-  participer: 'bg-mod-participer-soft text-mod-participer',
-  travaux: 'bg-mod-travaux-soft text-mod-travaux',
-  diagnostic: 'bg-mod-diagnostic-soft text-mod-diagnostic',
-}
 
 const route = useRoute()
 const ouverte = computed(() => rubrique(route.hash.slice(1)))

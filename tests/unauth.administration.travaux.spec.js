@@ -459,8 +459,9 @@ test.describe('20.4 - Travaux', () => {
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await expect(choisie).toBeFocused();
+    const rang = await grille.getByRole('button').evaluateAll((l) => l.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
     await page.keyboard.press('ArrowRight');
-    const voisine = grille.getByRole('button').nth(1);
+    const voisine = grille.getByRole('button').nth(rang + 1);
     await expect(voisine).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(voisine).toHaveAttribute('aria-pressed', 'true');

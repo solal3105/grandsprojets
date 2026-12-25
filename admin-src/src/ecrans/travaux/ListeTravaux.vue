@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { AnimatePresence, Motion } from 'motion-v'
-import { Add01Icon, Alert02Icon, ChartGanttIcon, HardHatIcon, LeftToRightListBulletIcon, RefreshIcon, Search01Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, Alert02Icon, ChartGanttIcon, LeftToRightListBulletIcon, RefreshIcon, Search01Icon, TrafficConeIcon } from '@hugeicons/core-free-icons'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -191,10 +191,10 @@ const VIDES_SAISIS = {
 }
 const vide = computed(() => {
   if (etat.recherche.trim()) return { icone: Search01Icon, titre: 'Aucun chantier ne correspond', texte: 'Aucun nom, nature ni adresse de chantier ne contient ce que vous avez saisi.', effacer: true }
-  if (duFlux.value) return { icone: HardHatIcon, ...(VIDES_FLUX[etat.filtre] || VIDES_FLUX.tous) }
-  if (lectureSeule.value) return { icone: HardHatIcon, titre: 'Aucun chantier saisi', texte: 'Les chantiers de la carte publique viennent du flux open data réglé pour l\'espace.' }
-  if (VIDES_SAISIS[etat.filtre]) return { icone: HardHatIcon, ...VIDES_SAISIS[etat.filtre] }
-  return { icone: HardHatIcon, titre: 'Aucun chantier pour l\'instant', texte: 'Saisissez les chantiers en cours et à venir : les habitants les retrouvent sur la carte, avec leurs dates.', creer: true }
+  if (duFlux.value) return { icone: TrafficConeIcon, ...(VIDES_FLUX[etat.filtre] || VIDES_FLUX.tous) }
+  if (lectureSeule.value) return { icone: TrafficConeIcon, titre: 'Aucun chantier saisi', texte: 'Les chantiers de la carte publique viennent du flux open data réglé pour l\'espace.' }
+  if (VIDES_SAISIS[etat.filtre]) return { icone: TrafficConeIcon, ...VIDES_SAISIS[etat.filtre] }
+  return { icone: TrafficConeIcon, titre: 'Aucun chantier pour l\'instant', texte: 'Saisissez les chantiers en cours et à venir : les habitants les retrouvent sur la carte, avec leurs dates.', creer: true }
 })
 
 /* ── Le bandeau : quand la carte publique ne montre pas ces chantiers ── */
@@ -313,7 +313,7 @@ async function supprimer(c) {
             <CarteListe v-if="etat.vue === 'liste' || enLecture || erreurListe || !page.length" id="travaux-list-body" :chargement="enLecture" etiquette="Chantiers">
               <template v-if="erreurListe || !page.length" #etat>
                 <!-- La bande du flux dit déjà pourquoi, et propose de réessayer -->
-                <EtatVide v-if="duFlux && erreurListe" :icone="HardHatIcon" titre="Aucun chantier à montrer" texte="Les chantiers du flux paraîtront ici dès qu'il répondra." />
+                <EtatVide v-if="duFlux && erreurListe" :icone="TrafficConeIcon" titre="Aucun chantier à montrer" texte="Les chantiers du flux paraîtront ici dès qu'il répondra." />
                 <EtatVide v-else-if="erreurListe" :icone="Alert02Icon" titre="La liste ne s'est pas chargée" :texte="`${erreurListe}.`">
                   <Button variant="outline" @click="charger"><Icone :icone="RefreshIcon" /> Réessayer</Button>
                 </EtatVide>

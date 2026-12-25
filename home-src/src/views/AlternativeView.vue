@@ -166,7 +166,7 @@
 import Icone from '@/components/Icone.vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { File01Icon, HardHatIcon, MapsLocation01Icon, MinusSignIcon, PuzzleIcon, QrCodeIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { File01Icon, MapsLocation01Icon, MinusSignIcon, PuzzleIcon, QrCodeIcon, Tick02Icon, TrafficConeIcon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import ContainerScroll from '@/components/inspira/ContainerScroll.vue'
 import IphoneMockup from '@/components/inspira/IphoneMockup.vue'
@@ -190,7 +190,7 @@ const urlCarte = carte.live.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 const piliers = [
   { icon: MapsLocation01Icon, titre: 'Une carte publique', texte: 'Tous vos projets placés sur une carte à vos couleurs, avec recherche, filtres et catégories, sans inscription.' },
   { icon: File01Icon, titre: 'Une fiche par projet', texte: 'Photos, description, statut et calendrier, sur une page qui a sa propre adresse et se partage.' },
-  { icon: HardHatIcon, titre: 'Les travaux du quotidien', texte: "L'emprise, les dates et l'avancement de chaque chantier : vos riverains savent quoi, où et quand." },
+  { icon: TrafficConeIcon, titre: 'Les travaux du quotidien', texte: "L'emprise, les dates et l'avancement de chaque chantier : vos riverains savent quoi, où et quand." },
   { icon: QrCodeIcon, titre: 'Sans application', texte: "Un lien, un QR code ou un cadre sur votre site suffisent. Vos habitants n'installent rien." },
 ]
 

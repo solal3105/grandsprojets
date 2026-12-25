@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { AnimatePresence, Motion } from 'motion-v'
-import { Add01Icon, ArrowUpRight01Icon, HardHatIcon, Settings02Icon } from '@hugeicons/core-free-icons'
+import { Add01Icon, ArrowUpRight01Icon, Settings02Icon, TrafficConeIcon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import EnTete from '@/components/EnTete.vue'
 import Icone from '@/components/Icone.vue'
@@ -43,7 +43,7 @@ lireReglages()
 
 const cle = computed(() => (vue.value.page === 'formulaire' ? `formulaire-${vue.value.id ?? ''}` : 'section'))
 const onglets = [
-  { valeur: 'liste', libelle: 'Chantiers', icone: HardHatIcon, attrs: { 'data-tab': 'chantiers' } },
+  { valeur: 'liste', libelle: 'Chantiers', icone: TrafficConeIcon, attrs: { 'data-tab': 'chantiers' } },
   { valeur: 'reglages', libelle: 'Réglages', icone: Settings02Icon, attrs: { 'data-tab': 'reglages' } },
 ]
 const onglet = computed({
