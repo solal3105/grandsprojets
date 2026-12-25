@@ -5,9 +5,9 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegen
 import { Input } from '@/components/ui/input'
 import ChoixIcone from '@/components/ChoixIcone.vue'
 import PanneauLateral from '@/components/PanneauLateral.vue'
-import TuileIcone from '@/components/TuileIcone.vue'
-import { TEINTES } from '@/cadre/sections.js'
+import { ICONES_DE_DEPART, iconeDeLaGamme } from '@/lib/icone-choisie.js'
 import { reserveAdministration } from './modeles.js'
+import TuileModule from './TuileModule.vue'
 
 /* Le nom et l'icône d'un module, ceux du bouton qui l'ouvre sur la carte
  * publique. `enregistrer` reçoit les deux et rend une promesse : le panneau
@@ -44,7 +44,7 @@ async function valider() {
   <PanneauLateral id="mod-form" v-model="ouvert" titre="Modifier le module" :sous-titre="!module ? '' : reserveAdministration(module.module_key) ? `Le nom et l'icône de ${module.label || module.module_key} dans cette page.` : `Le bouton qui ouvre ${module.label || module.module_key} sur la carte publique.`">
     <FieldGroup v-if="module">
       <div class="flex items-start gap-4">
-        <TuileIcone :icone="f.icone" repli="fa-solid fa-layer-group" :class="['mt-7 size-12 text-lg', TEINTES[module.module_key]]" />
+        <TuileModule :cle="module.module_key" :icone="f.icone" class="mt-7 size-12 text-lg" />
         <Field :data-invalid="erreur ? true : undefined" class="min-w-0 flex-1">
           <FieldLabel for="mod-label">Nom affiché</FieldLabel>
           <Input id="mod-label" v-model="f.nom" maxlength="40" autocomplete="off" :aria-invalid="!!erreur" />
@@ -54,6 +54,12 @@ async function valider() {
       </div>
       <FieldSet class="gap-3">
         <FieldLegend variant="label" class="mb-0">Icône</FieldLegend>
+        <!-- Une icône choisie se rend : le module retrouve celle de la gamme -->
+        <Button
+          v-if="ICONES_DE_DEPART[module.module_key] && !iconeDeLaGamme(module.module_key, f.icone)"
+          type="button" variant="outline" size="sm" class="self-start"
+          @click="f.icone = ICONES_DE_DEPART[module.module_key]"
+        >Reprendre l'icône d'origine du module</Button>
         <ChoixIcone v-model="f.icone" />
       </FieldSet>
     </FieldGroup>

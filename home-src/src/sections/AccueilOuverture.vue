@@ -33,7 +33,7 @@
         <ul class="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2" aria-label="Les cinq modules">
           <li v-for="m in modules" :key="m.key">
             <router-link :to="`/${m.key}`" class="inline-flex items-center gap-2 text-legende text-ink-muted transition-colors hover:text-ink">
-              <span class="h-1.5 w-1.5 rounded-full" :class="m.tone.socle" />
+              <IconeModule :module="m.key" class="size-6" />
               {{ m.name }}
             </router-link>
           </li>
@@ -65,6 +65,7 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import ContainerScroll from '@/components/inspira/ContainerScroll.vue'

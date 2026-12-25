@@ -1,5 +1,6 @@
 <script setup>
 import { Motion } from 'motion-v'
+import IconeModule from '@/components/IconeModule.vue'
 
 /* Les modules de l'espace (Carte, Travaux, Signalement), dans l'ordre et sous
  * les noms que la collectivité a réglés. L'onglet ouvert porte la couleur de
@@ -38,7 +39,8 @@ const TEINTES = { carte: 'text-mod-carte', travaux: 'text-mod-travaux', particip
           class="absolute inset-0 rounded-full bg-background shadow-[0_1px_3px_rgb(0_0_0/0.08),0_0_0_1px_rgb(0_0_0/0.03)] dark:bg-white/12"
           :transition="{ type: 'spring', bounce: 0.2, duration: 0.5 }"
         />
-        <i :class="[m.icone, 'relative text-[0.78rem]', m.cle === actif && TEINTES[m.cle]]" aria-hidden="true" />
+        <IconeModule v-if="m.gamme" :module="m.cle" class="relative size-[1.125rem]" />
+        <i v-else :class="[m.icone, 'relative text-[0.78rem]', m.cle === actif && TEINTES[m.cle]]" aria-hidden="true" />
         <span class="relative truncate">{{ m.nom }}</span>
       </a>
     </RouterLink>

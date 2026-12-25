@@ -22,9 +22,7 @@
           <!-- Le nom du module est le titre de la carte : c'est lui qu'on lit
                avant de cliquer ; la phrase dessous dit ce qu'il fait. -->
           <div class="p-7 sm:p-8">
-            <span class="flex h-9 w-9 items-center justify-center rounded-lg" :class="c.m.tone.bg">
-              <Icone :icone="c.m.icon" class="h-4 w-4" :class="c.m.tone.text" />
-            </span>
+            <IconeModule :module="c.m.key" class="size-14" />
             <h3 class="mt-5 text-balance font-heading text-[26px] font-medium leading-[1.12] tracking-[-0.025em] sm:text-[30px]" :class="c.m.tone.text">{{ c.m.name }}</h3>
             <p class="mt-3 max-w-[440px] text-pretty text-lecture leading-relaxed text-ink-soft">{{ c.m.h1 }}</p>
           </div>
@@ -51,6 +49,7 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { RouterLink } from 'vue-router'
 import BlurReveal from '@/components/inspira/BlurReveal.vue'
 import CardSpotlight from '@/components/inspira/CardSpotlight.vue'

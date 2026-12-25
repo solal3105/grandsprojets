@@ -123,6 +123,9 @@ test.describe('0.105 - E-mails sur la charte de la gamme', () => {
       for (const [cle, m] of Object.entries(MODULES)) {
         const attendu = cle === module;
         expect(html.includes(`class="op-mod-${cle}"`), `${nom} / ${cle}`).toBe(attendu);
+        // L'étiquette porte l'icône du module, que le site sert
+        expect(html.includes(`/charte/modules/png/${cle}.png`), `${nom} / ${cle}`).toBe(attendu);
+        expect(fs.existsSync(`charte/modules/png/${cle}.png`), cle).toBe(true);
         // Jamais sur un bouton : la couleur claire n'apparaît que dans l'étiquette
         expect(html.split(m.clair).length - 1, `${nom} / ${cle}`).toBe(attendu ? 1 : 0);
       }

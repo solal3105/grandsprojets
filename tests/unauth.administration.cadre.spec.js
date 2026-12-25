@@ -125,6 +125,12 @@ test.describe('20.1 - Cadre de l\'administration', () => {
     expect(sansTeinte(await fond(page.locator('#contrib-new')))).toBe(true);
     await expect(page.locator('header [data-module="carte"]')).toBeVisible();
 
+    // Dans le menu, chaque page de module porte l'icône de son module, chargée
+    for (const nom of ['Carte', 'Travaux', 'Signalement', 'Chantiers']) {
+      const icone = page.getByRole('navigation', { name: 'Pages de l\'administration' }).getByRole('link', { name: nom, exact: false }).first().locator('img');
+      await expect.poll(() => icone.evaluate((img) => img.naturalWidth), nom).toBeGreaterThan(0);
+    }
+
     // Une file à traiter n'est pas une alerte : sans retard, pas d'orange
     await page.goto('/admin/participer/');
     await page.waitForSelector('#adm-splash', { state: 'detached', timeout: 15000 });

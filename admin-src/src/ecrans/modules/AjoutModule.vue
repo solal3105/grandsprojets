@@ -2,8 +2,7 @@
 import { PuzzleIcon } from '@hugeicons/core-free-icons'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import Icone from '@/components/Icone.vue'
-import TuileIcone from '@/components/TuileIcone.vue'
-import { TEINTES } from '@/cadre/sections.js'
+import IconeModule from '@/components/IconeModule.vue'
 
 /* Les modules que l'espace n'a pas encore : un clic en ajoute un, allumé,
  * avec le nom et l'icône de départ de son modèle. */
@@ -29,7 +28,7 @@ const emit = defineEmits(['choisir'])
           class="flex w-full items-center gap-3.5 rounded-2xl p-3 text-left ring-1 ring-foreground/10 transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
           @click="emit('choisir', t)"
         >
-          <TuileIcone :icone="t.icon_class" :class="TEINTES[t.cle]" />
+          <IconeModule :module="t.cle" class="size-10" />
           <span class="min-w-0">
             <span class="block text-sm font-medium">{{ t.label }}</span>
             <span class="block text-[0.8rem] text-pretty text-muted-foreground">{{ t.description }}</span>

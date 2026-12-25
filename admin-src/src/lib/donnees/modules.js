@@ -1,3 +1,4 @@
+import { ICONES_DE_DEPART } from '../icone-choisie.js'
 import { base, espace, lignes, supprimees } from './client.js'
 
 /* Les modules de l'espace (city_modules : libellé, icône, place, état et
@@ -45,5 +46,5 @@ export async function updateTravauxConfig({ source_type, url, layers_to_display 
   const reglages = { source_type, url, layers_to_display }
   const actuel = await moduleTravaux('config')
   if (actuel) return updateCityModule('travaux', { config: { ...actuel.config, ...reglages } })
-  return addCityModule('travaux', { label: 'Travaux', icon_class: 'fa-solid fa-helmet-safety', sort_order: 5, enabled: false, config: { color: COULEUR_TRAVAUX, ...reglages } })
+  return addCityModule('travaux', { label: 'Travaux', icon_class: ICONES_DE_DEPART.travaux, sort_order: 5, enabled: false, config: { color: COULEUR_TRAVAUX, ...reglages } })
 }

@@ -104,6 +104,8 @@ export default defineConfig({
       { find: '@/components/ui', replacement: resolve(__dirname, '../admin-src/src/components/ui') },
       // L'icône Hugeicons au trait du preset, la même que celle de l'administration
       { find: '@/components/Icone.vue', replacement: resolve(__dirname, '../admin-src/src/components/Icone.vue') },
+      // L'icône en couleur d'un module, partagée de même
+      { find: '@/components/IconeModule.vue', replacement: resolve(__dirname, '../admin-src/src/components/IconeModule.vue') },
       // La fusion de classes de ces composants connaît l'échelle de textes du site
       { find: /^cn$/, replacement: resolve(__dirname, 'src/lib/utils.js') },
       // Les aides que l'administration et la carte partagent déjà (dates, nombres) : prises, pas recopiées

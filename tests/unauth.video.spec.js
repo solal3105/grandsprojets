@@ -173,7 +173,7 @@ test.describe("0.76 Écran de salon - la page /video", () => {
     await expect(modules.getByRole('link')).toHaveCount(5);
     const ouvert = modules.locator('.panneau--ouvert');
     await expect(ouvert).toHaveCount(1);
-    await expect(ouvert.locator('img')).toHaveAttribute('src', /\.webp$/);
+    await expect(ouvert.locator('.panneau__image')).toHaveAttribute('src', /\.webp$/);
     const premier = await ouvert.getAttribute('href');
     await expect.poll(() => ouvert.getAttribute('href'), { timeout: 6000 }).not.toBe(premier);
     // Chaque panneau a sa couleur sous le nom, pas seulement le premier

@@ -8,9 +8,8 @@ import {
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { Switch } from '@/components/ui/switch'
 import Icone from '@/components/Icone.vue'
-import TuileIcone from '@/components/TuileIcone.vue'
-import { TEINTES } from '@/cadre/sections.js'
 import { reserveAdministration } from './modeles.js'
+import TuileModule from './TuileModule.vue'
 
 /* Un module de l'espace, tel que la carte publique ou l'administration le
  * propose : son icône, son nom, ce qu'il apporte. L'interrupteur l'allume ou l'éteint ; le menu le
@@ -32,7 +31,7 @@ const administration = computed(() => reserveAdministration(m.value.module_key))
 <template>
   <Item role="listitem" :data-key="m.module_key" class="transition-colors hover:bg-muted/40">
     <ItemMedia>
-      <TuileIcone :icone="m.icon_class" repli="fa-solid fa-layer-group" :class="[TEINTES[m.module_key], !m.enabled && 'opacity-50 grayscale']" />
+      <TuileModule :cle="m.module_key" :icone="m.icon_class" :class="!m.enabled && 'opacity-50 grayscale'" />
     </ItemMedia>
     <ItemContent class="min-w-0">
       <ItemTitle :class="['font-sans', !m.enabled && 'text-muted-foreground']">{{ nom }}</ItemTitle>

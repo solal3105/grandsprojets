@@ -6,6 +6,7 @@ import BoutonTheme from '@/components/BoutonTheme.vue'
 import CarteFond from '@/components/carte/CarteFond.vue'
 import EspaceIntrouvable from '@/components/coque/EspaceIntrouvable.vue'
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import LigneProjet from '@/components/LigneProjet.vue'
 import Marque from '@/components/Marque.vue'
 import { Button } from '@/components/ui/button'
@@ -163,7 +164,8 @@ const entreeLigne = (i) => (i < 12 ? entree(i + 4) : {})
             size="lg"
             class="h-11 px-5 text-[0.9375rem]"
           >
-            <i :class="[m.icone, TEINTES[m.cle], 'text-[0.8rem]']" aria-hidden="true" />
+            <IconeModule v-if="m.gamme" :module="m.cle" class="size-5" />
+            <i v-else :class="[m.icone, TEINTES[m.cle], 'text-[0.8rem]']" aria-hidden="true" />
             {{ m.nom }}
           </Button>
         </Motion>

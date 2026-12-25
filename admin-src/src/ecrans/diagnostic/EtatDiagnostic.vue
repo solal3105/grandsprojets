@@ -6,6 +6,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import EtatAbsent from './EtatAbsent.vue'
 import { ideesDeQuestions } from './lib/territoire.js'
 import { store } from '@/lib/store.js'
@@ -63,6 +64,7 @@ const cas = computed(() => ({
     <div v-if="etat === 'eteint'" data-etat="eteint" class="mx-auto grid max-w-6xl items-start gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16 lg:py-16">
       <section class="etat-bloc flex flex-col gap-8" aria-labelledby="eteint-titre">
         <header class="flex flex-col gap-4">
+          <IconeModule module="diagnostic" class="size-14" />
           <p class="text-sm font-medium text-mod-diagnostic">Module non allumé pour {{ nom }}</p>
           <h2 id="eteint-titre" class="font-heading text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
             Posez vos questions sur le territoire, l'assistant répond chiffres à l'appui

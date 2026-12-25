@@ -6,7 +6,8 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import EtatVide from '@/components/EtatVide.vue'
 import Icone from '@/components/Icone.vue'
-import { TEINTES, pageDuModule } from '@/cadre/sections.js'
+import IconeModule from '@/components/IconeModule.vue'
+import { pageDuModule } from '@/cadre/sections.js'
 import { auteursEspace } from '@/lib/espace.js'
 import { adresse, vueDe } from './adresses.js'
 import { useSessionDiagnostic } from './useSessionDiagnostic.js'
@@ -71,9 +72,7 @@ const onglet = computed({
   <TooltipProvider :delay-duration="200">
     <div class="flex h-[calc(100svh-1rem)] min-h-0 flex-col max-md:h-[calc(100svh-56px)]">
       <header class="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:gap-3 md:px-5">
-        <span data-module="diagnostic" :class="['flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-[1.125rem]', TEINTES.diagnostic]" aria-hidden="true">
-          <Icone :icone="page.icone" />
-        </span>
+        <IconeModule module="diagnostic" data-module="diagnostic" class="size-8" />
         <!-- Sur téléphone, les onglets prennent la place du titre ; sans eux, il reste -->
         <h1 :class="['font-heading text-lg font-semibold tracking-tight', ouvert && 'hidden sm:block']">{{ page.libelle }}</h1>
         <Tabs v-if="ouvert" v-model="onglet" class="sm:ml-3">

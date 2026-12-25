@@ -1,5 +1,6 @@
 <script setup>
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ArrowRight02Icon } from '@hugeicons/core-free-icons'
 import { TROPHEE_IDEALCO as trophee } from '../data/distinctions.js'
@@ -43,7 +44,7 @@ onBeforeUnmount(() => clearInterval(minuteur))
       <img class="panneau__image" :src="`${BASE}${v.capture}`" alt="" decoding="async">
       <span class="panneau__voile" aria-hidden="true" />
       <span class="panneau__titre">
-        <Icone :icone="v.icone" class="panneau__picto" aria-hidden="true" />
+        <span class="panneau__picto"><IconeModule :module="v.key" class="size-full" /></span>
         <!-- Le Trophée idealCO, sur le module qui l'a reçu : sous son nom, la
              statuette d'idealCO et le prix. Le lien garde le nom du module
              pour nom, le prix le décrit. -->
@@ -138,10 +139,15 @@ onBeforeUnmount(() => clearInterval(minuteur))
   height: 100%;
   max-height: 72px;
 }
+/* L'icône du module sur un carré blanc : ses couleurs se perdraient sur la
+   sienne. */
 .panneau__picto {
-  width: 26px;
-  height: 26px;
+  width: 40px;
+  height: 40px;
+  padding: 5px;
   flex-shrink: 0;
+  border-radius: 11px;
+  background: #fff;
 }
 .panneau__libelle {
   flex: 1;
@@ -200,8 +206,8 @@ onBeforeUnmount(() => clearInterval(minuteur))
 @media (min-width: 1536px) {
   .galerie { gap: 12px; }
   .panneau { border-radius: 24px; }
-  .panneau__titre { max-height: 92px; padding: 0 20px 0 28px; gap: 18px; }
-  .panneau__picto { width: 32px; height: 32px; }
+  .panneau__titre { max-height: 92px; padding: 0 20px; gap: 18px; }
+  .panneau__picto { width: 52px; height: 52px; padding: 7px; border-radius: 14px; }
   .panneau__nom { font-size: 28px; }
   .panneau__distinction { font-size: 17px; gap: 8px; }
   .panneau__statuette { height: 28px; }

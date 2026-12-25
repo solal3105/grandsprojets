@@ -65,9 +65,7 @@
         </p>
         <ul class="mt-5 grid grid-cols-1 gap-3">
           <li v-for="m in retenus" :key="m.key" class="flex items-start gap-4 rounded-2xl border border-line p-4">
-            <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" :class="m.tone.bg">
-              <Icone :icone="m.icon" class="w-4 h-4" :class="m.tone.text" />
-            </span>
+            <IconeModule :module="m.key" class="size-9" />
             <span class="min-w-0 flex-1">
               <span class="block font-heading font-semibold text-sm">{{ m.name }}</span>
               <span class="block mt-0.5 text-xs text-ink-soft leading-snug">{{ m.produces }}</span>
@@ -169,6 +167,7 @@
 <script setup>
 import Bouton from '@/components/Bouton.vue'
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { computed, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft02Icon, PrinterIcon } from '@hugeicons/core-free-icons'

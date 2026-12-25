@@ -35,9 +35,7 @@
                       @mouseenter="apercu = m.key"
                       @focus="apercu = m.key"
                     >
-                      <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" :class="m.tone.bg">
-                        <Icone :icone="m.icon" class="h-4 w-4" :class="m.tone.text" />
-                      </span>
+                      <IconeModule :module="m.key" class="mt-0.5 size-9" />
                       <span class="min-w-0">
                         <span class="block font-heading text-corps font-medium tracking-[-0.01em] text-ink">{{ m.name }}</span>
                         <span class="mt-0.5 block text-legende leading-snug text-ink-muted">{{ m.tagline }}</span>
@@ -95,9 +93,7 @@
           <ul class="mt-3 divide-y divide-line">
             <li v-for="m in modules" :key="m.key">
               <router-link :to="`/${m.key}`" class="flex items-center gap-3.5 py-3.5">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" :class="m.tone.bg">
-                  <Icone :icone="m.icon" class="h-4 w-4" :class="m.tone.text" />
-                </span>
+                <IconeModule :module="m.key" class="size-9" />
                 <span class="font-heading text-accroche font-medium text-ink">{{ m.name }}</span>
               </router-link>
             </li>
@@ -120,6 +116,7 @@
 <script setup>
 import { Button } from '@/components/ui/button'
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowDown01Icon, Cancel01Icon, Menu01Icon } from '@hugeicons/core-free-icons'

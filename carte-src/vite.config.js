@@ -37,6 +37,8 @@ export default defineConfig(({ command, mode }) => {
         '@/components/ui': fileURLToPath(new URL('../admin-src/src/components/ui', import.meta.url)),
         // L'icône Hugeicons au trait du preset, la même que celle de l'administration
         '@/components/Icone.vue': fileURLToPath(new URL('../admin-src/src/components/Icone.vue', import.meta.url)),
+        // L'icône en couleur d'un module, partagée de même
+        '@/components/IconeModule.vue': fileURLToPath(new URL('../admin-src/src/components/IconeModule.vue', import.meta.url)),
         '@': fileURLToPath(new URL('./src', import.meta.url)),
         // Les calculs purs que l'administration a déjà écrits (couleurs et icônes
         // des données, fond de carte, emprise d'un tracé) : partagés, pas recopiés

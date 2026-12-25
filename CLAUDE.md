@@ -82,7 +82,7 @@ Labels, icônes, couleurs, URLs, ordres, activation → **table Supabase** (colo
 ## Conventions
 - **Jamais de tirets longs** (U+2013, U+2014, U+2015) : nulle part (code, commentaires, UI, docs, commits). Tiret simple `-` uniquement.
 - Code **anglais**, commentaires/logs **français** - Pas de TypeScript
-- Icônes : Hugeicons partout (administration, carte, fiches, site), par le composant `Icone` de l'administration (`admin-src/src/components/Icone.vue`, que la carte et le site lisent par l'alias `@/components/Icone.vue`) ; un module garde la même icône sur le site et dans l'administration (`home-src/src/data/modules.js`, `admin-src/src/cadre/sections.js`). Font Awesome (`fas fa-*`) seulement pour les icônes qui sont des données de l'espace (catégories, modules). Un composant shadcn-vue que la CLI écrit avec Lucide est converti par `npm run ui:corriger` (table `LUCIDE`)
+- Icônes : Hugeicons partout (administration, carte, fiches, site), par le composant `Icone` de l'administration (`admin-src/src/components/Icone.vue`, que la carte et le site lisent par l'alias `@/components/Icone.vue`) ; Un module, lui, porte partout son icône en couleur (`charte/modules/`), par `IconeModule` (`@/components/IconeModule.vue`, partagé de même) ; les courriels et les onglets de navigateur en prennent les PNG, tirés par `node scripts/icones.mjs`. Font Awesome (`fas fa-*`) seulement pour les icônes qui sont des données de l'espace (catégories, module dont l'espace a choisi l'icône : `admin-src/src/lib/icone-choisie.js`). Un composant shadcn-vue que la CLI écrit avec Lucide est converti par `npm run ui:corriger` (table `LUCIDE`)
 - Données configurables → Supabase (jamais de mapping JS/CSS hardcodé)
 - Dire « administration », jamais « console »
 

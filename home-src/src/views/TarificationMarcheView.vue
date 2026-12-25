@@ -213,7 +213,7 @@
 import Icone from '@/components/Icone.vue'
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Add01Icon, File01Icon, HardHatIcon, Key01Icon, MinusSignIcon, SecurityCheckIcon } from '@hugeicons/core-free-icons'
+import { Add01Icon, CraneIcon, File01Icon, Key01Icon, MinusSignIcon, SecurityCheckIcon } from '@hugeicons/core-free-icons'
 import FondTrame from '@/components/FondTrame.vue'
 import Bouton from '@/components/Bouton.vue'
 import { Button } from '@/components/ui/button'
@@ -241,7 +241,7 @@ const ETAPES = [
     texte: "Nous préparons gratuitement un espace de démonstration aux couleurs du maître d'ouvrage et un texte pour votre mémoire technique. Si vous ne remportez pas le marché, vous ne devez rien.",
   },
   {
-    icon: HardHatIcon,
+    icon: CraneIcon,
     titre: 'Pendant le marché',
     texte: "La mise en service est facturée à la notification, puis l'abonnement chaque trimestre. Vos équipes, le maître d'ouvrage et vos sous-traitants y ont accès sans limite de comptes.",
   },

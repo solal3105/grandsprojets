@@ -101,7 +101,9 @@ menu se replie en icônes sur ordinateur et devient un panneau sur téléphone.
   l'onglet aussi.
 - Les pages vues sont émises après chaque navigation du routeur ; un simple
   remplacement d'adresse n'en compte pas.
-- Les icônes de l'interface sont celles de Hugeicons (`Icone.vue`). Font
+- Un module porte son icône en couleur (`IconeModule.vue`, dessins dans
+  `charte/modules/`), sauf si l'espace en a choisi une autre
+  (`src/lib/icone-choisie.js`). Les autres icônes de l'interface sont celles de Hugeicons (`Icone.vue`). Font
   Awesome ne sert qu'aux icônes qui sont des données de l'espace (catégorie de
   projet ou de signalement, bouton d'un module, boutons de la carte) : la
   carte publique les dessine avec ses classes, et la base ne garde que des

@@ -22,9 +22,7 @@
           <div class="px-6 sm:px-8 pt-6 sm:pt-7">
             <div class="flex items-center justify-between gap-4">
               <span class="inline-flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-xl flex items-center justify-center bg-mod-chantiers-soft">
-                  <Icone :icone="CraneIcon" class="w-4 h-4 text-mod-chantiers" />
-                </span>
+                <IconeModule module="chantiers" class="size-9" />
                 <span class="text-sm font-semibold text-ink">Chantiers et arrêtés</span>
               </span>
               <Button variant="ghost" size="icon" class="text-ink-muted" aria-label="Fermer sans enregistrer" @click="fermer">
@@ -177,12 +175,13 @@
 
 <script setup>
 import Icone from '@/components/Icone.vue'
+import IconeModule from '@/components/IconeModule.vue'
 import Bouton from '@/components/Bouton.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { ref, reactive, computed, watch, nextTick, onUnmounted } from 'vue'
-import { ArrowLeft02Icon, Cancel01Icon, CraneIcon, InformationCircleIcon, Loading03Icon, Search01Icon, SparklesIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { ArrowLeft02Icon, Cancel01Icon, InformationCircleIcon, Loading03Icon, Search01Icon, SparklesIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import TerritoireRecherche from './TerritoireRecherche.vue'
 import ChantiersCalcul from './ChantiersCalcul.vue'
 import { euros } from '../data/tarification.mjs'
