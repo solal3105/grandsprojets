@@ -210,6 +210,34 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     expect(html).not.toContain('de Métropole de Lyon');
   });
 
+  test('0.75.18 - RÉGRESSION : la page d’une ville sert aux moteurs chaque projet avec son titre et son résumé, et ses modules', async () => {
+    const projet = (nom, reste) => ({ project_name: nom, category: 'Mobilité', category_slug: 'mobilite', slug: 'x', ville: 'essai-bourges', ...reste });
+    const { html } = await servir(villeHub, 'carte-src/ville.html', '/ville/essai-bourges', (table) => ({
+      contribution_uploads: [
+        projet('Rocade nord-ouest', { meta: 'Le troisième tronçon de la rocade.', description: 'Un texte plus long.' }),
+        projet('Hôtel-Dieu', { description: 'La restauration de l’Hôtel-Dieu <b>avance</b>.' }),
+        projet('Collège Jean Renoir'),
+      ],
+      city_branding: [{ brand_name: 'Bourges', indexable: true }],
+      city_modules: [
+        { module_key: 'carte', label: 'Carte' },
+        { module_key: 'travaux', label: 'Travaux' },
+        { module_key: 'diagnostic', label: 'Diagnostic terrain' },
+      ],
+    })[table] || []);
+    const robots = html.match(/<div id="vh-ssr">([\s\S]*?)\n<\/div>/)?.[1] || '';
+    expect(robots).toContain('<h1>Bourges : les projets urbains</h1>');
+    expect([...robots.matchAll(/<h2><a href="\/fiche\/essai-bourges\/mobilite\/x">([^<]+)<\/a><\/h2>/g)].map((m) => m[1]))
+      .toEqual(['Rocade nord-ouest', 'Hôtel-Dieu', 'Collège Jean Renoir']);
+    // Le résumé d'abord, comme la liste de l'application, sinon la description, toujours échappés
+    expect(robots).toContain('<p>Le troisième tronçon de la rocade.</p>');
+    expect(robots).not.toContain('Un texte plus long.');
+    expect(robots).toContain('&lt;b&gt;avance&lt;/b&gt;');
+    expect(robots).not.toContain('<b>');
+    expect(robots).toContain('<a href="/ville/essai-bourges/travaux">Travaux</a>');
+    expect(robots).not.toContain('Diagnostic terrain');
+  });
+
   test('0.75.13 - Le lien d’un projet nomme le site où il mène, sans le dire officiel', async () => {
     const projet = {
       project_name: 'Voie Lyonnaise 12', category: 'velo', category_slug: 'velo', slug: 'voie-lyonnaise-12',

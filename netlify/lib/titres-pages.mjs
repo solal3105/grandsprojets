@@ -24,6 +24,11 @@ export function fitTitle(head, suffix, maxLen = 60) {
   return full.length <= maxLen ? full : name;
 }
 
+/* Le grand titre de la page d'une ville (/ville/{ville}) : il dit ce que la
+   page liste, dans les mots qu'on cherche (« projet » et le nom de la ville).
+   Le nom seul, dans l'application, l'avait fait reculer dans Google. */
+export const titreVille = (nom) => `${nom} : les projets urbains`;
+
 /* Titre (60 caractères au plus) et description (160 au plus) de la carte
    d'une ville, par module. Le nom de la ville ouvre la phrase : « Métropole de
    Lyon : la carte… », pour ne jamais avoir à accorder un article devant un nom
