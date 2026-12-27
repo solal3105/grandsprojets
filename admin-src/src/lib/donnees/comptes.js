@@ -3,8 +3,8 @@ import { appeler, base, espace, lignes } from './client.js'
 
 /* Les comptes de l'espace. La base ne rend à chacun que les comptes qu'il a
  * le droit de lire (can_read_profile) et garde seule la règle de qui change
- * le rôle de qui (profiles_rights_guard) : ici, on ne fait que l'affichage de
- * l'espace sélectionné. */
+ * les droits de qui (profiles_rights_guard) : ici, on ne fait que l'affichage
+ * de l'espace sélectionné. */
 
 // Le champ ville d'un profil arrive en tableau, ou en texte de tableau Postgres ({a,b})
 function villesDe(brut) {
@@ -37,6 +37,12 @@ export async function getUsers() {
 /** Change le rôle d'un compte (admin, invited) ; le message d'un refus vient de la base, prêt à être montré. */
 export async function updateUserRole(id, role) {
   const { error } = await base().rpc('set_profile_role', { p_profile: id, p_role: role })
+  if (error) throw new Error(error.message)
+}
+
+/** Retire à un compte l'accès à l'espace ; il garde ses autres espaces. Le message d'un refus vient de la base. */
+export async function removeUserAccess(id) {
+  const { error } = await base().rpc('remove_profile_space', { p_profile: id, p_ville: espace() })
   if (error) throw new Error(error.message)
 }
 
