@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
 import * as S from '../admin-src/src/lib/securite.js';
+import { mdToHtml } from '../netlify/lib/article.mjs';
 
 /**
  * 0.7 - Validateur de code ville, source de vérité unique.
@@ -378,6 +379,70 @@ test.describe('0.8 - Garde-fous : importés, jamais lus sur window', () => {
     }
     // Le chemin rendu est celui que lit le navigateur, jamais le texte reçu
     expect(f('/admin/../ville/lyon/carte')).toBe('/ville/lyon/carte');
+  });
+
+  // Le serveur rend l'article dans la fiche servie, l'application le rend à nouveau quand
+  // elle prend sa place : le moindre écart ferait sauter le texte sous les yeux de qui lit
+  test('0.8.18 RÉGRESSION : l’article servi et celui de l’application sont le même', async ({ page }) => {
+    await chargerMarkdown(page);
+    const md = [
+      '---', 'title: Un projet', '---', '',
+      '## Le calendrier', '', 'Fixé en mars.\nLes travaux commencent en \\~ 2027.', '',
+      '- un point', '', '- un autre, **plus loin**', '  suite du point', '', '  - un détail', '',
+      '1. d’abord', '2. ensuite', '', '> Une citation\n> sur deux lignes', '',
+      '| a | b |', '|---|---|', '| 1 \\| 2 | https://exemple.invalid/plan |', '',
+      'Avant<br>après, [le plan](https://exemple.invalid/plan?a=1&b=2 "Le plan") et `du code`.', '',
+      '::content-image', '---', 'imageUrl: https://exemple.invalid/vue.webp', 'caption: La place', 'credit: La ville', '---', '::', '',
+      '::banner{type="info"}Attention aux travaux::', '', '---', '', '### La suite',
+    ].join('\n');
+    // Les titres sont décalés de part et d'autre (0.6.10b, 0.8.14 de la fiche) : on compare le reste
+    const [servi, appli] = await page.evaluate(async ({ md, servi }) => {
+      const plan = (html) => {
+        const t = document.createElement('template');
+        t.innerHTML = html;
+        const lignes = [];
+        const lire = (noeud) => noeud.childNodes.forEach((n) => {
+          const texte = n.nodeType === 3 && n.textContent.replace(/\s+/g, ' ').trim();
+          if (texte) lignes.push(texte);
+          if (n.nodeType !== 1) return;
+          lignes.push(`<${n.tagName.replace(/^H\d$/, 'Hx')} ${n.getAttribute('href') || n.getAttribute('src') || ''}>`);
+          lire(n);
+        });
+        lire(t.content);
+        return lignes;
+      };
+      return [plan(servi), plan((await window.Markdown.rendreMarkdown(md)).html)];
+    }, { md, servi: mdToHtml(md) });
+    expect(servi).toEqual(appli);
+    expect(servi.length).toBeGreaterThan(40);
+  });
+
+  test('0.8.19 l’article servi n’exécute rien : ses balises s’affichent comme du texte', async ({ page }) => {
+    const js = 'javascript:window.__piege()';
+    const pieges = [
+      '<img src=x onerror=window.__piege()>',
+      '<pre><img src=x onerror=window.__piege() ',
+      '&lt;img src=x onerror=window.__piege()&gt;',
+      '<br onclick=window.__piege()>',
+      `[a](${js})`, `[a](&#106;${js.slice(1)})`, `[a]: ${js}\n\n[a]`, `<${js}>`, `![a](${js})`,
+      '[a](https://exemple.invalid/"onmouseover="window.__piege())',
+      '![a" onerror="window.__piege()](https://exemple.invalid/a.png)',
+      '[a](https://exemple.invalid "t\\" onclick=\\"window.__piege()")',
+      '```\n<script>window.__piege()</script>\n```', '`<svg onload=window.__piege()>`',
+      '| a |\n|---|\n| <svg onload=window.__piege()> |',
+      '::content-image\n---\nimageUrl: https://exemple.invalid/" onerror="window.__piege()\ncaption: <svg onload=window.__piege()>\n---\n::',
+      '::banner{type="x"}<svg onload=window.__piege()>::',
+      '@@GP@@GPMD@@MD@@B0@@GPMD@@',
+    ];
+    await page.route('https://exemple.invalid/**', (route) => route.fulfill({ status: 404, body: '' }));
+    await page.goto('about:blank');
+    for (const md of pieges) {
+      await page.setContent(`<body>${mdToHtml(md)}</body>`);
+      const mauvais = await page.locator('body *').evaluateAll((els) => els.flatMap((e) => [...e.attributes]
+        .filter((a) => /^on/i.test(a.name) || (/^(href|src)$/.test(a.name) && !a.value.startsWith('https:'))).map((a) => `${e.tagName} ${a.name}`)));
+      expect(mauvais, md).toEqual([]);
+      expect(await page.locator('body script, body svg').count(), md).toBe(0);
+    }
   });
 });
 

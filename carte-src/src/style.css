@@ -13,6 +13,9 @@
 @import "../../charte/charte.css";
 /* Les composants partagés vivent dans l'administration (alias @/components/ui) */
 @source "../../admin-src/src/components/ui";
+/* La fiche telle que la sert fiche-ssr, et la mise en page qu'elle partage avec PageFiche.vue */
+@source "../../netlify/edge-functions/fiche-ssr.js";
+@source "../../netlify/lib/fiche-mise-en-page.mjs";
 
 /* La carte publique suit la règle des couleurs de la charte :
  * - agir est à l'encre (`primary`) ;

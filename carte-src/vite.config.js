@@ -45,6 +45,8 @@ export default defineConfig(({ command, mode }) => {
         '@admin': fileURLToPath(new URL('../admin-src/src/lib', import.meta.url)),
         // Les titres des pages, ceux que posent les edge functions (carte-seo, fiche-ssr)
         '@titres': fileURLToPath(new URL('../netlify/lib/titres-pages.mjs', import.meta.url)),
+        // La mise en page de la fiche, celle que sert l'edge function fiche-ssr
+        '@mise-en-page-fiche': fileURLToPath(new URL('../netlify/lib/fiche-mise-en-page.mjs', import.meta.url)),
         // Ce qui distingue une carte d'essai (recensée sans la commune), même règle que les edge functions
         '@projet-seo': fileURLToPath(new URL('../netlify/lib/project-seo.mjs', import.meta.url)),
         // Le catalogue des communes qui ont leur carte, partagé avec l'edge function cartes
