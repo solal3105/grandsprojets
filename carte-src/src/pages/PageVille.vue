@@ -28,13 +28,15 @@ import { mesurer } from '@/lib/mesure.js'
 import { comparable } from '@admin/texte.js'
 import { accord, pluriel } from '@admin/nombres.js'
 import { provenance } from '@projet-seo'
+import { titreVille } from '@titres'
 
 /* La page d'une ville (/ville/{ville}) : ses projets en liste, et à côté la
  * même chose sur la carte. Chercher ou choisir une catégorie filtre les deux ;
  * survoler une ligne allume son tracé ; une ligne ou un tracé mène à la fiche.
  * Les modules de l'espace s'ouvrent d'ici. Sur téléphone, la carte se pose
- * entre l'en-tête et la liste. Le contenu pour les robots est celui de
- * l'edge function ville-hub. */
+ * entre l'en-tête et la liste. L'edge function ville-hub sert le même contenu
+ * aux robots : mêmes titres (la ville en h1, chaque projet en h2), mêmes
+ * résumés. */
 const props = defineProps({ ville: { type: String, required: true } })
 
 const telephone = useTelephone()
@@ -136,8 +138,9 @@ const entreeLigne = (i) => (i < 12 ? entree(i + 4) : {})
         <Motion v-bind="entree(1)" class="mt-6 flex items-center gap-4">
           <img v-if="logo" :src="logo" alt="" class="h-12 w-auto max-w-36 shrink-0 object-contain object-left" />
         </Motion>
+        <!-- L'espace devant les deux-points est insécable : une ligne ne commence jamais par eux -->
         <Motion v-bind="entree(2)" as="h1" class="mt-5 font-heading text-[2.25rem] leading-[1.05] font-semibold tracking-[-0.03em] text-balance sm:text-5xl">
-          {{ espace.nom }}
+          {{ titreVille(espace.nom).replace(' : ', '\u00a0: ') }}
         </Motion>
         <Motion v-bind="entree(3)" as="p" class="mt-4 max-w-[34rem] text-[1.0625rem] leading-relaxed text-pretty text-muted-foreground">
           <template v-if="projets?.length">
@@ -237,7 +240,6 @@ const entreeLigne = (i) => (i < 12 ? entree(i + 4) : {})
               :categorie="categorie(p.categorie)"
               :repli="repli"
               :href="ficheDe(p)"
-              detaille
               @mouseenter="survole = p.id"
               @mouseleave="survole = null"
               @focus="survole = p.id"

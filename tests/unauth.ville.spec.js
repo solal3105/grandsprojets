@@ -94,6 +94,8 @@ test.describe('0.26 - Pages des villes : pré-rendu', () => {
     expect(contenu).toContain(`href="/ville/${encodeURIComponent(CITY.ville)}/carte"`);
     const fiches = contenu.match(new RegExp(`href="/fiche/${CITY.ville}/[^"]+"`, 'g')) || [];
     expect(fiches.length).toBeGreaterThan(0);
+    // Chaque projet a son titre et son texte, pas seulement son nom dans une liste
+    expect((contenu.match(/<h2><a href="\/fiche\/[^>]+>[^<]+<\/a><\/h2>/g) || []).length).toBe(fiches.length);
     // L'application masque ce contenu avant de se monter, puis le retire
     expect(html).toMatch(/\.js #vh-ssr\s*\{\s*display:\s*none/);
   });
@@ -254,8 +256,12 @@ test.describe('0.27 - Pages des villes : parcours', () => {
   test('0.27.4 - Page d\'une ville : son nom, ses projets reliés à leur fiche, ses modules', async ({ page }) => {
     test.skip(!CITY, 'Aucune ville trouvée en base');
     await page.goto(hubUrl(), { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // Les titres que Google lit une fois la page exécutée : le même h1 que le
+    // contenu servi, et chaque projet de la liste en h2
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/\u00a0: les projets urbains\s*$/);
     await expect(page.locator('#vh-ssr')).toHaveCount(0);
+    await expect(lignesProjets(page).first().getByRole('heading', { level: 2 })).toHaveText(/\S/);
+    await expect(page.locator('main').getByRole('heading', { level: 2 })).toHaveCount(await lignesProjets(page).count());
     await expect(page.getByRole('link', { name: 'Ouvrir la carte' })).toHaveAttribute('href', `/ville/${CITY.ville}/carte`);
     await expect(page.getByRole('navigation', { name: 'Fil d\'Ariane' }).getByRole('link', { name: 'Villes' })).toHaveAttribute('href', '/ville/');
     await expect(lignesProjets(page).first()).toBeVisible();

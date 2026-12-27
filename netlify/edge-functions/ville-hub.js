@@ -6,8 +6,9 @@
    fonction y pose ce que les robots lisent sans exécuter de JavaScript :
    • <title>, meta description, OG/Twitter, canonical, robots ;
    • JSON-LD (CollectionPage + ItemList + BreadcrumbList) ;
-   • le contenu en HTML simple (#vh-ssr) : titre, phrase, liens vers les
-     fiches ou vers les villes, que l'application remplace en démarrant.
+   • le contenu en HTML simple (#vh-ssr), que l'application remplace en
+     démarrant : pour une ville, ce que sa page montre (chaque projet a son
+     titre, sa catégorie et son résumé) ; pour l'index, les liens vers les villes.
    Pour l'index, elle donne aussi à l'application la liste des villes rangée
    par région (#vh-villes, JSON) : ce rangement demande toutes les fiches
    publiées, il se calcule ici une fois et se garde en cache. Les projets
@@ -35,7 +36,7 @@ import {
 } from './_lib/seo.js';
 import { departementCode } from '../lib/catalogue-cartes.mjs';
 import { GENERATED_SPACE_DEFINITION, isGeneratedSpace, provenance, spaceKind } from '../lib/project-seo.mjs';
-import { PAGE_INCONNUE } from '../lib/titres-pages.mjs';
+import { MODULES_CARTE, PAGE_INCONNUE, titreVille } from '../lib/titres-pages.mjs';
 
 // Plafond du contenu pré-rendu et des données structurées : au-delà, les plus
 // récents (seul l'espace « france » dépasse aujourd'hui) ; l'application, elle,
@@ -72,7 +73,7 @@ const projetsMot = n => `${frNumber(n)} ${n > 1 ? 'projets' : 'projet'}`;
 // Lectures strictes : une ville n'est inconnue (404) que si la base a répondu
 function fetchProjects(ville) {
   return fetchRows('contribution_uploads', {
-    select: 'project_name,cover_url,category,category_slug,slug,ville',
+    select: 'project_name,meta,description,cover_url,category,category_slug,slug,ville',
     ville: `eq.${ville}`,
     approved: 'eq.true',
     order: 'created_at.desc',
@@ -86,6 +87,17 @@ function fetchCityBranding(ville) {
     ville: `eq.${ville}`,
     limit: '1',
   }, { strict: true }).then(rows => rows[0] || null);
+}
+
+/** Les modules de la ville qui ont une page publique, sous le nom que l'espace leur donne. */
+async function fetchModules(ville) {
+  const rows = await fetchRows('city_modules', {
+    select: 'module_key,label',
+    ville: `eq.${ville}`,
+    enabled: 'eq.true',
+    order: 'sort_order',
+  });
+  return rows.filter(m => m.label && m.module_key !== 'carte' && MODULES_CARTE.includes(m.module_key));
 }
 
 /** Le logo de la collectivité, s'il est vraiment le sien : la création d'un
@@ -287,16 +299,29 @@ async function renderIndex(context) {
 
 const adresseFiche = p => `/fiche/${encodeURIComponent(p.ville)}/${encodeURIComponent(p.category_slug)}/${encodeURIComponent(p.slug)}`;
 
-function contenuVille({ villeSlug, villeLabel, projects, truncated }) {
-  const carte = `/ville/${encodeURIComponent(villeSlug)}/carte`;
+/** Un projet comme dans la liste de l'application (LigneProjet.vue) : son nom
+    en titre, sa catégorie, son résumé ou à défaut sa description. */
+function contenuProjet(p) {
+  const resume = p.meta || p.description;
+  return `
+    <li>
+      <h2><a href="${escAttr(adresseFiche(p))}">${escHtml(p.project_name)}</a></h2>${p.category ? `
+      <p>${escHtml(p.category)}</p>` : ''}${resume ? `
+      <p>${escHtml(resume)}</p>` : ''}
+    </li>`;
+}
+
+function contenuVille({ villeSlug, villeLabel, projects, modules, truncated }) {
+  const adresse = `/ville/${encodeURIComponent(villeSlug)}`;
+  const carte = `${adresse}/carte`;
   return `
   <nav aria-label="Fil d'Ariane"><a href="/">Open Projets</a> › <a href="/ville/">Villes</a> › <span>${escHtml(villeLabel)}</span></nav>
-  <h1>${escHtml(villeLabel)} : les projets urbains</h1>
+  <h1>${escHtml(titreVille(villeLabel))}</h1>
   <p>${projetsMot(projects.length)} sur le territoire, chacun avec sa description, son avancement et sa place sur la carte.</p>${provenance(villeSlug) ? `
   <p>${escHtml(provenance(villeSlug).hub)}</p>` : ''}
-  <p><a href="${escAttr(carte)}">Ouvrir la carte</a></p>
-  <ul>${projects.map(p => `
-    <li><a href="${escAttr(adresseFiche(p))}">${escHtml(p.project_name)}</a>${p.category ? ` (${escHtml(p.category)})` : ''}</li>`).join('')}
+  <p><a href="${escAttr(carte)}">Ouvrir la carte</a></p>${modules.map(m => `
+  <p><a href="${escAttr(`${adresse}/${m.module_key}`)}">${escHtml(m.label)}</a></p>`).join('')}
+  <ul>${projects.map(contenuProjet).join('')}
   </ul>${truncated ? `
   <p>Les ${MAX_PROJECTS} projets les plus récents sont listés ici, tous sont sur <a href="${escAttr(carte)}">la carte</a>.</p>` : ''}
   <p>Vous représentez une collectivité ? <a href="/">Découvrir Open Projets</a></p>`;
@@ -331,9 +356,15 @@ export default async (request, context) => {
 
   let projects = [];
   let branding = null;
+  let modules = [];
   let answered = false;
   try {
-    [projects, branding] = await Promise.all([fetchProjects(villeSlug), fetchCityBranding(villeSlug)]);
+    [projects, branding, modules] = await Promise.all([
+      fetchProjects(villeSlug),
+      fetchCityBranding(villeSlug),
+      // Sans eux, la page garde ses projets et sa carte
+      fetchModules(villeSlug).catch(() => []),
+    ]);
     answered = true;
   } catch (e) {
     console.error('[ville-hub] Fetch Supabase échoué:', e);
@@ -381,7 +412,7 @@ export default async (request, context) => {
   // servi par lien, mais sa page dit aux robots de ne pas l'indexer
   const robots = branding?.indexable === false ? 'noindex, follow' : ROBOTS_INDEX;
   html = poserBalises(html, {
-    title: fitTitle(`${villeLabel} : les projets urbains`, 'Open Projets'),
+    title: fitTitle(titreVille(villeLabel), 'Open Projets'),
     description,
     canonical,
     image: absUrl(projects.find(p => p.cover_url)?.cover_url) || absUrl(branding?.logo_url) || `${BASE_ORIGIN}/img/cover/meta.png`,
@@ -389,7 +420,7 @@ export default async (request, context) => {
     jsonLd: [{
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: `${villeLabel} : les projets urbains`,
+      name: titreVille(villeLabel),
       description,
       url: canonical,
       inLanguage: 'fr',
@@ -403,7 +434,7 @@ export default async (request, context) => {
       },
     }, filAriane(villeLabel, canonical)],
   });
-  html = poserContenu(html, contenuVille({ villeSlug, villeLabel, projects, truncated }));
+  html = poserContenu(html, contenuVille({ villeSlug, villeLabel, projects, modules, truncated }));
 
   return new Response(html, {
     status: 200,
