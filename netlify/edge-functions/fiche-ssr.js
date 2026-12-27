@@ -51,15 +51,33 @@ function fetchProjectBySlug(villeSlug, categorySlug, projSlug) {
   }, { strict: true }).then(rows => rows[0] || null);
 }
 
-/** La page qui remplace une fiche retirée ou fusionnée (table fiche_redirections), ou null. */
-function fetchRedirection(villeSlug, categorySlug, projSlug) {
-  return fetchRows('fiche_redirections', {
-    select: 'cible',
+/** L'adresse publique d'une fiche, depuis la racine du site. */
+function adresseFiche(p) {
+  return `/fiche/${encodeURIComponent(p.ville)}/${encodeURIComponent(p.category_slug)}/${encodeURIComponent(p.slug)}`;
+}
+
+/**
+ * La page où mène une adresse qui n'est plus celle d'une fiche en ligne, ou null :
+ * l'adresse du moment du projet qui la portait (renommé ou rangé ailleurs, table
+ * fiche_anciennes_adresses, écrite par la base), sinon la page qui remplace une
+ * fiche retirée ou fusionnée à la main (table fiche_redirections).
+ */
+async function fetchRedirection(villeSlug, categorySlug, projSlug) {
+  const adresse = {
     ville: `eq.${villeSlug}`,
     category_slug: `eq.${categorySlug}`,
     slug: `eq.${projSlug}`,
     limit: '1',
-  }, { strict: true }).then(rows => rows[0]?.cible || null);
+  };
+  const [anciennes, retirees] = await Promise.all([
+    fetchRows('fiche_anciennes_adresses', {
+      select: 'projet:contribution_uploads!inner(ville,category_slug,slug)',
+      'projet.approved': 'eq.true',
+      ...adresse,
+    }, { strict: true }),
+    fetchRows('fiche_redirections', { select: 'cible', ...adresse }, { strict: true }),
+  ]);
+  return anciennes[0] ? adresseFiche(anciennes[0].projet) : retirees[0]?.cible || null;
 }
 
 /** Label d'une catégorie : la table category_icons n'a pas de colonne label,
@@ -129,8 +147,7 @@ async function resolveLegacyUrl(searchParams) {
   const score = r => (city && String(r.ville).toLowerCase() === city ? 2 : 0)
     + (cat && (String(r.category_slug).toLowerCase() === catSlug || String(r.category || '').toLowerCase() === cat) ? 1 : 0);
   candidates.sort((a, b) => score(b) - score(a)); // tri stable : l'ordre chronologique départage
-  const best = candidates[0];
-  return `/fiche/${encodeURIComponent(best.ville)}/${encodeURIComponent(best.category_slug)}/${encodeURIComponent(best.slug)}`;
+  return adresseFiche(candidates[0]);
 }
 
 /** Projets de la même catégorie DANS LE MÊME ESPACE (même règle que le
@@ -367,7 +384,7 @@ function buildRelatedSection(related, ville, catLabelSafe) {
   const items = related.map((r) => {
     const rVille = r.ville || ville;
     const rHref = (r.slug && r.category_slug && rVille)
-      ? `/fiche/${encodeURIComponent(rVille)}/${encodeURIComponent(r.category_slug)}/${encodeURIComponent(r.slug)}`
+      ? adresseFiche({ ...r, ville: rVille })
       : '/';
     const rDesc = r.description ? escHtml(summarize(r.description, 120)) : '';
     return `<li><a href="${escAttr(rHref)}" class="font-medium underline-offset-4 hover:underline">${escHtml(r.project_name)}</a>${rDesc ? ` - ${rDesc}` : ''}</li>`;
@@ -536,8 +553,11 @@ export default async (request, context) => {
     console.error('[fiche-ssr] Fetch project failed:', e);
   }
 
-  // Fiche retirée ou fusionnée : 301 vers la page qui la remplace, pour que
-  // les moteurs y reportent ce que l'adresse avait gagné
+  // Projet renommé ou rangé ailleurs, fiche retirée ou fusionnée : 301 vers sa
+  // page du moment, pour que les moteurs y reportent ce que l'adresse avait
+  // gagné. Le navigateur la redemande à chaque fois : un projet qui reprend son
+  // premier nom tournerait en rond entre deux redirections gardées. Les
+  // marqueurs de campagne (utm_*) d'un lien partagé suivent.
   if (!project && answered) {
     let cible = null;
     try {
@@ -549,7 +569,7 @@ export default async (request, context) => {
     if (cible) {
       return new Response(null, {
         status: 301,
-        headers: { Location: cible, 'Cache-Control': 'public, max-age=3600, s-maxage=86400' },
+        headers: { Location: cible + url.search, 'Cache-Control': 'public, max-age=0, must-revalidate' },
       });
     }
   }
@@ -610,7 +630,7 @@ export default async (request, context) => {
   // Un doublon (même ville, nom, catégorie) désigne la page de référence du
   // groupe : la page reste servie et indexable, Google consolide sur l'autre.
   const ref = (reference?.slug && reference?.category_slug && reference?.ville) ? reference : project;
-  const canonical = `${BASE_ORIGIN}/fiche/${encodeURIComponent(ref.ville)}/${encodeURIComponent(ref.category_slug)}/${encodeURIComponent(ref.slug)}`;
+  const canonical = `${BASE_ORIGIN}${adresseFiche(ref)}`;
 
   // Injecter le SEO dans le HTML
   html = injectIntoHtml(html, { project, category: project.category, catLabel, categorie, canonical, related, cityBrand, articleHtml, articlePlain });

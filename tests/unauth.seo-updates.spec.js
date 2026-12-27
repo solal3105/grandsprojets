@@ -315,4 +315,48 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     const declare = (cote) => Number(html.match(new RegExp(`<meta property="og:image:${cote}" content="(\\d+)"`))[1]);
     expect([declare('width'), declare('height')]).toEqual([image.readUInt32BE(16), image.readUInt32BE(20)]);
   });
+
+  test('0.75.17 - RÉGRESSION : l’ancienne adresse d’un projet renommé mène à sa fiche, sans rester en mémoire du navigateur', async () => {
+    const original = globalThis.fetch;
+    const ouvrir = async (chemin, tables) => {
+      const demandes = {};
+      globalThis.fetch = async (input) => {
+        const url = new URL(String(input));
+        const table = url.pathname.split('/').pop();
+        demandes[table] = url.searchParams;
+        return table in tables ? Response.json(tables[table]) : new Response('Table absente', { status: 404 });
+      };
+      const reponse = await ficheSsr(new Request(`https://openprojets.com${chemin}`), {
+        next: async () => new Response(readFileSync('carte-src/fiche.html', 'utf8'), { headers: { 'Content-Type': 'text/html' } }),
+      });
+      return { statut: reponse.status, vers: reponse.headers.get('Location'), memoire: reponse.headers.get('Cache-Control'), demandes };
+    };
+    const renomme = [{ projet: { ville: 'divonne', category_slug: 'mobilites', slug: 'ligne-t9' } }];
+    const retiree = [{ cible: '/ville/divonne' }];
+    try {
+      // Renommé : l'adresse du moment, et les marqueurs du lien partagé avec
+      const suivi = await ouvrir('/fiche/divonne/mobilites/tramway-t9?utm_source=affiche', {
+        contribution_uploads: [], fiche_anciennes_adresses: renomme, fiche_redirections: [],
+      });
+      expect(suivi).toMatchObject({ statut: 301, vers: '/fiche/divonne/mobilites/ligne-t9?utm_source=affiche' });
+      expect(suivi.memoire).toContain('max-age=0');
+      const demande = suivi.demandes.fiche_anciennes_adresses;
+      expect([demande.get('ville'), demande.get('category_slug'), demande.get('slug')]).toEqual(['eq.divonne', 'eq.mobilites', 'eq.tramway-t9']);
+      expect(demande.get('projet.approved')).toBe('eq.true');
+
+      // Un projet en ligne passe avant la page posée à la main, qui sert toujours sans lui
+      expect(await ouvrir('/fiche/divonne/mobilites/tramway-t9', {
+        contribution_uploads: [], fiche_anciennes_adresses: renomme, fiche_redirections: retiree,
+      })).toMatchObject({ statut: 301, vers: '/fiche/divonne/mobilites/ligne-t9' });
+      expect(await ouvrir('/fiche/divonne/mobilites/tramway-t9', {
+        contribution_uploads: [], fiche_anciennes_adresses: [], fiche_redirections: retiree,
+      })).toMatchObject({ statut: 301, vers: '/ville/divonne' });
+
+      // Adresse jamais portée : 404. La base n'a pas répondu : la page, jamais un 404 à tort
+      expect((await ouvrir('/fiche/divonne/mobilites/inconnu', {
+        contribution_uploads: [], fiche_anciennes_adresses: [], fiche_redirections: [],
+      })).statut).toBe(404);
+      expect((await ouvrir('/fiche/divonne/mobilites/inconnu', { contribution_uploads: [], fiche_redirections: [] })).statut).toBe(200);
+    } finally { globalThis.fetch = original; }
+  });
 });
