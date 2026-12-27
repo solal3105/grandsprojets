@@ -9,14 +9,10 @@
 import { creerMoteur, moteurConfigure } from './lib/assistant-moteur.mjs';
 import { CAPACITES_CARTE, PLAFOND_REPONSE, bilanDe } from './lib/assistant-diagnostic.mjs';
 import { hasServiceKey, svcSelect } from './lib/supabase-service.mjs';
-import { envoyerEmail } from './lib/mail.mjs';
-import { courriel, echapper, liste, texte, bouton } from '../../supabase/functions/_shared/courriel.mjs';
+import { envoyerAlerte } from './lib/alerte.mjs';
 import {
   SONDE, bilanDeSonde, constats, creneauDeSonde, fenetreDesQuestions, jobDeSonde, questionEnEchec, sondeAuPassage,
 } from './lib/veille-diagnostic.mjs';
-
-/** Qui reçoit l'alerte : Solal, sur ses deux boîtes. */
-const ALERTE = { a: 'solal@vazy.app', copies: ['solal.gendrin@gmail.com'] };
 
 /** Les vraies questions de la fenêtre qui n'ont pas abouti. Une question restée « en cours » parce que sa page
  *  s'est fermée est relue chez le moteur : elle n'est signalée que si le moteur n'y a pas répondu non plus. */
@@ -51,19 +47,13 @@ async function sonder(moteur, maintenant) {
   return relue;
 }
 
-async function prevenir(lignes) {
-  const corps = [
-    texte('La veille du Diagnostic terrain a relevé ce qui suit :'),
-    liste(lignes.map(echapper)),
-    texte('Posez une question sur l\'essai public pour voir ce que voit un visiteur, puis lisez les journaux du moteur sur Netlify.'),
-    bouton('https://openprojets.com/diagnostic/essai/', 'Ouvrir l\'essai'),
-  ].join('');
-  const html = courriel({ titre: 'Le Diagnostic terrain ne répond plus', corps, module: 'diagnostic', etiquette: 'Alerte' });
-  return envoyerEmail({
-    to: ALERTE.a, bcc: ALERTE.copies, subject: 'Alerte : le Diagnostic terrain ne répond plus',
-    text: `La veille du Diagnostic terrain a relevé ce qui suit :\n\n${lignes.map((l) => `- ${l}`).join('\n')}`, html,
-  });
-}
+const prevenir = (lignes) => envoyerAlerte({
+  titre: 'Le Diagnostic terrain ne répond plus',
+  constats: lignes,
+  suite: 'Posez une question sur l\'essai public pour voir ce que voit un visiteur, puis lisez les journaux du moteur sur Netlify.',
+  action: { lien: 'https://openprojets.com/diagnostic/essai/', libelle: 'Ouvrir l\'essai' },
+  module: 'diagnostic',
+});
 
 export async function veiller(maintenant = Date.now(), moteur = creerMoteur()) {
   if (!hasServiceKey() || !moteurConfigure()) return [];

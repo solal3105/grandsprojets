@@ -28,6 +28,10 @@ export const EXPEDITEUR_DEFAUT = 'Open Projets <bonjour@openprojets.com>';
 // L'équipe qui reçoit les demandes du site, en destinataire ou en copie invisible.
 export const EQUIPE = ['solal@vazy.app', 'loic@vazy.app', 'arnaud@vazy.app'];
 
+// L'étiquette que porte chez Resend un message dont la perte ne se signale pas :
+// Resend nous la rend avec l'événement (lib/veille-envois.mjs).
+export const SANS_ALERTE = { nom: 'alerte', valeur: 'non' };
+
 // « Nom <adresse@domaine> » -> { nom, adresse }, pour Brevo qui les sépare
 function decouperExpediteur(valeur) {
   const m = /^\s*(.*?)\s*<\s*([^>]+)\s*>\s*$/.exec(valeur);
@@ -35,7 +39,7 @@ function decouperExpediteur(valeur) {
   return { nom: 'Open Projets', adresse: valeur.trim() };
 }
 
-async function envoyerResend({ to, subject, text, html, from, replyTo, bcc }) {
+async function envoyerResend({ to, subject, text, html, from, replyTo, bcc, sansAlerte }) {
   const body = {
     from,
     to: [to],
@@ -44,6 +48,7 @@ async function envoyerResend({ to, subject, text, html, from, replyTo, bcc }) {
     html,
     reply_to: replyTo,
     ...(bcc.length ? { bcc } : {}),
+    ...(sansAlerte ? { tags: [{ name: SANS_ALERTE.nom, value: SANS_ALERTE.valeur }] } : {}),
   };
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -94,15 +99,17 @@ async function envoyerBrevo({ to, subject, text, html, from, replyTo, bcc }) {
  * @param {string[]} [opts.replyTo] - qui reçoit les réponses ; à défaut, notre boîte de contact :
  *   aucun message ne part sans une adresse de réponse qui reçoit
  * @param {string[]} [opts.bcc]   - copies invisibles du destinataire
+ * @param {boolean} [opts.sansAlerte] - ne pas prévenir Solal si le message n'arrive pas : l'adresse
+ *   vient d'être saisie par un visiteur, et une adresse inventée ou mal tapée ne se répare pas chez nous
  * @returns {Promise<{ status: 'envoye'|'echec'|'non_configure', id?: string, error?: string }>}
  *   (`id` : l'identifiant du message chez Resend, quand c'est lui qui l'envoie)
  */
-export async function envoyerEmail({ to, subject, text, html, from = EXPEDITEUR_DEFAUT, replyTo = [], bcc = [] }) {
+export async function envoyerEmail({ to, subject, text, html, from = EXPEDITEUR_DEFAUT, replyTo = [], bcc = [], sansAlerte = false }) {
   if (!process.env.RESEND_API_KEY && !process.env.BREVO_API_KEY) {
     console.warn('[mail] aucune clé de fournisseur (RESEND_API_KEY ou BREVO_API_KEY) : message non envoyé');
     return { status: 'non_configure' };
   }
-  const donnees = { to, subject, text, html, from, replyTo: replyTo.length ? replyTo : [CONTACT_EMAIL], bcc };
+  const donnees = { to, subject, text, html, from, replyTo: replyTo.length ? replyTo : [CONTACT_EMAIL], bcc, sansAlerte };
   try {
     if (!process.env.RESEND_API_KEY) {
       await envoyerBrevo(donnees);

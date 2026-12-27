@@ -325,12 +325,13 @@ const PIED_ESSAI = "Vous recevez ce message parce qu'un signalement a été dép
 const PIED_MAIRIE = "Vous recevez ce message parce que cette adresse est réglée pour recevoir les signalements "
   + "de votre carte participative, dans les réglages du module Signalement de l'administration.";
 
-async function expedier({ to, subject, text, titre, apercu, corps, replyTo, pied = PIED_HABITANT }) {
+async function expedier({ to, subject, text, titre, apercu, corps, replyTo, pied = PIED_HABITANT, sansAlerte = false }) {
   return envoyerEmail({
     to, subject, text,
     html: courriel({ module: 'participer', titre, apercu, corps: corps.join('\n'), pied }),
     from: from(),
     replyTo: replyTo ? [replyTo] : [],
+    sansAlerte,
   });
 }
 
@@ -357,6 +358,7 @@ export function mailConfirmation({ to, confirmUrl, replyTo, groupe = false, vill
   return expedier({
     to,
     replyTo,
+    sansAlerte: true,
     subject: 'Confirmez votre signalement',
     text: [
       'Bonjour,',

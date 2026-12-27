@@ -154,5 +154,5 @@ const bcc = () => liste(process.env.DEMO_RELANCE_BCC, 'solal@vazy.app');
 export function envoyerRelance({ email, communeNom, creeLe }) {
   const { subject, text } = composerRelance({ communeNom, creeLe });
   // Pas de `html` : un message texte seul est ce qu'envoie une personne
-  return envoyerEmail({ to: email, subject, text, from: from(), replyTo: replyTo(), bcc: bcc() });
+  return envoyerEmail({ to: email, subject, text, from: from(), replyTo: replyTo(), bcc: bcc(), sansAlerte: true });
 }

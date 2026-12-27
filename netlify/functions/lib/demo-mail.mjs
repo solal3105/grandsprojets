@@ -147,6 +147,7 @@ export async function envoyerMessageDemo({ email, communeNom, spaceUrl, projects
     from: from(),
     replyTo: replyTo(),
     bcc: bcc(),
+    sansAlerte: true,
   });
   if (resultat.status === 'envoye') {
     console.log(`[demo-mail] message envoyé pour ${communeNom || 'commune inconnue'} (${bcc().length} copie(s) interne(s))`);
