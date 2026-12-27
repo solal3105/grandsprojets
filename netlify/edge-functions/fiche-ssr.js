@@ -5,11 +5,13 @@
    et injecte côté serveur :
    • <title>, meta description, OG, Twitter Cards
    • JSON-LD structuré (Article + BreadcrumbList)
-   • Contenu sémantique HTML (visible par les crawlers)
+   • La fiche elle-même, lisible dès l'arrivée du HTML, par les visiteurs
+     comme par les robots
    • Canonical URL
    
-   L'application (carte-src, page PageFiche.vue) remplace ensuite ce contenu
-   par la fiche complète : carte du tracé, article, documents, voisins.
+   L'application (carte-src, page PageFiche.vue) prend ensuite la place de
+   cette fiche, dans la même mise en page (lib/fiche-mise-en-page.mjs), et y
+   ajoute la carte du tracé, les documents et les voisins.
    ============================================================================ */
 
 // Helpers partagés avec ville-hub.js (échappement, troncature, markdown, URLs,
@@ -27,240 +29,20 @@ import {
   fetchRows,
   notFoundPage,
 } from './_lib/seo.js';
+import { mdToHtml, sansEnTete } from '../lib/article.mjs';
 import { isPublishedByOpenProjets, projectLinkLabel, projectModifiedAt, provenance } from '../lib/project-seo.mjs';
+import { FICHE, ICONE_CATEGORIE } from '../lib/fiche-mise-en-page.mjs';
+// L'icône et la couleur d'une catégorie, lues comme les lit l'application
+import { couleurCategorie, iconeCategorie } from '../../admin-src/src/lib/categories.js';
 // Le titre de la fiche, repris par l'application quand on navigue
 import { PAGE_INCONNUE, titreFiche } from '../lib/titres-pages.mjs';
-
-/* ─── Markdown → HTML (rendu serveur, sans dépendance) ───
-   Sous-ensemble de ce que rend le client (marked + DOMPurify) : titres,
-   gras/italique, liens, images, listes, citations, tableaux GFM et les
-   directives ::content-image / ::banner. Tout le texte est échappé avant
-   parsing - le HTML brut éventuel du markdown est affiché comme texte,
-   pas interprété (équivalent strict de la sanitisation côté client). */
-
-function stripFrontMatter(rawMd) {
-  const fm = rawMd.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*/);
-  // Ne retirer le bloc que s'il ressemble à du YAML (clé: valeur) - un document
-  // qui commence par un séparateur --- ne doit pas voir son intro avalée
-  if (!fm || !/^\w+\s*:/m.test(fm[1])) return rawMd;
-  return rawMd.slice(fm[0].length);
-}
-
-/** Directives custom → HTML final protégé par placeholders @@GPMD@@B{n}@@GPMD@@
-    (résolus après échappement global du texte) */
-function extractDirectives(md, blocks) {
-  md = md.replace(/::content-image[\t\x20]*\n---([\s\S]*?)---\s*::/g, (_, yamlBlock) => {
-    const data = {};
-    yamlBlock.split(/\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
-      const m = line.match(/^(\w+)\s*:\s*(.*)$/);
-      if (m) data[m[1]] = m[2];
-    });
-    const src = safeUrl(data.imageUrl);
-    if (!src) return '';
-    const caption = data.caption
-      ? `<figcaption>${escHtml(data.caption)}${data.credit ? ` - <em>${escHtml(data.credit)}</em>` : ''}</figcaption>`
-      : '';
-    blocks.push(`<figure class="content-image"><img src="${escAttr(src)}" alt="${escAttr(data.caption || '')}" loading="lazy">${caption}</figure>`);
-    return `\n@@GPMD@@B${blocks.length - 1}@@GPMD@@\n`;
-  });
-
-  md = md.replace(/::banner\{type="([^"]+)"\}([\s\S]*?)::/g, (_, type, inner) => {
-    blocks.push(`<div class="banner banner-${escAttr(type)}">${mdInline(escHtml(inner.trim().replace(/\n+/g, ' ')))}</div>`);
-    return `\n@@GPMD@@B${blocks.length - 1}@@GPMD@@\n`;
-  });
-
-  md = md.replace(/^::$/gm, '');
-  md = md.replace(/:[\w-]+-link\{[^}]+\}/g, '');
-  return md;
-}
-
-/** Emphase seule (gras/italique) - underscores intra-mot ignorés, comme en GFM */
-function applyEmphasis(t) {
-  t = t.replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>');
-  t = t.replace(/(^|[^\w_])__(?=\S)([\s\S]*?\S)__(?![\w_])/g, '$1<strong>$2</strong>');
-  t = t.replace(/\*(?=\S)([^*]*\S)\*(?!\*)/g, '<em>$1</em>');
-  t = t.replace(/(^|[^\w_])_(?=\S)([^_]*\S)_(?![\w_])/g, '$1<em>$2</em>');
-  return t;
-}
-
-/** Inline markdown sur du texte déjà échappé HTML.
-    Le code et le HTML généré (liens, images) sont mis de côté dans un stash
-    pour que la passe d'emphase ne corrompe jamais un href/src ni du code. */
-function mdInline(t) {
-  const stash = [];
-  const put = (html) => `@@GPMD@@I${stash.push(html) - 1}@@GPMD@@`;
-
-  // 1. Code inline - contenu littéral, jamais retraité
-  t = t.replace(/`([^`]+)`/g, (_, code) => put(`<code>${code}</code>`));
-
-  // 2. Images puis liens - titre optionnel entre "…" ou '…' (échappés)
-  t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+(?:&quot;|&#x27;)[^)]*(?:&quot;|&#x27;))?\)/g, (_, alt, src) => {
-    const u = safeUrl(src);
-    return u ? put(`<img src="${u}" alt="${alt}" loading="lazy">`) : alt;
-  });
-  t = t.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+(?:&quot;|&#x27;)[^)]*(?:&quot;|&#x27;))?\)/g, (_, text, href) => {
-    const u = safeUrl(href);
-    return u ? put(`<a href="${u}" rel="noopener noreferrer">${applyEmphasis(text)}</a>`) : text;
-  });
-
-  // 3. Autolinks - URLs nues transformées en liens (comme marked gfm côté client)
-  t = t.replace(/(^|[\s(])(https?:\/\/[^\s<]*[^\s<.,;:!?)])/g, (_, pre, url) =>
-    `${pre}${put(`<a href="${url}" rel="noopener noreferrer">${url}</a>`)}`);
-
-  // 4. Emphase sur le texte restant (les URLs/code sont hors d'atteinte)
-  t = applyEmphasis(t);
-
-  // 5. Restaurer les fragments protégés (itératif : un lien peut contenir du code)
-  let prev;
-  do {
-    prev = t;
-    t = t.replace(/@@GPMD@@I(\d+)@@GPMD@@/g, (_, i) => stash[Number(i)] ?? '');
-  } while (t !== prev);
-  return t;
-}
-
-function renderTable(headerRow, bodyRows) {
-  // Split sur | non échappé (support GFM \|) après retrait des pipes de bordure
-  const parseRow = r => r.replace(/^\s*\||\|\s*$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
-  const head = parseRow(headerRow);
-  // .table-wrapper : un tableau large défile au lieu d'élargir la page
-  let html = '<div class="table-wrapper"><table><thead><tr>' + head.map(c => `<th>${mdInline(c)}</th>`).join('') + '</tr></thead>';
-  if (bodyRows.length) {
-    html += '<tbody>' + bodyRows.map(r => '<tr>' + parseRow(r).map(c => `<td>${mdInline(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
-  }
-  return html + '</table></div>';
-}
-
-/** Le niveau du plus haut titre d'un article Markdown (1 à 6), hors blocs de code. */
-function plusHautTitre(lines) {
-  let fence = null;
-  let haut = 6;
-  for (const line of lines) {
-    const t = line.trim();
-    if (fence) { if (t.startsWith(fence)) fence = null; continue; }
-    if (/^(```|~~~)/.test(t)) { fence = t.slice(0, 3); continue; }
-    const h = t.match(/^(#{1,6})\s+\S/);
-    if (h) haut = Math.min(haut, h[1].length);
-  }
-  return haut;
-}
-
-function mdToHtml(rawMd) {
-  if (!rawMd) return '';
-  const blocks = [];
-  // Normaliser les fins de ligne (CRLF → LF) puis neutraliser la sentinelle -
-  // en boucle, pour que des occurrences imbriquées ne se reforment pas
-  let md = String(rawMd).replace(/\r\n?/g, '\n');
-  let prev;
-  do { prev = md; md = md.replace(/@@GPMD@@/g, ''); } while (md !== prev);
-  md = stripFrontMatter(md);
-  md = extractDirectives(md, blocks);
-  md = escHtml(md);
-
-  const lines = md.split('\n');
-  const ecartTitres = 2 - plusHautTitre(lines);
-  const out = [];
-  let para = [];
-  let listType = null;
-  let listItems = [];   // { text, sub: [] }
-  let quote = [];
-
-  const flushPara = () => { if (para.length) { out.push(`<p>${mdInline(para.join(' '))}</p>`); para = []; } };
-  const renderItems = items => items.map(i =>
-    `<li>${mdInline(i.text)}${i.sub.length ? `<ul>${i.sub.map(s => `<li>${mdInline(s)}</li>`).join('')}</ul>` : ''}</li>`
-  ).join('');
-  const flushList = () => {
-    if (listType) {
-      out.push(`<${listType}>${renderItems(listItems)}</${listType}>`);
-      listType = null; listItems = [];
-    }
-  };
-  const flushQuote = () => { if (quote.length) { out.push(`<blockquote><p>${mdInline(quote.join(' '))}</p></blockquote>`); quote = []; } };
-  const flushAll = () => { flushPara(); flushList(); flushQuote(); };
-
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i];
-    const trimmed = raw.trim();
-
-    if (!trimmed) { flushAll(); continue; }
-
-    // Placeholder de directive
-    const ph = trimmed.match(/^@@GPMD@@B(\d+)@@GPMD@@$/);
-    if (ph) { flushAll(); out.push(blocks[Number(ph[1])] || ''); continue; }
-
-    // Bloc de code fencé ``` - contenu littéral (déjà échappé), sans inline
-    if (/^(```|~~~)/.test(trimmed)) {
-      flushAll();
-      const fence = trimmed.slice(0, 3);
-      const code = [];
-      let j = i + 1;
-      while (j < lines.length && !lines[j].trim().startsWith(fence)) { code.push(lines[j]); j++; }
-      out.push(`<pre><code>${code.join('\n')}</code></pre>`);
-      i = j; // saute aussi la ligne de clôture (ou s'arrête en fin de document)
-      continue;
-    }
-
-    // Titres : le plus haut de l'article devient un h2 (le h1 de la page est
-    // le nom du projet), les autres gardent leur rang par rapport à lui
-    const h = trimmed.match(/^(#{1,6})\s+(.*)$/);
-    if (h) {
-      flushAll();
-      const lvl = Math.min(h[1].length + ecartTitres, 6);
-      out.push(`<h${lvl}>${mdInline(h[2].replace(/\s#+\s*$/, ''))}</h${lvl}>`);
-      continue;
-    }
-
-    // Séparateur horizontal
-    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) { flushAll(); out.push('<hr>'); continue; }
-
-    // Citation (le « > » est déjà échappé en &gt;)
-    const q = trimmed.match(/^&gt;\s?(.*)$/);
-    if (q) { flushPara(); flushList(); quote.push(q[1]); continue; }
-
-    // Tableau GFM : ligne à pipes suivie d'une séparatrice (|---|--- ou ---|---).
-    // On exige un | dans la séparatrice OU un | initial dans l'en-tête pour ne
-    // pas confondre « texte | texte » suivi d'un --- (hr) avec un tableau.
-    const sep = (lines[i + 1] || '').trim();
-    if (trimmed.includes('|') && /^\|?[\s:|-]+\|?$/.test(sep) && sep.includes('-') &&
-        (trimmed.startsWith('|') || sep.includes('|'))) {
-      flushAll();
-      const body = [];
-      let j = i + 2; // saute l'en-tête et la séparatrice
-      while (j < lines.length && lines[j].trim() && lines[j].includes('|')) { body.push(lines[j].trim()); j++; }
-      out.push(renderTable(trimmed, body));
-      i = j - 1;
-      continue;
-    }
-
-    // Listes - un niveau d'imbrication (item indenté d'au moins 2 espaces)
-    const ul = trimmed.match(/^[-*+]\s+(.*)$/);
-    const ol = trimmed.match(/^\d+[.)]\s+(.*)$/);
-    if (ul || ol) {
-      flushPara(); flushQuote();
-      if (/^\s{2,}/.test(raw) && listType && listItems.length) {
-        listItems[listItems.length - 1].sub.push((ul || ol)[1]);
-        continue;
-      }
-      const type = ul ? 'ul' : 'ol';
-      if (listType && listType !== type) flushList();
-      listType = type;
-      listItems.push({ text: (ul || ol)[1], sub: [] });
-      continue;
-    }
-
-    flushList(); flushQuote();
-    para.push(trimmed);
-  }
-  flushAll();
-  return out.join('\n');
-}
 
 /* ─── Supabase REST helpers (fetchRows partagé avec ville-hub) ─── */
 
 // Lectures strictes : une fiche n'est inconnue (404) que si la base a répondu
 function fetchProjectBySlug(villeSlug, categorySlug, projSlug) {
   return fetchRows('contribution_uploads', {
-    select: 'project_name,description,cover_url,official_url,geojson_url,markdown_url,category,category_slug,slug,ville,created_at,content_updated_at',
+    select: 'project_name,meta,description,cover_url,official_url,geojson_url,markdown_url,category,category_slug,slug,ville,created_at,content_updated_at',
     category_slug: `eq.${categorySlug}`,
     slug: `eq.${projSlug}`,
     ville: `eq.${villeSlug}`,
@@ -386,8 +168,18 @@ function fetchRelatedProjects(category, excludeName, ville) {
 function fetchCityBranding(ville) {
   if (!ville) return Promise.resolve(null);
   return fetchRows('city_branding', {
-    select: 'brand_name,primary_color,logo_url,indexable',
+    select: 'brand_name,primary_color,logo_url,dark_logo_url,indexable',
     ville: `eq.${ville.toLowerCase()}`,
+    limit: '1',
+  }).then(rows => rows[0] || null);
+}
+
+/** L'icône et la couleur que l'espace a données à la catégorie, ou null. */
+function fetchCategorie(ville, category) {
+  return fetchRows('category_icons', {
+    select: 'icon_class,category_styles',
+    ville: `eq.${ville}`,
+    category: `eq.${category}`,
     limit: '1',
   }).then(rows => rows[0] || null);
 }
@@ -499,124 +291,115 @@ function buildBreadcrumbJsonLd(project, category, catLabel, canonical, structure
 
 /* ─── HTML injection ─── */
 
-function buildSsrContentBlock(project, category, catLabel, related, cityBrand, structureName, articleHtml) {
+/* Le logo de l'espace, celui du thème sombre à côté du clair quand il en a un :
+   celui qui ne s'affiche pas ne se charge pas (loading="lazy"). */
+function buildLogo(cityBrand, structureName) {
+  const clair = safeUrl(cityBrand?.logo_url);
+  if (!clair) return `<span class="${FICHE.nomEspace}">${escHtml(structureName)}</span>`;
+  const sombre = safeUrl(cityBrand.dark_logo_url) || clair;
+  const img = (src, classe) => `<img src="${escAttr(src)}" alt="${escAttr(structureName)}" class="${FICHE.logo}${classe}" loading="lazy">`;
+  return sombre === clair ? img(clair, '') : img(clair, ' dark:hidden') + img(sombre, ' hidden dark:block');
+}
+
+/* La fiche servie : celle que le visiteur lit avant que l'application ne prenne
+   sa place, et celle que lisent les robots. Sa tête, sa grande image et son
+   article ont la mise en page de PageFiche.vue ; ce que l'application ne montre
+   pas (fil d'Ariane, liens de maillage) vient dessous. */
+function buildSsrContentBlock({ project, catLabel, categorie, related, cityBrand, structureName, articleHtml }) {
   const name = escHtml(project.project_name);
   const catLabelSafe = escHtml(catLabel);
-  const structureNameSafe = escHtml(structureName || '');
   const ville = project.ville || '';
-  const officialUrl = project.official_url || '';
 
   // Fil d'Ariane vers le hub de la ville (le vrai parent de la fiche)
   const hubHref = ville ? `/ville/${encodeURIComponent(ville)}` : '/';
   const catHref = (ville && project.category_slug)
     ? `${hubHref}#c=${encodeURIComponent(project.category_slug)}`
     : hubHref;
-  const rootLabel = structureNameSafe || catLabelSafe;
-
-  let html = `
-<!-- Contenu pré-rendu côté serveur pour le référencement -->
-<div id="fv2-ssr-content" class="fv2-ssr" aria-hidden="false">
-  <article itemscope itemtype="https://schema.org/Article">
-    <header>
-      <nav aria-label="Fil d'Ariane" class="fv2-ssr__breadcrumb">
-        <a href="${escAttr(hubHref)}">${rootLabel}</a> ›
-        <a href="${escAttr(catHref)}">${catLabelSafe}</a> ›
-        <span>${name}</span>
-      </nav>
-      <h1 itemprop="headline">${name}</h1>
-      <div class="fv2-ssr__meta">
-        <span>Catégorie : <strong>${catLabelSafe}</strong></span>`;
-
-  if (structureNameSafe) {
-    html += `
-        <span> · <strong>${structureNameSafe}</strong></span>`;
-  }
-
-  html += `
-      </div>
-    </header>`;
-
+  const rootLabel = escHtml(structureName) || catLabelSafe;
   const origine = provenance(ville)?.fiche;
-  if (origine) html += `<p>${escHtml(origine)}</p>`;
+  const cover = safeUrl(project.cover_url);
+  const officialUrl = safeUrl(project.official_url);
+  const icone = categorie
+    ? `<i class="${escAttr(iconeCategorie(categorie, ICONE_CATEGORIE))} ${FICHE.iconeCategorie}" style="color: ${escAttr(couleurCategorie(categorie, 'currentColor'))}" aria-hidden="true"></i>`
+    : '';
 
-  // Article complet si disponible (même logique que l'application : la
-  // description est masquée quand un markdown existe).
-  if (articleHtml) {
-    html += `
-    <section class="fv2-ssr__article fv2-prose" itemprop="articleBody">
-${articleHtml}
-    </section>`;
-  }
   // Description en repli si pas d'article OU si l'article n'a aucune prose
   // (ex : markdown réduit à une directive image) - ne jamais servir un bloc sans texte
   const articleText = articleHtml ? articleHtml.replace(/<[^>]*>/g, ' ').trim() : '';
-  if (!articleText) {
-    const desc = escHtml(stripMarkdown(project.description || ''));
-    if (desc) {
-      html += `
-    <section>
-      <p itemprop="description">${desc}</p>
-    </section>`;
-    }
-  }
+  const desc = articleText ? '' : escHtml(stripMarkdown(project.description || ''));
 
-  if (officialUrl) {
-    html += `
-    <section>
-      <p><a href="${escAttr(safeUrl(officialUrl))}" rel="noopener noreferrer">${escHtml(projectLinkLabel(officialUrl))}</a></p>
-    </section>`;
-  }
-
-  if (project.cover_url) {
-    html += `
-    <figure>
-      <img itemprop="image" src="${escAttr(project.cover_url)}" alt="${name}" loading="lazy" width="800" height="450">
-    </figure>`;
-  }
-
-  // Projets liés - maillage interne (très important pour le SEO)
-  if (related && related.length > 0) {
-    html += `
-    <section>
-      <h2>Projets similaires en ${catLabelSafe}</h2>
-      <ul>`;
-    for (const r of related) {
-      const rName = escHtml(r.project_name);
-      const rVille = r.ville || ville;
-      const rHref = (r.slug && r.category_slug && rVille)
-        ? adresseFiche({ ...r, ville: rVille })
-        : '/';
-      const rDesc = r.description ? escHtml(summarize(r.description, 120)) : '';
-      html += `
-        <li><a href="${escAttr(rHref)}">${rName}</a>${rDesc ? ` - ${rDesc}` : ''}</li>`;
-    }
-    html += `
-      </ul>
-    </section>`;
-  }
-
-  // Lien vers le hub de la ville - maillage interne fiche → hub
-  if (ville) {
-    html += `
-    <nav class="fv2-ssr__hub" aria-label="Navigation ville">
-      <a href="${escAttr(hubHref)}">${rootLabel} : tous les projets</a>
-    </nav>`;
-  }
-
-  // Lien de marque - ancre « Open Projets » sur chaque fiche (SERP de marque)
-  html += `
-    <footer class="fv2-ssr__brand">
-      <span>Fiche publiée avec <a href="/">Open Projets</a>, la carte interactive des projets pour les collectivités.</span>
-    </footer>`;
-
-  html += `
-  </article>
+  return `
+<div id="fv2-ssr-content" class="${FICHE.page}">
+  <header class="${FICHE.barre}">
+    <div class="${FICHE.barreLigne}">
+      <a href="${escAttr(ville ? `${hubHref}/carte` : '/ville/')}" class="-ml-2 inline-flex h-8 shrink-0 items-center gap-1 rounded-4xl border border-transparent pr-3 pl-2 text-sm font-medium whitespace-nowrap print:hidden">
+        <svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true"><path d="M15 6C15 6 9 10.4189 9 12C9 13.5812 15 18 15 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="hidden sm:inline">Retour à la carte</span><span class="sm:hidden">Carte</span>
+      </a>
+      <div class="${FICHE.marque}">${buildLogo(cityBrand, structureName)}</div>
+      <!-- La place des deux gestes de l'application : le thème et le partage -->
+      <span class="size-8 print:hidden"></span><span class="size-8 print:hidden"></span>
+    </div>
+  </header>
+  <main>
+    <article itemscope itemtype="https://schema.org/Article">
+      <section class="${FICHE.tete}">
+        <div class="${FICHE.categorie}">${icone} ${catLabelSafe}</div>
+        <h1 itemprop="headline" class="${FICHE.titre}">${name}</h1>
+        ${project.meta ? `<p class="${FICHE.resume}">${escHtml(project.meta)}</p>` : ''}
+        ${origine ? `<p class="${FICHE.origine}">${escHtml(origine)}</p>` : ''}
+      </section>
+      ${cover ? `<div class="${FICHE.couverture}"><div class="${FICHE.cadre}"><div class="${FICHE.glisse}"><img itemprop="image" src="${escAttr(cover)}" alt="${name}" fetchpriority="high" class="${FICHE.image}"></div></div></div>` : ''}
+      <div class="${FICHE.corps}">
+        <div class="${FICHE.article}">
+          ${articleHtml ? `<section class="fv2-ssr__article ${FICHE.texte}" itemprop="articleBody">
+${articleHtml}
+          </section>` : ''}
+          ${desc ? `<p class="${FICHE.texte} whitespace-pre-line" itemprop="description">${desc}</p>` : ''}
+        </div>
+        <aside class="${FICHE.reperes} text-sm">
+          ${officialUrl ? `<p><a href="${escAttr(officialUrl)}" class="font-medium underline underline-offset-4" rel="noopener noreferrer">${escHtml(projectLinkLabel(officialUrl))}</a></p>` : ''}
+          <nav aria-label="Fil d'Ariane" class="fv2-ssr__breadcrumb text-muted-foreground">
+            <a href="${escAttr(hubHref)}">${rootLabel}</a> ›
+            <a href="${escAttr(catHref)}">${catLabelSafe}</a> ›
+            <span>${name}</span>
+          </nav>
+        </aside>
+      </div>
+    </article>
+    ${buildRelatedSection(related, ville, catLabelSafe)}
+    <footer class="border-t">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:px-6">
+        ${ville ? `<nav class="fv2-ssr__hub" aria-label="Navigation ville"><a href="${escAttr(hubHref)}">${rootLabel} : tous les projets</a></nav>` : ''}
+        <span>Fiche publiée avec <a href="/">Open Projets</a>, la carte interactive des projets pour les collectivités.</span>
+      </div>
+    </footer>
+  </main>
 </div>`;
-
-  return html;
 }
 
-function injectIntoHtml(html, project, category, catLabel, canonical, related, cityBrand, articleHtml, articlePlain) {
+/** Projets de la même catégorie - maillage interne (très important pour le SEO) */
+function buildRelatedSection(related, ville, catLabelSafe) {
+  if (!related?.length) return '';
+  const items = related.map((r) => {
+    const rVille = r.ville || ville;
+    const rHref = (r.slug && r.category_slug && rVille)
+      ? adresseFiche({ ...r, ville: rVille })
+      : '/';
+    const rDesc = r.description ? escHtml(summarize(r.description, 120)) : '';
+    return `<li><a href="${escAttr(rHref)}" class="font-medium underline-offset-4 hover:underline">${escHtml(r.project_name)}</a>${rDesc ? ` - ${rDesc}` : ''}</li>`;
+  });
+  return `<section class="border-t bg-foreground/[0.02]">
+      <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <h2 class="font-heading text-2xl font-semibold tracking-tight">Projets similaires en ${catLabelSafe}</h2>
+        <ul class="mt-8 max-w-3xl space-y-3 text-sm text-foreground/85">
+          ${items.join('\n          ')}
+        </ul>
+      </div>
+    </section>`;
+}
+
+function injectIntoHtml(html, { project, category, catLabel, categorie, canonical, related, cityBrand, articleHtml, articlePlain }) {
   const name = project.project_name;
   const structureName = cityBrand?.brand_name
     || (project.ville ? humanizeCategory(project.ville) : '');
@@ -713,8 +496,8 @@ function injectIntoHtml(html, project, category, catLabel, canonical, related, c
     html = html.replace(/(<meta\s+name="theme-color"\s+content=")[^"]*"/, (_, p1) => `${p1}${brandColor}"`);
   }
 
-  // 8. Contenu sémantique SSR - injecter juste après <body>
-  const ssrBlock = buildSsrContentBlock(project, category, catLabel, related, cityBrand, structureName, articleHtml);
+  // 8. La fiche servie - injecter juste après <body>
+  const ssrBlock = buildSsrContentBlock({ project, catLabel, categorie, related, cityBrand, structureName, articleHtml });
   html = html.replace('<body>', () => `<body>\n${ssrBlock}`);
 
   return html;
@@ -805,12 +588,14 @@ export default async (request, context) => {
 
   // Récupérer projets liés + branding ville + page de référence + article markdown en parallèle
   const catLabel = categoryLabel(project.category, project.category_slug);
+  let categorie = null;
   let reference = null;
   let articleMd = '';
   try {
-    [related, cityBrand, reference, articleMd] = await Promise.all([
+    [related, cityBrand, categorie, reference, articleMd] = await Promise.all([
       fetchRelatedProjects(project.category, project.project_name, project.ville),
       fetchCityBranding(project.ville),
+      fetchCategorie(project.ville, project.category),
       fetchReferenceSibling(project),
       fetchMarkdownArticle(project.markdown_url),
     ]);
@@ -828,7 +613,7 @@ export default async (request, context) => {
       // Texte brut de l'article - repli pour les meta descriptions quand
       // le projet n'a pas de description propre
       articlePlain = stripMarkdown(
-        stripFrontMatter(String(articleMd).replace(/\r\n?/g, '\n'))
+        sansEnTete(String(articleMd).replace(/\r\n?/g, '\n'))
           .replace(/::content-image[\t\x20]*\n---[\s\S]*?---\s*::/g, ' ')
           .replace(/::banner\{[^}]*\}/g, ' ')
       );
@@ -848,7 +633,7 @@ export default async (request, context) => {
   const canonical = `${BASE_ORIGIN}${adresseFiche(ref)}`;
 
   // Injecter le SEO dans le HTML
-  html = injectIntoHtml(html, project, project.category, catLabel, canonical, related, cityBrand, articleHtml, articlePlain);
+  html = injectIntoHtml(html, { project, category: project.category, catLabel, categorie, canonical, related, cityBrand, articleHtml, articlePlain });
 
   // Un espace retiré des moteurs (city_branding.indexable = false) : la page
   // reste servie et lisible par lien, mais dit aux robots de ne pas l'indexer

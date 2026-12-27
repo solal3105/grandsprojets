@@ -3,8 +3,9 @@ import { test, expect } from './fixtures/mapbox-simule.js';
 
 /*
  * La fiche d'un projet, /fiche/{ville}/{catégorie}/{projet} : le HTML servi par
- * l'edge fiche-ssr (titre, métas, données structurées, contenu pour les robots)
- * puis l'application (carte-src, PageFiche.vue) qui le remplace.
+ * l'edge fiche-ssr (titre, métas, données structurées, et la fiche elle-même,
+ * lisible aussitôt) puis l'application (carte-src, PageFiche.vue) qui prend sa
+ * place dans la même mise en page.
  */
 
 /** Projet réel connu en base, trouvé au démarrage */
@@ -328,6 +329,59 @@ test.describe('0.6 - Fiche : l\'application', () => {
       await expect(lien).toHaveAccessibleName(/s'ouvre dans un nouvel onglet\)$/);
     }
     await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
+  test('0.6.19 - RÉGRESSION : la fiche servie se lit sans attendre l\'application', async ({ page }) => {
+    test.skip(!MD_PROJECT, 'Aucun projet avec article en base');
+    // Le titre attendait le moteur de carte et la base : ici, aucun script n'arrive jamais
+    await page.route('**/carte-publique/**/*.js', (route) => route.abort());
+    await page.goto(ficheUrl(MD_PROJECT.slug, MD_PROJECT.category_slug, MD_PROJECT.ville), { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { level: 1, name: MD_PROJECT.project_name })).toBeVisible();
+    await expect(page.locator('.article-projet').first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /carte/i }).first()).toBeVisible();
+  });
+
+  for (const [ecran, viewport] of Object.entries({ téléphone: { width: 390, height: 844 }, ordinateur: { width: 1280, height: 800 } })) {
+    test(`0.6.20 - RÉGRESSION : l'application prend la place de la fiche servie sans rien déplacer (${ecran})`, async ({ page }) => {
+      test.skip(!MD_PROJECT, 'Aucun projet avec article en base');
+      await page.setViewportSize(viewport);
+      // La base ne répond qu'une fois la fiche servie mesurée
+      let repondre = () => {};
+      const mesuree = new Promise((r) => { repondre = () => r(undefined); });
+      await page.route('**/rest/v1/**', async (route) => { await mesuree; await route.continue(); });
+      await page.goto(ficheUrl(MD_PROJECT.slug, MD_PROJECT.category_slug, MD_PROJECT.ville), { waitUntil: 'load' });
+      await page.evaluate(() => document.fonts.ready);
+      /** Où sont le titre, la grande image et les premiers textes de l'article. */
+      const places = (racine) => page.locator(racine).evaluate((el) => [
+        el.querySelector('h1'), el.querySelector('img[fetchpriority], main section + div img'), ...[...el.querySelectorAll('.article-projet > *')].slice(0, 4),
+      ].map((e) => {
+        if (!e) return null;
+        const { x, y, width, height } = e.getBoundingClientRect();
+        return [e.tagName, ...[x, y, width, height].map(Math.round)];
+      }));
+      const servie = await places('#fv2-ssr-content');
+      expect(servie[0]?.[0]).toBe('H1');
+      repondre();
+      await expect(page.locator('#fv2-ssr-content')).toHaveCount(0, { timeout: 25000 });
+      // Rien n'entre une seconde fois : ce qui se lisait reste lisible, à la même place
+      expect(await places('#app')).toEqual(servie);
+      expect(await page.locator('#app h1').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    });
+  }
+
+  test('0.6.21 - Le moteur de carte ne se charge qu\'à l\'approche de la carte', async ({ page }) => {
+    test.skip(!MD_PROJECT, 'Aucun projet avec article en base');
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Un long article : la carte de la fiche est plusieurs écrans plus bas
+    await page.route(MD_PROJECT.markdown_url, (r) => r.fulfill({ contentType: 'text/markdown', body: 'Un paragraphe du projet.\n\n'.repeat(80) }));
+    const moteur = [];
+    page.on('request', (r) => { if (/mapbox/i.test(r.url())) moteur.push(r.url()); });
+    await waitForFicheBoot(page, ficheUrl(MD_PROJECT.slug, MD_PROJECT.category_slug, MD_PROJECT.ville));
+    const versLaCarte = page.getByRole('link', { name: 'Voir sur la carte des projets' });
+    await expect(versLaCarte).toBeAttached({ timeout: 15000 });
+    expect(moteur).toEqual([]);
+    await versLaCarte.scrollIntoViewIfNeeded();
+    await expect(page.locator('.mapboxgl-map')).toBeVisible({ timeout: 20000 });
   });
 });
 
@@ -713,16 +767,30 @@ test.describe('0.9 - Fiche : états d\'erreur', () => {
 
   test('0.9.11 - RÉGRESSION : une base qui ne répond pas ne se dit pas « projet retiré », et la fiche se relit sans recharger', async ({ page }) => {
     test.skip(!VALID_PROJECT, 'Aucun projet publié trouvé');
+    const url = ficheUrl(VALID_PROJECT, VALID_CAT_SLUG, VALID_CITY);
+    // Le serveur n'a pas pu lire la base non plus : il sert la page sans la fiche
+    const coquille = await (await page.request.get('/fiche/')).text();
+    await page.route(url, (route) => route.fulfill({ contentType: 'text/html', body: coquille }));
     // La connexion coupée pour les lectures de la base, le temps de leurs relances
     const couper = (route) => route.abort('internetdisconnected');
     await page.route('**/rest/v1/**', couper);
-    await page.goto(ficheUrl(VALID_PROJECT, VALID_CAT_SLUG, VALID_CITY), { waitUntil: 'domcontentloaded' });
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('La fiche ne se charge pas')).toBeVisible({ timeout: 30000 });
     await expect(page.getByText('Ce projet n\'est pas en ligne')).toHaveCount(0);
     // Le réseau revient : « Réessayer » relit la fiche sur place
     await page.unroute('**/rest/v1/**', couper);
     await page.getByRole('button', { name: 'Réessayer' }).click();
     await expect(page.locator('main h1')).toHaveText(VALID_PROJECT_NAME, { timeout: 20000 });
+  });
+
+  test('0.9.12 - La fiche servie reste lisible quand la base ne répond plus au navigateur', async ({ page }) => {
+    test.skip(!VALID_PROJECT, 'Aucun projet publié trouvé');
+    await page.route('**/rest/v1/**', (route) => route.abort('internetdisconnected'));
+    await page.goto(ficheUrl(VALID_PROJECT, VALID_CAT_SLUG, VALID_CITY), { waitUntil: 'domcontentloaded' });
+    // L'application a renoncé, derrière la fiche : elle ne la remplace pas par une erreur
+    await expect(page.getByText('La fiche ne se charge pas')).toBeAttached({ timeout: 30000 });
+    await expect(page.getByText('La fiche ne se charge pas')).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1, name: VALID_PROJECT_NAME })).toBeVisible();
   });
 
   test('0.9.6 - /fiche/ sans projet est servie en noindex (jamais canonical des anciennes adresses)', async ({ page }) => {
