@@ -353,7 +353,7 @@ ${articleHtml}
     ${buildRelatedSection(related, ville, catLabelSafe)}
     <footer class="border-t">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:px-6">
-        ${ville ? `<nav aria-label="Navigation ville"><a href="${escAttr(hubHref)}">${rootLabel} : tous les projets</a></nav>` : ''}
+        ${ville ? `<nav class="fv2-ssr__hub" aria-label="Navigation ville"><a href="${escAttr(hubHref)}">${rootLabel} : tous les projets</a></nav>` : ''}
         <span>Fiche publiée avec <a href="/">Open Projets</a>, la carte interactive des projets pour les collectivités.</span>
       </div>
     </footer>
