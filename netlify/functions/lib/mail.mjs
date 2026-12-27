@@ -35,18 +35,7 @@ function decouperExpediteur(valeur) {
   return { nom: 'Open Projets', adresse: valeur.trim() };
 }
 
-/** Un appel à l'API Resend, sa réponse lue en JSON. Lève quand Resend refuse, avec sa raison. */
-async function appelerResend(chemin, options = {}) {
-  const r = await fetch(`https://api.resend.com${chemin}`, {
-    ...options,
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, ...options.headers },
-  });
-  const corps = await r.text().catch(() => '');
-  if (!r.ok) throw new Error(`Resend ${r.status} ${corps.slice(0, 200)}`);
-  try { return JSON.parse(corps); } catch { return {}; }
-}
-
-async function envoyerResend({ to, subject, text, html, from, replyTo, bcc, idempotence }) {
+async function envoyerResend({ to, subject, text, html, from, replyTo, bcc }) {
   const body = {
     from,
     to: [to],
@@ -56,23 +45,18 @@ async function envoyerResend({ to, subject, text, html, from, replyTo, bcc, idem
     reply_to: replyTo,
     ...(bcc.length ? { bcc } : {}),
   };
-  const { id } = await appelerResend('/emails', {
+  const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
       'Content-Type': 'application/json',
-      ...(idempotence ? { 'Idempotency-Key': idempotence } : {}),
     },
     body: JSON.stringify(body),
   });
-  return id;
+  const corps = await r.text().catch(() => '');
+  if (!r.ok) throw new Error(`Resend ${r.status} ${corps.slice(0, 200)}`);
+  try { return JSON.parse(corps).id; } catch { return undefined; }
 }
-
-/**
- * Où en est un message parti par Resend : `delivered`, `bounced`, `delivery_delayed`…
- * Demande une clé en accès complet : une clé d'envoi seul ne sait pas relire. Lève si Resend refuse.
- * @param {string} id - l'identifiant rendu par envoyerEmail
- */
-export const etatDuMessage = async (id) => (await appelerResend(`/emails/${id}`)).last_event;
 
 async function envoyerBrevo({ to, subject, text, html, from, replyTo, bcc }) {
   const exp = decouperExpediteur(from);
@@ -110,17 +94,15 @@ async function envoyerBrevo({ to, subject, text, html, from, replyTo, bcc }) {
  * @param {string[]} [opts.replyTo] - qui reçoit les réponses ; à défaut, notre boîte de contact :
  *   aucun message ne part sans une adresse de réponse qui reçoit
  * @param {string[]} [opts.bcc]   - copies invisibles du destinataire
- * @param {string} [opts.idempotence] - clé d'unicité chez Resend : le même message rejoué avec la même
- *   clé dans les vingt-quatre heures ne repart pas, et rend l'identifiant du premier
  * @returns {Promise<{ status: 'envoye'|'echec'|'non_configure', id?: string, error?: string }>}
  *   (`id` : l'identifiant du message chez Resend, quand c'est lui qui l'envoie)
  */
-export async function envoyerEmail({ to, subject, text, html, from = EXPEDITEUR_DEFAUT, replyTo = [], bcc = [], idempotence }) {
+export async function envoyerEmail({ to, subject, text, html, from = EXPEDITEUR_DEFAUT, replyTo = [], bcc = [] }) {
   if (!process.env.RESEND_API_KEY && !process.env.BREVO_API_KEY) {
     console.warn('[mail] aucune clé de fournisseur (RESEND_API_KEY ou BREVO_API_KEY) : message non envoyé');
     return { status: 'non_configure' };
   }
-  const donnees = { to, subject, text, html, from, replyTo: replyTo.length ? replyTo : [CONTACT_EMAIL], bcc, idempotence };
+  const donnees = { to, subject, text, html, from, replyTo: replyTo.length ? replyTo : [CONTACT_EMAIL], bcc };
   try {
     if (!process.env.RESEND_API_KEY) {
       await envoyerBrevo(donnees);
