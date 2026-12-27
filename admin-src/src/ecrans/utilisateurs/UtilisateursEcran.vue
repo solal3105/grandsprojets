@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { Alert02Icon, Mail01Icon, RefreshIcon, Search01Icon, UserAdd01Icon, UserGroupIcon, UserIcon, UserShield01Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,19 +11,20 @@ import Icone from '@/components/Icone.vue'
 import Onglets from '@/components/Onglets.vue'
 import PageReservee from '@/components/PageReservee.vue'
 import { comparable } from '@/lib/texte.js'
-import { ROLES, annoncerInvitation, jamaisConnecte } from './equipe.js'
+import { ROLES, annoncerInvitation, jamaisConnecte, texteRetrait } from './equipe.js'
 import InviterPersonne from './InviterPersonne.vue'
 import LigneUtilisateur from './LigneUtilisateur.vue'
 import { store } from '@/lib/store.js'
 import * as api from '@/lib/api.js'
+import { premierAtteignable, rendreFocus } from '@/lib/focus.js'
 import { toast, confirm } from '@/lib/messages.js'
 
 /* L'équipe d'un espace : qui y a accès, avec quel rôle, qui n'a jamais
  * ouvert son invitation. On y invite une personne, on lui renvoie son
- * invitation, on change son rôle. La page est celle des administrateurs :
- * un contributeur qui l'ouvre par son adresse lit qu'elle leur est réservée.
- * L'écran ne propose un changement de rôle que là où la base l'accepte
- * (garde profiles_rights_guard) : la protection reste en base. */
+ * invitation, on change son rôle, on lui retire son accès. La page est celle
+ * des administrateurs : un contributeur qui l'ouvre par son adresse lit
+ * qu'elle leur est réservée. L'écran ne propose un changement que là où la
+ * base l'accepte (garde profiles_rights_guard) : la protection reste en base. */
 
 // Le nom public de l'espace (« Ville exemple ») plutôt que son code, dès que la base l'a rendu
 const nomEspace = ref(store.city)
@@ -107,6 +108,30 @@ async function changerRole(u, nouveau) {
     await charger()
   })
 }
+
+const corpsListe = ref(null)
+
+async function retirer(u) {
+  // Un espace sans Signalement n'a pas de réglages, et leur lecture ne retient pas le geste
+  const reglages = await api.getParticiperSettings().catch(() => null)
+  const oui = await confirm({
+    title: 'Retirer l\'accès',
+    message: texteRetrait(u, { nomEspace: nomEspace.value, ville: store.city, adresseAvis: reglages?.notify_email }),
+    confirmLabel: 'Retirer l\'accès',
+    danger: true,
+  })
+  if (!oui) return
+  const rang = visibles.value.findIndex((x) => x.id === u.id)
+  await pendant(u.id, async () => {
+    await api.removeUserAccess(u.id)
+    toast(`${u.email} n'a plus accès à l'espace ${nomEspace.value}.`, 'success')
+    await charger()
+  })
+  // La ligne partie, le focus va à celle qui a pris sa place, sinon à la dernière
+  await nextTick()
+  const restantes = corpsListe.value?.querySelectorAll('li[data-user-id]') || []
+  rendreFocus(premierAtteignable(restantes[Math.min(rang, restantes.length - 1)]))
+}
 </script>
 
 <template>
@@ -128,7 +153,7 @@ async function changerRole(u, nouveau) {
         <ChampRecherche id="users-search" v-model="recherche" etiquette="Rechercher une personne par son adresse" indication="Rechercher une adresse" class="lg:w-64" />
       </template>
 
-      <div id="users-list-body" class="overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10" :aria-busy="chargement">
+      <div id="users-list-body" ref="corpsListe" class="overflow-hidden rounded-4xl bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10" :aria-busy="chargement">
         <ul v-if="chargement" class="divide-y" aria-hidden="true">
           <li v-for="n in 4" :key="n" class="flex items-center gap-4 px-4 py-4 sm:px-6">
             <Skeleton class="size-11 shrink-0 rounded-full" />
@@ -161,6 +186,7 @@ async function changerRole(u, nouveau) {
               :occupe="enCours.has(u.id)"
               @renvoyer="renvoyer(u)"
               @role="changerRole(u, $event)"
+              @retirer="retirer(u)"
             />
           </ul>
         </TooltipProvider>

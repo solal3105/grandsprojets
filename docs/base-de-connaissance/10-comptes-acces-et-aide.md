@@ -18,6 +18,8 @@ Chantiers fonctionne de la même façon, sur [openprojets-chantiers.com/app/](ht
 
 Personne ne change son propre rôle, et un administrateur ne change que le rôle des comptes de ses propres espaces.
 
+Quand une personne quitte la collectivité, un administrateur de l'espace lui retire son accès depuis la page Utilisateurs (« Retirer l'accès »). L'effet est immédiat, ses projets restent en place, et une nouvelle invitation lui rend l'accès. Le retrait ne vaut que pour cet espace : ses autres espaces et Chantiers se gèrent à part.
+
 ## Mettre un nouveau client en route
 
 1. **Créer son espace** : un super administrateur crée la ville dans l'administration (page Villes). Son code donne l'adresse de la carte et ne change plus : le choisir court et clair (par exemple `annecy` ou `pays-de-l-ozon`), sans le préfixe `essai-` des cartes de démonstration.

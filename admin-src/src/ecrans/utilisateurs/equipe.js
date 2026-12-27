@@ -1,8 +1,9 @@
 import { UserIcon, UserShield01Icon } from '@hugeicons/core-free-icons'
 
 /* Ce que l'écran Utilisateurs lit d'un compte de l'équipe, et ce qu'il dit
- * d'une invitation. Les droits restent tenus par la base (garde
- * profiles_rights_guard) : `roleFige` n'en est que le miroir. */
+ * d'une invitation ou d'un retrait. Les droits restent tenus par la base
+ * (garde profiles_rights_guard) : `roleFige` et `retirable` n'en sont que le
+ * miroir. */
 
 export const ROLES = {
   invited: { libelle: 'Contributeur', icone: UserIcon, texte: 'Propose des projets, publiés après validation par un administrateur.' },
@@ -31,6 +32,22 @@ export function roleFige(u, store) {
     return 'Ce compte a aussi accès à d\'autres espaces que les vôtres. Seul un super administrateur peut changer son rôle.'
   }
   return ''
+}
+
+/** L'accès d'un compte à l'espace se retire d'ici (miroir de la garde en base) : ni le sien, ni celui d'un super administrateur. */
+export const retirable = (u, store) => store.isAdmin && u.id !== store.user?.id && !superAdmin(u)
+
+/** Ce que la confirmation d'un retrait annonce. `adresseAvis` : l'adresse qui reçoit les nouveaux signalements de l'espace. */
+export function texteRetrait(u, { nomEspace, ville, adresseAvis }) {
+  const ailleurs = autresEspaces(u, ville)
+  const recoitLesAvis = String(adresseAvis || '').trim().toLowerCase() === u.email.toLowerCase()
+  return [
+    `${u.email} ne pourra plus ouvrir l'administration de ${nomEspace}, même si sa session est encore ouverte.`,
+    !jamaisConnecte(u) && 'Ses projets restent en place.',
+    ailleurs.length && `Son accès à ${ailleurs.join(', ')} ne change pas.`,
+    recoitLesAvis && 'Les avis de nouveaux signalements arrivent encore à cette adresse : changez-la dans les réglages du Signalement.',
+    'Pour lui rendre l\'accès, il suffira de l\'inviter de nouveau.',
+  ].filter(Boolean).join(' ')
 }
 
 /** Ce que l'administration dit après une invitation : ce qui est réellement arrivé. */

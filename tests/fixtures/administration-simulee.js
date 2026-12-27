@@ -446,6 +446,7 @@ function baseSimulee(D, roleCompte) {
     get_profiles_with_email: () => comptes.map(({ id, email, role: r, ville, created_at }) => ({ id, email, role: r, ville, created_at })),
     profils_etat_acces: () => comptes.map(({ id, last_sign_in_at }) => ({ id, last_sign_in_at })),
     set_profile_role: ({ p_profile, p_role }) => { comptes.find((c) => c.id === p_profile).role = p_role; return null; },
+    remove_profile_space: ({ p_profile, p_ville }) => { const c = comptes.find((x) => x.id === p_profile); c.ville = c.ville.filter((v) => v !== p_ville); return null; },
     participer_seed_ville: () => null,
   };
 

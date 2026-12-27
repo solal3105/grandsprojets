@@ -112,6 +112,19 @@ test.describe('0.92 - Invitation des utilisateurs', () => {
     expect(deux.gestes.find((g) => g[0] === 'profil')).toBeUndefined();
   });
 
+  test('0.92.14 - Compte sans espace (accès retiré, ou compte de Chantiers) : il prend le rôle demandé', async () => {
+    for (const profil of [{ role: 'invited', ville: [] }, { role: 'admin', ville: '{}' }, { role: 'invited', ville: null }]) {
+      for (const role of ['admin', 'invited']) {
+        const compte = { id: 'c3', confirme: true, aDejaUtiliseSonCompte: true, profil };
+        const { annuaire, profils } = annuaireFactice({ 'agent@metropole.fr': compte });
+        const { facteur } = facteurFactice();
+        const r = await inviter({ ...BASE, role }, { annuaire, facteur, domaines: DOMAINES });
+        expect(r).toMatchObject({ statut: 'ajoute', role });
+        expect(profils.c3).toEqual({ role, ville: ['grenoble'] });
+      }
+    }
+  });
+
   test('0.92.4 - Non-régression du 3/11 : envoi refusé = erreur, et le compte créé est retiré', async () => {
     const { annuaire, gestes } = annuaireFactice();
     const { facteur } = facteurFactice('Signups not allowed for this instance');

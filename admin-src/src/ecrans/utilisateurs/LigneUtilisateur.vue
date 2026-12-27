@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { ArrowDown01Icon, SentIcon, Tick02Icon, UserIcon } from '@hugeicons/core-free-icons'
+import { ArrowDown01Icon, SentIcon, Tick02Icon, UserIcon, UserRemove01Icon } from '@hugeicons/core-free-icons'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,18 +11,19 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import Icone from '@/components/Icone.vue'
 import { ilYA, formatDate } from '@/lib/dates.js'
 import { initiales, nomLisible } from '@/lib/texte.js'
-import { ROLES, autresEspaces, jamaisConnecte, libelleRole, roleFige } from './equipe.js'
+import { ROLES, autresEspaces, jamaisConnecte, libelleRole, retirable, roleFige } from './equipe.js'
 import { store } from '@/lib/store.js'
 
 /* Une personne de l'équipe : son nom tiré de son adresse, son adresse, sa
  * dernière connexion ou son invitation restée sans suite, les autres espaces
- * où elle a accès. À droite, renvoyer son invitation et son rôle, qu'on
- * change d'un menu quand la base le permet. Rendue dans un TooltipProvider. */
+ * où elle a accès. À droite, renvoyer son invitation, son rôle, qu'on change
+ * d'un menu quand la base le permet, et le retrait de son accès à l'espace.
+ * Rendue dans un TooltipProvider. */
 const props = defineProps({
   utilisateur: { type: Object, required: true },
   occupe: { type: Boolean, default: false },
 })
-const emit = defineEmits(['renvoyer', 'role'])
+const emit = defineEmits(['renvoyer', 'role', 'retirer'])
 
 const u = computed(() => props.utilisateur)
 const fige = computed(() => roleFige(u.value, store))
@@ -114,6 +115,26 @@ const activite = computed(() => (u.value.last_sign_in_at
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <Tooltip v-if="retirable(u, store)">
+        <TooltipTrigger as-child>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="text-muted-foreground hover:text-destructive"
+            data-action="remove-access"
+            :data-user-id="u.id"
+            :disabled="occupe"
+            :aria-label="`Retirer l'accès de ${u.email}`"
+            @click="emit('retirer')"
+          >
+            <Icone :icone="UserRemove01Icon" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top">Retirer l'accès</TooltipContent>
+      </Tooltip>
+      <!-- La place du bouton reste tenue : les rôles gardent leur colonne -->
+      <span v-else class="hidden size-8 sm:block" aria-hidden="true" />
     </div>
   </li>
 </template>
