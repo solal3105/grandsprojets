@@ -6,7 +6,7 @@
 -- l'API, avec une session toujours valable. Tant qu'aucun accès ne se retirait,
 -- le cas ne se présentait pas : en base le 27 décembre 2026, seuls des projets
 -- et des chantiers d'un compte d'essai ont un auteur hors de leur espace. La
--- migration suivante (20261227190100) permet de retirer un accès : il faut
+-- migration suivante (20261227193100) permet de retirer un accès : il faut
 -- qu'il ne reste rien derrière.
 --
 -- Après : les droits de l'auteur demandent aussi l'espace du projet

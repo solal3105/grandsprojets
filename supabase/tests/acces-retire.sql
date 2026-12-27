@@ -1,5 +1,5 @@
--- Essais du retrait d'un accès à un espace (migrations 20261227190000 et
--- 20261227190100).
+-- Essais du retrait d'un accès à un espace (migrations 20261227193000 et
+-- 20261227193100).
 --
 -- À rejouer après toute modification de la garde profiles_rights_guard, de
 -- remove_profile_space(), ou des droits d'un auteur sur ses projets, ses
@@ -97,8 +97,8 @@ select zz_check('Avant : elle en remplace la couverture',             zz_essaie(
 select zz_check('Avant : elle modifie encore son chantier à valider', zz_essaie(:inv_a, :nommer), 'ok 1');
 update public.profiles set ville = '{a}' where id = :inv_a;
 
-\ir ../migrations/20261227190000_auteur_dans_ses_espaces.sql
-\ir ../migrations/20261227190100_retirer_acces.sql
+\ir ../migrations/20261227193000_auteur_dans_ses_espaces.sql
+\ir ../migrations/20261227193100_retirer_acces.sql
 
 -- ═════════════════════════════════════════════════════════════════════════════
 -- TEMPS 2 : qui est de l'espace garde ses droits
@@ -213,8 +213,8 @@ select zz_check('Réinvitée : la clé de service lui rend l''espace',
 select zz_check('... et ses projets avec', zz_essaie(:inv_a, :decrire), 'ok 1');
 
 -- Rejouées : mêmes règles.
-\ir ../migrations/20261227190000_auteur_dans_ses_espaces.sql
-\ir ../migrations/20261227190100_retirer_acces.sql
+\ir ../migrations/20261227193000_auteur_dans_ses_espaces.sql
+\ir ../migrations/20261227193100_retirer_acces.sql
 select zz_check('Rejouées : l''administrateur de a retire encore son contributeur',
   zz_as('authenticated', :adm_a, format(:retirer, :inv_a, 'a')), 'ok 1');
 select zz_check('Rejouées : ... qui ne modifie plus rien', zz_essaie(:inv_a, :decrire), 'ok 0');

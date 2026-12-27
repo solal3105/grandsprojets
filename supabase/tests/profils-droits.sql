@@ -13,7 +13,7 @@
 --
 -- Toutes les lignes doivent afficher OK ; le script s'arrête en erreur sinon.
 -- Depuis le 27 décembre 2026, la garde laisse aussi un administrateur retirer un
--- de ses espaces à un compte : 20261227190100, essayée par acces-retire.sql.
+-- de ses espaces à un compte : 20261227193100, essayée par acces-retire.sql.
 -- Il applique lui-même la seconde migration entre ses deux temps : d'abord la
 -- garde seule, l'ancienne règle d'écriture encore en place (l'état où la console
 -- d'avant doit continuer de marcher), puis l'écriture directe fermée.
