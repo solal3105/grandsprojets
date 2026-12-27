@@ -156,6 +156,18 @@ retrouve le projet par son nom (la ville demandée d'abord, puis la catégorie,
 puis le plus ancien) et répond par une redirection 301 vers l'adresse
 canonique. Sans correspondance, la page est servie en `noindex`.
 
+## Projets renommés ou rangés ailleurs
+
+L'adresse d'une fiche suit le nom, la catégorie et l'espace de son projet : elle
+change quand l'un des trois change, et seulement alors. La base retient chaque
+adresse publique que le projet quitte (table `fiche_anciennes_adresses`, écrite
+par le déclencheur `contribution_ancienne_adresse`), et `fiche-ssr` y répond par
+une redirection 301 vers l'adresse du moment, lue sur le projet : renommer deux
+fois ne fait pas de chaîne, revenir au premier nom ne fait pas de boucle. Une
+adresse retenue ne sert jamais à un autre projet, elle ne se lit que si le sien
+est publié, et elle disparaît avec lui (essais 0.75.17 et
+`supabase/tests/anciennes-adresses.sql`).
+
 ## Fiches retirées ou fusionnées
 
 Quand une fiche est retirée, ou fusionnée dans une autre qui décrit le même
