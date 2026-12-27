@@ -438,7 +438,7 @@ const ESSAI_ROUTES = {
       { secret: cleAdministration(), essai: v.id, email: body?.email, territoire: body?.territoire, origine: req.headers.get('origin') || '', site: req.url },
       {
         reserver: (email) => reservePublicMail({ kind: 'essai-diagnostic', ipHash, email, limits: LIMITS }),
-        envoyer: ({ a, objet, texte, html }) => envoyerEmail({ to: a, subject: objet, text: texte, html }),
+        envoyer: ({ a, objet, texte, html }) => envoyerEmail({ to: a, subject: objet, text: texte, html, sansAlerte: true }),
       },
     );
     if (r.issue === 'echec') console.error(`[assistant-diagnostic] essai/adresse :: ${r.detail}`);
