@@ -263,6 +263,11 @@ export const RUBRIQUES = [
         texte: 'Dans la liste de l\'équipe, cliquez sur le rôle d\'une personne pour la passer en administrateur ou en contributeur. Personne ne change son propre rôle, et un administrateur ne change que le rôle des comptes de ses espaces.',
       },
       {
+        titre: 'Retirer l\'accès d\'une personne',
+        texte: 'Un agent quitte la collectivité, une mission se termine : à droite de son nom, cliquez sur « Retirer l\'accès », puis confirmez. Dès cet instant, cette personne n\'ouvre plus l\'administration de l\'espace. Ses projets restent en place et vous continuez de les gérer.',
+        note: 'Si elle recevait les avis de nouveaux signalements, la confirmation vous le rappelle : changez l\'adresse dans les réglages du Signalement. Pour lui rendre l\'accès, invitez-la de nouveau.',
+      },
+      {
         titre: 'Régler la structure',
         texte: 'La page Structure règle ce que les habitants voient de l\'espace : son nom, son logo sur fond clair et sur fond sombre, l\'icône de l\'onglet, la couleur des boutons et des liens, la vue et le fond sur lesquels s\'ouvre la carte, et les boutons proposés aux visiteurs. Enregistrez avec la barre qui paraît en bas de la page dès le premier changement.',
         image: 'structure',

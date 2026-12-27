@@ -24,9 +24,11 @@
      de connexion neuf part, l'espace est ajouté au profil s'il manque ;
    - un compte déjà utilisé : l'espace est ajouté au profil s'il manque, aucun
      e-mail (la personne se connecte comme d'habitude).
-   Le rôle d'un compte existant n'est jamais changé ici : un profil porte un
-   seul rôle pour tous ses espaces, et le changer est le geste explicite du
-   bouton « Promouvoir » de la console.
+   Le rôle d'un compte qui a un espace n'est jamais changé ici : un profil
+   porte un seul rôle pour tous ses espaces, et le changer est un geste
+   explicite de la page Utilisateurs. Un compte sans espace (son accès a été
+   retiré, ou il ne sert qu'à Chantiers) prend le rôle demandé, comme un
+   nouveau venu.
 
    Le lien du message n'ouvre jamais la session à lui seul (`lienDeConnexion`).
    Le 17 novembre 2026, on a vu que l'antivirus de messagerie de Grenoble
@@ -223,7 +225,7 @@ export async function inviter({ appelant, email, ville, role, origine }, { annua
 
   const villes = villesDuProfil(existant.profil?.ville);
   const manque = !villes.includes(ville) && !villes.includes('global');
-  const roleActuel = existant.profil?.role || 'invited';
+  const roleActuel = villes.length ? existant.profil?.role || 'invited' : role;
   if (manque) {
     try {
       await annuaire.enregistrerProfil(existant.id, { role: roleActuel, ville: [...villes, ville] });

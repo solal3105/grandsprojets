@@ -22,7 +22,7 @@ begin
 end;
 $$;
 
-create function public.is_contributor_for_ville(ville_param text) returns boolean
+create or replace function public.is_contributor_for_ville(ville_param text) returns boolean
 language plpgsql stable security definer as $$
 declare
   v_role  text;

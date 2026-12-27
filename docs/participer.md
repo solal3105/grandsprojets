@@ -136,7 +136,8 @@ motif obligatoire, `delete`).
    (au plus une par 6 jours, jalonnée par `last_alert_at`).
 
 Expéditeur : domaine déjà vérifié (`bonjour@openprojets.com`), surchargeable
-par `PARTICIPER_MAIL_FROM`. Réponses routées vers l'email de la mairie.
+par `PARTICIPER_MAIL_FROM`. Réponses routées vers l'email de la mairie, ou vers
+`contact@vazy.app` quand elle n'en a pas réglé et pour les messages qu'elle reçoit.
 Pour un hébergement européen des emails citoyens, configurer `BREVO_API_KEY`
 (sans `RESEND_API_KEY`).
 

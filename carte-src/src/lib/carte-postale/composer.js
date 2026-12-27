@@ -6,6 +6,7 @@
  *
  * Ses proportions et ses couleurs sont celles de format.js, que lit aussi
  * l'aperçu à l'écran : il cadre et s'écrit comme le papier. */
+import { CONTACT_EMAIL } from '@admin/contact.js'
 import qr from '@/assets/carte-postale/qr.svg'
 import { FORMAT, PAPIER } from './format.js'
 
@@ -32,7 +33,7 @@ export const LOGOS = Object.freeze({ couleur: '/img/logos/classic_color.png', bl
  * dans home-src) : qrcode(0, 'M'), addData(adresse), make(), puis
  * createSvgTag({ cellSize: 6, margin: 24, title: 'Ouvrir le site Open Projets' }). */
 export const CONTACT = Object.freeze({
-  email: 'contact@vazy.app',
+  email: CONTACT_EMAIL,
   telephone: '07 60 77 16 13',
   adresse: 'https://openprojets.com/l/carte-postale',
   site: 'openprojets.com',

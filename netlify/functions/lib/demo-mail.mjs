@@ -15,8 +15,8 @@ const from = () => process.env.DEMO_MAIL_FROM || EXPEDITEUR_DEFAUT;
 /* `DEMO_MAIL_REPLY_TO` accepte plusieurs adresses séparées par des virgules.
    Le message invite le visiteur à répondre pour ne plus être contacté : cette
    réponse doit tomber devant toute l'équipe, pas dans une boîte que personne ne
-   relève ce jour-là. Le domaine d'expédition n'a pas d'enregistrement MX, donc
-   sans cette liste la sortie d'opposition promise n'aboutit nulle part. */
+   relève ce jour-là. Sans cette variable, elle va à notre boîte de contact
+   (lib/mail.mjs). */
 const replyTo = () => String(process.env.DEMO_MAIL_REPLY_TO || '')
   .split(',')
   .map((a) => a.trim())
