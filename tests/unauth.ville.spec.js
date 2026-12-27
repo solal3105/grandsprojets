@@ -258,7 +258,7 @@ test.describe('0.27 - Pages des villes : parcours', () => {
     await page.goto(hubUrl(), { waitUntil: 'domcontentloaded' });
     // Les titres que Google lit une fois la page exécutée : le même h1 que le
     // contenu servi, et chaque projet de la liste en h2
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/ : les projets urbains$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/\u00a0: les projets urbains\s*$/);
     await expect(page.locator('#vh-ssr')).toHaveCount(0);
     await expect(lignesProjets(page).first().getByRole('heading', { level: 2 })).toHaveText(/\S/);
     await expect(page.locator('main').getByRole('heading', { level: 2 })).toHaveCount(await lignesProjets(page).count());
