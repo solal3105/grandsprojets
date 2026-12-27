@@ -1,7 +1,7 @@
 <script setup>
-import { useScroll } from '@vueuse/core'
+import { useIntersectionObserver, useScroll } from '@vueuse/core'
 import { Motion } from 'motion-v'
-import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, shallowRef, useTemplateRef, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Calendar03Icon, File02Icon, Link01Icon, MapsLocation01Icon, Moon02Icon, RefreshIcon, Route01Icon, Sun03Icon,
@@ -9,7 +9,6 @@ import {
 } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
-import MiniCarte from '@/components/fiche/MiniCarte.vue'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -22,6 +21,7 @@ import { mesurer } from '@/lib/mesure.js'
 import { partager } from '@/lib/partage.js'
 import { dateLongue } from '@admin/dates.js'
 import { resumeTrace } from '@admin/geo.js'
+import { FICHE } from '@mise-en-page-fiche'
 import { projectLinkLabel, provenance } from '@projet-seo'
 import { titreFiche } from '@titres'
 
@@ -30,6 +30,10 @@ import { titreFiche } from '@titres'
  * tracé sur la carte, les repères (catégorie, date, lien vers une autre page)
  * et les documents de concertation. Puis les autres projets de la même
  * catégorie. */
+
+// Le moteur de carte pèse plus que tout le reste de la page : il ne vient qu'avec la carte
+const MiniCarte = defineAsyncComponent(() => import('@/components/fiche/MiniCarte.vue'))
+
 const route = useRoute()
 const { theme, basculer } = useTheme()
 const sansAnimation = useSansAnimation()
@@ -43,10 +47,29 @@ const dossiers = ref([])
 const entites = ref([])
 const voisins = ref([])
 
+/* La fiche ouverte à son adresse est déjà à l'écran, servie par fiche-ssr dans
+ * cette même mise en page. L'application, masquée derrière elle (fiche.html),
+ * prend sa place quand le projet et son article sont prêts : le visiteur lit
+ * sans attendre, et rien ne bouge. Si la base ne répond pas, la fiche servie
+ * reste : elle est complète. */
+let servie = document.getElementById('fv2-ssr-content')
+async function prendreLaPlace() {
+  await nextTick()
+  servie?.remove()
+}
+
+// La carte se prépare un écran avant d'arriver sous les yeux : qui ne descend pas jusqu'à elle ne la charge pas
+const cadreCarte = useTemplateRef('cadreCarte')
+const carteProche = ref(false)
+useIntersectionObserver(cadreCarte, ([e]) => { if (e?.isIntersecting) carteProche.value = true }, { rootMargin: '100% 0px' })
+
 async function lireFiche() {
   const demande = route.params
   const { ville, categorie, projet: slug } = demande
+  // Une autre fiche, ouverte depuis celle-ci : la page servie n'est pas la sienne
+  if (servie && !servie.isConnected) servie = null
   projet.value = undefined
+  carteProche.value = false
   panne.value = false
   article.value = null
   if (!ville || !slug) {
@@ -60,9 +83,12 @@ async function lireFiche() {
   const [e, p] = lu || []
   espace.value = e ?? null
   projet.value = e ? p : null
-  if (!p) return
+  if (!p) {
+    if (lu) prendreLaPlace()
+    return
+  }
   mesurer('project_page_viewed', { project_name: p.nom, category: p.categorie })
-  lireArticle(p.article).then((html) => { article.value = html }).catch(() => { article.value = '' })
+  lireArticle(p.article).then((html) => { article.value = html }).catch(() => { article.value = '' }).finally(prendreLaPlace)
   lireDossiers(p).then((d) => { dossiers.value = d }).catch(() => {})
   lireTraces(ville).then((t) => { entites.value = t.features.filter((f) => f.properties.id === p.id) }).catch(() => {})
   lireProjets(ville).then((liste) => {
@@ -116,7 +142,9 @@ const lecture = computed(() => {
 })
 
 const SORTIE = [0.16, 1, 0.3, 1]
-const entree = (i) => (sansAnimation.value ? {} : { initial: { opacity: 0, y: 16, filter: 'blur(8px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { delay: 0.05 + i * 0.08, duration: 0.6, ease: SORTIE } })
+// Ce que la fiche servie montrait déjà est là : il n'entre pas une seconde fois
+const dejaLa = () => sansAnimation.value || Boolean(servie)
+const entree = (i) => (dejaLa() ? {} : { initial: { opacity: 0, y: 16, filter: 'blur(8px)' }, animate: { opacity: 1, y: 0, filter: 'blur(0px)' }, transition: { delay: 0.05 + i * 0.08, duration: 0.6, ease: SORTIE } })
 // Ce qui est plus bas paraît en arrivant à l'écran, une fois ; sur le papier, il
 // est là même si on n'y est jamais arrivé (data-apparition, style.css)
 const aVoir = (i = 0) => (sansAnimation.value ? {} : {
@@ -127,15 +155,15 @@ const aVoir = (i = 0) => (sansAnimation.value ? {} : {
   transition: { delay: i * 0.08, duration: 0.7, ease: SORTIE },
 })
 // La grande image glisse un peu moins vite que la page : elle prend de la profondeur
-const profondeur = computed(() => (sansAnimation.value ? null : { transform: `translate3d(0, ${Math.min(y.value / 40, 6)}%, 0) scale(1.14)` }))
+const profondeur = computed(() => (sansAnimation.value ? null : { translate: `0 ${Math.min(y.value / 40, 6)}%` }))
 </script>
 
 <template>
-  <div class="min-h-dvh bg-background">
+  <div :class="FICHE.page">
     <div class="fixed inset-x-0 top-0 z-40 h-0.5 origin-left bg-foreground print:hidden" :style="{ transform: `scaleX(${lecture})` }" aria-hidden="true" />
 
-    <header class="sticky top-0 z-30 border-b border-foreground/[0.06] bg-background/75 backdrop-blur-xl backdrop-saturate-150 print:static">
-      <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+    <header :class="FICHE.barre">
+      <div :class="FICHE.barreLigne">
         <Button v-if="!route.params.ville" as="a" href="/ville/" variant="ghost" size="sm" class="-ml-2 print:hidden">
           <Icone :icone="ArrowLeft01Icon" data-icon="inline-start" />
           Les cartes
@@ -152,9 +180,9 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
             <span class="sm:hidden">Carte</span>
           </RouterLink>
         </Button>
-        <div class="flex flex-1 justify-center">
-          <img v-if="logo" :src="logo" :alt="espace?.nom" class="h-7 w-auto max-w-32 object-contain" />
-          <span v-else-if="espace" class="text-sm font-semibold">{{ espace.nom }}</span>
+        <div :class="FICHE.marque">
+          <img v-if="logo" :src="logo" :alt="espace?.nom" :class="FICHE.logo" />
+          <span v-else-if="espace" :class="FICHE.nomEspace">{{ espace.nom }}</span>
         </div>
         <Button variant="ghost" size="icon-sm" class="print:hidden" :aria-label="theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'" @click="basculer">
           <Icone :icone="theme === 'dark' ? Sun03Icon : Moon02Icon" />
@@ -197,37 +225,38 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
     </main>
 
     <main v-else>
-      <section class="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-        <Motion v-bind="entree(0)" class="flex items-center gap-2 text-sm font-medium">
-          <i v-if="categorie" :class="[categorie.icone, 'text-[0.8rem]']" :style="{ color: couleur }" aria-hidden="true" />
+      <section :class="FICHE.tete">
+        <Motion v-bind="entree(0)" :class="FICHE.categorie">
+          <i v-if="categorie" :class="[categorie.icone, FICHE.iconeCategorie]" :style="{ color: couleur }" aria-hidden="true" />
           {{ categorie?.nom || projet.categorie }}
         </Motion>
-        <Motion v-bind="entree(1)" as="h1" class="mt-4 max-w-4xl font-heading text-[2.5rem] leading-[1.04] font-semibold tracking-[-0.035em] text-balance sm:text-6xl">
+        <Motion v-bind="entree(1)" as="h1" :class="FICHE.titre">
           {{ projet.nom }}
         </Motion>
-        <Motion v-if="projet.resume" v-bind="entree(2)" as="p" class="mt-6 max-w-3xl text-lg leading-relaxed text-foreground/70 sm:text-xl">
+        <Motion v-if="projet.resume" v-bind="entree(2)" as="p" :class="FICHE.resume">
           {{ projet.resume }}
         </Motion>
-        <Motion v-if="origine" v-bind="entree(3)" as="p" class="mt-5 max-w-3xl text-sm text-muted-foreground" data-provenance>
+        <Motion v-if="origine" v-bind="entree(3)" as="p" :class="FICHE.origine" data-provenance>
           {{ origine }}
         </Motion>
       </section>
 
       <Motion
         v-if="projet.couverture"
-        class="mx-auto mt-10 max-w-6xl px-4 sm:mt-14 sm:px-6"
-        :initial="sansAnimation ? false : { opacity: 0, y: 24 }"
+        :class="FICHE.couverture"
+        :initial="dejaLa() ? false : { opacity: 0, y: 24 }"
         :animate="{ opacity: 1, y: 0 }"
         :transition="{ delay: 0.25, duration: 0.8, ease: [0.16, 1, 0.3, 1] }"
       >
-        <div class="overflow-hidden rounded-[28px] bg-muted sm:rounded-[36px]">
-          <div class="will-change-transform" :style="profondeur">
+        <div :class="FICHE.cadre">
+          <div :class="FICHE.glisse" :style="profondeur">
             <Motion
               as="img"
               :src="projet.couverture"
               alt=""
-              class="aspect-[4/3] w-full object-cover sm:aspect-[21/9]"
-              :initial="sansAnimation ? false : { scale: 1.08, filter: 'blur(12px)' }"
+              :decoding="servie ? 'sync' : 'async'"
+              :class="FICHE.image"
+              :initial="dejaLa() ? false : { scale: 1.08, filter: 'blur(12px)' }"
               :animate="{ scale: 1, filter: 'blur(0px)' }"
               :transition="{ delay: 0.25, duration: 1.6, ease: SORTIE }"
             />
@@ -235,18 +264,18 @@ const profondeur = computed(() => (sansAnimation.value ? null : { transform: `tr
         </div>
       </Motion>
 
-      <div class="mx-auto mt-12 grid max-w-6xl grid-cols-1 gap-12 px-4 pb-20 sm:mt-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
-        <Motion as="article" v-bind="aVoir(0)" class="min-w-0">
+      <div :class="FICHE.corps">
+        <Motion as="article" v-bind="servie ? {} : aVoir(0)" :class="FICHE.article">
           <div v-if="article === null && projet.article" class="space-y-3"><Skeleton v-for="i in 6" :key="i" class="h-5" :class="i % 3 ? 'w-full' : 'w-2/3'" /></div>
-          <div v-else-if="article" class="article-projet" v-html="article" />
-          <p v-else-if="projet.description" class="article-projet whitespace-pre-line">{{ projet.description }}</p>
+          <div v-else-if="article" :class="FICHE.texte" v-html="article" />
+          <p v-else-if="projet.description" :class="[FICHE.texte, 'whitespace-pre-line']">{{ projet.description }}</p>
           <p v-else class="text-muted-foreground">Ce projet n'a pas encore de présentation détaillée.</p>
         </Motion>
 
-        <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start print:static">
+        <aside :class="FICHE.reperes">
           <!-- Le plan de Mapbox ne va pas sur le papier (style.css) : son cadre et son lien non plus -->
           <Motion v-if="entites.length" v-bind="aVoir(1)" class="overflow-hidden rounded-3xl border print:hidden">
-            <div class="aspect-[4/3]"><MiniCarte :espace="espace" :entites="entites" :couleur="couleur" /></div>
+            <div ref="cadreCarte" class="aspect-[4/3] bg-muted"><MiniCarte v-if="carteProche" :espace="espace" :entites="entites" :couleur="couleur" /></div>
             <RouterLink :to="retourCarte" class="flex items-center justify-between gap-2 border-t px-4 py-3 text-sm font-medium transition-colors hover:bg-foreground/[0.03]">
               Voir sur la carte des projets
               <Icone :icone="ArrowRight01Icon" class="size-4" />

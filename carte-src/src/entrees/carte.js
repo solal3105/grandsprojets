@@ -12,7 +12,3 @@ ecouterPhaos()
 // Intégrée au site d'une commune, la page laisse passer à la sienne le défilement arrivé au bout (style.css)
 if (integreeAUnSite()) document.documentElement.dataset.cadre = 'site'
 createApp(App).use(router).mount('#app')
-
-// Le contenu d'une fiche pré-rendu par fiche-ssr a servi les robots et les
-// navigateurs sans JavaScript : l'application le remplace
-document.getElementById('fv2-ssr-content')?.remove()

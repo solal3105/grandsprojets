@@ -7,6 +7,7 @@ import { iconeDeLaGamme } from '@admin/icone-choisie.js'
 import { couleurDonnee, iconeDonnee } from '@admin/presentation.js'
 import { isValidCityCode, lienSur } from '@admin/securite.js'
 import { departementCode } from '@catalogue'
+import { ICONE_CATEGORIE } from '@mise-en-page-fiche'
 import { MODULES_CARTE } from '@titres'
 import { lire, unefois } from './memoire.js'
 
@@ -18,7 +19,7 @@ function categorie(ligne) {
   return {
     cle: ligne.category,
     nom: nomCategorie(ligne),
-    icone: iconeCategorie(ligne, 'fa-solid fa-layer-group'),
+    icone: iconeCategorie(ligne, ICONE_CATEGORIE),
     couleur: couleurCategorie(ligne, '#64748b'),
     style: styleCategorie(ligne),
     couches: (ligne.layers_to_display || []).filter((n) => n && n !== ligne.category),

@@ -6,11 +6,12 @@
     <!-- Ce HTML sert la fiche de tous les projets, sous
          /fiche/{ville}/{catégorie}/{projet}. L'edge function fiche-ssr y pose
          titre, description, partage, canonical, robots, données structurées et
-         couleur de l'espace, puis le contenu de la fiche en tête de la balise body
-         (#fv2-ssr-content), que l'application remplace en démarrant. Les
-         balises ci-dessous sont celles qu'elle cherche : leur forme compte.
-         Elles sont neutres et hors index : sans la fonction, ou pour un
-         projet qu'elle n'a pas pu lire, rien n'est indexé à tort. -->
+         couleur de l'espace, puis la fiche elle-même en tête de la balise body
+         (#fv2-ssr-content), dans la mise en page de l'application, qui prend sa
+         place une fois prête (PageFiche.vue). Les balises ci-dessous sont celles
+         que la fonction cherche : leur forme compte. Elles sont neutres et hors
+         index : sans la fonction, ou pour un projet qu'elle n'a pas pu lire,
+         rien n'est indexé à tort. -->
     <meta name="robots" content="noindex">
     <meta name="description" content="Fiche détaillée du projet urbain : description, carte interactive, documents et projets similaires.">
     <meta name="theme-color" content="#ffffff">
@@ -32,19 +33,14 @@
     <link rel="alternate" hreflang="fr" href="https://openprojets.com/fiche/">
 
     <link rel="preconnect" href="https://wqqsuybmyqemhojsamgq.supabase.co" crossorigin>
-    <link rel="preconnect" href="https://api.mapbox.com" crossorigin>
+    <!-- La police du titre, demandée avec la page : il ne change pas de dessin en route -->
+    <link rel="preload" href="../charte/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 
     <script type="application/ld+json" id="fiche-jsonld">{"@context":"https://schema.org","@type":"Article","headline":"Fiche projet","url":"https://openprojets.com/fiche/","inLanguage":"fr","publisher":{"@type":"Organization","name":"Open Projets","url":"https://openprojets.com"}}</script>
 
     <script src="/modules/theme-init.js"></script>
-    <!-- Le contenu pré-rendu sert les robots et les navigateurs sans
-         JavaScript ; ailleurs, l'application le remplace sans qu'il clignote -->
-    <script>document.documentElement.classList.add('js')</script>
-    <style>
-      .js #fv2-ssr-content { display: none }
-      .fv2-ssr { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; font: 17px/1.7 system-ui, sans-serif }
-      .fv2-ssr img { max-width: 100%; height: auto; border-radius: 12px }
-    </style>
+    <!-- Tant que la fiche servie est là, c'est elle qu'on lit : l'application se prépare derrière -->
+    <style>#fv2-ssr-content ~ #app { display: none }</style>
     <script defer src="/modules/analytics.js" data-op-space="fiche" data-op-pageview="manual"></script>
   </head>
 <body>
