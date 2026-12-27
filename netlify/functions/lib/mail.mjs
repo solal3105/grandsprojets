@@ -19,6 +19,10 @@
    code ne peut pas faire à votre place.
    ============================================================================ */
 
+import { CONTACT_EMAIL } from '../../../admin-src/src/lib/contact.js';
+
+// Une adresse qui envoie et ne reçoit pas : openprojets.com n'a pas de boîte
+// (aucun enregistrement MX). Les réponses vont à `replyTo`, voir envoyerEmail.
 export const EXPEDITEUR_DEFAUT = 'Open Projets <bonjour@openprojets.com>';
 
 // L'équipe qui reçoit les demandes du site, en destinataire ou en copie invisible.
@@ -38,7 +42,7 @@ async function envoyerResend({ to, subject, text, html, from, replyTo, bcc }) {
     subject,
     text,
     html,
-    ...(replyTo.length ? { reply_to: replyTo } : {}),
+    reply_to: replyTo,
     ...(bcc.length ? { bcc } : {}),
   };
   const r = await fetch('https://api.resend.com/emails', {
@@ -56,16 +60,15 @@ async function envoyerResend({ to, subject, text, html, from, replyTo, bcc }) {
 
 async function envoyerBrevo({ to, subject, text, html, from, replyTo, bcc }) {
   const exp = decouperExpediteur(from);
-  // Brevo n'accepte qu'une seule adresse de réponse : on garde la première de
-  // la liste. Une bascule vers Brevo perdrait donc les suivantes - à savoir.
-  const reponse = replyTo[0] || null;
   const body = {
     sender: { name: exp.nom, email: exp.adresse },
     to: [{ email: to }],
     subject,
     textContent: text,
     htmlContent: html,
-    ...(reponse ? { replyTo: { email: decouperExpediteur(reponse).adresse } } : {}),
+    // Brevo n'accepte qu'une seule adresse de réponse : on garde la première de
+    // la liste. Une bascule vers Brevo perdrait donc les suivantes - à savoir.
+    replyTo: { email: decouperExpediteur(replyTo[0]).adresse },
     ...(bcc.length ? { bcc: bcc.map((adresse) => ({ email: adresse })) } : {}),
   };
   const r = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -88,7 +91,8 @@ async function envoyerBrevo({ to, subject, text, html, from, replyTo, bcc }) {
  * @param {string} opts.text      - corps texte brut
  * @param {string} opts.html      - corps HTML
  * @param {string} [opts.from]    - « Nom <adresse> », domaine vérifié obligatoire
- * @param {string[]} [opts.replyTo]
+ * @param {string[]} [opts.replyTo] - qui reçoit les réponses ; à défaut, notre boîte de contact :
+ *   aucun message ne part sans une adresse de réponse qui reçoit
  * @param {string[]} [opts.bcc]   - copies invisibles du destinataire
  * @returns {Promise<{ status: 'envoye'|'echec'|'non_configure', id?: string, error?: string }>}
  *   (`id` : l'identifiant du message chez Resend, quand c'est lui qui l'envoie)
@@ -98,7 +102,7 @@ export async function envoyerEmail({ to, subject, text, html, from = EXPEDITEUR_
     console.warn('[mail] aucune clé de fournisseur (RESEND_API_KEY ou BREVO_API_KEY) : message non envoyé');
     return { status: 'non_configure' };
   }
-  const donnees = { to, subject, text, html, from, replyTo, bcc };
+  const donnees = { to, subject, text, html, from, replyTo: replyTo.length ? replyTo : [CONTACT_EMAIL], bcc };
   try {
     if (!process.env.RESEND_API_KEY) {
       await envoyerBrevo(donnees);

@@ -1,6 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { envoyerMessageDemo } from '../netlify/functions/lib/demo-mail.mjs';
+import { CONTACT_EMAIL } from '../admin-src/src/lib/contact.js';
 
 /**
  * Composition du message envoyé au visiteur de la démo salon.
@@ -14,8 +15,8 @@ import { envoyerMessageDemo } from '../netlify/functions/lib/demo-mail.mjs';
  * accepte plusieurs adresses, et une chaîne unique « a@x,b@y » envoyée telle
  * quelle à Resend fait échouer l'expédition. Le message invite le visiteur à
  * répondre pour ne plus être contacté, et le domaine d'expédition n'a pas
- * d'enregistrement MX : si le reply-to est malformé, la sortie d'opposition
- * promise n'existe plus.
+ * d'enregistrement MX : si le reply-to est absent ou malformé, la sortie
+ * d'opposition promise n'existe plus.
  *
  * Section : 0.34 - Démo salon / message au visiteur
  */
@@ -95,14 +96,13 @@ test.describe('Démo salon - message au visiteur', () => {
     expect(appels[0].corps.reply_to).toEqual(['solal.gendrin@gmail.com', 'loic@vazy.app']);
   });
 
-  test('0.34.3 - sans adresse de réponse, le champ est absent du message', async () => {
+  test('0.34.3 - sans adresse de réponse réglée, les réponses vont à la boîte de contact', async () => {
     delete process.env.DEMO_MAIL_REPLY_TO;
     const appels = interceptor();
 
     await envoyerMessageDemo(DONNEES);
 
-    // Un `reply_to` vide ou nul serait refusé par le fournisseur : on l'omet.
-    expect(appels[0].corps).not.toHaveProperty('reply_to');
+    expect(appels[0].corps.reply_to).toEqual([CONTACT_EMAIL]);
   });
 
   test('0.34.4 - l\'expéditeur par défaut reste le domaine vérifié', async () => {

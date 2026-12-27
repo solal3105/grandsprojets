@@ -7,6 +7,8 @@ import { composerMessage } from '../netlify/functions/lib/inviter.mjs';
 import { envoyerMessageDemo } from '../netlify/functions/lib/demo-mail.mjs';
 import { envoyerMessageTarif } from '../netlify/functions/lib/tarif-mail.mjs';
 import { mailConfirmation, mailAccuse, mailStatut, mailMairie } from '../netlify/functions/lib/participer-common.mjs';
+import { CONTACT_EMAIL } from '../admin-src/src/lib/contact.js';
+import { ENTREES } from '../scripts/publication-entrees.mjs';
 
 /**
  * Le gabarit commun des e-mails (supabase/functions/_shared/courriel.mjs) et
@@ -175,6 +177,22 @@ test.describe('0.105 - E-mails sur la charte de la gamme', () => {
         expect(message).not.toMatch(/transmettre|transmet |transmis à votre collectivité|à chaque étape/);
       }
     }
+  });
+
+  test('0.105.12 - RÉGRESSION : aucun message ne part sans une adresse de réponse qui reçoit', async () => {
+    // Les messages du Signalement partaient sans adresse de réponse : y répondre écrivait à
+    // bonjour@openprojets.com, qui n'a pas de boîte, et la réponse se perdait
+    await tousLesMessages();
+    expect(envois).toHaveLength(7);
+    for (const { subject, reply_to: reponses } of envois) expect(reponses, subject).toEqual([CONTACT_EMAIL]);
+    await mailStatut({ to: 'a@b.fr', reference: 'LYO-1', statutLabel: 'Résolu', suiviUrl: SUIVI, replyTo: 'voirie@lyon.fr' });
+    expect(envois.at(-1).reply_to).toEqual(['voirie@lyon.fr']);
+  });
+
+  test('0.105.13 - RÉGRESSION : aucun document public n\'invite à écrire à une adresse @openprojets.com, qui ne reçoit rien', () => {
+    const documents = ENTREES.filter((e) => e.endsWith('.html'));
+    expect(documents.length).toBeGreaterThan(0);
+    for (const d of documents) expect(fs.readFileSync(d, 'utf8'), d).not.toContain('@openprojets.com');
   });
 
   test('0.105.6 - le logo et la police sont servis par le site, aux adresses écrites dans le gabarit', () => {

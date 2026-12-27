@@ -144,7 +144,7 @@ import Icone from '@/components/Icone.vue'
 import { ref, computed, onMounted } from 'vue'
 import { ChartColumnIcon, ShieldBanIcon, Tick02Icon, UnavailableIcon } from '@hugeicons/core-free-icons'
 import FondTrame from '@/components/FondTrame.vue'
-import { CONTACT_EMAIL } from '@/data/siteUrls.js'
+import { CONTACT_EMAIL } from '@admin/contact.js'
 
 const optedOut = ref(false)
 const actif = ref(false)
