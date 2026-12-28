@@ -439,7 +439,7 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
   ferait perdre tous les projets au-delà du budget. Filet anti-boucle : 14
   tranches maximum, après quoi on finalise avec ce qu'on a
 - **La rédaction avance par étapes enregistrées** : un article se fait en
-  deux étapes (lire ses sources, puis un seul appel de gpt-5.4-mini qui lit
+  deux étapes (lire ses sources, puis un seul appel du modèle qui lit
   leur texte jusqu'à 90 000 signes et écrit l'article, ou dit que les sources
   ne disent presque rien du projet, la fiche gardant alors sa description),
   et chacune est enregistrée dans le brouillon dès qu'elle est finie. Le banc
@@ -506,15 +506,17 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
   publie leurs projets sans la commune (`provenance()` de
   `netlify/lib/project-seo.mjs`)
 - Modèles IA : `gpt-6-luna` à raisonnement bas pour toutes les étapes
-  (`DEMO_MODEL`, dans `openai.mjs`), sauf le rattachement des lieux et les
-  articles, sur `gpt-5.4-mini`, chacun avec sa propre variable en tête de son
-  module. Choix fait à l'aveugle le 28/12/2026 sur des appels réels, avant le
-  retrait de `gpt-4o` et de `gpt-4.1` par OpenAI (14/01/2027) : au moins aussi
-  bon qu'eux à un ou deux cas près, pour un tiers du prix de l'analyse. Deux
-  pièges en changeant de modèle. L'effort de raisonnement s'écrit toujours
-  (`effortDe`) : sans raisonnement, `gpt-6-luna` se trompe de logo et part en
-  dizaines de recherches web. Et le raisonnement compte dans le plafond de
-  sortie : il a sa place en plus de la réponse (`plafondDeSortie`)
+  (`DEMO_MODEL`, dans `openai.mjs`), sauf le rattachement des lieux, sur
+  `gpt-5.4-mini`, avec sa propre variable en tête de son module. Choix fait à
+  l'aveugle le 28/12/2026 sur des appels réels, avant le retrait de `gpt-4o` et
+  de `gpt-4.1` par OpenAI (14/01/2027) : au moins aussi bon qu'eux à un ou deux
+  cas près, pour un tiers du prix de l'analyse. Pour les articles, essai du
+  même jour contre `gpt-5.4-mini` sur 20 projets : mieux sur 14, moins bien sur
+  2, pour un huitième du prix. Deux pièges en changeant de modèle. L'effort de
+  raisonnement s'écrit toujours (`effortDe`) : sans raisonnement, `gpt-6-luna`
+  se trompe de logo et part en dizaines de recherches web. Et le raisonnement
+  compte dans le plafond de sortie : il a sa place en plus de la réponse
+  (`plafondDeSortie`)
 - Coût IA : chaque appel journalise ses tokens (`[demo-tokens] <schéma> input= output= total=`)
   et le cumul est persisté dans `demo_runs.tokens_in` / `tokens_out`. Le
   compteur est remis à zéro en tête de chaque invocation : sans cela, un
@@ -530,7 +532,7 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
 | `rapprochement_operations` | par lot de projets, réunit ceux qui sont une même opération | non mesuré ici |
 | `selection_projets` | choisit les projets montrés | non mesuré ici |
 | `avis_marches` | une fois, les avis BOAMP en une passe | ~8 000 tokens |
-| `article_projet` | **un par fiche**, gpt-5.4-mini à raisonnement bas, sur le texte des sources du projet, sans recherche web | ~10 000 à 25 000 entrée / 1 500 sortie, 0,007 $ en moyenne |
+| `article_projet` | **un par fiche**, sur le texte des sources du projet, sans recherche web | ~1 500 à 30 000 entrée / 700 sortie, 0,001 $ en moyenne |
 | `jugement_images` | un par projet, images en `detail: 'low'` | ~950 tokens (mesuré avec l'ancien juge) |
 | `logo_commune` | une fois, jusqu'à 4 candidats logo et 3 icônes du site en `detail: 'low'` | ~400 tokens |
 | `rattachement_lieux` | par lot, situe les projets sans emplacement parmi les lieux de la commune (`gpt-5.4-mini`) | non mesuré ici |
