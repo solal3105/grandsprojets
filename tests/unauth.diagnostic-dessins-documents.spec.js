@@ -324,6 +324,29 @@ test.describe('0.122 - Dessins d\'une réponse dans ses documents', () => {
     expect(await diapositive({ texte: 'La rue est calme.', diapo: ['Quatre accidents en cinq ans, dont deux au carrefour.'] })).toContain('dont deux au carrefour');
   });
 
+  test('0.122.15 - Un petit tableau se pose sous les phrases à côté de l\'autre visuel, un grand garde sa diapositive ; les questions à la salle restent', async () => {
+    const partie = (n) => ({
+      titre: 'La partie', texte: 'Deux carrefours concentrent les accidents de la rue.', diapo: ['Deux carrefours.', 'Où traversez-vous mal ?'],
+      graphique: { titre: 'Accidents', barres: [{ libelle: 'Saxe', valeur: 11 }, { libelle: 'Pont', valeur: 10 }] },
+      tableau: { colonnes: ['Période', 'Passages programmés, deux sens'], lignes: Array.from({ length: n }, (_, i) => [`Rang ${i + 1}`, n > 2 ? 'Une cellule qui prend plusieurs lignes dans une colonne étroite' : '668']) },
+    });
+    const diapositives = async (n) => {
+      const zip = await JSZip.loadAsync(await composerDiaporama(PptxGenJS, { titre: 'Essai', sections: [partie(n)] }, { territoire: 'Lyon', date: '28 décembre 2026' }).write({ outputType: 'nodebuffer' }));
+      return Promise.all(Object.keys(zip.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).sort().slice(1).map((f) => zip.file(f).async('string')));
+    };
+    const petit = await diapositives(2);
+    expect(petit.length).toBe(1);
+    for (const morceau of ['Rang 2', '<c:chart', 'concentrent les accidents', 'Où traversez-vous mal ?']) expect(petit[0]).toContain(morceau);
+    // Le tableau commence sous les phrases, dans leur colonne, et finit avant le pied de page
+    const cadre = petit[0].match(/<p:graphicFrame>(?:(?!<\/p:graphicFrame>)[^])*?<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)"(?:(?!<\/p:graphicFrame>)[^])*?<a:tbl>/);
+    expect(Number(cadre?.[2]) / 914400).toBeGreaterThan(2.5);
+    expect((Number(cadre?.[1]) + Number(cadre?.[3])) / 914400).toBeLessThan(5.05);
+    const grand = await diapositives(9);
+    expect(grand.length).toBe(2);
+    expect(grand[0]).not.toContain('Rang 2');
+    expect(grand[1]).toContain('Rang 2');
+  });
+
   test('0.122.11 - Le classeur a une feuille par rue, ses séquences et leurs largeurs en nombres, et une par profil, ses tronçons', () => {
     const classeur = composerClasseur(XLSX, DOC, { territoire: 'Lyon', date: '14 décembre 2026', dessins: dessins() });
     expect(classeur.SheetNames).toEqual(['Synthèse', 'Séquences Rue Garibaldi', 'Coupe Rue du Canal', 'Profil Montée d\'essai (Ville']);

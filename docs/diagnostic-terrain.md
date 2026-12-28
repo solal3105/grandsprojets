@@ -30,7 +30,8 @@ document sort dans le format que la personne a demandé à l'assistant (note PDF
 par défaut, présentation PowerPoint, document Word, classeur Excel), et le même
 document se prend dans les trois autres par le menu à côté du bouton : le
 diaporama (`lib/diaporama.js`, pptxgenjs : une diapositive par partie, un seul
-visuel, son texte quand il s'y lit bien, sinon ses phrases courtes, graphiques que
+visuel et, sous ses phrases, son tableau quand il y tient, son texte quand il s'y
+lit bien, sinon ses phrases courtes, graphiques que
 PowerPoint retouche, texte entier dans les notes), le
 document Word (`lib/word.js`, docx), le classeur (`lib/classeur.js`, SheetJS :
 une feuille de synthèse puis une par tableau et par graphique, nombres en

@@ -4,7 +4,7 @@
  * format : une couverture sur la carte du lieu, l'essentiel en grands
  * chiffres, une diapositive par partie (son message en titre, ses
  * phrases, un seul visuel : la carte telle que la page la montre, un
- * graphique que PowerPoint sait retoucher, ou un petit tableau), une
+ * graphique que PowerPoint sait retoucher, ou un tableau), une
  * diapositive par dessin de la réponse (coupe d'une rue, rue vue de haut,
  * profil en long), les suites, puis les limites et les sources. Le texte entier de chaque partie va dans
  * les notes de l'orateur. Le fichier se fait dans le navigateur, avec
@@ -31,12 +31,12 @@ const taillePour = (texte, paliers) => (paliers.find(([n]) => String(texte).leng
 // blanc de 0,7 fois la taille. Une liste de deux suites courte s'écrivait en 16 points sur une diapositive vide aux trois
 // quarts (Talant, nuit du 09/12/2026) ; une longue garde une taille qui tient.
 export function tailleQuiTient(paragraphes, w, h, max = 28) {
-  for (let t = max; t > 14; t -= 1) {
-    const ligne = (t * 1.2) / 72, parLigne = Math.max(1, Math.floor(w / ((t * 0.5) / 72)))
-    const haut = paragraphes.reduce((a, p) => a + Math.ceil((String(p).length + 4) / parLigne) * ligne + (t * 0.7) / 72, 0)
-    if (haut <= h) return t
-  }
+  for (let t = max; t > 14; t -= 1) if (hauteurDesPhrases(paragraphes, w, t) <= h) return t
   return 14
+}
+function hauteurDesPhrases(paragraphes, w, t) {
+  const parLigne = Math.max(1, Math.floor(w / ((t * 0.5) / 72)))
+  return paragraphes.reduce((a, p) => a + (Math.ceil((String(p).length + 4) / parLigne) * t * 1.2 + t * 0.7) / 72, 0)
 }
 // La plus petite taille à laquelle les phrases d'une diapositive se lisent encore du fond d'une salle.
 const LISIBLE = 16
@@ -52,8 +52,9 @@ function titre(s, texte, { y = 0.5, w = LARGE } = {}) {
 
 // Des phrases numérotées, le numéro à l'accent : l'essentiel, les suites. Le texte prend la plus grande taille qui
 // tient dans son cadre, 24 points au plus sur toute la largeur, 20 dans la colonne d'une diapositive à visuel.
+const tailleMax = (w) => (w > 8 ? 24 : 20)
 function liste(s, phrases, { x = X, y, w = LARGE, h, numeros = true }) {
-  const taille = tailleQuiTient(phrases, w, h, w > 8 ? 24 : 20)
+  const taille = tailleQuiTient(phrases, w, h, tailleMax(w))
   s.addText(phrases.flatMap((p, i) => [
     ...(numeros ? [{ text: `${i + 1}   `, options: { bold: true, color: ACCENT } }] : [{ text: '■   ', options: { color: ACCENT, fontSize: taille * 0.6 } }]),
     { text: p, options: { color: ENCRE, breakLine: true } },
@@ -116,9 +117,10 @@ function graphique(p, s, g, { x, y, w, h }) {
     { ...commun, chartColors: couleurs.length > 1 ? couleurs : [ACCENT, ACCENT], showLegend: false, dataLabelPosition: 'outEnd', dataLabelColor: ENCRE })
 }
 
-function tableau(s, t, { x, y, w }) {
+// Les largeurs des colonnes d'un tableau large de `w`, la taille de son texte et la hauteur qu'il prend.
+function mesureDuTableau(t, w) {
   const n = t.rangees[0]?.length || t.entetes?.length || 0
-  if (!n) return
+  if (!n) return null
   const rangees = t.rangees.slice(0, 9), taille = rangees.length <= 6 ? 14 : 12
   // Chaque colonne tient au moins son plus long mot sur une ligne (« Valeur » ne se coupe pas en « Vale ur ») ;
   // la place qui reste se partage selon la longueur des textes, qui vont alors à la ligne.
@@ -126,11 +128,20 @@ function tableau(s, t, { x, y, w }) {
   const largeurs = textes.map((ts) => Math.max(4, ...ts.map((c) => Math.min(40, c.length))))
   const somme = largeurs.reduce((a, b) => a + b, 0), em = (taille / 72) * 0.6
   const minimum = textes.map((ts) => Math.min(w / n, 0.22 + em * Math.max(0, ...ts.flatMap((c) => c.split(/\s+/).map((m) => m.length)))))
-  const reste = w - minimum.reduce((a, b) => a + b, 0)
+  const reste = w - minimum.reduce((a, b) => a + b, 0), colW = largeurs.map((l, j) => minimum[j] + (reste * l) / somme)
+  const lignesDe = (r) => Math.max(...r.map((c, j) => Math.ceil((texteDesMorceaux(c).length * em) / (colW[j] - 0.2)) || 1))
+  const hauteur = [...(t.entetes ? [t.entetes] : []), ...rangees].reduce((a, r) => a + (lignesDe(r) * taille * 1.2) / 72 + 0.14, 0)
+  return { rangees, taille, colW, hauteur }
+}
+
+function tableau(s, t, { x, y, w }) {
+  const mesure = mesureDuTableau(t, w)
+  if (!mesure) return
+  const { rangees, taille, colW } = mesure
   const filet = [{ type: 'none' }, { type: 'none' }, { type: 'solid', pt: 0.75, color: FILET }, { type: 'none' }]
   const cellule = (c, j, entete) => ({ text: enMorceaux(c), options: { bold: entete, color: entete ? GRIS : ENCRE, fill: entete ? { color: 'F3F5F8' } : undefined, align: t.numeriques[j] ? 'right' : 'left', border: filet, valign: 'middle' } })
   s.addTable([...(t.entetes ? [t.entetes.map((c, j) => cellule(c, j, true))] : []), ...rangees.map((r) => r.map((c, j) => cellule(c, j, false)))],
-    { x, y, w, colW: largeurs.map((l, j) => minimum[j] + (reste * l) / somme), fontFace: POLICE, fontSize: taille, margin: [0.06, 0.1, 0.06, 0.1], autoPage: false })
+    { x, y, w, colW, fontFace: POLICE, fontSize: taille, margin: [0.06, 0.1, 0.06, 0.1], autoPage: false })
 }
 
 // La carte d'une partie, aussi grande que son cadre le permet, et sa légende dessous, ses entrées à la suite sur une ou
@@ -149,14 +160,19 @@ function figureDeCarte(s, f, { x, y, w, h }) {
 }
 
 // Une partie : son message en titre, ses phrases à gauche, son visuel à droite. Une partie qui a une carte et un
-// graphique ou un tableau en fait deux diapositives : chaque diapositive ne montre qu'un visuel.
+// graphique en fait deux diapositives. Un tableau qui accompagne un autre visuel se pose sous les phrases quand il y tient :
+// deux lignes de chiffres occupaient seules une diapositive (Grenoble et Lyon, 28/12/2026).
 function partie(p, sec, cartes) {
   const carte = cartes.get(carteDeLaPartie(sec)), t = tableauDe(sec.tableau), g = sec.graphique?.barres?.length ? sec.graphique : null
   const visuels = [carte && ['carte', carte], g && ['graphique', g], t && ['tableau', t]].filter(Boolean)
   // Un texte court se lit sur la diapositive : resté dans les notes, il la laissait presque vide sous une ou deux phrases
   // (Grenoble, 28/12/2026).
   const cadreDesPhrases = visuels.length ? { w: 4.15, h: 4.75 } : { w: LARGE, h: 4.75 }
-  const phrases = phrasesDe(sec, (ps) => tailleQuiTient(ps, cadreDesPhrases.w, cadreDesPhrases.h, LISIBLE) === LISIBLE)
+  const selon = (h) => { const tient = (ps) => hauteurDesPhrases(ps, cadreDesPhrases.w, LISIBLE) <= h, ps = phrasesDe(sec, tient); return { ps, tient: ps.length > 0 && tient(ps) } }
+  const place = t && visuels.length > 1 ? cadreDesPhrases.h - (mesureDuTableau(t, cadreDesPhrases.w)?.hauteur ?? 0) - 0.2 : 0
+  const sousLesPhrases = place > 0 && selon(place).tient
+  if (sousLesPhrases) { visuels.pop(); cadreDesPhrases.h = place }
+  const phrases = selon(cadreDesPhrases.h).ps
   const notes = texteSimple(sec.texte)
   if (!visuels.length) {
     const s = p.addSlide({ masterName: 'contenu' })
@@ -170,6 +186,7 @@ function partie(p, sec, cartes) {
     titre(s, sec.titre)
     const seul = i > 0 || !phrases.length
     if (!seul) liste(s, phrases, { y: 1.95, ...cadreDesPhrases, numeros: false })
+    if (!seul && sousLesPhrases) tableau(s, t, { x: X, y: 1.95 + hauteurDesPhrases(phrases, cadreDesPhrases.w, tailleQuiTient(phrases, cadreDesPhrases.w, cadreDesPhrases.h, tailleMax(cadreDesPhrases.w))) + 0.2, w: cadreDesPhrases.w })
     const cadre = seul ? { x: X, y: 1.8, w: LARGE, h: 5.0 } : { x: 5.05, y: 1.8, w: L - X - 5.05, h: 5.0 }
     if (genre === 'carte') figureDeCarte(s, v, cadre)
     else if (genre === 'graphique') graphique(p, s, v, cadre)
