@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import demoLead, { LIMITS as DEMO } from '../netlify/functions/demo-lead.mjs';
 import tarifLead, { LIMITS as TARIF } from '../netlify/functions/tarif-lead.mjs';
 import contactLead, { LIMITS as CONTACT } from '../netlify/functions/contact-lead.mjs';
@@ -330,6 +330,38 @@ test.describe('0.96 - Envois sans compte : les formulaires', () => {
     delete process.env.RESEND_API_KEY;
     expect((await tarif('dgs@mairie.fr')).status).toBe(502);
     expect(mails).toEqual([]);
+  });
+
+});
+
+test.describe('0.96 - Envois sans compte : l’origine transmise aux fonctions', () => {
+
+  /* Non-régression (juillet à décembre 2026) : domain-redirect passait devant
+     toutes les adresses, POST compris. Netlify donnait alors aux fonctions
+     l'adresse de son propre serveur, et le plafond « par origine » était commun
+     à tous les visiteurs. Seule la configuration le garantit : on la lit. */
+  test('0.96.17 - Aucune edge function ne se place devant un envoi à /api/', async () => {
+    const surLesEnvois = (chemin) => chemin === '/*' || chemin.startsWith('/api');
+    const lectureSeule = (methodes) => methodes.length > 0 && methodes.every((m) => ['GET', 'HEAD'].includes(m));
+    const textes = (valeur = '') => [...valeur.matchAll(/["']([^"']+)["']/g)].map((m) => m[1]);
+
+    const toml = readFileSync('netlify.toml', 'utf8').replace(/^\s*#.*$/gm, '');
+    const duToml = toml.split('[[edge_functions]]').slice(1).map((bloc) => {
+      const propre = bloc.split(/^\s*\[/m)[0];
+      const champ = (nom) => textes(propre.match(new RegExp(`^\\s*${nom}\\s*=\\s*(.+)$`, 'm'))?.[1]);
+      return { nom: champ('function')[0], chemins: champ('path'), methodes: champ('method') };
+    });
+    expect(duToml.find((d) => d.nom === 'domain-redirect')?.chemins).toEqual(['/*']);
+
+    // Une fonction peut aussi se déclarer dans son propre fichier
+    const dossier = 'netlify/edge-functions';
+    const desFichiers = await Promise.all(readdirSync(dossier).filter((f) => f.endsWith('.js')).map(async (f) => {
+      const { config = {} } = await import(`../${dossier}/${f}`);
+      return { nom: f, chemins: [config.path ?? []].flat(), methodes: [config.method ?? []].flat() };
+    }));
+
+    const fautives = [...duToml, ...desFichiers].filter((d) => d.chemins.some(surLesEnvois) && !lectureSeule(d.methodes));
+    expect(fautives).toEqual([]);
   });
 
 });
