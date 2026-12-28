@@ -6,7 +6,7 @@
  * jamais dans un fichier : ses conditions interdisent d'en garder le résultat.
  */
 import { SPECIALES } from './reponse.js'
-import { blocs, tableauCsv, texteSimple } from './texte.js'
+import { LIEN, blocs, tableauCsv, texteSimple } from './texte.js'
 
 /**
  * Donne un fichier à enregistrer au navigateur (`contenu` : un texte ou un
@@ -22,8 +22,8 @@ export function telecharger(nom, contenu, type) {
 
 const nomDe = (r, extension) => `${String(r.question).replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'reponse'}.${extension}`
 
-/** Le texte de la réponse, sans renvois ni gras. */
-export const texteACopier = (r) => texteSimple(r.answer || r.brouillon)
+/** Le texte de la réponse, sans renvois ni gras, l'adresse de chaque lien après son nom. */
+export const texteACopier = (r) => texteSimple(String(r.answer || r.brouillon || '').replace(LIEN, '$1 ($2)'))
 
 /** Les tableaux de la réponse. */
 export const tableauxDe = (r) => blocs(r.answer || '').blocs.filter((b) => b.type === 'tableau')

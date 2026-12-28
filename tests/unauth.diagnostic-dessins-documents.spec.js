@@ -13,6 +13,7 @@ import { lisible } from '../admin-src/src/ecrans/diagnostic/lib/pdf.js';
 import { composerWord } from '../admin-src/src/ecrans/diagnostic/lib/word.js';
 import { DESSIN_DIAPO, composerDiaporama, resumeDiaporama } from '../admin-src/src/ecrans/diagnostic/lib/diaporama.js';
 import { composerClasseur } from '../admin-src/src/ecrans/diagnostic/lib/classeur.js';
+import { texteACopier } from '../admin-src/src/ecrans/diagnostic/lib/emporter.js';
 
 /**
  * 0.122 - Diagnostic terrain : les dessins d'une réponse dans les documents qu'on emporte
@@ -288,6 +289,39 @@ test.describe('0.122 - Dessins d\'une réponse dans ses documents', () => {
       expect(Math.min(...[...pied.matchAll(/sz="(\d+)"/g)].map((m) => Number(m[1])))).toBeGreaterThanOrEqual(1100);
     }
     expect(xml[5]).toContain('Ce modèle décrit le sol, pas la chaussée');
+  });
+
+  test('0.122.13 - Sans essentiel écrit, le diaporama retient ce que disent ses parties ; un lien n\'y montre que son nom', async () => {
+    const chiffres_cles = [{ valeur: '20 m', libelle: 'de montée' }], objet = 'Voir la [page de la rue](https://exemple.fr/rue).';
+    const diapositives = async (doc) => {
+      const zip = await JSZip.loadAsync(await composerDiaporama(PptxGenJS, doc, { territoire: 'Lyon', date: '28 décembre 2026' }).write({ outputType: 'nodebuffer' }));
+      return Promise.all([1, 2].map((n) => zip.file(`ppt/slides/slide${n}.xml`).async('string')));
+    };
+    const [couverture, essentiel] = await diapositives({ ...DOC, objet, chiffres_cles });
+    expect(couverture).toContain('Voir la page de la rue.');
+    expect(couverture).not.toContain('exemple.fr');
+    for (const t of ['Ce qu’il faut retenir', '20 m', 'Trois chaussées au nord', 'Une montée régulière']) expect(essentiel).toContain(t);
+    const [, ecrit] = await diapositives({ ...DOC, chiffres_cles, en_bref: ['La rue monte partout.'] });
+    expect(ecrit).toContain('La rue monte partout.');
+    expect(ecrit).not.toContain('Une montée régulière');
+    // La réponse collée ailleurs garde l'adresse de sa source
+    expect(texteACopier({ answer: objet })).toBe('Voir la page de la rue (https://exemple.fr/rue).');
+  });
+
+  test('0.122.14 - Une diapositive montre tout le texte de sa partie quand il s\'y lit bien, sinon les phrases écrites pour elle', async () => {
+    const court = 'La rue compte quatre accidents. Le carrefour en concentre deux. Ces effectifs ne suffisent pas à comparer les rues.';
+    const diapositive = async (partie) => {
+      const zip = await JSZip.loadAsync(await composerDiaporama(PptxGenJS, { titre: 'Essai', sections: [{ titre: 'La partie', ...partie }] }, { territoire: 'Lyon', date: '28 décembre 2026' }).write({ outputType: 'nodebuffer' }));
+      return zip.file('ppt/slides/slide2.xml').async('string');
+    };
+    expect(await diapositive({ texte: court, diapo: ['Quatre accidents.'] })).toContain('Le carrefour en concentre deux.');
+    const longue = await diapositive({ texte: `${court} `.repeat(20), diapo: ['Quatre accidents.'] });
+    expect(longue).toContain('Quatre accidents.');
+    expect(longue).not.toContain('Le carrefour en concentre deux.');
+    // Une parole citée en plusieurs phrases reste d'un seul tenant
+    expect(await diapositive({ texte: 'Deux témoignages lus.\n« Traversée complexe. Feux non cadencés. »', diapo: ['Deux témoignages.'] })).toContain('« Traversée complexe. Feux non cadencés. »');
+    // Des phrases écrites pour la diapositive qui en disent plus que le texte restent les siennes
+    expect(await diapositive({ texte: 'La rue est calme.', diapo: ['Quatre accidents en cinq ans, dont deux au carrefour.'] })).toContain('dont deux au carrefour');
   });
 
   test('0.122.11 - Le classeur a une feuille par rue, ses séquences et leurs largeurs en nombres, et une par profil, ses tronçons', () => {

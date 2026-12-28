@@ -89,12 +89,20 @@ export function tableauDe(t) {
 export const texteDesMorceaux = (morceaux) => morceaux.map((m) => m.texte || '').join('').trim()
 
 /**
- * Les phrases qui portent une partie sur une diapositive : celles que
- * l'assistant a écrites pour elle (diapo), sinon les trois premières phrases
- * de son texte, hors tableaux et renvois.
+ * Les phrases qui portent une partie sur une diapositive : tout son texte
+ * quand `tient` dit qu'il s'y lit bien et qu'il en dit plus que les phrases
+ * écrites pour elle (diapo), sinon ces phrases, sinon les trois premières de
+ * son texte, hors tableaux et renvois.
  */
-export function phrasesDe(section) {
-  if (section.diapo?.length) return section.diapo.map(texteSimple)
-  const prose = String(section.texte || '').split('\n').filter((l) => l.trim() && !/^\s*\|/.test(l)).map((l) => l.replace(/^\s*([-•*]|\d+[.)])\s+/, '')).join(' ')
-  return texteSimple(prose).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý«])/).filter(Boolean).slice(0, 3)
+export function phrasesDe(section, tient = () => false) {
+  const diapo = (section.diapo || []).map(texteSimple), texte = phrasesDuTexte(section), long = (l) => l.join(' ').length
+  if (texte.length && long(texte) > long(diapo) && tient(texte)) return texte
+  return diapo.length ? diapo : texte.slice(0, 3)
+}
+
+// Les phrases d'un texte, ligne par ligne ; une parole citée entre guillemets reste entière, même en plusieurs phrases.
+function phrasesDuTexte(section) {
+  const lignes = String(section.texte || '').split('\n').filter((l) => l.trim() && !/^\s*\|/.test(l)).map((l) => texteSimple(l.replace(/^\s*([-•*]|\d+[.)])\s+/, '')))
+  const ouverte = (p) => p.split('«').length > p.split('»').length
+  return lignes.flatMap((l) => l.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý«])/).reduce((ps, p) => (ps.length && ouverte(ps.at(-1)) ? [...ps.slice(0, -1), `${ps.at(-1)} ${p}`] : [...ps, p]), [])).filter(Boolean)
 }
