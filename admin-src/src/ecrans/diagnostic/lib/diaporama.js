@@ -2,8 +2,8 @@
  * Le diaporama PowerPoint d'un document de l'assistant, quand on lui demande
  * une présentation (doc.format « powerpoint ») ou qu'on le prend dans ce
  * format : une couverture sur la carte du lieu, l'essentiel en grands
- * chiffres, une diapositive par partie (son message en titre, ses deux ou
- * trois phrases, un seul visuel : la carte telle que la page la montre, un
+ * chiffres, une diapositive par partie (son message en titre, ses
+ * phrases, un seul visuel : la carte telle que la page la montre, un
  * graphique que PowerPoint sait retoucher, ou un petit tableau), une
  * diapositive par dessin de la réponse (coupe d'une rue, rue vue de haut,
  * profil en long), les suites, puis les limites et les sources. Le texte entier de chaque partie va dans
@@ -38,6 +38,8 @@ export function tailleQuiTient(paragraphes, w, h, max = 28) {
   }
   return 14
 }
+// La plus petite taille à laquelle les phrases d'une diapositive se lisent encore du fond d'une salle.
+const LISIBLE = 16
 const sansDiese = (c) => String(c || GRIS).replace('#', '').slice(0, 6).toUpperCase()
 
 // Les morceaux d'une cellule en morceaux de texte de pptxgenjs, gras compris.
@@ -151,12 +153,15 @@ function figureDeCarte(s, f, { x, y, w, h }) {
 function partie(p, sec, cartes) {
   const carte = cartes.get(carteDeLaPartie(sec)), t = tableauDe(sec.tableau), g = sec.graphique?.barres?.length ? sec.graphique : null
   const visuels = [carte && ['carte', carte], g && ['graphique', g], t && ['tableau', t]].filter(Boolean)
-  const phrases = phrasesDe(sec)
+  // Un texte court se lit sur la diapositive : resté dans les notes, il la laissait presque vide sous une ou deux phrases
+  // (Grenoble, 28/12/2026).
+  const cadreDesPhrases = visuels.length ? { w: 4.15, h: 4.75 } : { w: LARGE, h: 4.75 }
+  const phrases = phrasesDe(sec, (ps) => tailleQuiTient(ps, cadreDesPhrases.w, cadreDesPhrases.h, LISIBLE) === LISIBLE)
   const notes = texteSimple(sec.texte)
   if (!visuels.length) {
     const s = p.addSlide({ masterName: 'contenu' })
     titre(s, sec.titre)
-    liste(s, phrases, { y: 1.95, h: 4.75, numeros: false })
+    liste(s, phrases, { y: 1.95, ...cadreDesPhrases, numeros: false })
     s.addNotes(notes)
     return
   }
@@ -164,7 +169,7 @@ function partie(p, sec, cartes) {
     const s = p.addSlide({ masterName: 'contenu' })
     titre(s, sec.titre)
     const seul = i > 0 || !phrases.length
-    if (!seul) liste(s, phrases, { y: 1.95, w: 4.15, h: 4.75, numeros: false })
+    if (!seul) liste(s, phrases, { y: 1.95, ...cadreDesPhrases, numeros: false })
     const cadre = seul ? { x: X, y: 1.8, w: LARGE, h: 5.0 } : { x: 5.05, y: 1.8, w: L - X - 5.05, h: 5.0 }
     if (genre === 'carte') figureDeCarte(s, v, cadre)
     else if (genre === 'graphique') graphique(p, s, v, cadre)
