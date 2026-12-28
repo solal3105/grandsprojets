@@ -1,6 +1,6 @@
 /**
  * Edge function - redirection 301 des domaines alternatifs vers openprojets.com
- * Doit être listé AVANT fiche-ssr dans netlify.toml pour `/fiche/`
+ * Déclarée dans netlify.toml seulement (chemin et méthodes), AVANT fiche-ssr pour `/fiche/`
  */
 
 const REDIRECT_HOSTS = new Set([
@@ -22,5 +22,3 @@ export default async (request) => {
   const destination = `https://openprojets.com${url.pathname}${url.search}${url.hash}`;
   return Response.redirect(destination, 301);
 };
-
-export const config = { path: '/*' };
