@@ -13,21 +13,16 @@ import { fetchWithTimeout, sleep } from './reseau.mjs';
 // A defaut, elle suit la cle commune, lue comme la lit la redaction assistee
 // (ai-common.mjs : toujours OpenAI en direct, jamais le jeton de `netlify dev`).
 const DEMO_OPENAI_KEY = process.env.DEMO_OPENAI_KEY || OPENAI_KEY;
-export const OPENAI_MODEL = process.env.DEMO_OPENAI_MODEL || 'gpt-4o';
-/* Modele des taches de vision. Contre-intuitivement, il ne faut PAS y mettre
-   un modele leger : mesure faite, le juge d'image passe de 953 a 13 565 tokens
-   d'entree par appel sur gpt-4o-mini, qui facture les images a un tarif de
-   tokens bien plus eleve. Le gain de prix unitaire ne compense pas ce facteur
-   quatorze. On reste donc sur le modele principal, en gardant la variable pour
-   pouvoir en changer sans toucher au code. */
-export const OPENAI_VISION_MODEL = process.env.DEMO_OPENAI_VISION_MODEL || OPENAI_MODEL;
-/* Modele des TACHES UNITAIRES : lire une page, trier des intitules. Ce sont de
-   petits problemes fermes - une page, une question - la ou l'ancien modele
-   posait un probleme enorme a un gros modele. Un modele leger y suffit et coute
-   quinze fois moins ; a l'echelle de quatre-vingt-dix pages, c'est ce qui rend
-   la lecture page par page MOINS chere que l'ancien depouillement en bloc.
-   Verifie par comparaison sur Vannes avant adoption (voir docs/demo.md). */
-export const OPENAI_MODEL_LIGHT = process.env.DEMO_OPENAI_MODEL_LIGHT || 'gpt-4o-mini';
+/* Le modèle de toutes les étapes, sauf le placement des projets et la
+   rédaction des fiches, qui gardent chacun le leur. Choisi à l'aveugle le
+   28/12/2026, avant le retrait de gpt-4o et de gpt-4.1 (14/01/2027) : les mêmes
+   appels réels de Noyal-Châtillon-sur-Seiche et de Saint-Genis-Laval rejoués
+   sur chaque candidat, réponses notées de 0 à 2. gpt-6-luna à raisonnement bas
+   égale ou dépasse les modèles retirés, à un ou deux cas près (lecture 1,88
+   contre 1,68, images 1,90 contre 1,91, recherche web 1,56 contre 0,62) et
+   divise par trois le prix de l'analyse. gpt-6.1-terra ne fait pas nettement
+   mieux et coûte dix fois plus par jeton. */
+export const DEMO_MODEL = process.env.DEMO_MODEL || 'gpt-6-luna';
 
 /* ─── IA : API Responses (retry réseau, appel structuré + variante streamée) ─── */
 
@@ -216,20 +211,28 @@ class ReponseTronquee extends Error {
 
 // Appel structuré non streamé : renvoie l'objet JSON validé (json_schema strict).
 // Température basse par défaut : taches de fidélité (extraction, jugement)
-/* `temperature` à null pour un modèle à raisonnement, qui la refuse ;
-   `reglages` porte alors son effort de raisonnement. */
 /* Les modèles qui raisonnent (gpt-5 et suivants, série o) refusent le réglage
    de température : il ne leur est pas envoyé, quel que soit l'appelant. */
 export const modeleQuiRaisonne = (model) => /^(gpt-[5-9]|o\d)/.test(String(model));
 
-export async function openAIStructured(input, schemaName, schema, maxTokens, timeoutMs = 120000, temperature = 0.2, model = OPENAI_MODEL, tries = 5, reglages = {}, echeance = Infinity) {
+/* Leur effort est toujours écrit. Laissé au réglage d'usine, il est plus long
+   et plus cher ; coupé, gpt-6-luna se trompe de logo et part en dizaines de
+   recherches web. */
+export const effortDe = (model) => (modeleQuiRaisonne(model) ? { reasoning: { effort: 'low' } } : {});
+/* Le raisonnement se compte dans le plafond de sortie : il a sa propre place en
+   plus de celle de la réponse, sinon il la coupe (80 jetons pour un logo, quand
+   il en prend jusqu'à 850). */
+const PLACE_DU_RAISONNEMENT = 4000;
+export const plafondDeSortie = (model, reponse) => reponse + (modeleQuiRaisonne(model) ? PLACE_DU_RAISONNEMENT : 0);
+
+export async function openAIStructured(input, schemaName, schema, maxTokens, timeoutMs = 120000, temperature = 0.2, model = DEMO_MODEL, tries = 5, echeance = Infinity) {
   const r = await postOpenAI({
     model,
     input,
     text: { format: { type: 'json_schema', name: schemaName, schema, strict: true } },
-    max_output_tokens: maxTokens,
-    ...(temperature === null || modeleQuiRaisonne(model) ? {} : { temperature }),
-    ...reglages,
+    max_output_tokens: plafondDeSortie(model, maxTokens),
+    ...(modeleQuiRaisonne(model) ? {} : { temperature }),
+    ...effortDe(model),
   }, timeoutMs, tries, echeance);
   if (!r.ok) {
     // Le corps de la reponse dit POURQUOI (image illisible, format refuse) :

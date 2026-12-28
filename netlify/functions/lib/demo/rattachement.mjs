@@ -4,7 +4,7 @@
    Le modèle désigne, pour chaque projet, le lieu du répertoire qui le porte.
    ============================================================================ */
 
-import { modeleQuiRaisonne, openAIStructured } from './openai.mjs';
+import { openAIStructured } from './openai.mjs';
 import { unaccentLower } from './texte.mjs';
 
 /* ─── Rattachement des projets au répertoire, par l'IA ─── */
@@ -88,10 +88,6 @@ const RATTACHEMENT_LIEUX_MAX = 4;
    aucun jeton depuis son cache, gpt-4.1-mini 7 000 sur 9 000. Les essais
    n'ont pas porté sur gpt-4o. */
 const RATTACHEMENT_MODEL = process.env.DEMO_RATTACHEMENT_MODEL || 'gpt-5.4-mini';
-/* Les jetons de raisonnement comptent dans le plafond de la réponse. Un modèle
-   choisi par la variable qui ne raisonne pas garde la température 0. */
-const RATTACHEMENT_REGLAGES = modeleQuiRaisonne(RATTACHEMENT_MODEL) ? { reasoning: { effort: 'low' } } : {};
-const RATTACHEMENT_RAISONNEMENT_MAX = 4000;
 /* L'extrait entier part à l'IA (1 800 signes autour de la citation) : le
    cœur seul coupait justement les phrases qui situent. Mesuré à Noyal : « à
    l'angle de la rue du Gué et de la rue des Thermes » (Dialog) et la liste
@@ -116,8 +112,8 @@ Laisse « lieux » vide quand aucun lieu du répertoire ne porte le projet. Ne c
     extrait: String(p.source_excerpt || '').replace(/\s+/g, ' '),
   })), null, 1);
   const out = await openAIStructured([{ role: 'system', content: system }, { role: 'user', content: user }],
-    'rattachement_lieux', RATTACHEMENT_SCHEMA, RATTACHEMENT_RAISONNEMENT_MAX + 120 * projets.length, RATTACHEMENT_TIMEOUT_MS,
-    0, RATTACHEMENT_MODEL, 1, RATTACHEMENT_REGLAGES);
+    'rattachement_lieux', RATTACHEMENT_SCHEMA, 120 * projets.length, RATTACHEMENT_TIMEOUT_MS,
+    0, RATTACHEMENT_MODEL, 1);
   return out.rattachements || [];
 }
 

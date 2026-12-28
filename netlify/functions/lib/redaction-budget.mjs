@@ -14,20 +14,24 @@
 import { createHash } from 'node:crypto';
 import { reservedCost, usageCost } from './ai-budget.mjs';
 
-export const MODEL = 'gpt-4o';
+/* Choisi à l'aveugle le 28/12/2026 pour remplacer gpt-4o, retiré le 14/01/2027 :
+   sur trois projets réels, ses articles vont au bout et se trompent moins. */
+export const MODEL = 'gpt-6-luna';
+export const REASONING = { effort: 'low' };
 
-// Tarifs standards d'OpenAI relevés le 10/11/2026, en millionièmes de dollar :
-// par jeton pour le modèle, par appel pour la recherche web (outil
-// `web_search_preview` d'un modèle sans raisonnement ; ce qu'il lit sur le web
-// n'est pas facturé).
-const PRICE = { input: 2.5, cached: 1.25, output: 10 };
-export const SEARCH_MICRO = 25000;
+// Tarifs standards d'OpenAI relevés le 28/12/2026, en millionièmes de dollar :
+// par jeton pour le modèle, par appel pour la recherche web (ce que
+// le modèle lit sur le web compte dans ses jetons d'entrée).
+const PRICE = { input: 0.1, cached: 0.01, output: 0.5 };
+export const SEARCH_MICRO = 10000;
 
 // Le modèle décide du nombre de recherches. La réserve en couvre quatre ; le
 // règlement compte celles qui ont eu lieu.
 const SEARCHES_RESERVED = 4;
 
-export const MAX_OUTPUT_TOKENS = { description: 300, article: 800 };
+// Le raisonnement compte dans la sortie : le plafond laisse sa place en plus du
+// texte, sinon un article s'arrête au milieu d'une phrase.
+export const MAX_OUTPUT_TOKENS = { description: 3300, article: 3800 };
 
 const parisDay = (date) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(date);
 

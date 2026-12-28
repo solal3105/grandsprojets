@@ -7,8 +7,7 @@
 
 import { fondre, normaliserUrl } from '../demo-exploration.mjs';
 import { nomDeFichier } from './lecture.mjs';
-import { EcheanceAtteinte, openAIStructured } from './openai.mjs';
-import { RAPPROCHEMENT_MODEL } from './rapprochement.mjs';
+import { DEMO_MODEL, EcheanceAtteinte, openAIStructured } from './openai.mjs';
 import { dateIso, dateLisible, inChunks } from './texte.mjs';
 
 /* SÉLECTION DES PROJETS DE LA CARTE.
@@ -29,7 +28,6 @@ import { dateIso, dateLisible, inChunks } from './texte.mjs';
    que chaque opération reçoit un verdict, garde celles qui n'en ont pas, et
    classe les gardées par ampleur. Pas de plafond : une ville qui mène trente
    projets réels les montre tous, un village qui en a trois les garde. */
-const SELECTION_MODEL = process.env.DEMO_SELECTION_MODEL || RAPPROCHEMENT_MODEL;
 
 /* UNE GRANDE VILLE SE JUGE PAR LOTS.
 
@@ -214,7 +212,7 @@ export async function selectionnerLesProjets(commune, operations, pdfs = [], ech
       : fiches;
     return openAIStructured(
       [{ role: 'system', content: consigneSelection(commune, aujourdhui, parLot) }, { role: 'user', content: JSON.stringify(contenu) }],
-      'selection_projets', SELECTION_SCHEMA, 800 + 150 * indices.length, 150000, 0, SELECTION_MODEL, 3, {}, echeance
+      'selection_projets', SELECTION_SCHEMA, 800 + 150 * indices.length, 150000, 0, DEMO_MODEL, 3, echeance
     );
   };
   // Les lots partent ensemble ; ranger() ne retient de chacun que les verdicts attendus de lui

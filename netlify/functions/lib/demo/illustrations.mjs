@@ -7,7 +7,7 @@
 
 import { cleImage, imagesDuPdf, telechargerImage } from './images.mjs';
 import { nomDeFichier } from './lecture.mjs';
-import { openAIStructured } from './openai.mjs';
+import { DEMO_MODEL, openAIStructured } from './openai.mjs';
 import { fetchWithTimeout, lireJson, UA } from './reseau.mjs';
 import {
   communeHost, GENERIC_PROJECT_WORDS, hostOf, motsSignificatifs, stripHtml, unaccentLower,
@@ -155,13 +155,6 @@ const ILLUS_JUGEMENT_SCHEMA = {
   required: ['images', 'meilleure'],
 };
 
-/* Modèle du juge des illustrations. Mesure du banc le 10/11/2026 : gpt-4o
-   classait « projet » la première image d'une page même quand c'était une
-   photo d'illustration (un cône de chantier), et « générique » la même image
-   plus bas dans la liste. gpt-4.1 coûte moins cher par jeton d'entrée et
-   compte une image en basse définition au même prix. */
-const ILLUS_JUGE_MODEL = process.env.DEMO_ILLUS_JUGE_MODEL || 'gpt-4.1';
-
 /* Le juge décrit chaque image avant de la classer : sans cette description,
    il classait « projet » un tableau de financement, une légende de carte ou
    des mains posées sur un plan, du seul fait qu'ils venaient de la page du
@@ -186,7 +179,7 @@ Dans « meilleure », donne l'index de l'image « projet » qui ferait le mieux 
     content.push({ type: 'input_text', text: `Image ${i}, ${c.provenance}${fichier ? `, fichier « ${fichier.slice(0, 90)} »` : ''}${c.legende ? `, légende : « ${c.legende} »` : ''}` });
     content.push({ type: 'input_image', image_url: `data:${c.ct};base64,${Buffer.from(c.octets).toString('base64')}`, detail: 'low' });
   });
-  const out = await openAIStructured([{ role: 'user', content }], 'jugement_images', ILLUS_JUGEMENT_SCHEMA, 120 + 60 * images.length, 30000, 0, ILLUS_JUGE_MODEL, 5, {}, echeance);
+  const out = await openAIStructured([{ role: 'user', content }], 'jugement_images', ILLUS_JUGEMENT_SCHEMA, 120 + 60 * images.length, 30000, 0, DEMO_MODEL, 5, echeance);
   const natures = images.map((_, i) => out.images?.find((x) => x.index === i)?.nature || 'autre');
   const montre = images.map((_, i) => out.images?.find((x) => x.index === i)?.montre || '');
   return { natures, montre, meilleure: Number.isInteger(out.meilleure) ? out.meilleure : -1 };
