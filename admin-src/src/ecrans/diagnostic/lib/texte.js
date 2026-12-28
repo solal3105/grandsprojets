@@ -43,8 +43,11 @@ export function brouillonPropre(texte) {
   return t
 }
 
-/** La réponse sans ses renvois ni son gras, pour la copier ou la résumer. */
-export const texteSimple = (texte) => String(texte || '').replace(/\s*\[\[[^\]]+\]\]/g, '').replace(/\*\*/g, '').replace(/\n{3,}/g, '\n\n').trim()
+// Un lien vers le web, tel que le moteur l'écrit : [son nom](son adresse).
+export const LIEN = /\[([^[\]]+)\]\((https?:\/\/[^\s)]+)\)/g
+
+/** Un texte sans ses renvois, son gras ni les adresses de ses liens, qui gardent leur nom : une diapositive, une cellule. */
+export const texteSimple = (texte) => String(texte || '').replace(LIEN, '$1').replace(/\s*\[\[[^\]]+\]\]/g, '').replace(/\*\*/g, '').replace(/\n{3,}/g, '\n\n').trim()
 
 const domaine = (url) => url.replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0]
 

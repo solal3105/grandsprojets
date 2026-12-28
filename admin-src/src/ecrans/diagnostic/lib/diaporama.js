@@ -69,9 +69,11 @@ function couverture(p, doc, { territoire, date, carte }) {
   s.addText([{ text: territoire, options: { bold: true, color: 'FFFFFF', breakLine: true } }, { text: `${date} · Open Projets`, options: { color: 'A7ADBA' } }], { x: X, y: 6.35, w: texte, h: 0.7, fontFace: POLICE, fontSize: 12, margin: 0, valign: 'bottom' })
 }
 
+// L'essentiel d'un document qui n'en a pas écrit est ce que disent ses parties, dont chaque titre est un message : ses
+// chiffres clés restaient seuls en haut d'une diapositive vide (Grenoble, 28/12/2026).
 function essentiel(p, doc) {
-  const cles = (doc.chiffres_cles || []).slice(0, 4), bref = (doc.en_bref || []).map(texteSimple)
-  if (!cles.length && !bref.length) return
+  if (!doc.chiffres_cles?.length && !doc.en_bref?.length) return
+  const cles = (doc.chiffres_cles || []).slice(0, 4), bref = (doc.en_bref?.length ? doc.en_bref : doc.sections.map((s) => s.titre).filter(Boolean)).map(texteSimple)
   const s = p.addSlide({ masterName: 'contenu' })
   titre(s, 'Ce qu’il faut retenir')
   let y = 1.75
@@ -81,7 +83,7 @@ function essentiel(p, doc) {
       const x = X + i * (w + ecart)
       s.addShape('roundRect', { x, y, w, h: 1.75, fill: { color: DOUX }, line: { type: 'none' }, rectRadius: 0.12 })
       s.addText(k.valeur, { x: x + 0.25, y: y + 0.18, w: w - 0.5, h: 0.8, fontFace: POLICE, fontSize: 40, bold: true, color: ACCENT, margin: 0 })
-      s.addText(texteSimple(k.libelle), { x: x + 0.25, y: y + 0.98, w: w - 0.5, h: 0.65, fontFace: POLICE, fontSize: 14, color: GRIS, valign: 'top', margin: 0 })
+      s.addText(texteSimple(k.libelle), { x: x + 0.25, y: y + 0.98, w: w - 0.5, h: 0.65, fontFace: POLICE, fontSize: taillePour(k.libelle, [[70, 14], [Infinity, 12]]), color: GRIS, valign: 'top', margin: 0 })
     })
     y += 2.15
   }
