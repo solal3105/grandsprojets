@@ -128,13 +128,15 @@ export function pages({ titre, pied, content }) {
 // 10,5 à 9 points. En dessous, une note imprimée se lit mal.
 const ECHELLES = [1, 0.95, 0.9, 0.86], PLUS_PETIT = 7.5
 
-// Une définition dont les textes, les marges et les images sont réduits d'autant ; ce qui prend toute la largeur la garde.
+// Une définition dont les textes, les marges et les images sont réduits d'autant ; ce qui prend toute la largeur la garde, donc
+// la page aussi : seuls ses blancs du haut et du bas se réduisent.
 function reduire(noeud, e) {
   if (Array.isArray(noeud)) return noeud.map((n) => reduire(n, e))
   if (!noeud || Object.getPrototypeOf(noeud) !== Object.prototype) return noeud
   return Object.fromEntries(Object.entries(noeud).map(([cle, v]) => {
     if (cle === 'fontSize') return [cle, Math.min(v, Math.max(PLUS_PETIT, v * e))]
     if (cle === 'margin') return [cle, [].concat(v).map((m) => m * e)]
+    if (cle === 'pageMargins') return [cle, [v[0], v[1] * e, v[2], v[3] * e]]
     if (cle === 'width' && noeud.image && v < 495) return [cle, v * e]
     return [cle, reduire(v, e)]
   }))
