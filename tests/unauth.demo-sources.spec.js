@@ -5,6 +5,7 @@ import { arbitrerMarches } from '../netlify/functions/lib/demo/analyse.mjs';
 import { DEMO_MODEL, modeleQuiRaisonne, openAIStructured } from '../netlify/functions/lib/demo/openai.mjs';
 import { repertoireDe } from '../netlify/functions/lib/demo/repertoire.mjs';
 import { inspectMairieSite } from '../netlify/functions/lib/demo/site-mairie.mjs';
+import { retirerLesLiens } from '../netlify/functions/lib/redaction.mjs';
 
 /**
  * 0.117 - Démo : les sources que la recherche à la main trouvait et que le
@@ -129,6 +130,18 @@ test.describe('0.117 - Démo : marchés de la commune et site illisible', () => 
     // Le plus long raisonnement relevé à l'essai du 28/12/2026 prenait 848 jetons
     expect(corps[0].max_output_tokens).toBeGreaterThan(80 + 848);
     expect(corps[0].temperature).toBeUndefined();
+  });
+
+  /* Carte de Voiron, 28/12/2026 : « le bâtiment: isolation », « réduite; des
+     bandes ». Le nettoyage des liens retirait l'espace que le modèle avait
+     bien écrite. */
+  test('0.117.15 - le retrait des liens garde l\'espace française devant les signes doubles', () => {
+    expect(retirerLesLiens('Le confort du bâtiment : isolation, toiture ; ventilation. Et après ?'))
+      .toBe('Le confort du bâtiment\u00a0: isolation, toiture\u00a0; ventilation. Et après\u00a0?');
+    // Ce que laisse un lien retiré : rien devant un point ou une virgule
+    expect(retirerLesLiens('La page [du projet](https://a.fr/x) , puis https://a.fr/y . Fin')).toBe('La page du projet, puis. Fin');
+    // Ni une heure, ni l'alignement d'un tableau
+    expect(retirerLesLiens('Dès 18:30.\n\n| Lot | Prix |\n| :--- | :---: |')).toBe('Dès 18:30.\n\n| Lot | Prix |\n| :--- | :---: |');
   });
 
   test('0.117.4 - sans code INSEE, seule la recherche par l\'objet part', async () => {

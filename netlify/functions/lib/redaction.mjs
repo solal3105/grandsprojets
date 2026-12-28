@@ -74,10 +74,17 @@ const CITATION_PARENTHESE = /\s*\((?:source|voir|cf\.?)\s*:?[^)]*\)/gi;
    touché : le motif n'admet ni espace ni chiffre en fin, donc ni
    « (env. 160 hectares) » ni « (n°2021-1104) ». */
 const PARENTHESE_NOM_DE_SITE = /\s*\((?:[a-z0-9-]+\.)+[a-z]{2,}\)/gi;
+/* Un lien retiré laisse une espace devant la ponctuation qui le suivait. Elle
+   est de trop devant un point ou une virgule ; devant « ; », « : », « ! » et
+   « ? », le français en veut une, insécable pour que le signe ne passe pas
+   seul à la ligne suivante. Le signe doit finir son mot : l'alignement d'un
+   tableau (« | :--- ») n'est pas de la ponctuation. */
+const ESPACE_DE_TROP = / +([.,])/g;
+const ESPACE_FRANCAISE = / +([;:!?])(?=[\s»)*_]|$)/g;
 
 /**
  * Retire les liens et les attributions du corps d'un article, en gardant le
- * texte qu'ils portaient.
+ * texte qu'ils portaient et la ponctuation française qui l'entoure.
  * @param {string} markdown
  * @returns {string}
  */
@@ -88,7 +95,8 @@ export function retirerLesLiens(markdown) {
     .replace(PARENTHESE_NOM_DE_SITE, '')
     .replace(ADRESSE_NUE, ' ')
     .replace(/[ \t]{2,}/g, ' ')
-    .replace(/ +([.,;:!?])/g, '$1')
+    .replace(ESPACE_DE_TROP, '$1')
+    .replace(ESPACE_FRANCAISE, '\u00a0$1')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
