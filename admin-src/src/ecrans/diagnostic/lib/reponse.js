@@ -125,7 +125,7 @@ export function appliquer(r, e) {
       break
   }
   // Une carte composée par l'assistant ne montre un classement calculé que s'il l'y a mis (couche hotspots ou area_rank).
-  if (r.carte?.length && ['overlay', 'carte_composee'].includes(e.type)) {
+  if (r.carte && ['overlay', 'carte_composee'].includes(e.type)) {
     const gardees = new Set(r.carte.map((c) => c.key))
     r.ov = r.ov.filter((f) => !CLASSEMENTS.includes(f.properties.layer) || gardees.has(f.properties.layer.replace(/_label$/, '')))
   }

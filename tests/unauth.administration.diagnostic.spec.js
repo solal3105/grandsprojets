@@ -1787,4 +1787,19 @@ test.describe('20.10 - Diagnostic terrain : les calculs et la vue de Mapbox', ()
     await expect.poll(() => etatCarte(page, (m) => m.getLayoutProperty('carte_1~vol', 'visibility'))).toBe('none');
     await expect.poll(() => etatCarte(page, (m) => m.getPitch())).toBeLessThan(1);
   });
+  test('20.10.74 - Une carte composée sans aucune couche montre le lieu seul, pas ce que la recherche a lu', async ({ page }) => {
+    // Essai du 28/12/2026 : l'assistant demandait le lieu seul, et la page affichait toutes les couches lues, lignes de bus comprises.
+    const lus = { type: 'overlay', layer: 'accidents', label: 'Accidents corporels', features: ECOLES.map(([text, p], i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { ref: `accidents#${i}`, layer: 'accidents', nom: text } })) };
+    const quartier = { type: 'zone', id: 'z1', label: 'Abords de la gare', geojson: { type: 'Polygon', coordinates: [[[4.82, 45.75], [4.85, 45.75], [4.85, 45.78], [4.82, 45.78], [4.82, 45.75]]] } };
+    const seul = { type: 'carte_composee', remplacer: true, couches: [] };
+    let tour = 0;
+    await ouvrir(page, '/admin/diagnostic/', { relais: { reponse: () => (++tour === 1 ? repondre([quartier, lus], 'Sans carte composée.') : repondre([quartier, lus, seul], 'Le lieu seul.'))() } });
+    const accidents = () => etatCarte(page, (m) => (m.getLayer('accidents~pt') ? m.getLayoutProperty('accidents~pt', 'visibility') : 'absent'));
+    await poserEtAttendre(page, 'Quels accidents ici ?', 'Sans carte composée.');
+    await expect.poll(accidents).toBe('visible');
+    await poserEtAttendre(page, 'Fais-moi le rapport du quartier', 'Le lieu seul.');
+    await expect.poll(accidents).not.toBe('visible');
+    await expect(legende(page)).toContainText('Abords de la gare');
+    await expect(legende(page)).not.toContainText('Accidents corporels');
+  });
 });
