@@ -91,13 +91,15 @@ export const texteDesMorceaux = (morceaux) => morceaux.map((m) => m.texte || '')
 /**
  * Les phrases qui portent une partie sur une diapositive : tout son texte
  * quand `tient` dit qu'il s'y lit bien et qu'il en dit plus que les phrases
- * écrites pour elle (diapo), sinon ces phrases, sinon les trois premières de
+ * écrites pour elle (diapo), suivi des questions que celles-ci posent à la
+ * salle, sinon ces phrases, sinon les trois premières de
  * son texte, hors tableaux et renvois.
  */
 export function phrasesDe(section, tient = () => false) {
-  const diapo = (section.diapo || []).map(texteSimple), texte = phrasesDuTexte(section), long = (l) => l.join(' ').length
-  if (texte.length && long(texte) > long(diapo) && tient(texte)) return texte
-  return diapo.length ? diapo : texte.slice(0, 3)
+  const diapo = (section.diapo || []).map(texteSimple), ecrit = phrasesDuTexte(section), long = (l) => l.join(' ').length
+  const texte = [...ecrit, ...diapo.filter((p) => p.endsWith('?') && !ecrit.includes(p))]
+  if (ecrit.length && long(ecrit) > long(diapo) && tient(texte)) return texte
+  return diapo.length ? diapo : ecrit.slice(0, 3)
 }
 
 // Les phrases d'un texte, ligne par ligne ; une parole citée entre guillemets reste entière, même en plusieurs phrases.
