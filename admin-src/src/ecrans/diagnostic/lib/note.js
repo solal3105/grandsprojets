@@ -8,7 +8,7 @@
  * Le rapport de zone (doc.rapport) a sa propre mise en page (rapport.js). Le
  * PDF est fait dans le navigateur : rien n'est calculé ni gardé ailleurs.
  */
-import { ACCENT, ENCRE, GRIS, chargerPdf, dessin, enLigne, figure, lisible, pages, tableau, texteRiche } from './pdf.js'
+import { ACCENT, ENCRE, GRIS, chargerPdf, dessin, enLigne, enPdf, figure, lisible, pages, tableau, texteRiche } from './pdf.js'
 import { RESSERREE, carteDeLaPartie, cartesDuDocument, nomDuFichier } from './document.js'
 import { figuresDuDocument } from './dessins.js'
 import { avecLesPhotos } from './photos-documents.js'
@@ -90,7 +90,7 @@ export async function definitionNote(doc, { territoire, date, carteDe, dessins =
   const refs = ordre.map((r) => doc.refs.find((x) => x.ref === r)).filter(Boolean)
   if (refs.length) {
     content.push({ text: 'Les objets cités viennent de ces sources', style: 'section' })
-    content.push({ ol: refs.map((r) => ({ text: [{ text: r.group ? r.label : r.text || r.ref }, { text: `  ${r.group ? '' : r.layer || ''}`, color: GRIS }], fontSize: 9, margin: [0, 0, 0, 3] })) })
+    content.push({ ol: refs.map((r) => ({ text: [{ text: lisible(r.group ? r.label : r.text || r.ref) }, { text: `  ${r.group ? '' : r.layer || ''}`, color: GRIS }], fontSize: 9, margin: [0, 0, 0, 3] })) })
   }
   return pages({ titre: doc.titre, content, pied: `Note établie par l’assistant du Diagnostic terrain d’Open Projets le ${date}, à partir des données lues pour ${territoire}.` })
 }
@@ -104,7 +104,7 @@ export async function definitionNote(doc, { territoire, date, carteDe, dessins =
 export async function preparerNote(doc, options) {
   const pdfMake = await chargerPdf()
   const def = await (doc.rapport ? definitionRapport : definitionNote)(doc, options)
-  return { fichier: await pdfMake.createPdf(def).getBlob(), nom: nomDuFichier(doc.titre) }
+  return { fichier: await enPdf(pdfMake, def, doc.pages), nom: nomDuFichier(doc.titre) }
 }
 
 /**

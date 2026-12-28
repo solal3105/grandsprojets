@@ -9,7 +9,7 @@ import { geometrieDuProfil, noteDuProfil } from '../admin-src/src/ecrans/diagnos
 import { LARGEUR, figureDuProfil, figuresDeLaCoupe, figuresDuDocument, svgDeLaCoupe, svgDuProfil, svgDuRuban, tableauDeLaRue, tableauDuProfil } from '../admin-src/src/ecrans/diagnostic/lib/dessins.js';
 import { carteDeLaPartie, cartesDuDocument, dessinsDuDocument } from '../admin-src/src/ecrans/diagnostic/lib/document.js';
 import { definitionNote, resumeNote } from '../admin-src/src/ecrans/diagnostic/lib/note.js';
-import { lisible } from '../admin-src/src/ecrans/diagnostic/lib/pdf.js';
+import { chargerPdf, enPdf, lisible } from '../admin-src/src/ecrans/diagnostic/lib/pdf.js';
 import { composerWord } from '../admin-src/src/ecrans/diagnostic/lib/word.js';
 import { DESSIN_DIAPO, composerDiaporama, resumeDiaporama } from '../admin-src/src/ecrans/diagnostic/lib/diaporama.js';
 import { composerClasseur } from '../admin-src/src/ecrans/diagnostic/lib/classeur.js';
@@ -345,6 +345,27 @@ test.describe('0.122 - Dessins d\'une réponse dans ses documents', () => {
     expect(grand.length).toBe(2);
     expect(grand[0]).not.toContain('Rang 2');
     expect(grand[1]).toContain('Rang 2');
+  });
+
+  test('0.122.16 - Une note d\'une page en fait une quand la mise en page serrée le permet, et un intertitre ne reste jamais seul', async () => {
+    // Un point noir : la carte se mesure à sa largeur, son contenu n'importe pas
+    const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    const phrase = 'Le tronçon compte huit accidents, dont deux graves, et quatre impliquent un piéton sur la période. ';
+    const doc = (n) => ({
+      titre: 'La rue compte 51 accidents', objet: 'Note à l\'élue.', pages: 1, en_bref: [phrase, phrase], limites: phrase,
+      sections: [{ titre: 'Un secteur ressort', texte: phrase.repeat(2), carte: 0 }, { titre: 'Les témoignages', texte: phrase.repeat(n) }],
+    });
+    const pdfMake = await chargerPdf();
+    const pagesDe = async (n, voulues) => {
+      const def = await definitionNote(doc(n), { territoire: 'Besançon', date: '28 décembre 2026', carteDe: () => ({ image, legende: [{ couleur: '#5b33a8', texte: 'La rue' }] }) });
+      return (Buffer.from(await (await enPdf(pdfMake, def, voulues)).arrayBuffer()).toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+    };
+    expect([await pagesDe(9), await pagesDe(9, 1)]).toEqual([2, 1]);
+    // Trop longue même serrée, elle garde toutes ses pages et sa mise en page ordinaire
+    expect(await pagesDe(60, 1)).toBe(await pagesDe(60));
+    const { pageBreakBefore } = await definitionNote(doc(1), { territoire: 'Besançon', date: '28 décembre 2026', carteDe: () => null });
+    const suivi = (n) => pageBreakBefore({ style: 'section', startPosition: { verticalRatio: 0.9 } }, { getFollowingNodesOnPage: () => Array(n).fill({}) });
+    expect([suivi(0), suivi(1)]).toEqual([true, false]);
   });
 
   test('0.122.11 - Le classeur a une feuille par rue, ses séquences et leurs largeurs en nombres, et une par profil, ses tronçons', () => {
