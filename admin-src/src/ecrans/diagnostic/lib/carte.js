@@ -290,7 +290,8 @@ export function dessusDessous(ordre, styles, ov) {
  * @returns {{ couches, styles, ordre, couleur: (k) => string, echelle: (k, champ?) => [string, string][], degrade: (k) => object|null, classement: boolean, encreRenvois: boolean }}
  */
 export function planDeCarte(r, T) {
-  const composee = r.carte?.length ? Object.fromEntries(r.carte.map((c) => [c.key, c])) : null
+  // Composée sans aucune couche, elle montre le lieu seul : ce n'est pas l'absence de composition (r.carte à null).
+  const composee = r.carte ? Object.fromEntries(r.carte.map((c) => [c.key, c])) : null
   const voulus = composee ? Object.fromEntries(r.carte.map((c) => [c.key, [c.couleur_par, c.taille_par, c.etiquette_par, c.effectif_par].filter(Boolean)])) : {}
   const couches = couchesDe(r, T, voulus)
   const styles = {}

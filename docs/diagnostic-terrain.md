@@ -173,7 +173,8 @@ reconnaît aucun mot : elle dessine ce qu'on lui dit (`lib/carte.js`,
 `lib/dessin.js`). Le moteur ne rend pas sans carte composée une réponse qui a
 fait une zone ou posé des objets : il la renvoie une fois à l'assistant. Une
 réponse qui n'a pas composé sa carte montre ses zones et les objets que ses
-outils ont posés. Tout se reprend dans les
+outils ont posés. Une carte composée sans aucune couche, elle, montre le lieu
+seul : ses zones et ses tracés. Tout se reprend dans les
 réglages de la carte (« Objets montrés »).
 
 La carte qu'on regarde part avec la question suivante (`carte_affichee`,
