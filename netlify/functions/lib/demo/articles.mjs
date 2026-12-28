@@ -8,7 +8,7 @@
 import { prochaineEtape } from '../demo-tranches.mjs';
 import { blocSources, hoteLisible, promptArticle, retirerLesLiens } from '../redaction.mjs';
 import { nomDeFichier } from './lecture.mjs';
-import { openAIStructured } from './openai.mjs';
+import { DEMO_MODEL, openAIStructured } from './openai.mjs';
 import { PHASE_BUDGET_MS } from './reglages.mjs';
 import { sourcesDuProjet } from './sources-projet.mjs';
 import { aujourdhuiEnLettres, dateLisible } from './texte.mjs';
@@ -33,14 +33,15 @@ import { aujourdhuiEnLettres, dateLisible } from './texte.mjs';
 
    Le rédacteur peut aussi répondre que les sources ne disent presque rien du
    projet : une tribune de quelques lignes, un remerciement. La fiche garde
-   alors sa description, sans article qui n'apprendrait rien de plus. */
+   alors sa description, sans article qui n'apprendrait rien de plus.
+
+   Le rédacteur est le modèle des autres étapes (DEMO_MODEL). Notes à l'aveugle
+   du 28/12/2026 sur 20 projets de quatre communes, à sources et consigne
+   identiques : gpt-6-luna fait mieux que gpt-5.4-mini, employé jusque-là, sur
+   14 projets, aussi bien sur 4, moins bien sur 2, pour un huitième du prix et
+   la même durée. */
 // Plafond de sortie d'un article, hors raisonnement (plafondDeSortie)
 const ARTICLE_MAX_TOKENS = 6000;
-/* Le rédacteur, à raisonnement bas. Au banc du 13/11/2026, gpt-5.4-mini
-   obtenait 12,4 sur 20 là où gpt-4.1-mini obtenait 9,1 avec la même entrée,
-   qu'il mêlait aux opérations voisines ; gpt-5.4 coûtait d'avance plus que la
-   rédaction précédente et n'a pas été retenu. */
-const REDACTION_MODEL = process.env.DEMO_REDACTION_MODEL || 'gpt-5.4-mini';
 
 const ARTICLE_SCHEMA = {
   type: 'object',
@@ -98,7 +99,7 @@ export async function ecrireLArticle(commune, projet, sources, autres, timeoutMs
   if (!lues.length) throw new SansArticle('aucune source lisible');
   const system = promptArticle({ commune: commune.nom, autres, aujourdhui: aujourdhuiEnLettres() });
   const out = await openAIStructured([{ role: 'system', content: system }, { role: 'user', content: entreeDuRedacteur(commune, projet, lues) }],
-    'article_projet', ARTICLE_SCHEMA, ARTICLE_MAX_TOKENS, timeoutMs, 0, REDACTION_MODEL, 1);
+    'article_projet', ARTICLE_SCHEMA, ARTICLE_MAX_TOKENS, timeoutMs, 0, DEMO_MODEL, 1);
   if (out.assez_de_matiere === false) throw new SansArticle('les sources ne disent presque rien du projet');
   const markdown = retirerLesLiens(String(out.markdown || '').replace(MARQUEURS_DE_SOURCES, '').trim());
   if (!markdown) throw new Error('Article vide');
