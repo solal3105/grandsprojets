@@ -14,7 +14,7 @@ export const lisible = (t) => String(t ?? '').replace(/\u202f/g, '\u00a0').repla
 
 /** pdfmake et ses polices, chargés au premier document. */
 export async function chargerPdf() {
-  const [{ default: pdfMake }, { default: polices }] = await Promise.all([import('pdfmake/build/pdfmake'), import('pdfmake/build/vfs_fonts')])
+  const [{ default: pdfMake }, { default: polices }] = await Promise.all([import('pdfmake/build/pdfmake.js'), import('pdfmake/build/vfs_fonts.js')])
   pdfMake.addVirtualFileSystem(polices)
   return pdfMake
 }
@@ -107,8 +107,9 @@ export function dessin(f, largeur = 495) {
 export function pages({ titre, pied, content }) {
   return {
     pageSize: 'A4', pageMargins: [50, 50, 50, 56],
-    // Un intertitre ne reste jamais seul en bas de page.
-    pageBreakBefore: (n) => n.style === 'section' && n.startPosition?.verticalRatio > 0.8,
+    // Un intertitre ne reste jamais seul en bas de page : il passe à la suivante quand rien ne le suit sur la sienne. Le
+    // renvoyer dès les quatre cinquièmes de la page laissait un grand blanc et ajoutait une page.
+    pageBreakBefore: (n, { getFollowingNodesOnPage }) => n.style === 'section' && !getFollowingNodesOnPage().length,
     info: { title: titre, author: 'Diagnostic terrain, Open Projets' },
     content,
     footer: (page, total) => ({ columns: [{ text: pied, width: '*' }, { text: `Page ${page} sur ${total}`, width: 70, alignment: 'right' }], margin: [50, 18, 50, 0], fontSize: 7.5, color: '#7a8492' }),
@@ -121,4 +122,43 @@ export function pages({ titre, pied, content }) {
       legende: { fontSize: 8.5, color: GRIS, lineHeight: 1.25 },
     },
   }
+}
+
+// Les mises en page essayées pour tenir une longueur demandée, de la plus aérée à la plus serrée : le texte courant y va de
+// 10,5 à 9 points. En dessous, une note imprimée se lit mal.
+const ECHELLES = [1, 0.95, 0.9, 0.86], PLUS_PETIT = 7.5
+
+// Une définition dont les textes, les marges et les images sont réduits d'autant ; ce qui prend toute la largeur la garde, donc
+// la page aussi : seuls ses blancs du haut et du bas se réduisent.
+function reduire(noeud, e) {
+  if (Array.isArray(noeud)) return noeud.map((n) => reduire(n, e))
+  if (!noeud || Object.getPrototypeOf(noeud) !== Object.prototype) return noeud
+  return Object.fromEntries(Object.entries(noeud).map(([cle, v]) => {
+    if (cle === 'fontSize') return [cle, Math.min(v, Math.max(PLUS_PETIT, v * e))]
+    if (cle === 'margin') return [cle, [].concat(v).map((m) => m * e)]
+    if (cle === 'pageMargins') return [cle, [v[0], v[1] * e, v[2], v[3] * e]]
+    if (cle === 'width' && noeud.image && v < 495) return [cle, v * e]
+    return [cle, reduire(v, e)]
+  }))
+}
+
+/**
+ * Le PDF d'une définition, dans la mise en page la plus aérée qui tient en `voulues` pages, la longueur demandée. Une note
+ * demandée « d'une page » en faisait deux (Besançon, 28/12/2026) : l'assistant compte la place de chaque élément avant
+ * d'écrire, seule la mise en page faite dit ce qui tient. Un contenu trop long même serré garde la mise en page ordinaire.
+ */
+export async function enPdf(pdfMake, def, voulues) {
+  const faire = async (e) => {
+    let total = 0
+    const { footer, ...reste } = def
+    const fichier = await pdfMake.createPdf({ ...reduire(reste, e), footer: (page, n) => { total = n; return footer(page, n) } }).getBlob()
+    return { fichier, total }
+  }
+  const aeree = await faire(1)
+  if (!voulues || aeree.total <= voulues) return aeree.fichier
+  for (const e of ECHELLES.slice(1)) {
+    const serree = await faire(e)
+    if (serree.total <= voulues) return serree.fichier
+  }
+  return aeree.fichier
 }

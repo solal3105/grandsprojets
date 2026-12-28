@@ -67,7 +67,10 @@ une image PNG faite par le navigateur (`enImage`), au triple de sa taille pour
 Word, au quadruple pour une diapositive, chaque dessin sur sa propre
 diapositive ; le classeur en reçoit les chiffres, une feuille par rue (ses
 séquences et leurs largeurs mesurées) et une par profil (ses tronçons de
-pente). Un document ne défile pas : une rue plus longue que la ligne revient à
+pente). Une note PDF dont la
+longueur est demandée (`doc.pages`) se compose, puis se resserre jusqu'à 9 points
+si elle déborde (`enPdf` de `lib/pdf.js`) ; trop longue même ainsi, elle garde sa
+mise en page ordinaire. Un document ne défile pas : une rue plus longue que la ligne revient à
 la ligne (trois lignes au plus sur une page, deux sur une diapositive), et une
 rue plus longue encore serre ses longueurs, ce que dit la note sous le dessin.
 La rue posée sur la carte n'entre dans aucun document.
