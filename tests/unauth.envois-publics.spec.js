@@ -340,7 +340,7 @@ test.describe('0.96 - Envois sans compte : l’origine transmise aux fonctions',
      toutes les adresses, POST compris. Netlify donnait alors aux fonctions
      l'adresse de son propre serveur, et le plafond « par origine » était commun
      à tous les visiteurs. Seule la configuration le garantit : on la lit. */
-  test('0.96.17 - Aucune edge function ne se place devant un envoi à /api/', async () => {
+  test('0.96.17 - Aucune edge function ne se place devant un envoi à /api/', () => {
     const surLesEnvois = (chemin) => chemin === '/*' || chemin.startsWith('/api');
     const lectureSeule = (methodes) => methodes.length > 0 && methodes.every((m) => ['GET', 'HEAD'].includes(m));
     const textes = (valeur = '') => [...valeur.matchAll(/["']([^"']+)["']/g)].map((m) => m[1]);
@@ -355,10 +355,12 @@ test.describe('0.96 - Envois sans compte : l’origine transmise aux fonctions',
 
     // Une fonction peut aussi se déclarer dans son propre fichier
     const dossier = 'netlify/edge-functions';
-    const desFichiers = await Promise.all(readdirSync(dossier).filter((f) => f.endsWith('.js')).map(async (f) => {
-      const { config = {} } = await import(`../${dossier}/${f}`);
-      return { nom: f, chemins: [config.path ?? []].flat(), methodes: [config.method ?? []].flat() };
-    }));
+    const desFichiers = readdirSync(dossier).filter((f) => f.endsWith('.js')).map((f) => {
+      const config = readFileSync(`${dossier}/${f}`, 'utf8').split('export const config =')[1] ?? '';
+      const champ = (nom) => textes(config.match(new RegExp(`${nom}:\\s*(\\[[^\\]]*\\]|["'][^"']+["'])`))?.[1]);
+      return { nom: f, chemins: champ('path'), methodes: champ('method') };
+    });
+    expect(desFichiers.find((d) => d.nom === 'lien-court.js')?.chemins).toEqual(['/l/*']);
 
     const fautives = [...duToml, ...desFichiers].filter((d) => d.chemins.some(surLesEnvois) && !lectureSeule(d.methodes));
     expect(fautives).toEqual([]);

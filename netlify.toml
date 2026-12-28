@@ -30,8 +30,8 @@
 # Une edge function placée devant une fonction réémet la requête : pour un POST,
 # la fonction reçoit alors dans context.ip l'adresse du serveur de Netlify, la
 # même pour tous, au lieu de celle du visiteur, et les plafonds par origine
-# comptent tout le monde ensemble. Seules les pages se redirigent, donc les
-# seules lectures passent par ici (essai 0.96.17).
+# comptent tout le monde ensemble. Seules les pages se redirigent, donc seuls
+# les GET passent par ici (essai 0.96.17).
 [[edge_functions]]
   path = "/*"
   method = "GET"
