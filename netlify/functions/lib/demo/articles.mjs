@@ -34,8 +34,7 @@ import { aujourdhuiEnLettres, dateLisible } from './texte.mjs';
    Le rédacteur peut aussi répondre que les sources ne disent presque rien du
    projet : une tribune de quelques lignes, un remerciement. La fiche garde
    alors sa description, sans article qui n'apprendrait rien de plus. */
-/* Plafond de sortie d'un article, raisonnement compris : gpt-5.4-mini compte
-   ses jetons de raisonnement dans la sortie. */
+// Plafond de sortie d'un article, hors raisonnement (plafondDeSortie)
 const ARTICLE_MAX_TOKENS = 6000;
 /* Le rédacteur, à raisonnement bas. Au banc du 13/11/2026, gpt-5.4-mini
    obtenait 12,4 sur 20 là où gpt-4.1-mini obtenait 9,1 avec la même entrée,
@@ -99,7 +98,7 @@ export async function ecrireLArticle(commune, projet, sources, autres, timeoutMs
   if (!lues.length) throw new SansArticle('aucune source lisible');
   const system = promptArticle({ commune: commune.nom, autres, aujourdhui: aujourdhuiEnLettres() });
   const out = await openAIStructured([{ role: 'system', content: system }, { role: 'user', content: entreeDuRedacteur(commune, projet, lues) }],
-    'article_projet', ARTICLE_SCHEMA, ARTICLE_MAX_TOKENS, timeoutMs, null, REDACTION_MODEL, 1, { reasoning: { effort: 'low' } });
+    'article_projet', ARTICLE_SCHEMA, ARTICLE_MAX_TOKENS, timeoutMs, 0, REDACTION_MODEL, 1);
   if (out.assez_de_matiere === false) throw new SansArticle('les sources ne disent presque rien du projet');
   const markdown = retirerLesLiens(String(out.markdown || '').replace(MARQUEURS_DE_SOURCES, '').trim());
   if (!markdown) throw new Error('Article vide');

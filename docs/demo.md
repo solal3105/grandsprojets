@@ -505,22 +505,16 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
   dit « carte d'essai », et leur hub et leurs fiches disent qu'Open Projets
   publie leurs projets sans la commune (`provenance()` de
   `netlify/lib/project-seo.mjs`)
-- Modèles IA : `gpt-4o` par défaut (`DEMO_OPENAI_MODEL`) ; le tri, le
-  rapprochement, la sélection et le juge des images sont sur `gpt-4.1`, le
-  rattachement des lieux et les articles sur `gpt-5.4-mini`, chacun avec sa
-  propre variable, en tête de son module. Les **tâches
-  unitaires** - lire une page - tournent sur un modèle léger
-  (`DEMO_OPENAI_MODEL_LIGHT`, `gpt-4o-mini` par défaut) : un petit problème
-  fermé n'a pas besoin d'un grand modèle, et à l'échelle de quatre-vingt-dix
-  pages c'est ce qui rend la lecture page par page moins chère que l'ancien
-  dépouillement en bloc. Le **tri des intitulés** reste en revanche sur le
-  grand modèle : c'est un jugement, et mesure faite sur Vannes, le léger
-  n'écarte que 9 adresses sur 280 là où le grand en écarte 189, chaque adresse
-  gardée à tort se payant ensuite en lecture. Les appels de
-  vision ont leur propre variable `DEMO_OPENAI_VISION_MODEL`, qui pointe par
-  défaut sur le même modèle : **ne pas y mettre un modèle léger**, mesure faite
-  le juge d'image y passe de 953 à 13 565 tokens d'entrée par appel, ces
-  modèles facturant les images à un tarif de tokens bien plus élevé
+- Modèles IA : `gpt-6-luna` à raisonnement bas pour toutes les étapes
+  (`DEMO_MODEL`, dans `openai.mjs`), sauf le rattachement des lieux et les
+  articles, sur `gpt-5.4-mini`, chacun avec sa propre variable en tête de son
+  module. Choix fait à l'aveugle le 28/12/2026 sur des appels réels, avant le
+  retrait de `gpt-4o` et de `gpt-4.1` par OpenAI (14/01/2027) : au moins aussi
+  bon qu'eux à un ou deux cas près, pour un tiers du prix de l'analyse. Deux
+  pièges en changeant de modèle. L'effort de raisonnement s'écrit toujours
+  (`effortDe`) : sans raisonnement, `gpt-6-luna` se trompe de logo et part en
+  dizaines de recherches web. Et le raisonnement compte dans le plafond de
+  sortie : il a sa place en plus de la réponse (`plafondDeSortie`)
 - Coût IA : chaque appel journalise ses tokens (`[demo-tokens] <schéma> input= output= total=`)
   et le cumul est persisté dans `demo_runs.tokens_in` / `tokens_out`. Le
   compteur est remis à zéro en tête de chaque invocation : sans cela, un
@@ -533,11 +527,11 @@ Suivi : `select followup_status, followup_reason, count(*) from demo_leads group
 |---|---|---|
 | `tri_liens` | un par lot de 150 intitulés, écarte l'évident | ~5 500 tokens |
 | `lecture_page` | **un par page ouverte**, le gros poste | ~2 500 entrée / 300 sortie |
-| `rapprochement_operations` | par lot de projets, réunit ceux qui sont une même opération (`gpt-4.1`) | non mesuré ici |
-| `selection_projets` | choisit les projets montrés (`gpt-4.1`) | non mesuré ici |
+| `rapprochement_operations` | par lot de projets, réunit ceux qui sont une même opération | non mesuré ici |
+| `selection_projets` | choisit les projets montrés | non mesuré ici |
 | `avis_marches` | une fois, les avis BOAMP en une passe | ~8 000 tokens |
 | `article_projet` | **un par fiche**, gpt-5.4-mini à raisonnement bas, sur le texte des sources du projet, sans recherche web | ~10 000 à 25 000 entrée / 1 500 sortie, 0,007 $ en moyenne |
-| `jugement_images` | un par projet (`gpt-4.1`), images en `detail: 'low'` | ~950 tokens (mesuré avec l'ancien juge) |
+| `jugement_images` | un par projet, images en `detail: 'low'` | ~950 tokens (mesuré avec l'ancien juge) |
 | `logo_commune` | une fois, jusqu'à 4 candidats logo et 3 icônes du site en `detail: 'low'` | ~400 tokens |
 | `rattachement_lieux` | par lot, situe les projets sans emplacement parmi les lieux de la commune (`gpt-5.4-mini`) | non mesuré ici |
 | `tri_boamp` | **conditionnel** : seulement si les avis dépassent le plafond | ~4 500 tokens |

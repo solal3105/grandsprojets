@@ -6,7 +6,7 @@
    ============================================================================ */
 
 import { contientPoint, fusionnerGeometries, pointsDe } from './geometrie.mjs';
-import { OPENAI_MODEL, OPENAI_MODEL_LIGHT, openAIStructured } from './openai.mjs';
+import { DEMO_MODEL, openAIStructured } from './openai.mjs';
 import { fetchWithTimeout, isSafePublicUrl, lireJson, UA } from './reseau.mjs';
 import { nomDistinctifEpci } from './site-mairie.mjs';
 import { unaccentLower } from './texte.mjs';
@@ -216,7 +216,7 @@ async function preselectionnerUnLot(admin, jeux) {
 
 Donne l'index des jeux dont les objets peuvent être des secteurs, des opérations ou des tracés d'aménagement désignés par un nom propre : zones d'aménagement concerté, opérations ou programmes d'aménagement, projets urbains, secteurs de renouvellement urbain, secteurs d'orientations d'aménagement d'un plan local d'urbanisme, itinéraires cyclables en projet. Les plus prometteurs d'abord, ${OUVERT_CANDIDATS_PAR_LOT} au plus. Liste vide si aucun ne convient.`;
   const out = await openAIStructured([{ role: 'system', content: system }, { role: 'user', content: liste }],
-    'jeux_amenagement', PRESELECTION_SCHEMA, 200, 15000, 0, OPENAI_MODEL_LIGHT, 1);
+    'jeux_amenagement', PRESELECTION_SCHEMA, 200, 15000, 0, DEMO_MODEL, 1);
   return [...new Set((out.jeux || []).filter((i) => Number.isInteger(i) && jeux[i]))].slice(0, OUVERT_CANDIDATS_PAR_LOT).map((i) => jeux[i]);
 }
 
@@ -278,7 +278,7 @@ Pour chaque jeu, dis d'abord si ses objets sont des opérations, des secteurs de
 
 Dis ensuite quel champ porte le NOM PROPRE de chaque objet (« ZAC des Prés », « Secteur Gare », « Réseau express vélo n° 3 ») : pas un code, pas un identifiant, pas une nature ou un type générique, pas une date, pas un nom de commune, et pas le simple nom de la rue où se trouve l'objet. Un nom propre distingue un objet des autres : un champ qui range les objets en quelques catégories (niveau de réseau, type, état, maître d'ouvrage) n'en porte pas, même si ses valeurs ont des majuscules. Quand plusieurs champs en portent un, choisis celui de l'opération d'ensemble plutôt que celui d'un lot ou d'un îlot. Chaîne vide si aucun champ ne porte un tel nom. Dis enfin ce que sont les valeurs du champ choisi : le nom propre de chaque opération, ou une catégorie que partagent beaucoup d'objets (compare le nombre de valeurs distinctes au nombre d'objets).`;
   const out = await openAIStructured([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(descriptions) }],
-    'jugement_jeux', JUGEMENT_JEUX_SCHEMA, 200 + 120 * jeux.length, 15000, 0, OPENAI_MODEL, 1);
+    'jugement_jeux', JUGEMENT_JEUX_SCHEMA, 200 + 120 * jeux.length, 15000, 0, DEMO_MODEL, 1);
   const parIndex = new Map((out.jeux || []).map((x) => [x.index, x]));
   return jeux.map((_, i) => {
     const x = parIndex.get(i);

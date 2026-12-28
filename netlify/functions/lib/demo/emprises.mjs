@@ -6,7 +6,7 @@
    ============================================================================ */
 
 import { allegerLaGeometrie, centroidOf, contientPoint, extentAcceptable, surfaceM2 } from './geometrie.mjs';
-import { OPENAI_MODEL_LIGHT, openAIStructured } from './openai.mjs';
+import { DEMO_MODEL, openAIStructured } from './openai.mjs';
 import { GEOPF_WFS } from './repertoire.mjs';
 import { fetchWithTimeout, lireJson, UA } from './reseau.mjs';
 import { inChunks, unaccentLower } from './texte.mjs';
@@ -55,7 +55,7 @@ async function formesDesProjets(commune, projets) {
     const system = `Pour chaque projet de ${commune.nom}, dis quelle forme il prend sur une carte : « perimetre » pour une opération d'aménagement d'ensemble sur tout un secteur (ZAC, lotissement, quartier en renouvellement, zone d'activités), « batiment » pour la construction ou la rénovation d'un bâtiment ou d'un équipement avec son terrain (école, gymnase, église, salle, crèche, mais aussi un immeuble ou une résidence, même situés dans une ZAC), « voie » pour des travaux sur une rue, une route, une piste cyclable, un pont ou un quai, « ponctuel » pour tout le reste (borne, plantation, mobilier, réseau enterré).`;
     const user = JSON.stringify(projets.map((p, i) => ({ index: i, titre: p.title, lieu: p.place || '', adresse: p.address || '', description: (p.description || '').slice(0, 240) })));
     const out = await openAIStructured([{ role: 'system', content: system }, { role: 'user', content: user }],
-      'formes_projets', EMPRISE_SCHEMA, 1500, 30000, 0.1, OPENAI_MODEL_LIGHT, 2);
+      'formes_projets', EMPRISE_SCHEMA, 1500, 30000, 0.1, DEMO_MODEL, 2);
     const parIndex = new Map((out.formes || []).map((f) => [f.index, f.forme]));
     return projets.map((_, i) => parIndex.get(i) || 'ponctuel');
   } catch (e) {

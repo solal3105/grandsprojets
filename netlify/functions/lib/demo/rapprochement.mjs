@@ -6,7 +6,7 @@
    ============================================================================ */
 
 import { estUnPdf, fondre, normaliserUrl } from '../demo-exploration.mjs';
-import { EcheanceAtteinte, OPENAI_MODEL, openAIStructured } from './openai.mjs';
+import { DEMO_MODEL, EcheanceAtteinte, openAIStructured } from './openai.mjs';
 import { CHAMPS_PROJET, CHAMPS_PROJET_REQUIS } from './reglages.mjs';
 import { lireSource } from './sources-projet.mjs';
 import { inChunks } from './texte.mjs';
@@ -54,7 +54,7 @@ La citation doit etre recopiee mot pour mot depuis l'objet ou la description de 
   try {
     const out = await openAIStructured(
       [{ role: 'system', content: system }, { role: 'user', content: `AVIS :\n\n${user}` }],
-      'avis_marches', AVIS_SCHEMA, 8000, 90000, 0.2, OPENAI_MODEL, 5, {}, echeance
+      'avis_marches', AVIS_SCHEMA, 8000, 90000, 0.2, DEMO_MODEL, 5, echeance
     );
     const parLien = new Map(boamp.map((b) => [b.link, b]));
     return (out.projets || []).map((p) => ({
@@ -94,7 +94,7 @@ La citation doit etre recopiee mot pour mot depuis l'objet ou la description de 
    membres, leur nom, la description qui les présente le mieux) et, pour
    chaque description écartée, sa raison. Le code ne juge rien : il vérifie que
    la réponse couvre chaque description une fois et une seule, puis fond. */
-export const RAPPROCHEMENT_MODEL = process.env.DEMO_RAPPROCHEMENT_MODEL || 'gpt-4.1';
+
 /* Descriptions jugées dans un même appel. Au-delà, la liste est découpée en
    lots qui gardent ensemble les descriptions d'une même page, puis les
    opérations des lots sont rapprochées entre elles par le même jugement.
@@ -202,7 +202,7 @@ async function jugerLeRapprochement(commune, projets, echeance = Infinity) {
   try {
     out = await openAIStructured(
       [{ role: 'system', content: consigneRapprochement(commune.nom) }, { role: 'user', content: JSON.stringify(liste) }],
-      'rapprochement_operations', RAPPROCHEMENT_SCHEMA, 600 + 60 * projets.length, 150000, 0, RAPPROCHEMENT_MODEL, 3, {}, echeance
+      'rapprochement_operations', RAPPROCHEMENT_SCHEMA, 600 + 60 * projets.length, 150000, 0, DEMO_MODEL, 3, echeance
     );
   } catch (e) {
     if (e instanceof EcheanceAtteinte) throw e;

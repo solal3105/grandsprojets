@@ -10,7 +10,7 @@ import { normaliserUrl } from '../demo-exploration.mjs';
 import { hoteLisible } from '../redaction.mjs';
 import { lirePage } from './lecture.mjs';
 import { looksLikeCode } from './liens.mjs';
-import { logUsage, postOpenAI, readBody } from './openai.mjs';
+import { DEMO_MODEL, effortDe, logUsage, plafondDeSortie, postOpenAI, readBody } from './openai.mjs';
 import { PAGE_TEXT_BRUT_CHARS } from './reglages.mjs';
 import { fetchCapped, UA } from './reseau.mjs';
 import { hostOf, inChunks, stripHtml, unaccentLower } from './texte.mjs';
@@ -57,7 +57,8 @@ async function chercher(cadre, commune, epciNom, mairieHost) {
     .filter(Boolean).join(', ');
   const angle = ANGLES[cadre];
   const corps = {
-    model: ARTICLE_MODEL,
+    model: DEMO_MODEL,
+    ...effortDe(DEMO_MODEL),
     input: [{
       role: 'system',
       content: angle.consigne(commune.nom, contexte ? ` (${contexte})` : ''),
@@ -65,7 +66,7 @@ async function chercher(cadre, commune, epciNom, mairieHost) {
       role: 'user',
       content: angle.question(commune.nom),
     }],
-    max_output_tokens: 1600,
+    max_output_tokens: plafondDeSortie(DEMO_MODEL, 1600),
     /* Sortie LIBRE, à rebours de tout le reste du fichier : contrainte par un
        schéma, la réponse arrive sans annotations (mesuré), et les annotations
        sont la seule source d'adresses réelles. Le texte n'est jamais lu. */
@@ -171,16 +172,6 @@ export async function moissonnerLaPresse(send, step, state, echeanceLecture = In
   step('presse', 'done', 'Presse et organismes publics dépouillés', `${lues} page(s) lue(s), ${recolte.length} opération(s) documentée(s)`);
   return recolte;
 }
-/* Le modèle de la recherche de presse, seul appel qui garde l'outil de
-   recherche web : la rédaction n'en a plus. Mesure du 10/11/2026 sur les
-   quatre communes du banc, étage presse rejoué en entier (recherche puis
-   lecture des articles) : gpt-4.1-mini rapporte autant d'opérations qui
-   nomment la commune que gpt-4.1 dans fin1 (2, 2, 2 et 3), dont le Vallon des
-   Hôpitaux à Saint-Genis-Laval et la ZAC centre-ville de Noyal ; la recherche
-   prend 4 à 5 s et lit 8 000 jetons de résultats au lieu de 17 500, au
-   cinquième du prix. Une recherche web ne rend jamais deux fois les mêmes
-   articles : la comparaison porte sur un tirage de chaque modèle. */
-const ARTICLE_MODEL = process.env.DEMO_ARTICLE_MODEL || 'gpt-4.1-mini';
 const ARTICLE_OUTIL = process.env.DEMO_ARTICLE_TOOL || 'web_search';
 /* Texte et citations d'une réponse de l'API Responses, pour la recherche de
    presse. Les annotations sont la SEULE source d'adresses réelles : invité à

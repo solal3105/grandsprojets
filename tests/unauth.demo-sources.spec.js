@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { avisDeLaCommune, fetchBoamp, prefixeSirenCommune } from '../netlify/functions/lib/demo/annonces.mjs';
 import { arbitrerMarches } from '../netlify/functions/lib/demo/analyse.mjs';
-import { modeleQuiRaisonne } from '../netlify/functions/lib/demo/openai.mjs';
+import { DEMO_MODEL, modeleQuiRaisonne, openAIStructured } from '../netlify/functions/lib/demo/openai.mjs';
 import { repertoireDe } from '../netlify/functions/lib/demo/repertoire.mjs';
 import { inspectMairieSite } from '../netlify/functions/lib/demo/site-mairie.mjs';
 
@@ -116,6 +116,19 @@ test.describe('0.117 - Démo : marchés de la commune et site illisible', () => 
     // Le placement des projets passe à gpt-5.4-mini (banc du 15/12/2026), qui refuse ce réglage
     expect(['gpt-5.4-mini', 'gpt-5.4-nano', 'o3'].every(modeleQuiRaisonne)).toBe(true);
     expect(['gpt-4o', 'gpt-4.1', 'gpt-4o-mini'].some(modeleQuiRaisonne)).toBe(false);
+  });
+
+  test('0.117.14 - un appel écrit son effort de raisonnement et lui laisse sa place, sans quoi la réponse est coupée', async () => {
+    const corps = [];
+    const vrai = globalThis.fetch;
+    globalThis.fetch = async (_, init) => { corps.push(JSON.parse(init.body)); return json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: '{"best_index":1}' }] }] }); };
+    try {
+      expect(await openAIStructured([], 'logo_commune', {}, 80)).toEqual({ best_index: 1 });
+    } finally { globalThis.fetch = vrai; }
+    expect(corps[0]).toMatchObject({ model: DEMO_MODEL, reasoning: { effort: 'low' } });
+    // Le plus long raisonnement relevé à l'essai du 28/12/2026 prenait 848 jetons
+    expect(corps[0].max_output_tokens).toBeGreaterThan(80 + 848);
+    expect(corps[0].temperature).toBeUndefined();
   });
 
   test('0.117.4 - sans code INSEE, seule la recherche par l\'objet part', async () => {

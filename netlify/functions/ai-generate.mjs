@@ -49,7 +49,7 @@ IMPORTANT : N'inclus AUCUN lien hypertexte inline [texte](url) dans le corps du 
 import { OPENAI_RESPONSES_URL, OPENAI_KEY, friendlyAIError, relayOpenAIStream } from './lib/ai-common.mjs';
 import { getCorsHeaders, errResp, preflightResp, getAuthedUser, isMemberOfVille, isValidCityCode } from './lib/http.mjs';
 import { createBudgetStore } from './lib/ai-budget.mjs';
-import { MODEL, MAX_OUTPUT_TOKENS, dailyEnvelope, reserveFor, costOf } from './lib/redaction-budget.mjs';
+import { MODEL, REASONING, MAX_OUTPUT_TOKENS, dailyEnvelope, reserveFor, costOf } from './lib/redaction-budget.mjs';
 import { randomUUID } from 'node:crypto';
 
 // Longueur maximale de chaque champ reçu, en caractères : au-dessus de ce que
@@ -196,6 +196,7 @@ export async function generate(request, { apiKey, corsHeaders, user, budget, fet
       },
       body: JSON.stringify({
         model: MODEL,
+        reasoning: REASONING,
         stream: true,
         ...(useWebSearch ? { tools: [{ type: 'web_search_preview' }] } : {}),
         input: [

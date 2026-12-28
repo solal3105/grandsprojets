@@ -5,7 +5,7 @@
    du logo et de la couleur de l'espace.
    ============================================================================ */
 
-import { OPENAI_VISION_MODEL, openAIStructured } from './openai.mjs';
+import { openAIStructured } from './openai.mjs';
 
 /* Une couleur ne devient celle de l'espace que si elle peut porter des boutons
    et des titres sur fond clair. Le controle ne rejetait que le blanc et le noir
@@ -28,7 +28,7 @@ export function couleurUtilisable(brute) {
   if (haut - bas < 0.15) return null;
   return hex;
 }
-// Formats rejetes par la vision gpt-4o : un seul suffit a faire echouer TOUT
+// Formats rejetes par la vision d'OpenAI : un seul suffit a faire echouer TOUT
 // l'appel (png/jpeg/webp/gif uniquement acceptes)
 const VISION_UNSUPPORTED_RE = /\.(svg|avif|tiff?|ico|bmp|heic|heif)(\?|#|$)/i;
 
@@ -136,7 +136,7 @@ color : la couleur de marque la plus saturée et identitaire du logo choisi, en 
       // detail 'low' : 85 tokens par image au lieu d'environ 1 100
       content.push({ type: 'input_image', image_url: url, detail: 'low' });
     });
-    const out = await openAIStructured([{ role: 'user', content }], 'logo_commune', LOGO_SCHEMA, 80, 30000, 0.2, OPENAI_VISION_MODEL);
+    const out = await openAIStructured([{ role: 'user', content }], 'logo_commune', LOGO_SCHEMA, 80, 30000);
 
     const idx = out.best_index;
     const logoUrl = (typeof idx === 'number' && idx >= 0 && idx < usables.length) ? usables[idx] : null;

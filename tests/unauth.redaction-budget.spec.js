@@ -106,10 +106,10 @@ test.describe('0.93 - Budget de la rédaction assistée', () => {
     expect(status).toBe(200);
     expect(events).toEqual([{ status: 'searching' }, { status: 'searching' }, { content: TEXT.delta }, '[DONE]']);
     expect(ai.calls).toHaveLength(1);
-    expect(ai.calls[0].body).toMatchObject({ model: MODEL, stream: true, max_output_tokens: MAX_OUTPUT_TOKENS.description, tools: [{ type: 'web_search_preview' }] });
+    expect(ai.calls[0].body).toMatchObject({ model: MODEL, reasoning: { effort: 'low' }, stream: true, max_output_tokens: MAX_OUTPUT_TOKENS.description, tools: [{ type: 'web_search_preview' }] });
 
     // 8 000 jetons d'entrée, 1 000 relus, 120 écrits, deux recherches.
-    const cost = 8000 * 2.5 + 1000 * 1.25 + 120 * 10 + 2 * SEARCH_MICRO;
+    const cost = 8000 * 0.1 + 1000 * 0.01 + 120 * 0.5 + 2 * SEARCH_MICRO;
     expect(costOf(USAGE, 2)).toBe(cost);
     const [call] = await callsOf(user.id, 'ville-reglee');
     expect(call).toMatchObject({ status: 'complete', phase: 'redaction-description', model: MODEL, request_id: 'req-essai' });
@@ -140,8 +140,8 @@ test.describe('0.93 - Budget de la rédaction assistée', () => {
     const request = demand({ city: 'ville-pleine' });
     // Un jour déjà presque entièrement dépensé.
     const envelope = dailyEnvelope(user.id, 'ville-pleine', DAY);
-    const first = await budget.reserve({ p_run: envelope, p_family: envelope, p_user: user.id, p_ville: 'ville-pleine', p_hash: randomUUID(), p_phase: 'redaction-article', p_model: MODEL, p_reserve: 950000, p_floor: 0 });
-    await budget.settle({ p_call: first.call_id, p_status: 'complete', p_charge: 950000, p_usage: null, p_result: null, p_request_id: '' });
+    const first = await budget.reserve({ p_run: envelope, p_family: envelope, p_user: user.id, p_ville: 'ville-pleine', p_hash: randomUUID(), p_phase: 'redaction-article', p_model: MODEL, p_reserve: 980000, p_floor: 0 });
+    await budget.settle({ p_call: first.call_id, p_status: 'complete', p_charge: 980000, p_usage: null, p_result: null, p_request_id: '' });
 
     const ai = fakeAI([TEXT, DONE]);
     const refused = await run(request, ai);
