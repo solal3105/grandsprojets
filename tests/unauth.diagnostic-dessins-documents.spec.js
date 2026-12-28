@@ -318,6 +318,8 @@ test.describe('0.122 - Dessins d\'une réponse dans ses documents', () => {
     const longue = await diapositive({ texte: `${court} `.repeat(20), diapo: ['Quatre accidents.'] });
     expect(longue).toContain('Quatre accidents.');
     expect(longue).not.toContain('Le carrefour en concentre deux.');
+    // Une parole citée en plusieurs phrases reste d'un seul tenant
+    expect(await diapositive({ texte: 'Deux témoignages lus.\n« Traversée complexe. Feux non cadencés. »', diapo: ['Deux témoignages.'] })).toContain('« Traversée complexe. Feux non cadencés. »');
     // Des phrases écrites pour la diapositive qui en disent plus que le texte restent les siennes
     expect(await diapositive({ texte: 'La rue est calme.', diapo: ['Quatre accidents en cinq ans, dont deux au carrefour.'] })).toContain('dont deux au carrefour');
   });

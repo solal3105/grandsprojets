@@ -100,7 +100,9 @@ export function phrasesDe(section, tient = () => false) {
   return diapo.length ? diapo : texte.slice(0, 3)
 }
 
+// Les phrases d'un texte, ligne par ligne ; une parole citée entre guillemets reste entière, même en plusieurs phrases.
 function phrasesDuTexte(section) {
-  const prose = String(section.texte || '').split('\n').filter((l) => l.trim() && !/^\s*\|/.test(l)).map((l) => l.replace(/^\s*([-•*]|\d+[.)])\s+/, '')).join(' ')
-  return texteSimple(prose).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý«])/).filter(Boolean)
+  const lignes = String(section.texte || '').split('\n').filter((l) => l.trim() && !/^\s*\|/.test(l)).map((l) => texteSimple(l.replace(/^\s*([-•*]|\d+[.)])\s+/, '')))
+  const ouverte = (p) => p.split('«').length > p.split('»').length
+  return lignes.flatMap((l) => l.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý«])/).reduce((ps, p) => (ps.length && ouverte(ps.at(-1)) ? [...ps.slice(0, -1), `${ps.at(-1)} ${p}`] : [...ps, p]), [])).filter(Boolean)
 }
