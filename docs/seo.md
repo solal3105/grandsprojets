@@ -190,6 +190,13 @@ caractères, en gardant des phrases entières si possible, sinon une ellipse.
 Le H1 et l'introduction visibles restent complets. Ajouter un nouveau guide
 ne demande aucun champ SEO supplémentaire ni modification du routeur.
 
+Le titre d'une fiche est son nom suivi de sa collectivité (`titreFiche`), sauf
+si la base lui en donne un pour la recherche
+(`contribution_uploads.search_title`) : celui-ci remplace la balise `title` et
+les titres de partage. Le nom du projet, le h1 et l'adresse n'en dépendent
+pas. Il commence par le nom du projet, tient en 60 caractères et n'annonce que
+ce que la fiche contient. La date de mise à jour de la fiche n'en change pas.
+
 Les hubs parlent de projets « recensés sur le territoire ». Sur les espaces
 `essai-*` et sur l'espace de démonstration (`metropole-lyon`), qu'Open Projets
 alimente lui-même, une mention visible sur le hub et les fiches précise qu'Open

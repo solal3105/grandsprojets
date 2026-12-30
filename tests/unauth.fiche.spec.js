@@ -112,6 +112,18 @@ test.describe('0.6 - Fiche : l\'application', () => {
     await expect(page).toHaveTitle(titreServeur);
   });
 
+  test('0.6.22 - Un titre de recherche passe dans l\'onglet, le nom du projet reste le titre de la page', async ({ page }) => {
+    test.skip(!VALID_PROJECT, 'Aucun projet trouvé en base');
+    await page.route(/\/rest\/v1\/contribution_uploads\?.*slug=eq\./, async (route) => {
+      const reponse = await route.fetch();
+      const lignes = await reponse.json();
+      await route.fulfill({ response: reponse, json: lignes.map((l) => ({ ...l, search_title: 'Un titre écrit pour la recherche' })) });
+    });
+    await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));
+    await expect(page).toHaveTitle('Un titre écrit pour la recherche');
+    await expect(page.locator('main h1')).toHaveText(VALID_PROJECT_NAME);
+  });
+
   test('0.6.3 - Le retour mène à la carte de la ville, sur ce projet', async ({ page }) => {
     test.skip(!VALID_PROJECT, 'Aucun projet trouvé en base');
     await waitForFicheBoot(page, ficheUrl(VALID_PROJECT, VALID_CAT, VALID_CITY));

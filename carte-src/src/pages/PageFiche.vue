@@ -131,7 +131,7 @@ function revenirAuxProjets(e) {
 
 // Le titre que fiche-ssr a posé pour les robots, et le même en naviguant
 watchEffect(() => {
-  if (projet.value && espace.value) document.title = titreFiche(projet.value.nom, espace.value.nom)
+  if (projet.value && espace.value) document.title = titreFiche(projet.value.nom, espace.value.nom, projet.value.titreRecherche)
 })
 
 // La lecture avance : un trait fin en haut de la page

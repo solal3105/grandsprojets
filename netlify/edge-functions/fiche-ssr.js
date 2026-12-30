@@ -42,7 +42,7 @@ import { PAGE_INCONNUE, titreFiche } from '../lib/titres-pages.mjs';
 // Lectures strictes : une fiche n'est inconnue (404) que si la base a répondu
 function fetchProjectBySlug(villeSlug, categorySlug, projSlug) {
   return fetchRows('contribution_uploads', {
-    select: 'project_name,meta,description,cover_url,official_url,geojson_url,markdown_url,category,category_slug,slug,ville,created_at,content_updated_at',
+    select: 'project_name,search_title,meta,description,cover_url,official_url,geojson_url,markdown_url,category,category_slug,slug,ville,created_at,content_updated_at',
     category_slug: `eq.${categorySlug}`,
     slug: `eq.${projSlug}`,
     ville: `eq.${villeSlug}`,
@@ -408,7 +408,7 @@ function injectIntoHtml(html, { project, category, catLabel, categorie, canonica
   const metaDesc = summarize(stripMarkdown(project.description || '') || articlePlain || descriptionParDefaut(name, catLabel, structureName), 160);
   // Image de partage = cover du projet si elle existe, sinon fallback générique
   const cover = project.cover_url || `${BASE_ORIGIN}/img/cover/meta.png`;
-  const pageTitle = titreFiche(name, structureName);
+  const pageTitle = titreFiche(name, structureName, project.search_title);
 
   // ⚠️  Toujours passer une FONCTION à html.replace() quand le remplacement
   // contient du contenu projet/article : une chaîne y ferait interpréter

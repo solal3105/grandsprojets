@@ -102,6 +102,47 @@ test.describe('0.75 - Métadonnées automatiques et dates éditoriales', () => {
     } finally { globalThis.fetch = original; }
   });
 
+  test('0.75.19 - Le titre de recherche remplace celui de Google, jamais le nom ni l’adresse', async () => {
+    const original = globalThis.fetch;
+    const shell = readFileSync('carte-src/fiche.html', 'utf8');
+    const lire = async (searchTitle) => {
+      const project = {
+        project_name: 'Rénovation de Place d’Arc', search_title: searchTitle, category: 'urbanisme',
+        category_slug: 'urbanisme', slug: 'renovation-de-place-d-arc', ville: 'essai-orleans',
+        description: 'Une place rénovée.', created_at: '2026-01-01T00:00:00Z',
+      };
+      globalThis.fetch = async (input) => {
+        const url = new URL(String(input));
+        // La base ne rend que les colonnes demandées
+        if (url.pathname.endsWith('/contribution_uploads')) {
+          const colonnes = url.searchParams.get('select').split(',');
+          return Response.json([Object.fromEntries(Object.entries(project).filter(([c]) => colonnes.includes(c)))]);
+        }
+        if (url.pathname.endsWith('/city_branding')) return Response.json([{ brand_name: 'Orléans', indexable: true }]);
+        return Response.json([]);
+      };
+      const adresse = 'https://openprojets.com/fiche/essai-orleans/urbanisme/renovation-de-place-d-arc';
+      const html = await (await ficheSsr(new Request(adresse), {
+        next: async () => new Response(shell, { headers: { 'Content-Type': 'text/html' } }),
+      })).text();
+      return {
+        titre: html.match(/<title>([^<]*)<\/title>/)?.[1],
+        h1: html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1].trim(),
+        canonique: html.match(/<link rel="canonical" href="([^"]*)"/)?.[1],
+      };
+    };
+    try {
+      const sans = await lire(null);
+      const avec = await lire('Place d’Arc à Orléans : travaux & coût');
+      expect(sans.titre).toBe('Rénovation de Place d’Arc | Orléans');
+      expect(avec.titre).toBe('Place d’Arc à Orléans : travaux &amp; coût');
+      expect(avec.h1).toContain('Rénovation de Place d’Arc');
+      expect(avec.h1).toBe(sans.h1);
+      expect(avec.canonique).toContain('/fiche/essai-orleans/urbanisme/renovation-de-place-d-arc');
+      expect(avec.canonique).toBe(sans.canonique);
+    } finally { globalThis.fetch = original; }
+  });
+
   test('0.75.5 - Un manifest indisponible ne fait pas disparaître les guides du sitemap', async () => {
     const original = globalThis.fetch;
     try {

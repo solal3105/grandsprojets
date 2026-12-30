@@ -59,8 +59,9 @@ export function metaCarte(module, brand) {
   }
 }
 
-/** Le titre de la fiche d'un projet : son nom, puis celui de la collectivité s'il tient. */
-export const titreFiche = (nomProjet, nomStructure) => fitTitle(nomProjet, nomStructure);
+/** Le titre de la fiche d'un projet : celui que la base lui donne pour la recherche
+    (search_title), sinon son nom, puis celui de la collectivité s'il tient. */
+export const titreFiche = (nomProjet, nomStructure, titreRecherche) => titreRecherche || fitTitle(nomProjet, nomStructure);
 
 /* Une page qui n'existe pas, sous le titre que dit son écran : une ville
    inconnue, sur sa carte comme sur la page de ses projets (EspaceIntrouvable),

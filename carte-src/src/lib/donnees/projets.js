@@ -8,11 +8,14 @@ import { rendreMarkdown } from '@admin/markdown.js'
 import { documentsDuProjet } from '@admin/documents.js'
 
 const COLONNES = 'id,project_name,category,category_slug,slug,cover_url,meta,description,markdown_url,official_url,created_at'
+// Le titre de recherche ne sert qu'à la fiche ouverte
+const COLONNES_FICHE = `${COLONNES},search_title`
 
 function projet(ligne) {
   return {
     id: String(ligne.id),
     nom: ligne.project_name || 'Projet sans nom',
+    titreRecherche: ligne.search_title || '',
     categorie: ligne.category,
     slugCategorie: ligne.category_slug,
     slug: ligne.slug,
@@ -48,7 +51,7 @@ export function lireTraces(ville) {
 /** Une fiche par son adresse publique (/fiche/{ville}/{catégorie}/{projet}). */
 export async function lireProjet(ville, slugCategorie, slug) {
   const lignes = await lire(
-    client().from('contribution_uploads').select(COLONNES).eq('ville', ville).eq('approved', true)
+    client().from('contribution_uploads').select(COLONNES_FICHE).eq('ville', ville).eq('approved', true)
       .eq('category_slug', slugCategorie).eq('slug', slug).order('created_at').limit(1),
   )
   return lignes[0] ? projet(lignes[0]) : null
