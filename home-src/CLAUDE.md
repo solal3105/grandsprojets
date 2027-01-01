@@ -41,7 +41,7 @@
 **URL et variables d'environnement**
 - Les adresses hors du routeur (carte d'une ville, index des villes, démo, écran des communes du stand) viennent de `src/data/siteUrls.js` (`spaceUrl(ville, module)`) - jamais recopiées dans un composant
 - Chemins d'assets : toujours `` `${import.meta.env.BASE_URL}img/...` `` - jamais de chemin absolu hardcodé
-- Toute nouvelle page indexable → quatre endroits : sa route dans `src/router.js` (titre 60, description 160, canonical), `STATIC_ROUTES` de `scripts/prerender.mjs`, sa règle de réécriture dans `_redirects`, sa route `home-seo` dans `netlify.toml [[edge_functions]]` (+ `PAGES` de `home-seo.js`)
+- Toute nouvelle page indexable → quatre endroits : sa route dans `src/router.js` (titre 60, description 160, canonical), `STATIC_ROUTES` de `scripts/prerender.mjs`, sa règle de réécriture dans `_redirects`, sa route `home-seo` dans `netlify.toml [[edge_functions]]` (+ `PAGES` de `home-seo.js`). Une page hors des moteurs (`noindex`) prend les trois premiers : sans sa ligne dans `STATIC_ROUTES` et `_redirects`, son adresse rend la page introuvable (404)
 - Titre et description d'une page : définis **deux fois**, dans `src/router.js` (rendu client + pré-rendu) et dans `netlify/edge-functions/home-seo.js` (données structurées) - les garder identiques
 
 ## Pièges

@@ -10,7 +10,7 @@ Tous les films se regardent et se partagent depuis notre site, sans compte.
 | Carte des projets urbains | 1 min 53 | [openprojets.com/video/modules/carte.mp4](https://openprojets.com/video/modules/carte.mp4) |
 | Travaux du quotidien | 1 min 20 | [openprojets.com/video/modules/travaux.mp4](https://openprojets.com/video/modules/travaux.mp4) |
 | Signalement | 2 min 04 | [openprojets.com/video/modules/participer.mp4](https://openprojets.com/video/modules/participer.mp4) |
-| Diagnostic terrain (l'assistant sur une vraie carte, voix de Solal) | 2 min 24 | [openprojets.com/video/modules/diagnostic.mp4](https://openprojets.com/video/modules/diagnostic.mp4) |
+| Diagnostic terrain (l'assistant sur une vraie carte, voix de Solal) | 2 min 49 | [openprojets.com/video/modules/diagnostic.mp4](https://openprojets.com/video/modules/diagnostic.mp4) |
 | Chantiers et arrêtés | 2 min 48 | [openprojets.com/video/modules/chantiers.mp4](https://openprojets.com/video/modules/chantiers.mp4) |
 
 Les films des modules sont aussi dans l'icône « Films » de l'écran du salon, et celui de Diagnostic terrain sur [sa page](https://openprojets.com/diagnostic). Le centre d'aide de Chantiers a, en plus, une vidéo chapitrée par rôle.

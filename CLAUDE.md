@@ -1,6 +1,6 @@
 # Open Projets : site, carte publique et administration
 
-Ce fichier porte ce qui vaut partout. Le détail de chaque zone est dans son propre `CLAUDE.md`, chargé quand on ouvre un fichier du dossier : le lire avant d'y travailler, y compris quand on passe par le terminal, qui ne le charge pas.
+Ce fichier porte ce qui vaut partout. Le détail de chaque zone est dans son propre `CLAUDE.md`, chargé quand on ouvre un fichier du dossier : le lire avant d'y travailler, y compris quand on passe par le terminal, qui ne le charge pas toujours (`cat` d'un seul fichier, oui ; une recherche, non).
 
 | On touche à | Lire d'abord |
 |---|---|

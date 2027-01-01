@@ -103,7 +103,9 @@ clavier ou agrandie montre son point sur la carte de la réponse
 (`lib/point-sur-la-carte.js`, comme le profil en long). Seules partent dans la
 page les adresses en https, passées par `lienSur`. L'assistant ne voit pas ces
 photos : il n'en reçoit que le nombre, les dates, les auteurs et les licences,
-et n'en décrit rien. Elles n'entrent pas dans les documents emportés. Essais
+et n'en décrit rien. La note PDF, le document Word et le diaporama en montrent
+quatre au plus dans la partie qui les cite, datées et créditées avec leur
+licence (`lib/photos-documents.js`). Essais
 `unauth.diagnostic-photos.spec.js` (0.120) et
 `unauth.administration.diagnostic-photos.spec.js` (20.13).
 
