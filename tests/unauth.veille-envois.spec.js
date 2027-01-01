@@ -19,7 +19,7 @@ import { CONTACT_EMAIL } from '../admin-src/src/lib/contact.js';
  */
 
 const CLE = Buffer.from('un secret de signature pour les essais');
-const VARIABLES = { RESEND_API_KEY: 're_essai', RESEND_WEBHOOK_SECRET: `whsec_${CLE.toString('base64')}` };
+const VARIABLES = { RESEND_API_KEY: 're_essai', RESEND_WEBHOOK_SECRET: `whsec_${CLE.toString('base64')}`, SUPABASE_SERVICE_ROLE_KEY: 'cle-essai' };
 const fetchReel = globalThis.fetch;
 const reelles = Object.fromEntries(Object.keys(VARIABLES).map((v) => [v, process.env[v]]));
 
@@ -53,12 +53,21 @@ test.describe('0.131 - Veille de nos e-mails', () => {
   /** @type {any[]} */
   let envois;
   let etatDEnvoi;
+  /** Ce qui s'écrit en base pour Chantiers. @type {any[]} */
+  let refus;
+  let etatDeLaBase;
 
   test.beforeEach(() => {
     envois = [];
     etatDEnvoi = 200;
+    refus = [];
+    etatDeLaBase = 200;
     Object.assign(process.env, VARIABLES);
-    globalThis.fetch = async (_url, options) => {
+    globalThis.fetch = async (url, options) => {
+      if (String(url).endsWith('/rpc/op_chantier_courriel_refuse')) {
+        refus.push(JSON.parse(String(options?.body)));
+        return new Response('true', { status: etatDeLaBase });
+      }
       envois.push(JSON.parse(String(options?.body)));
       return new Response('{"id":"x"}', { status: etatDEnvoi });
     };
@@ -117,6 +126,7 @@ test.describe('0.131 - Veille de nos e-mails', () => {
       { type: 'contact.created', data: { id: 'x' } },
     ]) expect((await appel(evenement)).status).toBe(204);
     expect(envois).toEqual([]);
+    expect(refus).toEqual([]);
   });
 
   test('0.131.5 - une adresse qu\'un visiteur vient de saisir, ou une alerte qui revient, ne prévient personne', async () => {
@@ -150,5 +160,25 @@ test.describe('0.131 - Veille de nos e-mails', () => {
   test('0.131.7 - une alerte qui n\'est pas partie répond en erreur, pour que Resend rappelle', async () => {
     etatDEnvoi = 500;
     expect((await appel(perte())).status).toBe(502);
+  });
+
+  test('0.131.8 - le refus s\'écrit pour Chantiers, où l\'administrateur de l\'espace corrige l\'adresse', async () => {
+    await appel(perte());
+    await appel(perte({ bounce: { type: 'Transient', subType: 'MailboxFull' } }));
+    expect(refus).toEqual([
+      {
+        p_envoi: '56761188-7520-42d8-8898-ff6fc54ce618',
+        p_email: 'agent@mairie.fr',
+        p_raison: 'sa messagerie l’a refusé définitivement, l’adresse n’existe sans doute pas ou plus',
+        p_definitif: true,
+      },
+      expect.objectContaining({ p_raison: expect.stringContaining('refusé cette fois-ci'), p_definitif: false }),
+    ]);
+  });
+
+  test('0.131.9 - une base qui ne répond pas n\'empêche pas l\'alerte, et Resend rappelle', async () => {
+    etatDeLaBase = 500;
+    expect((await appel(perte())).status).toBe(502);
+    expect(envois).toHaveLength(1);
   });
 });
