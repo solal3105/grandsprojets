@@ -44,7 +44,8 @@
           <p class="paragraphe">
             La base de données, les fichiers déposés et les comptes des utilisateurs sont stockés par
             Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513, sur des
-            serveurs d'Amazon Web Services situés dans la région de Paris.
+            serveurs d'Amazon Web Services situés dans la région de Paris. Une copie de sauvegarde des
+            fichiers déposés est gardée par Netlify, à Francfort.
           </p>
           <p class="paragraphe">
             Ce que nous mesurons, et comment le refuser, est expliqué sur la page

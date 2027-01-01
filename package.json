@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",
+    "@netlify/blobs": "^11.1.15",
     "@supabase/supabase-js": "^2.102.1",
     "marked": "^18.4.4",
     "unpdf": "1.9.0"
