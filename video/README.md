@@ -43,7 +43,6 @@ fois.
   d'une demi-seconde, 23 s, 1280 x 720, sans son, crf 30, 3,6 Mo ; l'affiche
   est son image à 0,4 s. Le clic lance le film entier, avec le son.
 
-La page qui l'embarque (bloc d'accueil du site) porte les données
-structurées VideoObject et la transcription intégrale, dans
-`home-src/src/data/videoPresentation.js`. Les en-têtes de cache sont dans
+`open-projets-presentation.mp4` n'est plus intégrée à aucune page du site : elle
+se regarde et se partage par son adresse. Les en-têtes de cache sont dans
 `netlify.toml` (`/video/*.mp4` et `/video/*.webp`, jamais `/video/*`, qui toucherait aussi la page /video).

@@ -73,7 +73,7 @@ Le fonctionnement détaillé, y compris les engagements RGPD tenus par le code, 
 - une question posée comme à un collègue, et une question de suite qui garde le même lieu ;
 - la réponse en texte, en tableaux, en graphiques et sur la carte, chaque lieu cité portant le même numéro dans le tableau et sur la carte ;
 - les chiffres comptés dans les données par l'assistant lui-même, pas inventés, avec la liste des données lues sous la réponse ;
-- la réponse emportée en note PDF ou en rapport de la zone.
+- la réponse emportée en note PDF, en document Word, en présentation PowerPoint ou en classeur Excel, ou en rapport de la zone.
 
 Il vit dans l'administration de l'espace, à `/admin/diagnostic/`, réservé aux administrateurs. Pour le montrer à un prospect qui n'a pas d'espace, on ouvre l'**essai public** : [openprojets.com/diagnostic/essai/](https://openprojets.com/diagnostic/essai/), sans compte, sur le territoire de sa commune (voir [Les démonstrations](06-demonstrations.md)).
 
@@ -91,7 +91,7 @@ Chantiers est un module de la suite, mais il a son propre site et son propre cod
 
 - le site : [openprojets-chantiers.com](https://openprojets-chantiers.com/), avec son centre d'aide par rôle ([openprojets-chantiers.com/aide/](https://openprojets-chantiers.com/aide/)) et son dossier de presse ([openprojets-chantiers.com/presse/](https://openprojets-chantiers.com/presse/)) ;
 - l'espace de travail : [openprojets-chantiers.com/app/](https://openprojets-chantiers.com/app/), et sa démonstration déjà remplie, sans compte, dont les essais restent sur l'appareil : [openprojets-chantiers.com/app/?demo](https://openprojets-chantiers.com/app/?demo) ;
-- **OpenArrêté**, le générateur d'actes gratuit et ouvert à tous, sans compte : [openprojets-chantiers.com/arrete/](https://openprojets-chantiers.com/arrete/). On choisit la situation et l'adresse, et l'acte sort rédigé en PDF, Word et OpenDocument, avec l'avis d'affichage et les notes qui l'accompagnent. Il rédige trois actes : la permission de voirie, l'arrêté de circulation et le permis de stationnement.
+- **OpenArrêté**, le générateur d'actes gratuit et ouvert à tous, sans compte : [openprojets-chantiers.com/arrete/](https://openprojets-chantiers.com/arrete/). On choisit la situation et l'adresse, et l'acte sort rédigé en PDF, Word et OpenDocument, avec l'avis d'affichage et les notes qui l'accompagnent. Il rédige quatre actes : la permission de voirie, l'arrêté de circulation, le permis de stationnement et, depuis le 26 décembre 2026, l'arrêté d'alignement (la limite de la voie publique devant une propriété).
 
 Les rôles dans Chantiers sont le demandeur (l'entreprise), l'intervenant, le gestionnaire de voirie, la commune et l'administrateur de l'espace. Le centre d'aide de Chantiers a une page et une vidéo par rôle.
 
@@ -99,7 +99,7 @@ La source de vérité de Chantiers est le dépôt [solal3105/ozon](https://githu
 
 ## Les modules se complètent
 
-- Les signalements s'affichent sur la même carte que les projets.
+- Les signalements ont leur onglet sur la même carte publique que les projets.
 - Les chantiers en cours ont leur propre carte, avec leurs dates, pour ne pas se mélanger aux projets à long terme.
 - Les demandes de travaux des entreprises s'instruisent dans Chantiers, pas sur la carte publique.
 - Prendre plusieurs modules fait baisser le prix (voir [Les prix](05-tarification.md)).

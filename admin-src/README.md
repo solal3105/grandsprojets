@@ -98,7 +98,14 @@ menu se replie en icônes sur ordinateur et devient un panneau sur téléphone.
 - Un formulaire qui garde des modifications non enregistrées retient le
   départ (`useGardeDepart` de `src/lib/garde.js`) : changer de page par un
   lien, le menu ou le retour du navigateur demande confirmation, fermer
-  l'onglet aussi.
+  l'onglet et changer d'espace (`departPermis`) aussi.
+- Une session fermée pendant une saisie ne jette rien : la page reste, un avis
+  propose de se reconnecter dans un autre onglet (`cadre/SessionPerdue.vue`,
+  `store.sessionPerdue`).
+- L'espace administré est retenu par onglet ; la page d'un projet ou d'un
+  chantier s'ouvre dans l'espace de cet objet (`meta.objet` du routeur).
+- Après un changement de page, le titre de la page devient celui de l'onglet et
+  prend le focus (`cadre/page-ouverte.js`).
 - Les pages vues sont émises après chaque navigation du routeur ; un simple
   remplacement d'adresse n'en compte pas.
 - Un module porte son icône en couleur (`IconeModule.vue`, dessins dans
@@ -121,8 +128,10 @@ menu se replie en icônes sur ordinateur et devient un panneau sur téléphone.
     `ChampInterrupteur`, `ChampNombre`, `ChoixPastilles`, `ChoixCouleur`,
     `ChoixIcone`, `ChoixImage` (image déposée ou adresse, avec aperçu),
     `ChoixVue` (centre et zoom d'ouverture d'une carte, avec recherche de
-    commune), `ZoneDepot` ;
-  - l'affichage : `Icone` (Hugeicons), `TuileIcone`, `PastilleEtat`,
+    commune), `ZoneDepot`, `NoteChamp` (l'aide ou l'erreur d'un champ),
+    `BoutonAttente` (indisponible sans perdre le focus), `BoutonCollant`
+    (l'enregistrement au bas de l'écran sur téléphone et tablette) ;
+  - l'affichage : `Icone` (Hugeicons), `IconeModule`, `TuileIcone`, `PastilleEtat`,
     `LogoEspace` (le logo d'un espace, celui fait pour fond sombre en thème
     sombre), `MiniCarte`, `CarteTrace`.
 
@@ -130,7 +139,11 @@ menu se replie en icônes sur ordinateur et devient un panneau sur téléphone.
   adresses sûres, thème, navigation, textes, ce que les cartes lisent de
   l'espace (`espace.js`), la carte posée sur le fond de l'espace
   (`carte-espace.js`, `useCarteEspace`), le catalogue d'icônes des catégories
-  (`icones.js`) et la couche de données (`donnees/`).
+  (`icones.js`), le stockage du navigateur, qui peut être refusé
+  (`stockage.js`), le focus rendu (`focus.js`) et porté au champ en erreur
+  (`champ-fautif.js`), l'avancement d'un chantier (`chantiers.js`), les
+  documents d'un projet (`documents.js`), les adresses et téléphones saisis
+  (`coordonnees.js`) et la couche de données (`donnees/`).
 - `src/lib/carte/` est le code des cartes commun à l'administration et à la
   carte publique (`carte-src` le lit sous `@admin/carte/`) : fonds
   (`fonds.js`), création d'une carte en français (`nouvelle.js`), gestes et
@@ -143,15 +156,14 @@ menu se replie en icônes sur ordinateur et devient un panneau sur téléphone.
   un bloc de `src/style.css` posé hors couche : sa feuille n'est dans aucune
   couche, elle l'emporterait sur toute règle `@layer`.
 
-## Écrans convertis
+## Les pages, section par section
 
-Toutes les pages de l'administration sont en Vue.
 Chaque section garde ses adresses : un lien copié ou le retour du navigateur
 rouvre la même page, et on passe d'une page à l'autre sans recharger l'écran.
 
 **Carte** (section `contributions`, `src/ecrans/contributions/`) : les projets
 de la carte publique et, en onglet pour les administrateurs, leurs catégories
-(l'entrée Catégories du menu disparaît en Vue, son adresse mène à l'onglet).
+(l'ancienne adresse de Catégories mène à l'onglet).
 
 | Adresse | Ce qui s'affiche |
 |---|---|
@@ -216,6 +228,8 @@ vraie barrière.
   chaque cellule passe par `csvCell` (`src/lib/securite.js`).
 - Une lecture des réglages en échec ne montre pas de formulaire : enregistré,
   il écraserait les vrais réglages par ceux par défaut.
+- Une réponse commencée à un habitant est gardée le temps de l'onglet, par compte
+  (`brouillons.js`).
 
 **Travaux** (`src/ecrans/travaux/`) : les chantiers que l'espace saisit pour sa
 carte publique et, en onglet pour les administrateurs, les réglages du module.
@@ -226,6 +240,10 @@ carte publique et, en onglet pour les administrateurs, les réglages du module.
 | `/admin/travaux/nouveau/` | la création d'un chantier |
 | `/admin/travaux/123/` | la modification du chantier 123 |
 | `/admin/travaux/config/` | les réglages propres au module : source des chantiers (saisis ici ou flux open data) et couches affichées avec eux |
+
+L'avancement d'un chantier saisi se déduit de ses dates, au jour de Paris
+(`etatParDates` de `src/lib/chantiers.js`). Un contributeur ne modifie que les
+chantiers qu'il a proposés, tant qu'ils attendent d'être publiés (`droits.js`).
 
 Allumer, nommer, changer l'icône ou la place du module se fait seulement dans la
 page Modules (super administrateurs) : les réglages Travaux ne le répètent pas.
@@ -243,7 +261,10 @@ jamais ouverte et changement de rôle depuis la ligne (`LigneUtilisateur.vue`),
 avec confirmation. Le rôle ne se propose pas là où la base le refuserait
 (`equipe.js` : son propre compte, un compte qui a aussi d'autres espaces quand
 on n'est pas super administrateur) : c'est le miroir de
-`profiles_rights_guard`, la protection reste en base.
+`profiles_rights_guard`, la protection reste en base. « Retirer l'accès » ôte
+l'espace à un compte, qui garde ses autres espaces (`retirable` de `equipe.js`,
+`remove_profile_space` en base) ; ni le sien, ni celui d'un super
+administrateur. La page est réservée aux administrateurs.
 
 **Structure** (`src/ecrans/structure/`, `/admin/structure/`) : l'espace tel
 que la carte publique le montre, sur une page : son nom, ses logos (clair et
@@ -251,7 +272,8 @@ sombre) et son icône d'onglet, sa couleur (avec son contraste sur blanc), la
 vue et le fond de carte d'ouverture (`ChoixVue`), les boutons de la carte
 (`BoutonsCarte.vue`, catalogue commun `ui_toggles`) et les espaces de son
 sélecteur (`EspacesSelecteur.vue`). Une lecture en échec ne montre pas de
-formulaire. Après un enregistrement, les cartes des écrans relisent la marque
+formulaire, et seules les colonnes changées partent (`formulaire.js`). Après un
+enregistrement, les cartes des écrans relisent la marque
 (`oublierEspace`) et le cadre aussi (`store.marqueChangee()`).
 
 **Villes** (`src/ecrans/villes/`, super administrateurs) :

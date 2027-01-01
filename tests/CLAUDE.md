@@ -35,15 +35,15 @@ setTimeout(hide, 250); // fallback headless
 - **SSO Phaos** : l'échange de token Azure B2C réel (l'intégration iframe est testée avec token factice dans `unauth.phaos-iframe.spec.js`)
 
 ## Couverture - lacunes connues (compte réel : `ls tests/*.spec.js | wc -l`)
-La suite couvre l'**admin**, la **carte publique** (`unauth.carte.spec.js` : démarrage, ville inconnue, onglets et adresses, projets, recherche, thème, commandes, signalement de bout en bout ; `unauth.encart.spec.js`, `unauth.adresses.spec.js`, `unauth.phaos-iframe.spec.js`), la **fiche** (`unauth.fiche.spec.js` : boot, canonical, og:url, JSON-LD), le **contrat des GeoJSON publics** (`unauth.feature-enrich.spec.js`) et la **mesure d'audience** (`unauth.analytics.spec.js` : chargement par espace, garde-fous, refus visiteur). Ce qui manque :
+La suite couvre l'**admin**, la **carte publique** (`unauth.carte.spec.js` : démarrage, ville inconnue, onglets et adresses, projets, recherche, thème, commandes, signalement de bout en bout ; `unauth.encart.spec.js`, `unauth.adresses.spec.js`, `unauth.phaos-iframe.spec.js`), la **fiche** (`unauth.fiche.spec.js` : boot, canonical, og:url, JSON-LD), le **contrat des GeoJSON publics** (`unauth.feature-enrich.spec.js`) le **module Travaux** (`unauth.carte-travaux.spec.js` : jours, frise, source injoignable, impression) et la **mesure d'audience** (`unauth.analytics.spec.js` : chargement par espace, garde-fous, refus visiteur). Ce qui manque :
 
-**Carte publique** : le module Travaux au-delà de son onglet (frise, détail d'un chantier), le menu de l'espace (changer de ville, de fond de carte), la géolocalisation réelle
+**Carte publique** : le menu de l'espace (changer de ville, de fond de carte), la géolocalisation réelle
 
 **Site vitrine** : chaque route est ouverte par `unauth.home-routes.spec.js` et les ressources, la tarification, `/video`, `/roue` et `/lien` ont leurs essais ; le contenu et les gestes des autres pages (accueil, modules, aide) ne sont pas parcourus
 
-**Admin** : sur la vraie base, les écrans eux-mêmes (ils sont parcourus sur la base simulée), le dépôt de fichiers dans le stockage, le comportement hors ligne, le renouvellement du jeton
+**Admin** : sur la vraie base, les écrans eux-mêmes (ils sont parcourus sur la base simulée), le dépôt de fichiers dans le stockage, le comportement hors ligne (le renouvellement du jeton et la session perdue se jouent sur la base simulée, `unauth.administration.session.spec.js`)
 
-**Edge Functions** : `home-seo`, `domain-redirect` - aucun test dédié, seulement leur socle d'échappement (`unauth.seo-lib.spec.js`) (`fiche-ssr` et `ville-hub` sont couverts par `unauth.fiche` / `unauth.ville`, le sitemap par `unauth.sitemap`)
+**Edge Functions** : `domain-redirect` n'a pas d'essai à elle (`unauth.envois-publics` vérifie seulement qu'aucune edge function ne se place devant `/api/`) ; `home-seo` est essayée par `unauth.seo-updates`, `fiche-ssr` et `ville-hub` par `unauth.fiche` et `unauth.ville`, leur socle d'échappement par `unauth.seo-lib.spec.js`, le sitemap par `unauth.sitemap`
 
 ## Piège
 
