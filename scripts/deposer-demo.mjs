@@ -1,5 +1,5 @@
-// Dépose les fichiers d'un dossier local dans un espace de démonstration, par la
-// fonction Supabase depot-demo (supabase/functions/depot-demo/depot.mjs).
+// Dépose les fichiers d'un dossier local dans un espace qu'Open Projets prépare, par
+// la fonction Supabase depot-demo (supabase/functions/depot-demo/depot.mjs).
 //
 //   1. Ouvrir un dépôt, par une connexion à la base :
 //        select public.ouvrir_depot_demo('essai-ma-commune');

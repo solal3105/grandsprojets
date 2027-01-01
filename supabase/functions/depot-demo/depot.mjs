@@ -1,10 +1,11 @@
-// Dépôt d'un fichier dans un espace de démonstration (fonction Supabase depot-demo).
+// Dépôt d'un fichier dans un espace qu'Open Projets prépare : une démonstration, ou
+// la carte d'une collectivité qui démarre (fonction Supabase depot-demo).
 //
 //   PUT /functions/v1/depot-demo?chemin=<compartiment>/<dossier de l'espace>/<fichier>
-//   x-jeton-depot: <jeton rendu par public.ouvrir_depot_demo('essai-…')>
+//   x-jeton-depot: <jeton rendu par public.ouvrir_depot_demo('<espace>')>
 //   corps : le fichier
 //
-// Deux dossiers seulement, ceux qu'un espace de démonstration lit :
+// Deux dossiers seulement, ceux qu'un tel espace lit :
 // uploads/demo/<espace>/… (tracés, couvertures, articles, PDF, photos) et
 // travaux-geojson/<espace>/… (chantiers). Le jeton ne vaut que pour un espace,
 // trois heures. Un fichier déjà là n'est jamais remplacé : une nouvelle
@@ -30,7 +31,7 @@ const DOSSIERS = [
   { compartiment: 'travaux-geojson', prefixe: [] },
 ];
 
-const ESPACE = /^essai-[a-z0-9-]+$/;
+const ESPACE = /^[a-z0-9][a-z0-9-]*$/;
 const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
 
 /**
@@ -48,7 +49,7 @@ export function lireChemin(chemin) {
   const espace = dossier && reste[dossier.prefixe.length];
   const fichier = dossier ? reste.slice(dossier.prefixe.length + 1) : [];
   if (!dossier || !ESPACE.test(espace ?? '') || fichier.length === 0) {
-    return { erreur: 'Hors des dossiers d’un espace de démonstration' };
+    return { erreur: 'Hors des dossiers d’un espace' };
   }
   const extension = fichier.at(-1).split('.').at(-1).toLowerCase();
   const type = fichier.at(-1).includes('.') ? TYPES[extension] : undefined;

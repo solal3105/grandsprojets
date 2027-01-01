@@ -6,28 +6,30 @@ import { createHash } from 'node:crypto';
 import { deposer, lireChemin, OCTETS_MAX } from '../supabase/functions/depot-demo/depot.mjs';
 
 /**
- * 0.100 - Dépôt des fichiers d'un espace de démonstration
+ * 0.100 - Dépôt des fichiers d'un espace préparé par Open Projets
  *
  * La fonction Supabase depot-demo (supabase/functions/depot-demo/depot.mjs)
  * jouée dans Node avec un faux projet Supabase : aucune requête réelle ne
- * part. La migration 20261214200000_depot_demo.sql rejouée dans PGlite.
+ * part. Les migrations 20261214200000_depot_demo.sql et
+ * 20270102090000_depot_tout_espace.sql rejouées dans PGlite.
  */
 
 const BASE = 'https://projet.supabase.test';
 const JETON = 'a'.repeat(64);
 const EMPREINTE = createHash('sha256').update(JETON).digest('hex');
 
-test.describe('0.100 - Dépôt des fichiers d’un espace de démonstration', () => {
+test.describe('0.100 - Dépôt des fichiers d’un espace préparé par Open Projets', () => {
 
-  test('0.100.1 - Seuls les deux dossiers d’un espace essai-… reçoivent un fichier', () => {
+  test('0.100.1 - Seuls les deux dossiers d’un espace reçoivent un fichier', () => {
     expect(lireChemin('uploads/demo/essai-crest/couvertures/halle.jpg'))
       .toEqual({ compartiment: 'uploads', espace: 'essai-crest', nom: 'demo/essai-crest/couvertures/halle.jpg', type: 'image/jpeg' });
     expect(lireChemin('travaux-geojson/essai-crest/rue-de-la-paix.geojson'))
       .toEqual({ compartiment: 'travaux-geojson', espace: 'essai-crest', nom: 'essai-crest/rue-de-la-paix.geojson', type: 'application/geo+json' });
+    expect(lireChemin('uploads/demo/grenoble/carte/parc.jpg').espace).toBe('grenoble');
     expect(lireChemin('uploads/demo/essai-crest/articles/Halle.MD').type).toBe('text/markdown; charset=utf-8');
 
     for (const chemin of [
-      'uploads/demo/metropole-lyon/a.jpg', // pas un espace de démonstration
+      'uploads/demo/Metropole_Lyon/a.jpg', // pas un code d'espace
       'uploads/branding/essai-crest/logo.png', // hors du dossier demo/
       'uploads/essai-crest/a.jpg',
       'image/demo/essai-crest/a.jpg', // autre compartiment
@@ -139,7 +141,9 @@ test.describe('0.100 - Dépôt des fichiers d’un espace de démonstration', ()
       alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
       grant execute on all functions in schema public to anon, authenticated, service_role;
     `);
-    await db.exec(readFileSync('supabase/migrations/20261214200000_depot_demo.sql', 'utf8'));
+    for (const migration of ['20261214200000_depot_demo', '20270102090000_depot_tout_espace']) {
+      await db.exec(readFileSync(`supabase/migrations/${migration}.sql`, 'utf8'));
+    }
     return db;
   }
   async function en(db, role, sql) {
@@ -152,7 +156,7 @@ test.describe('0.100 - Dépôt des fichiers d’un espace de démonstration', ()
     }
   }
 
-  test('0.100.5 - La base ouvre un dépôt pour un espace de démonstration et n’en garde que l’empreinte', async () => {
+  test('0.100.5 - La base ouvre un dépôt pour un espace qui existe et n’en garde que l’empreinte', async () => {
     const db = await base();
     const { rows: [{ jeton }] } = await db.query("select public.ouvrir_depot_demo('essai-crest') as jeton");
     expect(jeton).toMatch(/^[0-9a-f]{64}$/);
@@ -161,7 +165,7 @@ test.describe('0.100 - Dépôt des fichiers d’un espace de démonstration', ()
     expect(ligne.espace).toBe('essai-crest');
     expect(ligne.secondes).toBe(3 * 3600);
 
-    await expect(db.query("select public.ouvrir_depot_demo('metropole-lyon')")).rejects.toThrow(/démonstration/);
+    await db.query("select public.ouvrir_depot_demo('metropole-lyon')");
     await expect(db.query("select public.ouvrir_depot_demo('essai-inconnu')")).rejects.toThrow(/Espace inconnu/);
   });
 
