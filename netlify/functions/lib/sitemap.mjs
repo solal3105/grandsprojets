@@ -40,6 +40,7 @@ const STATIC_PAGES = [
   '/alternative-cityall-lumiplan',
   '/alternative-neocity',
   '/confidentialite',
+  '/mentions-legales',
   '/demo/',
 ];
 

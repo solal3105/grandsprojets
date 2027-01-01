@@ -89,6 +89,10 @@
   function = "home-seo"
 
 [[edge_functions]]
+  path = "/mentions-legales"
+  function = "home-seo"
+
+[[edge_functions]]
   path = "/alternative-panneaupocket"
   function = "home-seo"
 

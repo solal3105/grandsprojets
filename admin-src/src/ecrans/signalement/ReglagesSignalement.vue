@@ -23,6 +23,7 @@ import { toast, confirm } from '@/lib/messages.js'
  * de formulaire : enregistré, il écraserait les vrais réglages de l'espace
  * par ceux par défaut. */
 const relireReferentiel = inject('relireReferentiel')
+const emit = defineEmits(['enregistres'])
 
 // Les valeurs que prend l'espace tant qu'il n'a rien réglé (celles de la table)
 const DEFAUTS = { intro_text: '', success_text: '', notify_email: '', alerte_jours: 7, paused: false, pause_message: '', quota_email_jour: 5, quota_ip_jour: 20, retention_mois: 12 }
@@ -77,6 +78,7 @@ async function enregistrer() {
   if (error) { toast(`Les réglages n'ont pas été enregistrés : ${error.message}`, 'error'); return }
   enPlace.value = Object.fromEntries(CHAMPS.map((k) => [k, data?.[k] ?? DEFAUTS[k]]))
   f.value = { ...enPlace.value }
+  emit('enregistres', enPlace.value)
   toast('Réglages enregistrés.', 'success')
 }
 function annuler() { f.value = { ...enPlace.value } }
@@ -129,7 +131,7 @@ async function restaurer() {
             <FieldLabel for="ptcfg-email">Adresse de la collectivité</FieldLabel>
             <Input id="ptcfg-email" v-model="f.notify_email" type="email" maxlength="180" autocomplete="off" :aria-invalid="!!erreurEmail" placeholder="participation@ma-commune.fr" />
             <FieldError v-if="erreurEmail">{{ erreurEmail }}</FieldError>
-            <FieldDescription v-else>Elle reçoit chaque nouveau signalement, les rappels et les demandes de retrait. Quand un habitant répond à un message de l'équipe, il écrit à cette adresse.</FieldDescription>
+            <FieldDescription v-else>Elle reçoit chaque nouveau signalement, les rappels et les demandes de retrait. Quand un habitant répond à un message de l'équipe, il écrit à cette adresse. Tant qu'elle est vide, la carte dit aux habitants que leurs signalements ne sont transmis à personne.</FieldDescription>
           </Field>
           <Field>
             <FieldLabel for="ptcfg-alerte">Rappel d'un signalement sans réponse</FieldLabel>

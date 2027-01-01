@@ -62,6 +62,12 @@ test.describe('20.8 - Modules', () => {
     await expect(interrupteur(page, 'Carte')).toHaveAttribute('aria-checked', 'true');
   });
 
+  test('20.8.15 - RÉGRESSION : allumer Signalement sans adresse où les recevoir le dit aussitôt', async ({ page }) => {
+    await ouvrirAdministration(page, `${PAGE}?sig=sans-adresse`, SUPER);
+    await interrupteur(page, 'Signaler').click();
+    await expect(messages(page).last()).toContainText('aucune adresse ne reçoit ses signalements');
+  });
+
   test('20.8.3 - Ranger : le premier ne monte pas, le dernier ne descend pas', async ({ page }) => {
     await ouvrirAdministration(page, PAGE, SUPER);
     await actions(page, 'Carte');

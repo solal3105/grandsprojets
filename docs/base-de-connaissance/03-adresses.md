@@ -15,6 +15,7 @@ Toutes les adresses ci-dessous sont en production. Celles marquées « hors mote
 | [/aide](https://openprojets.com/aide) | Le centre d'aide de l'administration, et les guides imprimables de l'administrateur et du contributeur |
 | [/alternative-panneaupocket](https://openprojets.com/alternative-panneaupocket), [/alternative-cityall-lumiplan](https://openprojets.com/alternative-cityall-lumiplan), [/alternative-neocity](https://openprojets.com/alternative-neocity) | Les comparaisons avec les outils que les collectivités connaissent déjà |
 | [/confidentialite](https://openprojets.com/confidentialite) | La mesure d'audience et le refus du suivi |
+| [/mentions-legales](https://openprojets.com/mentions-legales) | L'éditeur, le directeur de la publication et les hébergeurs |
 | [/ville/](https://openprojets.com/ville/) | Toutes les villes qui ont une carte, rangées par région |
 | [/helios](https://openprojets.com/helios) | La page des clients d'Hélios (hors moteurs) |
 | [/lien](https://openprojets.com/lien) | La fabrique de liens suivis et de QR codes de l'équipe (hors moteurs) |

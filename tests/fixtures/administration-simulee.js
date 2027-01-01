@@ -248,7 +248,7 @@ function baseSimulee(D, roleCompte) {
     participer_events: signalements.map((s, i) => ({ id: 'e' + i, signalement_id: s.id, ville: s.ville, type: 'creation', created_at: s.created_at })),
     participer_categories: copie(jeu.categories || D.SIG_CATEGORIES),
     participer_statuts: copie(jeu.statuts || D.SIG_STATUTS),
-    participer_settings: [{ ville: 'ville-exemple', intro_text: null, success_text: null, notify_email: 'participation@ville-exemple.fr', alerte_jours: 7, paused: false, pause_message: null, quota_email_jour: 5, quota_ip_jour: 20, retention_mois: 12 }],
+    participer_settings: [{ ville: 'ville-exemple', intro_text: null, success_text: null, notify_email: adresse.get('sig') === 'sans-adresse' ? null : 'participation@ville-exemple.fr', alerte_jours: 7, paused: false, pause_message: null, quota_email_jour: 5, quota_ip_jour: 20, retention_mois: 12 }],
     diagnostic_layers: copie(D.DG_COUCHES).map((c) => ({ ville: 'ville-exemple', ...c })),
     diagnostic_questions: copie(D.DG_QUESTIONS),
   };

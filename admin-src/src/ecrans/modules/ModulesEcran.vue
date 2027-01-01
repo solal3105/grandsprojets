@@ -61,6 +61,14 @@ const effet = (cle, oui) => (reserveAdministration(cle)
   ? (oui ? 'les administrateurs de l\'espace y ont accès' : 'les administrateurs de l\'espace n\'y ont plus accès')
   : (oui ? 'la carte publique le propose' : 'la carte publique ne le propose plus'))
 
+/* Signalement ouvert sans adresse : personne n'est prévenu, et la carte le dit aux habitants */
+async function annoncerAllume(cle, debut) {
+  const sansAdresse = cle === 'participer' && await api.getParticiperSettings().then((r) => !r?.notify_email, () => false)
+  if (sansAdresse) {
+    toast(`${debut}, mais aucune adresse ne reçoit ses signalements. Réglez-la dans la page Signalement, onglet Réglages.`, 'warning')
+  } else toast(`${debut} : ${effet(cle, true)}.`, 'success')
+}
+
 /** Écrit les seuls champs donnés d'un module ; rend la ligne enregistrée, ou lève l'erreur. */
 const ecrire = (m, champs) => api.updateCityModule(m.module_key, champs)
 function remplacer(ligne) {
@@ -81,7 +89,8 @@ function allumer(m, oui) {
   return occuper([m.module_key], async () => {
     try {
       remplacer(await ecrire(m, { enabled: oui }))
-      toast(`Module ${nomDe(m)} ${oui ? 'allumé' : 'éteint'} : ${effet(m.module_key, oui)}.`, 'success')
+      if (oui) await annoncerAllume(m.module_key, `Module ${nomDe(m)} allumé`)
+      else toast(`Module ${nomDe(m)} éteint : ${effet(m.module_key, false)}.`, 'success')
     } catch (e) {
       toast(`Le module ${nomDe(m)} n'a pas été ${oui ? 'allumé' : 'éteint'} : ${e.message || 'erreur inconnue'}`, 'error')
     }
@@ -133,7 +142,7 @@ async function ajouter(t) {
     // Le signalement arrive avec ses statuts et catégories de départ, réglables ensuite
     const depart = t.cle === 'participer' ? await api.seedParticiper().then(() => null, (e) => e) : null
     if (depart) toast(`Module ${t.label} ajouté, mais ses statuts et catégories de départ n'ont pas été créés : ${depart.message}`, 'warning')
-    else toast(`Module ${t.label} ajouté : ${effet(t.cle, true)}.`, 'success')
+    else await annoncerAllume(t.cle, `Module ${t.label} ajouté`)
   } catch (e) {
     // Ajouté entre-temps depuis une autre page : il n'est pas écrasé, la liste relue le montre
     if (e.code === '23505') {

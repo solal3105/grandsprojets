@@ -6,6 +6,7 @@ import { composerMessageConnexion } from '../netlify/functions/lib/lien-connexio
 import { composerMessage } from '../netlify/functions/lib/inviter.mjs';
 import { envoyerMessageDemo } from '../netlify/functions/lib/demo-mail.mjs';
 import { envoyerMessageTarif } from '../netlify/functions/lib/tarif-mail.mjs';
+import { sansDestinataire } from '../netlify/functions/lib/destinataire-signalements.mjs';
 import { mailConfirmation, mailAccuse, mailStatut, mailMairie } from '../netlify/functions/lib/participer-common.mjs';
 import { CONTACT_EMAIL } from '../admin-src/src/lib/contact.js';
 import { ENTREES } from '../scripts/publication-entrees.mjs';
@@ -157,7 +158,7 @@ test.describe('0.105 - E-mails sur la charte de la gamme', () => {
 
   test('0.105.10 - RÉGRESSION : la confirmation d\'un signalement dit sa carte et sa catégorie, jamais ce que la personne a écrit', async () => {
     // Le message ne disait ni la commune ni ce qu'on confirmait ; l'adresse n'étant pas prouvée, il ne porte que des faits lus en base
-    await mailConfirmation({ to: 'a@b.fr', confirmUrl: SUIVI, ville: 'lyon', espace: 'Grand Lyon', categorie: 'Voirie <b>' });
+    await mailConfirmation({ to: 'a@b.fr', confirmUrl: SUIVI, espace: 'Grand Lyon', categorie: 'Voirie <b>' });
     const { html, text } = envois[0];
     expect(text).toContain('Carte : Grand Lyon');
     expect(text).toContain('Catégorie : Voirie <b>');
@@ -166,15 +167,25 @@ test.describe('0.105 - E-mails sur la charte de la gamme', () => {
     expect(text).toContain('Pour le transmettre');
   });
 
-  test('0.105.11 - RÉGRESSION : sur une carte d\'essai, ni la confirmation ni l\'accusé ne promettent une transmission à la commune', async () => {
-    await mailConfirmation({ to: 'a@b.fr', confirmUrl: SUIVI, groupe: true, ville: 'essai-cremieu', espace: 'Crémieu', categorie: 'Voirie' });
-    await mailAccuse({ to: 'a@b.fr', items: [ITEM], ville: 'essai-cremieu' });
-    await mailAccuse({ to: 'a@b.fr', items: [ITEM, { ...ITEM, reference: 'LYO-2' }], ville: 'essai-cremieu' });
-    expect(envois).toHaveLength(3);
-    for (const { html, text } of envois) {
-      for (const message of [html, text]) {
-        expect(message).toContain('ne lui sont pas transmis');
-        expect(message).not.toMatch(/transmettre|transmet |transmis à votre collectivité|à chaque étape/);
+  test('0.105.11 - RÉGRESSION : quand personne ne reçoit les signalements, ni la confirmation ni l\'accusé ne promettent une transmission', async () => {
+    // Une habitante d'un espace sans adresse a lu « transmis à votre collectivité » : personne n'avait rien reçu
+    const AVEC = { notify_email: 'mairie@exemple.fr' };
+    expect(sansDestinataire('ville-exemple', AVEC)).toBeNull();
+    for (const [ville, reglages] of /** @type {[string, any][]} */ ([
+      ['essai-cremieu', AVEC], ['metropole-lyon', AVEC], ['ville-exemple', { notify_email: null }], ['ville-exemple', null],
+    ])) {
+      envois = [];
+      const sans = sansDestinataire(ville, reglages);
+      await mailConfirmation({ to: 'a@b.fr', confirmUrl: SUIVI, groupe: true, sans, espace: 'Crémieu', categorie: 'Voirie' });
+      await mailAccuse({ to: 'a@b.fr', items: [ITEM], sans });
+      await mailAccuse({ to: 'a@b.fr', items: [ITEM, { ...ITEM, reference: 'LYO-2' }], sans });
+      expect(envois).toHaveLength(3);
+      for (const { html, text } of envois) {
+        expect(text).toContain(sans?.explication);
+        for (const message of [html, text]) {
+          expect(message).toContain('contactez directement votre mairie');
+          expect(message).not.toMatch(/Pour le transmettre|transmet |transmis à votre collectivité|à chaque étape/);
+        }
       }
     }
   });

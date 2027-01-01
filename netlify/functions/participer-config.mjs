@@ -38,7 +38,7 @@ export default async (req) => {
       enabled: true,
       categories,
       statuts: statuts.map(({ statut_key, label, color, sort_order }) => ({ statut_key, label, color, sort_order })),
-      settings: publicSettings(ctx.settings),
+      settings: publicSettings(ville, ctx.settings),
     });
   } catch (e) {
     console.error('[participer-config] ::', e?.message);
