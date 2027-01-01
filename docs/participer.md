@@ -135,6 +135,15 @@ motif obligatoire, `delete`).
    demande de retrait, alerte « N signalements sans traitement depuis X jours »
    (au plus une par 6 jours, jalonnée par `last_alert_at`).
 
+**Sans destinataire** (`lib/destinataire-signalements.mjs`, seule règle) : un
+espace qui n'a pas réglé `notify_email`, une carte d'essai ou la carte de
+démonstration ne transmet rien à personne. La configuration publique le dit à
+la carte (`settings.sans_destinataire`), et ni ses textes ni les emails ne
+promettent alors de transmission : ils renvoient l'habitant vers sa mairie. Le
+message d'accueil et celui de fin réglés par l'espace ne s'affichent pas. Dans
+l'administration, la file le signale aux administrateurs, et la page Modules à
+qui allume le module.
+
 Expéditeur : domaine déjà vérifié (`bonjour@openprojets.com`), surchargeable
 par `PARTICIPER_MAIL_FROM`. Réponses routées vers l'email de la mairie, ou vers
 `contact@vazy.app` quand elle n'en a pas réglé et pour les messages qu'elle reçoit.

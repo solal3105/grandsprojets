@@ -31,6 +31,7 @@
    après compression cliente, module activable/suspendable par ville.
    ============================================================================ */
 
+import { sansDestinataire } from './lib/destinataire-signalements.mjs';
 import { isValidCityCode } from './lib/http.mjs';
 import { ipHashOf, maySend, reservePublicMail } from './lib/public-mail.mjs';
 import {
@@ -189,7 +190,7 @@ async function envoyerConfirmation(d, jeton, { ctx, categorie, groupe }) {
     confirmUrl: `${SITE}/api/participer/confirm?ville=${d.ville}&token=${jeton}`,
     replyTo: ctx.settings?.notify_email || null,
     groupe,
-    ville: d.ville,
+    sans: sansDestinataire(d.ville, ctx.settings),
     espace: String(marque?.brand_name || '').trim() || null,
     categorie: categorie.label || null,
   });

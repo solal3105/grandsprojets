@@ -576,6 +576,20 @@ test.describe('20.3 - Signalement', () => {
     await expect(lignes(page).first().getByRole('button').first()).toBeFocused();
   });
 
+  test('20.3.27 - RÉGRESSION : sans adresse où recevoir les signalements, la file le dit et mène au réglage', async ({ page }) => {
+    // Un habitant avait écrit à une collectivité qui n'avait pas donné d'adresse : personne ne l'a su
+    await ouvrirAdministration(page, '/admin/participer/?sig=sans-adresse');
+    const alerte = page.locator('#pt-sans-adresse');
+    await expect(alerte).toContainText('Personne n\'est prévenu des nouveaux signalements');
+    await alerte.getByRole('button', { name: 'Ajouter une adresse dans les réglages' }).click();
+    await page.locator('#ptcfg-email').fill('participation@ville-exemple.fr');
+    await page.getByRole('button', { name: 'Enregistrer les réglages' }).click();
+    await expect(messages(page).filter({ hasText: 'Réglages enregistrés.' })).toBeVisible();
+    await page.locator('[data-tab="file"]').click();
+    await expect(lignes(page).first()).toBeVisible();
+    await expect(alerte).toHaveCount(0);
+  });
+
   test('20.3.26 - Chaque ligne se nomme par sa catégorie et sa référence, et le parcours dit l\'étape du moment', async ({ page }) => {
     await ouvrirAdministration(page, '/admin/participer/');
     // Deux signalements d'une même catégorie ne s'annoncent pas pareil

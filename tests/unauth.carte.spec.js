@@ -1,6 +1,5 @@
 // @ts-check
 import { test, expect, PLAN_SIMULE } from './fixtures/mapbox-simule.js';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../netlify/lib/supabase-public.mjs';
 
 /**
  * La carte publique (application Vue de carte-src/, servie sous
@@ -87,12 +86,12 @@ const PERSO = { 'jeton-essai': { published: false }, 'jeton-publie': { published
  * Simule les routes du module Signalement. Rend la liste des corps reçus
  * par /submit et /retrait, pour vérifier ce qui serait parti.
  */
-async function simulerSignalement(page, { depots = [] } = {}) {
+async function simulerSignalement(page, { depots = [], reglages = {} } = {}) {
   const envois = [];
   await page.route('**/api/participer/**', async (route) => {
     const url = new URL(route.request().url());
     const chemin = url.pathname.replace('/api/participer', '');
-    if (chemin === '/config') return route.fulfill({ json: REGLAGE });
+    if (chemin === '/config') return route.fulfill({ json: { ...REGLAGE, settings: { ...REGLAGE.settings, ...reglages } } });
     if (chemin === '/geojson') return route.fulfill({ json: SIGNALEMENTS });
     if (chemin === '/detail' && url.searchParams.get('token')) {
       const perso = PERSO[url.searchParams.get('token')];
@@ -942,23 +941,32 @@ test.describe('0.7 - Carte : Signalement', () => {
     await expect(page).not.toHaveURL(/participer=/);
   });
 
-  test('0.7.18 - RÉGRESSION : sur une carte d\'essai, rien ne promet une transmission à la commune', async ({ page, request }) => {
-    // Une carte d'essai au Signalement ouvert, lue sur la vraie base : elles vont et viennent
-    const r = await request.get(`${SUPABASE_URL}/rest/v1/city_modules?select=ville&module_key=eq.participer&enabled=eq.true&ville=like.essai-*&limit=1`, { headers: { apikey: SUPABASE_ANON_KEY } });
-    const [essai] = await r.json();
-    test.skip(!essai, 'Aucune carte d\'essai n\'a de Signalement ouvert');
-    const envois = await simulerSignalement(page, { depots: [{ ok: true, etat: 'transmis', reference: 'ESS-2026-0001' }] });
-    await ouvrirCarte(page, `/ville/${essai.ville}/participer`);
-    await expect(page.getByText('les signalements déposés ici ne lui sont pas transmis')).toBeVisible({ timeout: 20000 });
+  test('0.7.18 - RÉGRESSION : quand personne ne reçoit les signalements de la carte, rien ne promet une transmission', async ({ page }) => {
+    // Une habitante a lu « transmis à votre collectivité » sur une carte sans adresse où les recevoir
+    const sans_destinataire = { carte: 'carte de démonstration', explication: 'Les signalements déposés ici ne sont transmis à aucune collectivité. Contactez votre mairie.' };
+    const envois = await simulerSignalement(page, {
+      depots: [{ ok: true, etat: 'transmis', reference: 'ESS-2026-0001' }],
+      reglages: { sans_destinataire, intro_text: 'Écrivez à vos élus.', success_text: 'Vos élus vous répondent sous huit jours.' },
+    });
+    await ouvrirCarte(page, SIGNALEMENT);
+    await expect(page.getByText(sans_destinataire.explication)).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText('Écrivez à vos élus.')).toHaveCount(0);
     await page.getByRole('button', { name: 'Signaler un problème' }).click();
     await allerAuSuivi(page);
-    await expect(page.getByText('il ne lui est pas transmis')).toBeVisible();
+    await expect(page.getByText(`Vous confirmez le signalement par e-mail. ${sans_destinataire.explication}`)).toBeVisible();
     await page.getByLabel('Votre adresse e-mail').fill('essai@exemple.fr');
     await page.getByRole('button', { name: 'Envoyer mon signalement' }).click();
     await expect(page.getByText('Signalement enregistré')).toBeVisible();
-    await expect(page.getByText('sans être transmis à la commune')).toBeVisible();
-    await expect(page.getByText(/transmis à votre collectivité/)).toHaveCount(0);
+    await expect(page.getByText('est enregistré sur cette carte de démonstration, sans être transmis à une collectivité')).toBeVisible();
+    await expect(page.getByText(/transmis à votre collectivité|Vos élus vous répondent/)).toHaveCount(0);
     expect(envois).toHaveLength(1);
+  });
+
+  test('0.7.39 - RÉGRESSION : la page de suivi dit qu\'un signalement sans destinataire n\'est pas transmis', async ({ page }) => {
+    await simulerSignalement(page, { reglages: { sans_destinataire: { carte: 'carte de démonstration', explication: 'Personne ne les reçoit.' } } });
+    await ouvrirCarte(page, `${SIGNALEMENT}?participer_suivi=jeton-essai`);
+    await expect(page.getByText('Enregistré sur cette carte de démonstration, sans être transmis à une collectivité.')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText('Transmis à votre collectivité')).toHaveCount(0);
   });
 
   test('0.7.19 - RÉGRESSION : la carte est nommée en français, et le clavier commence par la page, pas par ses mentions', async ({ page }) => {

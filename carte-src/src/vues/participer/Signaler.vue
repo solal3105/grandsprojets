@@ -22,7 +22,6 @@ import { mesurer } from '@/lib/mesure.js'
 import { REFUS_DU_CADRE, refusDuCadre } from '@/lib/position.js'
 import { estAdresse } from '@admin/coordonnees.js'
 import { garder, lire } from '@admin/stockage.js'
-import { isGeneratedSpace } from '@projet-seo'
 import { adresseVisee } from './visee.js'
 import Viseur from './Viseur.vue'
 
@@ -45,8 +44,8 @@ const { espace, deplier } = usePage()
 const sansAnimation = useSansAnimation()
 const router = useRouter()
 const flux = useChoix('signaler')
-// Une carte d'essai est faite sans la commune : rien n'y promet un envoi qu'elle ne reçoit pas
-const essai = isGeneratedSpace(props.ville)
+// Quand personne ne reçoit les signalements de cette carte, rien ne promet un envoi à la collectivité
+const sans = computed(() => props.reglage.reglages.sans_destinataire)
 
 const ETAPES = ['Où', 'Quoi', 'Précisions', 'Suivi']
 const etape = computed(() => Math.min(Math.max(Number.parseInt(flux.valeur.value, 10) || 1, 1), ETAPES.length) - 1)
@@ -329,11 +328,11 @@ async function envoyer() {
 // La fin selon la réponse du serveur : à l'écran, ou en message si le formulaire a été quitté pendant l'envoi
 function fin(r, a) {
   if (r?.etat === 'transmis') {
-    return essai
-      ? { titre: 'Signalement enregistré', texte: `Votre signalement ${r.reference || ''} est enregistré sur cette carte d'essai, sans être transmis à la commune. Vous recevez par e-mail le lien pour le retrouver.` }
+    return sans.value
+      ? { titre: 'Signalement enregistré', texte: `Votre signalement ${r.reference || ''} est enregistré sur cette ${sans.value.carte}, sans être transmis à une collectivité. Vous recevez par e-mail le lien pour le retrouver.` }
       : { titre: 'Signalement transmis', texte: `Votre signalement ${r.reference || ''} est transmis à votre collectivité. Vous recevez par e-mail le lien pour suivre son traitement.` }
   }
-  const verbe = essai ? 'confirmera' : 'transmettra'
+  const verbe = sans.value ? 'confirmera' : 'transmettra'
   if (r?.etat === 'ajoute') {
     const n = Number(r.en_attente) || 0
     return {
@@ -345,7 +344,7 @@ function fin(r, a) {
   }
   return {
     titre: 'Presque terminé',
-    texte: props.reglage.reglages.success_text
+    texte: (!sans.value && props.reglage.reglages.success_text)
       || 'Dernière étape : ouvrez l\'e-mail que nous venons de vous envoyer et confirmez votre signalement. Pensez à vérifier vos indésirables.',
     adresse: `Le message de confirmation est parti à ${a}. Si cette adresse est fausse, déposez de nouveau votre signalement avec la bonne.`,
     suite: serie.value ? `D'autres points à signaler ? Déposez-les depuis ce navigateur : le même lien les ${verbe} tous d'un coup.` : '',
@@ -463,7 +462,7 @@ const ligneAdresse = computed(() => {
         </div>
         <h3 ref="titre" tabindex="-1" class="mt-3 font-heading text-[1.375rem] leading-tight font-semibold tracking-tight outline-none"><span class="sr-only">{{ rang }} : </span>Quelques précisions</h3>
         <p class="mt-1 text-[0.9375rem] text-muted-foreground">
-          {{ essai ? 'Facultatif, mais une photo et quelques mots rendent le signalement plus clair.' : 'Facultatif, mais une photo et quelques mots aident la collectivité à agir.' }}
+          {{ sans ? 'Facultatif, mais une photo et quelques mots rendent le signalement plus clair.' : 'Facultatif, mais une photo et quelques mots aident la collectivité à agir.' }}
         </p>
         <label for="sig-description" class="mt-4 block text-sm font-medium">Ce que vous constatez</label>
         <Textarea id="sig-description" v-model="description" maxlength="1000" rows="3" class="mt-1.5 rounded-2xl" placeholder="Par exemple : le feu reste au rouge pour les piétons depuis lundi." />
@@ -502,8 +501,8 @@ const ligneAdresse = computed(() => {
       <Motion v-else key="suivi" v-bind="glisse" class="mt-5">
         <h3 ref="titre" tabindex="-1" class="font-heading text-[1.375rem] leading-tight font-semibold tracking-tight outline-none"><span class="sr-only">{{ rang }} : </span>Pour vous tenir informé</h3>
         <p class="mt-1 text-[0.9375rem] text-muted-foreground">
-          {{ essai
-            ? 'Vous confirmez le signalement par e-mail. Cette carte d\'essai a été faite sans la commune : il ne lui est pas transmis. Pour qu\'elle intervienne, contactez votre mairie.'
+          {{ sans
+            ? `Vous confirmez le signalement par e-mail. ${sans.explication}`
             : 'Vous confirmez le signalement par e-mail, puis vous suivez son traitement. Aucun compte à créer.' }}
         </p>
         <form class="mt-4" novalidate @submit.prevent="envoyer">

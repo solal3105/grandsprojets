@@ -3,8 +3,9 @@ import { computed, provide, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AnimatePresence, Motion } from 'motion-v'
 import {
-  Add01Icon, Download01Icon, InboxIcon, LockIcon, Settings02Icon, Tag01Icon, TaskDone01Icon,
+  Add01Icon, Alert02Icon, Download01Icon, InboxIcon, LockIcon, Settings02Icon, Tag01Icon, TaskDone01Icon,
 } from '@hugeicons/core-free-icons'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import EnTete from '@/components/EnTete.vue'
@@ -54,11 +55,18 @@ async function relireApercu() {
     if (n === jetonApercu) Object.assign(apercu, { lu: true, erreur: e.message })
   }
 }
+/* Sans adresse, la carte annonce aux habitants que leurs signalements ne sont
+ * transmis à personne : la file le dit à ceux qui peuvent la régler. */
+const sansAdresse = ref(false)
+function prendreReglages(r) {
+  if (r?.alerte_jours) apercu.alerte = r.alerte_jours
+  sansAdresse.value = !r?.notify_email
+}
 if (equipe) {
   relireReferentiel()
   relireApercu()
   // Les réglages ne se lisent que par les administrateurs : le délai par défaut vaut pour les autres
-  if (store.isAdmin) api.getParticiperSettings().then((r) => { if (r?.alerte_jours) apercu.alerte = r.alerte_jours }).catch(() => {})
+  if (store.isAdmin) api.getParticiperSettings().then(prendreReglages).catch(() => {})
 }
 provide('referentiel', referentiel)
 provide('relireReferentiel', relireReferentiel)
@@ -101,10 +109,18 @@ const categories = ref(null)
       <Onglets v-else-if="store.isAdmin" v-model="onglet" :options="onglets" etiquette="Pages de la section Signalement" ligne class="mt-6">
         <AnimatePresence mode="wait" :initial="false">
           <Motion :key="page" :initial="{ opacity: 0, y: 6 }" :animate="{ opacity: 1, y: 0 }" :exit="{ opacity: 0 }" :transition="{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }">
+            <Alert v-if="page === 'file' && sansAdresse" id="pt-sans-adresse" variant="warning" class="mb-6">
+              <Icone :icone="Alert02Icon" />
+              <AlertTitle>Personne n'est prévenu des nouveaux signalements</AlertTitle>
+              <AlertDescription>
+                <p>L'espace n'a pas d'adresse où les recevoir, et la carte dit aux habitants que leur signalement n'est transmis à personne.</p>
+                <Button variant="outline" size="sm" class="mt-2" @click="onglet = 'reglages'">Ajouter une adresse dans les réglages</Button>
+              </AlertDescription>
+            </Alert>
             <FileSignalements v-if="page === 'file'" ref="file" />
             <CategoriesSignalement v-else-if="page === 'categories'" ref="categories" />
             <StatutsSignalement v-else-if="page === 'statuts'" />
-            <ReglagesSignalement v-else />
+            <ReglagesSignalement v-else @enregistres="prendreReglages" />
           </Motion>
         </AnimatePresence>
       </Onglets>
