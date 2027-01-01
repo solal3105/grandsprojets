@@ -45,6 +45,7 @@ const STATIC_ROUTES = [
   '/a-propos',
   '/aide',
   '/confidentialite',
+  '/mentions-legales',
   '/alternative-panneaupocket',
   '/alternative-cityall-lumiplan',
   '/alternative-neocity',

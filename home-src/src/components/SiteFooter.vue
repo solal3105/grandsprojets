@@ -55,6 +55,7 @@
             <li><router-link :to="CONTACT_URL" class="lien-pied">Nous écrire</router-link></li>
             <li><router-link to="/aide" class="lien-pied">Centre d'aide</router-link></li>
             <li><router-link to="/confidentialite" class="lien-pied">Confidentialité</router-link></li>
+            <li><router-link to="/mentions-legales" class="lien-pied">Mentions légales</router-link></li>
           </ul>
         </div>
 

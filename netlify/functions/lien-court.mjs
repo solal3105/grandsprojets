@@ -24,7 +24,7 @@ const SITE = 'https://openprojets.com';
 // jamais masquer une page existante.
 const CODES_RESERVES = new Set([
   'admin', 'api', 'aide', 'assets', 'carte', 'cartes', 'chantiers', 'confidentialite',
-  'demo', 'diagnostic', 'fiche', 'helios', 'img', 'lien', 'login', 'logout',
+  'demo', 'diagnostic', 'fiche', 'helios', 'img', 'lien', 'login', 'logout', 'mentions-legales',
   'participer', 'ph', 'ressources', 'tarification', 'travaux', 'ville',
 ]);
 

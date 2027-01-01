@@ -24,6 +24,8 @@ const ROUTES = [
   { path: '/aide', repere: /aide|guide|question/i },
   { path: '/ressources', repere: /ressource/i },
   { path: '/confidentialite', repere: /confidentialit|mesure d'audience/i },
+  // Obligatoires : le site est resté sans elles jusqu'en janvier 2027
+  { path: '/mentions-legales', repere: /éditeur[\s\S]*directeur de la publication[\s\S]*hébergé par/i },
   { path: '/alternative-panneaupocket', repere: /panneaupocket/i },
   { path: '/alternative-cityall-lumiplan', repere: /cityall|lumiplan/i },
   { path: '/alternative-neocity', repere: /neocity/i },
@@ -211,7 +213,7 @@ test.describe('0.39 - Routes du site vitrine', () => {
   });
 
   test('0.39.20 - Titres, descriptions et images de partage prennent l’apostrophe typographique', async ({ request }) => {
-    const pages = ['/', '/carte', '/travaux', '/participer', '/diagnostic', '/chantiers', '/tarification', '/a-propos', '/aide', '/confidentialite', '/helios', '/tarification/appel-offres', '/route-qui-nexiste-pas'];
+    const pages = ['/', '/carte', '/travaux', '/participer', '/diagnostic', '/chantiers', '/tarification', '/a-propos', '/aide', '/confidentialite', '/mentions-legales', '/helios', '/tarification/appel-offres', '/route-qui-nexiste-pas'];
     for (const path of pages) {
       const html = await (await request.get(path)).text();
       const balises = [

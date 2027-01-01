@@ -93,6 +93,12 @@ const PAGES = {
     description: "Ce qu’Open Projets mesure sur ses espaces, ce qu’il ne mesure pas, et comment refuser cette mesure en un clic depuis votre navigateur.",
     canonical: `${BASE_ORIGIN}/confidentialite`,
   },
+  '/mentions-legales': {
+    breadcrumb: 'Mentions légales',
+    title: 'Mentions légales | Open Projets',
+    description: 'Qui édite et qui héberge openprojets.com : la société VAZY, son siège, son immatriculation, le directeur de la publication et les serveurs du site.',
+    canonical: `${BASE_ORIGIN}/mentions-legales`,
+  },
   '/alternative-panneaupocket': {
     breadcrumb: 'Alternative à PanneauPocket',
     title: 'Alternative à PanneauPocket | Open Projets',
@@ -301,6 +307,7 @@ export const config = {
     '/a-propos',
     '/aide',
     '/confidentialite',
+    '/mentions-legales',
     '/alternative-panneaupocket',
     '/alternative-cityall-lumiplan',
     '/alternative-neocity',

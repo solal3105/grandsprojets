@@ -180,6 +180,16 @@ const routes = [
       canonical: `${BASE}/confidentialite`,
     },
   },
+  {
+    path: '/mentions-legales',
+    name: 'mentions-legales',
+    component: () => import('@/views/MentionsLegalesView.vue'),
+    meta: {
+      title: 'Mentions légales | Open Projets',
+      description: 'Qui édite et qui héberge openprojets.com : la société VAZY, son siège, son immatriculation, le directeur de la publication et les serveurs du site.',
+      canonical: `${BASE}/mentions-legales`,
+    },
+  },
   ...alternativeRoutes,
   {
     /* La page des clients Hélios : hors du menu, du plan du site et des
