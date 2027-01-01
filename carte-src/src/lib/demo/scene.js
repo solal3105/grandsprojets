@@ -25,7 +25,8 @@
  * zone libre, entre le bandeau et l'établi. */
 import { dessinerLigne } from '@admin/carte/animer.js'
 import { pickBasemap } from '@admin/carte/fonds.js'
-import { changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
+import { changerFond } from '@admin/carte/fond-pose.js'
+import { nouvelleCarte } from '@admin/carte/nouvelle.js'
 import { AU_SOL, poserCouche, poserSource } from '@admin/carte/outils.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
 import { anneauxDe, creerEclairage } from './batiments.js'

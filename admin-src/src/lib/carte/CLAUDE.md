@@ -3,7 +3,8 @@
 Lu par l'administration, et par la carte publique sous l'alias `@admin/carte/`.
 
 - Toutes les cartes (carte publique, fiches, villes, connexion, démonstration, stand, administration, Diagnostic terrain) passent par Mapbox GL JS 3, dans sa version classique (`mapbox-gl`, pas `mapbox-gl/esm`, dont le travailleur en module tient moins bien selon les navigateurs) ; ce qui les dessine (fonds, couches des projets et des signalements, pictos, animations, outils) est partagé sous `admin-src/src/lib/carte/`, que la carte lit par l'alias `@admin/carte/`
-- Une carte se crée par `nouvelleCarte` et change de fond par `changerFond` (`nouvelle.js`, qui pose le jeton public du compte Mapbox d'Open Projets, restreint à nos adresses côté Mapbox)
+- Une carte se crée par `nouvelleCarte` (`nouvelle.js`, qui pose le jeton public du compte Mapbox d'Open Projets, restreint à nos adresses côté Mapbox) et change de fond par `changerFond` (`fond-pose.js`)
+- `nouvelle.js` amène le moteur, plus lourd que tout le reste d'une page : aucun autre fichier partagé ne l'importe, pour qu'une page publique puisse s'afficher sans l'attendre (`chargerMoteur` de `carte-src/src/lib/carte/moteur.js`)
 - Un plan est le style Standard de Mapbox réglé par la `config` de sa ligne `basemaps_v2` (thème, lumière, noms affichés) : changer de plan ou de thème ne recharge pas la carte
 - Nos couches se posent par `poserCouche` (`outils.js`) : sur un plan, dans les étages du style (`slot`), éclairées (`*-emissive-strength: 1`) pour garder leurs couleurs de nuit
 - Mapbox lève sur `getStyle()` tant que le style se charge : passer par `stylePose(map)`

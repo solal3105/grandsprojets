@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { pickBasemap } from './carte/fonds.js'
-import { changerFond, nouvelleCarte } from './carte/nouvelle.js'
+import { changerFond } from './carte/fond-pose.js'
+import { nouvelleCarte } from './carte/nouvelle.js'
 import { donneesEspace, vueEspace } from './espace.js'
 import { store } from './store.js'
 import { useTheme } from './theme.js'

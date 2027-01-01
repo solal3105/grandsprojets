@@ -16,18 +16,38 @@ import { RACINE_DU_DEPOT, exigerJetonMapbox } from '../admin-src/jeton-mapbox.mj
  * /cartes/?kiosk=1 cartes.html (l'écran du stand, son edge function cartes y
  * pose le catalogue) et
  * /carte-postale/ carte-postale.html. Les scripts partagés (/modules/*), les
- * fonctions (/api/*, /.netlify/functions/*) et les images (/img/*) sont ceux
- * du site ; en développement, ils sont demandés à la production. `@` désigne
- * src/. */
+ * fonctions (/api/*, /.netlify/functions/*), les images (/img/*) et leur
+ * service de réduction (/.netlify/images) sont ceux du site ; en développement,
+ * ils sont demandés à la production. `@` désigne src/. */
 const PRODUCTION = 'https://openprojets.com'
 const versLaProduction = { target: PRODUCTION, changeOrigin: true }
+const BASE = '/carte-publique/'
+
+/* La carte et la fiche partagent leur entrée, qui choisit sa page une fois
+ * lancée : le HTML de la carte annonce la sienne, et le navigateur la
+ * télécharge avec l'entrée au lieu d'attendre qu'elle ait tourné. */
+const annoncerLaCarte = {
+  name: 'annoncer-la-carte',
+  transformIndexHtml(html, { bundle, filename }) {
+    if (!bundle || !filename.endsWith('/index.html')) return
+    const fichiers = new Set()
+    const suivre = (fichier) => {
+      if (fichiers.has(fichier)) return
+      fichiers.add(fichier)
+      bundle[fichier]?.imports?.forEach(suivre)
+    }
+    suivre(Object.values(bundle).find((m) => m.name === 'PageCarte').fileName)
+    return [...fichiers].filter((f) => !html.includes(f))
+      .map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: BASE + f }, injectTo: 'head' }))
+  },
+}
 
 export default defineConfig(({ command, mode }) => {
   exigerJetonMapbox(command, mode)
   return {
-    base: command === 'build' ? '/carte-publique/' : '/',
+    base: command === 'build' ? BASE : '/',
     envDir: RACINE_DU_DEPOT,
-    plugins: [vue(), tailwindcss()],
+    plugins: [vue(), tailwindcss(), annoncerLaCarte],
     resolve: {
       // Le thème et le moteur de carte viennent de l'administration (@admin/) :
       // une seule Vue et un seul Mapbox, ceux de la carte
@@ -85,7 +105,7 @@ export default defineConfig(({ command, mode }) => {
       fs: { allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../charte', import.meta.url))] },
       proxy: {
         '/api': versLaProduction,
-        '/.netlify/functions': versLaProduction,
+        '/.netlify': versLaProduction,
         '/modules': versLaProduction,
         '/img': versLaProduction,
         '/apple-touch-icon.png': versLaProduction,

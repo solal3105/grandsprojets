@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { ArrowRight01Icon, ArrowUpRight01Icon, Calendar03Icon, Route01Icon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
+import Photo from '@/components/Photo.vue'
 import BarreDetail from '@/components/vue/BarreDetail.vue'
 import { Button } from '@/components/ui/button'
 import { adresseFiche } from '@/lib/donnees/projets.js'
@@ -38,14 +39,15 @@ const entree = (i) => ({ initial: { opacity: 0, y: 10, filter: 'blur(6px)' }, an
     >
       <Motion
         v-if="projet.couverture"
-        as="img"
-        :src="projet.couverture"
-        alt=""
-        class="size-full object-cover"
+        class="size-full"
         :initial="{ scale: 1.08 }"
         :animate="{ scale: 1 }"
         :transition="{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }"
-      />
+      >
+        <!-- La petite, déjà là depuis la liste, tient la place de la grande jusqu'à son arrivée -->
+        <Photo :src="projet.couverture" format="petite" class="absolute inset-0 size-full object-cover" />
+        <Photo :src="projet.couverture" format="grande" class="relative size-full object-cover" />
+      </Motion>
       <div
         v-else
         class="flex size-full items-center justify-center"

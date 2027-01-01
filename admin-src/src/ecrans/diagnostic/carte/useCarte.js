@@ -1,5 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { nouvelleCarte, reposerFond } from '@/lib/carte/nouvelle.js'
+import { reposerFond } from '@/lib/carte/fond-pose.js'
+import { nouvelleCarte } from '@/lib/carte/nouvelle.js'
 import { stylePose } from '@/lib/carte/outils.js'
 
 /* Une carte du diagnostic, posée dans `conteneur` sur le fond `fond` (fond.js :

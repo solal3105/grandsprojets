@@ -5,7 +5,8 @@ import { useTheme } from '@admin/theme.js'
 import { dessinerLigne } from '@admin/carte/animer.js'
 import { choisirFond } from '@admin/carte/fonds.js'
 import { poserCouche, poserSource, replierAttribution } from '@admin/carte/outils.js'
-import { GESTES_DANS_LA_PAGE, changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
+import { GESTES_DANS_LA_PAGE, changerFond } from '@admin/carte/fond-pose.js'
+import { nouvelleCarte } from '@admin/carte/nouvelle.js'
 import { emprise } from '@admin/geo.js'
 
 /* La carte d'une fiche : le tracé du projet seul, qui se dessine quand la

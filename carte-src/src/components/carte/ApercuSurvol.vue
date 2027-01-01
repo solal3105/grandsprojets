@@ -5,6 +5,7 @@ import { useElementSize } from '@vueuse/core'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import Icone from '@/components/Icone.vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
+import Photo from '@/components/Photo.vue'
 import PastilleStatut from '@/components/PastilleStatut.vue'
 import { useSansAnimation } from '@/composables/ecran.js'
 
@@ -15,8 +16,8 @@ import { useSansAnimation } from '@/composables/ecran.js'
  * clignote pas : le contenu passe en fondu et la hauteur suit en douceur.
  * Les lecteurs d'écran l'ignorent : la liste à côté dit la même chose.
  *
- * `contenu` : { cle, titre, image?, etiquette?: { nom?, couleur?, icone? },
- * texte?, precision?, avancement?: 0..1, etat?: { nom, couleur }, action? } */
+ * `contenu` : { cle, titre, image?, format? (de Photo), etiquette?:
+ * { nom?, couleur?, icone? }, texte?, precision?, avancement?: 0..1, etat?: { nom, couleur }, action? } */
 const props = defineProps({
   // { x, y, contenu } : le pointeur dans la carte et ce qu'il survole
   etat: { type: Object, default: null },
@@ -89,10 +90,9 @@ const transition = computed(() => (sansAnimation.value ? { duration: 0 } : {
               :transition="{ duration: sansAnimation ? 0 : 0.22 }"
             >
               <div v-if="contenu.image" class="relative h-36 overflow-hidden bg-muted">
-                <img
+                <Photo
                   :src="contenu.image"
-                  alt=""
-                  decoding="async"
+                  :format="contenu.format"
                   class="size-full object-cover transition-[opacity,scale] duration-700 ease-sortie"
                   :class="chargees.has(contenu.image) ? 'scale-100 opacity-100' : 'scale-[1.06] opacity-0'"
                   @load="chargees.add(contenu.image)"

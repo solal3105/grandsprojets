@@ -2,11 +2,12 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import ApercuSurvol from '@/components/carte/ApercuSurvol.vue'
 import { pickBasemap } from '@admin/carte/fonds.js'
-import { GESTES_DANS_LA_PAGE, changerFond, nouvelleCarte, retirerCouches } from '@admin/carte/nouvelle.js'
+import { GESTES_DANS_LA_PAGE, changerFond, retirerCouches } from '@admin/carte/fond-pose.js'
 import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import { useTheme } from '@admin/theme.js'
 import { faireEntrer } from '@admin/carte/animer.js'
 import { cadrer, poserCouche, poserSource, replierAttribution } from '@admin/carte/outils.js'
+import { chargerMoteur } from '@/lib/carte/moteur.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
 import { pluriel } from '@admin/nombres.js'
@@ -114,7 +115,10 @@ function montrerApercu(f, point) {
 
 onMounted(async () => {
   try {
-    carte = nouvelleCarte(conteneur.value, await fondVoulu(), {
+    const [fond, { nouvelleCarte }] = await Promise.all([fondVoulu(), chargerMoteur()])
+    // La page a pu être quittée pendant que le moteur arrivait
+    if (!conteneur.value) return
+    carte = nouvelleCarte(conteneur.value, fond, {
       navigation: false,
       bounds: FRANCE,
       fitBoundsOptions: { padding: telephone.value ? 16 : 48 },

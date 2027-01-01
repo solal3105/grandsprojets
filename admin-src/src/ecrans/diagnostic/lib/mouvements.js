@@ -5,7 +5,7 @@
  * (glisser, molette, doigt), quand un autre commence ou sur demande. Sans
  * animation voulue (prefers-reduced-motion), aucun ne se joue.
  */
-import { sansAnimation } from '@/lib/carte/nouvelle.js'
+import { sansAnimation } from '@/lib/carte/fond-pose.js'
 
 const TOUR_MS = 36000
 const INCLINAISON = 55

@@ -66,6 +66,11 @@ function module(ligne) {
   }
 }
 
+/* Le nom et l'icône des couches de contexte (filter_items), une courte liste
+ * commune à tous les espaces : lue entière, elle part avec le reste. Sans elle,
+ * une couche garde son propre nom. */
+const lireFiltres = () => unefois('filtres', () => lire(client().from('filter_items').select('layer,label,icon'))).catch(() => [])
+
 /** Les fonds de carte proposés (basemaps_v2), communs à tous les espaces. */
 export const lireFonds = () => unefois('fonds', () => lire(client().from('basemaps_v2').select('*').eq('active', true).order('sort_order')))
 
@@ -74,18 +79,16 @@ export const lireFonds = () => unefois('fonds', () => lire(client().from('basema
 export function lireEspace(ville) {
   if (!estCodeVille(ville)) return Promise.resolve(null)
   return unefois(`espace:${ville}`, async () => {
-    const [marques, modules, categories, couches, fonds] = await Promise.all([
+    const [marques, modules, categories, couches, filtres, fonds] = await Promise.all([
       lire(client().from('city_branding').select('*').eq('ville', ville).limit(1)),
       lire(client().from('city_modules').select('module_key,label,icon_class,sort_order,enabled,config').eq('ville', ville).eq('enabled', true).order('sort_order')),
       lire(client().from('category_icons').select('category,icon_class,display_order,layers_to_display,category_styles').eq('ville', ville).order('display_order')),
       lire(client().from('layers').select('name,url,style,is_default,icon').eq('ville', ville)),
+      lireFiltres(),
       lireFonds(),
     ])
     const marque = marques[0]
     if (!marque) return null
-    const filtres = couches.length
-      ? await lire(client().from('filter_items').select('layer,label,icon').in('layer', couches.map((c) => c.name))).catch(() => [])
-      : []
     const reglages = new Set(Array.isArray(marque.enabled_toggles) ? marque.enabled_toggles : REGLAGES)
     // Les espaces entre lesquels on passe (city_branding.enabled_cities), l'espace courant compris
     const voisins = (marque.enabled_cities || []).filter((v) => estCodeVille(v))

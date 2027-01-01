@@ -1,5 +1,4 @@
 <script setup>
-import { mapboxgl } from '@admin/carte/nouvelle.js'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import {
@@ -11,6 +10,7 @@ import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useCarte } from '@/composables/carte.js'
 import { useCouchesContexte } from '@/composables/couches-contexte.js'
+import { nouveauRepere } from '@/lib/carte/moteur.js'
 import { REFUS_DU_CADRE, refusDuCadre } from '@/lib/position.js'
 import { useTheme } from '@admin/theme.js'
 import { iconeDonnee } from '@admin/presentation.js'
@@ -53,7 +53,7 @@ function maPosition() {
         const el = document.createElement('span')
         el.className = 'repere-position'
         el.setAttribute('aria-label', 'Votre position')
-        repere = new mapboxgl.Marker({ element: el })
+        repere = nouveauRepere({ element: el })
       }
       repere.setLngLat(point).addTo(m)
       m.flyTo({ center: point, zoom: Math.max(m.getZoom(), 15.5), duration: 1600, essential: true })

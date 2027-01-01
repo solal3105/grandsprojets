@@ -29,13 +29,16 @@ const CORS_HEADERS = { ...BASE_HEADERS, 'Cache-Control': 'no-store' };
  * soit 0,7 à 1,2 s de TTFB mesuré sur trois appels consécutifs. Le CDN sert
  * désormais la quasi-totalité des appels, et `stale-while-revalidate` fait que
  * même la première requête après expiration ne paie pas l'agrégation.
+ * `durable` partage cette réponse entre tous les serveurs du CDN : sans lui,
+ * chacun refaisait l'agrégation pour son premier visiteur, et nos cartes ont
+ * rarement deux visiteurs de suite au même endroit.
  * Contrepartie : une contribution fraîchement approuvée met jusqu'à 5 min à
  * apparaître, ce qui reste sous le TTL de 10 min du cache client de datamodule.
  */
 const CACHE_HEADERS = {
   ...BASE_HEADERS,
   'Cache-Control': 'public, max-age=60',
-  'Netlify-CDN-Cache-Control': 'public, s-maxage=300, stale-while-revalidate=86400',
+  'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=300, stale-while-revalidate=86400',
 };
 
 const SUPABASE_HEADERS = {

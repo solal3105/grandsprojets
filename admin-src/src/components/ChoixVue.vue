@@ -4,7 +4,8 @@ import { Location01Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import Icone from '@/components/Icone.vue'
 import { pickBasemap } from '@/lib/carte/fonds.js'
-import { changerFond, nouvelleCarte } from '@/lib/carte/nouvelle.js'
+import { changerFond } from '@/lib/carte/fond-pose.js'
+import { nouvelleCarte } from '@/lib/carte/nouvelle.js'
 import { useTheme } from '@/lib/theme.js'
 
 /* La vue sur laquelle s'ouvre la carte publique d'un espace : on déplace la

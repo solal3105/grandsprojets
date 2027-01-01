@@ -8,7 +8,7 @@
  * « dg- »), et se reposent à chaque fond posé.
  */
 import { CONTEXTE, SUR_LE_FOND, poserCouche } from '@/lib/carte/outils.js'
-import { retirerCouches, sansAnimation } from '@/lib/carte/nouvelle.js'
+import { retirerCouches, sansAnimation } from '@/lib/carte/fond-pose.js'
 import { sourceEpoque } from '@/lib/carte/tuiles-ign.js'
 import { TRAFIC } from './carte.js'
 import { epoqueDeLaVue, partBornee } from './epoque.js'

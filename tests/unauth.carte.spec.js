@@ -406,6 +406,39 @@ test.describe('0.4 - Carte : projets', () => {
     await puces.first().click();
     await expect(lignesProjets(page)).toHaveCount(total);
   });
+
+  test('0.4.6 - RÉGRESSION : la liste des projets s\'affiche sans attendre ni le moteur de carte, ni les tracés', async ({ page }) => {
+    // Ni l'un ni l'autre n'arrive : la page attendait les deux avant de montrer quoi que ce soit
+    let moteurDemande = false;
+    await page.route(/\/assets\/mapbox-[^/]+\.js/, () => { moteurDemande = true; });
+    await page.route(/contributions-geojson/, () => {});
+    await page.goto(CARTE, { waitUntil: 'commit' });
+    await expect(lignesProjets(page).first()).toBeVisible({ timeout: 20000 });
+    expect(moteurDemande).toBe(true);
+    // Un projet s'ouvre déjà
+    await lignesProjets(page).first().click();
+    await expect(page.getByRole('link', { name: /Lire la fiche du projet/ })).toBeVisible();
+  });
+
+  test('0.4.7 - RÉGRESSION : des tracés illisibles laissent la liste, et la page le dit', async ({ page }) => {
+    await page.route(/contributions-geojson/, (route) => route.fulfill({ status: 502, json: { error: 'Données indisponibles' } }));
+    await ouvrirCarte(page);
+    await expect(lignesProjets(page).first()).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText('Les projets ne se placent pas sur la carte pour le moment')).toBeVisible();
+  });
+
+  test('0.4.8 - Les photos viennent réduites à leur tuile, et l\'originale prend le relais si la réduction échoue', async ({ page }) => {
+    const reduites = [];
+    await page.route(/\/\.netlify\/images\?/, (route) => {
+      reduites.push(new URL(route.request().url()).searchParams);
+      return route.fulfill({ status: 500, body: '' });
+    });
+    await ouvrirCarte(page);
+    const photo = lignesProjets(page).locator('img').first();
+    await expect(photo).toHaveAttribute('src', /^https:\/\/wqqsuybmyqemhojsamgq\.supabase\.co\/storage\/v1\/object\/public\//, { timeout: 20000 });
+    await expect(photo).toHaveJSProperty('complete', true);
+    expect(Object.fromEntries(reduites[0])).toMatchObject({ w: '400', h: '300', fit: 'cover', url: await photo.getAttribute('src') });
+  });
 });
 
 // ─────────────────────────────────────────────────────────
@@ -1021,6 +1054,14 @@ test.describe('0.7 - Carte : Signalement', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Le plan de la carte ne se charge pas' })).toBeVisible({ timeout: 20000 });
     await expect(page.getByRole('alert').filter({ hasText: 'le repère ne peut pas être posé' })).toBeVisible();
     await expect(page.getByText('Adresse en cours de lecture')).toHaveCount(0);
+  });
+
+  test('0.7.43 - RÉGRESSION : un moteur de carte qui n\'arrive pas le dit de la même façon', async ({ page }) => {
+    await page.route(/\/assets\/mapbox-[^/]+\.js/, (route) => route.abort('internetdisconnected'));
+    await simulerSignalement(page);
+    await ouvrirCarte(page, `${SIGNALEMENT}?signaler=1`);
+    await expect(page.getByRole('status').filter({ hasText: 'Le plan de la carte ne se charge pas' })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole('alert').filter({ hasText: 'le repère ne peut pas être posé' })).toBeVisible();
   });
 
   test('0.7.26 - RÉGRESSION : un envoi lent dit qu\'il continue, sans être coupé', async ({ page }) => {

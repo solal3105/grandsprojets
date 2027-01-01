@@ -4,8 +4,9 @@ import { useSansAnimation } from '@/composables/ecran.js'
 import { useTheme } from '@admin/theme.js'
 import { cameraDArrivee } from '@admin/carte/animer.js'
 import { pickBasemap } from '@admin/carte/fonds.js'
-import { changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
+import { changerFond } from '@admin/carte/fond-pose.js'
 import { replierAttribution } from '@admin/carte/outils.js'
+import { chargerMoteur } from '@/lib/carte/moteur.js'
 import { lireFonds } from '@/lib/donnees/espace.js'
 
 /* La carte derrière les pages de compte : la France vue de haut, qui tourne
@@ -45,7 +46,10 @@ function tourner() {
 
 onMounted(async () => {
   try {
-    carte = nouvelleCarte(conteneur.value, await fondVoulu(), {
+    const [fond, { nouvelleCarte }] = await Promise.all([fondVoulu(), chargerMoteur()])
+    // La page a pu être quittée pendant que le moteur arrivait
+    if (!conteneur.value) return
+    carte = nouvelleCarte(conteneur.value, fond, {
       navigation: false,
       center: FRANCE,
       zoom: props.zoom,

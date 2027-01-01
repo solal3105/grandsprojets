@@ -1,5 +1,4 @@
 <script setup>
-import { mapboxgl } from '@admin/carte/nouvelle.js'
 import { useEventListener, useIntersectionObserver } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
@@ -18,6 +17,7 @@ import { dessinerLigne } from '@admin/carte/animer.js'
 import { approcher, cadrer } from '@admin/carte/outils.js'
 import { attendrePoliceIcones } from '@admin/carte/pictos.js'
 import { accord } from '@admin/nombres.js'
+import { nouveauRepere } from '@/lib/carte/moteur.js'
 import { couleurDuTheme } from '@/lib/couleur.js'
 import { jourDAujourdhui, lireChantiers, ouvertLe } from '@/lib/donnees/travaux.js'
 import DetailChantier from './DetailChantier.vue'
@@ -156,7 +156,7 @@ watch([choisi, () => map.value, donnees], ([c, m, d]) => {
       const el = document.createElement('span')
       el.className = 'repere-choisi'
       el.style.setProperty('--teinte', couleur)
-      repere = new mapboxgl.Marker({ element: el }).setLngLat(c.emprise[0]).addTo(m)
+      repere = nouveauRepere({ element: el }).setLngLat(c.emprise[0]).addTo(m)
     } else {
       arreterDessin = dessinerLigne(m, trace, couleur, { duree: 1200, sansAnimation: sansAnimation.value })
     }
