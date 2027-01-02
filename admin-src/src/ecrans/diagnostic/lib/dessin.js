@@ -10,7 +10,7 @@
  * nouveau après un changement de thème) ; `dessiner` les remplit et règle
  * chaque couche ; `cadrer` choisit ce que la carte montre.
  */
-import { POLICE } from '@/lib/carte/nouvelle.js'
+import { POLICE } from '@/lib/carte/outils.js'
 import { poserCouche, stylePose } from '@/lib/carte/outils.js'
 import { emprise as empriseDe } from '@/lib/geo.js'
 import { EFFECTIF_MIN, GRIS_CONTEXTE, SANS_VALEUR, TRAFIC, VIOLET, couleurRenvoi, encreDesLieux, etiquettesDe, etiquettesEnDouble, etiquettesRepetees, gardees, miseEnAvant, montre, ordreDesNoms, rampeTemps, retenuDuClassement, rgba, tailleDEmpreinte, tempsRecouverts } from './carte.js'

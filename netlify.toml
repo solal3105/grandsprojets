@@ -169,6 +169,12 @@
 [build.processing.images]
   compress = true
 
+# Les couvertures de projets, réduites à la taille où elles s'affichent
+# (/.netlify/images, carte-src/src/lib/vignette.js) : seulement les fichiers
+# publics de notre stockage, jamais une adresse choisie par un visiteur.
+[images]
+  remote_images = ["https://wqqsuybmyqemhojsamgq\\.supabase\\.co/storage/v1/object/public/.*"]
+
 # ============================================
 # Redirections sous-domaines → la carte de la ville
 # ============================================

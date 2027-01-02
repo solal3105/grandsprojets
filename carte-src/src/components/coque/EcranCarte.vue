@@ -1,5 +1,4 @@
 <script setup>
-import { mapboxgl } from '@admin/carte/nouvelle.js'
 import { onKeyStroke } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, ref, toRef, watch, watchEffect } from 'vue'
@@ -15,6 +14,7 @@ import { fournirCarte } from '@/composables/carte.js'
 import { fournirCouchesContexte } from '@/composables/couches-contexte.js'
 import { useSansAnimation, useTelephone } from '@/composables/ecran.js'
 import { fournirPage } from '@/composables/page.js'
+import { nouveauRepere } from '@/lib/carte/moteur.js'
 import { lireProjets } from '@/lib/donnees/projets.js'
 import { mesurer } from '@/lib/mesure.js'
 import { poserTete } from '@/lib/tete.js'
@@ -113,7 +113,7 @@ function montrerAdresse(a) {
   const el = document.createElement('span')
   el.className = 'repere-adresse'
   repere?.remove()
-  repere = new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat(a.position).addTo(m)
+  repere = nouveauRepere({ element: el, anchor: 'bottom' }).setLngLat(a.position).addTo(m)
   m.flyTo({ center: a.position, zoom: 16.5, duration: 1800, essential: true })
 }
 

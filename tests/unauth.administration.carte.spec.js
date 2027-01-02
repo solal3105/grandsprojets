@@ -321,6 +321,24 @@ test.describe('20.2 - Carte', () => {
     expect(externes).toEqual([]);
   });
 
+  test('20.2.36 - Des catégories lues après la carte redonnent aux projets leur couleur et leur repère', async ({ page }) => {
+    await simulerAdministration(page);
+    // Les catégories attendent que la carte ait dessiné les projets, comme sur un réseau lent
+    let livrer;
+    const dessinee = new Promise((r) => { livrer = r; });
+    await page.route('**/rest/v1/category_icons**', async (route) => { await dessinee; await route.fallback(); });
+    await page.goto('/admin/contributions/');
+    const carte = page.getByRole('region', { name: 'Carte des projets de la liste' });
+    const couches = () => carte.evaluate((el) => {
+      try { return el.__carte.getStyle().layers.map((c) => c.id).filter((id) => /^op-projets-(repere$|ligne-)/.test(id)); } catch { return []; }
+    });
+    // Sans catégorie, chaque projet a déjà son repère ; Mapbox refusait cette couche, et la carte restait sans repère
+    await expect.poll(couches, { timeout: 15000 }).toEqual(['op-projets-ligne-autres', 'op-projets-repere']);
+    livrer();
+    await expect.poll(couches, { timeout: 15000 }).toContain('op-projets-ligne-0');
+    expect(await couches()).toContain('op-projets-repere');
+  });
+
   test('20.2.15 - Sans espace ouvert, la carte ne s\'ouvre pas et n\'accuse pas le navigateur', async ({ page }) => {
     // Un super administrateur sur une plateforme qui n'a encore aucun espace
     // (un compte rattaché à aucun espace a son propre écran : 20.14.7)

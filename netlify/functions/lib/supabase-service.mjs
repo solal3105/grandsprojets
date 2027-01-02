@@ -164,19 +164,21 @@ export async function authSupprimer(id) {
 
 /* ─── Storage ─── */
 
-export async function storageUpload(bucket, path, bytes, contentType, { delai } = {}) {
+/** `remplacer: false` refuse d'écrire par-dessus un fichier qui existe déjà. */
+export async function storageUpload(bucket, path, bytes, contentType, { delai, remplacer = true } = {}) {
   const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
     method: 'POST',
-    headers: { ...serviceHeaders(), 'Content-Type': contentType, 'x-upsert': 'true' },
+    headers: { ...serviceHeaders(), 'Content-Type': contentType, 'x-upsert': String(remplacer) },
     body: bytes,
     ...avecDelai(delai),
   });
   if (!r.ok) await pgError(r, `storage upload ${bucket}/${path}`);
 }
 
-export async function storageDownload(bucket, path) {
+export async function storageDownload(bucket, path, { delai } = {}) {
   const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
     headers: serviceHeaders(),
+    ...avecDelai(delai),
   });
   if (!r.ok) await pgError(r, `storage download ${bucket}/${path}`);
   return { bytes: Buffer.from(await r.arrayBuffer()), contentType: r.headers.get('content-type') || 'image/webp' };

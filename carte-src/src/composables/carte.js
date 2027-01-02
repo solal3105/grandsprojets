@@ -7,7 +7,7 @@
 import { inject, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue'
 import { useSansAnimation } from '@/composables/ecran.js'
 import { faireEntrer } from '@admin/carte/animer.js'
-import { quandFondPose, retirerCouches } from '@admin/carte/nouvelle.js'
+import { quandFondPose, retirerCouches } from '@admin/carte/fond-pose.js'
 
 const CLE = Symbol('carte')
 

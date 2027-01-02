@@ -1,6 +1,7 @@
 <script setup>
 import { useId } from 'vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
+import Photo from '@/components/Photo.vue'
 
 /* Un projet dans la liste d'une ville, en lien vers sa fiche : sa couverture
  * (sinon l'icône de sa catégorie), son nom, sa catégorie et son résumé. Le nom
@@ -26,12 +27,11 @@ defineProps({
     class="group flex w-full items-start gap-3.5 rounded-2xl p-2 text-left transition-colors hover:bg-foreground/[0.045] focus-visible:bg-foreground/[0.045] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground sm:gap-4 sm:p-2.5"
   >
     <div class="relative h-[4.5rem] w-24 shrink-0 overflow-hidden rounded-2xl bg-muted">
-      <img
+      <Photo
         v-if="projet.couverture"
         :src="projet.couverture"
-        alt=""
+        format="petite"
         loading="lazy"
-        decoding="async"
         class="size-full object-cover transition-transform duration-500 ease-sortie group-hover:scale-[1.06]"
       />
       <IconeDonnee v-else :icone="categorie?.icone" :couleur="categorie?.couleur" class="size-full rounded-none text-lg" />

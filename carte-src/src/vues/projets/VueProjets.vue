@@ -39,10 +39,13 @@ const choix = useChoix('projet')
 const projets = shallowRef(null)
 const traces = shallowRef(null)
 const erreur = ref(false)
+const sansTraces = ref(false)
+// La liste s'affiche dès que les projets sont lus, les tracés rejoignent la carte ensuite.
 // Les repères attendent la police de leurs icônes : dessinés avant, ils resteraient vides
-Promise.all([lireProjets(espace.value.ville), lireTraces(espace.value.ville), attendrePoliceIcones()])
-  .then(([p, t]) => { projets.value = p; traces.value = t })
-  .catch(() => { erreur.value = true })
+lireProjets(espace.value.ville).then((p) => { projets.value = p }).catch(() => { erreur.value = true })
+Promise.all([lireTraces(espace.value.ville), attendrePoliceIcones()])
+  .then(([t]) => { traces.value = t })
+  .catch(() => { sansTraces.value = true })
 
 const categories = computed(() => espace.value.categories)
 const categorie = (cle) => categories.value.find((c) => c.cle === cle)
@@ -152,7 +155,11 @@ const delai = (i) => (sansAnimation.value || i > 14 ? 0 : 0.05 + i * 0.03)
         {{ surLaCarte ? 'Ces informations s\'affichent directement sur la carte.' : 'Aucun projet dans cette catégorie pour le moment.' }}
       </p>
 
-      <ul v-else class="mt-4 grid grid-cols-2 gap-2.5">
+      <p v-if="sansTraces && projets?.length" class="mt-4 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
+        Les projets ne se placent pas sur la carte pour le moment. Rechargez la page dans un instant.
+      </p>
+
+      <ul v-if="visibles.length" class="mt-4 grid grid-cols-2 gap-2.5">
         <Motion
           v-for="(p, i) in visibles"
           :key="p.id"

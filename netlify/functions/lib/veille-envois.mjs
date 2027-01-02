@@ -23,19 +23,21 @@ const CHEZ_NOUS = /@openprojets\.com>?\s*$/i;
 function diagnostic(type, data) {
   if (type === 'email.failed') {
     return {
-      raison: `Resend n'a pas pu l'envoyer${data.failed?.reason ? ` (${data.failed.reason})` : ''}`,
+      raison: `notre service d'envoi n'a pas pu l'expédier${data.failed?.reason ? ` (${data.failed.reason})` : ''}`,
       suite: 'Ouvrez le message dans Resend pour en voir la cause : tant qu\'elle dure, nos autres e-mails peuvent être bloqués aussi.',
     };
   }
   if (type === 'email.suppressed' || (type === 'email.bounced' && data.bounce?.subType === 'Suppressed')) {
     return {
-      raison: 'Resend n\'écrit plus à cette adresse, après un refus définitif ou un signalement comme indésirable',
+      definitif: true,
+      raison: 'notre service d\'envoi n\'écrit plus à cette adresse, après un refus définitif ou un signalement comme indésirable',
       suite: 'Vérifiez l\'adresse avec la personne. Si elle est fausse, corrigez-la. Si elle est juste, ouvrez le message dans Resend et retirez-la de la liste de blocage (« Remove from suppression list »).',
     };
   }
   if (type !== 'email.bounced') return null;
   if (data.bounce?.type === 'Permanent') {
     return {
+      definitif: true,
       raison: 'sa messagerie l\'a refusé définitivement, l\'adresse n\'existe sans doute pas ou plus',
       suite: 'Vérifiez l\'adresse avec la personne et corrigez-la. D\'ici là, aucun de nos e-mails ne lui arrivera.',
     };
@@ -47,6 +49,23 @@ function diagnostic(type, data) {
 }
 
 const SUITE_BOITE = 'Cette boîte reçoit les réponses à nos e-mails : tant qu\'elle les refuse, elles se perdent. Demandez à la personne qui gère la messagerie si la boîte existe toujours.';
+
+/**
+ * Ce que Chantiers garde d'un de ses e-mails qui n'est pas arrivé, pour que l'administrateur de
+ * l'espace corrige l'adresse lui-même : les arguments d'op_chantier_courriel_refuse (dépôt ozon,
+ * supabase/migrations/20270102140000_courriels_refuses.sql), ou `null`. C'est la base qui écarte
+ * une adresse inscrite dans aucun espace, dont celles à qui seul le site écrit.
+ */
+export function refusPourChantiers({ type, data }) {
+  const cause = diagnostic(type, data);
+  if (!cause || !CHEZ_NOUS.test(data.from || '')) return null;
+  return {
+    p_envoi: data.email_id,
+    p_email: data.to[0],
+    p_raison: cause.raison.replaceAll('\'', '’'),
+    p_definitif: Boolean(cause.definitif),
+  };
+}
 
 /**
  * L'alerte à envoyer pour un événement de Resend (voir `envoyerAlerte`), ou `null` : un message

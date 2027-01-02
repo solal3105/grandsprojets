@@ -56,8 +56,12 @@ export const teinterReperes = (map, theme) => teinterGroupes(map, SOURCE_REPERES
 // Les repères posés sur chaque carte, pour les filtrer sans les recalculer
 const reperesPoses = new WeakMap()
 
-const picto = (categories, repli, grand = false) => ['match', ['get', 'category'],
-  ...categories.flatMap((c) => [c.cle, nomPicto(c.couleur, c.icone || ICONE_REPLI, grand)]), nomPicto(repli, ICONE_REPLI, grand)]
+// Sans aucune catégorie, le repère commun : Mapbox refuse un « match » sans branche, et les projets n'auraient aucun repère
+const picto = (categories, repli, grand = false) => {
+  const commun = nomPicto(repli, ICONE_REPLI, grand)
+  if (!categories.length) return commun
+  return ['match', ['get', 'category'], ...categories.flatMap((c) => [c.cle, nomPicto(c.couleur, c.icone || ICONE_REPLI, grand)]), commun]
+}
 
 /** Pose les projets ; `avecAValider` dessine à part ceux qui attendent leur validation. */
 export function poserProjets(map, traces, categories, repli, { avecAValider = false, theme = 'light' } = {}) {

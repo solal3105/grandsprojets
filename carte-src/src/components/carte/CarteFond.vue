@@ -1,3 +1,10 @@
+<script>
+import { chargerMoteur } from '@/lib/carte/moteur.js'
+
+// Le moteur part avec la page, sans attendre que l'espace soit lu : la carte ne vient pas plus tard
+chargerMoteur().catch(() => {})
+</script>
+
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ApercuSurvol from '@/components/carte/ApercuSurvol.vue'
@@ -7,7 +14,7 @@ import { useTheme } from '@admin/theme.js'
 import { cameraDArrivee } from '@admin/carte/animer.js'
 import { choisirFond } from '@admin/carte/fonds.js'
 import { relief, replierAttribution } from '@admin/carte/outils.js'
-import { GESTES_DANS_LA_PAGE, changerFond, nouvelleCarte } from '@admin/carte/nouvelle.js'
+import { GESTES_DANS_LA_PAGE, changerFond } from '@admin/carte/fond-pose.js'
 import { integreeAUnSite } from '@/lib/phaos.js'
 
 /* La carte, en plein écran sous le panneau. Elle arrive sur la ville d'un
@@ -36,8 +43,8 @@ const fondVoulu = () => choisirFond(props.espace, theme.value, props.fond)
 const INCLINAISON = 15
 const PENCHEE = { pitch: 58, bearing: -18 }
 
-/* Le plan ne se charge pas (Mapbox injoignable, réseau coupé) : Mapbox ne le
- * dit que par son événement `error`, et la carte resterait blanche sans un
+/* Le plan ne se charge pas (Mapbox injoignable, réseau coupé) : son moteur
+ * n'arrive pas, ou Mapbox ne le dit que par son événement `error`, et la carte resterait blanche sans un
  * mot. Une erreur venue avant le premier style est celle du plan : elle se
  * dit sur la carte, au milieu de ce qu'on en voit, et les vues la lisent
  * (`panne` de useCarte : l'étape « Où » du Signalement attend la carte).
@@ -52,8 +59,15 @@ function surveillerPlan(m) {
 }
 const zoneVue = computed(() => Object.fromEntries(['top', 'right', 'bottom', 'left'].map((c) => [c, `${props.marges[c] || 0}px`])))
 
-onMounted(() => {
-  const m = nouvelleCarte(conteneur.value, fondVoulu(), {
+onMounted(async () => {
+  const moteur = await chargerMoteur().catch(() => null)
+  // La page a pu être quittée pendant que le moteur arrivait
+  if (!conteneur.value) return
+  if (!moteur) {
+    panne.value = true
+    return
+  }
+  const m = moteur.nouvelleCarte(conteneur.value, fondVoulu(), {
     // Les commandes sont celles de la page (CommandesCarte)
     navigation: false,
     ...(sansAnimation.value ? { center: props.espace.centre, zoom: props.espace.zoom } : cameraDArrivee(props.espace)),

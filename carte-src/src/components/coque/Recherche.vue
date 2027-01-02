@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Location01Icon, Search01Icon } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
+import Photo from '@/components/Photo.vue'
 import { Button } from '@/components/ui/button'
 import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -211,7 +212,7 @@ const bilan = computed(() => {
             <CommandGroup v-if="g.lignes.length" :heading="g.titre">
               <CommandItem v-for="l in g.lignes" :key="l.valeur" :value="l.valeur" class="gap-3 py-2" @select="l.choisir">
                 <span v-if="l.lieu" class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted"><Icone :icone="Location01Icon" class="size-4" /></span>
-                <img v-else-if="l.image" :src="l.image" alt="" loading="lazy" class="size-10 shrink-0 rounded-xl object-cover" />
+                <Photo v-else-if="l.image" :src="l.image" format="petite" loading="lazy" class="size-10 shrink-0 rounded-xl object-cover" />
                 <IconeDonnee v-else :icone="l.icone" :couleur="l.couleur" class="size-10 rounded-xl" />
                 <span class="min-w-0 flex-1">
                   <span class="block truncate">{{ l.nom }}</span>

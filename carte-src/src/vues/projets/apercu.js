@@ -12,6 +12,7 @@ export function apercuProjet(f, projet, categorie, repli, action) {
     cle: `projet:${f.properties.id}`,
     titre: projet?.nom || f.properties.project_name,
     image: projet?.couverture || null,
+    format: 'grande',
     etiquette: { nom: categorie?.nom || f.properties.category, couleur: categorie?.couleur || repli, icone: categorie?.icone },
     texte: projet?.resume || projet?.description || '',
     action,

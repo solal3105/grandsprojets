@@ -9,6 +9,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import Icone from '@/components/Icone.vue'
 import IconeDonnee from '@/components/IconeDonnee.vue'
+import Photo from '@/components/Photo.vue'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -335,7 +336,7 @@ const profondeur = computed(() => (sansAnimation.value ? null : { translate: `0 
             <Motion v-for="(v, i) in voisins" :key="v.id" v-bind="aVoir(i + 1)">
               <RouterLink :to="adresseFiche(route.params.ville, v)" class="group block">
               <div class="aspect-[4/3] overflow-hidden rounded-3xl bg-muted">
-                <img v-if="v.couverture" :src="v.couverture" alt="" loading="lazy" class="size-full object-cover transition-transform duration-700 ease-sortie group-hover:scale-[1.04]" />
+                <Photo v-if="v.couverture" :src="v.couverture" format="grande" loading="lazy" class="size-full object-cover transition-transform duration-700 ease-sortie group-hover:scale-[1.04]" />
                 <IconeDonnee v-else :icone="categorie?.icone" :couleur="couleur" class="size-full rounded-none text-3xl" />
               </div>
               <p class="mt-3 text-[1.0625rem] leading-snug font-medium text-balance group-hover:underline group-hover:decoration-foreground/30 group-hover:underline-offset-4">{{ v.nom }}</p>

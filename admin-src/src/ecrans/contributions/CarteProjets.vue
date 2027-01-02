@@ -6,7 +6,8 @@ import { couleurCategorie, iconeCategorie, nomCategorie, styleCategorie } from '
 import { pluriel } from '@/lib/nombres.js'
 import { useCarteEspace } from '@/lib/carte-espace.js'
 import { dessinerLigne, faireEntrer } from '@/lib/carte/animer.js'
-import { mapboxgl, retirerCouches, sansAnimation } from '@/lib/carte/nouvelle.js'
+import { retirerCouches, sansAnimation } from '@/lib/carte/fond-pose.js'
+import { mapboxgl } from '@/lib/carte/nouvelle.js'
 import { cadrer } from '@/lib/carte/outils.js'
 import { attendrePoliceIcones } from '@/lib/carte/pictos.js'
 import { CHOISI, SOURCE, coucheInteractives, mettreEnAvant, ouvrirGroupeProjets, poserProjets, projetDe, teinterReperes } from '@/lib/carte/projets.js'
@@ -144,8 +145,8 @@ watch(carte, (m) => {
   dessiner(m, props.projets, { anime: false })
 })
 
-// Un nouvel ensemble de projets (page, filtre) : la carte se redessine et se recadre
-watch(() => props.projets.map((p) => `${p.id}:${p.publie}:${p.trace}`).join(','), () => { if (carte.value) dessiner(carte.value, props.projets) })
+// Un nouvel ensemble de projets (page, filtre), ou leurs catégories lues après eux : la carte se redessine et se recadre
+watch(() => props.projets.map((p) => `${p.id}:${p.publie}:${p.trace}:${p.categorie?.category ?? ''}`).join(','), () => { if (carte.value) dessiner(carte.value, props.projets) })
 // La ligne survolée dans la liste ; sur la carte, la bulle suffit
 watch(survol, (id) => { if (!bulle?.isOpen()) eclairer(id) })
 onBeforeUnmount(() => { jeton++; arreterDessin(); bulle?.remove() })

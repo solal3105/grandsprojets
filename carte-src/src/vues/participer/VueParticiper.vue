@@ -1,5 +1,4 @@
 <script setup>
-import { mapboxgl } from '@admin/carte/nouvelle.js'
 import { useIntersectionObserver } from '@vueuse/core'
 import { AnimatePresence, Motion } from 'motion-v'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
@@ -20,6 +19,7 @@ import { useInteraction } from '@/composables/interaction.js'
 import { useChoix, usePage } from '@/composables/page.js'
 import { useTheme } from '@admin/theme.js'
 import { attendrePoliceIcones } from '@admin/carte/pictos.js'
+import { nouveauRepere } from '@/lib/carte/moteur.js'
 import { estUnePanne, lireReglage, lireSignalements, lireSuiviPersonnel } from '@/lib/donnees/participer.js'
 import { mesurer } from '@/lib/mesure.js'
 import { dateLongue, ilYA } from '@admin/dates.js'
@@ -171,7 +171,7 @@ watch([choisi, () => map.value, donnees], ([s, m]) => {
   const el = document.createElement('span')
   el.className = 'repere-choisi'
   el.style.setProperty('--teinte', categorie(s.categorie)?.couleur || '#64748b')
-  repere = new mapboxgl.Marker({ element: el }).setLngLat(s.position).addTo(m)
+  repere = nouveauRepere({ element: el }).setLngLat(s.position).addTo(m)
   deplier('milieu').then(() => {
     if (choisi.value === s) m.flyTo({ center: s.position, zoom: Math.max(m.getZoom(), 16.5), duration: sansAnimation.value ? 0 : 1300, essential: true })
   })

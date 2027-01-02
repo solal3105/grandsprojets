@@ -116,4 +116,13 @@ test.describe('0.97 - Tracés publics : la fonction ne lit que notre stockage', 
     expect(appels).toEqual([]);
   });
 
+  test('0.97.6 - Les tracés se gardent une fois pour tous les serveurs du CDN, une erreur jamais', async () => {
+    const entetes = async () => (await contributions({ httpMethod: 'GET', queryStringParameters: { ville: 'metropole-lyon' } })).headers;
+    expect((await entetes())['Netlify-CDN-Cache-Control']).toBe('public, durable, s-maxage=300, stale-while-revalidate=86400');
+    base = { status: 500, corps: '{}' };
+    const erreur = await entetes();
+    expect(erreur['Cache-Control']).toBe('no-store');
+    expect(erreur['Netlify-CDN-Cache-Control']).toBeUndefined();
+  });
+
 });
